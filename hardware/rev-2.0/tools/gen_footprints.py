@@ -259,14 +259,23 @@ def sgp41() -> Footprint:
 
 # --------------------------------------------------------------------------
 # Bosch BMP580, LGA-10 2 x 2 mm
-# Bosch "BST-BMP580-DS004-02", Figure 25 (bottom view) - Bosch recommends the
-# package pad dimensions as the landing pattern (section 8.2). The figure is a
-# BOTTOM view; positions below are mirrored into the top view.
+# Bosch "BST-BMP580-DS004-02", Figure 25 (bottom view): positions and the package's
+# pads (0.25 x 0.275). The figure is a BOTTOM view; positions below are mirrored into
+# the top view. Land size: Bosch "BST-BMP5xy-HS000-00" (handling, soldering and
+# mounting, July 2021), section 3.2: "a land pattern with a size of footprint +25 um
+# on each side" and "at least 200 um distance between the pads". Revision 1.0 used the
+# package pads as lands, as the datasheet's section 8.2 says; on board 2 its BMP580 did
+# not answer at all (2026-11-30). JLCPCB's own footprint has 0.30 x 0.30.
 # --------------------------------------------------------------------------
 def bmp580() -> Footprint:
     BODY = 2.0
+    PITCH = 0.5
     R = 1.525 / 2                     # pad rows / columns are 1.525 mm apart centre to centre
-    LONG, SHORT = 0.275, 0.25         # pad 0.25 x 0.275, long side pointing outwards
+    PKG_LONG, PKG_SHORT = 0.275, 0.25  # the package's pads, long side pointing outwards
+    LONG, SHORT = PKG_LONG + 0.05, PKG_SHORT + 0.05  # lands: 0.30 x 0.325
+    assert PITCH - SHORT >= 0.2 - 1e-9   # 200 um between neighbouring pads
+    # corner: pad 1 (side) against pad 10 (top), the nearest pair round the corner
+    assert (R - LONG / 2) - (0.25 + SHORT / 2) >= 0.2 - 1e-9
 
     fp = Footprint(
         "Bosch_LGA-10_2x2mm_P0.5mm_BMP580",

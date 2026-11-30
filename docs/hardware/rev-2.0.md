@@ -38,6 +38,7 @@ Not done:
 | Test pads | All on the back, bare 1.0 mm pads with their names on the back silkscreen | 2026-11-24 |
 | Assembly | **By JLCPCB**, as revision 1.0 (Norman, 2026-11-25). The earlier plan to assemble test revisions at home on a hot plate is dropped | 2026-11-25 |
 | Case | Flat front, display behind a shallow bezel, a wall round the sensor area. Concept only: [`next-revision.md`](next-revision.md), section 7 | 2026-11-24 |
+| BMP580 lands | 0.30 × 0.325 mm, Bosch's mounting instruction (package pad + 25 µm each side) instead of 1.0's package-size pads; 1.0's board 2 BMP580 did not answer ([`footprints.md`](footprints.md)) | 2026-11-30 |
 
 ## Board
 
@@ -51,7 +52,7 @@ Not done:
 | 62 – 67 | Display connector J5, opening to the right |
 | 67 – 76 | Room for the tail's fold; below it the sensor regulator U3 |
 | 76 – 77.5 | Milled slot to the sensor island, with three bridges |
-| 77.5 – 103 | Sensor island and SHT45 tongue, exactly as on 1.0 |
+| 77.5 – 103 | Sensor island and SHT45 tongue, as on 1.0 except the BMP580's larger lands |
 
 - The panel lies over x 10.8 to 70.0, y 2.0 to 31.2, its back `FRAME_HEIGHT` above the board. It starts 3.9 mm behind the antenna keep-out (x 6.9).
 - Four M3 holes in the corners; two 2.2 mm holes (FH1 at 15.5 / 30.8, FH2 at 66.5 / 4.0) and seven spots free of parts for the frame (`FRAME_HOLES`, `FRAME_FEET` in `gen_pcb.py`). The spots and holes are a proposal until the frame is designed.
@@ -206,7 +207,6 @@ From the review, in its numbering; everything not listed here is done or was a n
 | 9 | Buttons: the frame is on ground; the signal is still on the outer terminals beside it, and `BOOT` has no capacitor | judge on the first board |
 | 17 | No pad on VBUS and the Qwiic supply; no way to isolate a rail | open |
 | 18 | Green and blue LED may be dim on 3.3 V | see on a 1.0 board |
-| 19 | BMP580 land size (Bosch's two documents disagree) | see on a 1.0 board |
 | 20 | Switch boss holes 0.20 mm from the switch's own pads; USB shell slots with a 0.20 mm ring | known, at JLCPCB's limit |
 | 21 | J5 has one maker and low stock (981 on 2026-11-24). C2's part number (C45783) is not recommended for new designs; kept, because it is a basic part at JLCPCB with 4.5 million in stock and its replacement (CL21A226MAYNNNE, C602037) an extended one | check at ordering |
 

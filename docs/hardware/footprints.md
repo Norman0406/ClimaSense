@@ -34,6 +34,7 @@ Status: **drawn from the manufacturers' land-pattern drawings and checked agains
 - Bosch dimensions the pads in a bottom view (figure 25) and recommends using the package pads themselves as the landing pattern. The footprint follows that exactly, mirrored into the top view; the datasheet's own top views (figures 18 and 24) agree with it. Pin numbers run counter-clockwise from the top-left corner: 1–2 down the left, 3–5 along the bottom, 6–7 up the right, 8–10 along the top.
 - The area inside the ring of pads is a keep-out on both copper layers: Bosch's mounting instruction (BST-BMP5xy-HS000-00, section 3.2) advises against tracks or vias under the sensor. The four supply-side pads are therefore joined outside the package.
 - These are the smallest pads on the board (0.25 × 0.275 mm). They are within JLCPCB's capability but leave the least margin.
+- **Revision 2.0 has larger lands: 0.30 × 0.325 mm** (decided 2026-11-30). Bosch's two documents disagree: the datasheet (section 8.2) takes the package pads as the land pattern, as revision 1.0 does; the handling, soldering and mounting instruction (BST-BMP5xy-HS000-00, July 2021, section 3.2) asks for "footprint +25 µm on each side", at least 200 µm between pads, and no traces or vias under the sensor. On revision 1.0's board 2 the BMP580 did not answer at all, while board 1's works; revision 1.0's lands have about 70 % of the area the instruction asks for. Revision 2.0 follows the instruction: the gaps between pads are exactly 0.20 mm, along the sides and round the corners (asserted in the generator), and the paste stays the size of the land (the instruction: "avoid paste overprinting"). JLCPCB's own footprint is 0.30 × 0.30 mm.
 
 **RGB LED**
 
@@ -57,7 +58,7 @@ JLCPCB keeps a footprint of its own for every part number (drawn for its EasyEDA
 | --- | --- | --- | --- |
 | `ESP32-C6-WROOM-1` (C5366877) | `WIRELM-SMD_ESP32-C6-WROOM-1` | identical, all 37 | identical |
 | SGP41 (C3659325) | `DFN-6_L2.4-W2.4-P0.80-TL-EP` | within 0.013 mm | ours 0.55 × 0.40 mm, theirs 0.585 × 0.448; centre pad 1.25 × 1.70 against 1.25 × 1.65 |
-| BMP580 (C22391138) | `LGA-10_L2.0-W2.0-P0.50-TL_BMP580` | within 0.018 mm | ours 0.25 × 0.275 mm (Bosch's figure), theirs 0.30 × 0.30 |
+| BMP580 (C22391138) | `LGA-10_L2.0-W2.0-P0.50-TL_BMP580` | within 0.018 mm | ours 0.25 × 0.275 mm (Bosch's figure; revision 2.0: 0.30 × 0.325, Bosch's mounting instruction), theirs 0.30 × 0.30 |
 | RGB LED (C264519) | `LED-ARRAY-SMD_6P-L1.6-W1.6-TL` | within 0.025 mm | identical |
 
 Pad numbers agree everywhere; JLCPCB numbers the ESP32's nine ground squares 29–37 where ours are all 29. So two independent readings of the datasheets give the same pattern. The library footprints of the other chips and connectors were compared the same way and their pads lie on JLCPCB's; the two differences worth knowing are that the SHT45 footprint has no centre pad where JLCPCB's has one (KiCad's library footprint for the SHT4x leaves it out on purpose, hence its name `…_NoCentralPad`; the four signal pads agree within 0.023 mm), and that L1's pads are 0.4 mm shorter than JLCPCB's (see below).
