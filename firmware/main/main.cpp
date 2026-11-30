@@ -292,10 +292,20 @@ extern "C" void app_main()
     if (on_trial) {
         ESP_LOGW(kTag, "firmware %s is on trial after an update", esp_app_get_description()->version);
     }
-    if (wifi == ESP_OK) {
-        const telemetry::Identity identity{net::device_id(), display_name, esp_app_get_description()->version};
+    const telemetry::Identity identity{net::device_id(), display_name, esp_app_get_description()->version};
+    const auto start_mqtt = [&] {
         if (const esp_err_t err = telemetry::start(mqtt.value, identity); err != ESP_OK) {
             ESP_LOGE(kTag, "MQTT not started: %s", esp_err_to_name(err));
+        }
+    };
+    // With a broker set, the client starts once Wi-Fi has an address (in the loop below): started
+    // before, its first attempt fails with "Host is unreachable", an error line at every start.
+    bool mqtt_waits_for_wifi = false;
+    if (wifi == ESP_OK) {
+        if (telemetry::mqtt_configured(mqtt.value)) {
+            mqtt_waits_for_wifi = true;
+        } else {
+            start_mqtt();  // says that no broker is configured
         }
     }
     // The Bluetooth tag scan, if switched on in the portal and there is a broker to tell.
@@ -357,6 +367,10 @@ extern "C" void app_main()
         }
 
         if (now >= next_log_check) {
+            if (mqtt_waits_for_wifi && net::connected()) {
+                mqtt_waits_for_wifi = false;
+                start_mqtt();
+            }
             forward_log_lines();
             if (const auto level = telemetry::take_log_level_request()) {
                 diagnostics::set_forward_level(*level);

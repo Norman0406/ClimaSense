@@ -17,6 +17,10 @@
 #undef min
 #undef max
 
+// NimBLE's key store, kept in RAM in this configuration; declared in no public header, which is
+// why Espressif's examples declare it themselves as well.
+extern "C" void ble_store_config_init(void);
+
 namespace ble {
 
 namespace {
@@ -115,6 +119,10 @@ esp_err_t start()
     ESP_RETURN_ON_ERROR(nimble_port_init(), kTag, "Bluetooth controller and host");
     ble_hs_cfg.sync_cb = on_sync;
     ble_hs_cfg.reset_cb = on_reset;
+    // The host makes itself a privacy key at start and stores it; without a store that fails
+    // with a warning at every start ("Failed to persist local IRK"). A listener never uses the
+    // key, so it may live in RAM only and be new after each restart.
+    ble_store_config_init();
     nimble_port_freertos_init(host_task);
     g_started = true;
     return ESP_OK;

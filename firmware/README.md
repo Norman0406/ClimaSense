@@ -6,7 +6,7 @@ Framework: **ESP-IDF 6.1, in C++** (see [`docs/decisions.md`](../docs/decisions.
 
 ## Status
 
-Steps 1-9 of the plan below: all four sensors are read and published over MQTT every 60 s together with a boot report and log lines, the device joins Wi-Fi and gets network time, every setting can be changed in the setup portal, and step 9 added the watchdog, reconnects, sensor recovery, LED status patterns and the saved VOC baseline. Builds with ESP-IDF 6.1.1. **Release v0.2.0 runs on the first revision 1.0 board** (2026-11-30, [`docs/hardware/rev-1.0-bring-up.md`](../docs/hardware/rev-1.0-bring-up.md)): start-up, LED colour check, buttons, all four sensors, setup portal, Wi-Fi, network time and MQTT publishing work. Not exercised there yet: updates over the air, a crash report, the watchdog and the sensor rail recovery, Home Assistant discovery; the Bluetooth tag scan is not in v0.2.0. The unit tests run in GitHub Actions (all 233 passed with g++ 13 on Linux at step 9, 2026-11-22); they have not been run on this PC (no PC compiler installed here, see below).
+Steps 1-9 of the plan below: all four sensors are read and published over MQTT every 60 s together with a boot report and log lines, the device joins Wi-Fi and gets network time, every setting can be changed in the setup portal, and step 9 added the watchdog, reconnects, sensor recovery, LED status patterns and the saved VOC baseline. Builds with ESP-IDF 6.1.1. **Releases run on the first revision 1.0 board** (2026-11-30, [`docs/hardware/rev-1.0-bring-up.md`](../docs/hardware/rev-1.0-bring-up.md)): with v0.2.0 start-up, LED colour check, buttons, all four sensors, setup portal, Wi-Fi, network time and MQTT publishing work; v0.4.0 (flashed over USB) adds the Bluetooth tag scan, which works. Not exercised there yet: updates over the air, a crash report, the watchdog and the sensor rail recovery, Home Assistant discovery. The unit tests run in GitHub Actions (all 233 passed with g++ 13 on Linux at step 9, 2026-11-22); they have not been run on this PC (no PC compiler installed here, see below).
 
 What the firmware does now:
 
@@ -19,7 +19,7 @@ What the firmware does now:
 
 - loads its settings (network, device name) from NVS over the build defaults and logs where each came from;
 - publishes the sensor values over MQTT every 60 s (see "MQTT"), with Home Assistant discovery if switched on; at each start a boot report (with the crash summary after a crash), and WARNING-and-above log lines;
-- if switched on in the setup portal, listens for the Bluetooth frames of Find Hub tags and publishes their identifiers (see "Bluetooth tag scan"); built, never run;
+- if switched on in the setup portal, listens for the Bluetooth frames of Find Hub tags and publishes their identifiers (see "Bluetooth tag scan");
 - installs signed release images over the air, from a URL sent over MQTT or uploaded in the setup portal, with rollback (see "Releases and updates");
 - opens the setup portal on first boot (no network configured) or on a 3 s press of the BOOT button; see "Setting up a device";
 - joins the Wi-Fi network from those settings (see "Wi-Fi settings"), reconnects with pauses of up to 60 s when the connection or its IP address is lost, and logs its IP, channel and signal strength; then sets the clock from `ch.pool.ntp.org` (time zone Europe/Zurich). With no network configured it says so and runs without Wi-Fi. The MQTT client retries every 10 s on its own and logs a failed connection once per outage;
@@ -207,7 +207,7 @@ mqtt-exporter subscribes to all topics by default; to keep these out of Promethe
 
 ## Bluetooth tag scan
 
-For presence detection (background: [`docs/research/presence-sensing.md`](../docs/research/presence-sensing.md)). **Built and unit-tested as far as the logic goes; the scanner itself has never run**, and nothing has been measured on a board: reception next to Wi-Fi, memory use when running, and the extra heat near the SHT45. In the build it takes about 280 KB of flash (the image is 1.64 MB, 48 % of its slot free).
+For presence detection (background: [`docs/research/presence-sensing.md`](../docs/research/presence-sensing.md)). **Runs on the first board** (v0.4.0, 2026-11-30): in its first minute and a half it heard three Find Hub tags at -68 to -75 dBm, each about 23 times a minute, and reported a newly arrived tag after 29 s instead of 60; Wi-Fi, MQTT and the sensors carried on as before. Free memory with the scan running: 215 KB (245 KB with it switched off, 278 KB on v0.2.0, which had no Bluetooth). Not measured yet: the extra heat near the SHT45, which needs a second board without the scan to compare with. In the build it takes about 280 KB of flash (the image is 1.71 MB with the certificate bundle for HTTPS updates, 46 % of its slot free).
 
 Switch it on per board in the setup portal: tick "Bluetooth tag scan" under the device name (off by default; needs a broker). The board then listens passively for the frames that Google Find Hub tags send, 300 ms of every second (so a tag in range is heard after about 6 s on average), and publishes what it heard to `<base>/<id>/ble`:
 
