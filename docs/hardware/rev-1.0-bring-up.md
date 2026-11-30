@@ -129,7 +129,7 @@ These answer the open questions of revision 2.0 ([`REVIEW.md`](../../REVIEW.md),
 
 ## Results
 
-Fill in as you go; one column per board (the label on each, e.g. its MAC's last six digits). Board 1 is `2e98d4`, tested 2026-11-30.
+Fill in as you go; one column per board (the label on each, e.g. its MAC's last six digits). Board 1 is `2e98d4`, board 2 `2d5f44`, both tested 2026-11-30.
 
 | Step | Board 1 | Board 2 |
 | --- | --- | --- |
@@ -137,13 +137,13 @@ Fill in as you go; one column per board (the label on each, e.g. its MAC's last 
 | 2 Resistance TP1 / TP2 / TP3 | fine, no short | |
 | 3 Current at power-up | | |
 | 3 TP1 / TP2 / TP3 / Qwiic rail | 5.17 V / 3.3 V / 3.3 V, measured with the firmware running; Qwiic rail not measured | |
-| 4 COM port, `flash-id` (MAC, flash size) | COM3; boot loop while empty (expected); ESP32-C6 rev v0.2, MAC 84:c7:bb:2e:98:d4, 8 MB | |
-| 5 Release flashed | v0.2.0, needed RESET after flashing | |
+| 4 COM port, `flash-id` (MAC, flash size) | COM3; boot loop while empty (expected); ESP32-C6 rev v0.2, MAC 84:c7:bb:2e:98:d4, 8 MB | COM4; ESP32-C6 rev v0.2, MAC 84:c7:bb:2d:5f:44, 8 MB |
+| 5 Release flashed | v0.2.0, needed RESET after flashing; later 0.4.0 over USB, 0.4.1 and 0.4.2 over the air | v0.4.1 over USB (esptool caught the empty board without BOOT), RESET after flashing; 0.4.2 over the air |
 | 5 LED colours, brightness | red, green, blue, white in order; brightness not compared | |
-| 5 Sensors found | all 4; serials read, BMP580 chip ID 0x50, SCD41 self-calibration on | |
-| 5 First readings (T, RH, p, CO2) | 24.4 °C, 36 %RH, 968.2 hPa, 490 ppm (SCD41 not settled), VOC index running | |
+| 5 Sensors found | all 4; serials read, BMP580 chip ID 0x50, SCD41 self-calibration on | **3 of 4: BMP580 missing** (no answer at 0x47 nor anywhere else, NACK on every retry; likely a solder joint, see REVIEW.md finding 19); SHT45, SCD41, SGP41 serials read |
+| 5 First readings (T, RH, p, CO2) | 24.4 °C, 36 %RH, 968.2 hPa, 490 ppm (SCD41 not settled), VOC index running | 23.4 °C, 37.7 %RH, no pressure, 554 ppm |
 | 5 Buttons | BOOT (download mode), RESET, short press (green 5 s), long press (portal opens), short press (portal closes): all work | |
-| 6 Wi-Fi signal, MQTT | -73 dBm where it stands now; status, boot report and state messages arrive at the broker (192.168.1.10) | |
+| 6 Wi-Fi signal, MQTT | -73 dBm where it stands now; status, boot report and state messages arrive at the broker (192.168.1.10) | -50 dBm next to the PC; on the broker |
 | 8 CO2 at day 5, outdoor air | | |
 | 8 Temperature vs. reference | | |
 | 8 TP1 peak at hot-plug | | |

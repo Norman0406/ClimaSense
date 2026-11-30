@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <mutex>
 #include <optional>
+#include <utility>
 
 #include "esp_attr.h"
 #include "esp_check.h"
@@ -45,7 +46,8 @@ constexpr UBaseType_t kPriority = 5;
 // The handover to the app task: the only state shared with it, besides g_working.
 std::mutex g_snapshot_lock;
 SnapshotBuilder g_snapshot;
-// False while a sensor or the bus counts as stuck (sensors/recovery.h); for the status LED.
+// False while a sensor or the bus counts as stuck, or a sensor as missing (sensors/recovery.h);
+// for the status LED.
 std::atomic<bool> g_working{true};
 
 // How long the sensor rail stays off in a recovery: long enough for the rail and the sensors'
@@ -60,8 +62,10 @@ uint32_t uptime_s() { return static_cast<uint32_t>(esp_timer_get_time() / 1'000'
 
 // Readings are logged at INFO every this many ticks (every tick at DEBUG).
 constexpr uint32_t kLogEveryTicks = 10;
-// A sensor whose start-up failed is tried again every this many ticks.
+// A sensor whose start-up failed is tried again every this many ticks; one that has not
+// answered since start, not even after a rail cycle, only every 5 minutes (sensors/recovery.h).
 constexpr uint32_t kRetryInitTicks = 10;
+constexpr uint32_t kRetryMissingTicks = 300;
 
 // Waits at least `ms` (a plain vTaskDelay can return up to one tick early).
 void wait_ms(uint32_t ms) { vTaskDelay(pdMS_TO_TICKS(ms) + 1); }
@@ -77,34 +81,50 @@ struct Milli {
     }
 };
 
-// One sensor's error state, so that errors are logged when they start and end, not every second.
+// One sensor's error state (sensors/recovery.h), logged when errors start and end, not every
+// second, and once when the sensor is given up as missing.
 class Health {
 public:
-    explicit Health(const char *name) : name_(name) {}
+    Health(const char *name, uint32_t stuck_after) : name_(name), state_(stuck_after) {}
 
     void ok()
     {
-        if (failures_ > 0) {
-            ESP_LOGI(kTag, "%s: working again after %" PRIu32 " failed readings", name_, failures_);
+        if (state_.failures() > 0) {
+            ESP_LOGI(kTag, "%s: working again after %" PRIu32 " failed readings", name_, state_.failures());
         }
-        failures_ = 0;
+        state_.ok();
+        missing_logged_ = false;
     }
 
     void failed(SensorError error)
     {
-        if (failures_ == 0) {
+        if (state_.failures() == 0) {
             ESP_LOGW(kTag, "%s: %s", name_, to_string(error));
         }
-        ++failures_;
+        state_.failed();
+    }
+
+    void rail_cycled()
+    {
+        state_.rail_cycled();
+        if (state_.missing() && !missing_logged_) {
+            missing_logged_ = true;
+            ESP_LOGW(kTag, "%s: no reading since start, not even after switching the sensor rail; a missing "
+                           "or unsoldered part? Left out of recovery from now on",
+                     name_);
+        }
     }
 
     const char *name() const { return name_; }
     // Failed readings in a row.
-    uint32_t failures() const { return failures_; }
+    uint32_t failures() const { return state_.failures(); }
+    bool stuck() const { return state_.stuck(); }
+    bool missing() const { return state_.missing(); }
 
 private:
     const char *name_;
-    uint32_t failures_ = 0;
+    SensorHealth state_;
+    bool missing_logged_ = false;
 };
 
 void log_scan(const ScanResult &result)
@@ -160,20 +180,22 @@ void init_sht45(Sht45 &sht)
     }
 }
 
-bool init_bmp580(Bmp580 &bmp)
+// `quiet`: no warning if it fails (a BMP580 given up as missing is tried again in silence).
+bool init_bmp580(Bmp580 &bmp, bool quiet = false)
 {
+    const esp_log_level_t level = quiet ? ESP_LOG_DEBUG : ESP_LOG_WARN;
     if (auto r = bmp.soft_reset(); !r) {
-        ESP_LOGW(kTag, "BMP580: reset failed: %s", to_string(r.error()));
+        ESP_LOG_LEVEL_LOCAL(level, kTag, "BMP580: reset failed: %s", to_string(r.error()));
         return false;
     }
     wait_ms(Bmp580::kResetMs);
     const auto chip_id = bmp.check_after_reset();
     if (!chip_id) {
-        ESP_LOGW(kTag, "BMP580: start-up check failed: %s", to_string(chip_id.error()));
+        ESP_LOG_LEVEL_LOCAL(level, kTag, "BMP580: start-up check failed: %s", to_string(chip_id.error()));
         return false;
     }
     if (auto r = bmp.configure(); !r) {
-        ESP_LOGW(kTag, "BMP580: configuration failed: %s", to_string(r.error()));
+        ESP_LOG_LEVEL_LOCAL(level, kTag, "BMP580: configuration failed: %s", to_string(r.error()));
         return false;
     }
     ESP_LOGI(kTag, "BMP580: chip ID 0x%02x, configured", *chip_id);
@@ -325,35 +347,28 @@ bool step_sgp41(Sgp41 &sgp, GasIndex &voc, GasIndex &nox, Health &health, uint32
 struct Bus {
     EspI2cBus bus;
 
+    // The SCD41 is read every 5 minutes, so it is stuck after fewer failures (sensors/recovery.h).
     Sht45 sht45{bus};
-    Health sht45_health{"SHT45"};
+    Health sht45_health{"SHT45", RailRecovery::kStuckReadings};
 
     Bmp580 bmp580{bus};
-    Health bmp580_health{"BMP580"};
+    Health bmp580_health{"BMP580", RailRecovery::kStuckReadings};
     bool bmp580_ready = false;
     int32_t last_pressure_milli_pa = 0;  // for the SCD41's pressure compensation
 
     Scd41 scd41{bus, wait_ms};
-    Health scd41_health{"SCD41"};
+    Health scd41_health{"SCD41", RailRecovery::kStuckShots};
     SingleShotSchedule scd41_schedule;
 
     Sgp41 sgp41{bus};
-    Health sgp41_health{"SGP41"};
+    Health sgp41_health{"SGP41", RailRecovery::kStuckReadings};
     uint32_t sgp41_conditioning_left = Sgp41::kConditioningSeconds;
 
-    // Each sensor with the number of failed readings in a row that makes it stuck
-    // (sensors/recovery.h): the SCD41 is read every 5 minutes, the others every second.
-    struct Watched {
-        const Health &health;
-        uint32_t stuck_after;
-    };
-    std::array<Watched, 4> watched() const
+    std::array<const Health *, 4> watched() const
     {
-        return {{{sht45_health, RailRecovery::kStuckReadings},
-                 {bmp580_health, RailRecovery::kStuckReadings},
-                 {scd41_health, RailRecovery::kStuckShots},
-                 {sgp41_health, RailRecovery::kStuckReadings}}};
+        return {&sht45_health, &bmp580_health, &scd41_health, &sgp41_health};
     }
+    std::array<Health *, 4> watched() { return {&sht45_health, &bmp580_health, &scd41_health, &sgp41_health}; }
     // A sensor, or the bus, that recovery should deal with.
     bool any_stuck() const
     {
@@ -361,13 +376,19 @@ struct Bus {
             return true;
         }
         const auto all = watched();
-        return std::any_of(all.begin(), all.end(), [](const Watched &w) { return w.health.failures() >= w.stuck_after; });
+        return std::any_of(all.begin(), all.end(), [](const Health *h) { return h->stuck(); });
+    }
+    // A sensor given up as missing: not for recovery, but not working either.
+    bool any_missing() const
+    {
+        const auto all = watched();
+        return std::any_of(all.begin(), all.end(), [](const Health *h) { return h->missing(); });
     }
     bool all_working() const
     {
         const auto all = watched();
         return bus.is_open() &&
-               std::all_of(all.begin(), all.end(), [](const Watched &w) { return w.health.failures() == 0; });
+               std::all_of(all.begin(), all.end(), [](const Health *h) { return h->failures() == 0; });
     }
 };
 
@@ -419,6 +440,9 @@ void cycle_rail(Bus &b)
     if (b.bus.is_open()) {
         init_sensors(b);
     }
+    for (Health *h : b.watched()) {
+        h->rail_cycled();
+    }
     esp_task_wdt_reset();
 }
 
@@ -427,10 +451,10 @@ void recover(Bus &b, const RailRecovery &recovery)
 {
     char names[48] = {};
     std::size_t used = 0;
-    for (const auto &w : b.watched()) {
-        if (w.health.failures() >= w.stuck_after && used < sizeof(names)) {
+    for (const Health *h : std::as_const(b).watched()) {
+        if (h->stuck() && used < sizeof(names)) {
             used += static_cast<std::size_t>(
-                snprintf(names + used, sizeof(names) - used, "%s%s", used > 0 ? ", " : "", w.health.name()));
+                snprintf(names + used, sizeof(names) - used, "%s%s", used > 0 ? ", " : "", h->name()));
         }
     }
     ESP_LOGW(kTag, "recovery %" PRIu32 ": %s not working; switching the sensor rail off and on",
@@ -494,8 +518,9 @@ RailRecovery g_recovery;
 // One tick's measurements. True if the gas index algorithms got a sample.
 bool measure(Bus &b, uint32_t tick)
 {
-    if (!b.bmp580_ready && tick % kRetryInitTicks == 0) {
-        b.bmp580_ready = init_bmp580(b.bmp580);
+    const bool bmp580_missing = b.bmp580_health.missing();
+    if (!b.bmp580_ready && tick % (bmp580_missing ? kRetryMissingTicks : kRetryInitTicks) == 0) {
+        b.bmp580_ready = init_bmp580(b.bmp580, bmp580_missing);
         if (!b.bmp580_ready) {
             b.bmp580_health.failed(SensorError::NotReady);
         }
@@ -571,7 +596,7 @@ void task(void *)
         g_voc_keeper.tick(g_voc_index, sampled, uptime_s());
 
         const bool stuck = g_bus.any_stuck();
-        g_working = !stuck;
+        g_working = !stuck && !g_bus.any_missing();
         if (g_recovery.due(uptime_s(), stuck, g_bus.all_working())) {
             recover(g_bus, g_recovery);
             last_wake = xTaskGetTickCount();  // no burst of ticks to catch up afterwards

@@ -13,6 +13,44 @@
 
 namespace sensors {
 
+// One sensor's failed readings as recovery sees them. A sensor that has never given a reading
+// since start may simply not be there (not fitted, or not soldered: the BMP580 of board 2,
+// 2026-11-30). Switching the rail off and on cannot bring such a part, and every cycle restarts
+// the other sensors, so it gets one recovery, in case it only hung at power-up, and is then
+// missing: no longer stuck, but still not working. A sensor that has worked and then fails is
+// stuck after `stuck_after` failures in a row, as often as that happens.
+class SensorHealth {
+public:
+    explicit constexpr SensorHealth(uint32_t stuck_after) : stuck_after_(stuck_after) {}
+
+    void ok()
+    {
+        failures_ = 0;
+        ever_worked_ = true;
+    }
+    void failed() { ++failures_; }
+    // Call after every rail cycle. It counts as this sensor's one recovery only if it was failing:
+    // a cycle at start (the bus would not open, say) comes before any sensor could give a reading.
+    void rail_cycled()
+    {
+        if (!ever_worked_ && failures_ > 0) {
+            recovery_tried_ = true;
+        }
+    }
+
+    // Failed readings in a row.
+    uint32_t failures() const { return failures_; }
+    bool ever_worked() const { return ever_worked_; }
+    bool stuck() const { return failures_ >= stuck_after_ && (ever_worked_ || !recovery_tried_); }
+    bool missing() const { return !ever_worked_ && recovery_tried_; }
+
+private:
+    uint32_t stuck_after_;
+    uint32_t failures_ = 0;
+    bool ever_worked_ = false;
+    bool recovery_tried_ = false;
+};
+
 class RailRecovery {
 public:
     static constexpr uint32_t kStuckReadings = 10;  // SHT45, BMP580, SGP41: 10 s at 1 Hz

@@ -5,6 +5,7 @@
 #include "sensors/recovery.h"
 
 using sensors::RailRecovery;
+using sensors::SensorHealth;
 
 TEST(RailRecovery, NothingWhileNoSensorIsStuck)
 {
@@ -76,4 +77,87 @@ TEST(RailRecovery, CountsAcrossTheUptimeWrap)
     ASSERT_TRUE(r.due(t, true, false));
     EXPECT_FALSE(r.due(t + 100, true, false));  // wraps past zero, still within the pause
     EXPECT_TRUE(r.due(t + RailRecovery::kFirstPauseS, true, false));
+}
+
+TEST(SensorHealth, StuckAfterFailuresInARowOnceItHasWorked)
+{
+    SensorHealth h(3);
+    h.ok();
+    h.failed();
+    h.failed();
+    EXPECT_FALSE(h.stuck());
+    h.failed();
+    EXPECT_TRUE(h.stuck());
+    EXPECT_FALSE(h.missing());
+    h.ok();
+    EXPECT_FALSE(h.stuck());
+    EXPECT_EQ(h.failures(), 0u);
+}
+
+TEST(SensorHealth, AWorkingSensorStaysRecoverableAfterRailCycles)
+{
+    SensorHealth h(2);
+    h.ok();
+    for (int cycle = 0; cycle < 5; ++cycle) {
+        h.failed();
+        h.failed();
+        EXPECT_TRUE(h.stuck()) << cycle;
+        h.rail_cycled();
+        EXPECT_FALSE(h.missing()) << cycle;
+    }
+}
+
+TEST(SensorHealth, ANeverWorkingSensorGetsOneRecoveryThenCountsAsMissing)
+{
+    SensorHealth h(2);
+    h.failed();
+    EXPECT_FALSE(h.stuck());
+    h.failed();
+    EXPECT_TRUE(h.stuck());  // perhaps it only hung at power-up: one recovery
+    EXPECT_FALSE(h.missing());
+    h.rail_cycled();
+    for (int i = 0; i < 100; ++i) {
+        h.failed();
+    }
+    EXPECT_FALSE(h.stuck());  // no further rail cycles for it
+    EXPECT_TRUE(h.missing());
+}
+
+TEST(SensorHealth, AMissingSensorThatAnswersAfterAllIsUsedAndRecoveredFromThenOn)
+{
+    SensorHealth h(2);
+    h.failed();
+    h.failed();
+    h.rail_cycled();
+    ASSERT_TRUE(h.missing());
+    h.ok();
+    EXPECT_FALSE(h.missing());
+    EXPECT_TRUE(h.ever_worked());
+    h.failed();
+    h.failed();
+    EXPECT_TRUE(h.stuck());
+}
+
+TEST(SensorHealth, ARailCycleForAnotherSensorWhileThisOneWasFailingAlsoCounts)
+{
+    // A sensor that never worked and was failing is cycled along with the others: its one chance.
+    SensorHealth h(10);
+    h.failed();
+    h.rail_cycled();
+    for (int i = 0; i < 20; ++i) {
+        h.failed();
+    }
+    EXPECT_FALSE(h.stuck());
+    EXPECT_TRUE(h.missing());
+}
+
+TEST(SensorHealth, ARailCycleBeforeTheSensorWasEverReadDoesNotCount)
+{
+    // At start the bus may not open; the rail is cycled before any sensor has been read.
+    SensorHealth h(2);
+    h.rail_cycled();
+    EXPECT_FALSE(h.missing());
+    h.failed();
+    h.failed();
+    EXPECT_TRUE(h.stuck());  // its own recovery is still to come
 }

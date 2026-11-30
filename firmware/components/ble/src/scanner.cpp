@@ -21,16 +21,6 @@ namespace ble {
 
 namespace {
 
-// NimBLE makes itself a privacy key (IRK) at start and stores it. With Bluetooth security off,
-// as here, ESP-IDF builds NimBLE's own store with room for no keys (BLE_STORE_MAX_BONDS is 0),
-// so storing fails with "Failed to persist local IRK" at every start, whatever store is set up.
-// A listener never uses the key: this store accepts it and keeps nothing; NimBLE holds it in
-// memory and makes a new one after each restart. Nothing else is ever stored here.
-int store_write(int obj_type, const union ble_store_value *)
-{
-    return obj_type == BLE_STORE_OBJ_TYPE_LOCAL_IRK ? 0 : BLE_HS_ENOTSUP;
-}
-
 constexpr const char *kTag = "ble";
 
 std::mutex g_table_lock;
@@ -125,7 +115,6 @@ esp_err_t start()
     ESP_RETURN_ON_ERROR(nimble_port_init(), kTag, "Bluetooth controller and host");
     ble_hs_cfg.sync_cb = on_sync;
     ble_hs_cfg.reset_cb = on_reset;
-    ble_hs_cfg.store_write_cb = store_write;
     nimble_port_freertos_init(host_task);
     g_started = true;
     return ESP_OK;

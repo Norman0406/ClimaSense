@@ -71,3 +71,9 @@ CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=n
 CONFIG_BT_NIMBLE_ROLE_BROADCASTER=n
 CONFIG_BT_NIMBLE_ROLE_OBSERVER=y
 CONFIG_BT_NIMBLE_SECURITY_ENABLE=n
+# No privacy either (resolvable private addresses, privacy keys): a listener never uses them. With
+# it on, the host makes a privacy key at every start and fails to store it, as security is off
+# and NimBLE's store has room for no keys: "Failed to persist local IRK (rc=8)". Setting a store
+# from outside does not help: NimBLE replaces it with its own just before saving (seen in 0.4.1
+# and 0.4.2). Off, the code is left out altogether.
+CONFIG_BT_NIMBLE_HS_PVCY=n
