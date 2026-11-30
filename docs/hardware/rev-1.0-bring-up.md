@@ -110,7 +110,7 @@ With no network set up, the setup portal opens after the colour check: the LED b
 
 1. Open the setup portal (it opens by itself after a restart while no network is set up, otherwise 3 s on BOOT; LED blinking blue). Set it up as in the firmware README ("Setting up a device"): Wi-Fi network, device name, and the MQTT broker. On a PC, Chrome may not show the page by itself, because its secure DNS skips the board's DNS answers: open `http://192.168.4.1/` by hand (with `http://`).
 2. In the log: `connected as climasense-xxxxxx, IP …`, with channel and signal strength; then the time from NTP. Note the signal strength next to the access point and at the place the board will hang.
-3. On the broker: `mosquitto_sub -h <broker> -t 'climasense/#' -v` shows `…/status online`, the boot report on `…/boot`, and a `…/state` message every 60 s with all values. The LED blinks green with each message.
+3. On the broker: `mosquitto_sub -h <broker> -t 'climasense/#' -v` shows `…/status online`, the boot report on `…/boot`, and a `…/state` message every 15 s with all values (every 60 s up to 0.7.2). The LED blinks green with each message.
 4. Unplug the board, plug it in again: it reconnects by itself, and the boot report shows a power-on reset.
 
 ## 7. The second board

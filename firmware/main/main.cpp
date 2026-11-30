@@ -2,7 +2,7 @@
 // Report the previous run (its last log lines, a crash dump), bring up the rails, LED and button,
 // start the sensor task (sensors/sensor_task.h), Wi-Fi with network time (net/wifi.h) and, when
 // needed, the setup portal (portal/portal.h), and publish the sensor values over MQTT every
-// 60 s, with a boot report and WARNING-and-above log lines (telemetry/client.h). If switched on,
+// 15 s, with a boot report and WARNING-and-above log lines (telemetry/client.h). If switched on,
 // a Bluetooth scan listens for Find Hub tags and publishes what it hears (ble/scanner.h). At
 // start the LED shows red, green, blue and white in turn (a check of the LED and its colour
 // balance), then the device's status (board/status_pattern.h). A long press opens the setup portal; a short press
@@ -341,7 +341,7 @@ extern "C" void app_main()
     }
 
     int64_t next_heartbeat = esp_timer_get_time();
-    // The first message after one full interval, so it averages a full minute of readings.
+    // The first message after one full interval, so it averages a full interval of readings.
     int64_t next_publish = esp_timer_get_time() + static_cast<int64_t>(telemetry::kPublishIntervalS) * 1'000'000;
     int64_t next_log_check = 0;
     int64_t next_tags = 0;       // set when the scan starts
@@ -426,7 +426,7 @@ extern "C" void app_main()
                     ble::set_scanning(wanted);
                     if (wanted) {
                         ble::take_report(uptime_s, g_tag_report);  // the window starts with the scan
-                        next_tags = now + static_cast<int64_t>(telemetry::kPublishIntervalS) * 1'000'000;
+                        next_tags = now + static_cast<int64_t>(telemetry::kTagReportIntervalS) * 1'000'000;
                     }
                 }
                 if (scan_wanted && ble::take_new_tag()) {
@@ -438,7 +438,7 @@ extern "C" void app_main()
 
         if (scan_wanted && now >= next_tags) {
             publish_tags();
-            next_tags = now + static_cast<int64_t>(telemetry::kPublishIntervalS) * 1'000'000;
+            next_tags = now + static_cast<int64_t>(telemetry::kTagReportIntervalS) * 1'000'000;
         }
 
         if (now >= next_publish) {
