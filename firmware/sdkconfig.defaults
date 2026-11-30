@@ -54,6 +54,12 @@ CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
 # signed with our key, however it arrived. The firmware is not secret, so encryption adds nothing.
 CONFIG_ESP_HTTPS_OTA_ALLOW_HTTP=y
 
+# HTTPS for downloads from the internet, above all a release straight from GitHub: servers are
+# checked against ESP-IDF's bundle of root certificates (the updater attaches it). These are
+# ESP-IDF's defaults, written down because the updater depends on them.
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=y
+
 # Bluetooth, for the tag scan (components/ble, switched on in the setup portal): NimBLE with the
 # observer role only. The firmware listens and never advertises, connects or pairs, so the other
 # roles and the security manager are left out. Legacy advertisements only (no extended scanning):

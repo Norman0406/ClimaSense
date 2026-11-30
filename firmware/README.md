@@ -132,15 +132,11 @@ Do not create the release by hand under Releases → "Draft a new release": the 
   ```powershell
   python -m esptool --chip esp32c6 -b 460800 write-flash "@flash_args"
   ```
-- **Over MQTT:** the repository is private, so the device cannot download from GitHub itself: put the downloaded `climasense-<version>.bin` on an HTTP server on the network, e.g.
+- **Over MQTT:** send the device the URL of the image; it downloads whatever the URL points to and installs it only if it is signed with our key. From 0.4.0 on, the release on GitHub itself:
   ```powershell
-  python -m http.server 8000
+  mosquitto_pub -h <broker> -u <user> -P <password> -t climasense/climasense-a1b2c3/set/ota -m https://github.com/Norman0406/ClimaSense/releases/download/v0.4.0/climasense-0.4.0.bin
   ```
-  in the download folder, and send the device the URL:
-  ```powershell
-  mosquitto_pub -h <broker> -u <user> -P <password> -t climasense/climasense-a1b2c3/set/ota -m http://<pc>:8000/climasense-0.2.0.bin
-  ```
-  Progress appears on `climasense/<id>/ota` (`mosquitto_sub -t 'climasense/+/ota' -v`). Append ` force` to the URL to install an older version.
+  HTTPS servers are checked against ESP-IDF's bundle of root certificates; GitHub's redirect to its storage server is followed. Firmware up to 0.3.0 can only fetch plain `http://`: for those, put the downloaded `.bin` on an HTTP server on the network, e.g. `python -m http.server 8000` in the download folder (Windows' firewall has to let it through), and send `http://<pc>:8000/climasense-<version>.bin`. Progress appears on `climasense/<id>/ota` (`mosquitto_sub -t 'climasense/+/ota' -v`). Append ` force` to the URL to install an older version.
 - **In the setup portal:** open it (3 s on the BOOT button), section "Firmware", choose the `.bin`, "Update firmware".
 
 The device restarts into the new firmware, which runs **on trial**: it is kept once it has been connected (to the broker, or to Wi-Fi without a broker) for at least 3 minutes, and the device returns to the previous firmware by itself if that has not happened after 10 minutes, or if it crashes. The boot report shows `"on_trial":true` meanwhile. Only signed images with the same or a newer version are installed.

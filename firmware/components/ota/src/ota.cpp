@@ -5,6 +5,7 @@
 
 #include "esp_app_desc.h"
 #include "esp_check.h"
+#include "esp_crt_bundle.h"
 #include "esp_http_client.h"
 #include "esp_https_ota.h"
 #include "esp_log.h"
@@ -55,6 +56,14 @@ void update_task(void *)
     http.url = g_command.url.c_str();
     http.timeout_ms = 15000;
     http.keep_alive_enable = true;
+    // HTTPS servers are checked against ESP-IDF's bundle of the common root certificates, so a
+    // release can be fetched straight from GitHub. The image's signature is checked either way.
+    http.crt_bundle_attach = esp_crt_bundle_attach;
+    // GitHub answers a release download with a redirect to its storage server, whose address was
+    // 927 characters long on 2026-11-30. The request line for it has to fit the send buffer
+    // (default 512 bytes); the receive buffer is raised with it for the long header.
+    http.buffer_size = 4096;
+    http.buffer_size_tx = 4096;
     esp_https_ota_config_t config{};
     config.http_config = &http;
 
