@@ -104,6 +104,10 @@ struct BootInfo {
 // values as hex strings ("0x4200a3c4"), the previous log as one string with \n line breaks.
 std::string boot_json(const BootInfo &info);
 
+// The same boot report once the firmware has passed its trial: without "on_trial". Every string
+// value in the report is escaped, so the field's text cannot occur inside one.
+std::string boot_json_confirmed(std::string_view boot_json);
+
 // One log line as a message on <base>/<id>/log: {"level":"W","tag":...,"t_ms":...,"msg":...}.
 // Text that is not an ESP-IDF log line is sent as the message alone.
 std::string log_json(std::string_view line);

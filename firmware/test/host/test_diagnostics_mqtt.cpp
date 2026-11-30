@@ -153,6 +153,24 @@ TEST(DiagnosticsPayload, BootReportWithCrashAndPreviousLog)
     EXPECT_EQ(json.back(), '}');
 }
 
+TEST(DiagnosticsPayload, BootReportAfterTheTrial)
+{
+    telemetry::BootInfo info;
+    info.device_id = "climasense-a1b2c3";
+    info.name = "Living room";
+    info.firmware_version = "0.4.2+1a2b3c4";
+    info.build_id = "0123456789abcdef";
+    info.reset_reason = "software";
+    info.previous_log = "W (1) x: say ,\"on_trial\":true here\n";  // escaped in the report, so kept
+    info.on_trial = true;
+    const std::string on_trial = telemetry::boot_json(info);
+    ASSERT_THAT(on_trial, HasSubstr(",\"on_trial\":true"));
+    info.on_trial = false;
+    EXPECT_EQ(telemetry::boot_json_confirmed(on_trial), telemetry::boot_json(info));
+    // A report without the field stays as it is.
+    EXPECT_EQ(telemetry::boot_json_confirmed(telemetry::boot_json(info)), telemetry::boot_json(info));
+}
+
 TEST(DiagnosticsPayload, Topics)
 {
     EXPECT_EQ(telemetry::boot_topic("climasense", "id"), "climasense/id/boot");

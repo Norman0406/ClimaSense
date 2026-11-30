@@ -272,6 +272,16 @@ std::string hex32(uint32_t value)
 
 }  // namespace
 
+std::string boot_json_confirmed(std::string_view boot_json)
+{
+    constexpr std::string_view kField = ",\"on_trial\":true";
+    std::string out(boot_json);
+    if (const std::size_t at = out.find(kField); at != std::string::npos) {
+        out.erase(at, kField.size());
+    }
+    return out;
+}
+
 std::string boot_json(const BootInfo &info)
 {
     std::string out = "{";

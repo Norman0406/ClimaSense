@@ -1,6 +1,7 @@
 #include "telemetry/client.h"
 
 #include <atomic>
+#include <mutex>
 #include <string_view>
 
 #include "esp_check.h"
@@ -28,7 +29,8 @@ std::string g_boot_topic;
 std::string g_log_topic;
 std::string g_ble_topic;
 std::string g_log_level_topic;
-std::string g_boot_report;            // set before start(), then only read
+std::mutex g_boot_lock;
+std::string g_boot_report;  // under g_boot_lock
 std::atomic<int> g_boot_msg_id{-1};
 std::atomic<bool> g_boot_delivered{false};
 std::atomic<int> g_log_level_request{-1};  // a diagnostics::LogLevel, or -1
@@ -74,9 +76,12 @@ void on_event(void *, esp_event_base_t, int32_t id, void *data)
         }
         esp_mqtt_client_subscribe_single(g_client, g_log_level_topic.c_str(), 1);
         esp_mqtt_client_subscribe_single(g_client, g_update_topic.c_str(), 1);
-        if (!g_boot_report.empty() && !g_boot_delivered) {
-            g_boot_msg_id = esp_mqtt_client_enqueue(g_client, g_boot_topic.c_str(), g_boot_report.data(),
-                                                    static_cast<int>(g_boot_report.size()), 1, 1, true);
+        {
+            const std::lock_guard<std::mutex> lock(g_boot_lock);
+            if (!g_boot_report.empty() && !g_boot_delivered) {
+                g_boot_msg_id = esp_mqtt_client_enqueue(g_client, g_boot_topic.c_str(), g_boot_report.data(),
+                                                        static_cast<int>(g_boot_report.size()), 1, 1, true);
+            }
         }
         break;
     case MQTT_EVENT_PUBLISHED:
@@ -200,7 +205,27 @@ esp_err_t start(const MqttSettings &settings, const Identity &identity)
 
 bool connected() { return g_connected; }
 
-void set_boot_report(std::string json) { g_boot_report = std::move(json); }
+void set_boot_report(std::string json)
+{
+    const std::lock_guard<std::mutex> lock(g_boot_lock);
+    g_boot_report = std::move(json);
+}
+
+void confirm_boot_report()
+{
+    const std::lock_guard<std::mutex> lock(g_boot_lock);
+    if (g_boot_report.empty()) {
+        return;
+    }
+    g_boot_report = boot_json_confirmed(g_boot_report);
+    // Delivered again like the first report: now if connected, else on the next connection. The
+    // crash summary, if any, is still in it, so waiting for this one to erase the dump is right.
+    g_boot_delivered = false;
+    if (g_client != nullptr && g_connected) {
+        g_boot_msg_id = esp_mqtt_client_enqueue(g_client, g_boot_topic.c_str(), g_boot_report.data(),
+                                                static_cast<int>(g_boot_report.size()), 1, 1, true);
+    }
+}
 
 bool boot_report_delivered() { return g_boot_delivered; }
 

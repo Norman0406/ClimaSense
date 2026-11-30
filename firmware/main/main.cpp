@@ -406,6 +406,10 @@ extern "C" void app_main()
                 case ota::TrialGuard::Verdict::Accept:
                     ota::accept();
                     on_trial = false;
+                    // On the broker as well: the confirmation, and the boot report without the trial.
+                    telemetry::confirm_boot_report();
+                    telemetry::publish_update_status(
+                        ota::status_json("confirmed", std::nullopt, esp_app_get_description()->version));
                     break;
                 case ota::TrialGuard::Verdict::Reject:
                     ota::reject();  // restarts into the previous firmware

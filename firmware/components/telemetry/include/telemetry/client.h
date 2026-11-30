@@ -48,6 +48,10 @@ bool publish_ble(const std::string &json);
 void set_boot_report(std::string json);
 bool boot_report_delivered();
 
+// After a new firmware has passed its trial: the boot report without "on_trial", published again
+// (retained), so the broker no longer shows the firmware as on trial.
+void confirm_boot_report();
+
 // Queues a log message (QoS 0, not retained); false if not connected.
 bool publish_log(const std::string &json);
 
