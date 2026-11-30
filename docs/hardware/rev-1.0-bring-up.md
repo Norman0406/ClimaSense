@@ -23,6 +23,7 @@ With a magnifier, against the placement checklist in [`ordering.md`](ordering.md
 - No solder balls on the board, nothing lifted at one end (tombstoned 0402 parts).
 - SCD41: the small hole in its cap clear, no flux around it.
 - J3, J4 and TP1–TP4 empty, as ordered.
+- If JLCPCB's X-ray report came with the order, compare the leadless parts between the boards' images: each pad of the BMP580 and the SHT45 should show its own dark joint. A pad without one is a likely open joint (as on board 2, [below](#board-2-bmp580-u8)).
 
 **If something is turned or bridged:** stop, take a photo, do not power the board.
 
@@ -107,7 +108,7 @@ With no network set up, the setup portal opens after the colour check: the LED b
 
 ## 6. Network
 
-1. Open the setup portal (it opens by itself after a restart while no network is set up, otherwise 3 s on BOOT; LED blinking blue). Set it up as in the firmware README ("Setting up a device"): Wi-Fi network, device name, and the MQTT broker.
+1. Open the setup portal (it opens by itself after a restart while no network is set up, otherwise 3 s on BOOT; LED blinking blue). Set it up as in the firmware README ("Setting up a device"): Wi-Fi network, device name, and the MQTT broker. On a PC, Chrome may not show the page by itself, because its secure DNS skips the board's DNS answers: open `http://192.168.4.1/` by hand (with `http://`).
 2. In the log: `connected as climasense-xxxxxx, IP …`, with channel and signal strength; then the time from NTP. Note the signal strength next to the access point and at the place the board will hang.
 3. On the broker: `mosquitto_sub -h <broker> -t 'climasense/#' -v` shows `…/status online`, the boot report on `…/boot`, and a `…/state` message every 60 s with all values. The LED blinks green with each message.
 4. Unplug the board, plug it in again: it reconnects by itself, and the boot report shows a power-on reset.
@@ -134,17 +135,34 @@ Fill in as you go; one column per board (the label on each, e.g. its MAC's last 
 | Step | Board 1 | Board 2 |
 | --- | --- | --- |
 | 1 Visual check | fine | |
+| 1 X-ray (JLCPCB's report, image 1.bmp / 2.bmp) | all ten BMP580 joints visible; SHT45, SGP41, SCD41 clean | **BMP580: no joint at pad 4 (SDA), pads 3 and 5 weak, solder outside the package at pad 6**; the other three sensors clean ([below](#board-2-bmp580-u8)) |
 | 2 Resistance TP1 / TP2 / TP3 | fine, no short | |
 | 3 Current at power-up | | |
 | 3 TP1 / TP2 / TP3 / Qwiic rail | 5.17 V / 3.3 V / 3.3 V, measured with the firmware running; Qwiic rail not measured | |
 | 4 COM port, `flash-id` (MAC, flash size) | COM3; boot loop while empty (expected); ESP32-C6 rev v0.2, MAC 84:c7:bb:2e:98:d4, 8 MB | COM4; ESP32-C6 rev v0.2, MAC 84:c7:bb:2d:5f:44, 8 MB |
-| 5 Release flashed | v0.2.0, needed RESET after flashing; later 0.4.0 over USB, 0.4.1 to 0.4.3 over the air from GitHub | v0.4.1 over USB (esptool caught the empty board without BOOT), RESET after flashing; 0.4.2 and 0.4.3 over the air from GitHub |
+| 5 Release flashed | v0.2.0, needed RESET after flashing; later 0.4.0 over USB, 0.4.1 to 0.4.3 over the air from GitHub; 0.5.0 and 0.6.0 over the air the same evening, each confirmed after its trial (`{"state":"confirmed"}` on `…/ota`) | v0.4.1 over USB (esptool caught the empty board without BOOT), RESET after flashing; 0.4.2 and 0.4.3 over the air from GitHub; 0.5.0 and 0.6.0 as board 1 |
 | 5 LED colours, brightness | red, green, blue, white in order; brightness not compared | red sensor-fault flash for the missing BMP580 (0.4.3) |
-| 5 Sensors found | all 4; serials read, BMP580 chip ID 0x50, SCD41 self-calibration on | **3 of 4: BMP580 missing** (no answer at 0x47 nor anywhere else, NACK on every retry; likely a solder joint, see REVIEW.md finding 19); SHT45, SCD41, SGP41 serials read |
+| 5 Sensors found | all 4; serials read, BMP580 chip ID 0x50, SCD41 self-calibration on | **3 of 4: BMP580 missing** (no answer at 0x47 nor anywhere else, NACK on every retry; the X-ray shows open joints, [below](#board-2-bmp580-u8)); SHT45, SCD41, SGP41 serials read |
 | 5 First readings (T, RH, p, CO2) | 24.4 °C, 36 %RH, 968.2 hPa, 490 ppm (SCD41 not settled), VOC index running | 23.4 °C, 37.7 %RH, no pressure, 554 ppm |
 | 5 Buttons | BOOT (download mode), RESET, short press (green 5 s), long press (portal opens), short press (portal closes): all work | |
 | 6 Wi-Fi signal, MQTT | -73 dBm where it stands now; status, boot report and state messages arrive at the broker (192.168.1.10) | -50 dBm next to the PC; on the broker |
+| 6 Setup portal (0.6.0) | opened on a board and reached from a PC at `http://192.168.4.1/` (Chrome did not open it by itself) | |
+| 6 Bluetooth tag scan | three Find Hub tags at -68 to -79 dBm, about 20 frames a minute each; an arriving tag reported within seconds; empty lists once they had gone | one tag at -70 dBm |
 | 8 CO2 at day 5, outdoor air | | |
 | 8 Temperature vs. reference | | |
 | 8 TP1 peak at hot-plug | | |
 | 8 TP3 ripple during CO2 shot | | |
+
+### Board 2: BMP580 (U8)
+
+**Symptom.** `BMP580 at 0x47: MISSING` at every start and `BMP580: reset failed: NACK` on every retry; no device answers at any other address. The other three sensors on the same bus work, and the state messages carry no `pressure_hpa`. Since 0.4.3 the firmware switches the sensor rail once, then leaves the BMP580 out of recovery (`no reading since start, not even after switching the sensor rail; a missing or unsoldered part?`) and flashes the LED red; everything else carries on.
+
+**X-ray.** JLCPCB's X-ray report of the assembly order has one image per assembled board (`1.bmp`, `2.bmp`; it does not say which board is which, `2.bmp` is taken to be board 2 because it shows the fault). The pads were matched to pin numbers from the positions of the SCD41, SGP41, SHT45 and J4: the images show the board turned by 90°, not mirrored. On `1.bmp` all ten joints of U8 show as dark squares. On `2.bmp` pad 4 (`SDA`) has no visible joint, pads 3 (`GND`) and 5 (`SDO`) are much weaker, and there is solder outside the package next to pad 6 (`CSB`): too much paste on one side and too little on the other, or a part placed off or tilted. An open `SDA` alone explains "no answer anywhere". The SHT45, SGP41 and SCD41 look clean on both images: no bridges, nothing shifted.
+
+![U8 on both X-ray images, contrast enhanced: on the left (1.bmp, the working board) three distinct joints along one side; on the right (2.bmp, board 2) none at pad 4 and weak ones at pads 3 and 5, and solder outside the package next to pad 6](../images/bmp580-xray-comparison.png)
+
+**What was done (2026-11-30).** A complaint through JLCPCB's after-sales form for the order: components defect, soldering, U8, one board, not repairable here; it asks for the board's cost as credit for the next order (revision 2.0), with a labelled comparison of the two X-ray images and the log lines attached (kept outside the repository). Waiting for their answer.
+
+**Rework, once JLCPCB has decided.** With a small hot-air station: shield the SCD41 and SGP41 (Kapton tape and foil; the SCD41 allows only one reflow), a little no-clean flux at the edges of U8 only, never on its lid (the pressure port), then reflow it in place with low airflow. If `pressure_hpa` and `BMP580: chip ID 0x50, configured` appear after a power cycle, it worked. If not, the part has to come off and the pads be re-tinned, which is much harder at 0.5 mm pitch without a stencil.
+
+**For the next order.** These are the board's smallest pads (0.25 × 0.275 mm, the datasheet's size); Bosch's handling instruction asks for 25 µm more on each side, and JLCPCB's own footprint uses 0.30 × 0.30 mm ([`REVIEW.md`](../../REVIEW.md), finding 19). Revision 2.0's footprint was changed to Bosch's mounting instruction after this result (commit `11b4cad`).
