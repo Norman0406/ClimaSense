@@ -6,7 +6,7 @@ Framework: **ESP-IDF 6.1, in C++** (see [`docs/decisions.md`](../docs/decisions.
 
 ## Status
 
-Steps 1-9 of the plan below: all four sensors are read and published over MQTT every 60 s together with a boot report and log lines, the device joins Wi-Fi and gets network time, every setting can be changed in the setup portal, and step 9 added the watchdog, reconnects, sensor recovery, LED status patterns and the saved VOC baseline. Builds with ESP-IDF 6.1.1; **not yet run on hardware**. The unit tests run in GitHub Actions (all 233 passed with g++ 13 on Linux at step 9, 2026-11-22); they have not been run on this PC (no PC compiler installed here, see below).
+Steps 1-9 of the plan below: all four sensors are read and published over MQTT every 60 s together with a boot report and log lines, the device joins Wi-Fi and gets network time, every setting can be changed in the setup portal, and step 9 added the watchdog, reconnects, sensor recovery, LED status patterns and the saved VOC baseline. Builds with ESP-IDF 6.1.1. **Release v0.2.0 runs on the first revision 1.0 board** (2026-11-30, [`docs/hardware/rev-1.0-bring-up.md`](../docs/hardware/rev-1.0-bring-up.md)): start-up, LED colour check, buttons, all four sensors, setup portal, Wi-Fi, network time and MQTT publishing work. Not exercised there yet: updates over the air, a crash report, the watchdog and the sensor rail recovery, Home Assistant discovery; the Bluetooth tag scan is not in v0.2.0. The unit tests run in GitHub Actions (all 233 passed with g++ 13 on Linux at step 9, 2026-11-22); they have not been run on this PC (no PC compiler installed here, see below).
 
 What the firmware does now:
 

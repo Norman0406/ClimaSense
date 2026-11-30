@@ -16,7 +16,7 @@ As of 2026-11-25:
 
 Not done:
 
-- **Revision 1.0 has not been powered yet.** Revision 2.0 reuses its USB circuit, both supplies, the module and the whole sensor island unchanged. Ordering 2.0 before 1.0 has run means ordering it with all of 1.0's open questions (review, finding 3).
+- **Revision 1.0 runs, but not every question is settled.** Revision 2.0 reuses its USB circuit, both supplies, the module and the whole sensor island unchanged. The first 1.0 board was brought up on 2026-11-30 ([`rev-1.0-bring-up.md`](rev-1.0-bring-up.md)): USB, both supplies and all four sensors work. Still open from the review's finding 3: the `+5V` overshoot at hot-plug (finding 6), and the second board.
 - **Firmware:** `pins.h` is still the revision 1.0 pin map; there is no display driver and no way to tell the board revisions apart. **Revision 1.0 firmware must not be flashed onto a 2.0 board:** it would make IO10, which is `SENS_EN` here, an input with pull-down and hold the sensor regulator's enable pin at its threshold.
 - **The frame and the case** are not designed; the frame's height is not settled (see [Panel, tail and frame](#panel-tail-and-frame)).
 - **Order files:** `tools/gen_fab.py` is ready and writes them when they are needed; nothing is in `fab/` yet.

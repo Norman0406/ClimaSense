@@ -4,7 +4,7 @@ Reviewed on 2026-11-24, at commit `8b32dfd`. Subject: `hardware/rev-2.0/` (schem
 
 **Verdict in one line: conditional go. No error was found that makes the board non-functional. Two things should be fixed or decided before the order (findings 1 and 2), and the board should not be ordered before revision 1.0 has been powered up (finding 3).** Details in [section 6](#6-verdict).
 
-## Status since the review (last updated 2026-11-25)
+## Status since the review (last updated 2026-11-30)
 
 The review below describes the design as it was at commit `8b32dfd` and is left as written. This table says what has happened to each finding since. The board's current description is [`docs/hardware/rev-2.0.md`](docs/hardware/rev-2.0.md).
 
@@ -21,16 +21,17 @@ The review below describes the design as it was at commit `8b32dfd` and is left 
 | 17. Debug access with the panel mounted | **Mostly 2026-11-25** | Six new pads on the back: VGH, VGL, VSH1, VSL, VCOM and `EPD_RST` (TP17–TP22). Still none on VBUS and the Qwiic supply, and no way to isolate a rail. |
 | 22. Home assembly | Not applicable | Assembly is by JLCPCB (decided 2026-11-25). |
 | 2. Assembly rails at the overhanging parts | Open | The order remark is written down in `ordering.md`; to be used at ordering time. |
-| 3. Revision 1.0 not powered yet; no 2.0 firmware | Open | |
+| 3. Revision 1.0 not powered yet; no 2.0 firmware | **Partly 2026-11-30** | The first revision 1.0 board runs release v0.2.0 ([`docs/hardware/rev-1.0-bring-up.md`](docs/hardware/rev-1.0-bring-up.md)): USB enumerates and flashes, `+5V` 5.17 V, `+3V3` and `+3V3_SENS` 3.3 V, all four sensors answer and read plausible values, LED, buttons, Wi-Fi and MQTT work. Still open: `+5V` at hot-plug (finding 6), the second board, and a 2.0 pin map in the firmware. |
 | 4. Fold margin at a frame height of 4.75 mm | Open | Decision before the frame is printed. |
 | 10. Driving-voltage capacitors keep 15–20 % of their value | Not planned | 0805 parts do not fit the capacitor row at 1.6 mm pitch; C27 and C28 add capacitance on VGH and VGL where it matters most. |
 | 12. Bottom tracks under the boost circuit | Open | `rev-2.0.md` now says what is and is not reserved. |
 | 21. Parts | Kept as it is (decided 2026-11-25) | C2 stays CL21A226MAQNNNE (C45783): a basic part at JLCPCB with 4.5 million in stock; the replacement Samsung names (C602037) is an extended part and would add a loading fee per order for no functional gain. J5 (one maker, low stock): check at ordering. |
-| 6, 8, 14, 18, 19, 20 | Open | To be judged on a revision 1.0 board or at the next order. |
+| 18, 19 | Partly 2026-11-30 | On the first revision 1.0 board the LED shows red, green, blue and white, brightness not yet compared (18); the BMP580 answers and reads a steady 968 hPa on its land pattern (19). One board only. |
+| 6, 8, 14, 20 | Open | To be judged on a revision 1.0 board or at the next order. |
 
 Board after these changes: `ROUTE_SEED` 2 (five of twelve seeds route it), 71 placed parts, 22 test pads, 241 vias; KiCad's check without violation, difference or open connection; the audit passed. `gen_fab.py` now exports with `--check-zones`.
 
-Of the five conditions in the verdict, 1 and 4 are met; 2 (the rails remark), 3 (revision 1.0 brought up, a 2.0 pin map in the firmware) and 5 (frame height) remain.
+Of the five conditions in the verdict, 1 and 4 are met; 2 (the rails remark), 3 and 5 (frame height) remain. Of 3, revision 1.0 has been brought up (2026-11-30); the hot-plug measurement and a 2.0 pin map in the firmware are left.
 
 How the review was done: the project was copied to a temporary folder outside the repository and all tools ran there; nothing in the repository was changed except this file. Six independent passes were made: five by scope (microcontroller, power and USB, sensors and small parts, display, manufacturing and parts), each reading the manufacturers' datasheets, and a sixth that re-checked every Major finding and every pinout marked "verified" from the primary sources without seeing the first passes' reasoning. Where the passes disagreed on severity, this report says so.
 

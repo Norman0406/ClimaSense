@@ -1,0 +1,150 @@
+# Bringing up a revision 1.0 board
+
+The first two assembled boards arrived on 2026-11-30. Until then nothing of the design had been powered, and the firmware had never run on hardware; board 1 passed steps 1 to 6 the same day. This page is the order to test them in: each step only needs what the steps before it have shown to work, and each says what to do when it fails. Results go in the [table at the end](#results).
+
+Work with **one board** until it has passed step 5. A fault in the design is on both boards; there is no reason to risk the second one on it.
+
+What is needed: a multimeter, a USB-C cable and a USB-C port or charger, ideally a USB power meter in line (the small kind that shows volts and amps), a magnifier or a phone camera. An oscilloscope only for the measurements in step 8. Pin map and test access: [`schematic.md`](schematic.md); firmware build, flash and setup: [`../../firmware/README.md`](../../firmware/README.md).
+
+## Handling
+
+- Hold the board by its edges. Do not touch the sensor openings (SHT45, SGP41, the SCD41's vent hole on top of its cap).
+- **No cleaning**: no isopropanol, no flux remover, no compressed air into the sensors. Sensirion's handling instructions forbid solvents on the SHT45, SGP41 and SCD41.
+- Do not rework the SCD41 by hand (one reflow pass allowed, no added flux).
+- **Plug in with a USB-C-to-C cable** from a USB-C port or charger until step 8 has been measured. A USB-C source only switches its 5 V on once it sees the board, with a controlled ramp. A USB-A-to-C cable carries live 5 V into the socket, and the overshoot at that moment may pass the regulators' 6.0 V limit (finding 6 of [`REVIEW.md`](../../REVIEW.md); calculated, not measured). A PC's USB-C port is a good first source: it limits current if something is shorted.
+
+## 1. Look at it (unpowered)
+
+With a magnifier, against the placement checklist in [`ordering.md`](ordering.md#the-placement-preview-check-this-before-paying):
+
+- Every chip's pin-1 dot at its silkscreen mark: U1, U2, U3, U9, U5 (SHT45), U7 (SGP41), U8 (BMP580), U6 (SCD41), D1.
+- The ESP32 module flat on its pads, antenna end at the left with no part near it.
+- USB-C socket J1: no solder bridge between its fine pins (the row towards the board's inside), shell soldered at all four tabs.
+- No solder balls on the board, nothing lifted at one end (tombstoned 0402 parts).
+- SCD41: the small hole in its cap clear, no flux around it.
+- J3, J4 and TP1–TP4 empty, as ordered.
+
+**If something is turned or bridged:** stop, take a photo, do not power the board.
+
+## 2. Resistance checks (unpowered)
+
+Multimeter on resistance, black probe on TP4 (`GND`), red on each of:
+
+| Test pad | Net | Pass |
+| --- | --- | --- |
+| TP1 | `5V` (behind the fuse) | not a short: well above 100 Ω once the reading has settled (the capacitors charge from the meter) |
+| TP2 | `3V3` (ESP32 supply) | the same |
+| TP3 | `3VS` (sensor supply) | the same |
+
+A reading under about 10 Ω is a short: do not power the board. Swap the probes once: a reading that stays low both ways is a short; one that only looks low one way is a diode inside a chip.
+
+## 3. First power-up
+
+1. Board on a non-conductive surface. Power meter in line if you have one.
+2. Plug the C-to-C cable into the board first, then into the PC or charger.
+3. Watch the current for the first seconds. The module may come blank from the factory, so the ESP32 sits in its boot ROM: expect a few tens of mA. **More than about 150 mA, or a current that keeps climbing: unplug at once**, and touch U2, U3, U9, U4 for the one that got warm.
+4. Measure against TP4:
+
+| Test pad | Expected |
+| --- | --- |
+| TP1 `5V` | 4.75–5.25 V (what the port delivers, a few tens of mV less behind the fuse) |
+| TP2 `3V3` | 3.32 V (3.25–3.40 V); set by R3/R4 |
+| TP3 `3VS` | 3.30 V (3.25–3.35 V) |
+| J2 Qwiic, 3.3 V pin (pin 2, next to the GND pin at the end) | 0 V: the Qwiic supply is off until the firmware switches it on |
+
+5. After a minute, touch the buck converter U2, the regulators U3 and U9 and the module: warm at most, never too hot to keep a finger on.
+6. The LED is off (the ESP32 holds its pins high in reset and in the boot ROM; it is wired active low).
+
+**If TP1 is right and TP2 is not:** buck converter U2 or inductor L1 (orientation, solder). **If TP3 is missing:** U3, or `SENS_EN` (IO18) held low; check that R5 is fitted. **If TP1 is low:** fuse F1, J1's VBUS pins, or no CC resistors (R1, R2: without them a C-to-C cable gives no power at all; try an A-to-C cable from a PC as a test only).
+
+## 4. USB and the chip
+
+1. In Windows' Device Manager, with the board plugged in, two new entries should appear: under **Ports**, "USB Serial Device (COMx)", and under Universal Serial Bus devices, "USB JTAG/serial debug unit". That is the ESP32-C6's built-in USB port, answered by the chip's boot ROM: it works even with empty flash. **With the module's flash empty, as it comes from the factory, the port disappears and comes back about once a second** (Windows plays its connect and disconnect sounds): the boot ROM finds no program (`invalid header: 0xffffffff`), its watchdog restarts the chip (`rst:0x7 (TG0_WDT_HPSYS)`), and every restart resets the USB port too. Seen on the first board on 2026-11-30; it is not a supply problem. Hold BOOT, press and release RESET, release BOOT: the chip then waits in download mode and the port stays.
+2. In an ESP-IDF shell (`. C:\Espressif\tools\Microsoft.v6.1.1.PowerShell_profile.ps1`):
+   ```powershell
+   python -m esptool --chip esp32c6 -p COM5 flash-id
+   ```
+   with the board's COM port. Expected: chip ESP32-C6, its revision and MAC address, and **8 MB** of flash. Note the MAC: the device ID (`climasense-xxxxxx`) comes from it.
+
+**If no COM port appears:** try another cable (many C-to-C cables are charge-only) and another port. Then put the chip into download mode by hand: hold BOOT, press and release RESET, release BOOT, and look again. If it still does not appear, USB is the suspect: J1's data pins under the magnifier, U1 (ESD part) orientation. **The fallback is J3**: a 3.3 V USB-serial adapter on `GND`, `TX`, `RX` (adapter RX to `TX`, adapter TX to `RX`), board still powered through USB-C. A 3-pin 2.54 mm header pushed into the holes and held at a slight angle makes contact without soldering. In download mode (BOOT + RESET as above), `esptool` then works on the adapter's port, and the boot ROM's messages show on J3 in any case ([`schematic.md`](schematic.md#access-for-bring-up-added-2026-11-20)).
+
+## 5. First firmware: the latest signed release
+
+The latest release, flashed over USB (decided 2026-11-30, board 1): it was built and signed by the Release workflow, so the board takes updates over the air from the start, and the release carries the `.elf` of exactly that build, which decodes a crash as well as a local build would (`esp-coredump --chip esp32c6 -p COM5 info_corefile climasense-<version>.elf`). With the chip in download mode (step 4), in an ESP-IDF shell:
+
+```powershell
+gh release download v0.2.0 -D release-v0.2.0
+```
+```powershell
+cd release-v0.2.0
+```
+```powershell
+python -m esptool --chip esp32c6 -p COM5 --before no-reset -b 460800 write-flash "@flash_args"
+```
+
+Check `SHA256SUMS` first (`Get-FileHash` on each file, or `sha256sum -c SHA256SUMS` in Git Bash). **After flashing, press RESET once** (without BOOT): esptool's reset over USB leaves this board in download mode, and its watchdog reset is not supported on the ESP32-C6. The banner then shows the release's version (`0.2.0+…`).
+
+Then watch the log: `idf.py -p COM5 monitor` in `firmware/`, or any terminal on the port. **Opening the port can restart the board** (`reset reason: USB` in the banner): a terminal that switches the port's DTR and RTS lines makes the ESP32-C6's USB port reset the chip. That is harmless, and shows the start from the top; a terminal with DTR and RTS held off reads without restarting it.
+
+Go through the log from the top (leave the monitor with `Ctrl+]`):
+
+| What to see | Means |
+| --- | --- |
+| `ClimaSense firmware 0.2.0+…`, `chip revision v…`, `flash 8 MB`, `reset reason: …` | The firmware runs. |
+| `sensor rail on, Qwiic rail off` | The supply switches are set. Measure again: TP3 still 3.3 V, J2's 3.3 V pin still 0 V. |
+| The LED shows **red, green, blue, white** in turn | LED and its three pins. A wrong colour order means the pin map or the LED's orientation is wrong. Note how bright green and blue are against red: they may be dim (finding 18 of `REVIEW.md`). |
+| `sensor bus open (LP I2C, IO6/IO7, 100 kHz)` | The low-power I2C controller works (the one part of the sensor firmware that depends on a little-used driver). |
+| `SHT45 at 0x44: found`, `BMP580 at 0x47: found`, `SGP41 at 0x59: found`, `SCD41 at 0x62: found`, then `sensor bus: all 4 devices found` | **All four sensors answer.** This is the main test of the board. |
+| Serial numbers of the SHT45, SCD41, SGP41; `BMP580: chip ID 0x.., configured`; `SCD41: automatic self-calibration on` | The drivers talk to each sensor. |
+| Temperature, humidity, pressure every 10 s | Plausible values: room temperature (it will read a little warm, see step 8), humidity like a hygrometer in the room, pressure like a nearby weather station's **station** pressure (not the sea-level value: about 960 hPa at 450 m). |
+| `SGP41: conditioning done, measuring` after 10 s | |
+| `SCD41: … ppm CO2` about 10 s after start, then every 5 minutes | CO2 works. Do not judge the value yet (step 8). |
+| `alive, uptime … s` every 5 s, no `E` lines, no reboot | It keeps running. |
+
+With no network set up, the setup portal opens after the colour check: the LED blinks blue, and a Wi-Fi network `ClimaSense-xxxxxx` appears. Then the buttons: a short press on BOOT closes the portal (the LED then flashes yellow once every 3 s: not connected); a 3 s press opens it again; RESET restarts the board (the banner again, with its reset reason).
+
+**If a sensor is `MISSING`:** look at that sensor under the magnifier (orientation, solder at its pads; the SHT45 and BMP580 have no leads and are the likeliest). **If the scan reports a bus fault** (`SDA/SCL held low`): one device holds the bus. Measure TP3; with the board idle, `SDA` and `SCL` on J4 should both be at 3.3 V. A logic analyser clips onto J4 (`GND`, `SDA`, `SCL`); never feed J4's `3V3` pin while the sensor side is attached ([`schematic.md`](schematic.md#access-for-bring-up-added-2026-11-20)). **If the board reboots in a loop:** the log shows the reason, and after a crash the core dump summary; `idf.py -p COM5 coredump-info` gives the full backtrace.
+
+## 6. Network
+
+1. Open the setup portal (it opens by itself after a restart while no network is set up, otherwise 3 s on BOOT; LED blinking blue). Set it up as in the firmware README ("Setting up a device"): Wi-Fi network, device name, and the MQTT broker.
+2. In the log: `connected as climasense-xxxxxx, IP …`, with channel and signal strength; then the time from NTP. Note the signal strength next to the access point and at the place the board will hang.
+3. On the broker: `mosquitto_sub -h <broker> -t 'climasense/#' -v` shows `…/status online`, the boot report on `…/boot`, and a `…/state` message every 60 s with all values. The LED blinks green with each message.
+4. Unplug the board, plug it in again: it reconnects by itself, and the boot report shows a power-on reset.
+
+## 7. The second board
+
+Steps 1 to 6 again. The quick checks are the resistance check, the voltages at first power-up, `flash-id`, and the log table of step 5. Release v0.2.0 does not have the Bluetooth tag scan (added afterwards, off by default); a release from a later `main` reaches both boards over the air.
+
+## 8. Measurements that need time or an oscilloscope
+
+These answer the open questions of revision 2.0 ([`REVIEW.md`](../../REVIEW.md), finding 3 and "Questions only hardware can answer") and the list in [`next-revision.md`](next-revision.md#what-to-measure-on-the-10-boards-first).
+
+- **CO2, from day 5 on** (2026-12-05 for boards that arrived today): the SCD41 needs up to five days after soldering to reach full accuracy ([`ordering.md`](ordering.md#the-scd41-and-the-reflow-temperature)). Then compare the two boards with each other, and with outdoor air (about 420 ppm, by a window open for a while). Two sensors that agree and read outdoor air right came through JLCPCB's standard reflow profile unharmed, and the next order can use it too.
+- **Temperature against a reference thermometer**, the board hung as it will be (landscape, USB cable down), after an hour of running: how much the board warms the SHT45. This is step 10 of the firmware plan and measurement 1 of `next-revision.md`.
+- **Hot-plug overshoot on `+5V`** (oscilloscope, single shot, probe on TP1 with a short ground lead): plug in a USB-A-to-C cable that is already live, a short thick one. The peak must stay below 6.0 V. Until this is measured, keep to C-to-C cables.
+- **Sensor rail during a CO2 shot** (oscilloscope on TP3, AC-coupled): the SCD41 wants less than 30 mV of movement.
+- **LED brightness per colour** by eye, at the colour check at start.
+- The rest of the list in `next-revision.md` (board facing the wall against facing the room, Wi-Fi with the ESP32 sleeping) once the basics hold.
+
+## Results
+
+Fill in as you go; one column per board (the label on each, e.g. its MAC's last six digits). Board 1 is `2e98d4`, tested 2026-11-30.
+
+| Step | Board 1 | Board 2 |
+| --- | --- | --- |
+| 1 Visual check | fine | |
+| 2 Resistance TP1 / TP2 / TP3 | fine, no short | |
+| 3 Current at power-up | | |
+| 3 TP1 / TP2 / TP3 / Qwiic rail | 5.17 V / 3.3 V / 3.3 V, measured with the firmware running; Qwiic rail not measured | |
+| 4 COM port, `flash-id` (MAC, flash size) | COM3; boot loop while empty (expected); ESP32-C6 rev v0.2, MAC 84:c7:bb:2e:98:d4, 8 MB | |
+| 5 Release flashed | v0.2.0, needed RESET after flashing | |
+| 5 LED colours, brightness | red, green, blue, white in order; brightness not compared | |
+| 5 Sensors found | all 4; serials read, BMP580 chip ID 0x50, SCD41 self-calibration on | |
+| 5 First readings (T, RH, p, CO2) | 24.4 °C, 36 %RH, 968.2 hPa, 490 ppm (SCD41 not settled), VOC index running | |
+| 5 Buttons | BOOT (download mode), RESET, short press (green 5 s), long press (portal opens), short press (portal closes): all work | |
+| 6 Wi-Fi signal, MQTT | -73 dBm where it stands now; status, boot report and state messages arrive at the broker (192.168.1.10) | |
+| 8 CO2 at day 5, outdoor air | | |
+| 8 Temperature vs. reference | | |
+| 8 TP1 peak at hot-plug | | |
+| 8 TP3 ripple during CO2 shot | | |

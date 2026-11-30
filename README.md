@@ -55,9 +55,9 @@ The copper of the two layers. Most tracks run on the component side; the back is
 
 ## Status
 
-- **Hardware, revision 1.0:** schematic and board are finished and pass KiCad's rule checks; the order files for JLCPCB are in [`hardware/rev-1.0/fab/`](hardware/rev-1.0/fab/). Not manufactured yet, and not reviewed by a second person.
+- **Hardware, revision 1.0:** schematic and board are finished and pass KiCad's rule checks; the order files for JLCPCB are in [`hardware/rev-1.0/fab/`](hardware/rev-1.0/fab/). Two assembled boards arrived on 2026-11-30; the first one works (power, USB, all four sensors, Wi-Fi, MQTT), see [`docs/hardware/rev-1.0-bring-up.md`](docs/hardware/rev-1.0-bring-up.md). Not reviewed by a second person.
 - **Hardware, revision 2.0:** in design (e-paper display above the parts, on a frame); the board routes completely and passes KiCad's rule checks, but it is not finished and not ordered.
-- **Firmware:** in progress, and so far only built, not run on hardware. See [`firmware/README.md`](firmware/README.md) and [`docs/firmware/architecture.md`](docs/firmware/architecture.md).
+- **Firmware:** in progress; release v0.2.0 runs on the first revision 1.0 board (2026-11-30). See [`firmware/README.md`](firmware/README.md) and [`docs/firmware/architecture.md`](docs/firmware/architecture.md).
 
 What was decided and why: [`docs/decisions.md`](docs/decisions.md). The component research behind it: [`docs/research/hardware-options.md`](docs/research/hardware-options.md).
 
