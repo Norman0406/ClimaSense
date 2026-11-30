@@ -138,8 +138,8 @@ Fill in as you go; one column per board (the label on each, e.g. its MAC's last 
 | 3 Current at power-up | | |
 | 3 TP1 / TP2 / TP3 / Qwiic rail | 5.17 V / 3.3 V / 3.3 V, measured with the firmware running; Qwiic rail not measured | |
 | 4 COM port, `flash-id` (MAC, flash size) | COM3; boot loop while empty (expected); ESP32-C6 rev v0.2, MAC 84:c7:bb:2e:98:d4, 8 MB | COM4; ESP32-C6 rev v0.2, MAC 84:c7:bb:2d:5f:44, 8 MB |
-| 5 Release flashed | v0.2.0, needed RESET after flashing; later 0.4.0 over USB, 0.4.1 and 0.4.2 over the air | v0.4.1 over USB (esptool caught the empty board without BOOT), RESET after flashing; 0.4.2 over the air |
-| 5 LED colours, brightness | red, green, blue, white in order; brightness not compared | |
+| 5 Release flashed | v0.2.0, needed RESET after flashing; later 0.4.0 over USB, 0.4.1 to 0.4.3 over the air from GitHub | v0.4.1 over USB (esptool caught the empty board without BOOT), RESET after flashing; 0.4.2 and 0.4.3 over the air from GitHub |
+| 5 LED colours, brightness | red, green, blue, white in order; brightness not compared | red sensor-fault flash for the missing BMP580 (0.4.3) |
 | 5 Sensors found | all 4; serials read, BMP580 chip ID 0x50, SCD41 self-calibration on | **3 of 4: BMP580 missing** (no answer at 0x47 nor anywhere else, NACK on every retry; likely a solder joint, see REVIEW.md finding 19); SHT45, SCD41, SGP41 serials read |
 | 5 First readings (T, RH, p, CO2) | 24.4 °C, 36 %RH, 968.2 hPa, 490 ppm (SCD41 not settled), VOC index running | 23.4 °C, 37.7 %RH, no pressure, 554 ppm |
 | 5 Buttons | BOOT (download mode), RESET, short press (green 5 s), long press (portal opens), short press (portal closes): all work | |
