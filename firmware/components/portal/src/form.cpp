@@ -37,6 +37,7 @@ std::string_view mqtt_field(telemetry::MqttProblem problem)
     case telemetry::MqttProblem::PasswordWithoutUser: return field::kMqttPassword;
     case telemetry::MqttProblem::BaseTopic:           return field::kMqttTopic;
     case telemetry::MqttProblem::HaPrefix:            return field::kHaPrefix;
+    case telemetry::MqttProblem::PublishInterval:     return field::kMqttInterval;
     }
     return field::kMqttHost;
 }
@@ -206,6 +207,19 @@ FormResult apply_form(std::string_view body, const net::NetSettings &current_net
             r.mqtt.port = *parsed;
         } else {
             r.errors.push_back({field::kMqttPort, "must be a number between 1 and 65535"});
+        }
+    }
+    FormValue interval = form_value(body, field::kMqttInterval);
+    if (interval.status == FieldStatus::Malformed) {
+        r.errors.push_back({field::kMqttInterval, "could not be read; please enter it again"});
+    } else if (interval.status == FieldStatus::Present) {
+        const auto parsed = settings::parse_seconds(interval.value);
+        if (parsed && *parsed >= telemetry::kMinPublishIntervalS && *parsed <= telemetry::kMaxPublishIntervalS) {
+            r.mqtt.publish_interval_s = *parsed;
+        } else {
+            r.errors.push_back({field::kMqttInterval, "must be a number of seconds between " +
+                                                          std::to_string(telemetry::kMinPublishIntervalS) + " and " +
+                                                          std::to_string(telemetry::kMaxPublishIntervalS)});
         }
     }
     const bool mqtt_no_password = form_value(body, field::kMqttNoPassword).status == FieldStatus::Present;

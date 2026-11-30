@@ -59,6 +59,20 @@ TEST(MqttSettings, DefaultsAreValidAndOff)
     EXPECT_EQ(m.base_topic.view(), "climasense");
     EXPECT_EQ(m.ha_prefix.view(), "homeassistant");
     EXPECT_FALSE(m.ha_discovery);
+    EXPECT_EQ(m.publish_interval_s, 15);
+}
+
+TEST(MqttSettings, PublishIntervalIsFiveSecondsToAnHour)
+{
+    MqttSettings m = broker();
+    for (const uint16_t ok : {5, 15, 60, 3600}) {
+        m.publish_interval_s = ok;
+        EXPECT_FALSE(telemetry::validate(m)) << ok;
+    }
+    for (const uint16_t bad : {0, 1, 4, 3601, 65535}) {
+        m.publish_interval_s = bad;
+        EXPECT_EQ(telemetry::validate(m), MqttProblem::PublishInterval) << bad;
+    }
 }
 
 TEST(MqttSettings, HostIsAHostNameOrAddress)
@@ -112,13 +126,16 @@ TEST(MqttStore, RoundTrip)
     m.port = 8883;
     m.ha_discovery = true;
     m.base_topic.set("home/climate");
+    m.publish_interval_s = 300;
     EXPECT_FALSE(settings::save_mqtt(store, m));
     EXPECT_EQ(store.committed[key::kMqttPort], "8883");
     EXPECT_EQ(store.committed[key::kHaDiscovery], "1");
+    EXPECT_EQ(store.committed[key::kMqttInterval], "300");
 
     const auto loaded = settings::load_mqtt(store, MqttSettings{});
     EXPECT_FALSE(loaded.rejected);
-    EXPECT_EQ(loaded.stored_fields, 7);
+    EXPECT_EQ(loaded.stored_fields, 8);
+    EXPECT_EQ(loaded.value.publish_interval_s, 300);
     EXPECT_EQ(loaded.value.host.view(), "mosquitto.local");
     EXPECT_EQ(loaded.value.port, 8883);
     EXPECT_TRUE(loaded.value.ha_discovery);
@@ -140,6 +157,31 @@ TEST(MqttStore, BadStoredPortOrSwitchFallsBackToDefaults)
     EXPECT_TRUE(loaded.rejected);
 }
 
+TEST(MqttStore, SettingsSavedBeforeTheIntervalExistedGetTheDefault)
+{
+    FakeStore store;
+    EXPECT_FALSE(settings::save_mqtt(store, broker()));
+    store.committed.erase(key::kMqttInterval);
+    MqttSettings defaults;
+    defaults.publish_interval_s = 30;  // the build default
+    const auto loaded = settings::load_mqtt(store, defaults);
+    EXPECT_FALSE(loaded.rejected);
+    EXPECT_EQ(loaded.value.host.view(), "mosquitto.local");
+    EXPECT_EQ(loaded.value.publish_interval_s, 30);
+}
+
+TEST(MqttStore, BadStoredIntervalFallsBackToDefaults)
+{
+    for (const char *bad : {"abc", "0", "4", "3601", "015"}) {
+        FakeStore store;
+        store.committed[key::kMqttHost] = "broker";
+        store.committed[key::kMqttInterval] = bad;
+        const auto loaded = settings::load_mqtt(store, MqttSettings{});
+        EXPECT_TRUE(loaded.rejected) << bad;
+        EXPECT_EQ(loaded.value.publish_interval_s, 15) << bad;
+    }
+}
+
 TEST(MqttStore, InvalidSettingsAreNotWritten)
 {
     FakeStore store;
@@ -152,7 +194,7 @@ TEST(MqttStore, InvalidSettingsAreNotWritten)
 TEST(MqttStore, KeysFitNvs)
 {
     for (const char *k : {key::kMqttHost, key::kMqttPort, key::kMqttUser, key::kMqttPassword, key::kMqttBaseTopic,
-                          key::kHaDiscovery, key::kHaPrefix}) {
+                          key::kHaDiscovery, key::kHaPrefix, key::kMqttInterval}) {
         EXPECT_LE(std::string_view(k).size(), 15u) << k;
     }
 }
@@ -434,6 +476,32 @@ TEST(PortalMqtt, BadPortHostAndTopicAreReported)
     EXPECT_TRUE(has_error(portal::apply_form("mqtt_topic=a%2F%23", net_ok(), {}, broker()), portal::field::kMqttTopic));
 }
 
+TEST(PortalMqtt, IntervalIsApplied)
+{
+    auto r = portal::apply_form("mqtt_form=1&mqtt_interval=60", net_ok(), {}, broker());
+    ASSERT_TRUE(r.ok()) << r.errors[0].message;
+    EXPECT_EQ(r.mqtt.publish_interval_s, 60);
+    for (const char *edge : {"mqtt_interval=5", "mqtt_interval=3600"}) {
+        EXPECT_TRUE(portal::apply_form(edge, net_ok(), {}, broker()).ok()) << edge;
+    }
+    // Not in the form: the current interval stays.
+    MqttSettings slow = broker();
+    slow.publish_interval_s = 120;
+    r = portal::apply_form("mqtt_form=1", net_ok(), {}, slow);
+    ASSERT_TRUE(r.ok());
+    EXPECT_EQ(r.mqtt.publish_interval_s, 120);
+}
+
+TEST(PortalMqtt, BadIntervalIsReported)
+{
+    for (const char *bad : {"mqtt_interval=", "mqtt_interval=0", "mqtt_interval=4", "mqtt_interval=3601",
+                            "mqtt_interval=abc", "mqtt_interval=-5", "mqtt_interval=1%20", "mqtt_interval=%zz"}) {
+        const auto r = portal::apply_form(bad, net_ok(), {}, broker());
+        EXPECT_TRUE(has_error(r, portal::field::kMqttInterval)) << bad;
+        EXPECT_EQ(r.mqtt.publish_interval_s, 15) << bad;
+    }
+}
+
 TEST(PortalMqtt, PageShowsBrokerButNeverItsPassword)
 {
     const MqttSettings m = broker();
@@ -448,6 +516,7 @@ TEST(PortalMqtt, PageShowsBrokerButNeverItsPassword)
     const std::string page = portal::render_settings_page(model);
     EXPECT_THAT(page, HasSubstr("value=\"mosquitto.local\""));
     EXPECT_THAT(page, HasSubstr("value=\"1883\""));
+    EXPECT_THAT(page, HasSubstr("id=\"mqtt_interval\" value=\"15\""));
     EXPECT_THAT(page, HasSubstr("name=\"mqtt_form\""));
     EXPECT_THAT(page, Not(HasSubstr("mqtt-secret")));
     EXPECT_THAT(page, HasSubstr("id=\"mqtt_nopass\" name=\"mqtt_nopass\" value=\"1\">"));  // a login is stored

@@ -57,6 +57,9 @@ std::optional<MqttProblem> validate(const MqttSettings &settings)
     if (!valid_topic(settings.ha_prefix.view())) {
         return MqttProblem::HaPrefix;
     }
+    if (settings.publish_interval_s < kMinPublishIntervalS || settings.publish_interval_s > kMaxPublishIntervalS) {
+        return MqttProblem::PublishInterval;
+    }
     return std::nullopt;
 }
 

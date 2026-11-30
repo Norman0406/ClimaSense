@@ -10,6 +10,11 @@
 
 namespace telemetry {
 
+// The state message's interval, in seconds (decided 2026-12-01: set in the portal). At least
+// 5 s: the sensors are read once a second, so a mean needs a few readings; at most an hour.
+inline constexpr uint16_t kMinPublishIntervalS = 5;
+inline constexpr uint16_t kMaxPublishIntervalS = 3600;
+
 struct MqttSettings {
     net::Text<63> host;        // host name or IPv4 address; empty: MQTT off
     uint16_t port = 1883;
@@ -18,6 +23,9 @@ struct MqttSettings {
     net::Text<63> base_topic{"climasense"};  // topics: <base>/<device id>/state and .../status
     bool ha_discovery = false; // publish Home Assistant discovery messages
     net::Text<31> ha_prefix{"homeassistant"};  // Home Assistant's discovery prefix
+    // How often the sensor values are sent (the state message); each message carries the means
+    // of this interval. The Bluetooth tag report keeps its own pace.
+    uint16_t publish_interval_s = 15;
 };
 
 enum class MqttProblem : uint8_t {
@@ -26,6 +34,7 @@ enum class MqttProblem : uint8_t {
     PasswordWithoutUser,  // MQTT only sends a password together with a user name
     BaseTopic,
     HaPrefix,
+    PublishInterval,      // kMinPublishIntervalS..kMaxPublishIntervalS
 };
 
 constexpr const char *to_string(MqttProblem problem)
@@ -36,6 +45,7 @@ constexpr const char *to_string(MqttProblem problem)
     case MqttProblem::PasswordWithoutUser: return "a password needs a user name";
     case MqttProblem::BaseTopic:           return "the topic may only contain letters, digits, '-', '_' and '/' between levels";
     case MqttProblem::HaPrefix:            return "the Home Assistant prefix may only contain letters, digits, '-', '_' and '/'";
+    case MqttProblem::PublishInterval:     return "the interval must be between 5 and 3600 seconds";
     }
     return "?";
 }

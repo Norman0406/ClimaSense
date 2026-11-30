@@ -148,6 +148,7 @@ MqttSettings default_settings()
     s.ha_discovery = true;
 #endif
     s.ha_prefix.set(CONFIG_CLIMASENSE_MQTT_HA_PREFIX);
+    s.publish_interval_s = static_cast<uint16_t>(CONFIG_CLIMASENSE_MQTT_PUBLISH_INTERVAL);
     return s;
 }
 
@@ -198,7 +199,7 @@ esp_err_t start(const MqttSettings &settings, const Identity &identity)
     ESP_RETURN_ON_ERROR(esp_mqtt_client_register_event(g_client, MQTT_EVENT_ANY, on_event, nullptr), kTag, "events");
     ESP_RETURN_ON_ERROR(esp_mqtt_client_start(g_client), kTag, "client start");
     ESP_LOGI(kTag, "publishing to %s every %u s (broker %s:%u%s)", g_state_topic.c_str(),
-             static_cast<unsigned>(kPublishIntervalS), g_settings.host.c_str(), g_settings.port,
+             static_cast<unsigned>(g_settings.publish_interval_s), g_settings.host.c_str(), g_settings.port,
              g_settings.ha_discovery ? ", Home Assistant discovery on" : "");
     return ESP_OK;
 }

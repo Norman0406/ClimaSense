@@ -40,6 +40,7 @@ inline constexpr std::string_view kMqttNoPassword = "mqtt_nopass";  // checkbox:
 inline constexpr std::string_view kMqttTopic = "mqtt_topic";
 inline constexpr std::string_view kHaDiscovery = "ha";              // checkbox
 inline constexpr std::string_view kHaPrefix = "ha_prefix";
+inline constexpr std::string_view kMqttInterval = "mqtt_interval";  // seconds between state messages
 // Hidden marker sent with the MQTT section. Browsers leave out unticked checkboxes; with the
 // marker present, a missing "ha" means "off" rather than "keep".
 inline constexpr std::string_view kMqttSection = "mqtt_form";

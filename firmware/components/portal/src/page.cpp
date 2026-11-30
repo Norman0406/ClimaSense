@@ -372,6 +372,10 @@ std::string render_settings_page(const PageModel &m)
     // enough). The script disables both fields while it is ticked, and ticks it when both are
     // left empty.
     checkbox(out, field::kMqttNoPassword, mq.username.empty() && !m.mqtt_password_stored, "No user name or password");
+    label(out, "mqtt_interval", "Send every", "(seconds, 5 to 3600)");
+    input(out, m.errors, "text", field::kMqttInterval, std::to_string(mq.publish_interval_s),
+          " maxlength=\"4\" inputmode=\"numeric\"");
+    field_error(out, m.errors, field::kMqttInterval);
 
     const bool mqtt_advanced_error = error_for(m.errors, field::kMqttTopic) != nullptr ||
                                      error_for(m.errors, field::kHaPrefix) != nullptr;

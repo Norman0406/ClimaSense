@@ -1,13 +1,14 @@
 // ClimaSense firmware entry point.
 // Report the previous run (its last log lines, a crash dump), bring up the rails, LED and button,
 // start the sensor task (sensors/sensor_task.h), Wi-Fi with network time (net/wifi.h) and, when
-// needed, the setup portal (portal/portal.h), and publish the sensor values over MQTT every
-// 15 s, with a boot report and WARNING-and-above log lines (telemetry/client.h). If switched on,
-// a Bluetooth scan listens for Find Hub tags and publishes what it hears (ble/scanner.h). At
-// start the LED shows red, green, blue and white in turn (a check of the LED and its colour
-// balance), then the device's status (board/status_pattern.h). A long press opens the setup portal; a short press
-// closes it, or otherwise shows the status for a few seconds (green: all well). The app task is
-// watched by the task watchdog, and the device restarts after an hour offline (net/offline_guard.h).
+// needed, the setup portal (portal/portal.h), and publish the sensor values over MQTT at the
+// interval set in the portal (15 s by default), with a boot report and WARNING-and-above log
+// lines (telemetry/client.h). If switched on, a Bluetooth scan listens for Find Hub tags and
+// publishes what it hears (ble/scanner.h). At start the LED shows red, green, blue and white in
+// turn (a check of the LED and its colour balance), then the device's status
+// (board/status_pattern.h). A long press opens the setup portal; a short press closes it, or
+// otherwise shows the status for a few seconds (green: all well). The app task is watched by the
+// task watchdog, and the device restarts after an hour offline (net/offline_guard.h).
 
 #include <algorithm>
 #include <cinttypes>
@@ -342,7 +343,8 @@ extern "C" void app_main()
 
     int64_t next_heartbeat = esp_timer_get_time();
     // The first message after one full interval, so it averages a full interval of readings.
-    int64_t next_publish = esp_timer_get_time() + static_cast<int64_t>(telemetry::kPublishIntervalS) * 1'000'000;
+    const int64_t publish_interval_us = static_cast<int64_t>(mqtt.value.publish_interval_s) * 1'000'000;
+    int64_t next_publish = esp_timer_get_time() + publish_interval_us;
     int64_t next_log_check = 0;
     int64_t next_tags = 0;       // set when the scan starts
     bool scan_wanted = false;
@@ -446,7 +448,7 @@ extern "C" void app_main()
                 send_started = now;
                 send_flash = true;
             }
-            next_publish += static_cast<int64_t>(telemetry::kPublishIntervalS) * 1'000'000;
+            next_publish += publish_interval_us;
         }
 
         board::StatusInputs status;

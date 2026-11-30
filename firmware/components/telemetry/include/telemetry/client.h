@@ -12,9 +12,7 @@
 
 namespace telemetry {
 
-// The state message (decided 2026-12-01; was 60 s). CO2 is still measured every 5 minutes and
-// repeated with its age in every message.
-inline constexpr uint32_t kPublishIntervalS = 15;
+// The state message's interval is a setting (MqttSettings::publish_interval_s, 15 s by default).
 // The Bluetooth tag report: its own pace, a 60 s window of sightings.
 inline constexpr uint32_t kTagReportIntervalS = 60;
 

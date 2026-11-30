@@ -35,6 +35,7 @@ inline constexpr const char *kMqttPassword = "mqtt_pass";
 inline constexpr const char *kMqttBaseTopic = "mqtt_topic";
 inline constexpr const char *kHaDiscovery = "ha_discovery";
 inline constexpr const char *kHaPrefix = "ha_prefix";
+inline constexpr const char *kMqttInterval = "mqtt_interval";
 }  // namespace key
 
 template <typename Settings>
@@ -47,7 +48,8 @@ struct Loaded {
 
 Loaded<net::NetSettings> load_net(KvStore &store, const net::NetSettings &defaults);
 Loaded<DeviceSettings> load_device(KvStore &store, const DeviceSettings &defaults);
-// The port and the switch are stored as text ("1883", "1"/"0") and parsed strictly.
+// The port, the interval and the switch are stored as text ("1883", "15", "1"/"0") and parsed
+// strictly. A board that saved its settings before the interval existed gets the default.
 Loaded<telemetry::MqttSettings> load_mqtt(KvStore &store, const telemetry::MqttSettings &defaults);
 
 enum class SaveError : uint8_t { Invalid, StoreFailed };
@@ -59,5 +61,9 @@ std::optional<SaveError> save_mqtt(KvStore &store, const telemetry::MqttSettings
 
 // "1".."65535" -> the port; anything else (signs, spaces, leading zeros, 0) -> nothing.
 std::optional<uint16_t> parse_port(std::string_view text);
+
+// The same strict rules for the state message's interval in seconds; the range is checked by
+// telemetry::validate. "1".."65535" -> the number; anything else -> nothing.
+inline std::optional<uint16_t> parse_seconds(std::string_view text) { return parse_port(text); }
 
 }  // namespace settings

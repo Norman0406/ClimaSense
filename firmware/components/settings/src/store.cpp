@@ -128,6 +128,13 @@ Loaded<telemetry::MqttSettings> load_mqtt(KvStore &store, const telemetry::MqttS
             bad = true;
         }
     }
+    if (const auto interval = load_raw(store, key::kMqttInterval, result.stored_fields, bad, result.store_failed)) {
+        if (const auto parsed = parse_seconds(*interval)) {
+            v.publish_interval_s = *parsed;
+        } else {
+            bad = true;
+        }
+    }
     if (const auto ha = load_raw(store, key::kHaDiscovery, result.stored_fields, bad, result.store_failed)) {
         if (*ha == "1" || *ha == "0") {
             v.ha_discovery = *ha == "1";
@@ -149,13 +156,16 @@ std::optional<SaveError> save_mqtt(KvStore &store, const telemetry::MqttSettings
     }
     char port[8];
     snprintf(port, sizeof(port), "%u", static_cast<unsigned>(settings.port));
+    char interval[8];
+    snprintf(interval, sizeof(interval), "%u", static_cast<unsigned>(settings.publish_interval_s));
     const bool ok = save_field(store, key::kMqttHost, settings.host) &&
                     store.set(key::kMqttPort, port).has_value() &&
                     save_field(store, key::kMqttUser, settings.username) &&
                     save_field(store, key::kMqttPassword, settings.password) &&
                     save_field(store, key::kMqttBaseTopic, settings.base_topic) &&
                     store.set(key::kHaDiscovery, settings.ha_discovery ? "1" : "0").has_value() &&
-                    save_field(store, key::kHaPrefix, settings.ha_prefix) && store.commit().has_value();
+                    save_field(store, key::kHaPrefix, settings.ha_prefix) &&
+                    store.set(key::kMqttInterval, interval).has_value() && store.commit().has_value();
     return ok ? std::nullopt : std::optional<SaveError>{SaveError::StoreFailed};
 }
 

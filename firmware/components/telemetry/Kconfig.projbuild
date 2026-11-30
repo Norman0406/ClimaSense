@@ -28,6 +28,13 @@ menu "ClimaSense MQTT"
         help
             Topics are <base>/<device id>/state and <base>/<device id>/status.
 
+    config CLIMASENSE_MQTT_PUBLISH_INTERVAL
+        int "Interval of the state message (s)"
+        range 5 3600
+        default 15
+        help
+            How often the sensor values are sent; each message carries the means of the interval.
+
     config CLIMASENSE_MQTT_HA_DISCOVERY
         bool "Home Assistant discovery"
         default n
