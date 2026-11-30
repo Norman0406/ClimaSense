@@ -177,43 +177,65 @@ TEST(Snapshot, AveragesTheWindowAndStartsANewOne)
     sensors::SnapshotBuilder b;
     b.add_temperature_humidity(22'000, 40'000);
     b.add_temperature_humidity(23'000, 42'000);
-    b.add_pressure(96'300'000);
+    b.add_pressure(96'300'000, 24'000);
+    b.add_pressure(96'300'100, 24'500);
+    b.add_chip_temperature(31'400);
+    b.add_chip_temperature(31'900);
     const auto s = b.take(60);
     EXPECT_EQ(s.temperature_mc, 22'500);
     EXPECT_EQ(s.humidity_mpercent, 41'000);
-    EXPECT_EQ(s.pressure_milli_pa, 96'300'000);
+    EXPECT_EQ(s.pressure_milli_pa, 96'300'050);
+    EXPECT_EQ(s.bmp580_temperature_mc, 24'250);
+    EXPECT_EQ(s.chip_temperature_mc, 31'650);
     EXPECT_EQ(s.sht45_samples, 2u);
+    EXPECT_EQ(s.bmp580_samples, 2u);
 
     const auto next = b.take(120);  // nothing new
     EXPECT_FALSE(next.temperature_mc);
     EXPECT_FALSE(next.pressure_milli_pa);
+    EXPECT_FALSE(next.bmp580_temperature_mc);
+    EXPECT_FALSE(next.chip_temperature_mc);
+    EXPECT_EQ(next.sht45_samples, 0u);
 }
 
 TEST(Snapshot, Co2CarriesOverUntilItIsTooOld)
 {
     sensors::SnapshotBuilder b;
-    b.set_co2(812, 100);
+    b.set_co2(812, 23'180, 39'620, 100);
     const auto first = b.take(160);
     EXPECT_EQ(first.co2_ppm, 812);
     EXPECT_EQ(first.co2_age_s, 60u);
-    EXPECT_EQ(b.take(100 + sensors::SnapshotBuilder::kCo2MaxAgeS).co2_ppm, 812);
+    EXPECT_EQ(first.scd41_temperature_mc, 23'180);
+    EXPECT_EQ(first.scd41_humidity_mpercent, 39'620);
+    const auto last = b.take(100 + sensors::SnapshotBuilder::kCo2MaxAgeS);
+    EXPECT_EQ(last.co2_ppm, 812);
+    EXPECT_EQ(last.scd41_temperature_mc, 23'180);  // repeated with the CO2 value
     const auto too_old = b.take(101 + sensors::SnapshotBuilder::kCo2MaxAgeS);
     EXPECT_FALSE(too_old.co2_ppm);
     EXPECT_FALSE(too_old.co2_age_s);  // no age without a value
+    EXPECT_FALSE(too_old.scd41_temperature_mc);
+    EXPECT_FALSE(too_old.scd41_humidity_mpercent);
 }
 
 TEST(Snapshot, GasIndexIsLeftOutWhileStartingAndAfterAQuietWindow)
 {
     sensors::SnapshotBuilder b;
+    b.set_gas_raw(30'112, 15'004);
     b.set_gas_index(0, 0);  // blackout
     auto s = b.take(60);
     EXPECT_FALSE(s.voc_index);
     EXPECT_FALSE(s.nox_index);
+    EXPECT_EQ(s.voc_raw, 30'112);  // the raw signals are there from the start
+    EXPECT_EQ(s.nox_raw, 15'004);
+    b.set_gas_raw(29'874, 15'212);
     b.set_gas_index(104, 1);
     s = b.take(120);
     EXPECT_EQ(s.voc_index, 104);
     EXPECT_EQ(s.nox_index, 1);
-    EXPECT_FALSE(b.take(180).voc_index);  // no sample in this window
+    EXPECT_EQ(s.voc_raw, 29'874);
+    s = b.take(180);  // no sample in this window
+    EXPECT_FALSE(s.voc_index);
+    EXPECT_FALSE(s.voc_raw);
 }
 
 // --- Payload -------------------------------------------------------------------------------------
@@ -251,13 +273,24 @@ TEST(Payload, StateJsonHasAllValues)
     s.co2_age_s = 140;
     s.voc_index = 104;
     s.nox_index = 1;
+    s.voc_raw = 29'874;
+    s.nox_raw = 15'212;
+    s.scd41_temperature_mc = 23'184;
+    s.scd41_humidity_mpercent = 39'615;
+    s.bmp580_temperature_mc = 22'709;
+    s.chip_temperature_mc = 31'652;
+    s.sht45_samples = 60;
+    s.bmp580_samples = 59;
     const std::string json = telemetry::state_json(
         s, {"climasense-a1b2c3", "Living room", "2026-11-20T14:05:00+01:00", -58, 3600});
     EXPECT_EQ(json,
               "{\"id\":\"climasense-a1b2c3\",\"name\":\"Living room\",\"time\":\"2026-11-20T14:05:00+01:00\","
               "\"temperature_c\":22.41,\"humidity_pct\":45.20,\"pressure_hpa\":963.12,\"co2_ppm\":812,"
               "\"co2_age_s\":140,"
-              "\"voc_index\":104,\"nox_index\":1,\"rssi_dbm\":-58,\"uptime_s\":3600}");
+              "\"voc_index\":104,\"nox_index\":1,"
+              "\"voc_raw\":29874,\"nox_raw\":15212,\"scd41_temperature_c\":23.18,\"scd41_humidity_pct\":39.62,"
+              "\"bmp580_temperature_c\":22.71,\"chip_temperature_c\":31.65,\"sht45_samples\":60,\"bmp580_samples\":59,"
+              "\"rssi_dbm\":-58,\"uptime_s\":3600}");
 }
 
 TEST(Payload, MissingValuesAreLeftOutNotZero)
@@ -269,6 +302,12 @@ TEST(Payload, MissingValuesAreLeftOutNotZero)
     EXPECT_THAT(json, Not(HasSubstr("co2_age_s")));
     EXPECT_THAT(json, Not(HasSubstr("\"time\"")));  // the key; "uptime_s" contains the word
     EXPECT_THAT(json, Not(HasSubstr("rssi_dbm")));
+    EXPECT_THAT(json, Not(HasSubstr("voc_raw")));
+    EXPECT_THAT(json, Not(HasSubstr("scd41_temperature_c")));
+    EXPECT_THAT(json, Not(HasSubstr("bmp580_temperature_c")));
+    EXPECT_THAT(json, Not(HasSubstr("chip_temperature_c")));
+    EXPECT_THAT(json, HasSubstr("\"sht45_samples\":0"));  // counts are always sent: 0 is the news
+    EXPECT_THAT(json, HasSubstr("\"bmp580_samples\":0"));
     EXPECT_THAT(json, HasSubstr("\"name\":\"Na\\\"me\""));
     EXPECT_THAT(json, HasSubstr("\"temperature_c\":21.00"));
 }
@@ -286,7 +325,7 @@ TEST(Discovery, OneRetainedConfigPerValue)
 {
     const auto messages = telemetry::discovery_messages(
         {"homeassistant", "climasense", "climasense-a1b2c3", "Living \"room\"", "v1.0"});
-    ASSERT_EQ(messages.size(), 9u);
+    ASSERT_EQ(messages.size(), 17u);
     EXPECT_EQ(messages[0].topic, "homeassistant/sensor/climasense-a1b2c3/temperature_c/config");
 
     const std::string &t = messages[0].payload;
@@ -298,6 +337,7 @@ TEST(Discovery, OneRetainedConfigPerValue)
     EXPECT_THAT(t, HasSubstr("\"availability_topic\":\"climasense/climasense-a1b2c3/status\""));
     EXPECT_THAT(t, HasSubstr("\"name\":\"Living \\\"room\\\"\""));  // device name escaped
     EXPECT_THAT(t, Not(HasSubstr("entity_category")));
+    EXPECT_THAT(t, Not(HasSubstr("enabled_by_default")));
 }
 
 TEST(Discovery, IndicesHaveNoClassAndDiagnosticsAreMarked)
@@ -311,6 +351,24 @@ TEST(Discovery, IndicesHaveNoClassAndDiagnosticsAreMarked)
     EXPECT_THAT(find("rssi_dbm").payload, HasSubstr("\"entity_category\":\"diagnostic\""));
     EXPECT_THAT(find("uptime_s").payload, HasSubstr("\"device_class\":\"duration\""));
     EXPECT_THAT(find("co2_age_s").payload, HasSubstr("\"entity_category\":\"diagnostic\""));
+    EXPECT_THAT(find("co2_age_s").payload, Not(HasSubstr("enabled_by_default")));
+}
+
+TEST(Discovery, BoardDiagnosticsAreSwitchedOff)
+{
+    const auto messages = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v"});
+    const auto find = [&](std::string_view field) {
+        return *std::find_if(messages.begin(), messages.end(),
+                             [&](const telemetry::Message &m) { return m.topic.find(field) != std::string::npos; });
+    };
+    for (const std::string_view field : {"voc_raw", "nox_raw", "scd41_temperature_c", "scd41_humidity_pct",
+                                         "bmp580_temperature_c", "chip_temperature_c", "sht45_samples", "bmp580_samples"}) {
+        const std::string &p = find(field).payload;
+        EXPECT_THAT(p, HasSubstr("\"entity_category\":\"diagnostic\"")) << field;
+        EXPECT_THAT(p, HasSubstr("\"enabled_by_default\":false")) << field;
+    }
+    EXPECT_THAT(find("scd41_temperature_c").payload, HasSubstr("\"device_class\":\"temperature\""));
+    EXPECT_THAT(find("voc_raw").payload, Not(HasSubstr("unit_of_measurement")));
 }
 
 // --- Portal: MQTT fields -------------------------------------------------------------------------

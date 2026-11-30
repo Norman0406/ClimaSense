@@ -19,6 +19,8 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#include "driver/temperature_sensor.h"
+
 #include "board/board.h"
 #include "board/pins.h"
 #include "sensors/bmp580.h"
@@ -261,7 +263,7 @@ void step_scd41(Scd41 &scd, SingleShotSchedule &schedule, Health &health, uint32
         health.ok();
         {
             std::lock_guard<std::mutex> lock(g_snapshot_lock);
-            g_snapshot.set_co2(reading->co2_ppm, uptime_s());
+            g_snapshot.set_co2(reading->co2_ppm, reading->temperature_mc, reading->humidity_mpercent, uptime_s());
         }
         ESP_LOGI(kTag, "SCD41: %u ppm CO2 (own sensor %s C, %s %%RH)", reading->co2_ppm,
                  Milli(reading->temperature_mc).text, Milli(reading->humidity_mpercent).text);
@@ -331,6 +333,7 @@ bool step_sgp41(Sgp41 &sgp, GasIndex &voc, GasIndex &nox, Health &health, uint32
     const int32_t nox_index = nox.process(raw->nox);
     {
         std::lock_guard<std::mutex> lock(g_snapshot_lock);
+        g_snapshot.set_gas_raw(raw->voc, raw->nox);
         g_snapshot.set_gas_index(voc_index, nox_index);
     }
     if (voc_index == 0) {
@@ -508,12 +511,52 @@ private:
     uint32_t last_sample_s_ = 0;
 };
 
+// The ESP32-C6's own temperature sensor: how warm the main heat source on the board runs, next to
+// the SCD41's and BMP580's own temperatures. Range -10..80 C, the one Espressif gives the smallest
+// error for (under 1 C). A failure only costs this value; it is logged once.
+class ChipTemperature {
+public:
+    void start()
+    {
+        const temperature_sensor_config_t config = TEMPERATURE_SENSOR_CONFIG_DEFAULT(-10, 80);
+        esp_err_t err = temperature_sensor_install(&config, &handle_);
+        if (err == ESP_OK) {
+            err = temperature_sensor_enable(handle_);
+        }
+        if (err != ESP_OK) {
+            ESP_LOGW(kTag, "chip temperature sensor not started: %s", esp_err_to_name(err));
+            handle_ = nullptr;
+        }
+    }
+
+    std::optional<int32_t> read()
+    {
+        if (handle_ == nullptr) {
+            return std::nullopt;
+        }
+        float celsius = 0;
+        if (const esp_err_t err = temperature_sensor_get_celsius(handle_, &celsius); err != ESP_OK) {
+            if (!read_failure_logged_) {
+                ESP_LOGW(kTag, "chip temperature not read: %s", esp_err_to_name(err));
+                read_failure_logged_ = true;
+            }
+            return std::nullopt;
+        }
+        return static_cast<int32_t>(celsius * 1000.0f + (celsius >= 0 ? 0.5f : -0.5f));
+    }
+
+private:
+    temperature_sensor_handle_t handle_ = nullptr;
+    bool read_failure_logged_ = false;
+};
+
 // Static, not on the task's stack: the drivers, the gas index states and the keeper.
 Bus g_bus;
 GasIndex g_voc_index{GasIndex::Kind::Voc};
 GasIndex g_nox_index{GasIndex::Kind::Nox};
 VocKeeper g_voc_keeper;
 RailRecovery g_recovery;
+ChipTemperature g_chip_temperature;
 
 // One tick's measurements. True if the gas index algorithms got a sample.
 bool measure(Bus &b, uint32_t tick)
@@ -557,7 +600,7 @@ bool measure(Bus &b, uint32_t tick)
             b.last_pressure_milli_pa = bmp->pressure_milli_pa;
             {
                 std::lock_guard<std::mutex> lock(g_snapshot_lock);
-                g_snapshot.add_pressure(bmp->pressure_milli_pa);
+                g_snapshot.add_pressure(bmp->pressure_milli_pa, bmp->temperature_mc);
             }
             ESP_LOG_LEVEL_LOCAL(level, kTag, "BMP580: %s hPa (die %s C)",
                                 Milli(bmp->pressure_milli_pa / 100).text, Milli(bmp->temperature_mc).text);
@@ -586,6 +629,7 @@ void task(void *)
         init_sensors(g_bus);
     }
     g_voc_keeper.start(g_voc_index);
+    g_chip_temperature.start();
 
     TickType_t last_wake = xTaskGetTickCount();
     for (uint32_t tick = 1;; ++tick) {
@@ -594,6 +638,10 @@ void task(void *)
 
         const bool sampled = g_bus.bus.is_open() && measure(g_bus, tick);
         g_voc_keeper.tick(g_voc_index, sampled, uptime_s());
+        if (const auto chip_mc = g_chip_temperature.read()) {
+            std::lock_guard<std::mutex> lock(g_snapshot_lock);
+            g_snapshot.add_chip_temperature(*chip_mc);
+        }
 
         const bool stuck = g_bus.any_stuck();
         g_working = !stuck && !g_bus.any_missing();

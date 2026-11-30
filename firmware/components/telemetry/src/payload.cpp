@@ -13,10 +13,13 @@ struct ValueInfo {
     const char *unit;          // nullptr: none
     const char *device_class;  // nullptr: none
     bool diagnostic;
+    bool enabled = true;  // false: Home Assistant creates the entity switched off
 };
 
-// The values of the state message, in its order.
-constexpr std::array<ValueInfo, 9> kValues{{
+// The values of the state message, in its order. The sensors' own temperatures and the raw gas
+// signals are for looking into the board, not the room: diagnostic and switched off, so that the
+// device page shows one temperature.
+constexpr std::array<ValueInfo, 17> kValues{{
     {"temperature_c", "Temperature", "°C", "temperature", false},
     {"humidity_pct", "Humidity", "%", "humidity", false},
     {"pressure_hpa", "Pressure", "hPa", "atmospheric_pressure", false},
@@ -24,6 +27,14 @@ constexpr std::array<ValueInfo, 9> kValues{{
     {"co2_age_s", "CO2 age", "s", "duration", true},
     {"voc_index", "VOC index", nullptr, nullptr, false},  // Home Assistant has no class for an index
     {"nox_index", "NOx index", nullptr, nullptr, false},
+    {"voc_raw", "VOC raw signal", nullptr, nullptr, true, false},
+    {"nox_raw", "NOx raw signal", nullptr, nullptr, true, false},
+    {"scd41_temperature_c", "SCD41 temperature", "°C", "temperature", true, false},
+    {"scd41_humidity_pct", "SCD41 humidity", "%", "humidity", true, false},
+    {"bmp580_temperature_c", "BMP580 temperature", "°C", "temperature", true, false},
+    {"chip_temperature_c", "ESP32 temperature", "°C", "temperature", true, false},
+    {"sht45_samples", "SHT45 samples", nullptr, nullptr, true, false},
+    {"bmp580_samples", "BMP580 samples", nullptr, nullptr, true, false},
     {"rssi_dbm", "Wi-Fi signal", "dBm", "signal_strength", true},
     {"uptime_s", "Uptime", "s", "duration", true},
 }};
@@ -208,6 +219,15 @@ std::string state_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     if (s.co2_age_s) add_number(out, "co2_age_s", std::to_string(*s.co2_age_s));
     if (s.voc_index) add_number(out, "voc_index", std::to_string(*s.voc_index));
     if (s.nox_index) add_number(out, "nox_index", std::to_string(*s.nox_index));
+    if (s.voc_raw) add_number(out, "voc_raw", std::to_string(*s.voc_raw));
+    if (s.nox_raw) add_number(out, "nox_raw", std::to_string(*s.nox_raw));
+    if (s.scd41_temperature_mc) add_number(out, "scd41_temperature_c", fixed(*s.scd41_temperature_mc, 1000, 2));
+    if (s.scd41_humidity_mpercent) add_number(out, "scd41_humidity_pct", fixed(*s.scd41_humidity_mpercent, 1000, 2));
+    if (s.bmp580_temperature_mc) add_number(out, "bmp580_temperature_c", fixed(*s.bmp580_temperature_mc, 1000, 2));
+    if (s.chip_temperature_mc) add_number(out, "chip_temperature_c", fixed(*s.chip_temperature_mc, 1000, 2));
+    // Always sent: 0 is the news here.
+    add_number(out, "sht45_samples", std::to_string(s.sht45_samples));
+    add_number(out, "bmp580_samples", std::to_string(s.bmp580_samples));
     if (meta.rssi_dbm) add_number(out, "rssi_dbm", std::to_string(*meta.rssi_dbm));
     add_number(out, "uptime_s", std::to_string(meta.uptime_s));
     out += '}';
@@ -364,6 +384,7 @@ std::vector<Message> discovery_messages(const DiscoveryInfo &info)
         if (v.device_class != nullptr) p += ",\"device_class\":\"" + std::string(v.device_class) + "\"";
         p += ",\"state_class\":\"measurement\"";
         if (v.diagnostic) p += ",\"entity_category\":\"diagnostic\"";
+        if (!v.enabled) p += ",\"enabled_by_default\":false";
         p += ",\"availability_topic\":\"" + json_escape(status) + "\"";
         p += ",\"payload_available\":\"online\",\"payload_not_available\":\"offline\"";
         p += "," + device + "}";

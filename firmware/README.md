@@ -192,10 +192,15 @@ Every 60 s the device publishes one JSON message to `<base>/<id>/state`, for exa
 ```json
 {"id":"climasense-a1b2c3","name":"Living room","time":"2026-11-20T14:05:00+01:00",
  "temperature_c":22.41,"humidity_pct":45.20,"pressure_hpa":963.12,"co2_ppm":812,"co2_age_s":140,
- "voc_index":104,"nox_index":1,"rssi_dbm":-58,"uptime_s":3600}
+ "voc_index":104,"nox_index":1,
+ "voc_raw":29874,"nox_raw":15212,"scd41_temperature_c":23.18,"scd41_humidity_pct":39.62,
+ "bmp580_temperature_c":22.71,"chip_temperature_c":31.65,"sht45_samples":60,"bmp580_samples":60,
+ "rssi_dbm":-58,"uptime_s":3600}
 ```
 
-Temperature, humidity and pressure are the means of the last minute; VOC and NOx index the latest of that minute. CO2 is measured every 5 minutes: its latest value is repeated with its age `co2_age_s`, and dropped once older than 11 minutes. A value without data is left out, never sent as 0. `<base>/<id>/status` holds `online`, or `offline` once the device has gone (retained; MQTT last will).
+Temperature, humidity and pressure are the means of the last minute; VOC and NOx index the latest of that minute. CO2 is measured every 5 minutes: its latest value is repeated with its age `co2_age_s`, and dropped once older than 11 minutes. A value without data is left out, never sent as 0.
+
+The second group is for looking into the board, not the room: `voc_raw` and `nox_raw` are the SGP41's raw signals (latest of the minute, already during the indices' start-up), from which the indices can be computed again; `scd41_temperature_c` and `scd41_humidity_pct` are the SCD41's own readings, which come with the CO2 value and share its age; `bmp580_temperature_c` is the mean of the BMP580's die temperature, `chip_temperature_c` that of the ESP32-C6's own sensor (range -10 to 80 °C, under 1 °C error by Espressif's table), the main heat source on the board. They run warmer than the room, and their difference from `temperature_c` shows how much the board heats itself. `sht45_samples` and `bmp580_samples` count the readings averaged in the minute and are always sent: a 0 is a sensor that dropped out. In Home Assistant these are diagnostic entities, switched off until enabled. `<base>/<id>/status` holds `online`, or `offline` once the device has gone (retained; MQTT last will).
 
 mqtt-exporter turns every number into a Prometheus metric, labelled with the topic (so with the device ID). Home Assistant, with the switch on, finds the device with all values and units by itself.
 

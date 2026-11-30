@@ -34,6 +34,8 @@ private:
 
 // Fields are empty when there is nothing to report: no reading in the window, a CO2 value too old,
 // or a gas index still in its start-up blackout. A consumer leaves them out instead of sending 0.
+// The second group is for diagnostics: the other sensors' own temperatures show how the board
+// warms the room's sensor, the raw SGP41 signals keep what the adaptive gas indices throw away.
 struct SensorSnapshot {
     std::optional<int32_t> temperature_mc;     // mean, SHT45
     std::optional<int32_t> humidity_mpercent;  // mean, SHT45
@@ -42,7 +44,14 @@ struct SensorSnapshot {
     std::optional<uint32_t> co2_age_s;         // its age: the only value older than the window
     std::optional<int32_t> voc_index;          // latest in the window
     std::optional<int32_t> nox_index;          // latest in the window
-    uint32_t sht45_samples = 0;
+
+    std::optional<int32_t> scd41_temperature_mc;     // with the CO2 value, same age
+    std::optional<int32_t> scd41_humidity_mpercent;  // with the CO2 value, same age
+    std::optional<int32_t> bmp580_temperature_mc;    // mean, the BMP580's die
+    std::optional<int32_t> chip_temperature_mc;      // mean, the ESP32-C6's own sensor
+    std::optional<uint16_t> voc_raw;                 // latest SGP41 raw signal in the window
+    std::optional<uint16_t> nox_raw;                 // also during the index start-up
+    uint32_t sht45_samples = 0;                      // readings averaged in the window
     uint32_t bmp580_samples = 0;
 };
 
@@ -56,11 +65,25 @@ public:
         temperature_.add(temperature_mc);
         humidity_.add(humidity_mpercent);
     }
-    void add_pressure(int32_t pressure_milli_pa) { pressure_.add(pressure_milli_pa); }
-    void set_co2(uint16_t ppm, uint32_t now_s)
+    void add_pressure(int32_t pressure_milli_pa, int32_t temperature_mc)
+    {
+        pressure_.add(pressure_milli_pa);
+        bmp580_temperature_.add(temperature_mc);
+    }
+    void add_chip_temperature(int32_t temperature_mc) { chip_temperature_.add(temperature_mc); }
+    // The SCD41's reading: CO2 and its own temperature and humidity.
+    void set_co2(uint16_t ppm, int32_t temperature_mc, int32_t humidity_mpercent, uint32_t now_s)
     {
         co2_ = ppm;
+        scd41_temperature_mc_ = temperature_mc;
+        scd41_humidity_mpercent_ = humidity_mpercent;
         co2_time_s_ = now_s;
+    }
+    // Every SGP41 measurement, from the first one after conditioning.
+    void set_gas_raw(uint16_t voc, uint16_t nox)
+    {
+        voc_raw_ = voc;
+        nox_raw_ = nox;
     }
     // Index 0 means "still starting" and is not reported.
     void set_gas_index(int32_t voc, int32_t nox)
@@ -77,20 +100,30 @@ public:
         s.temperature_mc = temperature_.value();
         s.humidity_mpercent = humidity_.value();
         s.pressure_milli_pa = pressure_.value();
+        s.bmp580_temperature_mc = bmp580_temperature_.value();
+        s.chip_temperature_mc = chip_temperature_.value();
         s.sht45_samples = temperature_.count();
         s.bmp580_samples = pressure_.count();
         if (co2_ && now_s - co2_time_s_ <= kCo2MaxAgeS) {
             s.co2_ppm = co2_;
             s.co2_age_s = now_s - co2_time_s_;
+            s.scd41_temperature_mc = scd41_temperature_mc_;
+            s.scd41_humidity_mpercent = scd41_humidity_mpercent_;
         }
         s.voc_index = voc_;
         s.nox_index = nox_;
+        s.voc_raw = voc_raw_;
+        s.nox_raw = nox_raw_;
 
         temperature_ = {};
         humidity_ = {};
         pressure_ = {};
+        bmp580_temperature_ = {};
+        chip_temperature_ = {};
         voc_.reset();
         nox_.reset();
+        voc_raw_.reset();
+        nox_raw_.reset();
         return s;
     }
 
@@ -98,10 +131,16 @@ private:
     Mean temperature_;
     Mean humidity_;
     Mean pressure_;
+    Mean bmp580_temperature_;
+    Mean chip_temperature_;
     std::optional<uint16_t> co2_;
+    int32_t scd41_temperature_mc_ = 0;
+    int32_t scd41_humidity_mpercent_ = 0;
     uint32_t co2_time_s_ = 0;
     std::optional<int32_t> voc_;
     std::optional<int32_t> nox_;
+    std::optional<uint16_t> voc_raw_;
+    std::optional<uint16_t> nox_raw_;
 };
 
 }  // namespace sensors
