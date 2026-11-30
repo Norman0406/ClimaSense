@@ -285,11 +285,11 @@ TEST(Payload, StateJsonHasAllValues)
         s, {"climasense-a1b2c3", "Living room", "2026-11-20T14:05:00+01:00", -58, 3600});
     EXPECT_EQ(json,
               "{\"id\":\"climasense-a1b2c3\",\"name\":\"Living room\",\"time\":\"2026-11-20T14:05:00+01:00\","
-              "\"temperature_c\":22.41,\"humidity_pct\":45.20,\"pressure_hpa\":963.12,\"co2_ppm\":812,"
+              "\"temperature_c\":22.412,\"humidity_pct\":45.200,\"pressure_hpa\":963.120,\"co2_ppm\":812,"
               "\"co2_age_s\":140,"
               "\"voc_index\":104,\"nox_index\":1,"
-              "\"voc_raw\":29874,\"nox_raw\":15212,\"scd41_temperature_c\":23.18,\"scd41_humidity_pct\":39.62,"
-              "\"bmp580_temperature_c\":22.71,\"chip_temperature_c\":31.65,\"sht45_samples\":60,\"bmp580_samples\":59,"
+              "\"voc_raw\":29874,\"nox_raw\":15212,\"scd41_temperature_c\":23.184,\"scd41_humidity_pct\":39.615,"
+              "\"bmp580_temperature_c\":22.709,\"chip_temperature_c\":31.652,\"sht45_samples\":60,\"bmp580_samples\":59,"
               "\"rssi_dbm\":-58,\"uptime_s\":3600}");
 }
 
@@ -309,7 +309,7 @@ TEST(Payload, MissingValuesAreLeftOutNotZero)
     EXPECT_THAT(json, HasSubstr("\"sht45_samples\":0"));  // counts are always sent: 0 is the news
     EXPECT_THAT(json, HasSubstr("\"bmp580_samples\":0"));
     EXPECT_THAT(json, HasSubstr("\"name\":\"Na\\\"me\""));
-    EXPECT_THAT(json, HasSubstr("\"temperature_c\":21.00"));
+    EXPECT_THAT(json, HasSubstr("\"temperature_c\":21.000"));
 }
 
 TEST(Payload, Topics)

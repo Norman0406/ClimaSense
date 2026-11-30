@@ -212,19 +212,19 @@ std::string state_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     if (!meta.time.empty()) {
         add_string(out, "time", meta.time);
     }
-    if (s.temperature_mc) add_number(out, "temperature_c", fixed(*s.temperature_mc, 1000, 2));
-    if (s.humidity_mpercent) add_number(out, "humidity_pct", fixed(*s.humidity_mpercent, 1000, 2));
-    if (s.pressure_milli_pa) add_number(out, "pressure_hpa", fixed(*s.pressure_milli_pa, 100'000, 2));
+    if (s.temperature_mc) add_number(out, "temperature_c", fixed(*s.temperature_mc, 1000, 3));
+    if (s.humidity_mpercent) add_number(out, "humidity_pct", fixed(*s.humidity_mpercent, 1000, 3));
+    if (s.pressure_milli_pa) add_number(out, "pressure_hpa", fixed(*s.pressure_milli_pa, 100'000, 3));
     if (s.co2_ppm) add_number(out, "co2_ppm", std::to_string(*s.co2_ppm));
     if (s.co2_age_s) add_number(out, "co2_age_s", std::to_string(*s.co2_age_s));
     if (s.voc_index) add_number(out, "voc_index", std::to_string(*s.voc_index));
     if (s.nox_index) add_number(out, "nox_index", std::to_string(*s.nox_index));
     if (s.voc_raw) add_number(out, "voc_raw", std::to_string(*s.voc_raw));
     if (s.nox_raw) add_number(out, "nox_raw", std::to_string(*s.nox_raw));
-    if (s.scd41_temperature_mc) add_number(out, "scd41_temperature_c", fixed(*s.scd41_temperature_mc, 1000, 2));
-    if (s.scd41_humidity_mpercent) add_number(out, "scd41_humidity_pct", fixed(*s.scd41_humidity_mpercent, 1000, 2));
-    if (s.bmp580_temperature_mc) add_number(out, "bmp580_temperature_c", fixed(*s.bmp580_temperature_mc, 1000, 2));
-    if (s.chip_temperature_mc) add_number(out, "chip_temperature_c", fixed(*s.chip_temperature_mc, 1000, 2));
+    if (s.scd41_temperature_mc) add_number(out, "scd41_temperature_c", fixed(*s.scd41_temperature_mc, 1000, 3));
+    if (s.scd41_humidity_mpercent) add_number(out, "scd41_humidity_pct", fixed(*s.scd41_humidity_mpercent, 1000, 3));
+    if (s.bmp580_temperature_mc) add_number(out, "bmp580_temperature_c", fixed(*s.bmp580_temperature_mc, 1000, 3));
+    if (s.chip_temperature_mc) add_number(out, "chip_temperature_c", fixed(*s.chip_temperature_mc, 1000, 3));
     // Always sent: 0 is the news here.
     add_number(out, "sht45_samples", std::to_string(s.sht45_samples));
     add_number(out, "bmp580_samples", std::to_string(s.bmp580_samples));
