@@ -199,7 +199,11 @@ PLACEMENT = {
     # The filter capacitor stands on the other side, in the gap towards the SCD41, right
     # beside the supply pin (1) and the ground pin (2) it works for.
     "C11": (63.3, 9.68, 270),
-    "U8": (55.05, 25.0, 0),      # BMP580; .05 for the same reason as the USB connector
+    # BMP580: placed so that every pad's centre line is on the 0.1 mm grid (its pads sit
+    # 0.5 mm apart along the rows, 0.25 mm off the centre on the sides), and its stubs
+    # (drawn by hand in PREROUTED) leave them straight and centred. At 55.05 / 25.0, as on 1.0, every track
+    # met its pad 0.05 mm off centre.
+    "U8": (55.0, 24.95, 0),
     "C13": (58.0, 25.7, 0),
     "C14": (58.0, 24.3, 0),
     "U5": (71.8, 19.0, 0),       # SHT45 on its tongue, below the two warm sensors
@@ -241,7 +245,7 @@ SILK_LABELS = (
     # 10 uF capacitor. The SGP41's is above: below it there is a via and then the cut-out.
     ("SCD41", 59.4, 13.9, 0.8),
     ("SGP41", 66.0, 7.6, 0.8),
-    ("BMP580", 55.05, 22.9, 0.8),
+    ("BMP580", 55.0, 22.9, 0.8),
     ("SHT45", 71.8, 21.1, 0.8),
 )
 
@@ -314,6 +318,48 @@ PREROUTED = (
     )),
     dict(net="GND", pads=("C11.2", "U7.2"), tracks=(
         (0.3, ((63.3, 10.2), (63.9, 10.2), (64.1, 10.0), (64.8, 10.0))),
+    )),
+    # BMP580 (U8, centre 55.0 / 24.95, pads 0.30 x 0.325 mm on 0.5 mm pitch): a stub of
+    # 0.2 mm, narrower than the pad, leaves every pad straight out from its centre and ends
+    # 0.25 to 0.3 mm beyond the package, on the grid, where the router takes over. Pads of
+    # one net side by side are joined out there: the two ground pads at the top along
+    # y 23.7, the two supply pads in each corner round the corner, clear of the package's
+    # chamfer. Bosch (BST-BMP5xy-HS000-00, section 3.2): no traces under the sensor; the
+    # stubs only cross the 0.075 mm between a pad's outer end and the package's edge.
+    # Pads, counter-clockwise from pin 1 at the top left: 1 supply, 2 SCL (left side);
+    # 3 GND, 4 SDA, 5 supply (bottom); 6 supply, 7 INT (right side); 8 GND, 9 GND,
+    # 10 supply (top). Drawn on 2026-11-30; the router had joined pad 8 to pad 9 by a
+    # dog-leg, run SCL and a supply join under the package's rim, and ended a 0.4 mm
+    # ground track on pad 9.
+    dict(net="+3V3_SENS", pads=("U8.1", "U8.10"), tracks=(
+        (0.2, ((54.2375, 24.7), (53.7, 24.7), (53.7, 24.1), (54.1, 23.7), (54.5, 23.7), (54.5, 24.1875))),
+    )),
+    dict(net="I2C_SCL", pads=("U8.2",), tracks=(
+        (0.2, ((54.2375, 25.2), (53.7, 25.2))),
+    )),
+    # SDA runs straight down into the open space below the package, past the ground via
+    # beside it, so that nothing can wall it in; it needs no via
+    dict(net="I2C_SDA", pads=("U8.4",), tracks=(
+        (0.2, ((55.0, 25.7125), (55.0, 27.2))),
+    )),
+    dict(net="+3V3_SENS", pads=("U8.5", "U8.6"), tracks=(
+        (0.2, ((55.5, 25.7125), (55.5, 26.2), (55.9, 26.2), (56.3, 25.8), (56.3, 25.2), (55.7625, 25.2))),
+    )),
+    # the interrupt line has to reach the module beyond the slot and is boxed in on the right
+    # by the supply rail to C13 and C14: it leaves through a via, as the router had it
+    dict(net="BMP_INT", pads=("U8.7",), vias=((56.6, 24.4),), tracks=(
+        (0.2, ((55.7625, 24.7), (56.3, 24.7), (56.6, 24.4))),
+    )),
+    # Ground of the sensor and its two capacitors, all drawn here: left to the router, the
+    # pads were walled in by the supply line in every seed. The top pair runs along y 23.7
+    # (0.18 mm above C14's supply pad) into C14's ground pad and on down into C13's. Pad 3,
+    # boxed in between the SCL and SDA stubs, drops through a via and comes back up under
+    # C13's ground pad along the bottom layer, below the package; SDA crosses it on the top.
+    dict(net="GND", pads=("U8.3", "U8.8", "U8.9", "C14.2", "C13.2"), vias=((54.2, 26.5), (58.5, 26.5)), tracks=(
+        (0.2, ((55.0, 24.1875), (55.0, 23.7), (58.5, 23.7), (58.5, 26.5))),
+        (0.2, ((55.5, 23.7), (55.5, 24.1875))),
+        (0.2, ((54.5, 25.7125), (54.5, 26.2), (54.2, 26.5))),
+        (0.2, ((54.2, 26.5), (58.5, 26.5)), "bottom"),
     )),
     # SHT45: its capacitor sits beyond the sensor, level with the two supply pads. The
     # links start at the outer end of the pads, clear of the no-track area under the part.
@@ -1805,6 +1851,11 @@ def main():
             prerouted=[{**g, "net": "/" + g["net"] if "/" + g["net"] in nets else g["net"]} for g in PREROUTED],
             reserve_top=[("GND", area) for area in (*EPD_POCKETS, *BOOST_KEEP_TOP)],
             copper_free_top=[L1_UNDER],
+            # the BMP580's body: none of the router's tracks under it on either layer (Bosch,
+            # BST-BMP5xy-HS000-00, 3.2), its vias 0.35 mm further off; the stubs drawn by hand
+            # are laid regardless
+            router_free=[((PLACEMENT["U8"][0] - 1.0, PLACEMENT["U8"][1] - 1.0,
+                           PLACEMENT["U8"][0] + 1.0, PLACEMENT["U8"][1] + 1.0), 0.35)],
             trunks=TRUNKS, reserve_bottom=[("GND", area) for area in (BUCK_AREA, *USB_GROUND_AREAS,
                                                                                *DISPLAY_GROUND_AREAS)],
             internally_joined=INTERNALLY_JOINED,

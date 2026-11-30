@@ -429,6 +429,14 @@ def run(board, origin, geo, log=print):
     for rect in geo.get("copper_free_top", ()):
         R.block_rect(*rect, layers=(TOP,))
 
+    # areas the router keeps its own tracks and vias out of, on both layers, with vias a
+    # further distance off; hand-drawn copper may enter them (the BMP580's body: its stubs
+    # cross the rim, nothing else goes under it). Unlike copper_free_top, no rule area in
+    # the board: the hand-drawn stubs are legal there.
+    for rect, via_grow in geo.get("router_free", ()):
+        R.block_rect(*rect)
+        R.block_rect(*rect, grow=via_grow, classes=("via",))
+
     # keep-out areas that footprints bring along (antenna, underside of the SHT45)
     for fp in board.GetFootprints():
         for z in fp.Zones():
@@ -610,6 +618,19 @@ def run(board, origin, geo, log=print):
                         p["stub_tracks"] = (first, len(R.tracks))
                         break
 
+    # A narrow pad takes no track wider than itself, whichever end of the track it is: not
+    # only its stub but the pad itself bounds the width. (On 2026-11-30 a 0.4 mm ground
+    # track ended on the BMP580's 0.3 mm pad: only the stub was guarded.)
+    pad_width_at = {}      # node on a narrow pad -> the pad's smaller side
+    for p in pads:
+        if not (p["smd"] and p["narrow"]):
+            continue
+        x0, y0, x1, y1 = p["rect"]
+        for layer in p["layers"]:
+            for idx in R.cells_in_rect(x0, y0, x1, y1):
+                node = layer * n + idx
+                pad_width_at[node] = min(pad_width_at.get(node, 9.0), x1 - x0, y1 - y0)
+
     # --- centre pads --------------------------------------------------------
     # A sensor's large centre ground pad sits inside its ring of pads and is easily
     # walled in. Join it straight away to the ground pads of the same part that face it.
@@ -771,11 +792,13 @@ def run(board, origin, geo, log=print):
             src = pad_cells(p, cls)
             for node in sources or ():
                 if node not in src and R.passable(cls, node // n, node % n, net) and (
-                        cls == "sig" or min(width_at.get(node, 9.0), stub_width_at.get(node, 9.0)) + 1e-9 >= WIDTH[cls]):
+                        cls == "sig" or min(width_at.get(node, 9.0), stub_width_at.get(node, 9.0),
+                                            pad_width_at.get(node, 9.0)) + 1e-9 >= WIDTH[cls]):
                     src[node] = 0.0
             if goal is None:
-                # a wide track does not end on a thin stub either
-                fit = targets if cls == "sig" else {t for t in targets if stub_width_at.get(t, 9.0) + 1e-9 >= WIDTH[cls]}
+                # a wide track does not end on a thin stub or a narrow pad either
+                fit = targets if cls == "sig" else {
+                    t for t in targets if min(stub_width_at.get(t, 9.0), pad_width_at.get(t, 9.0)) + 1e-9 >= WIDTH[cls]}
                 path = R.find(net, src, cls, targets=fit, **kw)
             else:
                 path = R.find(net, src, cls, goal=lambda node, c=cls: goal(node, c), **kw)
