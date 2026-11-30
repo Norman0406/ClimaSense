@@ -411,12 +411,13 @@ TEST(Page, TagScanCheckboxShowsTheSetting)
     portal::PageModel m;
     m.net = &net;
     m.device = &device;
+    EXPECT_THAT(portal::render_settings_page(m), HasSubstr("name=\"tags\" value=\"1\" checked>"));  // the default
+    EXPECT_THAT(portal::render_settings_page(m), HasSubstr("<span>Listen for Find Hub tags</span>"));  // no hint
+    device.tag_scan = false;
     EXPECT_THAT(portal::render_settings_page(m), HasSubstr("name=\"tags\" value=\"1\">"));
-    device.tag_scan = true;
-    EXPECT_THAT(portal::render_settings_page(m), HasSubstr("name=\"tags\" value=\"1\" checked>"));
-    // Without settings to show (should not happen): off, the default.
+    // Without settings to show (should not happen): on, the default.
     m.device = nullptr;
-    EXPECT_THAT(portal::render_settings_page(m), HasSubstr("name=\"tags\" value=\"1\">"));
+    EXPECT_THAT(portal::render_settings_page(m), HasSubstr("name=\"tags\" value=\"1\" checked>"));
 }
 
 TEST(Page, NeverContainsThePassword)
@@ -430,6 +431,22 @@ TEST(Page, NeverContainsThePassword)
     const std::string page = portal::render_settings_page(m);
     EXPECT_THAT(page, Not(HasSubstr("old-password")));
     EXPECT_THAT(page, HasSubstr("leave empty to keep the stored one"));
+    EXPECT_THAT(page, HasSubstr("id=\"open\" name=\"open\" value=\"1\">"));  // a password is stored
+}
+
+TEST(Page, OpenNetworkToggleShowsAStoredOpenNetwork)
+{
+    net::NetSettings net = current_net();
+    net.password.set("");
+    const settings::DeviceSettings device;
+    portal::PageModel m;
+    m.net = &net;
+    m.device = &device;
+    EXPECT_THAT(portal::render_settings_page(m), HasSubstr("id=\"open\" name=\"open\" value=\"1\" checked>"));
+
+    const net::NetSettings none;  // nothing set up yet: no choice made
+    m.net = &none;
+    EXPECT_THAT(portal::render_settings_page(m), HasSubstr("id=\"open\" name=\"open\" value=\"1\">"));
 }
 
 TEST(Page, ShowsErrorsAndTheUsersInput)
@@ -454,7 +471,7 @@ TEST(Page, SavedPageNamesDeviceAndNetwork)
     EXPECT_THAT(page, HasSubstr("joins <b>home</b>"));
 }
 
-TEST(Page, SelectorListsNetworksStrongestFirstWithSignalAndSecurity)
+TEST(Page, SelectorListsNetworkNamesStrongestFirst)
 {
     const auto networks = net::tidy_networks({{"weak-one", -85, true}, {"cafe", -65, false}, {"home", -50, true}});
     const std::string options = portal::render_network_options(networks, "home");
@@ -469,9 +486,10 @@ TEST(Page, SelectorListsNetworksStrongestFirstWithSignalAndSecurity)
     EXPECT_LT(home, cafe);
     EXPECT_LT(cafe, weak);
     EXPECT_LT(weak, other);  // "other" comes last
-    EXPECT_THAT(options, HasSubstr("value=\"n:home\" data-open=\"0\" data-saved selected>home \xE2\x80\x94 strong, secured<"));
-    EXPECT_THAT(options, HasSubstr("value=\"n:cafe\" data-open=\"1\">cafe \xE2\x80\x94 good, open<"));
-    EXPECT_THAT(options, HasSubstr("weak-one \xE2\x80\x94 very weak, secured"));
+    // The name alone; whether a network is open stays in data-open for the page's script.
+    EXPECT_THAT(options, HasSubstr("value=\"n:home\" data-open=\"0\" data-saved selected>home</option>"));
+    EXPECT_THAT(options, HasSubstr("value=\"n:cafe\" data-open=\"1\">cafe</option>"));
+    EXPECT_THAT(options, HasSubstr(">weak-one</option>"));
     EXPECT_THAT(options, HasSubstr("<option value=\"other\">"));  // not selected
     EXPECT_THAT(options, Not(HasSubstr("Choose a network")));     // a network is set
 }
@@ -509,7 +527,7 @@ TEST(Page, SelectorEscapesNetworkNamesInValueAndText)
     const std::vector<net::AccessPoint> networks{{"a\"b<c>&'", -50, true}};
     const std::string options = portal::render_network_options(networks, "");
     EXPECT_THAT(options, HasSubstr("value=\"n:a&quot;b&lt;c&gt;&amp;&#39;\""));
-    EXPECT_THAT(options, HasSubstr(">a&quot;b&lt;c&gt;&amp;&#39; \xE2\x80\x94"));
+    EXPECT_THAT(options, HasSubstr(">a&quot;b&lt;c&gt;&amp;&#39;</option>"));
     EXPECT_THAT(options, Not(HasSubstr("<c>")));
 }
 
@@ -609,4 +627,47 @@ TEST(Networks, TidyKeepsTheStrongestAccessPointsSecurityAndScanOrderOnTies)
     EXPECT_EQ(list[2].ssid, "mixed");
     EXPECT_EQ(list[2].rssi, -62);
     EXPECT_FALSE(list[2].secure);
+}
+
+// --- Firmware update from a URL ------------------------------------------------------------------
+
+TEST(UrlUpdate, ReadsTheAddressAndTheForceTick)
+{
+    auto r = portal::parse_url_update(
+        "url=https%3A%2F%2Fgithub.com%2FNorman0406%2FClimaSense%2Freleases%2Fdownload%2Fv0.5.0%2Fclimasense-0.5.0.bin");
+    ASSERT_TRUE(r.ok()) << r.error;
+    EXPECT_EQ(r.url, "https://github.com/Norman0406/ClimaSense/releases/download/v0.5.0/climasense-0.5.0.bin");
+    EXPECT_FALSE(r.force);
+
+    r = portal::parse_url_update("url=+http%3A%2F%2F192.168.1.5%3A8000%2Fclimasense.bin+&force=1");
+    ASSERT_TRUE(r.ok()) << r.error;
+    EXPECT_EQ(r.url, "http://192.168.1.5:8000/climasense.bin");  // spaces around it are dropped
+    EXPECT_TRUE(r.force);
+}
+
+TEST(UrlUpdate, RefusesWhatIsNotAnHttpAddress)
+{
+    EXPECT_FALSE(portal::parse_url_update("").ok());
+    EXPECT_FALSE(portal::parse_url_update("url=").ok());
+    EXPECT_FALSE(portal::parse_url_update("url=ftp%3A%2F%2Fhost%2Fa.bin").ok());
+    EXPECT_FALSE(portal::parse_url_update("url=github.com%2Fa.bin").ok());
+    EXPECT_FALSE(portal::parse_url_update("url=https%3A%2F%2Fhost%2Fa+b.bin").ok());   // a space inside
+    EXPECT_FALSE(portal::parse_url_update("url=https%3A%2F%2Fhost%2Fa.bin+force").ok());  // not the MQTT syntax
+    EXPECT_FALSE(portal::parse_url_update("url=%ZZ").ok());                           // malformed escape
+    EXPECT_FALSE(portal::parse_url_update("url=https%3A%2F%2F" + std::string(600, 'a')).ok());
+}
+
+TEST(Page, FirmwareSectionOffersUrlAndFile)
+{
+    const net::NetSettings net = current_net();
+    const settings::DeviceSettings device;
+    portal::PageModel m;
+    m.net = &net;
+    m.device = &device;
+    std::string page = portal::render_settings_page(m);
+    EXPECT_THAT(page, HasSubstr("id=\"fwurl\""));
+    EXPECT_THAT(page, HasSubstr("id=\"fwfile\""));
+    EXPECT_THAT(page, HasSubstr("needs the device on Wi-Fi"));  // not connected
+    m.wifi_connected = true;
+    EXPECT_THAT(portal::render_settings_page(m), HasSubstr("the device downloads it"));
 }

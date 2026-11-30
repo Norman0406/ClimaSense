@@ -36,13 +36,16 @@ inline constexpr std::string_view kMqttHost = "mqtt_host";
 inline constexpr std::string_view kMqttPort = "mqtt_port";
 inline constexpr std::string_view kMqttUser = "mqtt_user";
 inline constexpr std::string_view kMqttPassword = "mqtt_pass";
-inline constexpr std::string_view kMqttNoPassword = "mqtt_nopass";  // checkbox: clear the password
+inline constexpr std::string_view kMqttNoPassword = "mqtt_nopass";  // checkbox: no user name or password
 inline constexpr std::string_view kMqttTopic = "mqtt_topic";
 inline constexpr std::string_view kHaDiscovery = "ha";              // checkbox
 inline constexpr std::string_view kHaPrefix = "ha_prefix";
 // Hidden marker sent with the MQTT section. Browsers leave out unticked checkboxes; with the
 // marker present, a missing "ha" means "off" rather than "keep".
 inline constexpr std::string_view kMqttSection = "mqtt_form";
+// The firmware update from a URL (a form of its own, sent by the page's script).
+inline constexpr std::string_view kUpdateUrl = "url";
+inline constexpr std::string_view kUpdateForce = "force";  // "1": an older version is allowed
 }  // namespace field
 
 inline constexpr std::size_t kMaxFormBytes = 2048;
@@ -91,5 +94,17 @@ struct FormResult {
 FormResult apply_form(std::string_view body, const net::NetSettings &current_net,
                       const settings::DeviceSettings &current_device,
                       const telemetry::MqttSettings &current_mqtt = {});
+
+// The firmware update from a URL: the address (http:// or https://, no spaces, at most
+// kMaxUpdateUrlBytes) and whether an older version may be installed. `error` says what is wrong,
+// for the page; empty when the request can go ahead.
+inline constexpr std::size_t kMaxUpdateUrlBytes = 512;
+struct UrlUpdate {
+    std::string url;
+    bool force = false;
+    std::string error;
+    bool ok() const { return error.empty(); }
+};
+UrlUpdate parse_url_update(std::string_view body);
 
 }  // namespace portal

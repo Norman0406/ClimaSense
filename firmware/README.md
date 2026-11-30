@@ -137,7 +137,7 @@ Do not create the release by hand under Releases → "Draft a new release": the 
   mosquitto_pub -h <broker> -u <user> -P <password> -t climasense/climasense-a1b2c3/set/ota -m https://github.com/Norman0406/ClimaSense/releases/download/v0.4.0/climasense-0.4.0.bin
   ```
   HTTPS servers are checked against ESP-IDF's bundle of root certificates; GitHub's redirect to its storage server is followed. Firmware up to 0.3.0 can only fetch plain `http://`: for those, put the downloaded `.bin` on an HTTP server on the network, e.g. `python -m http.server 8000` in the download folder (Windows' firewall has to let it through), and send `http://<pc>:8000/climasense-<version>.bin`. Progress appears on `climasense/<id>/ota` (`mosquitto_sub -t 'climasense/+/ota' -v`). Append ` force` to the URL to install an older version.
-- **In the setup portal:** open it (3 s on the BOOT button), section "Firmware", choose the `.bin`, "Update firmware".
+- **In the setup portal:** open it (3 s on the BOOT button), section "Firmware update". Either paste the release's link to `climasense-<version>.bin` under "From a URL" and press "Download": the device downloads it itself over its Wi-Fi while the page shows the progress (it must be connected to Wi-Fi; if it is not, the page says so at once and nothing starts). Or choose the `.bin` on the phone under "From a file" and press "Upload", which also works without Wi-Fi. "Allow an older version" applies to both. Either way the device restarts into the new version about 2 s after it is installed, which closes the portal; settings not saved before are lost.
 
 The device restarts into the new firmware, which runs **on trial**: it is kept once it has been connected (to the broker, or to Wi-Fi without a broker) for at least 3 minutes, and the device returns to the previous firmware by itself if that has not happened after 10 minutes, or if it crashes. The boot report shows `"on_trial":true` meanwhile; once the firmware is kept, the device says `{"state":"confirmed","detail":"<version>"}` on `<base>/<id>/ota` and publishes its boot report again without `on_trial` (from 0.4.2 on). Only signed images with the same or a newer version are installed.
 
@@ -176,7 +176,7 @@ A new board (no network configured) opens its setup portal by itself; any board 
 
 1. On a phone or laptop, join the open Wi-Fi network **`ClimaSense-xxxxxx`** (the last six characters of the device ID).
 2. The setup page usually opens by itself; otherwise open `http://192.168.4.1/`.
-3. Under **Wi-Fi network**, choose the network in the selector: the networks the device found nearby, strongest first, each with its signal (strong, good, weak, very weak) and whether it is secured or open. **Scan** searches again without losing what you typed. For a hidden network, or one out of range right now, choose **Other / hidden network…** and type its name (upper and lower case matter). Enter the password; choosing an open network ticks "Open network" by itself. Optionally give the device a name (e.g. "Living room") under **Device**. Country, time server and time zone are under the fold-out in the Wi-Fi section.
+3. Under **Wi-Fi network**, choose the network in the selector: the networks the device found nearby, strongest first, by name. **Scan** searches again without losing what you typed. For a hidden network, or one out of range right now, choose **Other / hidden network…** and type its name (upper and lower case matter). Enter the password; choosing an open network ticks "Open network" by itself, which disables the password field, and the box is ticked when the network set up has no password. Optionally give the device a name (e.g. "Living room") under **Device**. Country, time server and time zone are under the fold-out in the Wi-Fi section.
 4. **Save and restart** (the button stays at the bottom of the screen). The device restarts and joins the network; the setup network disappears. If something is wrong, nothing is saved: the page comes back with a note at the top and the fields to correct marked in red, with what you entered (except passwords).
 
 Leaving the password empty keeps the stored one, but only for the same network: a new network needs its password, or "Open network" ticked. Passwords are never shown. A stored network that the scan does not find shows as "Other / hidden network…" with its name filled in, so it is kept as it is.
@@ -185,7 +185,7 @@ The page has the sections Wi-Fi network, Device, MQTT broker, Bluetooth tag scan
 
 ## MQTT
 
-Set the broker in the setup portal (section "MQTT broker"): host name or IPv4 address, port (1883), user name and password; under the fold-out the base topic (`climasense`) and the Home Assistant switch (off by default). With no broker set, nothing is sent.
+Set the broker in the setup portal (section "MQTT broker"): host name or IPv4 address, port (1883), user name and password (for a broker without login, tick "No user name or password": it disables both fields, and is ticked by itself when both are left empty); under the fold-out the base topic (`climasense`) and the Home Assistant switch (off by default). With no broker set, nothing is sent.
 
 Every 60 s the device publishes one JSON message to `<base>/<id>/state`, for example
 
@@ -211,7 +211,7 @@ mqtt-exporter subscribes to all topics by default; to keep these out of Promethe
 
 For presence detection (background: [`docs/research/presence-sensing.md`](../docs/research/presence-sensing.md)). **Runs on the first board** (v0.4.0, 2026-11-30): in its first minute and a half it heard three Find Hub tags at -68 to -75 dBm, each about 23 times a minute, and reported a newly arrived tag after 29 s instead of 60; Wi-Fi, MQTT and the sensors carried on as before. Free memory with the scan running: 215 KB (245 KB with it switched off, 278 KB on v0.2.0, which had no Bluetooth). Not measured yet: the extra heat near the SHT45, which needs a second board without the scan to compare with. In the build it takes about 280 KB of flash (the image is 1.71 MB with the certificate bundle for HTTPS updates, 46 % of its slot free).
 
-Switch it on per board in the setup portal: tick "Listen for Find Hub tags" in the section "Bluetooth tag scan" (off by default; needs a broker). The board then listens passively for the frames that Google Find Hub tags send, 300 ms of every second (so a tag in range is heard after about 6 s on average), and publishes what it heard to `<base>/<id>/ble`:
+It is on by default (since 2026-11-30) and needs a broker; switch it off or on per board in the setup portal with "Listen for Find Hub tags" in the section "Bluetooth tag scan". A board that has saved its settings in the portal keeps what it saved. The board then listens passively for the frames that Google Find Hub tags send, 300 ms of every second (so a tag in range is heard after about 6 s on average), and publishes what it heard to `<base>/<id>/ble`:
 
 ```json
 {"id":"climasense-a1b2c3","time":"2026-11-23T18:04:05+01:00","window_s":60,

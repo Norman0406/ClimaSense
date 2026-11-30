@@ -1,6 +1,6 @@
 # Presence sensing with Find Hub tags
 
-Date: 2026-11-23 · Status: **research. The firmware side was built the same day** (a portal switch, off by default; see [`../firmware/architecture.md`](../firmware/architecture.md#bluetooth-tag-scan) and [`../decisions.md`](../decisions.md)); **the service is not written.** Nothing here has been tried on a tag or a board.
+Date: 2026-11-23 · Status: **research. The firmware side was built the same day** (a portal switch, off by default at first and on by default since 2026-11-30; see [`../firmware/architecture.md`](../firmware/architecture.md#bluetooth-tag-scan) and [`../decisions.md`](../decisions.md)); **the service is not written.** Nothing here has been tried on a tag or a board.
 
 Idea: the ClimaSense boards listen for the Bluetooth advertisements of Google Find Hub tags (formerly "Find My Device network") and publish what they hear over MQTT. A separate service on the home network recognises the user's own tags among them and derives "home" or "away", which switches a camera.
 

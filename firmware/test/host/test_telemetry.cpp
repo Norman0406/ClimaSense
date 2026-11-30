@@ -336,8 +336,16 @@ TEST(PortalMqtt, EmptyPasswordKeepsItNoPasswordClearsIt)
     ASSERT_TRUE(r.ok());
     EXPECT_EQ(r.mqtt.password.view(), "mqtt-secret");
 
+    // "No user name or password": both go, also when the user name was still in the form (no script).
     r = portal::apply_form("mqtt_form=1&mqtt_user=sensor&mqtt_pass=&mqtt_nopass=1", net_ok(), {}, broker());
     ASSERT_TRUE(r.ok());
+    EXPECT_TRUE(r.mqtt.password.empty());
+    EXPECT_TRUE(r.mqtt.username.empty());
+
+    // The script disables both fields, so only the checkbox is sent.
+    r = portal::apply_form("mqtt_form=1&mqtt_host=mosquitto.local&mqtt_nopass=1", net_ok(), {}, broker());
+    ASSERT_TRUE(r.ok());
+    EXPECT_TRUE(r.mqtt.username.empty());
     EXPECT_TRUE(r.mqtt.password.empty());
 
     r = portal::apply_form("mqtt_form=1&mqtt_pass=x&mqtt_nopass=1", net_ok(), {}, broker());
@@ -384,4 +392,23 @@ TEST(PortalMqtt, PageShowsBrokerButNeverItsPassword)
     EXPECT_THAT(page, HasSubstr("value=\"1883\""));
     EXPECT_THAT(page, HasSubstr("name=\"mqtt_form\""));
     EXPECT_THAT(page, Not(HasSubstr("mqtt-secret")));
+    EXPECT_THAT(page, HasSubstr("id=\"mqtt_nopass\" name=\"mqtt_nopass\" value=\"1\">"));  // a login is stored
+}
+
+TEST(PortalMqtt, NoLoginToggleIsTickedWhenNoLoginIsStored)
+{
+    MqttSettings m = broker();
+    m.username.set("");
+    m.password.set("");
+    const net::NetSettings net;
+    const settings::DeviceSettings device;
+    portal::PageModel model;
+    model.net = &net;
+    model.device = &device;
+    model.mqtt = &m;
+    const std::string page = portal::render_settings_page(model);
+    EXPECT_THAT(page, HasSubstr("id=\"mqtt_nopass\" name=\"mqtt_nopass\" value=\"1\" checked>"));
+
+    m.username.set("sensor");  // a user name without a password: not "no login"
+    EXPECT_THAT(portal::render_settings_page(model), HasSubstr("id=\"mqtt_nopass\" name=\"mqtt_nopass\" value=\"1\">"));
 }

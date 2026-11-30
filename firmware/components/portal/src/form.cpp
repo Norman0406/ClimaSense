@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "ota/logic.h"
 #include "settings/store.h"
 
 namespace portal {
@@ -212,8 +213,14 @@ FormResult apply_form(std::string_view body, const net::NetSettings &current_net
     if (mqtt_password.status == FieldStatus::Malformed) {
         r.errors.push_back({field::kMqttPassword, "could not be read; please enter it again"});
     } else if (mqtt_no_password && !mqtt_password.value.empty()) {
-        r.errors.push_back({field::kMqttPassword, "either enter a password or tick \"no password\", not both"});
+        r.errors.push_back({field::kMqttPassword, "either enter a password or tick \"no user name or password\", not both"});
     } else if (mqtt_no_password || r.mqtt.username.empty()) {
+        // The checkbox means an anonymous broker: no user name either. The page's script disables
+        // both fields when it is ticked, so they are not sent; without the script the user name may
+        // still be in the form, and is dropped here.
+        if (mqtt_no_password) {
+            r.mqtt.username.set("");
+        }
         r.mqtt.password.set("");
     } else if (!mqtt_password.value.empty() && !r.mqtt.password.set(mqtt_password.value)) {
         r.errors.push_back({field::kMqttPassword, "is too long (at most 63 bytes)"});
@@ -233,6 +240,40 @@ FormResult apply_form(std::string_view body, const net::NetSettings &current_net
             r.errors.push_back({field::kName, settings::to_string(*problem)});
         }
     }
+    return r;
+}
+
+UrlUpdate parse_url_update(std::string_view body)
+{
+    UrlUpdate r;
+    const FormValue url = form_value(body, field::kUpdateUrl);
+    r.force = form_value(body, field::kUpdateForce).value == "1";
+    if (url.status == FieldStatus::Malformed) {
+        r.error = "The address could not be read; please enter it again.";
+        return r;
+    }
+    std::string_view text = url.value;
+    while (!text.empty() && (text.front() == ' ' || text.front() == '	')) {
+        text.remove_prefix(1);
+    }
+    while (!text.empty() && (text.back() == ' ' || text.back() == '	')) {
+        text.remove_suffix(1);
+    }
+    if (text.empty()) {
+        r.error = "Enter the address of the firmware file.";
+        return r;
+    }
+    if (text.size() > kMaxUpdateUrlBytes) {
+        r.error = "The address is too long.";
+        return r;
+    }
+    // The same rules as the MQTT command; a space would read as its "force".
+    const auto command = text.find(' ') == std::string_view::npos ? ota::parse_update_command(text) : std::nullopt;
+    if (!command) {
+        r.error = "The address must start with http:// or https:// and contain no spaces.";
+        return r;
+    }
+    r.url = command->url;
     return r;
 }
 

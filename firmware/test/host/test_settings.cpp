@@ -170,20 +170,20 @@ TEST(DeviceSettings, StatusLedIsOnByDefaultAndRoundTrips)
     EXPECT_TRUE(settings::load_device(store, DeviceSettings{}).value.status_led);
 }
 
-TEST(DeviceSettings, TagScanIsOffByDefaultAndRoundTrips)
+TEST(DeviceSettings, TagScanIsOnByDefaultAndRoundTrips)
 {
     FakeStore store;
-    EXPECT_FALSE(settings::load_device(store, DeviceSettings{}).value.tag_scan);
+    EXPECT_TRUE(settings::load_device(store, DeviceSettings{}).value.tag_scan);
     DeviceSettings d;
-    d.tag_scan = true;
-    EXPECT_FALSE(settings::save_device(store, d));
-    EXPECT_EQ(store.committed["tag_scan"], "1");
-    const auto loaded = settings::load_device(store, DeviceSettings{});
-    EXPECT_TRUE(loaded.value.tag_scan);
-    EXPECT_TRUE(loaded.value.status_led);  // the other switch is untouched
     d.tag_scan = false;
     EXPECT_FALSE(settings::save_device(store, d));
-    EXPECT_FALSE(settings::load_device(store, DeviceSettings{}).value.tag_scan);
+    EXPECT_EQ(store.committed["tag_scan"], "0");
+    const auto loaded = settings::load_device(store, DeviceSettings{});
+    EXPECT_FALSE(loaded.value.tag_scan);   // a saved "off" stays off under the new default
+    EXPECT_TRUE(loaded.value.status_led);  // the other switch is untouched
+    d.tag_scan = true;
+    EXPECT_FALSE(settings::save_device(store, d));
+    EXPECT_TRUE(settings::load_device(store, DeviceSettings{}).value.tag_scan);
 }
 
 TEST(DeviceSettings, TagScanOtherThanZeroOrOneRejectsTheRecord)
@@ -192,7 +192,7 @@ TEST(DeviceSettings, TagScanOtherThanZeroOrOneRejectsTheRecord)
     store.committed["tag_scan"] = "yes";
     const auto loaded = settings::load_device(store, DeviceSettings{});
     EXPECT_TRUE(loaded.rejected);
-    EXPECT_FALSE(loaded.value.tag_scan);
+    EXPECT_TRUE(loaded.value.tag_scan);  // the defaults
 }
 
 TEST(DeviceSettings, SettingsStoredBeforeTheTagScanExistedStillLoad)
@@ -204,7 +204,7 @@ TEST(DeviceSettings, SettingsStoredBeforeTheTagScanExistedStillLoad)
     EXPECT_FALSE(loaded.rejected);
     EXPECT_EQ(loaded.value.name.view(), "Bedroom");
     EXPECT_FALSE(loaded.value.status_led);
-    EXPECT_FALSE(loaded.value.tag_scan);
+    EXPECT_TRUE(loaded.value.tag_scan);  // not stored: the default
 }
 
 TEST(DeviceSettings, StatusLedOtherThanZeroOrOneRejectsTheRecord)

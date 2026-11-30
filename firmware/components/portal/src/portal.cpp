@@ -24,6 +24,7 @@
 #include "ota/ota.h"
 #include "portal/page.h"
 #include "settings/store.h"
+#include "telemetry/client.h"
 
 namespace portal {
 
@@ -42,6 +43,11 @@ char g_root_url[24] = {};
 httpd_handle_t g_server = nullptr;
 esp_timer_handle_t g_close_timer = nullptr;
 esp_timer_handle_t g_restart_timer = nullptr;
+
+// The latest status of an update started from a URL in the page ({"state":...}, ota/logic.h
+// status_json), which the page's script asks for once a second.
+std::mutex g_update_lock;
+std::string g_update_status = "{\"state\":\"idle\"}";  // under g_update_lock
 
 std::atomic<bool> g_dns_run{false};
 std::atomic<bool> g_dns_alive{false};
@@ -143,12 +149,15 @@ void restart(void *)
     esp_restart();
 }
 
-esp_err_t handle_save(httpd_req_t *req)
+// Reads a form body of at most kMaxFormBytes. False when the request was answered already (too
+// large) or the connection is gone; `result` is then what the handler returns.
+bool read_form(httpd_req_t *req, std::string &body, esp_err_t &result)
 {
     if (req->content_len > kMaxFormBytes) {
-        return httpd_resp_send_err(req, HTTPD_413_CONTENT_TOO_LARGE, "Form too large");
+        result = httpd_resp_send_err(req, HTTPD_413_CONTENT_TOO_LARGE, "Form too large");
+        return false;
     }
-    std::string body(req->content_len, '\0');
+    body.assign(req->content_len, '\0');
     std::size_t received = 0;
     while (received < body.size()) {
         const int n = httpd_req_recv(req, body.data() + received, body.size() - received);
@@ -156,9 +165,19 @@ esp_err_t handle_save(httpd_req_t *req)
             continue;
         }
         if (n <= 0) {
-            return ESP_FAIL;  // connection gone; the server closes it
+            result = ESP_FAIL;  // connection gone; the server closes it
+            return false;
         }
         received += static_cast<std::size_t>(n);
+    }
+    return true;
+}
+
+esp_err_t handle_save(httpd_req_t *req)
+{
+    std::string body;
+    if (esp_err_t result = ESP_OK; !read_form(req, body, result)) {
+        return result;
     }
 
     const FormResult result = apply_form(body, g_context.net, g_context.device, g_context.mqtt);
@@ -241,6 +260,76 @@ esp_err_t handle_update(httpd_req_t *req)
     return sent;
 }
 
+// Where the update task reports: kept for the page, and sent to the broker as an MQTT update
+// would be (dropped there when no broker is connected).
+bool report_url_update(const std::string &json)
+{
+    {
+        const std::lock_guard<std::mutex> lock(g_update_lock);
+        g_update_status = json;
+    }
+    telemetry::publish_update_status(json);
+    return true;
+}
+
+esp_err_t send_text(httpd_req_t *req, const char *status, const std::string &text)
+{
+    httpd_resp_set_type(req, "text/plain; charset=utf-8");
+    if (status != nullptr) {
+        httpd_resp_set_status(req, status);
+    }
+    return httpd_resp_sendstr(req, text.c_str());
+}
+
+// Firmware update from a URL: the device downloads it itself, over its own Wi-Fi connection,
+// while the portal stays open; the page then asks /update_status for the progress.
+esp_err_t handle_update_url(httpd_req_t *req)
+{
+    std::string body;
+    if (esp_err_t result = ESP_OK; !read_form(req, body, result)) {
+        return result;
+    }
+    const UrlUpdate request = parse_url_update(body);
+    if (!request.ok()) {
+        return send_text(req, "400 Bad Request", request.error);
+    }
+    // Checked here for a quick, clear answer; without it the download would fail only after its
+    // 15 s timeout.
+    if (!net::connected()) {
+        return send_text(req, "409 Conflict",
+                         "The device is not connected to Wi-Fi, so it cannot download. Save the Wi-Fi settings "
+                         "first, or upload the file instead.");
+    }
+    if (ota::on_trial()) {
+        return send_text(req, "409 Conflict",
+                         "The running firmware is still on trial after an update; try again in a few minutes.");
+    }
+    if (ota::busy()) {
+        return send_text(req, "409 Conflict", "An update is already running.");
+    }
+    {
+        const std::lock_guard<std::mutex> lock(g_update_lock);
+        g_update_status = "{\"state\":\"starting\"}";
+    }
+    ESP_LOGI(kTag, "update from a URL entered in the setup page%s", request.force ? " (older allowed)" : "");
+    if (const esp_err_t err = ota::start_from_url({request.url, request.force}, report_url_update); err != ESP_OK) {
+        return send_text(req, "409 Conflict", std::string("Not started: ") + esp_err_to_name(err));
+    }
+    return send_text(req, nullptr, "Started");
+}
+
+esp_err_t handle_update_status(httpd_req_t *req)
+{
+    std::string json;
+    {
+        const std::lock_guard<std::mutex> lock(g_update_lock);
+        json = g_update_status;
+    }
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    return httpd_resp_sendstr(req, json.c_str());
+}
+
 // Anything else, including the addresses phones and laptops probe to detect a portal: a
 // redirect to the page. With a body, which iOS needs to recognise the portal (as in ESP-IDF's
 // captive portal example).
@@ -268,7 +357,13 @@ esp_err_t start_server()
     httpd_register_uri_handler(g_server, &save);
     httpd_register_uri_handler(g_server, &scan);
     httpd_register_uri_handler(g_server, &networks);
+    static const httpd_uri_t update_url{.uri = "/update_url", .method = HTTP_POST, .handler = handle_update_url,
+                                        .user_ctx = nullptr};
+    static const httpd_uri_t update_status{.uri = "/update_status", .method = HTTP_GET,
+                                           .handler = handle_update_status, .user_ctx = nullptr};
     httpd_register_uri_handler(g_server, &update);
+    httpd_register_uri_handler(g_server, &update_url);
+    httpd_register_uri_handler(g_server, &update_status);
     httpd_register_err_handler(g_server, HTTPD_404_NOT_FOUND, handle_other);
     return ESP_OK;
 }

@@ -38,7 +38,7 @@ struct PageModel {
 std::string render_settings_page(const PageModel &model);
 
 // The <option>s of the network selector: the networks from the scan in their order (strongest
-// first, as net::tidy_networks leaves them), each with its signal and whether it is open, then
+// first, as net::tidy_networks leaves them), each shown by its name alone, then
 // "Other / hidden network...". The current network is selected; one that is not in the list is
 // shown as "other" (its name goes in the text field). Also sent alone after a rescan (GET
 // /networks), so the page's script can refill the selector without reloading the page.
@@ -48,9 +48,6 @@ std::string render_network_options(std::span<const net::AccessPoint> networks, s
 
 // Whether `ssid` is one of the scanned networks.
 bool network_listed(std::span<const net::AccessPoint> networks, std::string_view ssid);
-
-// "strong", "good", "weak" or "very weak", from the signal strength in dBm.
-const char *signal_word(int rssi);
 
 // After saving: tells the user the device restarts and where to find it.
 std::string render_saved_page(std::string_view display_name, std::string_view ssid);

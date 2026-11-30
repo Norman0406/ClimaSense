@@ -57,6 +57,8 @@ constexpr std::string_view kTail = "</main></body></html>";
 
 // The page's one script: the network selector (show the name field for "other", tick "open
 // network" for an open one, refill the list after a rescan without losing what was typed), the
+// MQTT login (the "no user name or password" toggle disables both fields, and is ticked when
+// both are left empty; unticking it brings back the user name that was there), the
 // "Saving..." state, and the firmware upload (the file as the request body: no multipart parsing
 // on the device), with its progress.
 constexpr std::string_view kScript =
@@ -67,6 +69,11 @@ constexpr std::string_view kScript =
     "if(o&&e)op.checked=o.getAttribute('data-open')=='1';openchk()}"
     "function openchk(){pw.disabled=op.checked;if(op.checked)pw.value=''}"
     "sel.onchange=pick;op.onchange=openchk;pick();"
+    "var mu=$('mqtt_user'),mp=$('mqtt_pass'),mn=$('mqtt_nopass'),mu0=mu.value;"
+    "function mqchk(){mu.disabled=mp.disabled=mn.checked;"
+    "if(mn.checked){if(mu.value)mu0=mu.value;mu.value=mp.value=''}else if(!mu.value)mu.value=mu0}"
+    "mu.onchange=mp.onchange=function(){if(!mu.value&&!mp.value){mn.checked=true;mqchk()}};"
+    "mn.onchange=mqchk;mqchk();"
     "$('rescan').onclick=function(e){e.preventDefault();var b=this,v=sel.value;b.textContent='Scanning…';"
     "fetch('/networks').then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(h){sel.innerHTML=h;"
     "sel.value=v;if(sel.value!=v){if(v.indexOf('n:')==0){$('ssid').value=v.slice(2)}sel.value='other'}"
@@ -81,6 +88,21 @@ constexpr std::string_view kScript =
     "x.onerror=function(){p.hidden=true;m.className='note ok';"
     "m.textContent='The connection was lost. If the device restarted, the update went through.'};"
     "x.open('POST','/update'+($('fwforce').checked?'?force=1':''));x.send(f)};"
+    // From a URL: the device downloads it itself; the page asks for its progress once a second.
+    "function fwsay(ok,t){var m=$('fwmsg');m.hidden=false;m.className=ok?'note ok':'note';m.textContent=t}"
+    "function fwpoll(){fetch('/update_status').then(function(r){return r.json()}).then(function(s){"
+    "var p=$('fwbar'),d=s.detail?': '+s.detail:'';"
+    "if(s.state=='downloading'){p.hidden=false;p.value=(s.progress||0)/100;fwsay(1,'Downloading… '+(s.progress||0)+' %')}"
+    "else if(s.state=='restarting'){p.hidden=true;fwsay(1,'Installed. The device restarts and tries the new "
+    "version; if it does not come up properly, it returns to the previous one by itself.');return}"
+    "else if(s.state=='failed'||s.state=='refused'){p.hidden=true;fwsay(0,'Not installed'+d);$('fwgo').disabled=false;return}"
+    "else fwsay(1,'Connecting…');setTimeout(fwpoll,1000)}).catch(function(){setTimeout(fwpoll,2000)})}"
+    "$('fwu').onsubmit=function(e){e.preventDefault();var u=$('fwurl').value.trim();if(!u)return;"
+    "var b=$('fwgo');b.disabled=true;fwsay(1,'Starting…');"
+    "fetch('/update_url',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},"
+    "body:'url='+encodeURIComponent(u)+($('fwforce').checked?'&force=1':'')}).then(function(r){"
+    "return r.text().then(function(t){if(r.ok)fwpoll();else{fwsay(0,t);b.disabled=false}})})"
+    ".catch(function(){fwsay(0,'The device did not answer.');b.disabled=false})};"
     "</script>";
 
 const FieldError *error_for(std::span<const FieldError> errors, std::string_view field)
@@ -193,14 +215,6 @@ std::string html_escape(std::string_view text)
     return out;
 }
 
-const char *signal_word(int rssi)
-{
-    if (rssi >= -60) return "strong";
-    if (rssi >= -72) return "good";
-    if (rssi >= -82) return "weak";
-    return "very weak";
-}
-
 bool network_listed(std::span<const net::AccessPoint> networks, std::string_view ssid)
 {
     return std::any_of(networks.begin(), networks.end(), [&](const net::AccessPoint &ap) { return ap.ssid == ssid; });
@@ -226,9 +240,6 @@ std::string render_network_options(std::span<const net::AccessPoint> networks, s
         out += ap.secure ? "\" data-open=\"0\"" : "\" data-open=\"1\"";
         out += current ? " data-saved selected>" : ">";
         out += html_escape(ap.ssid);
-        out += " \xE2\x80\x94 ";  // em dash
-        out += signal_word(ap.rssi);
-        out += ap.secure ? ", secured" : ", open";
         out += "</option>";
     }
     out += force_other ? "<option value=\"other\" selected>"
@@ -309,7 +320,10 @@ std::string render_settings_page(const PageModel &m)
     out += "</label>";
     input(out, m.errors, "password", field::kPassword, {}, " autocomplete=\"off\" maxlength=\"64\"");
     field_error(out, m.errors, field::kPassword);
-    checkbox(out, field::kOpenNetwork, false, "Open network (no password)");
+    // Ticked when the network set up has no password, so the toggle shows what is stored. Not on a
+    // page with errors: its network may be a new one, whose password the user still has to enter.
+    checkbox(out, field::kOpenNetwork, m.errors.empty() && !ssid.empty() && !m.password_stored,
+             "Open network (no password)");
 
     const bool advanced_error = error_for(m.errors, field::kCountry) != nullptr ||
                                 error_for(m.errors, field::kSntpServer) != nullptr ||
@@ -354,7 +368,10 @@ std::string render_settings_page(const PageModel &m)
     label(out, "mqtt_pass", "Password", m.mqtt_password_stored ? "(leave empty to keep the stored one)" : std::string_view{});
     input(out, m.errors, "password", field::kMqttPassword, {}, " autocomplete=\"off\" maxlength=\"63\"");
     field_error(out, m.errors, field::kMqttPassword);
-    checkbox(out, field::kMqttNoPassword, false, "No password");
+    // Ticked when no login is stored (the password needs a user name, so an empty user name is
+    // enough). The script disables both fields while it is ticked, and ticks it when both are
+    // left empty.
+    checkbox(out, field::kMqttNoPassword, mq.username.empty() && !m.mqtt_password_stored, "No user name or password");
 
     const bool mqtt_advanced_error = error_for(m.errors, field::kMqttTopic) != nullptr ||
                                      error_for(m.errors, field::kHaPrefix) != nullptr;
@@ -372,21 +389,26 @@ std::string render_settings_page(const PageModel &m)
 
     // --- Bluetooth tag scan ---
     section(out, "Bluetooth tag scan");
-    checkbox(out, field::kTagScan, m.device != nullptr && m.device->tag_scan,
-             "Listen for Find Hub tags <span class=\"hint\">(sends the identifiers of tags nearby over MQTT, for "
-             "presence detection; needs a broker)</span>");
+    checkbox(out, field::kTagScan, m.device == nullptr || m.device->tag_scan, "Listen for Find Hub tags");
     out += "</section>";
 
     out += "<div class=\"save\"><button type=\"submit\" id=\"save\">Save and restart</button></div></form>";
 
-    // --- Firmware update: a form of its own, outside the settings form ---
+    // --- Firmware update: forms of their own, outside the settings form ---
+    // From a URL (the device downloads it, so it needs its Wi-Fi), or from a file on the phone.
     section(out, "Firmware update");
-    out += "<div class=\"hint\">Running ";
-    out += html_escape(m.firmware_version);
-    out += ". Choose a signed ClimaSense image (climasense.bin).</div>";
-    out += "<form id=\"fw\"><input type=\"file\" id=\"fwfile\" accept=\".bin\">";
+    // The running version is in the footer.
+    out += "<div class=\"hint\">Only signed ClimaSense images are installed (climasense-X.Y.Z.bin of a release).</div>";
+    out += "<form id=\"fwu\"><label for=\"fwurl\">From a URL <span class=\"hint\">(";
+    out += m.wifi_connected ? "the device downloads it" : "needs the device on Wi-Fi";
+    out += ")</span></label><div class=\"row\"><input type=\"text\" id=\"fwurl\" inputmode=\"url\" "
+           "autocomplete=\"off\" autocapitalize=\"off\" maxlength=\"512\" "
+           "placeholder=\"https://github.com/…/climasense-X.Y.Z.bin\">"
+           "<button type=\"submit\" id=\"fwgo\">Download</button></div></form>";
+    out += "<form id=\"fw\"><label for=\"fwfile\">From a file</label>"
+           "<div class=\"row\"><input type=\"file\" id=\"fwfile\" accept=\".bin\" style=\"margin:0;flex:1;min-width:0\">"
+           "<button type=\"submit\">Upload</button></div></form>";
     out += "<label class=\"chk\"><input type=\"checkbox\" id=\"fwforce\"><span>Allow an older version</span></label>";
-    out += "<div class=\"row\" style=\"margin-top:.9rem\"><button type=\"submit\">Update firmware</button></div></form>";
     out += "<progress id=\"fwbar\" max=\"1\" value=\"0\" hidden></progress>";
     out += "<div id=\"fwmsg\" class=\"note ok\" style=\"margin:.8rem 0 0\" hidden></div></section>";
 
