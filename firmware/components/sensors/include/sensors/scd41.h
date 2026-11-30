@@ -20,7 +20,7 @@ namespace sensors {
 
 struct Scd41Reading {
     uint16_t co2_ppm;
-    int32_t temperature_mc;     // the SCD41's own; it runs warm, the SHT45 is the room's
+    int32_t temperature_mc;     // the SCD41's own, minus its temperature offset; the SHT45 is the room's
     int32_t humidity_mpercent;
 };
 
@@ -37,10 +37,15 @@ public:
     static constexpr uint16_t kCmdSetAmbientPressure = 0xE000;
     static constexpr uint16_t kCmdGetSerialNumber = 0x3682;
     static constexpr uint16_t kCmdGetAscEnabled = 0x2313;
+    static constexpr uint16_t kCmdSetTemperatureOffset = 0x241D;
+    static constexpr uint16_t kCmdGetTemperatureOffset = 0x2318;
 
     static constexpr uint32_t kCommandMs = 1;        // before a response can be read
     static constexpr uint32_t kStopMs = 500;         // after stop_periodic_measurement()
     static constexpr uint32_t kSingleShotMs = 5000;  // after start_single_shot()
+
+    // The offset range the datasheet recommends (section 3.7.1); 4 C is its default.
+    static constexpr int32_t kMaxTemperatureOffsetMc = 20'000;
 
     // Range the SCD41 accepts for pressure compensation.
     static constexpr int32_t kMinPressurePa = 70'000;
@@ -55,6 +60,13 @@ public:
     SensorResult<uint64_t> read_serial();  // 48 bits
     SensorResult<bool> automatic_self_calibration_enabled();
 
+    // The temperature offset the SCD41 subtracts from its temperature output (and so changes its
+    // humidity output); it does not affect CO2 (datasheet section 3.7). Only while idle. Kept in
+    // its RAM, so lost at power-off: this driver never calls persist_settings (2000 EEPROM writes).
+    // Clamped to 0..kMaxTemperatureOffsetMc.
+    SensorResult<int32_t> temperature_offset_mc();
+    SensorResult<void> set_temperature_offset(int32_t offset_mc);
+
     // Pressure compensation for the next measurements. Clamped to the range the sensor accepts.
     SensorResult<void> set_ambient_pressure(int32_t pressure_milli_pa);
 
@@ -67,6 +79,8 @@ public:
     // Datasheet conversions, rounded to the nearest milli-unit.
     static int32_t temperature_mc(uint16_t raw);     // -45 + 175 * raw / 65535
     static int32_t humidity_mpercent(uint16_t raw);  // 100 * raw / 65535
+    static int32_t offset_mc(uint16_t raw);          // 175 * raw / 65535
+    static uint16_t offset_word(int32_t offset_mc);  // offset * 65535 / 175
 
 private:
     SensorResult<void> command(uint16_t cmd);

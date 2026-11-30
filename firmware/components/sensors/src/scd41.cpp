@@ -21,6 +21,14 @@ int32_t Scd41::temperature_mc(uint16_t raw) { return scale(raw, -45'000, 175'000
 
 int32_t Scd41::humidity_mpercent(uint16_t raw) { return scale(raw, 0, 100'000); }
 
+int32_t Scd41::offset_mc(uint16_t raw) { return scale(raw, 0, 175'000); }
+
+uint16_t Scd41::offset_word(int32_t offset_mc)
+{
+    const int64_t mc = std::clamp<int32_t>(offset_mc, 0, kMaxTemperatureOffsetMc);
+    return static_cast<uint16_t>((mc * 65535 + 175'000 / 2) / 175'000);
+}
+
 SensorResult<void> Scd41::command(uint16_t cmd)
 {
     const std::array<uint8_t, 2> tx{static_cast<uint8_t>(cmd >> 8), static_cast<uint8_t>(cmd & 0xFF)};
@@ -66,6 +74,24 @@ SensorResult<bool> Scd41::automatic_self_calibration_enabled()
         return std::unexpected(r.error());
     }
     return w[0] != 0;
+}
+
+SensorResult<int32_t> Scd41::temperature_offset_mc()
+{
+    std::array<uint16_t, 1> w{};
+    if (auto r = read_words(kCmdGetTemperatureOffset, w); !r) {
+        return std::unexpected(r.error());
+    }
+    return offset_mc(w[0]);
+}
+
+SensorResult<void> Scd41::set_temperature_offset(int32_t offset_mc)
+{
+    if (auto r = command_with_arg(kCmdSetTemperatureOffset, offset_word(offset_mc)); !r) {
+        return r;
+    }
+    delay_ms_(kCommandMs);
+    return {};
 }
 
 SensorResult<void> Scd41::set_ambient_pressure(int32_t pressure_milli_pa)

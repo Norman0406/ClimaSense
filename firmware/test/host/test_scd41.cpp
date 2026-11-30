@@ -167,6 +167,41 @@ TEST_F(Scd41Test, SelfCalibrationEnabledIsReadAsAWord)
     EXPECT_TRUE(*asc);
 }
 
+TEST(Scd41Conversion, TemperatureOffsetWords)
+{
+    EXPECT_EQ(Scd41::offset_word(5'400), 0x07E6);   // datasheet table 13
+    EXPECT_EQ(Scd41::offset_mc(0x0912), 6'201);     // datasheet table 14: 6.2 C
+    EXPECT_EQ(Scd41::offset_word(4'000), 0x05DA);   // the default
+    EXPECT_EQ(Scd41::offset_mc(0x05DA), 4'000);
+    EXPECT_EQ(Scd41::offset_word(0), 0x0000);
+    EXPECT_EQ(Scd41::offset_word(-1'000), 0x0000);  // clamped to the recommended 0..20 C
+    EXPECT_EQ(Scd41::offset_word(25'000), 0x1D42);
+}
+
+TEST_F(Scd41Test, SetTemperatureOffsetMatchesTheDatasheetExample)
+{
+    EXPECT_CALL(bus, write(0x62, Bytes({0x24, 0x1D, 0x07, 0xE6, 0x48}))).WillOnce(Return(kOk));
+    EXPECT_TRUE(scd.set_temperature_offset(5'400));
+    EXPECT_THAT(g_delays, ElementsAre(1u));
+}
+
+TEST_F(Scd41Test, SetTemperatureOffsetToZero)
+{
+    EXPECT_CALL(bus, write(0x62, Bytes({0x24, 0x1D, 0x00, 0x00, 0x81}))).WillOnce(Return(kOk));
+    EXPECT_TRUE(scd.set_temperature_offset(0));
+}
+
+TEST_F(Scd41Test, TemperatureOffsetIsReadAsAWord)
+{
+    InSequence order;
+    EXPECT_CALL(bus, write(0x62, Bytes({0x23, 0x18}))).WillOnce(Return(kOk));
+    EXPECT_CALL(bus, read(0x62, SizeIs(3))).WillOnce(respond({0x05, 0xDA, 0x29}));
+    const auto offset = scd.temperature_offset_mc();
+    ASSERT_TRUE(offset);
+    EXPECT_EQ(*offset, 4'000);
+    EXPECT_THAT(g_delays, ElementsAre(1u));
+}
+
 TEST_F(Scd41Test, FailedCommandIsNotFollowedByARead)
 {
     EXPECT_CALL(bus, write(0x62, _)).WillOnce(Return(std::unexpected(I2cError::Nack)));

@@ -224,6 +224,22 @@ void init_scd41(Scd41 &scd)
             ESP_LOGW(kTag, "SCD41: automatic self-calibration is OFF (factory default is on)");
         }
     }
+    // Offset 0: its temperature output is then the temperature at the SCD41, a diagnostic of how
+    // warm the board runs there. The default 4 C put it below the room. CO2 is not affected.
+    // Not persisted, so set again at every start and after every rail cycle.
+    const auto offset = scd.temperature_offset_mc();
+    if (offset && *offset == 0) {
+        return;
+    }
+    if (auto r = scd.set_temperature_offset(0); r) {
+        if (offset) {
+            ESP_LOGI(kTag, "SCD41: temperature offset %s C -> 0", Milli(*offset).text);
+        } else {
+            ESP_LOGI(kTag, "SCD41: temperature offset set to 0");
+        }
+    } else {
+        ESP_LOGW(kTag, "SCD41: temperature offset not set: %s", to_string(r.error()));
+    }
 }
 
 // One tick of the SCD41's single-shot cycle. Runs at the end of the tick, after the BMP580;
