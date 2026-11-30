@@ -7,23 +7,81 @@ namespace portal {
 
 namespace {
 
+// One style sheet for both pages: mobile first (the page is mostly opened on a phone right after
+// joining the setup network), light and dark from the system setting. Everything is inline: there
+// is no internet while the portal is open.
 constexpr std::string_view kHead =
     "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
     "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+    "<meta name=\"color-scheme\" content=\"light dark\">"
     "<title>ClimaSense setup</title><style>"
-    "body{font-family:system-ui,sans-serif;max-width:32rem;margin:0 auto;padding:1rem;color:#222;background:#fafafa}"
-    "h1{font-size:1.4rem;margin:.2rem 0}.id{color:#666;font-size:.9rem}"
-    "label{display:block;margin-top:.9rem;font-weight:600}"
-    "input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:.5rem;font-size:1rem;"
-    "border:1px solid #bbb;border-radius:.3rem}"
-    ".hint{color:#666;font-size:.85rem;font-weight:400}.err{color:#b00020;font-size:.9rem}"
-    ".box{background:#fff;border:1px solid #ddd;border-radius:.4rem;padding:.6rem .8rem;margin:.8rem 0}"
-    "ul{padding-left:1.2rem;margin:.3rem 0}button{margin-top:1.2rem;padding:.6rem 1.2rem;font-size:1rem}"
-    "details{margin-top:1rem}summary{cursor:pointer;font-weight:600}"
-    "footer{margin-top:2rem;color:#888;font-size:.8rem}"
-    "</style></head><body>";
+    ":root{--bg:#f2f4f5;--card:#fff;--fg:#1d2327;--mut:#5f6b73;--line:#d5dbdf;--acc:#0a7a6c;--on:#fff;"
+    "--err:#b3261e;--errbg:#fbe9e7;--ok:#1b7a3a;--okbg:#e4f3e8}"
+    "@media(prefers-color-scheme:dark){:root{--bg:#101416;--card:#1a1f22;--fg:#e3e8eb;--mut:#97a3aa;"
+    "--line:#2f383d;--acc:#3cc2b0;--on:#052420;--err:#ff8a80;--errbg:#3a1d1b;--ok:#6fd58f;--okbg:#14291b}}"
+    "*{box-sizing:border-box}"
+    "body{margin:0;font:16px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--fg)}"
+    "main{max-width:34rem;margin:0 auto;padding:1.2rem .8rem 1rem}"
+    "header{margin:0 .2rem 1rem}h1{font-size:1.5rem;margin:0;overflow-wrap:anywhere}"
+    ".id,.hint{color:var(--mut);font-size:.85rem;font-weight:400}"
+    ".chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.6rem}"
+    ".chip{font-size:.8rem;padding:.2rem .65rem;border-radius:1rem;background:var(--card);border:1px solid var(--line)}"
+    ".chip:before{content:'';display:inline-block;width:.5rem;height:.5rem;border-radius:50%;margin-right:.4rem;"
+    "background:var(--mut)}.chip.on:before{background:var(--ok)}"
+    "section{background:var(--card);border:1px solid var(--line);border-radius:.8rem;padding:1rem;margin:0 0 1rem}"
+    "h2{font-size:1.05rem;margin:0 0 .2rem}"
+    "label{display:block;margin:.9rem 0 .3rem;font-weight:600;font-size:.95rem}"
+    "input[type=text],input[type=password],select{width:100%;min-width:0;padding:.65rem .7rem;font:inherit;"
+    "color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:.5rem}"
+    "input:focus,select:focus{outline:2px solid var(--acc);outline-offset:1px}"
+    "[aria-invalid=true]{border-color:var(--err)!important}"
+    "label.chk{display:flex;gap:.6rem;font-weight:400;margin:.8rem 0 0}"
+    ".chk input{width:1.2rem;height:1.2rem;margin:.15rem 0 0;accent-color:var(--acc);flex:none}"
+    ".err{color:var(--err);font-size:.88rem;margin-top:.3rem}"
+    ".note{border-radius:.6rem;padding:.75rem .9rem;margin:0 0 1rem;background:var(--errbg);color:var(--err)}"
+    ".note.ok{background:var(--okbg);color:var(--ok)}"
+    ".row{display:flex;gap:.5rem}"
+    "button,.btn{font:inherit;font-weight:600;border:0;border-radius:.5rem;padding:.65rem 1rem;background:var(--acc);"
+    "color:var(--on);cursor:pointer;text-decoration:none;white-space:nowrap}"
+    ".btn{background:none;color:var(--acc);border:1px solid var(--line)}button:disabled{opacity:.6}"
+    ".save{position:sticky;bottom:0;padding:.8rem 0 1rem;margin-bottom:.4rem;"
+    "background:linear-gradient(transparent,var(--bg) 40%)}.save button{width:100%;padding:.85rem}"
+    "details{margin-top:1rem;border-top:1px solid var(--line);padding-top:.7rem}"
+    "summary{cursor:pointer;color:var(--acc);font-weight:600}"
+    "input[type=file]{width:100%;margin:.8rem 0 0;font-size:.9rem}progress{width:100%;margin-top:.6rem}"
+    "footer{color:var(--mut);font-size:.8rem;text-align:center;margin:1rem 0}"
+    "[hidden]{display:none!important}"
+    "</style></head><body><main>";
 
-constexpr std::string_view kTail = "</body></html>";
+constexpr std::string_view kTail = "</main></body></html>";
+
+// The page's one script: the network selector (show the name field for "other", tick "open
+// network" for an open one, refill the list after a rescan without losing what was typed), the
+// "Saving..." state, and the firmware upload (the file as the request body: no multipart parsing
+// on the device), with its progress.
+constexpr std::string_view kScript =
+    "<script>"
+    "var $=function(i){return document.getElementById(i)},sel=$('network'),pw=$('password'),op=$('open');"
+    "function pick(e){var o=sel.options[sel.selectedIndex];$('other').hidden=sel.value!='other';"
+    "if($('keep'))$('keep').hidden=!(o&&o.hasAttribute('data-saved'));"
+    "if(o&&e)op.checked=o.getAttribute('data-open')=='1';openchk()}"
+    "function openchk(){pw.disabled=op.checked;if(op.checked)pw.value=''}"
+    "sel.onchange=pick;op.onchange=openchk;pick();"
+    "$('rescan').onclick=function(e){e.preventDefault();var b=this,v=sel.value;b.textContent='Scanning…';"
+    "fetch('/networks').then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(h){sel.innerHTML=h;"
+    "sel.value=v;if(sel.value!=v){if(v.indexOf('n:')==0){$('ssid').value=v.slice(2)}sel.value='other'}"
+    "b.textContent='Scan';pick()}).catch(function(){b.textContent='Retry'})};"
+    "$('f').onsubmit=function(){var b=$('save');b.disabled=true;b.textContent='Saving…'};"
+    "$('fw').onsubmit=function(e){e.preventDefault();var f=$('fwfile').files[0];if(!f)return;"
+    "var m=$('fwmsg'),p=$('fwbar'),x=new XMLHttpRequest();m.hidden=p.hidden=false;p.value=0;m.className='note ok';"
+    "m.textContent='Uploading, please wait…';"
+    "x.upload.onprogress=function(ev){if(ev.lengthComputable){p.value=ev.loaded/ev.total;"
+    "if(ev.loaded>=ev.total)m.textContent='Checking the image…'}};"
+    "x.onload=function(){p.hidden=true;m.className=x.status==200?'note ok':'note';m.textContent=x.responseText};"
+    "x.onerror=function(){p.hidden=true;m.className='note ok';"
+    "m.textContent='The connection was lost. If the device restarted, the update went through.'};"
+    "x.open('POST','/update'+($('fwforce').checked?'?force=1':''));x.send(f)};"
+    "</script>";
 
 const FieldError *error_for(std::span<const FieldError> errors, std::string_view field)
 {
@@ -40,25 +98,80 @@ void field_error(std::string &out, std::span<const FieldError> errors, std::stri
     }
 }
 
-void text_input(std::string &out, std::string_view name, std::string_view value, std::string_view extra = {})
+// An input whose name and id are `name`; marked invalid if the form had an error for it.
+void input(std::string &out, std::span<const FieldError> errors, std::string_view type, std::string_view name,
+           std::string_view value, std::string_view extra = {})
 {
-    out += "<input type=\"text\" name=\"";
+    out += "<input type=\"";
+    out += type;
+    out += "\" name=\"";
     out += name;
     out += "\" id=\"";
     out += name;
-    out += "\" value=\"";
-    out += html_escape(value);
     out += "\"";
+    if (type != "password") {
+        out += " value=\"";
+        out += html_escape(value);
+        out += "\"";
+    }
+    if (error_for(errors, name) != nullptr) {
+        out += " aria-invalid=\"true\"";
+    }
     out += extra;
     out += ">";
 }
 
-const char *signal_word(int rssi)
+void label(std::string &out, std::string_view for_id, std::string_view text, std::string_view hint = {})
 {
-    if (rssi >= -60) return "strong";
-    if (rssi >= -72) return "good";
-    if (rssi >= -82) return "weak";
-    return "very weak";
+    out += "<label for=\"";
+    out += for_id;
+    out += "\">";
+    out += text;
+    if (!hint.empty()) {
+        out += " <span class=\"hint\">";
+        out += hint;
+        out += "</span>";
+    }
+    out += "</label>";
+}
+
+void checkbox(std::string &out, std::string_view name, bool checked, std::string_view text)
+{
+    out += "<label class=\"chk\"><input type=\"checkbox\" id=\"";
+    out += name;
+    out += "\" name=\"";
+    out += name;
+    out += "\" value=\"1\"";
+    out += checked ? " checked>" : ">";
+    out += "<span>";
+    out += text;
+    out += "</span></label>";
+}
+
+void chip(std::string &out, bool on, std::string_view text)
+{
+    out += on ? "<span class=\"chip on\">" : "<span class=\"chip\">";
+    out += text;
+    out += "</span>";
+}
+
+void section(std::string &out, std::string_view title, std::string_view hint = {})
+{
+    out += "<section><h2>";
+    out += title;
+    out += "</h2>";
+    if (!hint.empty()) {
+        out += "<div class=\"hint\">";
+        out += hint;
+        out += "</div>";
+    }
+}
+
+void details(std::string &out, bool open, std::string_view summary)
+{
+    out += open ? "<details open><summary>" : "<details><summary>";
+    out += summary;
+    out += "</summary>";
 }
 
 }  // namespace
@@ -80,176 +193,209 @@ std::string html_escape(std::string_view text)
     return out;
 }
 
+const char *signal_word(int rssi)
+{
+    if (rssi >= -60) return "strong";
+    if (rssi >= -72) return "good";
+    if (rssi >= -82) return "weak";
+    return "very weak";
+}
+
+bool network_listed(std::span<const net::AccessPoint> networks, std::string_view ssid)
+{
+    return std::any_of(networks.begin(), networks.end(), [&](const net::AccessPoint &ap) { return ap.ssid == ssid; });
+}
+
+std::string render_network_options(std::span<const net::AccessPoint> networks, std::string_view current_ssid,
+                                   bool force_other)
+{
+    std::string out;
+    out.reserve(80 + networks.size() * 80);
+    const bool other = force_other || (!current_ssid.empty() && !network_listed(networks, current_ssid));
+    if (current_ssid.empty() && !other) {
+        out += "<option value=\"\" selected>Choose a network\xE2\x80\xA6</option>";
+    }
+    if (networks.empty()) {
+        out += "<option value=\"\" disabled>No networks found nearby</option>";
+    }
+    for (const auto &ap : networks) {
+        const bool current = !other && ap.ssid == current_ssid;
+        out += "<option value=\"";
+        out += field::kNetworkPrefix;
+        out += html_escape(ap.ssid);
+        out += ap.secure ? "\" data-open=\"0\"" : "\" data-open=\"1\"";
+        out += current ? " data-saved selected>" : ">";
+        out += html_escape(ap.ssid);
+        out += " \xE2\x80\x94 ";  // em dash
+        out += signal_word(ap.rssi);
+        out += ap.secure ? ", secured" : ", open";
+        out += "</option>";
+    }
+    out += force_other ? "<option value=\"other\" selected>"
+           : other     ? "<option value=\"other\" data-saved selected>"
+                       : "<option value=\"other\">";
+    out += "Other / hidden network\xE2\x80\xA6</option>";
+    return out;
+}
+
 std::string render_settings_page(const PageModel &m)
 {
     std::string out;
-    out.reserve(6144);
+    out.reserve(12288);
     out += kHead;
 
     const std::string_view name = m.device != nullptr ? m.device->name.view() : std::string_view{};
-    out += "<h1>";
+    const std::string_view ssid = m.net != nullptr ? m.net->ssid.view() : std::string_view{};
+    const telemetry::MqttSettings empty_mqtt;
+    const telemetry::MqttSettings &mq = m.mqtt != nullptr ? *m.mqtt : empty_mqtt;
+
+    // Header: name, ID and the state of the connections.
+    out += "<header><h1>";
     out += html_escape(name.empty() ? std::string_view("ClimaSense") : name);
     out += "</h1><div class=\"id\">";
     out += html_escape(m.device_id);
-    out += "</div>";
-
-    out += "<div class=\"box\">";
-    if (m.net != nullptr && !m.net->ssid.empty()) {
-        out += m.wifi_connected ? "Connected to <b>" : "Not connected to <b>";
-        out += html_escape(m.net->ssid.view());
-        out += "</b>.";
+    out += "</div><div class=\"chips\">";
+    if (ssid.empty()) {
+        chip(out, false, "Wi-Fi not set up");
     } else {
-        out += "No Wi-Fi network set up yet.";
+        chip(out, m.wifi_connected, std::string(m.wifi_connected ? "Connected to " : "Not connected to ") + html_escape(ssid));
     }
-    out += "</div>";
+    if (mq.host.empty()) {
+        chip(out, false, "MQTT off");
+    } else {
+        chip(out, m.mqtt_connected, m.mqtt_connected ? "Broker connected" : "Broker not connected");
+    }
+    out += "</div></header>";
 
     if (!m.notice.empty()) {
-        out += "<div class=\"box err\">";
+        out += "<div class=\"note\">";
         out += html_escape(m.notice);
         out += "</div>";
     }
     if (!m.errors.empty()) {
-        out += "<div class=\"box err\">Not saved: please correct the fields marked below.</div>";
+        out += "<div class=\"note\"><b>Not saved:</b> please correct the fields marked below.</div>";
     }
 
-    out += "<form method=\"post\" action=\"/save\">";
+    out += "<form id=\"f\" method=\"post\" action=\"/save\">";
 
-    // Network
-    out += "<label for=\"ssid\">Wi-Fi network</label>";
-    text_input(out, "ssid", m.net != nullptr ? m.net->ssid.view() : std::string_view{},
-               " list=\"networks\" autocomplete=\"off\" maxlength=\"32\"");
+    // --- Wi-Fi network ---
+    section(out, "Wi-Fi network");
+    const bool other = m.other_network || (!ssid.empty() && !network_listed(m.networks, ssid));
+    const std::string_view other_name = m.other_network ? m.other_ssid : other ? ssid : std::string_view{};
+    label(out, "network", "Network");
+    out += "<div class=\"row\"><select name=\"network\" id=\"network\"";
+    if (error_for(m.errors, field::kSsid) != nullptr && !other) {
+        out += " aria-invalid=\"true\"";
+    }
+    out += ">";
+    out += render_network_options(m.networks, ssid, m.other_network);
+    out += "</select><a class=\"btn\" id=\"rescan\" href=\"/scan\">Scan</a></div>";
+    // The name field for "other": the script hides it unless "other" is chosen; without the
+    // script it stays visible, so a hidden network can still be entered.
+    out += "<div id=\"other\">";
+    label(out, "ssid", "Network name", "(as written, upper and lower case matter)");
+    input(out, m.errors, "text", field::kSsid, other_name, " maxlength=\"32\" autocomplete=\"off\" autocapitalize=\"off\"");
+    if (other && !m.other_network) {
+        out += "<div class=\"hint\">Not found nearby: it may be hidden or out of range.</div>";
+    }
+    out += "</div>";
     field_error(out, m.errors, field::kSsid);
-    out += "<datalist id=\"networks\">";
-    for (const auto &ap : m.networks) {
-        out += "<option value=\"";
-        out += html_escape(ap.ssid);
-        out += "\">";
-    }
-    out += "</datalist>";
-    if (!m.networks.empty()) {
-        out += "<div class=\"hint\">Nearby: <ul>";
-        for (const auto &ap : m.networks) {
-            out += "<li>";
-            out += html_escape(ap.ssid);
-            out += " <span class=\"hint\">(";
-            out += signal_word(ap.rssi);
-            out += ap.secure ? ")" : ", open)";
-            out += "</span></li>";
-        }
-        out += "</ul><a href=\"/scan\">Search again</a></div>";
-    } else {
-        out += "<div class=\"hint\">No networks found. <a href=\"/scan\">Search again</a></div>";
-    }
 
-    // Password: never echoed.
-    out += "<label for=\"password\">Password <span class=\"hint\">";
-    out += m.password_stored ? "(leave empty to keep the stored one)" : "";
-    out += "</span></label>";
-    out += "<input type=\"password\" name=\"password\" id=\"password\" autocomplete=\"off\" maxlength=\"64\">";
+    // Password: never written into the page.
+    out += "<label for=\"password\">Password";
+    if (m.password_stored) {
+        out += " <span class=\"hint\" id=\"keep\">(leave empty to keep the stored one)</span>";
+    }
+    out += "</label>";
+    input(out, m.errors, "password", field::kPassword, {}, " autocomplete=\"off\" maxlength=\"64\"");
     field_error(out, m.errors, field::kPassword);
-    out += "<label class=\"hint\"><input type=\"checkbox\" name=\"open\" value=\"1\"> Open network (no password)</label>";
+    checkbox(out, field::kOpenNetwork, false, "Open network (no password)");
 
-    // Device name
-    out += "<label for=\"name\">Device name <span class=\"hint\">(e.g. Living room; empty: the ID above)</span></label>";
-    text_input(out, "name", name, " maxlength=\"32\"");
-    field_error(out, m.errors, field::kName);
-    out += "<input type=\"hidden\" name=\"device_form\" value=\"1\">";
-    out += "<label class=\"hint\"><input type=\"checkbox\" name=\"led\" value=\"1\"";
-    out += (m.device == nullptr || m.device->status_led) ? " checked" : "";
-    out += "> Status LED (off: dark, except in setup and when the button asks)</label>";
-    out += "<label class=\"hint\"><input type=\"checkbox\" name=\"tags\" value=\"1\"";
-    out += (m.device != nullptr && m.device->tag_scan) ? " checked" : "";
-    out += "> Bluetooth tag scan (sends the identifiers of Find Hub tags nearby over MQTT, for presence"
-           " detection)</label>";
-
-    // Advanced
     const bool advanced_error = error_for(m.errors, field::kCountry) != nullptr ||
                                 error_for(m.errors, field::kSntpServer) != nullptr ||
                                 error_for(m.errors, field::kTimezone) != nullptr;
-    out += advanced_error ? "<details open>" : "<details>";
-    out += "<summary>Country, time server, time zone</summary>";
-    out += "<label for=\"country\">Wi-Fi country <span class=\"hint\">(two letters, e.g. CH)</span></label>";
-    text_input(out, "country", m.net != nullptr ? m.net->country.view() : std::string_view{}, " maxlength=\"2\"");
+    details(out, advanced_error, "Country, time server, time zone");
+    label(out, "country", "Wi-Fi country", "(two letters, e.g. CH)");
+    input(out, m.errors, "text", field::kCountry, m.net != nullptr ? m.net->country.view() : std::string_view{},
+          " maxlength=\"2\" autocapitalize=\"characters\"");
     field_error(out, m.errors, field::kCountry);
-    out += "<label for=\"sntp\">Time server</label>";
-    text_input(out, "sntp", m.net != nullptr ? m.net->sntp_server.view() : std::string_view{}, " maxlength=\"63\"");
+    label(out, "sntp", "Time server");
+    input(out, m.errors, "text", field::kSntpServer, m.net != nullptr ? m.net->sntp_server.view() : std::string_view{},
+          " maxlength=\"63\" autocapitalize=\"off\"");
     field_error(out, m.errors, field::kSntpServer);
-    out += "<label for=\"tz\">Time zone <span class=\"hint\">(POSIX TZ string)</span></label>";
-    text_input(out, "tz", m.net != nullptr ? m.net->timezone.view() : std::string_view{}, " maxlength=\"63\"");
+    label(out, "tz", "Time zone", "(POSIX TZ string)");
+    input(out, m.errors, "text", field::kTimezone, m.net != nullptr ? m.net->timezone.view() : std::string_view{},
+          " maxlength=\"63\" autocapitalize=\"off\"");
     field_error(out, m.errors, field::kTimezone);
-    out += "</details>";
+    out += "</details></section>";
 
+    // --- Device ---
+    section(out, "Device");
+    out += "<input type=\"hidden\" name=\"device_form\" value=\"1\">";
+    label(out, "name", "Name", "(e.g. Living room; empty: the ID)");
+    input(out, m.errors, "text", field::kName, name, " maxlength=\"32\"");
+    field_error(out, m.errors, field::kName);
+    checkbox(out, field::kStatusLed, m.device == nullptr || m.device->status_led,
+             "Status LED <span class=\"hint\">(off: dark, except in setup and when the button asks)</span>");
+    out += "</section>";
 
-    // MQTT
-    const telemetry::MqttSettings empty_mqtt;
-    const telemetry::MqttSettings &mq = m.mqtt != nullptr ? *m.mqtt : empty_mqtt;
-    out += "<h2 style=\"font-size:1.1rem;margin-top:1.6rem\">MQTT broker</h2>";
-    out += "<div class=\"hint\">";
-    if (mq.host.empty()) {
-        out += "No broker set: values are not sent.";
-    } else {
-        out += m.mqtt_connected ? "Connected to the broker." : "Not connected to the broker.";
-    }
-    out += "</div>";
+    // --- MQTT broker ---
+    section(out, "MQTT broker", mq.host.empty() ? "No broker set: values are not sent." : std::string_view{});
     out += "<input type=\"hidden\" name=\"mqtt_form\" value=\"1\">";
-    out += "<label for=\"mqtt_host\">Broker <span class=\"hint\">(host name or IPv4 address; empty: off)</span></label>";
-    text_input(out, "mqtt_host", mq.host.view(), " maxlength=\"63\" autocomplete=\"off\"");
+    label(out, "mqtt_host", "Broker", "(host name or IPv4 address; empty: off)");
+    input(out, m.errors, "text", field::kMqttHost, mq.host.view(), " maxlength=\"63\" autocomplete=\"off\" autocapitalize=\"off\"");
     field_error(out, m.errors, field::kMqttHost);
-    out += "<label for=\"mqtt_port\">Port</label>";
-    text_input(out, "mqtt_port", std::to_string(mq.port), " maxlength=\"5\" inputmode=\"numeric\"");
+    label(out, "mqtt_port", "Port");
+    input(out, m.errors, "text", field::kMqttPort, std::to_string(mq.port), " maxlength=\"5\" inputmode=\"numeric\"");
     field_error(out, m.errors, field::kMqttPort);
-    out += "<label for=\"mqtt_user\">User name</label>";
-    text_input(out, "mqtt_user", mq.username.view(), " maxlength=\"63\" autocomplete=\"off\"");
+    label(out, "mqtt_user", "User name");
+    input(out, m.errors, "text", field::kMqttUser, mq.username.view(), " maxlength=\"63\" autocomplete=\"off\" autocapitalize=\"off\"");
     field_error(out, m.errors, field::kMqttUser);
-    out += "<label for=\"mqtt_pass\">Password <span class=\"hint\">";
-    out += m.mqtt_password_stored ? "(leave empty to keep the stored one)" : "";
-    out += "</span></label>";
-    out += "<input type=\"password\" name=\"mqtt_pass\" id=\"mqtt_pass\" autocomplete=\"off\" maxlength=\"63\">";
+    label(out, "mqtt_pass", "Password", m.mqtt_password_stored ? "(leave empty to keep the stored one)" : std::string_view{});
+    input(out, m.errors, "password", field::kMqttPassword, {}, " autocomplete=\"off\" maxlength=\"63\"");
     field_error(out, m.errors, field::kMqttPassword);
-    out += "<label class=\"hint\"><input type=\"checkbox\" name=\"mqtt_nopass\" value=\"1\"> No password</label>";
+    checkbox(out, field::kMqttNoPassword, false, "No password");
 
     const bool mqtt_advanced_error = error_for(m.errors, field::kMqttTopic) != nullptr ||
                                      error_for(m.errors, field::kHaPrefix) != nullptr;
-    out += mqtt_advanced_error ? "<details open>" : "<details>";
-    out += "<summary>Topic, Home Assistant</summary>";
+    details(out, mqtt_advanced_error, "Topic, Home Assistant");
     out += "<label for=\"mqtt_topic\">Base topic <span class=\"hint\">(values go to &lt;base&gt;/";
     out += html_escape(m.device_id);
     out += "/state)</span></label>";
-    text_input(out, "mqtt_topic", mq.base_topic.view(), " maxlength=\"63\"");
+    input(out, m.errors, "text", field::kMqttTopic, mq.base_topic.view(), " maxlength=\"63\" autocapitalize=\"off\"");
     field_error(out, m.errors, field::kMqttTopic);
-    out += "<label class=\"hint\"><input type=\"checkbox\" name=\"ha\" value=\"1\"";
-    out += mq.ha_discovery ? " checked" : "";
-    out += "> Home Assistant discovery</label>";
-    out += "<label for=\"ha_prefix\">Discovery prefix</label>";
-    text_input(out, "ha_prefix", mq.ha_prefix.view(), " maxlength=\"31\"");
+    checkbox(out, field::kHaDiscovery, mq.ha_discovery, "Home Assistant discovery");
+    label(out, "ha_prefix", "Discovery prefix");
+    input(out, m.errors, "text", field::kHaPrefix, mq.ha_prefix.view(), " maxlength=\"31\" autocapitalize=\"off\"");
     field_error(out, m.errors, field::kHaPrefix);
-    out += "</details>";
+    out += "</details></section>";
 
-    out += "<button type=\"submit\">Save and restart</button></form>";
+    // --- Bluetooth tag scan ---
+    section(out, "Bluetooth tag scan");
+    checkbox(out, field::kTagScan, m.device != nullptr && m.device->tag_scan,
+             "Listen for Find Hub tags <span class=\"hint\">(sends the identifiers of tags nearby over MQTT, for "
+             "presence detection; needs a broker)</span>");
+    out += "</section>";
 
+    out += "<div class=\"save\"><button type=\"submit\" id=\"save\">Save and restart</button></div></form>";
 
-    // Firmware update: a form of its own, outside the settings form. The file goes to /update as
-    // the request body, sent by a few lines of script (no multipart parsing on the device).
-    out += "<h2 style=\"font-size:1.1rem;margin-top:1.6rem\">Firmware</h2>";
+    // --- Firmware update: a form of its own, outside the settings form ---
+    section(out, "Firmware update");
     out += "<div class=\"hint\">Running ";
     out += html_escape(m.firmware_version);
     out += ". Choose a signed ClimaSense image (climasense.bin).</div>";
     out += "<form id=\"fw\"><input type=\"file\" id=\"fwfile\" accept=\".bin\">";
-    out += "<label class=\"hint\"><input type=\"checkbox\" id=\"fwforce\"> Allow an older version</label>";
-    out += "<button type=\"submit\">Update firmware</button></form><div id=\"fwmsg\" class=\"box\" hidden></div>";
-    out += "<script>document.getElementById('fw').onsubmit=async function(e){e.preventDefault();"
-           "var f=document.getElementById('fwfile').files[0];if(!f)return;"
-           "var m=document.getElementById('fwmsg');m.hidden=false;m.textContent='Uploading, please wait...';"
-           "try{var r=await fetch('/update'+(document.getElementById('fwforce').checked?'?force=1':''),"
-           "{method:'POST',body:f});m.textContent=await r.text();}"
-           "catch(x){m.textContent='The connection was lost. If the device restarted, the update went through.';}};"
-           "</script>";
+    out += "<label class=\"chk\"><input type=\"checkbox\" id=\"fwforce\"><span>Allow an older version</span></label>";
+    out += "<div class=\"row\" style=\"margin-top:.9rem\"><button type=\"submit\">Update firmware</button></div></form>";
+    out += "<progress id=\"fwbar\" max=\"1\" value=\"0\" hidden></progress>";
+    out += "<div id=\"fwmsg\" class=\"note ok\" style=\"margin:.8rem 0 0\" hidden></div></section>";
 
     out += "<footer>Firmware ";
     out += html_escape(m.firmware_version);
     out += ", build ";
     out += html_escape(m.build_id);
-    out += ". This setup closes by itself after 10 minutes.</footer>";
+    out += ".<br>This setup closes by itself after 10 minutes.</footer>";
+    out += kScript;
     out += kTail;
     return out;
 }
@@ -258,7 +404,7 @@ std::string render_saved_page(std::string_view display_name, std::string_view ss
 {
     std::string out;
     out += kHead;
-    out += "<h1>Saved</h1><div class=\"box\"><b>";
+    out += "<header><h1>Saved</h1></header><div class=\"note ok\"><b>";
     out += html_escape(display_name);
     out += "</b> restarts now";
     if (!ssid.empty()) {
@@ -266,7 +412,9 @@ std::string render_saved_page(std::string_view display_name, std::string_view ss
         out += html_escape(ssid);
         out += "</b>";
     }
-    out += ". This setup network disappears; you can close this page.</div>";
+    out += ".</div><section><div class=\"hint\">This setup network disappears; you can close this page and "
+           "rejoin your usual Wi-Fi. If the device cannot join the network, hold its button for 3 seconds to "
+           "open this setup again.</div></section>";
     out += kTail;
     return out;
 }

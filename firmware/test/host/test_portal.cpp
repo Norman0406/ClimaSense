@@ -290,6 +290,77 @@ TEST(ApplyForm, FirstSetupOfAnUnconfiguredDevice)
     EXPECT_EQ(r.device.name.view(), "Bedroom");
 }
 
+TEST(ApplyForm, NetworkChosenFromTheList)
+{
+    const auto r = portal::apply_form("network=n%3Aoffice&ssid=ignored&password=new-password", current_net(), {});
+    ASSERT_TRUE(r.ok());
+    EXPECT_EQ(r.net.ssid.view(), "office");
+    EXPECT_EQ(r.net.password.view(), "new-password");
+
+    // The same rules as typing: a new network needs its password...
+    EXPECT_TRUE(has_error(portal::apply_form("network=n%3Aoffice&password=", current_net(), {}),
+                          portal::field::kPassword));
+    // ...the stored network keeps its password.
+    const auto same = portal::apply_form("network=n%3Ahome&password=", current_net(), {});
+    ASSERT_TRUE(same.ok());
+    EXPECT_EQ(same.net.password.view(), "old-password");
+}
+
+TEST(ApplyForm, NetworkNamesKeepSpacesAndOddCharacters)
+{
+    const auto r = portal::apply_form("network=n%3A+My+Net+%26+Co%3A+&open=1", current_net(), {});
+    ASSERT_TRUE(r.ok());
+    EXPECT_EQ(r.net.ssid.view(), " My Net & Co: ");
+}
+
+TEST(ApplyForm, OtherNetworkTakesTheTypedName)
+{
+    const auto r = portal::apply_form("network=other&ssid=hidden-net&password=hidden-password", current_net(), {});
+    ASSERT_TRUE(r.ok());
+    EXPECT_EQ(r.net.ssid.view(), "hidden-net");
+    EXPECT_EQ(r.net.password.view(), "hidden-password");
+
+    // The stored network typed in again (it was out of range): its password stays.
+    const auto same = portal::apply_form("network=other&ssid=home&password=", current_net(), {});
+    ASSERT_TRUE(same.ok());
+    EXPECT_EQ(same.net.password.view(), "old-password");
+}
+
+TEST(ApplyForm, OtherNetworkNeedsAName)
+{
+    const auto r = portal::apply_form("network=other&ssid=&password=whatever1", current_net(), {});
+    ASSERT_TRUE(has_error(r, portal::field::kSsid));
+    EXPECT_EQ(r.net.ssid.view(), "home");  // unchanged
+    EXPECT_TRUE(has_error(portal::apply_form("network=other&password=whatever1", current_net(), {}),
+                          portal::field::kSsid));
+    const std::string long_name = "network=other&ssid=" + std::string(33, 'x') + "&password=whatever1";
+    EXPECT_TRUE(has_error(portal::apply_form(long_name, current_net(), {}), portal::field::kSsid));
+}
+
+TEST(ApplyForm, ANetworkCalledOtherIsNotTheOtherChoice)
+{
+    const auto r = portal::apply_form("network=n%3Aother&ssid=&open=1", current_net(), {});
+    ASSERT_TRUE(r.ok());
+    EXPECT_EQ(r.net.ssid.view(), "other");
+}
+
+TEST(ApplyForm, NoChoiceKeepsTheCurrentNetwork)
+{
+    const auto r = portal::apply_form("network=&ssid=typed&password=", current_net(), {});
+    ASSERT_TRUE(r.ok());
+    EXPECT_EQ(r.net.ssid.view(), "home");
+    EXPECT_EQ(r.net.password.view(), "old-password");
+}
+
+TEST(ApplyForm, BrokenChoiceIsAnError)
+{
+    EXPECT_TRUE(has_error(portal::apply_form("network=office", current_net(), {}), portal::field::kSsid));
+    EXPECT_TRUE(has_error(portal::apply_form("network=n%3A", current_net(), {}), portal::field::kSsid));
+    EXPECT_TRUE(has_error(portal::apply_form("network=%zz", current_net(), {}), portal::field::kSsid));
+    const std::string long_choice = "network=n%3A" + std::string(33, 'x') + "&open=1";
+    EXPECT_TRUE(has_error(portal::apply_form(long_choice, current_net(), {}), portal::field::kSsid));
+}
+
 // --- Pages ---------------------------------------------------------------------------------------
 
 TEST(Page, EscapesHtml)
@@ -312,7 +383,7 @@ TEST(Page, NetworkNamesFromTheScanAreEscaped)
     EXPECT_THAT(page, Not(HasSubstr("<script>alert(1)")));
     EXPECT_THAT(page, Not(HasSubstr("alert(1)</script>")));
     EXPECT_THAT(page, HasSubstr("&lt;script&gt;alert(1)&lt;/script&gt;"));
-    // The page has exactly one script of its own (the firmware upload) and no other.
+    // The page has exactly one script of its own and no other.
     std::size_t scripts = 0;
     for (std::size_t at = page.find("<script"); at != std::string::npos; at = page.find("<script", at + 1)) {
         ++scripts;
@@ -383,6 +454,119 @@ TEST(Page, SavedPageNamesDeviceAndNetwork)
     EXPECT_THAT(page, HasSubstr("joins <b>home</b>"));
 }
 
+TEST(Page, SelectorListsNetworksStrongestFirstWithSignalAndSecurity)
+{
+    const auto networks = net::tidy_networks({{"weak-one", -85, true}, {"cafe", -65, false}, {"home", -50, true}});
+    const std::string options = portal::render_network_options(networks, "home");
+    const auto home = options.find("value=\"n:home\"");
+    const auto cafe = options.find("value=\"n:cafe\"");
+    const auto weak = options.find("value=\"n:weak-one\"");
+    const auto other = options.find("value=\"other\"");
+    ASSERT_NE(home, std::string::npos);
+    ASSERT_NE(cafe, std::string::npos);
+    ASSERT_NE(weak, std::string::npos);
+    ASSERT_NE(other, std::string::npos);
+    EXPECT_LT(home, cafe);
+    EXPECT_LT(cafe, weak);
+    EXPECT_LT(weak, other);  // "other" comes last
+    EXPECT_THAT(options, HasSubstr("value=\"n:home\" data-open=\"0\" data-saved selected>home \xE2\x80\x94 strong, secured<"));
+    EXPECT_THAT(options, HasSubstr("value=\"n:cafe\" data-open=\"1\">cafe \xE2\x80\x94 good, open<"));
+    EXPECT_THAT(options, HasSubstr("weak-one \xE2\x80\x94 very weak, secured"));
+    EXPECT_THAT(options, HasSubstr("<option value=\"other\">"));  // not selected
+    EXPECT_THAT(options, Not(HasSubstr("Choose a network")));     // a network is set
+}
+
+TEST(Page, SavedNetworkNotNearbyIsShownAsOther)
+{
+    const std::vector<net::AccessPoint> networks{{"cafe", -65, false}};
+    const std::string options = portal::render_network_options(networks, "home");
+    EXPECT_THAT(options, HasSubstr("<option value=\"other\" data-saved selected>"));
+    EXPECT_THAT(options, Not(HasSubstr("selected>cafe")));
+
+    const net::NetSettings net = current_net();
+    portal::PageModel m;
+    m.net = &net;
+    m.networks = networks;
+    const std::string page = portal::render_settings_page(m);
+    EXPECT_THAT(page, HasSubstr("name=\"ssid\" id=\"ssid\" value=\"home\""));  // the name to edit
+    EXPECT_THAT(page, HasSubstr("Not found nearby"));
+}
+
+TEST(Page, UnconfiguredDeviceAsksForAChoice)
+{
+    const std::vector<net::AccessPoint> networks{{"cafe", -65, false}};
+    const std::string options = portal::render_network_options(networks, "");
+    EXPECT_THAT(options, HasSubstr("<option value=\"\" selected>Choose a network"));
+    EXPECT_THAT(options, HasSubstr("<option value=\"other\">"));
+
+    const std::string none = portal::render_network_options({}, "");
+    EXPECT_THAT(none, HasSubstr("No networks found nearby"));
+    EXPECT_THAT(none, HasSubstr("<option value=\"other\">"));  // a hidden network can still be entered
+}
+
+TEST(Page, SelectorEscapesNetworkNamesInValueAndText)
+{
+    const std::vector<net::AccessPoint> networks{{"a\"b<c>&'", -50, true}};
+    const std::string options = portal::render_network_options(networks, "");
+    EXPECT_THAT(options, HasSubstr("value=\"n:a&quot;b&lt;c&gt;&amp;&#39;\""));
+    EXPECT_THAT(options, HasSubstr(">a&quot;b&lt;c&gt;&amp;&#39; \xE2\x80\x94"));
+    EXPECT_THAT(options, Not(HasSubstr("<c>")));
+}
+
+TEST(Page, SettingsPageHasTheSelectorAndRescan)
+{
+    const net::NetSettings net = current_net();
+    const std::vector<net::AccessPoint> networks{{"home", -50, true}};
+    portal::PageModel m;
+    m.net = &net;
+    m.networks = networks;
+    const std::string page = portal::render_settings_page(m);
+    EXPECT_THAT(page, HasSubstr("<select name=\"network\" id=\"network\">"));
+    EXPECT_THAT(page, HasSubstr("href=\"/scan\""));       // works without the script too
+    EXPECT_THAT(page, HasSubstr("fetch('/networks')"));
+    EXPECT_THAT(page, HasSubstr("name=\"ssid\""));         // the field for a hidden network
+    EXPECT_THAT(page, Not(HasSubstr("Not found nearby")));  // the saved network is listed
+    for (const char *section : {"Wi-Fi network", "Device", "MQTT broker", "Bluetooth tag scan", "Firmware update"}) {
+        EXPECT_THAT(page, HasSubstr(std::string("<h2>") + section + "</h2>"));
+    }
+}
+
+TEST(Page, RefusedOtherNetworkIsShownAgain)
+{
+    const std::vector<net::AccessPoint> networks{{"home", -50, true}};
+    for (const std::string &body : {std::string("network=other&ssid="), "network=other&ssid=" + std::string(33, 'y')}) {
+        const auto result = portal::apply_form(body, current_net(), {});
+        ASSERT_FALSE(result.ok());
+        EXPECT_TRUE(result.other_network);
+        EXPECT_EQ(result.net.ssid.view(), "home");  // the stored network is unchanged...
+        portal::PageModel m;
+        m.net = &result.net;
+        m.networks = networks;
+        m.errors = result.errors;
+        m.other_network = result.other_network;
+        m.other_ssid = result.other_ssid;
+        const std::string page = portal::render_settings_page(m);
+        // ...but the page shows the choice the user made, with what was typed.
+        EXPECT_THAT(page, HasSubstr("<option value=\"other\" selected>"));
+        EXPECT_THAT(page, Not(HasSubstr("selected>home")));
+        EXPECT_THAT(page, HasSubstr("id=\"ssid\" value=\"" + result.other_ssid + "\" aria-invalid=\"true\""));
+    }
+}
+
+TEST(Page, FieldsWithErrorsAreMarked)
+{
+    const auto result = portal::apply_form("network=other&ssid=&mqtt_port=0", current_net(), {});
+    ASSERT_FALSE(result.ok());
+    portal::PageModel m;
+    m.net = &result.net;
+    m.device = &result.device;
+    m.mqtt = &result.mqtt;
+    m.errors = result.errors;
+    const std::string page = portal::render_settings_page(m);
+    EXPECT_THAT(page, HasSubstr("enter the name of the network"));
+    EXPECT_THAT(page, HasSubstr("id=\"mqtt_port\" value=\"1883\" aria-invalid=\"true\""));
+}
+
 // --- Network list --------------------------------------------------------------------------------
 
 TEST(Networks, TidyDropsHiddenKeepsStrongestAndSorts)
@@ -409,4 +593,20 @@ TEST(Networks, TidyKeepsAtMostTwenty)
     const auto list = net::tidy_networks(many);
     ASSERT_EQ(list.size(), net::kMaxListedNetworks);
     EXPECT_EQ(list.front().ssid, "net0");
+}
+
+TEST(Networks, TidyKeepsTheStrongestAccessPointsSecurityAndScanOrderOnTies)
+{
+    const auto list = net::tidy_networks({
+        {"b", -60, true},
+        {"mixed", -75, true},
+        {"a", -60, true},
+        {"mixed", -62, false},  // the stronger access point of "mixed" is open
+    });
+    ASSERT_EQ(list.size(), 3u);
+    EXPECT_EQ(list[0].ssid, "b");  // equal signal: the order of the scan
+    EXPECT_EQ(list[1].ssid, "a");
+    EXPECT_EQ(list[2].ssid, "mixed");
+    EXPECT_EQ(list[2].rssi, -62);
+    EXPECT_FALSE(list[2].secure);
 }

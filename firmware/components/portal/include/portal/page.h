@@ -30,10 +30,27 @@ struct PageModel {
     bool mqtt_password_stored = false;
     std::span<const net::AccessPoint> networks;
     std::span<const FieldError> errors;
+    bool other_network = false;                     // after errors: "other" was chosen (FormResult)
+    std::string_view other_ssid;                    // and this name typed for it
     std::string_view notice;                        // e.g. a storage failure
 };
 
 std::string render_settings_page(const PageModel &model);
+
+// The <option>s of the network selector: the networks from the scan in their order (strongest
+// first, as net::tidy_networks leaves them), each with its signal and whether it is open, then
+// "Other / hidden network...". The current network is selected; one that is not in the list is
+// shown as "other" (its name goes in the text field). Also sent alone after a rescan (GET
+// /networks), so the page's script can refill the selector without reloading the page.
+// `other`: select "other" whatever the current network is.
+std::string render_network_options(std::span<const net::AccessPoint> networks, std::string_view current_ssid,
+                                   bool other = false);
+
+// Whether `ssid` is one of the scanned networks.
+bool network_listed(std::span<const net::AccessPoint> networks, std::string_view ssid);
+
+// "strong", "good", "weak" or "very weak", from the signal strength in dBm.
+const char *signal_word(int rssi);
 
 // After saving: tells the user the device restarts and where to find it.
 std::string render_saved_page(std::string_view display_name, std::string_view ssid);

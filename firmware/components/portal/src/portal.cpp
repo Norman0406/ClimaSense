@@ -121,12 +121,20 @@ esp_err_t handle_root(httpd_req_t *req)
     return send_page(req, render_settings_page(base_model()));
 }
 
+// A rescan without the script: scan, then reload the page.
 esp_err_t handle_scan(httpd_req_t *req)
 {
     g_networks = net::scan();
     httpd_resp_set_status(req, "303 See Other");
     httpd_resp_set_hdr(req, "Location", "/");
     return httpd_resp_send(req, "Searching...", HTTPD_RESP_USE_STRLEN);
+}
+
+// A rescan from the page's script: only the selector's options, so what was typed stays.
+esp_err_t handle_networks(httpd_req_t *req)
+{
+    g_networks = net::scan();
+    return send_page(req, render_network_options(g_networks, g_context.net.ssid.view()));
 }
 
 void restart(void *)
@@ -160,6 +168,8 @@ esp_err_t handle_save(httpd_req_t *req)
         m.device = &result.device;
         m.mqtt = &result.mqtt;
         m.errors = result.errors;
+        m.other_network = result.other_network;
+        m.other_ssid = result.other_ssid;
         ESP_LOGI(kTag, "form not saved: %u problem(s)", static_cast<unsigned>(result.errors.size()));
         return send_page(req, render_settings_page(m));
     }
@@ -252,10 +262,12 @@ esp_err_t start_server()
     static const httpd_uri_t root{.uri = "/", .method = HTTP_GET, .handler = handle_root, .user_ctx = nullptr};
     static const httpd_uri_t save{.uri = "/save", .method = HTTP_POST, .handler = handle_save, .user_ctx = nullptr};
     static const httpd_uri_t scan{.uri = "/scan", .method = HTTP_GET, .handler = handle_scan, .user_ctx = nullptr};
+    static const httpd_uri_t networks{.uri = "/networks", .method = HTTP_GET, .handler = handle_networks, .user_ctx = nullptr};
     static const httpd_uri_t update{.uri = "/update", .method = HTTP_POST, .handler = handle_update, .user_ctx = nullptr};
     httpd_register_uri_handler(g_server, &root);
     httpd_register_uri_handler(g_server, &save);
     httpd_register_uri_handler(g_server, &scan);
+    httpd_register_uri_handler(g_server, &networks);
     httpd_register_uri_handler(g_server, &update);
     httpd_register_err_handler(g_server, HTTPD_404_NOT_FOUND, handle_other);
     return ESP_OK;

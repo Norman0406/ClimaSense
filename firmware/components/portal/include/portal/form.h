@@ -15,7 +15,13 @@ namespace portal {
 
 // Field names in the form.
 namespace field {
-inline constexpr std::string_view kSsid = "ssid";
+// The network selector: "n:<name>" for a network from the scan, kOtherNetwork for one typed into
+// kSsid (a hidden network, or one out of range), empty for "no choice" (keeps the current one).
+// The prefix keeps a network that happens to be called "other" apart from the choice.
+inline constexpr std::string_view kNetwork = "network";
+inline constexpr std::string_view kNetworkPrefix = "n:";
+inline constexpr std::string_view kOtherNetwork = "other";
+inline constexpr std::string_view kSsid = "ssid";  // the typed name; without kNetwork, used as is
 inline constexpr std::string_view kPassword = "password";
 inline constexpr std::string_view kOpenNetwork = "open";  // checkbox: the network has no password
 inline constexpr std::string_view kName = "name";
@@ -65,11 +71,17 @@ struct FormResult {
     settings::DeviceSettings device;
     telemetry::MqttSettings mqtt;
     std::vector<FieldError> errors;
+    // "Other / hidden network" was chosen, and the name typed for it (also when it was refused),
+    // so a page with errors shows that choice again.
+    bool other_network = false;
+    std::string other_ssid;
     bool ok() const { return errors.empty(); }
 };
 
 // Applies a submitted form to the current settings. A field missing from the form keeps its
-// current value. The password: empty keeps the stored one, "open network" clears it; a new
+// current value. The network name comes from the selector (field::kNetwork): a listed network,
+// or "other" with the name typed into field::kSsid (an error if that is empty); without the
+// selector, field::kSsid alone. The password: empty keeps the stored one, "open network" clears it; a new
 // network name with an empty password field (and "open network" not ticked) is an error, so an
 // old network's password is never kept for a new one by accident. The country is upper-cased.
 // `net` and `device` hold the result even when there are errors, so the page can show the

@@ -57,6 +57,46 @@ void take(std::string_view body, std::string_view key, net::Text<N> &target, std
     }
 }
 
+// The network name: from the selector, or typed in.
+void take_network(std::string_view body, FormResult &r)
+{
+    net::Text<32> &ssid = r.net.ssid;
+    std::vector<FieldError> &errors = r.errors;
+    const FormValue choice = form_value(body, field::kNetwork);
+    if (choice.status == FieldStatus::Missing) {
+        take(body, field::kSsid, ssid, errors);  // a form without the selector
+        return;
+    }
+    if (choice.status == FieldStatus::Malformed) {
+        errors.push_back({field::kSsid, "could not be read; please choose the network again"});
+        return;
+    }
+    const std::string_view value = choice.value;
+    if (value.empty()) {
+        return;  // nothing chosen: the current network stays
+    }
+    if (value == field::kOtherNetwork) {
+        const FormValue typed = form_value(body, field::kSsid);
+        r.other_network = true;
+        r.other_ssid = typed.value;
+        if (typed.status == FieldStatus::Malformed) {
+            errors.push_back({field::kSsid, "could not be read; please enter it again"});
+        } else if (typed.value.empty()) {
+            errors.push_back({field::kSsid, "enter the name of the network"});
+        } else if (!ssid.set(typed.value)) {
+            errors.push_back({field::kSsid, "is too long (at most 32 bytes)"});
+        }
+        return;
+    }
+    if (!value.starts_with(field::kNetworkPrefix) || value.size() == field::kNetworkPrefix.size()) {
+        errors.push_back({field::kSsid, "could not be read; please choose the network again"});
+        return;
+    }
+    if (!ssid.set(value.substr(field::kNetworkPrefix.size()))) {
+        errors.push_back({field::kSsid, "is too long (at most 32 bytes)"});
+    }
+}
+
 }  // namespace
 
 std::optional<std::string> url_decode(std::string_view text)
@@ -111,9 +151,9 @@ FormResult apply_form(std::string_view body, const net::NetSettings &current_net
                       const settings::DeviceSettings &current_device,
                       const telemetry::MqttSettings &current_mqtt)
 {
-    FormResult r{current_net, current_device, current_mqtt, {}};
+    FormResult r{current_net, current_device, current_mqtt, {}, false, {}};
 
-    take(body, field::kSsid, r.net.ssid, r.errors);
+    take_network(body, r);
     take(body, field::kName, r.device.name, r.errors);
     if (form_value(body, field::kDeviceSection).status == FieldStatus::Present) {
         r.device.status_led = form_value(body, field::kStatusLed).status == FieldStatus::Present;

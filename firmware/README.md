@@ -168,7 +168,7 @@ After the colour check at start, the LED shows the most important of these:
 
 On top of "all well" (and the sensor-fault flash), every state message sent over MQTT, once a minute, lights the LED green until the broker has acknowledged it: usually a blink of 80 ms; longer means a slow network or broker; 5 s at most, if no acknowledgement comes.
 
-**Switching the LED off** (e.g. in a bedroom): untick "Status LED" under the device name in the setup portal. The LED then stays dark, also during the colour check at start and the message flashes; it lights only while the setup portal is open (blue) and for 5 s after a short press on BOOT, which shows the status as in the table.
+**Switching the LED off** (e.g. in a bedroom): untick "Status LED" in the Device section of the setup portal. The LED then stays dark, also during the colour check at start and the message flashes; it lights only while the setup portal is open (blue) and for 5 s after a short press on BOOT, which shows the status as in the table.
 
 ## Setting up a device
 
@@ -176,10 +176,12 @@ A new board (no network configured) opens its setup portal by itself; any board 
 
 1. On a phone or laptop, join the open Wi-Fi network **`ClimaSense-xxxxxx`** (the last six characters of the device ID).
 2. The setup page usually opens by itself; otherwise open `http://192.168.4.1/`.
-3. Pick the network from the list (or type it), enter its password, optionally a device name (e.g. "Living room"). Country, time server and time zone are under the fold-out at the bottom.
-4. **Save and restart.** The device restarts and joins the network; the setup network disappears.
+3. Under **Wi-Fi network**, choose the network in the selector: the networks the device found nearby, strongest first, each with its signal (strong, good, weak, very weak) and whether it is secured or open. **Scan** searches again without losing what you typed. For a hidden network, or one out of range right now, choose **Other / hidden network…** and type its name (upper and lower case matter). Enter the password; choosing an open network ticks "Open network" by itself. Optionally give the device a name (e.g. "Living room") under **Device**. Country, time server and time zone are under the fold-out in the Wi-Fi section.
+4. **Save and restart** (the button stays at the bottom of the screen). The device restarts and joins the network; the setup network disappears. If something is wrong, nothing is saved: the page comes back with a note at the top and the fields to correct marked in red, with what you entered (except passwords).
 
-Leaving the password empty keeps the stored one, but only for the same network: a new network needs its password, or "Open network" ticked. Passwords are never shown. The portal closes after 10 minutes, or on a short press of the button; a lost network does not open it (decided, see `docs/decisions.md`).
+Leaving the password empty keeps the stored one, but only for the same network: a new network needs its password, or "Open network" ticked. Passwords are never shown. A stored network that the scan does not find shows as "Other / hidden network…" with its name filled in, so it is kept as it is.
+
+The page has the sections Wi-Fi network, Device, MQTT broker, Bluetooth tag scan and Firmware update, follows the phone's light or dark mode, and works offline: all styles and the little script are part of the page. Without the script (rare in captive-portal browsers) the name field stays visible and **Scan** reloads the page. The portal closes after 10 minutes, or on a short press of the button; a lost network does not open it (decided, see `docs/decisions.md`).
 
 ## MQTT
 
@@ -209,7 +211,7 @@ mqtt-exporter subscribes to all topics by default; to keep these out of Promethe
 
 For presence detection (background: [`docs/research/presence-sensing.md`](../docs/research/presence-sensing.md)). **Runs on the first board** (v0.4.0, 2026-11-30): in its first minute and a half it heard three Find Hub tags at -68 to -75 dBm, each about 23 times a minute, and reported a newly arrived tag after 29 s instead of 60; Wi-Fi, MQTT and the sensors carried on as before. Free memory with the scan running: 215 KB (245 KB with it switched off, 278 KB on v0.2.0, which had no Bluetooth). Not measured yet: the extra heat near the SHT45, which needs a second board without the scan to compare with. In the build it takes about 280 KB of flash (the image is 1.71 MB with the certificate bundle for HTTPS updates, 46 % of its slot free).
 
-Switch it on per board in the setup portal: tick "Bluetooth tag scan" under the device name (off by default; needs a broker). The board then listens passively for the frames that Google Find Hub tags send, 300 ms of every second (so a tag in range is heard after about 6 s on average), and publishes what it heard to `<base>/<id>/ble`:
+Switch it on per board in the setup portal: tick "Listen for Find Hub tags" in the section "Bluetooth tag scan" (off by default; needs a broker). The board then listens passively for the frames that Google Find Hub tags send, 300 ms of every second (so a tag in range is heard after about 6 s on average), and publishes what it heard to `<base>/<id>/ble`:
 
 ```json
 {"id":"climasense-a1b2c3","time":"2026-11-23T18:04:05+01:00","window_s":60,
