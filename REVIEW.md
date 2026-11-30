@@ -29,7 +29,7 @@ The review below describes the design as it was at commit `8b32dfd` and is left 
 | 18, 19 | Partly 2026-11-30 | On the first revision 1.0 board the LED shows red, green, blue and white, brightness not yet compared (18); the BMP580 answers and reads a steady 968 hPa on its land pattern (19). On the second board the BMP580 does not answer at all (no ACK at any address): with one of two parts failing, the land pattern (pads at package size, not Bosch's package plus 25 µm) is a suspect; to be confirmed by inspection or X-ray. **Revision 2.0's lands enlarged to Bosch's mounting instruction, 0.30 × 0.325 mm (2026-11-30)**; finding 19 is closed for 2.0, revision 1.0 keeps the small lands. Since 2026-11-30 the BMP580's connections on 2.0 are drawn by hand: straight 0.2 mm stubs from every pad's centre (U8 moved by 0.05 mm onto the grid), nothing of the router's under the package on either layer. |
 | 6, 8, 14, 20 | Open | To be judged on a revision 1.0 board or at the next order. |
 
-Board after these changes: `ROUTE_SEED` 2 (five of twelve seeds route it), 71 placed parts, 22 test pads, 241 vias; KiCad's check without violation, difference or open connection; the audit passed. `gen_fab.py` now exports with `--check-zones`.
+Board after these changes: a full run without `--keep` on 2026-11-30, `ROUTE_SEED` 2 (two of six seeds route it), 71 placed parts, 22 test pads, 224 vias; KiCad's check without violation, difference or open connection; the audit passed. `gen_fab.py` now exports with `--check-zones`.
 
 Of the five conditions in the verdict, 1 and 4 are met; 2 (the rails remark), 3 and 5 (frame height) remain. Of 3, revision 1.0 has been brought up (2026-11-30); the hot-plug measurement and a 2.0 pin map in the firmware are left.
 

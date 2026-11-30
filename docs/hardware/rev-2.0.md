@@ -6,11 +6,11 @@ Revision 1.0's documents ([`schematic.md`](schematic.md), [`layout.md`](layout.m
 
 ## State
 
-As of 2026-11-25:
+As of 2026-11-30:
 
 - Schematic: no ERC violation, the netlist as intended (93 parts with the 22 test pads; 71 are placed, 36 part types).
-- Board: placed and routed by `gen_pcb.py` with `ROUTE_SEED` 2; five of twelve seeds route it completely. `check_pcb.py --require-routed`: no DRC violation, no difference to the schematic, no open connection. `audit_pcb.py` passed: no net crosses itself or has a loop, no track meets a pad off its centre lines; seven right-angle corners and eight jogs are listed. 241 vias.
-- A plain run from scratch gives the same tracks as the batch of twelve seeds did (one to three of the ground patch vias land a few tenths of a millimetre elsewhere). The board in the repository is that plain run, with two silkscreen details changed afterwards with `--keep`, which leaves the copper alone.
+- Board: placed and routed from scratch by a full run of `gen_pcb.py --seeds=1-6` (no `--keep`, 2026-11-30, after the BMP580's connections were drawn by hand); seeds 2 and 4 route it completely, 1, 3, 5 and 6 leave one connection open. The board is seed 2 (`ROUTE_SEED` 2): 224 vias, 1888 mm of track. `check_pcb.py --require-routed`: no DRC violation, no difference to the schematic, no open connection. `audit_pcb.py` passed: no net crosses itself or has a loop, no track meets a pad off its centre lines; nine right-angle corners and twelve jogs are listed.
+- Pour patches: 20 pieces of pour that tracks close off are tied to ground with a via (`tie_patches`); 53 smaller ones, 31.5 mm² together, stay left out of the pours because no via fits.
 - The pictures in [`../images/rev-2.0/`](../images/rev-2.0/) are of this board.
 - Reviewed on 2026-11-24 ([`../../REVIEW.md`](../../REVIEW.md)): no error that stops the board from working. Of its findings, 1, 5, 7, 11, 13, 15 and most of 9, 16 and 17 are in this board; what is open is listed [below](#open-points).
 
