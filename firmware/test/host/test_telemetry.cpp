@@ -366,7 +366,7 @@ TEST(Payload, Topics)
 TEST(Discovery, OneRetainedConfigPerValue)
 {
     const auto messages = telemetry::discovery_messages(
-        {"homeassistant", "climasense", "climasense-a1b2c3", "Living \"room\"", "v1.0"});
+        {"homeassistant", "climasense", "climasense-a1b2c3", "Living \"room\"", "v1.0", ""});
     ASSERT_EQ(messages.size(), 17u);
     EXPECT_EQ(messages[0].topic, "homeassistant/sensor/climasense-a1b2c3/temperature_c/config");
 
@@ -386,13 +386,13 @@ TEST(Discovery, DeviceCarriesTheBoardRevisionAsHardwareVersion)
 {
     const auto with = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "0.9.0", "2.0"});
     EXPECT_THAT(with[0].payload, HasSubstr("\"hw_version\":\"2.0\",\"sw_version\":\"0.9.0\""));
-    const auto without = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "0.9.0"});
+    const auto without = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "0.9.0", ""});
     EXPECT_THAT(without[0].payload, Not(HasSubstr("hw_version")));
 }
 
 TEST(Discovery, IndicesHaveNoClassAndDiagnosticsAreMarked)
 {
-    const auto messages = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v"});
+    const auto messages = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v", ""});
     const auto find = [&](std::string_view field) {
         return *std::find_if(messages.begin(), messages.end(),
                              [&](const telemetry::Message &m) { return m.topic.find(field) != std::string::npos; });
@@ -406,7 +406,7 @@ TEST(Discovery, IndicesHaveNoClassAndDiagnosticsAreMarked)
 
 TEST(Discovery, BoardDiagnosticsAreSwitchedOff)
 {
-    const auto messages = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v"});
+    const auto messages = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v", ""});
     const auto find = [&](std::string_view field) {
         return *std::find_if(messages.begin(), messages.end(),
                              [&](const telemetry::Message &m) { return m.topic.find(field) != std::string::npos; });
