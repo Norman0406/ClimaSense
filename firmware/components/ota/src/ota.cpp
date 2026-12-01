@@ -23,6 +23,7 @@ constexpr const char *kTag = "ota";
 std::atomic<bool> g_busy{false};
 UpdateCommand g_command;
 StatusFn g_status = nullptr;
+std::string g_floor;  // set once at start, before any update can begin
 
 void report(std::string_view state, std::optional<int> progress = std::nullopt, std::string_view detail = {})
 {
@@ -81,6 +82,15 @@ void update_task(void *)
     if (esp_https_ota_get_img_desc(handle, &desc) != ESP_OK) {
         esp_https_ota_abort(handle);
         report("failed", std::nullopt, "not a firmware image");
+        g_busy = false;
+        vTaskDelete(nullptr);
+        return;
+    }
+    if (below_floor(desc.version, g_floor)) {
+        esp_https_ota_abort(handle);
+        const std::string why = floor_reason(desc.version, g_floor);
+        ESP_LOGW(kTag, "update refused: %s", why.c_str());
+        report("refused", std::nullopt, why);
         g_busy = false;
         vTaskDelete(nullptr);
         return;
@@ -164,6 +174,14 @@ esp_err_t start_from_url(const UpdateCommand &command, StatusFn status)
 
 bool busy() { return g_busy; }
 
+void set_version_floor(std::string_view floor)
+{
+    g_floor = std::string(floor);
+    if (!g_floor.empty()) {
+        ESP_LOGI(kTag, "this board takes no firmware older than %s", g_floor.c_str());
+    }
+}
+
 // --- Upload ------------------------------------------------------------------------------------
 
 esp_err_t Upload::fail(esp_err_t err, std::string why)
@@ -224,6 +242,9 @@ esp_err_t Upload::write(std::span<const uint8_t> data)
         const auto version = image_version(head_);
         if (!version) {
             return fail(ESP_ERR_INVALID_ARG, "this is not a ClimaSense firmware image (.bin)");
+        }
+        if (below_floor(*version, g_floor)) {
+            return fail(ESP_ERR_INVALID_VERSION, floor_reason(*version, g_floor));
         }
         const VersionCheck check = check_version(running_version(), *version);
         if (!allowed(check, force_)) {

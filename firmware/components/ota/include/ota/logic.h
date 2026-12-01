@@ -40,6 +40,15 @@ constexpr bool allowed(VersionCheck check, bool force)
     return force || check == VersionCheck::Newer || check == VersionCheck::Same;
 }
 
+// The oldest release a board takes at all, even when forced (board::min_firmware): an older one
+// does not know the board and would drive its pins as another revision's. True if the candidate
+// is a release older than the floor. An empty floor holds nothing back; neither does a candidate
+// that is not x.y.z (a development build), which check_version() refuses unless forced.
+bool below_floor(std::string_view candidate, std::string_view floor);
+
+// Why a candidate below the floor is refused, for the status message and the portal.
+std::string floor_reason(std::string_view candidate, std::string_view floor);
+
 // --- The MQTT command ------------------------------------------------------------------------
 
 struct UpdateCommand {

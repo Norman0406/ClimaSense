@@ -22,7 +22,6 @@
 #include "driver/temperature_sensor.h"
 
 #include "board/board.h"
-#include "board/pins.h"
 #include "sensors/bmp580.h"
 #include "sensors/bus_scan.h"
 #include "sensors/devices.h"
@@ -415,8 +414,8 @@ void open_bus(EspI2cBus &bus)
 {
     const esp_err_t err = bus.open({
         .port = LP_I2C_NUM_0,
-        .sda = board::pins::kI2cSensSda,
-        .scl = board::pins::kI2cSensScl,
+        .sda = static_cast<gpio_num_t>(board::pins().i2c_sens_sda),
+        .scl = static_cast<gpio_num_t>(board::pins().i2c_sens_scl),
         .frequency_hz = kSensorBusHz,
     });
     if (err != ESP_OK) {
@@ -424,7 +423,7 @@ void open_bus(EspI2cBus &bus)
         return;
     }
     ESP_LOGI(kTag, "sensor bus open (LP I2C, IO%d/IO%d, %" PRIu32 " kHz)",
-             board::pins::kI2cSensSda, board::pins::kI2cSensScl, kSensorBusHz / 1000);
+             board::pins().i2c_sens_sda, board::pins().i2c_sens_scl, kSensorBusHz / 1000);
     log_scan(scan_bus(bus));
 }
 

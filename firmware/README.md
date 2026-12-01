@@ -12,7 +12,7 @@ What the firmware does now:
 
 - prints a banner (version, chip, flash size, build fingerprint, reset reason) and a heartbeat every 5 s on the native USB console;
 - after a reset that kept them, prints the last log lines from before the reset; after a crash, prints the core dump summary (see "After a crash");
-- switches the sensor rail on and the Qwiic rail off, puts a pull-down on `BMP_INT`;
+- reads the board ID on IO2 before it sets up any other pin and uses that revision's pin map (see "Board revisions"); then switches the sensor rail on and the Qwiic rail off, puts a pull-down on `BMP_INT`;
 - shows red, green, blue and white on the status LED in turn at start (to check the LED and its colour balance by eye), then the device's status (see "Status LED");
 - BOOT button: a short press shows the status for 5 s (green when all is well) or closes the setup portal, a long press (3 s) opens the setup portal;
 - starts the sensor task: it waits until 1 s after power-up (the SCD41's start-up time), opens the sensor bus on the low-power I2C controller at 100 kHz, probes 0x08–0x77 and logs which of the four sensors answered, any unexpected device, and a bus fault (scan stopped on a timeout). Then, once a second, it starts a measurement on the SHT45 (high precision, CRC-checked) and the BMP580 (forced mode, pressure oversampling 16x), waits 40 ms for both, reads both, and logs temperature, humidity and pressure every 10 s at INFO (every second at DEBUG). The BMP580 is reset and its chip ID and calibration memory checked at start; if that fails, it is retried every 10 s. The SCD41 takes a single-shot CO2 measurement every 5 minutes, compensated with the BMP580's pressure: the shot is started at the end of a tick, its result read 6 s later (up to 10 s), without holding up the other sensors; each CO2 value is logged at INFO. The SGP41 is conditioned for its first 10 s, then measured every second with the SHT45's humidity and temperature of the same tick for compensation; Sensirion's Gas Index Algorithm turns its raw signals into the VOC index (100 = the room's usual) and the NOx index (1 = the usual). Both indices are 0 for the algorithm's first 46 samples and keep learning the room's baseline for hours. Once the VOC algorithm has learned for 3 hours, its state is kept in RTC memory (every second): after a restart without power loss (update, crash, watchdog, saving settings) it carries on from there instead of learning again; after a power cut it learns again. The NOx index has no such state and starts again. At start the task stops a periodic measurement the SCD41 may still be running after an ESP32 reset, and logs its serial number and whether its automatic self-calibration is on, and sets its temperature offset to 0 (not stored in the sensor, so again after every rail cycle). A failing sensor is logged when it starts failing and when it works again, not every second. A sensor that fails 10 readings in a row (the SCD41: two shots), or a bus that cannot be opened, is recovered by switching the sensor rail off for 1 s and on again and setting all four sensors up again; a further recovery waits 2 minutes, then 4, 8 ... A sensor that has not given a single reading since start gets one recovery and is then counted as missing (from 0.4.3; board 2's BMP580 does not answer): it causes no further rail cycles, which could not bring it back and would restart the other three each time, the board reports a sensor fault and logs one warning, and it is tried again quietly (the BMP580 every 5 minutes); should it answer after all, it is used from then on. up to 4 hours, back to 2 minutes once all sensors have worked for an hour. Each recovery is logged as a warning, so it also goes out over MQTT.
@@ -37,8 +37,10 @@ cmake/version.cmake    the firmware version from git: X.Y.Z+<hash> on a tag vX.Y
 sdkconfig.defaults     settings that differ from ESP-IDF's defaults (versioned; sdkconfig is generated)
 partitions.csv         flash layout: NVS, two OTA slots, core dump
 main/main.cpp          entry point
-components/board/      pin map (include/board/pins.h, mirrored from docs/hardware/schematic.md),
-                       supply rails, status LED and its patterns (status_pattern.h), button
+components/board/      board ID and revisions (revision.h), one pin map per revision
+                       (include/board/pins.h, mirrored from docs/hardware/schematic.md and
+                       docs/hardware/rev-2.0.md), supply rails, status LED and its patterns
+                       (status_pattern.h), button
 components/sensors/    I2C interface (i2c_bus.h) and its ESP-IDF implementation, device list
                        and bus parameters (devices.h), address scan, the sensor task,
                        Sensirion framing and CRC (sensirion.h), SHT45, BMP580, SCD41 and
@@ -106,6 +108,15 @@ Semantic versioning (decided 2026-11-20, `docs/decisions.md`):
 - **Major** (`2.0.0`): changes consumers notice (MQTT topics or JSON fields, so Prometheus queries change) or that need a USB flash, such as a new partition table. **Minor** (`1.1.0`): new features, everything existing keeps working, such as a new value in the message. **Patch** (`1.0.1`): fixes only.
 - **Never move or reuse a release tag.** If a release is bad, release the next patch version. GitHub enforces it: the tag ruleset **"Release tags"** (Settings → Rules → Rulesets, created 2026-11-20) blocks updating and deleting `v*` tags, with nobody on the bypass list; creating them stays allowed, for the Release workflow and for you. To remove a tag after all, an admin has to switch the ruleset off first.
 - The firmware version is independent of the board revision ("Rev 1.0").
+
+### Board revisions
+
+One image runs on every board revision (`docs/decisions.md`, "Board revisions"). At start, before any other pin is set up, `board::init()` reads IO2 with the chip's internal pull-up and then with its pull-down: following the pull (high, then low) is revision 1.0, where IO2 is open; low both times is revision 2.0, where R22 pulls it to ground; anything else is a board this firmware does not know. The revision decides the pin map (`board/pins.h`) and is logged, sent in the boot report (`"board":"2.0"`), shown in the setup portal's footer and given to Home Assistant as the hardware version.
+
+- **Unknown board:** only the LED and the button are used (the same pins on every revision so far), the sensors and the Bluetooth scan stay off, the rails stay as their resistors hold them (sensors on, Qwiic off). Wi-Fi, the setup portal, MQTT and updates run, so a newer firmware can be installed. The status LED shows a sensor fault.
+- **Oldest firmware per board:** a board takes no release older than the first that reads the board ID, **0.9.0** (`board::kFirstRevisionAwareFirmware`), not even a forced one; revision 1.0 has no such limit. Development builds (not x.y.z) are not held back by it, only by the usual version check. So **the release that brings this must be 0.9.0**; if it gets another number, change the constant first.
+- **Revision 2.0 boards** get their first firmware over USB, and it must be 0.9.0 or newer: releases up to 0.8.1 drive the pins as revision 1.0's, which holds 2.0's sensor regulator enable (IO10) at its threshold.
+- Revision 2.0 has no display driver yet: its six display lines are left alone (the panel's chip select is held high by R20).
 
 ### Making a release
 

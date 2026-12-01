@@ -22,6 +22,7 @@ set(FW ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 
 add_executable(host_tests
     test_ble.cpp
+    test_board.cpp
     test_bmp580.cpp
     test_bus_scan.cpp
     test_button_logic.cpp
@@ -44,6 +45,7 @@ add_executable(host_tests
     ${FW}/components/ble/src/sightings.cpp
     ${FW}/components/board/src/button_logic.cpp
     ${FW}/components/board/src/led_logic.cpp
+    ${FW}/components/board/src/revision.cpp
     ${FW}/components/board/src/status_pattern.cpp
     ${FW}/components/diagnostics/src/log_line.cpp
     ${FW}/components/net/src/settings.cpp

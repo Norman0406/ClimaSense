@@ -17,7 +17,7 @@ As of 2026-12-01:
 Not done:
 
 - **Revision 1.0 runs, but not every question is settled.** Revision 2.0 reuses its USB circuit, both supplies, the module and the whole sensor island unchanged. The first 1.0 board was brought up on 2026-11-30 ([`rev-1.0-bring-up.md`](rev-1.0-bring-up.md)): USB, both supplies and all four sensors work. Still open from the review's finding 3: the `+5V` overshoot at hot-plug (finding 6), and the second board.
-- **Firmware:** `pins.h` is still the revision 1.0 pin map; there is no display driver, and the firmware does not read the board ID yet (IO2, R22; decided 2026-12-01: one image for both revisions). **Revision 1.0 firmware must not be flashed onto a 2.0 board:** it would make IO10, which is `SENS_EN` here, an input with pull-down and hold the sensor regulator's enable pin at its threshold.
+- **Firmware:** reads the board ID and has this board's pin map (built 2026-12-01, for release 0.9.0; [`../../firmware/README.md`](../../firmware/README.md#board-revisions)); there is no display driver yet. **Firmware older than 0.9.0 must not be flashed onto a 2.0 board:** it drives the pins as revision 1.0's, which makes IO10, `SENS_EN` here, an input with pull-down and holds the sensor regulator's enable pin at its threshold. Over the air a 2.0 board refuses such a release, even a forced one; over USB nothing stops it.
 - **The frame and the case** are not designed; the frame's height is not settled (see [Panel, tail and frame](#panel-tail-and-frame)).
 - **Order files:** `tools/gen_fab.py` is ready and writes them when they are needed; nothing is in `fab/` yet.
 
@@ -200,7 +200,7 @@ From the review, in its numbering; everything not listed here is done or was a n
 | | What | When |
 | --- | --- | --- |
 | 2 | JLCPCB's assembly rails at the parts that overhang the long edges (buttons, USB connector): a remark on the order, and a look at the production file | at ordering, see [`ordering.md`](ordering.md#revision-20) |
-| 3 | Revision 1.0 brought up; a 2.0 pin map in the firmware | before ordering |
+| 3 | Revision 1.0 brought up (done 2026-11-30, apart from the measurements); a 2.0 pin map in the firmware (built 2026-12-01, not run on a board) | before ordering |
 | 4 | Frame height | before the frame is printed |
 | 6 | Voltage peak on +5V when a cable is plugged in (calculated: up to 6.6 V in the middle case; the regulators' limit is 6.0 V) | measure on a 1.0 board |
 | 8 | Reverse current through the sensor regulator at unplug | judge after 1.0 |
@@ -218,6 +218,6 @@ Only real parts can show: the J5 and switch footprints, the antenna behind the p
 ## Next steps
 
 1. Bring up a revision 1.0 board and make the measurements above.
-2. Firmware: board revision mechanism, 2.0 pin map, display driver.
+2. Firmware: display driver (board revision detection and the 2.0 pin map are built).
 3. Decide the frame height; design frame and case.
 4. Order as described in [`ordering.md`](ordering.md#revision-20), only after Norman's go-ahead.

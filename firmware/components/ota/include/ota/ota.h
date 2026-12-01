@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <span>
 #include <string>
+#include <string_view>
 
 #include "esp_err.h"
 
@@ -17,6 +18,10 @@ namespace ota {
 
 // Where status messages go ({"state":...}, ota/logic.h status_json); may be nullptr.
 using StatusFn = bool (*)(const std::string &json);
+
+// The oldest release this board takes (ota/logic.h, below_floor), from board::min_firmware().
+// Call once at start, before an update can begin; empty (the default) holds nothing back.
+void set_version_floor(std::string_view floor);
 
 // Downloads and installs in a task of its own, reporting progress, then restarts. Refused while
 // another update runs or the running firmware is still on trial.

@@ -1,40 +1,95 @@
-// ClimaSense revision 1.0 pin map (ESP32-C6-WROOM-1-N8).
-// Source of truth: docs/hardware/schematic.md, "ESP32-C6-WROOM-1 pin assignment". Keep both in step.
-// Only board.cpp, led.cpp and button.cpp (and later the bus code) should need these directly.
+// ClimaSense pin maps, one per board revision (ESP32-C6-WROOM-1-N8).
+// Source of truth: docs/hardware/schematic.md, "ESP32-C6-WROOM-1 pin assignment" (revision 1.0),
+// and docs/hardware/rev-2.0.md, "Pin map" (revision 2.0). Keep them in step.
+// The firmware reads the board ID (kBoardIdPin, board/revision.h) at start and then uses the map
+// of that revision: board::pins() (board/board.h). Only board.cpp, led.cpp, button.cpp and the
+// sensor bus code should need these directly. Pure (GPIO numbers as int), tested on the PC.
 #pragma once
 
-#include "driver/gpio.h"
+#include "board/revision.h"
 
-namespace board::pins {
+namespace board {
 
-// Sensor bus: SHT45, SCD41, SGP41, BMP580 and nothing else. IO6/IO7 are the C6's
-// low-power I2C pins. Pull-ups (4.7 kOhm) go to the switchable sensor rail +3V3_SENS.
-inline constexpr gpio_num_t kI2cSensSda = GPIO_NUM_6;
-inline constexpr gpio_num_t kI2cSensScl = GPIO_NUM_7;
+inline constexpr int kNoPin = -1;  // not on this board
 
-// Qwiic connector: own bus, pull-ups (4.7 kOhm) to the switchable rail +3V3_QWIIC.
-inline constexpr gpio_num_t kI2cQwiicSda = GPIO_NUM_19;
-inline constexpr gpio_num_t kI2cQwiicScl = GPIO_NUM_20;
+// The board ID: open on revision 1.0, pulled to ground by R22 on revision 2.0.
+inline constexpr int kBoardIdPin = 2;
 
-// Sensor rail enable: high = on. 100 kOhm pull-up, so the rail is on during reset.
-inline constexpr gpio_num_t kSensEn = GPIO_NUM_18;
-// Qwiic rail enable: high = on. 100 kOhm pull-down, so the rail is off until firmware turns it on.
-inline constexpr gpio_num_t kQwiicEn = GPIO_NUM_11;
-// Before switching either rail off, stop driving that bus's SDA/SCL: the pull-ups sit on the
-// switched rail and driven pins would feed the unpowered devices through their inputs.
+struct PinMap {
+    // Sensor bus: SHT45, SCD41, SGP41, BMP580 and nothing else. IO6/IO7 are the C6's low-power
+    // I2C pins. Pull-ups (4.7 kOhm) go to the switchable sensor rail +3V3_SENS.
+    int i2c_sens_sda = kNoPin;
+    int i2c_sens_scl = kNoPin;
+    // Qwiic connector: own bus, pull-ups (4.7 kOhm) to the switchable rail +3V3_QWIIC.
+    int i2c_qwiic_sda = kNoPin;
+    int i2c_qwiic_scl = kNoPin;
+    // Sensor rail enable: high = on, held high by a pull-up, so the rail is on during reset.
+    int sens_en = kNoPin;
+    // Qwiic rail enable: high = on, held low by a 100 kOhm pull-down until firmware turns it on.
+    // Before switching either rail off, stop driving that bus's SDA/SCL: the pull-ups sit on the
+    // switched rail and driven pins would feed the unpowered devices through their inputs.
+    int qwiic_en = kNoPin;
+    // BMP580 interrupt. Floats until the BMP580 is configured: enable the internal pull-down.
+    int bmp_int = kNoPin;
+    // RGB status LED, each colour active low.
+    int led_g = kNoPin;
+    int led_r = kNoPin;
+    int led_b = kNoPin;
+    // Combined BOOT/user button: low when pressed (10 kOhm pull-up). Strapping pin: held low at
+    // reset it enters USB download mode.
+    int button = kNoPin;
+    // E-paper display (revision 2.0): SPI, data/command, reset (active low, held high by R21),
+    // busy (driven by the panel, floats without one). CS is held high by R20.
+    int epd_mosi = kNoPin;
+    int epd_sck = kNoPin;
+    int epd_cs = kNoPin;
+    int epd_dc = kNoPin;
+    int epd_rst = kNoPin;
+    int epd_busy = kNoPin;
+};
 
-// BMP580 interrupt. Floats until the BMP580 is configured: enable the internal pull-down.
-inline constexpr gpio_num_t kBmpInt = GPIO_NUM_10;
+// The LED and the button are on the same pins on every revision so far: a board whose ID the
+// firmware does not know still shows its state and opens the setup portal.
+inline constexpr PinMap kPinsUnknown{
+    .led_g = 21, .led_r = 22, .led_b = 23,  // G, R, B on IO21..IO23 (not R, G, B)
+    .button = 9,
+};
 
-// RGB status LED, each colour active low. Order is G, R, B on IO21..IO23 (not R, G, B).
-inline constexpr gpio_num_t kLedG = GPIO_NUM_21;
-inline constexpr gpio_num_t kLedR = GPIO_NUM_22;
-inline constexpr gpio_num_t kLedB = GPIO_NUM_23;
+inline constexpr PinMap kPinsRev1_0{
+    .i2c_sens_sda = 6, .i2c_sens_scl = 7,
+    .i2c_qwiic_sda = 19, .i2c_qwiic_scl = 20,
+    .sens_en = 18,  // 100 kOhm pull-up
+    .qwiic_en = 11,
+    .bmp_int = 10,
+    .led_g = 21, .led_r = 22, .led_b = 23,
+    .button = 9,
+};
 
-// Combined BOOT/user button: low when pressed (10 kOhm pull-up). Strapping pin: held low at
-// reset it enters USB download mode.
-inline constexpr gpio_num_t kButton = GPIO_NUM_9;
+// Changed against 1.0: SENS_EN IO18 -> IO10, BMP_INT IO10 -> IO0, the display on six pins.
+inline constexpr PinMap kPinsRev2_0{
+    .i2c_sens_sda = 6, .i2c_sens_scl = 7,
+    .i2c_qwiic_sda = 19, .i2c_qwiic_scl = 20,
+    .sens_en = 10,  // R5 pull-up
+    .qwiic_en = 11,
+    .bmp_int = 0,   // IO0 to IO7 can wake the chip from deep sleep
+    .led_g = 21, .led_r = 22, .led_b = 23,
+    .button = 9,
+    .epd_mosi = 3, .epd_sck = 18, .epd_cs = 15, .epd_dc = 4, .epd_rst = 5, .epd_busy = 1,
+};
+
+constexpr const PinMap &pin_map(Revision revision)
+{
+    switch (revision) {
+    case Revision::R1_0:
+        return kPinsRev1_0;
+    case Revision::R2_0:
+        return kPinsRev2_0;
+    case Revision::Unknown:
+        break;
+    }
+    return kPinsUnknown;
+}
 
 // I2C addresses of the sensors: sensors/devices.h.
 
-}  // namespace board::pins
+}  // namespace board

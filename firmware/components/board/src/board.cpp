@@ -3,8 +3,7 @@
 #include "driver/gpio.h"
 #include "esp_check.h"
 #include "esp_log.h"
-
-#include "board/pins.h"
+#include "esp_rom_sys.h"
 
 namespace board {
 
@@ -12,16 +11,23 @@ namespace {
 
 constexpr const char *kTag = "board";
 
+// Time for the internal pull (about 45 kOhm) to charge an open pin: a few picofarads settle in
+// well under a microsecond; this leaves room for a long trace or a probe on the pin.
+constexpr uint32_t kIdSettleUs = 100;
+
+Revision g_revision = Revision::Unknown;
+const PinMap *g_pins = &kPinsUnknown;
 bool g_sensor_rail_on = true;
 bool g_qwiic_rail_on = false;
 
-constexpr uint64_t bit(gpio_num_t pin) { return 1ULL << pin; }
+constexpr gpio_num_t gpio(int pin) { return static_cast<gpio_num_t>(pin); }
+constexpr uint64_t bit(int pin) { return 1ULL << pin; }
 
 // Output with a defined level from the first moment: the level is latched before the
 // output driver is enabled, so the pin never glitches to the other state.
-esp_err_t config_output(gpio_num_t pin, bool level)
+esp_err_t config_output(int pin, bool level)
 {
-    ESP_RETURN_ON_ERROR(gpio_set_level(pin, level ? 1 : 0), kTag, "set level IO%d", pin);
+    ESP_RETURN_ON_ERROR(gpio_set_level(gpio(pin), level ? 1 : 0), kTag, "set level IO%d", pin);
     gpio_config_t cfg{};
     cfg.pin_bit_mask = bit(pin);
     cfg.mode = GPIO_MODE_OUTPUT;
@@ -32,7 +38,7 @@ esp_err_t config_output(gpio_num_t pin, bool level)
 }
 
 // Plain inputs without internal pulls: neither drives nor feeds anything.
-esp_err_t release_pins(gpio_num_t sda, gpio_num_t scl)
+esp_err_t release_pins(int sda, int scl)
 {
     gpio_config_t cfg{};
     cfg.pin_bit_mask = bit(sda) | bit(scl);
@@ -43,33 +49,83 @@ esp_err_t release_pins(gpio_num_t sda, gpio_num_t scl)
     return gpio_config(&cfg);
 }
 
+// The board ID pin as an input with one of the internal pulls, read once it has settled.
+esp_err_t read_id(bool pull_up, bool &high)
+{
+    gpio_config_t cfg{};
+    cfg.pin_bit_mask = bit(kBoardIdPin);
+    cfg.mode = GPIO_MODE_INPUT;
+    cfg.pull_up_en = pull_up ? GPIO_PULLUP_ENABLE : GPIO_PULLUP_DISABLE;
+    cfg.pull_down_en = pull_up ? GPIO_PULLDOWN_DISABLE : GPIO_PULLDOWN_ENABLE;
+    cfg.intr_type = GPIO_INTR_DISABLE;
+    ESP_RETURN_ON_ERROR(gpio_config(&cfg), kTag, "board ID pin");
+    esp_rom_delay_us(kIdSettleUs);
+    high = gpio_get_level(gpio(kBoardIdPin)) != 0;
+    return ESP_OK;
+}
+
+// Reads the board ID (board/revision.h). The pin is left with the pull-down: no current through
+// R22 on revision 2.0, a defined level on revision 1.0, where nothing else is on IO2.
+esp_err_t detect(Revision &revision)
+{
+    bool up = false;
+    bool down = false;
+    ESP_RETURN_ON_ERROR(read_id(true, up), kTag, "pull-up");
+    ESP_RETURN_ON_ERROR(read_id(false, down), kTag, "pull-down");
+    revision = classify_board_id(up, down);
+    ESP_LOGI(kTag, "board ID (IO%d): %s with pull-up, %s with pull-down: revision %.*s", kBoardIdPin,
+             up ? "high" : "low", down ? "high" : "low", static_cast<int>(to_string(revision).size()),
+             to_string(revision).data());
+    return ESP_OK;
+}
+
 }  // namespace
 
 esp_err_t init()
 {
-    ESP_RETURN_ON_ERROR(config_output(pins::kSensEn, true), kTag, "SENS_EN");
-    ESP_RETURN_ON_ERROR(config_output(pins::kQwiicEn, false), kTag, "QWIIC_EN");
+    Revision revision = Revision::Unknown;
+    ESP_RETURN_ON_ERROR(detect(revision), kTag, "board ID");
+    g_revision = revision;
+    g_pins = &pin_map(revision);
+    if (revision == Revision::Unknown) {
+        // Nothing but the LED and the button: on a board this firmware does not know, any other pin
+        // may be something else than it is on 1.0 or 2.0. The rails stay as their resistors hold them.
+        ESP_LOGE(kTag, "board ID not known to this firmware: sensors and rails left alone; "
+                       "install a newer firmware");
+        return ESP_OK;
+    }
+
+    ESP_RETURN_ON_ERROR(config_output(g_pins->sens_en, true), kTag, "SENS_EN");
+    ESP_RETURN_ON_ERROR(config_output(g_pins->qwiic_en, false), kTag, "QWIIC_EN");
     g_sensor_rail_on = true;
     g_qwiic_rail_on = false;
 
     gpio_config_t intr{};
-    intr.pin_bit_mask = bit(pins::kBmpInt);
+    intr.pin_bit_mask = bit(g_pins->bmp_int);
     intr.mode = GPIO_MODE_INPUT;
     intr.pull_up_en = GPIO_PULLUP_DISABLE;
     intr.pull_down_en = GPIO_PULLDOWN_ENABLE;
     intr.intr_type = GPIO_INTR_DISABLE;
     ESP_RETURN_ON_ERROR(gpio_config(&intr), kTag, "BMP_INT");
 
-    ESP_LOGI(kTag, "sensor rail on, Qwiic rail off");
+    ESP_LOGI(kTag, "sensor rail on (SENS_EN IO%d), Qwiic rail off (QWIIC_EN IO%d), BMP_INT IO%d",
+             g_pins->sens_en, g_pins->qwiic_en, g_pins->bmp_int);
     return ESP_OK;
 }
 
+Revision revision() { return g_revision; }
+
+const PinMap &pins() { return *g_pins; }
+
 esp_err_t set_sensor_rail(bool on)
 {
-    if (!on) {
-        ESP_RETURN_ON_ERROR(release_pins(pins::kI2cSensSda, pins::kI2cSensScl), kTag, "release sensor bus");
+    if (g_pins->sens_en == kNoPin) {
+        return ESP_ERR_NOT_SUPPORTED;
     }
-    ESP_RETURN_ON_ERROR(gpio_set_level(pins::kSensEn, on ? 1 : 0), kTag, "SENS_EN");
+    if (!on) {
+        ESP_RETURN_ON_ERROR(release_pins(g_pins->i2c_sens_sda, g_pins->i2c_sens_scl), kTag, "release sensor bus");
+    }
+    ESP_RETURN_ON_ERROR(gpio_set_level(gpio(g_pins->sens_en), on ? 1 : 0), kTag, "SENS_EN");
     g_sensor_rail_on = on;
     ESP_LOGI(kTag, "sensor rail %s", on ? "on" : "off");
     return ESP_OK;
@@ -79,10 +135,13 @@ bool sensor_rail_on() { return g_sensor_rail_on; }
 
 esp_err_t set_qwiic_rail(bool on)
 {
-    if (!on) {
-        ESP_RETURN_ON_ERROR(release_pins(pins::kI2cQwiicSda, pins::kI2cQwiicScl), kTag, "release Qwiic bus");
+    if (g_pins->qwiic_en == kNoPin) {
+        return ESP_ERR_NOT_SUPPORTED;
     }
-    ESP_RETURN_ON_ERROR(gpio_set_level(pins::kQwiicEn, on ? 1 : 0), kTag, "QWIIC_EN");
+    if (!on) {
+        ESP_RETURN_ON_ERROR(release_pins(g_pins->i2c_qwiic_sda, g_pins->i2c_qwiic_scl), kTag, "release Qwiic bus");
+    }
+    ESP_RETURN_ON_ERROR(gpio_set_level(gpio(g_pins->qwiic_en), on ? 1 : 0), kTag, "QWIIC_EN");
     g_qwiic_rail_on = on;
     ESP_LOGI(kTag, "Qwiic rail %s", on ? "on" : "off");
     return ESP_OK;

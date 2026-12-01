@@ -21,6 +21,7 @@ struct PageModel {
     std::string_view device_id;
     std::string_view firmware_version;
     std::string_view build_id;
+    std::string_view board_revision;  // left out of the footer if empty
     bool wifi_connected = false;
     const net::NetSettings *net = nullptr;          // values to show (the password is not)
     const settings::DeviceSettings *device = nullptr;

@@ -22,6 +22,7 @@ struct Context {
     telemetry::MqttSettings mqtt;
     const char *firmware_version = "";
     const char *build_id = "";
+    const char *board_revision = "";     // "1.0", "2.0", ... (board/revision.h), in the page's footer
     bool (*mqtt_connected)() = nullptr;  // for the status line; nullptr: shown as not connected
 };
 

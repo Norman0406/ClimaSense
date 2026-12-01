@@ -140,3 +140,39 @@ TEST(OtaStatus, Messages)
               "{\"state\":\"refused\",\"detail\":\"version \\\"0.1.0\\\" is older\"}");
     EXPECT_THAT(ota::status_json("restarting", 100, "0.2.0"), HasSubstr("\"progress\":100"));
 }
+
+// --- The board's version floor -----------------------------------------------------------------
+
+TEST(VersionFloor, OlderReleaseIsBelow)
+{
+    EXPECT_TRUE(ota::below_floor("0.8.1", "0.9.0"));
+    EXPECT_TRUE(ota::below_floor("0.8.1+1a2b3c4", "0.9.0"));
+    EXPECT_TRUE(ota::below_floor("v0.2.0", "0.9.0"));
+}
+
+TEST(VersionFloor, FloorAndNewerAreNot)
+{
+    EXPECT_FALSE(ota::below_floor("0.9.0", "0.9.0"));
+    EXPECT_FALSE(ota::below_floor("0.9.0+1a2b3c4", "0.9.0"));
+    EXPECT_FALSE(ota::below_floor("1.0.0", "0.9.0"));
+}
+
+TEST(VersionFloor, NoFloorHoldsNothingBack)
+{
+    EXPECT_FALSE(ota::below_floor("0.1.0", ""));
+}
+
+TEST(VersionFloor, DevelopmentBuildsAreLeftToTheVersionCheck)
+{
+    // not x.y.z: check_version() refuses it unless forced
+    EXPECT_FALSE(ota::below_floor("main-1a2b3c4-dirty", "0.9.0"));
+    EXPECT_EQ(ota::check_version("0.9.0", "main-1a2b3c4-dirty"), VersionCheck::Unknown);
+}
+
+TEST(VersionFloor, ReasonNamesBothVersions)
+{
+    const std::string why = ota::floor_reason("0.8.1", "0.9.0");
+    EXPECT_THAT(why, HasSubstr("0.8.1"));
+    EXPECT_THAT(why, HasSubstr("0.9.0"));
+    EXPECT_THAT(why, HasSubstr("not even when forced"));
+}

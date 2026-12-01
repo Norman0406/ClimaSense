@@ -1,5 +1,8 @@
 // ClimaSense firmware entry point.
-// Report the previous run (its last log lines, a crash dump), bring up the rails, LED and button,
+// Report the previous run (its last log lines, a crash dump), find out which board this is (the
+// board ID, board/revision.h; on a board this firmware does not know, the sensors and the Bluetooth
+// scan stay off and only LED, button, Wi-Fi, setup portal, MQTT and updates run), bring up the
+// rails, LED and button,
 // start the sensor task (sensors/sensor_task.h), Wi-Fi with network time (net/wifi.h) and, when
 // needed, the setup portal (portal/portal.h), and publish the sensor values over MQTT at the
 // interval set in the portal (15 s by default), with a boot report and WARNING-and-above log
@@ -165,6 +168,7 @@ std::string boot_report(const std::string &display_name)
     info.device_id = net::device_id();
     info.name = display_name;
     info.firmware_version = esp_app_get_description()->version;
+    info.board_revision = board::to_string(board::revision());
     info.build_id = diagnostics::build_id();
     info.reset_reason = diagnostics::reset_reason_name(esp_reset_reason());
     info.previous_log = diagnostics::previous_log();
@@ -257,10 +261,15 @@ extern "C" void app_main()
     log_banner();
     diagnostics::report_previous_boot();
 
-    ESP_ERROR_CHECK(board::init());
+    ESP_ERROR_CHECK(board::init());  // reads the board ID: first, before any other pin is set up
+    const bool board_known = board::revision() != board::Revision::Unknown;
+    // No update older than the first firmware that knows this board, not even a forced one.
+    ota::set_version_floor(board::min_firmware(board::revision()));
     ESP_ERROR_CHECK(board::led::init());
     ESP_ERROR_CHECK(board::button::init());
-    ESP_ERROR_CHECK(sensors::start_task());
+    if (board_known) {
+        ESP_ERROR_CHECK(sensors::start_task());
+    }
     ESP_ERROR_CHECK(init_nvs());
 
     // Settings: stored ones (from the portal, step 7) take precedence over the build defaults.
@@ -293,7 +302,8 @@ extern "C" void app_main()
     if (on_trial) {
         ESP_LOGW(kTag, "firmware %s is on trial after an update", esp_app_get_description()->version);
     }
-    const telemetry::Identity identity{net::device_id(), display_name, esp_app_get_description()->version};
+    const telemetry::Identity identity{net::device_id(), display_name, esp_app_get_description()->version,
+                                       std::string(board::to_string(board::revision()))};
     const auto start_mqtt = [&] {
         if (const esp_err_t err = telemetry::start(mqtt.value, identity); err != ESP_OK) {
             ESP_LOGE(kTag, "MQTT not started: %s", esp_err_to_name(err));
@@ -311,7 +321,7 @@ extern "C" void app_main()
     }
     // The Bluetooth tag scan, if switched on in the portal and there is a broker to tell.
     bool tag_scan = false;
-    if (device.value.tag_scan && wifi == ESP_OK && telemetry::mqtt_configured(mqtt.value)) {
+    if (board_known && device.value.tag_scan && wifi == ESP_OK && telemetry::mqtt_configured(mqtt.value)) {
         if (const esp_err_t err = ble::start(); err != ESP_OK) {
             ESP_LOGE(kTag, "Bluetooth tag scan not started: %s", esp_err_to_name(err));
         } else {
@@ -332,6 +342,7 @@ extern "C" void app_main()
     portal_context.mqtt_connected = telemetry::connected;
     portal_context.firmware_version = esp_app_get_description()->version;
     portal_context.build_id = diagnostics::build_id();
+    portal_context.board_revision = board::to_string(board::revision()).data();  // a string literal
     const auto open_portal = [] {
         if (const esp_err_t err = portal::open(portal_context); err != ESP_OK) {
             ESP_LOGE(kTag, "setup portal not opened: %s", esp_err_to_name(err));
@@ -457,7 +468,7 @@ extern "C" void app_main()
         status.wifi_connected = net::connected();
         status.broker_configured = telemetry::mqtt_configured(mqtt.value);
         status.broker_connected = telemetry::connected();
-        status.sensors_working = sensors::working();
+        status.sensors_working = board_known && sensors::working();  // unknown board: no sensors
         const bool asked = now < show_status_until;
         shown = board::shown_status(status, device.value.status_led, asked);
         if (send_flash) {

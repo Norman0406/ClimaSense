@@ -420,6 +420,10 @@ std::string render_settings_page(const PageModel &m)
     out += html_escape(m.firmware_version);
     out += ", build ";
     out += html_escape(m.build_id);
+    if (!m.board_revision.empty()) {
+        out += ", board revision ";
+        out += html_escape(m.board_revision);
+    }
     out += ".<br>This setup closes by itself after 10 minutes.</footer>";
     out += kScript;
     out += kTail;

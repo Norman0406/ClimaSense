@@ -382,6 +382,14 @@ TEST(Discovery, OneRetainedConfigPerValue)
     EXPECT_THAT(t, Not(HasSubstr("enabled_by_default")));
 }
 
+TEST(Discovery, DeviceCarriesTheBoardRevisionAsHardwareVersion)
+{
+    const auto with = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "0.9.0", "2.0"});
+    EXPECT_THAT(with[0].payload, HasSubstr("\"hw_version\":\"2.0\",\"sw_version\":\"0.9.0\""));
+    const auto without = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "0.9.0"});
+    EXPECT_THAT(without[0].payload, Not(HasSubstr("hw_version")));
+}
+
 TEST(Discovery, IndicesHaveNoClassAndDiagnosticsAreMarked)
 {
     const auto messages = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v"});
@@ -500,6 +508,23 @@ TEST(PortalMqtt, BadIntervalIsReported)
         EXPECT_TRUE(has_error(r, portal::field::kMqttInterval)) << bad;
         EXPECT_EQ(r.mqtt.publish_interval_s, 15) << bad;
     }
+}
+
+TEST(PortalPage, FooterNamesTheBoardRevision)
+{
+    const MqttSettings m = broker();
+    const net::NetSettings net;
+    const settings::DeviceSettings device;
+    portal::PageModel model;
+    model.device_id = "climasense-a1b2c3";
+    model.firmware_version = "0.9.0";
+    model.build_id = "0123";
+    model.net = &net;
+    model.device = &device;
+    model.mqtt = &m;
+    EXPECT_THAT(portal::render_settings_page(model), Not(HasSubstr("board revision")));
+    model.board_revision = "2.0";
+    EXPECT_THAT(portal::render_settings_page(model), HasSubstr("Firmware 0.9.0, build 0123, board revision 2.0."));
 }
 
 TEST(PortalMqtt, PageShowsBrokerButNeverItsPassword)

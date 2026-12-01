@@ -1,0 +1,37 @@
+// Board revisions and how the firmware tells them apart (docs/decisions.md, "Board revisions").
+// One firmware image runs on every revision; it reads the board ID before it sets up any pin
+// whose use differs between revisions. Pure, tested on the PC.
+#pragma once
+
+#include <cstdint>
+#include <string_view>
+
+namespace board {
+
+enum class Revision : uint8_t {
+    Unknown,  // an ID this firmware does not know: only what is the same on every board is used
+    R1_0,
+    R2_0,
+};
+
+// IO2 is the board ID. It is read twice at start, with the chip's internal pull-up and with its
+// internal pull-down (about 45 kOhm each):
+//   high, then low (it follows the pull)   nothing on IO2              revision 1.0
+//   low both times                         pulled to ground (R22)      revision 2.0
+//   high both times                        pulled high: a later board  unknown
+//   low with the pull-up, high with the pull-down: not a board         unknown
+Revision classify_board_id(bool high_with_pull_up, bool high_with_pull_down);
+
+// "1.0", "2.0" or "unknown".
+std::string_view to_string(Revision revision);
+
+// The first firmware that reads the board ID. Every older one drives the pins as revision 1.0's.
+inline constexpr std::string_view kFirstRevisionAwareFirmware = "0.9.0";
+
+// The oldest release a board takes as an update, even a forced one (ota::set_version_floor):
+// nothing on revision 1.0; on every other board, and on one this firmware does not know, the first
+// firmware that reads the board ID. Revision 1.0 firmware on a 2.0 board makes IO10 (SENS_EN there)
+// an input with a pull-down and holds the sensor regulator's enable at its threshold.
+std::string_view min_firmware(Revision revision);
+
+}  // namespace board

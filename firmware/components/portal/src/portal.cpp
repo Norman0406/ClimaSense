@@ -111,6 +111,7 @@ PageModel base_model()
     m.device_id = net::device_id();
     m.firmware_version = g_context.firmware_version;
     m.build_id = g_context.build_id;
+    m.board_revision = g_context.board_revision;
     m.wifi_connected = net::connected();
     m.net = &g_context.net;
     m.device = &g_context.device;

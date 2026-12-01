@@ -308,6 +308,9 @@ std::string boot_json(const BootInfo &info)
     add_string(out, "id", info.device_id, true);
     add_string(out, "name", info.name);
     add_string(out, "firmware", info.firmware_version);
+    if (!info.board_revision.empty()) {
+        add_string(out, "board", info.board_revision);
+    }
     add_string(out, "build", info.build_id);
     add_string(out, "reset_reason", info.reset_reason);
     if (info.on_trial) {
@@ -371,6 +374,9 @@ std::vector<Message> discovery_messages(const DiscoveryInfo &info)
 
     std::string device = "\"device\":{\"identifiers\":[\"" + json_escape(id) + "\"],\"name\":\"" +
                          json_escape(info.device_name) + "\",\"manufacturer\":\"ClimaSense\",\"model\":\"ClimaSense\"," +
+                         (info.hardware_version.empty()
+                              ? std::string()
+                              : "\"hw_version\":\"" + json_escape(info.hardware_version) + "\",") +
                          "\"sw_version\":\"" + json_escape(info.firmware_version) + "\"}";
 
     std::vector<Message> messages;

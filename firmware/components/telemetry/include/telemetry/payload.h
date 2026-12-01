@@ -96,6 +96,7 @@ struct BootInfo {
     std::string_view device_id;
     std::string_view name;
     std::string_view firmware_version;
+    std::string_view board_revision;  // "1.0", "2.0", "unknown" (board/revision.h); left out if empty
     std::string_view build_id;
     std::string_view reset_reason;
     std::string_view previous_log;  // the log lines kept from before the reset; may be empty
@@ -126,6 +127,7 @@ struct DiscoveryInfo {
     std::string_view device_id;
     std::string_view device_name;
     std::string_view firmware_version;
+    std::string_view hardware_version;  // the board revision, Home Assistant's hw_version; left out if empty
 };
 
 struct Message {

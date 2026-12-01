@@ -127,6 +127,20 @@ TEST(DiagnosticsPayload, BootReportWithoutCrash)
               "\"build\":\"0123456789abcdef\",\"reset_reason\":\"power-on\"}");
 }
 
+TEST(DiagnosticsPayload, BootReportNamesTheBoardRevision)
+{
+    telemetry::BootInfo info;
+    info.device_id = "climasense-a1b2c3";
+    info.name = "Living room";
+    info.firmware_version = "v1.0";
+    info.board_revision = "2.0";
+    info.build_id = "0123456789abcdef";
+    info.reset_reason = "power-on";
+    EXPECT_EQ(telemetry::boot_json(info),
+              "{\"id\":\"climasense-a1b2c3\",\"name\":\"Living room\",\"firmware\":\"v1.0\",\"board\":\"2.0\","
+              "\"build\":\"0123456789abcdef\",\"reset_reason\":\"power-on\"}");
+}
+
 TEST(DiagnosticsPayload, BootReportWithCrashAndPreviousLog)
 {
     telemetry::BootInfo info;

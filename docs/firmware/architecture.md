@@ -35,7 +35,8 @@ firmware/
   main/                    app_main and top-level wiring
   components/
     ble/                   Bluetooth tag scan: frame parsing and table of tags heard (pure), scanner
-    board/                 pin map, supply rails, status LED, button
+    board/                 board ID and revisions, a pin map per revision, supply rails,
+                           status LED, button
     diagnostics/           build fingerprint, last log lines across resets, crash dump report
     settings/              settings store: NVS over build defaults, device name
     portal/                setup portal: DNS answers, form, pages, access point and web server

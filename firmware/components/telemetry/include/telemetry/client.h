@@ -23,6 +23,7 @@ struct Identity {
     std::string device_id;         // the client ID and part of every topic
     std::string name;              // display name, for the messages and Home Assistant
     std::string firmware_version;
+    std::string board_revision;    // "1.0", "2.0", ...: Home Assistant's hw_version
 };
 
 // Starts the client and returns; it connects, and reconnects, in the background once the network

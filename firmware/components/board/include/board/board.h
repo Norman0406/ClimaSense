@@ -1,19 +1,31 @@
-// Board bring-up and the two switchable supply rails.
+// Board bring-up: which board this is, and the two switchable supply rails.
 #pragma once
 
 #include "esp_err.h"
 
+#include "board/pins.h"
+#include "board/revision.h"
+
 namespace board {
 
-// Call once at start-up, before anything else on the board is used: drives SENS_EN high
-// (sensor rail on, as its pull-up already holds it), QWIIC_EN low (Qwiic rail off) and puts
-// the internal pull-down on the BMP580 interrupt line, which floats until the BMP580 is set up.
+// Call once at start-up, before any other pin is used (the LED, the button and the sensor bus
+// take their pins from pins()). Reads the board ID (board/revision.h) and then, on a known board,
+// drives SENS_EN high (sensor rail on, as its pull-up already holds it), QWIIC_EN low (Qwiic rail
+// off) and puts the internal pull-down on the BMP580 interrupt line, which floats until the BMP580
+// is set up. On a board it does not know it touches nothing but the board ID pin: the rails stay
+// as their pull resistors hold them, and pins() has only the LED and the button.
 esp_err_t init();
+
+// What init() found. Revision::Unknown before init().
+Revision revision();
+// The pin map of that revision (kPinsUnknown before init() and on an unknown board).
+const PinMap &pins();
 
 // Sensor rail +3V3_SENS (SHT45, SCD41, SGP41, BMP580 and their bus pull-ups).
 // Before switching it off, delete the sensor I2C bus driver: switching off also turns SDA/SCL
 // into plain inputs, so the pins cannot feed the unpowered sensors. After switching it on,
 // the sensors need their start-up time (SCD41: 1 s) before the first command.
+// ESP_ERR_NOT_SUPPORTED on a board whose ID is not known.
 esp_err_t set_sensor_rail(bool on);
 bool sensor_rail_on();
 

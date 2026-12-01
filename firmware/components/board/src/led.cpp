@@ -2,10 +2,11 @@
 
 #include <initializer_list>
 
+#include "driver/gpio.h"
 #include "driver/ledc.h"
 #include "esp_check.h"
 
-#include "board/pins.h"
+#include "board/board.h"
 
 namespace board::led {
 
@@ -23,10 +24,10 @@ struct Channel {
     ledc_channel_t channel;
 };
 
-// Order on the board is G, R, B on IO21..IO23.
-constexpr Channel kRed{pins::kLedR, LEDC_CHANNEL_0};
-constexpr Channel kGreen{pins::kLedG, LEDC_CHANNEL_1};
-constexpr Channel kBlue{pins::kLedB, LEDC_CHANNEL_2};
+// The pins come from the board's pin map (board::pins(), set by board::init()).
+Channel g_red{GPIO_NUM_NC, LEDC_CHANNEL_0};
+Channel g_green{GPIO_NUM_NC, LEDC_CHANNEL_1};
+Channel g_blue{GPIO_NUM_NC, LEDC_CHANNEL_2};
 
 esp_err_t config_channel(const Channel &ch)
 {
@@ -60,7 +61,11 @@ esp_err_t init()
     timer.clk_cfg = LEDC_AUTO_CLK;
     ESP_RETURN_ON_ERROR(ledc_timer_config(&timer), kTag, "timer");
 
-    for (const Channel &ch : {kRed, kGreen, kBlue}) {
+    g_red.pin = static_cast<gpio_num_t>(pins().led_r);
+    g_green.pin = static_cast<gpio_num_t>(pins().led_g);
+    g_blue.pin = static_cast<gpio_num_t>(pins().led_b);
+
+    for (const Channel &ch : {g_red, g_green, g_blue}) {
         ESP_RETURN_ON_ERROR(config_channel(ch), kTag, "channel IO%d", ch.pin);
     }
     return ESP_OK;
@@ -69,9 +74,9 @@ esp_err_t init()
 esp_err_t set(Rgb colour, uint8_t brightness)
 {
     const Duty duty = to_duty(colour, brightness);
-    ESP_RETURN_ON_ERROR(set_channel(kRed, duty.r), kTag, "red");
-    ESP_RETURN_ON_ERROR(set_channel(kGreen, duty.g), kTag, "green");
-    return set_channel(kBlue, duty.b);
+    ESP_RETURN_ON_ERROR(set_channel(g_red, duty.r), kTag, "red");
+    ESP_RETURN_ON_ERROR(set_channel(g_green, duty.g), kTag, "green");
+    return set_channel(g_blue, duty.b);
 }
 
 }  // namespace board::led

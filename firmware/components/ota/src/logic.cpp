@@ -81,6 +81,19 @@ VersionCheck check_version(std::string_view running, std::string_view candidate)
     return VersionCheck::Older;
 }
 
+bool below_floor(std::string_view candidate, std::string_view floor)
+{
+    const auto f = parse_version(floor);
+    const auto c = parse_version(candidate);
+    return f && c && *c < *f;
+}
+
+std::string floor_reason(std::string_view candidate, std::string_view floor)
+{
+    return "version " + std::string(candidate) + " does not know this board (the oldest it can run is " +
+           std::string(floor) + "); not installed, not even when forced";
+}
+
 std::optional<UpdateCommand> parse_update_command(std::string_view payload)
 {
     while (!payload.empty() && (payload.back() == ' ' || payload.back() == '\n' || payload.back() == '\r')) {

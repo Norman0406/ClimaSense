@@ -5,7 +5,7 @@
 #include "esp_timer.h"
 #include "freertos/queue.h"
 
-#include "board/pins.h"
+#include "board/board.h"
 
 namespace board::button {
 
@@ -15,6 +15,7 @@ constexpr const char *kTag = "button";
 constexpr uint64_t kPollPeriodUs = 10'000;
 constexpr UBaseType_t kQueueLength = 4;
 
+gpio_num_t g_pin = GPIO_NUM_NC;  // from the board's pin map, set in init()
 PressDetector g_detector;
 QueueHandle_t g_events = nullptr;
 esp_timer_handle_t g_timer = nullptr;
@@ -22,7 +23,7 @@ esp_timer_handle_t g_timer = nullptr;
 // Runs in the esp_timer task: keep it short, never block.
 void poll(void *)
 {
-    const bool pressed = gpio_get_level(pins::kButton) == 0;  // low when pressed
+    const bool pressed = gpio_get_level(g_pin) == 0;  // low when pressed
     const auto now_ms = static_cast<uint32_t>(esp_timer_get_time() / 1000);
     if (const auto event = g_detector.update(pressed, now_ms)) {
         // If the queue is full the app is not listening; dropping the event is fine.
@@ -35,8 +36,9 @@ void poll(void *)
 esp_err_t init()
 {
     // The board has a 10 kOhm pull-up; the internal one only matters if that is missing.
+    g_pin = static_cast<gpio_num_t>(pins().button);
     gpio_config_t cfg{};
-    cfg.pin_bit_mask = 1ULL << pins::kButton;
+    cfg.pin_bit_mask = 1ULL << g_pin;
     cfg.mode = GPIO_MODE_INPUT;
     cfg.pull_up_en = GPIO_PULLUP_ENABLE;
     cfg.pull_down_en = GPIO_PULLDOWN_DISABLE;
