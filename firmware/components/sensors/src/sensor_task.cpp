@@ -44,12 +44,15 @@ constexpr TickType_t kTick = pdMS_TO_TICKS(1000);
 constexpr uint32_t kStackBytes = 6144;  // log formatting; drivers and gas index states are static
 // Above the app task (priority 1), well below ESP-IDF's Wi-Fi and network tasks.
 constexpr UBaseType_t kPriority = 5;
-// The handover to the app task: the only state shared with it, besides g_working.
+// The handover to the app task: the only state shared with it, besides g_working and g_status.
 std::mutex g_snapshot_lock;
 SnapshotBuilder g_snapshot;
 // False while a sensor or the bus counts as stuck, or a sensor as missing (sensors/recovery.h);
 // for the status LED.
 std::atomic<bool> g_working{true};
+// Which sensors work (SensorStatus as bits, kSht45Ok...), updated every tick; for the state message.
+constexpr uint8_t kSht45Ok = 1, kScd41Ok = 2, kSgp41Ok = 4, kBmp580Ok = 8;
+std::atomic<uint8_t> g_status{0};
 
 // How long the sensor rail stays off in a recovery: long enough for the rail and the sensors'
 // own supply capacitors to discharge, so that every sensor starts from a power-on reset.
@@ -402,6 +405,16 @@ struct Bus {
         const auto all = watched();
         return std::any_of(all.begin(), all.end(), [](const Health *h) { return h->missing(); });
     }
+    // Per sensor: neither stuck nor missing, on an open bus (SensorStatus, as kSht45Ok... bits).
+    uint8_t status_bits() const
+    {
+        if (!bus.is_open()) {
+            return 0;
+        }
+        const auto works = [](const Health &h) { return !h.stuck() && !h.missing(); };
+        return static_cast<uint8_t>((works(sht45_health) ? kSht45Ok : 0) | (works(scd41_health) ? kScd41Ok : 0) |
+                                    (works(sgp41_health) ? kSgp41Ok : 0) | (works(bmp580_health) ? kBmp580Ok : 0));
+    }
     bool all_working() const
     {
         const auto all = watched();
@@ -660,6 +673,7 @@ void task(void *)
 
         const bool stuck = g_bus.any_stuck();
         g_working = !stuck && !g_bus.any_missing();
+        g_status = g_bus.status_bits();
         if (g_recovery.due(uptime_s(), stuck, g_bus.all_working())) {
             recover(g_bus, g_recovery);
             last_wake = xTaskGetTickCount();  // no burst of ticks to catch up afterwards
@@ -673,8 +687,14 @@ bool working() { return g_working; }
 
 SensorSnapshot take_snapshot()
 {
-    std::lock_guard<std::mutex> lock(g_snapshot_lock);
-    return g_snapshot.take(uptime_s());
+    SensorSnapshot s;
+    {
+        std::lock_guard<std::mutex> lock(g_snapshot_lock);
+        s = g_snapshot.take(uptime_s());
+    }
+    const uint8_t bits = g_status;
+    s.status = {(bits & kSht45Ok) != 0, (bits & kScd41Ok) != 0, (bits & kSgp41Ok) != 0, (bits & kBmp580Ok) != 0};
+    return s;
 }
 
 esp_err_t start_task()

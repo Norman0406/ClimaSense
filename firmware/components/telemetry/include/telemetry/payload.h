@@ -137,7 +137,8 @@ struct Message {
     std::string payload;
 };
 
-// One retained message per value, to <prefix>/sensor/<id>/<field>/config.
+// One retained message per value, to <prefix>/sensor/<id>/<field>/config, then one per sensor
+// status (<field> sht45_ok ...) as a problem sensor, to <prefix>/binary_sensor/<id>/<field>/config.
 std::vector<Message> discovery_messages(const DiscoveryInfo &info);
 
 // The topic Home Assistant announces itself on ("online" after it restarts).

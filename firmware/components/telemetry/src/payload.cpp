@@ -39,6 +39,20 @@ constexpr std::array<ValueInfo, 17> kValues{{
     {"uptime_s", "Uptime", "s", "duration", true},
 }};
 
+// One entry per sensor: 1 while it works, 0 while it keeps failing or is missing (SensorStatus).
+// Home Assistant shows them as problem sensors (on = problem), switched on: they are the reason
+// to look at a board.
+struct SensorCheck {
+    const char *field;
+    const char *name;
+};
+constexpr std::array<SensorCheck, 4> kSensorChecks{{
+    {"sht45_ok", "SHT45"},
+    {"scd41_ok", "SCD41"},
+    {"sgp41_ok", "SGP41"},
+    {"bmp580_ok", "BMP580"},
+}};
+
 void add_number(std::string &out, const char *key, const std::string &value)
 {
     out += ",\"";
@@ -228,6 +242,10 @@ std::string state_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     // Always sent: 0 is the news here.
     add_number(out, "sht45_samples", std::to_string(s.sht45_samples));
     add_number(out, "bmp580_samples", std::to_string(s.bmp580_samples));
+    add_number(out, "sht45_ok", s.status.sht45 ? "1" : "0");
+    add_number(out, "scd41_ok", s.status.scd41 ? "1" : "0");
+    add_number(out, "sgp41_ok", s.status.sgp41 ? "1" : "0");
+    add_number(out, "bmp580_ok", s.status.bmp580 ? "1" : "0");
     if (meta.rssi_dbm) add_number(out, "rssi_dbm", std::to_string(*meta.rssi_dbm));
     add_number(out, "uptime_s", std::to_string(meta.uptime_s));
     out += '}';
@@ -398,6 +416,20 @@ std::vector<Message> discovery_messages(const DiscoveryInfo &info)
         p += ",\"payload_available\":\"online\",\"payload_not_available\":\"offline\"";
         p += "," + device + "}";
         messages.push_back({std::string(info.prefix) + "/sensor/" + id + "/" + v.field + "/config", std::move(p)});
+    }
+    for (const SensorCheck &c : kSensorChecks) {
+        std::string p = "{";
+        p += "\"name\":\"" + std::string(c.name) + "\"";
+        p += ",\"unique_id\":\"" + json_escape(id) + "_" + c.field + "\"";
+        p += ",\"state_topic\":\"" + json_escape(state) + "\"";
+        p += ",\"value_template\":\"{{ 'OFF' if value_json." + std::string(c.field) + " == 1 else 'ON' }}\"";
+        p += ",\"device_class\":\"problem\"";
+        p += ",\"entity_category\":\"diagnostic\"";
+        p += ",\"availability_topic\":\"" + json_escape(status) + "\"";
+        p += ",\"payload_available\":\"online\",\"payload_not_available\":\"offline\"";
+        p += "," + device + "}";
+        messages.push_back(
+            {std::string(info.prefix) + "/binary_sensor/" + id + "/" + c.field + "/config", std::move(p)});
     }
     return messages;
 }

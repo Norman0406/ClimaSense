@@ -32,6 +32,17 @@ private:
     uint32_t count_ = 0;
 };
 
+// Whether each sensor works: false while it keeps failing (stuck, the rule that triggers a rail
+// cycle), once it is given up as missing, and for all of them while the bus cannot be opened. A
+// single failed reading does not count. Filled by the sensor task when the snapshot is taken,
+// not by SnapshotBuilder; all false where the sensor task does not run (an unknown board).
+struct SensorStatus {
+    bool sht45 = false;
+    bool scd41 = false;
+    bool sgp41 = false;
+    bool bmp580 = false;
+};
+
 // Fields are empty when there is nothing to report: no reading in the window, a CO2 value too old,
 // or a gas index still in its start-up blackout. A consumer leaves them out instead of sending 0.
 // The second group is for diagnostics: the other sensors' own temperatures show how the board
@@ -53,6 +64,7 @@ struct SensorSnapshot {
     std::optional<uint16_t> nox_raw;                 // also during the index start-up
     uint32_t sht45_samples = 0;                      // readings averaged in the window
     uint32_t bmp580_samples = 0;
+    SensorStatus status;                             // at the time of the snapshot
 };
 
 class SnapshotBuilder {
