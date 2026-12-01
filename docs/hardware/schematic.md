@@ -71,6 +71,8 @@ Two buses, one normal I2C controller: the ESP32-C6 has one ordinary I2C controll
 
 IO0/IO1 are deliberately left free: they are the 32 kHz crystal pins, useful for a battery variant.
 
+IO2 being open is what marks a board as revision 1.0 to the firmware (decided 2026-12-01): revision 2.0 pulls it to ground as its board ID ([`rev-2.0.md`](rev-2.0.md#pin-map), [`../decisions.md`](../decisions.md), "Board revisions").
+
 The LED colours are on IO21 = green, IO22 = red, IO23 = blue. Red and green were swapped on 2026-11-19 so that the three LED tracks run straight on the board; the firmware has to use this order.
 
 ## Access for bring-up (added 2026-11-20)

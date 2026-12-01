@@ -980,6 +980,12 @@ PREROUTED = PREROUTED + tuple(dict(net="GND", pads=(pad_name,), vias=(via,), tra
 PLACEMENT.update({ref: (x, y, 0) for ref, (x, y) in EPD_PADS.items()})
 PLACEMENT["R20"] = (*R20_AT, 0)
 PLACEMENT["R21"] = (*R21_AT, 90)
+# R22, the board ID's pull-down on IO2 (2026-12-01, Norman). IO2 is module pin 27, the second pad
+# of the top row, next to the ground pin 28. The only room by it is the strip between the top left
+# mounting hole's keep-out (x 6.8) and the frame foot above the module (x 8.8, down to y 5.6):
+# upright, its IO2 pad (pad 1) at the bottom towards the module, its ground pad at the top. It
+# carries no current, so where it sits does not matter for the sensors.
+PLACEMENT["R22"] = (7.9, 5.5, 90)
 PLACEMENT["TP4"] = (44.6, 24.2, 0)
 SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[:3] != ("GND", 44.6, 25.1)) + (("GND", 44.6, 25.9, 0.8),)
 # The I2C pull-ups move to where the hand-drawn bus starts at the bottom edge (in 1.0 they sat
@@ -1077,8 +1083,10 @@ PATCH_VIA_EDGE = 0.3          # from the via's centre to the edge of the copper 
 PATCH_VIA_SPACING = 0.9       # between the centres of a patch via and any other via
 PATCH_VIA_PAD = 0.5           # from the via's edge to any pad, as for the stitching vias
 # Start order of the router (route_board.py, `seed`): 0 = shortest connection first. Found by
-# trying several with --seed=N; the one kept routes this board completely.
-ROUTE_SEED = 2
+# trying several with --seed=N; the one kept routes this board completely (seed 3 since R22 was
+# added on 2026-12-01: seeds 3 and 4 of 1-6 route it, seed 2, the one before, leaves one open;
+# of 7-12, 11 and 12 route it too, but leave as much or more pour unconnected than seed 3).
+ROUTE_SEED = 3
 
 
 def P(x, y):

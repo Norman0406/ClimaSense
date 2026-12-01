@@ -371,7 +371,9 @@ def build(lib: Library) -> Schematic:
     }
     for pin, net in mcu_nets.items():
         sch.label(u_mcu, pin, net)
-    sch.nc(u_mcu, "27")  # IO2, spare
+    # IO2: board ID (2026-12-01, Norman), pulled to ground by R22, which is drawn at the end of
+    # build() so that no other reference changes. Revision 1.0 leaves IO2 open.
+    sch.label(u_mcu, "27", "BOARD_ID")
     sch.power(u_mcu, "2", "+3V3")
     g = [sch.stub(u_mcu, p)[0] for p in ("1", "28", "29")]
     sch.wire(g[0], g[1])
@@ -489,7 +491,7 @@ def build(lib: Library) -> Schematic:
              "Boot: IO9 low at reset enters download mode (IO8 must be high).\\n"
              "USB D+/D- go straight to the ESP32-C6 USB Serial/JTAG controller.\\n"
              "IO6/IO7 are the LP I2C pins, usable from the low-power core.\\n"
-             "IO2 is unused (spare).", size=1.27)
+             "IO2 is the board ID: R22 pulls it to ground (revision 1.0 leaves it open).", size=1.27)
 
     # ======================================================================
     # Sensors (I2C, powered from +3V3_SENS)
@@ -741,6 +743,22 @@ def build(lib: Library) -> Schematic:
              "Capacitors 0603/0805, X5R/X7R, 25 V or more. PREVGH/PREVGL reach about +/-20 V.\\n"
              "The panel lies above the parts on a frame; its FPC folds back under it into J5,\\n"
              "so panel pin N is connector pin N. C27 and C28 stand at the diodes.", size=1.27)
+
+    # Board ID (2026-12-01, Norman): one firmware image serves every revision and has to know
+    # which board it runs on before it touches a pin whose use differs (SENS_EN, BMP_INT). On 1.0
+    # IO2 is open, so it reads high with the chip's internal pull-up; here R22 holds it low
+    # against that pull-up (about 45 kOhm: 0.3 V, below the 0.825 V input low limit even at a
+    # pull-up of 30 kOhm). 4.7k because that part is on the board already (I2C pull-ups).
+    # Drawn last so that it takes the next free number and no other reference changes; it sits
+    # in the MCU section of the sheet.
+    r_id = res("4.7k", 27.94, 195.58)
+    sch.power_at(*r_id.pos(2), "GND", (0, 1))
+    px, py = r_id.pos(1)
+    sch.wire((px, py), (px, py - 2.54), (px + 2.54, py - 2.54))
+    sch.label_at(px + 2.54, py - 2.54, "BOARD_ID", 0)
+    sch.text(20.32, 210.82,
+             "Board ID: IO2 low = revision 2.0 (R22); open on revision 1.0.\\n"
+             "Read with the internal pull-up before any other pin is set up.", size=1.27)
     return sch
 
 

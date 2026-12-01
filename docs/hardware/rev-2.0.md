@@ -6,18 +6,18 @@ Revision 1.0's documents ([`schematic.md`](schematic.md), [`layout.md`](layout.m
 
 ## State
 
-As of 2026-11-30:
+As of 2026-12-01:
 
-- Schematic: no ERC violation, the netlist as intended (93 parts with the 22 test pads; 71 are placed, 36 part types).
-- Board: placed and routed from scratch by a full run of `gen_pcb.py --seeds=1-6` (no `--keep`, 2026-11-30, after the BMP580's connections were drawn by hand); seeds 2 and 4 route it completely, 1, 3, 5 and 6 leave one connection open. The board is seed 2 (`ROUTE_SEED` 2): 224 vias, 1888 mm of track. `check_pcb.py --require-routed`: no DRC violation, no difference to the schematic, no open connection. `audit_pcb.py` passed: no net crosses itself or has a loop, no track meets a pad off its centre lines; nine right-angle corners and twelve jogs are listed.
-- Pour patches: 20 pieces of pour that tracks close off are tied to ground with a via (`tie_patches`); 53 smaller ones, 31.5 mm² together, stay left out of the pours because no via fits.
+- Schematic: the netlist as intended (94 parts with the 22 test pads; 72 are placed, 36 part types). R22, the board ID, added on 2026-12-01. ERC reports only warnings that KiCad's symbol and footprint libraries are missing from its configuration on the design PC (no global library table for KiCad 10 there); no electrical violation.
+- Board: placed and routed from scratch by a full run of `gen_pcb.py --seeds=1-6` (no `--keep`, 2026-12-01, after R22 was added); seeds 3 and 4 route it completely, 1, 2 and 5 leave one connection open, 6 two. Seeds 7–12 were tried as well: 11 and 12 route it completely but leave 89 and 112 mm² of pour unconnected; the four that leave less (38–59 mm²) each leave one connection open. The board is seed 3 (`ROUTE_SEED` 3): 231 vias, 1917 mm of track (seed 2 before R22: 224 vias, 1888 mm). `gen_pcb.py --seeds` ranks clean boards by vias and track length, not by unconnected pour, so a batch can keep a seed with more of it; seed 3 was put back by hand. `check_pcb.py --require-routed`: no DRC violation (only the same library warnings as the schematic), no difference to the schematic, no open connection. `audit_pcb.py` passed: no net crosses itself or has a loop, no track meets a pad off its centre lines; seven right-angle corners and ten jogs are listed. `IO8`, R8's pull-up line, takes a long way round (24 mm for 2.4 mm, 9.5 mm before); harmless for a static pull-up.
+- Pour patches: 17 pieces of pour that tracks close off are tied to ground with a via (`tie_patches`); 68 smaller ones, 89 mm² together, stay left out of the pours because no via fits (53 and 31.5 mm² on the board before R22).
 - The pictures in [`../images/rev-2.0/`](../images/rev-2.0/) are of this board.
 - Reviewed on 2026-11-24 ([`../../REVIEW.md`](../../REVIEW.md)): no error that stops the board from working. Of its findings, 1, 5, 7, 11, 13, 15 and most of 9, 16 and 17 are in this board; what is open is listed [below](#open-points).
 
 Not done:
 
 - **Revision 1.0 runs, but not every question is settled.** Revision 2.0 reuses its USB circuit, both supplies, the module and the whole sensor island unchanged. The first 1.0 board was brought up on 2026-11-30 ([`rev-1.0-bring-up.md`](rev-1.0-bring-up.md)): USB, both supplies and all four sensors work. Still open from the review's finding 3: the `+5V` overshoot at hot-plug (finding 6), and the second board.
-- **Firmware:** `pins.h` is still the revision 1.0 pin map; there is no display driver and no way to tell the board revisions apart. **Revision 1.0 firmware must not be flashed onto a 2.0 board:** it would make IO10, which is `SENS_EN` here, an input with pull-down and hold the sensor regulator's enable pin at its threshold.
+- **Firmware:** `pins.h` is still the revision 1.0 pin map; there is no display driver, and the firmware does not read the board ID yet (IO2, R22; decided 2026-12-01: one image for both revisions). **Revision 1.0 firmware must not be flashed onto a 2.0 board:** it would make IO10, which is `SENS_EN` here, an input with pull-down and hold the sensor regulator's enable pin at its threshold.
 - **The frame and the case** are not designed; the frame's height is not settled (see [Panel, tail and frame](#panel-tail-and-frame)).
 - **Order files:** `tools/gen_fab.py` is ready and writes them when they are needed; nothing is in `fab/` yet.
 
@@ -38,6 +38,7 @@ Not done:
 | Test pads | All on the back, bare 1.0 mm pads with their names on the back silkscreen | 2026-11-24 |
 | Assembly | **By JLCPCB**, as revision 1.0 (Norman, 2026-11-25). The earlier plan to assemble test revisions at home on a hot plate is dropped | 2026-11-25 |
 | Case | Flat front, display behind a shallow bezel, a wall round the sensor area. Concept only: [`next-revision.md`](next-revision.md), section 7 | 2026-11-24 |
+| Board ID | IO2 pulled to ground by R22 (4.7 kΩ), so that one firmware image tells 2.0 from 1.0, where IO2 is open ([`../decisions.md`](../decisions.md), "Board revisions") | 2026-12-01 |
 | BMP580 lands | 0.30 × 0.325 mm, Bosch's mounting instruction (package pad + 25 µm each side) instead of 1.0's package-size pads; 1.0's board 2 BMP580 did not answer ([`footprints.md`](footprints.md)) | 2026-11-30 |
 
 ## Board
@@ -108,6 +109,7 @@ Boost and charge pump, as the specification's reference circuit (page 29): L2 fr
 | R18 | 1 MΩ, 0402 | C26083 | |
 | R19 | 2.2 Ω, 0402 | C226973 | |
 | R20, R21 | 100 kΩ, 0402 | C25741 | not in the reference circuit |
+| R22 | 4.7 kΩ, 0402 | C25900 | board ID on IO2, not part of the display; the same part as the I2C pull-ups, so no new BOM line. Above the module's pins 28 and 27, between the top left mounting hole and the frame foot |
 | C17–C24, C27, C28, and C3, C15 | Samsung CL10A105KB8NNNC, 1 µF, 50 V, X5R, 0603 | C15849 | keeps about 0.15 µF at 20 V, 0.21 µF at 15 V, 0.66 µF at 5 V |
 | C25, C26 | Samsung CL21A475KAQNNNE, 4.7 µF, 25 V, X5R, 0805 | C1779 | C26 keeps about 0.75 µF at 20 V |
 
@@ -143,13 +145,14 @@ Boost and charge pump, as the specification's reference circuit (page 29): L2 fr
 | 24 | IO17 | `UART_RX` | UART0, the ESP32's input, pad RX | |
 | 25 | IO16 | `UART_TX` | UART0, the ESP32's output, pad TX | |
 | 26 | IO3 | `EPD_MOSI` | panel data | floats |
-| 27 | IO2 | — | spare, open: enable an internal pull | |
+| 27 | IO2 | `BOARD_ID` | board ID: R22 4.7 kΩ to ground (open on 1.0) | low by R22 |
 | 22 | NC | — | | |
 
-Changed against revision 1.0: `SENS_EN` IO18 → IO10, `BMP_INT` IO10 → IO0, and the six display lines. IO4, IO5 and IO15 are start-up configuration pins; with what hangs on them here they change nothing (IO4 and IO5 only set an SDIO timing option; IO15 high selects the USB JTAG the board uses). Confirmed against the ESP32-C6 datasheet in the review.
+Changed against revision 1.0: `SENS_EN` IO18 → IO10, `BMP_INT` IO10 → IO0, the six display lines, and the board ID on IO2. IO4, IO5 and IO15 are start-up configuration pins; with what hangs on them here they change nothing (IO4 and IO5 only set an SDIO timing option; IO15 high selects the USB JTAG the board uses). Confirmed against the ESP32-C6 datasheet in the review.
 
 For the firmware:
 
+- **Read the board ID first** ([`../decisions.md`](../decisions.md), "Board revisions"): IO2 as an input with the internal pull-up, before any other pin is set up. Low is revision 2.0 (R22 holds it at about 0.3 V against the pull-up), high is revision 1.0, where IO2 is open. Only then configure `SENS_EN` (IO10) and `BMP_INT` (IO0), which are on other pins on 1.0.
 - SPI goes through the GPIO matrix; write at 10 MHz or less in mode 0, read back over `EPD_MOSI` at 2.5 MHz at most.
 - The display lines have no series resistors. Lower the pins' drive strength (`gpio_set_drive_capability`, start with setting 1) and look at SCK on its pad.
 - Pulse `EPD_RST` at start. Give `EPD_BUSY` a timeout: it floats when no panel is plugged in.
