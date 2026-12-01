@@ -65,6 +65,9 @@ sdkconfig.defaults.local.example
                        template for the git-ignored file with the Wi-Fi credentials
 test/host/             unit tests of the hardware-independent logic (GoogleTest), built for the PC;
                        data/ holds Sensirion's VOC test data
+tools/ota_rollout.py   lists the devices on the broker, waits for a release, sends it to the
+                       devices and follows each update (see "Rolling out a release"); its broker
+                       in the git-ignored tools/broker.ini, a copy of broker.ini.example (mqtt.lan)
 ```
 
 ## Build and flash
@@ -140,6 +143,38 @@ Do not create the release by hand under Releases → "Draft a new release": the 
 - **In the setup portal:** open it (3 s on the BOOT button), section "Firmware update". Either paste the release's link to `climasense-<version>.bin` under "From a URL" and press "Download": the device downloads it itself over its Wi-Fi while the page shows the progress (it must be connected to Wi-Fi; if it is not, the page says so at once and nothing starts). Or choose the `.bin` on the phone under "From a file" and press "Upload", which also works without Wi-Fi. "Allow an older version" applies to both. Either way the device restarts into the new version about 2 s after it is installed, which closes the portal; settings not saved before are lost.
 
 The device restarts into the new firmware, which runs **on trial**: it is kept once it has been connected (to the broker, or to Wi-Fi without a broker) for at least 3 minutes, and the device returns to the previous firmware by itself if that has not happened after 10 minutes, or if it crashes. The boot report shows `"on_trial":true` meanwhile; once the firmware is kept, the device says `{"state":"confirmed","detail":"<version>"}` on `<base>/<id>/ota` and publishes its boot report again without `on_trial` (from 0.4.2 on). Only signed images with the same or a newer version are installed.
+
+### Rolling out a release
+
+`tools/ota_rollout.py` (Python 3.10 or newer, standard library only) does the MQTT part for all devices at once: it finds the devices from their retained status and boot report, sends the release's GitHub URL to each online one that runs an older release, and follows each through download, restart, trial and confirmation. It reads the broker from `tools/broker.ini`, a copy of `tools/broker.ini.example`, which as it is points at the home network's broker `mqtt.lan` (port 1883, no login); change the copy for any other broker (git-ignored, and not part of the firmware build; the boards get their broker in the setup portal). The environment variables `CLIMASENSE_MQTT_HOST`, `_PORT`, `_USER`, `_PASSWORD` and `_BASE` override the file; the password is never taken from the command line.
+
+The whole release, from the repository root:
+
+1. **Check what goes in.** `main` is pushed and its last **Firmware** run in GitHub Actions passed (unit tests and build). `git log v<last>..origin/main --oneline -- firmware` shows what changed since the last release; take the next version by the rules under "Version numbers".
+2. **Start the release**, either Actions → **Release** → **Run workflow** on `main` with the version, or:
+   ```powershell
+   git tag v0.9.0
+   ```
+   ```powershell
+   git push origin v0.9.0
+   ```
+   The tag cannot be moved or deleted afterwards (ruleset "Release tags"); a bad release is fixed by the next patch version.
+3. **Wait for it** (the workflow took 3 to 4 minutes for the releases up to 0.8.0); this also checks that the image on GitHub carries the version:
+   ```powershell
+   python firmware/tools/ota_rollout.py wait-release 0.9.0
+   ```
+4. **See the devices**, their firmware and whether they are online:
+   ```powershell
+   python firmware/tools/ota_rollout.py devices
+   ```
+5. **Send it.** The script lists what it will send to whom and asks before sending; it skips devices that are offline, still on trial, already on that version or newer, or running a local build (those refuse updates). `--one-at-a-time` updates one device, waits for its confirmation and only then sends to the next, stopping at the first failure: the careful way for a release with risky changes. `--device <id>` (repeatable) limits it to those devices; `--force` installs over the same or a newer version.
+   ```powershell
+   python firmware/tools/ota_rollout.py push 0.9.0 --one-at-a-time
+   ```
+   Each update takes about 4 minutes when it goes well: the download (about 10 s), the restart, and 3 minutes connected on trial before the device keeps the firmware. The script ends with one line per device, `updated` or `NOT updated` with the reason (refused, failed download, rolled back after a crash, timed out after 15 minutes), and exits with 0 only if all were updated.
+6. **Record it** on the bring-up page (`docs/hardware/rev-1.0-bring-up.md`, table row "Release flashed") for the boards there.
+
+A device that missed the rollout (offline at the time) gets it by running `push` again later: devices already on the release are skipped.
 
 ### The signing key and the GitHub setup (once)
 

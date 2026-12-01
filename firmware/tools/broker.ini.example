@@ -1,0 +1,12 @@
+# The MQTT broker for ota_rollout.py. Copy to broker.ini (git-ignored) in this folder; as it is,
+# it is the home network's broker. Not part of the firmware build: the boards get their broker in
+# the setup portal. The environment variables CLIMASENSE_MQTT_HOST, _PORT, _USER, _PASSWORD and
+# _BASE override it.
+[broker]
+host = mqtt.lan
+port = 1883
+# mqtt.lan has no login: user and password stay empty.
+user =
+password =
+# The base topic set in the setup portal (default climasense).
+base = climasense
