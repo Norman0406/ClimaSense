@@ -18,6 +18,10 @@ namespace {
 
 constexpr const char *kTag = "mqtt";
 
+// The broker publishes the last will after 1.5 keepalive intervals of silence: with 30 s, a
+// vanished device shows as "offline" after 45 s at the latest.
+constexpr int kKeepaliveS = 30;
+
 MqttSettings g_settings;  // kept for the life of the program: the client keeps the pointers
 Identity g_identity;
 std::string g_state_topic;
@@ -191,8 +195,8 @@ esp_err_t start(const MqttSettings &settings, const Identity &identity)
     config.session.last_will.msg_len = static_cast<int>(kOffline.size());
     config.session.last_will.qos = 1;
     config.session.last_will.retain = 1;
-    config.session.keepalive = 60;  // the broker notices a vanished device within about 90 s
-    config.buffer.size = 4096;      // the boot report carries up to 2 KB of log
+    config.session.keepalive = kKeepaliveS;
+    config.buffer.size = 4096;  // the boot report carries up to 2 KB of log
 
     g_client = esp_mqtt_client_init(&config);
     ESP_RETURN_ON_FALSE(g_client != nullptr, ESP_FAIL, kTag, "client init");
