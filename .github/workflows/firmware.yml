@@ -15,6 +15,13 @@ on:
       - ".github/workflows/firmware.yml"
   workflow_dispatch:
 
+# A new push to a branch (or pull request) cancels that branch's run still in progress: only the
+# newest commit's result matters, and the release steps check main's last run. Not in release.yml,
+# which must never stop halfway through signing or publishing.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
