@@ -1,5 +1,6 @@
-// At most N events per window (fixed windows). Pure, tested on the PC. Keeps a fault that logs in a
-// loop from flooding the broker with log messages.
+// A token bucket: up to `burst` events at once, then one more per `refill_s` seconds. Pure, tested
+// on the PC. Keeps a fault that logs in a loop from flooding the broker with log messages, while a
+// burst (a start, a reconnect) still goes out in full.
 #pragma once
 
 #include <cstdint>
@@ -8,29 +9,37 @@ namespace telemetry {
 
 class RateLimiter {
 public:
-    RateLimiter(uint32_t max_per_window, uint32_t window_s) : max_(max_per_window), window_s_(window_s) {}
+    RateLimiter(uint32_t burst, uint32_t refill_s) : burst_(burst), refill_s_(refill_s) {}
 
     // True if one more event may go out now.
     bool allow(uint32_t now_s)
     {
-        if (!started_ || now_s - window_start_ >= window_s_) {
+        if (!started_) {
             started_ = true;
-            window_start_ = now_s;
-            count_ = 0;
+            tokens_ = burst_;
+            last_s_ = now_s;
         }
-        if (count_ < max_) {
-            ++count_;
-            return true;
+        const uint32_t earned = (now_s - last_s_) / refill_s_;
+        if (earned > 0) {
+            tokens_ = earned >= burst_ - tokens_ ? burst_ : tokens_ + earned;
+            last_s_ += earned * refill_s_;
         }
-        return false;
+        if (tokens_ == burst_) {
+            last_s_ = now_s;  // a full bucket saves up nothing more
+        }
+        if (tokens_ == 0) {
+            return false;
+        }
+        --tokens_;
+        return true;
     }
 
 private:
-    uint32_t max_;
-    uint32_t window_s_;
+    uint32_t burst_;
+    uint32_t refill_s_;
     bool started_ = false;
-    uint32_t window_start_ = 0;
-    uint32_t count_ = 0;
+    uint32_t tokens_ = 0;
+    uint32_t last_s_ = 0;
 };
 
 }  // namespace telemetry

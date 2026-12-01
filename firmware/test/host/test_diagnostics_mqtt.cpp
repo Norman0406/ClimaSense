@@ -83,16 +83,50 @@ TEST(LineQueue, WhenFullKeepsTheOldLinesAndCountsTheDropped)
 
 // --- Rate limit ----------------------------------------------------------------------------------
 
-TEST(RateLimiter, AllowsTenPerMinute)
+TEST(RateLimiter, LetsABurstThrough)
 {
-    telemetry::RateLimiter limit(10, 60);
+    telemetry::RateLimiter limit(30, 6);
     int allowed = 0;
-    for (int i = 0; i < 25; ++i) {
+    for (int i = 0; i < 50; ++i) {
         allowed += limit.allow(100) ? 1 : 0;
     }
+    EXPECT_EQ(allowed, 30);
+    EXPECT_FALSE(limit.allow(105));
+    EXPECT_TRUE(limit.allow(106));  // one token every 6 s
+    EXPECT_FALSE(limit.allow(106));
+}
+
+TEST(RateLimiter, TenPerMinuteWhenEmpty)
+{
+    telemetry::RateLimiter limit(30, 6);
+    while (limit.allow(0)) {
+    }
+    int allowed = 0;
+    for (uint32_t t = 1; t <= 600; ++t) {  // a line every second for 10 minutes
+        allowed += limit.allow(t) ? 1 : 0;
+    }
+    EXPECT_EQ(allowed, 100);
+}
+
+TEST(RateLimiter, RefillsToTheBurstAndNoFurther)
+{
+    telemetry::RateLimiter limit(30, 6);
+    while (limit.allow(0)) {
+    }
+    EXPECT_TRUE(limit.allow(60));  // 10 tokens after a minute
+    int allowed = 1;
+    while (limit.allow(60)) {
+        ++allowed;
+    }
     EXPECT_EQ(allowed, 10);
-    EXPECT_FALSE(limit.allow(159));
-    EXPECT_TRUE(limit.allow(160));  // a new window
+    // A long quiet time fills the bucket, but only to 30; the time after it is not saved up.
+    allowed = 0;
+    while (limit.allow(100'000)) {
+        ++allowed;
+    }
+    EXPECT_EQ(allowed, 30);
+    EXPECT_FALSE(limit.allow(100'005));
+    EXPECT_TRUE(limit.allow(100'006));
 }
 
 // --- Messages ------------------------------------------------------------------------------------
@@ -111,7 +145,9 @@ TEST(DiagnosticsPayload, LogMessage)
     EXPECT_EQ(telemetry::log_json("W (12345) wifi: disconnected \"x\"\n"),
               "{\"level\":\"W\",\"tag\":\"wifi\",\"t_ms\":12345,\"msg\":\"disconnected \\\"x\\\"\"}");
     EXPECT_EQ(telemetry::log_json("raw text\n"), "{\"msg\":\"raw text\"}");
-    EXPECT_THAT(telemetry::dropped_log_json(7), HasSubstr("\"dropped\":7"));
+    EXPECT_EQ(telemetry::dropped_log_json(5, 2),
+              "{\"level\":\"W\",\"tag\":\"climasense\",\"msg\":\"7 log line(s) not sent: 5 over the rate limit, "
+              "2 with the queue full\",\"dropped\":7,\"rate_limited\":5,\"queue_full\":2}");
 }
 
 TEST(DiagnosticsPayload, BootReportWithoutCrash)

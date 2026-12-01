@@ -360,10 +360,13 @@ std::string log_json(std::string_view line)
     return out;
 }
 
-std::string dropped_log_json(uint32_t count)
+std::string dropped_log_json(uint32_t rate_limited, uint32_t queue_full)
 {
-    return "{\"level\":\"W\",\"tag\":\"climasense\",\"msg\":\"" + std::to_string(count) +
-           " log line(s) not sent (rate limit or full queue)\",\"dropped\":" + std::to_string(count) + "}";
+    const uint64_t total = static_cast<uint64_t>(rate_limited) + queue_full;
+    return "{\"level\":\"W\",\"tag\":\"climasense\",\"msg\":\"" + std::to_string(total) + " log line(s) not sent: " +
+           std::to_string(rate_limited) + " over the rate limit, " + std::to_string(queue_full) +
+           " with the queue full\",\"dropped\":" + std::to_string(total) +
+           ",\"rate_limited\":" + std::to_string(rate_limited) + ",\"queue_full\":" + std::to_string(queue_full) + "}";
 }
 
 std::vector<Message> discovery_messages(const DiscoveryInfo &info)

@@ -116,8 +116,10 @@ std::string boot_json_confirmed(std::string_view boot_json);
 // Text that is not an ESP-IDF log line is sent as the message alone.
 std::string log_json(std::string_view line);
 
-// The note sent when log lines were not sent (rate limit or full queue).
-std::string dropped_log_json(uint32_t count);
+// The note sent when log lines were not sent: `rate_limited` were over the rate limit,
+// `queue_full` found the queue full (mostly while the broker was not connected). "dropped" is
+// their sum.
+std::string dropped_log_json(uint32_t rate_limited, uint32_t queue_full);
 
 // --- Home Assistant discovery ----------------------------------------------------------------
 

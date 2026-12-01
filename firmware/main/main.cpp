@@ -182,9 +182,11 @@ std::string boot_report(const std::string &display_name)
     return telemetry::boot_json(info);
 }
 
-// Log lines over MQTT, at most 10 a minute; what does not fit is counted and reported in one note.
-telemetry::RateLimiter g_log_limit(10, 60);
-uint32_t g_log_suppressed = 0;
+// Log lines over MQTT: up to 30 at once, then 10 a minute (one every 6 s). What does not go out is
+// counted, by cause, and reported in one note.
+telemetry::RateLimiter g_log_limit(30, 6);
+uint32_t g_log_rate_limited = 0;
+uint32_t g_log_queue_full = 0;
 
 void forward_log_lines()
 {
@@ -196,13 +198,14 @@ void forward_log_lines()
         if (g_log_limit.allow(now_s)) {
             telemetry::publish_log(telemetry::log_json(*line));
         } else {
-            ++g_log_suppressed;
+            ++g_log_rate_limited;
         }
     }
-    g_log_suppressed += diagnostics::take_dropped_forward_lines();
-    if (g_log_suppressed > 0 && g_log_limit.allow(now_s)) {
-        telemetry::publish_log(telemetry::dropped_log_json(g_log_suppressed));
-        g_log_suppressed = 0;
+    g_log_queue_full += diagnostics::take_dropped_forward_lines();
+    if ((g_log_rate_limited > 0 || g_log_queue_full > 0) && g_log_limit.allow(now_s)) {
+        telemetry::publish_log(telemetry::dropped_log_json(g_log_rate_limited, g_log_queue_full));
+        g_log_rate_limited = 0;
+        g_log_queue_full = 0;
     }
 }
 

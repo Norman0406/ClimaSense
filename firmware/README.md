@@ -253,7 +253,7 @@ mqtt-exporter turns every number into a Prometheus metric, labelled with the top
 **Diagnostics** on the same broker:
 
 - `<base>/<id>/boot` (retained): the latest start: firmware, build, reset reason, the log lines from before the reset, and after a crash its summary. Read it with e.g. `mosquitto_sub -t 'climasense/+/boot' -v`.
-- `<base>/<id>/log`: WARNING and above, at most 10 lines a minute, e.g. `{"level":"W","tag":"wifi","t_ms":81234,"msg":"disconnected (reason 201)"}`.
+- `<base>/<id>/log`: WARNING and above, up to 30 lines at once and then 10 a minute, e.g. `{"level":"W","tag":"wifi","t_ms":81234,"msg":"disconnected (reason 201)"}`. Lines that were not sent are reported in one note with `dropped` (the total), `rate_limited` (over that limit) and `queue_full` (more than the 16 lines the device keeps while the broker is not connected).
 - `<base>/<id>/set/log_level`: publish `info` or `debug` (or `warn`, `error`, `none`) to change which lines are sent, until the next restart: `mosquitto_pub -t 'climasense/climasense-a1b2c3/set/log_level' -m info`.
 
 mqtt-exporter subscribes to all topics by default; to keep these out of Prometheus, set its topic filter to `climasense/+/state`.
