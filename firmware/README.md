@@ -167,9 +167,9 @@ The whole release, from the repository root:
    ```powershell
    python firmware/tools/ota_rollout.py devices
    ```
-5. **Send it.** The script lists what it will send to whom and asks before sending; it skips devices that are offline, still on trial, already on that version or newer, or running a local build (those refuse updates). `--one-at-a-time` updates one device, waits for its confirmation and only then sends to the next, stopping at the first failure: the careful way for a release with risky changes. `--device <id>` (repeatable) limits it to those devices; `--force` installs over the same or a newer version.
+5. **Send it.** The script lists what it will send to whom and asks before sending; it skips devices that are offline, still on trial, already on that version or newer, or running a local build (those refuse updates). **Releases go to all devices at once** (decided 2026-12-01): a board whose new firmware fails its trial returns to the previous one by itself. `--one-at-a-time` (one device, wait for its confirmation, then the next, stopping at the first failure) is there for the exception, when asked for. `--device <id>` (repeatable) limits it to those devices; `--force` installs over the same or a newer version.
    ```powershell
-   python firmware/tools/ota_rollout.py push 0.9.0 --one-at-a-time
+   python firmware/tools/ota_rollout.py push 0.9.0
    ```
    Each update takes about 4 minutes when it goes well: the download (about 10 s), the restart, and 3 minutes connected on trial before the device keeps the firmware. The script ends with one line per device, `updated` or `NOT updated` with the reason (refused, failed download, rolled back after a crash, timed out after 15 minutes), and exits with 0 only if all were updated.
 6. **Record it** on the bring-up page (`docs/hardware/rev-1.0-bring-up.md`, table row "Release flashed") for the boards there.
