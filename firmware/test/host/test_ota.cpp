@@ -58,13 +58,129 @@ TEST(OtaVersion, ReleasesCompareByNumberAndBranchBuildsAreNotComparable)
     EXPECT_EQ(ota::check_version("main-1a2b3c4-dirty", "0.2.0+1a2b3c4"), VersionCheck::Newer);
 }
 
-TEST(OtaVersion, OnlyOlderOrUnknownNeedForce)
+TEST(OtaVersion, OnlyNewerGoesWithoutForce)
 {
     EXPECT_TRUE(ota::allowed(VersionCheck::Newer, false));
-    EXPECT_TRUE(ota::allowed(VersionCheck::Same, false));
+    EXPECT_FALSE(ota::allowed(VersionCheck::Same, false));  // a retained command would loop
     EXPECT_FALSE(ota::allowed(VersionCheck::Older, false));
     EXPECT_FALSE(ota::allowed(VersionCheck::Unknown, false));
+    EXPECT_TRUE(ota::allowed(VersionCheck::Same, true));
     EXPECT_TRUE(ota::allowed(VersionCheck::Older, true));
+}
+
+// --- The decision on an image --------------------------------------------------------------------
+
+using ota::Decision;
+
+TEST(OtaDecision, SameVersionIsCurrentUnlessForced)
+{
+    EXPECT_EQ(ota::decide("0.10.0+1a2b3c4", "0.10.0+1a2b3c4", false, "0.9.0", ""), Decision::Current);
+    EXPECT_EQ(ota::decide("0.10.0+1a2b3c4", "0.10.0+9f8e7d6", false, "0.9.0", ""), Decision::Current);  // hash
+    EXPECT_EQ(ota::decide("0.10.0+1a2b3c4", "0.10.0+1a2b3c4", true, "0.9.0", ""), Decision::Install);
+    // Exactly the same development build is current as well; another one needs force.
+    EXPECT_EQ(ota::decide("main-1a2b3c4", "main-1a2b3c4", false, "", ""), Decision::Current);
+    EXPECT_EQ(ota::decide("main-1a2b3c4", "main-9f8e7d6", false, "", ""), Decision::NotComparable);
+    EXPECT_EQ(ota::decide("main-1a2b3c4", "main-9f8e7d6", true, "", ""), Decision::Install);
+}
+
+TEST(OtaDecision, NewerOlderAndFloorAsBefore)
+{
+    EXPECT_EQ(ota::decide("0.10.0+1a2b3c4", "0.11.0+2b3c4d5", false, "0.9.0", ""), Decision::Install);
+    EXPECT_EQ(ota::decide("0.10.0+1a2b3c4", "0.9.5+2b3c4d5", false, "0.9.0", ""), Decision::Older);
+    EXPECT_EQ(ota::decide("0.10.0+1a2b3c4", "0.9.5+2b3c4d5", true, "0.9.0", ""), Decision::Install);
+    EXPECT_EQ(ota::decide("0.10.0+1a2b3c4", "0.8.1+2b3c4d5", true, "0.9.0", ""), Decision::BelowFloor);
+    EXPECT_EQ(ota::decide("0.10.0+1a2b3c4", "main-2b3c4d5", false, "0.9.0", ""), Decision::NotComparable);
+}
+
+TEST(OtaDecision, BranchBuildTakesAReleaseAsNewer)
+{
+    // A board running a local build has no version to compare: a release counts as newer.
+    EXPECT_EQ(ota::decide("main-1a2b3c4-dirty", "0.10.0+2b3c4d5", false, "0.9.0", ""), Decision::Install);
+    EXPECT_EQ(ota::decide("main-1a2b3c4-dirty", "0.8.1+2b3c4d5", false, "0.9.0", ""), Decision::BelowFloor);
+}
+
+TEST(OtaDecision, VersionThatFailedItsTrialIsRefusedUnlessForced)
+{
+    const char *failed = "0.11.0+2b3c4d5";
+    EXPECT_EQ(ota::decide("0.10.0+1a2b3c4", failed, false, "0.9.0", failed), Decision::FailedBefore);
+    EXPECT_EQ(ota::decide("0.10.0+1a2b3c4", failed, true, "0.9.0", failed), Decision::Install);
+    // Only exactly that version: the next one goes ahead.
+    EXPECT_EQ(ota::decide("0.10.0+1a2b3c4", "0.11.1+3c4d5e6", false, "0.9.0", failed), Decision::Install);
+    // A development build that failed its trial is matched as well.
+    EXPECT_EQ(ota::decide("0.10.0+1a2b3c4", "main-2b3c4d5", false, "", "main-2b3c4d5"), Decision::FailedBefore);
+    // The floor still holds even when forced.
+    EXPECT_EQ(ota::decide("0.10.0+1a2b3c4", "0.8.1+2b3c4d5", true, "0.9.0", "0.8.1+2b3c4d5"), Decision::BelowFloor);
+}
+
+TEST(OtaDecision, Details)
+{
+    const char *hint = "add \"force\" to install it anyway";
+    EXPECT_EQ(ota::decision_detail(Decision::Current, "0.10.0+1a2b3c4", "0.10.0+1a2b3c4", "", hint),
+              "0.10.0+1a2b3c4");
+    EXPECT_EQ(ota::decision_detail(Decision::FailedBefore, "0.10.0+1a2b3c4", "0.11.0+2b3c4d5", "", hint),
+              "0.11.0+2b3c4d5 failed its trial before; add \"force\" to install it anyway");
+    EXPECT_EQ(ota::decision_detail(Decision::Older, "0.10.0", "0.9.5", "", hint),
+              "version 0.9.5 is older than 0.10.0; add \"force\" to install it anyway");
+    EXPECT_EQ(ota::decision_detail(Decision::NotComparable, "0.10.0", "main-1a2b3c4", "", ""),
+              "version main-1a2b3c4 is not comparable with 0.10.0");
+    const std::string floor = ota::decision_detail(Decision::BelowFloor, "0.10.0", "0.8.1", "0.9.0", hint);
+    EXPECT_THAT(floor, HasSubstr("not even when forced"));
+    EXPECT_THAT(floor, ::testing::Not(HasSubstr(hint)));
+    EXPECT_EQ(ota::decision_detail(Decision::Install, "0.10.0", "0.11.0", "", hint), "");
+}
+
+// --- A version that failed its trial ---------------------------------------------------------------
+
+TEST(OtaFailedVersion, RememberedAtStartAfterReturning)
+{
+    // Back on 0.10.0 after 0.11.0 failed its trial (or crashed, or the bootloader rolled back).
+    EXPECT_EQ(ota::failed_at_start("", "0.11.0+2b3c4d5", "0.10.0+1a2b3c4", false), "0.11.0+2b3c4d5");
+    // Every later start finds the same slot again: no change.
+    EXPECT_EQ(ota::failed_at_start("0.11.0+2b3c4d5", "0.11.0+2b3c4d5", "0.10.0+1a2b3c4", false), "0.11.0+2b3c4d5");
+    // A newer failure replaces an older one.
+    EXPECT_EQ(ota::failed_at_start("0.11.0+2b3c4d5", "0.11.1+3c4d5e6", "0.10.0+1a2b3c4", false), "0.11.1+3c4d5e6");
+}
+
+TEST(OtaFailedVersion, KeptWhileTheSlotIsOverwritten)
+{
+    // A later update erased the slot (its download then failed): the memory stays.
+    EXPECT_EQ(ota::failed_at_start("0.11.0+2b3c4d5", "", "0.10.0+1a2b3c4", false), "0.11.0+2b3c4d5");
+    EXPECT_EQ(ota::failed_at_start("0.11.0+2b3c4d5", "", "0.11.1+3c4d5e6", true), "0.11.0+2b3c4d5");
+    EXPECT_EQ(ota::failed_at_start("", "", "0.10.0+1a2b3c4", false), "");
+}
+
+TEST(OtaFailedVersion, ForgottenWhenItRunsConfirmed)
+{
+    // Flashed over USB: it runs, not on trial.
+    EXPECT_EQ(ota::failed_at_start("0.11.0+2b3c4d5", "", "0.11.0+2b3c4d5", false), "");
+    // On trial it has not shown anything yet.
+    EXPECT_EQ(ota::failed_at_start("0.11.0+2b3c4d5", "", "0.11.0+2b3c4d5", true), "0.11.0+2b3c4d5");
+}
+
+TEST(OtaFailedVersion, ForgottenWhenInstalledWithForce)
+{
+    EXPECT_EQ(ota::failed_after_install("0.11.0+2b3c4d5", "0.11.0+2b3c4d5"), "");
+    // Another version installed: remembered until that one is confirmed.
+    EXPECT_EQ(ota::failed_after_install("0.11.0+2b3c4d5", "0.11.1+3c4d5e6"), "0.11.0+2b3c4d5");
+    EXPECT_EQ(ota::failed_after_confirm(), "");
+}
+
+TEST(OtaFailedVersion, RetainedCommandAfterAFailedTrial)
+{
+    // The whole story: a retained command for 0.11.0, which fails its trial on this board.
+    std::string failed = ota::failed_at_start("", "0.11.0+2b3c4d5", "0.10.0+1a2b3c4", false);
+    const auto retained = ota::parse_update_command("https://host/climasense-0.11.0.bin", true);
+    ASSERT_TRUE(retained);
+    EXPECT_EQ(ota::decide("0.10.0+1a2b3c4", "0.11.0+2b3c4d5", retained->force, "0.9.0", failed),
+              Decision::FailedBefore);
+    // Forced by hand (a live command): installed, and forgotten.
+    const auto live = ota::parse_update_command("https://host/climasense-0.11.0.bin force");
+    ASSERT_TRUE(live);
+    EXPECT_EQ(ota::decide("0.10.0+1a2b3c4", "0.11.0+2b3c4d5", live->force, "0.9.0", failed), Decision::Install);
+    failed = ota::failed_after_install(failed, "0.11.0+2b3c4d5");
+    EXPECT_EQ(failed, "");
+    // After its restart into it, the retained command finds it current.
+    EXPECT_EQ(ota::decide("0.11.0+2b3c4d5", "0.11.0+2b3c4d5", retained->force, "0.9.0", failed), Decision::Current);
 }
 
 TEST(OtaCommand, UrlAndOptionalForce)
@@ -78,6 +194,26 @@ TEST(OtaCommand, UrlAndOptionalForce)
     ASSERT_TRUE(c);
     EXPECT_EQ(c->url, "https://nas.local/fw/climasense.bin");
     EXPECT_TRUE(c->force);
+}
+
+TEST(OtaCommand, ForceInARetainedCommandIsIgnored)
+{
+    auto c = ota::parse_update_command("https://nas.local/fw/climasense.bin force", true);
+    ASSERT_TRUE(c);
+    EXPECT_FALSE(c->force);
+    EXPECT_TRUE(c->force_ignored);
+
+    c = ota::parse_update_command("https://nas.local/fw/climasense.bin", true);
+    ASSERT_TRUE(c);
+    EXPECT_FALSE(c->force);
+    EXPECT_FALSE(c->force_ignored);
+
+    c = ota::parse_update_command("https://nas.local/fw/climasense.bin force", false);
+    ASSERT_TRUE(c);
+    EXPECT_TRUE(c->force);
+    EXPECT_FALSE(c->force_ignored);
+
+    EXPECT_FALSE(ota::parse_update_command("https://nas.local/fw/climasense.bin now", true));
 }
 
 TEST(OtaCommand, RejectsAnythingElse)

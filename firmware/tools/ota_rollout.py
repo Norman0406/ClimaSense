@@ -10,7 +10,8 @@ offline, firmware, on trial. `wait-release` waits until the Release workflow has
 climasense-<version>.bin on GitHub and checks the version inside the image. `push` does that check,
 sends the release's URL to every online device that runs an older release (or the ones named with
 --device), and follows each one through download, restart, trial and confirmation, or the failure.
-It asks before sending unless --yes is given. Process: firmware/README.md, "Rolling out a release".
+The command is not retained, as before; a retained one on the same topic stays as it is. It asks
+before sending unless --yes is given. Process: firmware/README.md, "Rolling out a release".
 
 The broker comes from --host/--port/--user/--base, or the environment (CLIMASENSE_MQTT_HOST,
 CLIMASENSE_MQTT_PORT, CLIMASENSE_MQTT_USER, CLIMASENSE_MQTT_PASSWORD, CLIMASENSE_MQTT_BASE), or
@@ -188,7 +189,9 @@ class MqttClient:
         self._wait_ack(pid, f"the subscription to {topic}")
 
     def publish(self, topic: str, payload: str) -> None:
-        """QoS 1, not retained: a device ignores a retained update command."""
+        """QoS 1, not retained, as before: a push is a one-off command and leaves a retained command
+        on the topic (the firmware a device should run, kept by the homelab service) as it is. A
+        device also follows "force" only from a command it gets live."""
         pid = self._packet_id()
         self._send(0x32, _string(topic) + struct.pack("!H", pid) + payload.encode("utf-8"))
         self._wait_ack(pid, f"the message to {topic}")
@@ -434,6 +437,14 @@ def follow(client: MqttClient, base: str, target: str, progress: dict[str, Progr
                 status = json_of(msg.payload)
                 state = str(status.get("state", "?"))
                 detail = str(status.get("detail", ""))
+                # A retained command on the device's topic comes again whenever it reconnects; its
+                # answers are not about this push. After the restart only the confirmation counts
+                # (a retained command is refused on trial), and before it a refusal because an
+                # update is running means ours is.
+                if p.restarted and state != "confirmed":
+                    continue
+                if state == "refused" and detail == "an update is already running":
+                    continue
                 if state == "downloading" and isinstance(status.get("progress"), int):
                     step = status["progress"] // 25 * 25  # a line every quarter, not every message
                     if step > p.shown_pct:
@@ -448,6 +459,9 @@ def follow(client: MqttClient, base: str, target: str, progress: dict[str, Progr
                     p.restarted = True
                 elif state in ("failed", "refused"):
                     p.done, p.detail = True, f"{state}: {detail}"
+                elif state == "current":  # from 0.11.0: it runs that version already
+                    p.done, p.ok = True, detail == target or detail.startswith(f"{target}+")
+                    p.detail = f"runs {detail} already"
                 elif state == "confirmed":
                     p.done, p.ok, p.detail = True, detail.startswith(f"{target}+"), detail
                     if not p.ok:
@@ -501,7 +515,8 @@ def push(args: argparse.Namespace) -> int:
             elif dev.on_trial:
                 why = "is still on trial with its current firmware (it would refuse)"
             elif dev.release is None and not named:
-                why = f"runs a local build ({dev.firmware}): it refuses updates; name it with --device to try"
+                why = (f"runs a local build ({dev.firmware}): unsigned, it cannot check a release's signature "
+                       "(from 0.11.0 it refuses at once); name it with --device to try anyway")
             elif dev.release is not None and dev.release >= target and not args.force:
                 why = f"runs {dev.firmware} already" if dev.release == target else f"runs the newer {dev.firmware} (--force to go back)"
             if why:

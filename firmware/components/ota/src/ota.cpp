@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <mutex>
 
 #include "esp_app_desc.h"
 #include "esp_check.h"
@@ -10,20 +11,70 @@
 #include "esp_https_ota.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
+#include "esp_secure_boot.h"
 #include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "nvs.h"
+#include "sdkconfig.h"
 
 namespace ota {
 
 namespace {
 
 constexpr const char *kTag = "ota";
+constexpr const char *kNvsNamespace = "ota";
+constexpr const char *kFailedKey = "failed";
+constexpr const char *kUnsignedReason =
+    "this firmware is unsigned (a local build) and cannot check an image's signature; update it over USB";
 
 std::atomic<bool> g_busy{false};
+// The running firmware carries no signature, so it has no key to check an image against: every
+// update would fail, but only after the whole download. Set once in init().
+std::atomic<bool> g_unsigned{false};
 UpdateCommand g_command;
 StatusFn g_status = nullptr;
 std::string g_floor;  // set once at start, before any update can begin
+
+std::mutex g_failed_lock;
+std::string g_failed;  // the version that failed its trial on this board (logic.h), under g_failed_lock
+
+std::string failed_version()
+{
+    const std::lock_guard<std::mutex> lock(g_failed_lock);
+    return g_failed;
+}
+
+// Remembers `version` as the one that failed its trial (empty: none), in NVS if it changed.
+void remember_failed(const std::string &version)
+{
+    {
+        const std::lock_guard<std::mutex> lock(g_failed_lock);
+        if (version == g_failed) {
+            return;
+        }
+        g_failed = version;
+    }
+    nvs_handle_t nvs = 0;
+    esp_err_t err = nvs_open(kNvsNamespace, NVS_READWRITE, &nvs);
+    if (err == ESP_OK) {
+        err = version.empty() ? nvs_erase_key(nvs, kFailedKey) : nvs_set_str(nvs, kFailedKey, version.c_str());
+        if (err == ESP_ERR_NVS_NOT_FOUND) {
+            err = ESP_OK;  // nothing to erase
+        }
+        if (err == ESP_OK) {
+            err = nvs_commit(nvs);
+        }
+        nvs_close(nvs);
+    }
+    if (err != ESP_OK) {
+        ESP_LOGE(kTag, "failed version not stored: %s", esp_err_to_name(err));  // kept until restart
+    } else if (version.empty()) {
+        ESP_LOGI(kTag, "no version remembered as failed any more");
+    } else {
+        ESP_LOGW(kTag, "version %s failed its trial; commands for it are refused unless forced", version.c_str());
+    }
+}
 
 void report(std::string_view state, std::optional<int> progress = std::nullopt, std::string_view detail = {})
 {
@@ -50,7 +101,9 @@ void restart_soon()
 
 void update_task(void *)
 {
-    ESP_LOGW(kTag, "update from %s%s", g_command.url.c_str(), g_command.force ? " (forced)" : "");
+    // Not a warning: a retained command comes at every reconnect, and warnings go out over MQTT.
+    ESP_LOGI(kTag, "update command: %s%s", g_command.url.c_str(),
+             g_command.force ? " (forced)" : (g_command.force_ignored ? " (\"force\" ignored: retained)" : ""));
     report("starting", std::nullopt, g_command.url);
 
     esp_http_client_config_t http{};
@@ -86,27 +139,28 @@ void update_task(void *)
         vTaskDelete(nullptr);
         return;
     }
-    if (below_floor(desc.version, g_floor)) {
+    // Decided on the image's header alone: nothing has been written to flash yet, and the abort
+    // closes the download.
+    const Decision decision = decide(running_version(), desc.version, g_command.force, g_floor, failed_version());
+    if (decision != Decision::Install) {
         esp_https_ota_abort(handle);
-        const std::string why = floor_reason(desc.version, g_floor);
-        ESP_LOGW(kTag, "update refused: %s", why.c_str());
-        report("refused", std::nullopt, why);
+        const std::string detail =
+            decision_detail(decision, running_version(), desc.version, g_floor,
+                            g_command.force_ignored ? "\"force\" counts only in a command that is not retained"
+                                                    : "add \"force\" to install it anyway");
+        if (decision == Decision::Current) {
+            ESP_LOGI(kTag, "version %s is running already; nothing to install", desc.version);
+            report("current", std::nullopt, detail);
+        } else {
+            ESP_LOGW(kTag, "update refused: %s", detail.c_str());
+            report("refused", std::nullopt, detail);
+        }
         g_busy = false;
         vTaskDelete(nullptr);
         return;
     }
-    const VersionCheck check = check_version(running_version(), desc.version);
-    if (!allowed(check, g_command.force)) {
-        esp_https_ota_abort(handle);
-        const std::string why = std::string("version ") + desc.version + " is " +
-                                (check == VersionCheck::Older ? "older than " : "not comparable with ") +
-                                running_version() + "; add \"force\" to install it anyway";
-        ESP_LOGW(kTag, "update refused: %s", why.c_str());
-        report("refused", std::nullopt, why);
-        g_busy = false;
-        vTaskDelete(nullptr);
-        return;
-    }
+    ESP_LOGW(kTag, "installing version %s from %s%s", desc.version, g_command.url.c_str(),
+             g_command.force ? " (forced)" : "");
     report("downloading", 0, desc.version);
 
     int last_reported = 0;
@@ -142,6 +196,7 @@ void update_task(void *)
         vTaskDelete(nullptr);
         return;
     }
+    remember_failed(failed_after_install(failed_version(), desc.version));
     ESP_LOGW(kTag, "version %s installed; restarting to try it", desc.version);
     report("restarting", 100, desc.version);
     restart_soon();
@@ -151,6 +206,12 @@ void update_task(void *)
 
 esp_err_t start_from_url(const UpdateCommand &command, StatusFn status)
 {
+    if (g_unsigned) {  // not even forced: it could never succeed
+        if (status != nullptr) {
+            status(status_json("refused", std::nullopt, kUnsignedReason));
+        }
+        return ESP_ERR_NOT_SUPPORTED;
+    }
     if (on_trial()) {
         if (status != nullptr) {
             status(status_json("refused", std::nullopt, "the running firmware is still on trial"));
@@ -174,11 +235,63 @@ esp_err_t start_from_url(const UpdateCommand &command, StatusFn status)
 
 bool busy() { return g_busy; }
 
+bool unsigned_build() { return g_unsigned; }
+
 void set_version_floor(std::string_view floor)
 {
     g_floor = std::string(floor);
     if (!g_floor.empty()) {
         ESP_LOGI(kTag, "this board takes no firmware older than %s", g_floor.c_str());
+    }
+}
+
+void init()
+{
+#if CONFIG_SECURE_SIGNED_APPS_RSA_SCHEME || CONFIG_SECURE_SIGNED_APPS_ECDSA_V2_SCHEME
+    // The test ESP-IDF itself makes when it checks an update (signed apps without Secure Boot):
+    // the key comes from the running firmware's signature block. Only release builds have one.
+    // Its own error line for a missing signature is muted: it would go out over MQTT at every start.
+    constexpr const char *kSecureBootTag = "secure_boot_v2";
+    const esp_log_level_t level = esp_log_level_get(kSecureBootTag);
+    esp_log_level_set(kSecureBootTag, ESP_LOG_NONE);
+    esp_image_sig_public_key_digests_t digests{};
+    const esp_err_t signature = esp_secure_boot_get_signature_blocks_for_running_app(false, &digests);
+    esp_log_level_set(kSecureBootTag, level);
+    g_unsigned = signature == ESP_ERR_NOT_FOUND;
+    if (g_unsigned) {
+        ESP_LOGW(kTag, "unsigned build: updates over the air are refused; update it over USB");
+    } else if (signature != ESP_OK) {
+        // Not known: updates go ahead, and the check at the end of the download decides.
+        ESP_LOGE(kTag, "signature of the running firmware not readable: %s", esp_err_to_name(signature));
+    }
+#endif
+
+    std::string stored;
+    nvs_handle_t nvs = 0;
+    if (nvs_open(kNvsNamespace, NVS_READONLY, &nvs) == ESP_OK) {  // not found until first written
+        char text[sizeof(esp_app_desc_t::version) + 1]{};
+        std::size_t length = sizeof(text);
+        if (nvs_get_str(nvs, kFailedKey, text, &length) == ESP_OK) {
+            stored = text;
+        }
+        nvs_close(nvs);
+    }
+    {
+        const std::lock_guard<std::mutex> lock(g_failed_lock);
+        g_failed = stored;
+    }
+    // The slot the board returned from: marked invalid by reject(), or aborted by the bootloader
+    // after a restart on trial (a crash). It keeps that state until the next update writes there.
+    std::string returned_from;
+    if (const esp_partition_t *invalid = esp_ota_get_last_invalid_partition()) {
+        esp_app_desc_t desc{};
+        if (esp_ota_get_partition_description(invalid, &desc) == ESP_OK) {
+            returned_from = desc.version;
+        }
+    }
+    remember_failed(failed_at_start(stored, returned_from, running_version(), on_trial()));
+    if (const std::string failed = failed_version(); !failed.empty() && failed == stored) {
+        ESP_LOGI(kTag, "version %s failed its trial here; refused unless forced", failed.c_str());
     }
 }
 
@@ -193,6 +306,10 @@ esp_err_t Upload::fail(esp_err_t err, std::string why)
 
 esp_err_t Upload::begin(bool force)
 {
+    if (g_unsigned) {
+        error_ = kUnsignedReason;
+        return ESP_ERR_NOT_SUPPORTED;
+    }
     if (on_trial()) {
         error_ = "the running firmware is still on trial; try again in a few minutes";
         return ESP_ERR_INVALID_STATE;
@@ -243,14 +360,14 @@ esp_err_t Upload::write(std::span<const uint8_t> data)
         if (!version) {
             return fail(ESP_ERR_INVALID_ARG, "this is not a ClimaSense firmware image (.bin)");
         }
-        if (below_floor(*version, g_floor)) {
-            return fail(ESP_ERR_INVALID_VERSION, floor_reason(*version, g_floor));
+        const Decision decision = decide(running_version(), *version, force_, g_floor, failed_version());
+        if (decision == Decision::Current) {
+            return fail(ESP_ERR_INVALID_VERSION, "version " + *version +
+                                                     " is running already; tick \"Install anyway\" to install it again");
         }
-        const VersionCheck check = check_version(running_version(), *version);
-        if (!allowed(check, force_)) {
-            return fail(ESP_ERR_INVALID_VERSION,
-                        "version " + *version + " is older than " + running_version() +
-                            " (or not comparable); tick \"allow an older version\" to install it anyway");
+        if (decision != Decision::Install) {
+            return fail(ESP_ERR_INVALID_VERSION, decision_detail(decision, running_version(), *version, g_floor,
+                                                                 "tick \"Install anyway\" to install it"));
         }
         version_ = *version;
         version_checked_ = true;
@@ -283,6 +400,7 @@ esp_err_t Upload::finish()
         error_ = esp_err_to_name(err);
         return err;
     }
+    remember_failed(failed_after_install(failed_version(), version_));
     ESP_LOGW(kTag, "version %s uploaded and installed", version_.c_str());
     return ESP_OK;  // stays busy: the caller restarts
 }
@@ -310,6 +428,7 @@ void accept()
 {
     if (esp_ota_mark_app_valid_cancel_rollback() == ESP_OK) {
         ESP_LOGI(kTag, "firmware %s confirmed after its trial", running_version());
+        remember_failed(failed_after_confirm());
     }
 }
 

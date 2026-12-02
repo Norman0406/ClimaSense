@@ -95,6 +95,7 @@ constexpr std::string_view kScript =
     "if(s.state=='downloading'){p.hidden=false;p.value=(s.progress||0)/100;fwsay(1,'Downloading… '+(s.progress||0)+' %')}"
     "else if(s.state=='restarting'){p.hidden=true;fwsay(1,'Installed. The device restarts and tries the new "
     "version; if it does not come up properly, it returns to the previous one by itself.');return}"
+    "else if(s.state=='current'){p.hidden=true;fwsay(1,'Already running'+d+'; nothing to install.');$('fwgo').disabled=false;return}"
     "else if(s.state=='failed'||s.state=='refused'){p.hidden=true;fwsay(0,'Not installed'+d);$('fwgo').disabled=false;return}"
     "else fwsay(1,'Connecting…');setTimeout(fwpoll,1000)}).catch(function(){setTimeout(fwpoll,2000)})}"
     "$('fwu').onsubmit=function(e){e.preventDefault();var u=$('fwurl').value.trim();if(!u)return;"
@@ -412,7 +413,8 @@ std::string render_settings_page(const PageModel &m)
     out += "<form id=\"fw\"><label for=\"fwfile\">From a file</label>"
            "<div class=\"row\"><input type=\"file\" id=\"fwfile\" accept=\".bin\" style=\"margin:0;flex:1;min-width:0\">"
            "<button type=\"submit\">Upload</button></div></form>";
-    out += "<label class=\"chk\"><input type=\"checkbox\" id=\"fwforce\"><span>Allow an older version</span></label>";
+    out += "<label class=\"chk\"><input type=\"checkbox\" id=\"fwforce\"><span>Install anyway <span class=\"hint\">"
+           "(an older or the same version, or one that failed before)</span></span></label>";
     out += "<progress id=\"fwbar\" max=\"1\" value=\"0\" hidden></progress>";
     out += "<div id=\"fwmsg\" class=\"note ok\" style=\"margin:.8rem 0 0\" hidden></div></section>";
 

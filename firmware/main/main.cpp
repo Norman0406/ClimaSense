@@ -274,6 +274,8 @@ extern "C" void app_main()
         ESP_ERROR_CHECK(sensors::start_task());
     }
     ESP_ERROR_CHECK(init_nvs());
+    // A version that failed its trial is remembered, before the first update command can arrive.
+    ota::init();
 
     // Settings: stored ones (from the portal, step 7) take precedence over the build defaults.
     static settings::NvsStore store;
@@ -401,8 +403,11 @@ extern "C" void app_main()
                 dump_erased = true;
             }
             // An update command over MQTT.
+            // Retained ones too: a retained command names the firmware this board should run. It is
+            // refused while the new firmware is on trial, is "current" once it runs, and its "force"
+            // is ignored (ota/logic.h), so it installs each version at most once.
             if (const auto request = telemetry::take_update_request()) {
-                if (const auto command = ota::parse_update_command(*request)) {
+                if (const auto command = ota::parse_update_command(request->payload, request->retained)) {
                     ota::start_from_url(*command, telemetry::publish_update_status);
                 } else {
                     telemetry::publish_update_status(ota::status_json(

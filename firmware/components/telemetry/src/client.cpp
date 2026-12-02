@@ -3,6 +3,7 @@
 #include <atomic>
 #include <mutex>
 #include <string_view>
+#include <utility>
 
 #include "esp_check.h"
 #include "esp_log.h"
@@ -41,7 +42,7 @@ std::atomic<int> g_log_level_request{-1};  // a diagnostics::LogLevel, or -1
 std::string g_update_topic;
 std::string g_update_status_topic;
 portMUX_TYPE g_update_lock = portMUX_INITIALIZER_UNLOCKED;
-std::string g_update_request;  // under g_update_lock
+UpdateRequest g_update_request;  // under g_update_lock
 bool g_update_requested = false;
 
 // The client reconnects on its own, every 10 s; its error is logged once per outage.
@@ -110,11 +111,13 @@ void on_event(void *, esp_event_base_t, int32_t id, void *data)
         const std::string_view payload(event->data, static_cast<std::size_t>(event->data_len));
         if (g_settings.ha_discovery && topic == g_ha_status_topic && payload == "online") {
             publish_discovery();
-        } else if (topic == g_update_topic && !event->retain) {
-            // A retained command would update again after every restart; such ones are ignored.
-            std::string request(payload);
+        } else if (topic == g_update_topic && !payload.empty()) {
+            // Retained commands are taken too: one names the firmware the board should run, and the
+            // board neither installs the running version again nor "force" from a retained command
+            // (ota/logic.h). An empty message removes a retained one from the broker: no command.
+            UpdateRequest request{std::string(payload), event->retain};
             taskENTER_CRITICAL(&g_update_lock);
-            g_update_request.swap(request);
+            std::swap(g_update_request, request);
             g_update_requested = true;
             taskEXIT_CRITICAL(&g_update_lock);
         } else if (topic == g_log_level_topic) {
@@ -253,13 +256,13 @@ bool publish_ble(const std::string &json)
                                    true) >= 0;
 }
 
-std::optional<std::string> take_update_request()
+std::optional<UpdateRequest> take_update_request()
 {
-    std::string request;
+    UpdateRequest request;
     bool requested = false;
     taskENTER_CRITICAL(&g_update_lock);
     if (g_update_requested) {
-        request.swap(g_update_request);
+        std::swap(request, g_update_request);  // moves only: no allocation inside the critical section
         g_update_requested = false;
         requested = true;
     }

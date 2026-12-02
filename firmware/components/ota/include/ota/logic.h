@@ -27,17 +27,21 @@ std::optional<Version> parse_version(std::string_view text);
 
 enum class VersionCheck : uint8_t {
     Newer,       // install
-    Same,        // install: a rebuild of the same version (development)
+    Same,        // already running: not again unless forced (a development rebuild of the same
+                 // version). A retained command names the version a board should run and arrives
+                 // again at every reconnect, so installing it again would loop.
     Older,       // refuse, unless forced
     Unknown,     // a version that is not x.y.z: refuse, unless forced
 };
 
 VersionCheck check_version(std::string_view running, std::string_view candidate);
 
-// True if an image with this check may be installed.
+// True if an image with this check may be installed: a newer version; the same, an older or an
+// unknown one only when forced. decide() adds the board's floor and a version that failed its
+// trial before.
 constexpr bool allowed(VersionCheck check, bool force)
 {
-    return force || check == VersionCheck::Newer || check == VersionCheck::Same;
+    return force || check == VersionCheck::Newer;
 }
 
 // The oldest release a board takes at all, even when forced (board::min_firmware): an older one
@@ -53,11 +57,60 @@ std::string floor_reason(std::string_view candidate, std::string_view floor);
 
 struct UpdateCommand {
     std::string url;
-    bool force = false;  // install even an older version
+    bool force = false;          // install even an older version, the same one, or one that failed before
+    bool force_ignored = false;  // "force" in a retained command: not followed (parse_update_command)
 };
 
 // "<url>" or "<url> force", the URL starting with http:// or https://. Nothing otherwise.
-std::optional<UpdateCommand> parse_update_command(std::string_view payload);
+// `retained`: the broker delivered a command it keeps, as it does at every (re)connect. Its "force"
+// is ignored, or the board would install the same version again after every reconnect: "force"
+// counts only in a command that arrives live (one not retained, or a retained one published while
+// the board is connected, which the broker passes on as a live message).
+std::optional<UpdateCommand> parse_update_command(std::string_view payload, bool retained = false);
+
+// --- The decision on an image --------------------------------------------------------------------
+
+enum class Decision : uint8_t {
+    Install,
+    Current,        // the running version: nothing to do (status "current"), unless forced
+    FailedBefore,   // failed its trial on this board before: refused, unless forced
+    Older,          // refused, unless forced
+    NotComparable,  // not x.y.z: refused, unless forced
+    BelowFloor,     // older than the board's floor (below_floor): refused, even when forced
+};
+
+// What to do with an image of version `candidate`, read from its header before anything is
+// written. `failed`: the version that failed its trial on this board, empty if none.
+Decision decide(std::string_view running, std::string_view candidate, bool force, std::string_view floor,
+                std::string_view failed);
+
+// The status detail for a decision other than Install: the version for Current, else why it is
+// refused, followed by "; <force_hint>" where forcing would install it.
+std::string decision_detail(Decision decision, std::string_view running, std::string_view candidate,
+                            std::string_view floor, std::string_view force_hint);
+
+// --- A version that failed its trial ---------------------------------------------------------------
+
+// The version a board returned from (no healthy connection within the trial, a crash on trial, or a
+// rollback by the bootloader) is remembered in NVS (ota.cpp), so that a retained command for it is
+// not tried again at every reconnect. Each function returns what to remember from then on; empty
+// means nothing.
+
+// At start. `returned_from`: the version in the slot the board last returned from
+// (esp_ota_get_last_invalid_partition), empty if none; the slot keeps it until the next update
+// writes over it. A remembered version that runs here and is not on trial (flashed over USB) is
+// forgotten.
+std::string failed_at_start(std::string_view remembered, std::string_view returned_from, std::string_view running,
+                            bool on_trial);
+
+// Once an image has been written and checked, before the restart into it. Installing the
+// remembered version (which takes "force") forgets it; should it fail again, the next start
+// remembers it again.
+std::string failed_after_install(std::string_view remembered, std::string_view installed);
+
+// Once the running firmware has been confirmed after its trial, a version that works has been
+// installed: nothing is remembered any more.
+inline std::string failed_after_confirm() { return {}; }
 
 // --- The image ---------------------------------------------------------------------------------
 

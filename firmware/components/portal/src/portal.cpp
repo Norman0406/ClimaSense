@@ -294,6 +294,11 @@ esp_err_t handle_update_url(httpd_req_t *req)
     if (!request.ok()) {
         return send_text(req, "400 Bad Request", request.error);
     }
+    if (ota::unsigned_build()) {
+        return send_text(req, "409 Conflict",
+                         "This firmware is an unsigned local build: it cannot check an image's signature, so it "
+                         "installs no update over the air. Update it over USB.");
+    }
     // Checked here for a quick, clear answer; without it the download would fail only after its
     // 15 s timeout.
     if (!net::connected()) {
@@ -312,7 +317,7 @@ esp_err_t handle_update_url(httpd_req_t *req)
         const std::lock_guard<std::mutex> lock(g_update_lock);
         g_update_status = "{\"state\":\"starting\"}";
     }
-    ESP_LOGI(kTag, "update from a URL entered in the setup page%s", request.force ? " (older allowed)" : "");
+    ESP_LOGI(kTag, "update from a URL entered in the setup page%s", request.force ? " (forced)" : "");
     if (const esp_err_t err = ota::start_from_url({request.url, request.force}, report_url_update); err != ESP_OK) {
         return send_text(req, "409 Conflict", std::string("Not started: ") + esp_err_to_name(err));
     }

@@ -94,7 +94,7 @@ std::string floor_reason(std::string_view candidate, std::string_view floor)
            std::string(floor) + "); not installed, not even when forced";
 }
 
-std::optional<UpdateCommand> parse_update_command(std::string_view payload)
+std::optional<UpdateCommand> parse_update_command(std::string_view payload, bool retained)
 {
     while (!payload.empty() && (payload.back() == ' ' || payload.back() == '\n' || payload.back() == '\r')) {
         payload.remove_suffix(1);
@@ -113,7 +113,8 @@ std::optional<UpdateCommand> parse_update_command(std::string_view payload)
         if (rest != "force") {
             return std::nullopt;
         }
-        command.force = true;
+        command.force = !retained;
+        command.force_ignored = retained;
     }
     const bool http = url.starts_with("http://") && url.size() > 7;
     const bool https = url.starts_with("https://") && url.size() > 8;
@@ -125,6 +126,79 @@ std::optional<UpdateCommand> parse_update_command(std::string_view payload)
     }
     command.url = std::string(url);
     return command;
+}
+
+Decision decide(std::string_view running, std::string_view candidate, bool force, std::string_view floor,
+                std::string_view failed)
+{
+    if (below_floor(candidate, floor)) {
+        return Decision::BelowFloor;
+    }
+    if (force) {
+        return Decision::Install;
+    }
+    const VersionCheck check = check_version(running, candidate);
+    // The same release (its commit hash does not count), or exactly the same development build.
+    if (check == VersionCheck::Same || candidate == running) {
+        return Decision::Current;
+    }
+    if (!failed.empty() && candidate == failed) {
+        return Decision::FailedBefore;
+    }
+    switch (check) {
+    case VersionCheck::Newer:
+        return Decision::Install;
+    case VersionCheck::Older:
+        return Decision::Older;
+    case VersionCheck::Same:
+    case VersionCheck::Unknown:
+        break;
+    }
+    return Decision::NotComparable;
+}
+
+std::string decision_detail(Decision decision, std::string_view running, std::string_view candidate,
+                            std::string_view floor, std::string_view force_hint)
+{
+    std::string why;
+    switch (decision) {
+    case Decision::Install:
+        return {};
+    case Decision::Current:
+        return std::string(candidate);
+    case Decision::BelowFloor:
+        return floor_reason(candidate, floor);  // forcing does not help
+    case Decision::FailedBefore:
+        why = std::string(candidate) + " failed its trial before";
+        break;
+    case Decision::Older:
+        why = "version " + std::string(candidate) + " is older than " + std::string(running);
+        break;
+    case Decision::NotComparable:
+        why = "version " + std::string(candidate) + " is not comparable with " + std::string(running);
+        break;
+    }
+    if (!force_hint.empty()) {
+        why += "; " + std::string(force_hint);
+    }
+    return why;
+}
+
+std::string failed_at_start(std::string_view remembered, std::string_view returned_from, std::string_view running,
+                            bool on_trial)
+{
+    if (!returned_from.empty()) {
+        return std::string(returned_from);
+    }
+    if (!on_trial && remembered == running) {
+        return {};
+    }
+    return std::string(remembered);
+}
+
+std::string failed_after_install(std::string_view remembered, std::string_view installed)
+{
+    return remembered == installed ? std::string() : std::string(remembered);
 }
 
 std::optional<std::string> image_version(std::span<const uint8_t> head)

@@ -1,7 +1,9 @@
 // Updates over the air (docs/decisions.md, "Updates"): from a URL named in an MQTT command, or
 // uploaded in the setup portal. Only images signed with our key are installed (checked by
-// ESP-IDF when the image is finished), and by default only the same or a newer version. A new
-// firmware then runs on trial (ota/logic.h, TrialGuard) until app_main accepts or rejects it.
+// ESP-IDF when the image is finished), and unless forced only a newer version, not the running
+// one and not one that failed its trial on this board before (ota/logic.h, decide()), so a
+// retained command can name the version a board should run. A new firmware then runs on trial
+// (ota/logic.h, TrialGuard) until app_main accepts or rejects it.
 #pragma once
 
 #include <array>
@@ -22,6 +24,17 @@ using StatusFn = bool (*)(const std::string &json);
 // The oldest release this board takes (ota/logic.h, below_floor), from board::min_firmware().
 // Call once at start, before an update can begin; empty (the default) holds nothing back.
 void set_version_floor(std::string_view floor);
+
+// Call once at start, after NVS is initialised and before an update can begin: finds out whether
+// the running firmware is signed (unsigned_build), reads the version that failed its trial on this
+// board from NVS, and remembers the one the board has just returned from, if it has
+// (ota/logic.h, failed_at_start).
+void init();
+
+// True if the running firmware carries no signature (a local or CI build): it has no key to check
+// an image against, so every update is refused at once, even a forced one, instead of failing
+// after the whole download. Such a board is updated over USB.
+bool unsigned_build();
 
 // Downloads and installs in a task of its own, reporting progress, then restarts. Refused while
 // another update runs or the running firmware is still on trial.
