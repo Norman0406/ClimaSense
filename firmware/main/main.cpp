@@ -282,6 +282,11 @@ bool handle_config_request(const telemetry::ConfigRequest &request, const settin
     if (ota::busy()) {
         return refuse("an update is running");
     }
+    // The restart that applies a change would end the trial of a new firmware: the bootloader
+    // returns to the previous one (docs/firmware/architecture.md, "Trial and rollback").
+    if (ota::on_trial()) {
+        return refuse("the firmware is on trial after an update; try again once it is confirmed");
+    }
     const settings::ConfigChange change = settings::apply_config(request.payload, current, net::device_id());
     if (!change.ok()) {
         const settings::ConfigError &first = change.errors.front();
