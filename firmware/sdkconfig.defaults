@@ -29,6 +29,13 @@ CONFIG_APP_RETRIEVE_LEN_ELF_SHA=16
 CONFIG_ESP_TASK_WDT_PANIC=y
 CONFIG_ESP_TASK_WDT_TIMEOUT_S=20
 
+# The main task runs app_main, which is the app task: 8 KB instead of the default 3.5 KB (from
+# 0.11.1). app_main's own frame is about 1.4 KB, and ota::init() at the start reads the running
+# firmware's signature block (1216 bytes, in a 1.6 KB frame in ESP-IDF) and, after a failed trial,
+# verifies the image the board returned from. With 3.5 KB, release 0.11.0 overflowed the stack at
+# every start on both boards (hardware stack guard, 2026-12-02). The start-up log shows what is left.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+
 # Sockets: the setup portal's web server (up to 7 plus 3 internal), its DNS responder, SNTP,
 # and later MQTT and OTA. Phones open several connections at once while probing for a portal.
 CONFIG_LWIP_MAX_SOCKETS=16

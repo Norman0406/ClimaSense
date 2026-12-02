@@ -379,8 +379,11 @@ extern "C" void app_main()
         esp_task_wdt_reset();
         const int64_t now = esp_timer_get_time();
         if (now >= next_heartbeat) {
-            ESP_LOGI(kTag, "alive, uptime %" PRId64 " s, free heap %" PRIu32 " bytes",
-                     now / 1'000'000, esp_get_free_heap_size());
+            // Stack: the least this task has had left since it started (bytes in ESP-IDF), so the
+            // first line already covers the start-up (ota::init reads flash with a large frame).
+            ESP_LOGI(kTag, "alive, uptime %" PRId64 " s, free heap %" PRIu32 " bytes, app task stack never used %u bytes",
+                     now / 1'000'000, esp_get_free_heap_size(),
+                     static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
             next_heartbeat += kHeartbeatPeriodUs;
         }
 
