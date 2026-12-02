@@ -199,6 +199,28 @@ Only the release workflow's "Build and sign" job uses the secret; the job that p
 espsecure generate-signing-key --version 2 --scheme rsa3072 ota_signing_key.pem
 ```
 
+### Release notification
+
+When a release is published, the workflow's last job, **Notify release**, calls an endpoint once, for example a service that rolls the release out:
+
+```
+POST <RELEASE_NOTIFY_URL>
+Authorization: Bearer <RELEASE_NOTIFY_TOKEN>
+Content-Type: application/json
+
+{"event":"release","version":"0.10.0"}
+```
+
+The call carries only the version, no download URL: the receiver builds the file's URL itself, `https://github.com/<owner>/<repo>/releases/download/v<version>/climasense-<version>.bin` (and `SHA256SUMS` next to it), so a forged call cannot make it fetch a file from anywhere else. The receiver must check the token (compared in constant time) and answer with a 2xx status. The call is made once, without retries: any other answer, or none within 20 s, marks the run failed. The release is published by then either way; Actions → the run → **Re-run failed jobs** sends the call again. The receiver should therefore treat a version it has seen before as done, not as a new release.
+
+The endpoint must be reachable from GitHub's runners over HTTPS (the workflow refuses `http://`, which would send the token in clear text). Both values are repository secrets (Settings → Secrets and variables → Actions), so that nothing about the endpoint shows in this public repository: **`RELEASE_NOTIFY_URL`**, the full URL; **`RELEASE_NOTIFY_TOKEN`**, a long random value, for example from:
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Without `RELEASE_NOTIFY_URL` the job is skipped with a notice and the release goes ahead as before.
+
 ## Status LED
 
 After the colour check at start, the LED shows the most important of these:
