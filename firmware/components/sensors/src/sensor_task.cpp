@@ -99,7 +99,9 @@ struct Milli {
 };
 
 // One sensor's error state (sensors/recovery.h), logged when errors start and end, not every
-// second, and once when the sensor is given up as missing.
+// second, and once when the sensor is given up as missing. The end is a warning when the sensor
+// had left `ok` (retrying or failed), so that it reaches MQTT next to the warnings before it; after
+// a few failed readings that never changed its state it stays at info.
 class Health {
 public:
     Health(const char *name, uint32_t stuck_after) : name_(name), state_(stuck_after) {}
@@ -107,7 +109,11 @@ public:
     void ok()
     {
         if (state_.failures() > 0) {
-            ESP_LOGI(kTag, "%s: working again after %" PRIu32 " failed readings", name_, state_.failures());
+            const SensorState was = state_.state();
+            const esp_log_level_t level =
+                was == SensorState::Retrying || was == SensorState::Failed ? ESP_LOG_WARN : ESP_LOG_INFO;
+            ESP_LOG_LEVEL_LOCAL(level, kTag, "%s: working again after %" PRIu32 " failed readings (was %s)", name_,
+                                state_.failures(), state_name(was));
         }
         state_.ok();
         missing_logged_ = false;
@@ -126,7 +132,7 @@ public:
         state_.rail_cycled();
         if (state_.missing() && !missing_logged_) {
             missing_logged_ = true;
-            ESP_LOGW(kTag, "%s: no reading since start, not even after switching the sensor rail; a missing "
+            ESP_LOGE(kTag, "%s: no reading since start, not even after switching the sensor rail; a missing "
                            "or unsoldered part? Left out of recovery from now on",
                      name_);
         }
