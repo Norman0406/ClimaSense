@@ -9,9 +9,8 @@
 # The build is signed with the repository secret OTA_SIGNING_KEY, checked against the key, and
 # published. (No approval step: starting the release is the deliberate act; only this workflow
 # uses the secret. Release tags cannot be moved or deleted: tag ruleset "Release tags".) Only release
-# images are signed, so only these can be installed over the air. Once the release is published, job
-# "Notify release" calls an endpoint with the version (secrets RELEASE_NOTIFY_URL and
-# RELEASE_NOTIFY_TOKEN; skipped without them). Process: firmware/README.md, "Releases and updates".
+# images are signed, so only these can be installed over the air. Process: firmware/README.md,
+# "Releases and updates".
 name: Release
 
 on:
@@ -148,51 +147,3 @@ jobs:
             "${where[@]}" \
             --title "$TAG" \
             --notes "Signed firmware image climasense-${TAG#v}.bin for updates over the air (MQTT URL or setup portal). The .elf decodes crashes of exactly this build; the other files are for a full USB flash. SHA256SUMS lists the checksums."
-
-  notify:
-    name: Notify release
-    needs: [build-sign, publish]
-    runs-on: ubuntu-24.04
-    permissions: {}  # needs no access to the repository
-    steps:
-      # Tells an external endpoint that a release is published, with nothing but its version: the
-      # receiver builds any download URL itself from that version, so a forged call cannot point it
-      # at a file somewhere else. The endpoint's URL and its bearer token are repository secrets
-      # (the repository is public; GitHub masks them in the log). Without RELEASE_NOTIFY_URL the
-      # step is skipped; with it, one call is made, no retries: an error answer or no answer within
-      # 20 s marks the run failed (the release itself is published already; "Re-run failed jobs"
-      # repeats only this call).
-      - name: Call the release endpoint
-        shell: bash  # bash -eo pipefail: a failed call fails the step
-        env:
-          NOTIFY_URL: ${{ secrets.RELEASE_NOTIFY_URL }}
-          NOTIFY_TOKEN: ${{ secrets.RELEASE_NOTIFY_TOKEN }}
-          TAG: ${{ needs.build-sign.outputs.tag }}
-        run: |
-          if [ -z "$NOTIFY_URL" ]; then
-            echo "::notice::no RELEASE_NOTIFY_URL secret; no release notification sent"
-            exit 0
-          fi
-          case "$NOTIFY_URL" in
-            https://*) ;;
-            *) echo "::error::RELEASE_NOTIFY_URL must start with https:// (the token must not travel in clear text)"; exit 1 ;;
-          esac
-          if [ -z "$NOTIFY_TOKEN" ]; then
-            echo "::error::RELEASE_NOTIFY_URL is set but RELEASE_NOTIFY_TOKEN is not"
-            exit 1
-          fi
-          version="${TAG#v}"
-          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::unexpected release tag '${TAG}'"
-            exit 1
-          fi
-          # The token goes to curl on stdin: it never appears on a command line.
-          printf 'Authorization: Bearer %s\n' "$NOTIFY_TOKEN" |
-            curl --fail --silent --show-error \
-              --proto '=https' --max-time 20 \
-              --header @- \
-              --header 'Content-Type: application/json' \
-              --data "{\"event\":\"release\",\"version\":\"${version}\"}" \
-              --output /dev/null \
-              "$NOTIFY_URL"
-          echo "release ${version} notified"

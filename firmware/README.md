@@ -157,7 +157,11 @@ The device restarts into the new firmware, which runs **on trial**: it is kept o
 
 ### Rolling out a release
 
-`tools/ota_rollout.py` (Python 3.10 or newer, standard library only) does the MQTT part for all devices at once: it finds the devices from their retained status and boot report, sends the release's GitHub URL to each online one that runs an older release, and follows each through download, restart, trial and confirmation. It reads the broker from `tools/broker.ini`, a copy of `tools/broker.ini.example`, which as it is points at the home network's broker `mqtt.lan` (port 1883, no login); change the copy for any other broker (git-ignored, and not part of the firmware build; the boards get their broker in the setup portal). The environment variables `CLIMASENSE_MQTT_HOST`, `_PORT`, `_USER`, `_PASSWORD` and `_BASE` override the file; the password is never taken from the command line.
+**Releases roll out by themselves** (decided 2026-12-02): the service `climasense-ota` in the homelab repository (on srv2) sends every published release to all boards. It learns of a release from a GitHub webhook (event "Releases", action "published"; set up under "The signing key and the GitHub setup (once)") and, as a fallback, reads the latest release from the GitHub API at its start and every 6 hours. It accepts only a published release, not a draft or prerelease, with a tag `vX.Y.Z`, and never takes a URL from GitHub's message: it builds `https://github.com/Norman0406/ClimaSense/releases/download/vX.Y.Z/climasense-X.Y.Z.bin` itself and waits until that file can be downloaded (up to 15 minutes). It then sends that URL on `<base>/<id>/set/ota` (QoS 1, not retained, never `force`) to each device that is online, runs a release older than the new one (the `X.Y.Z` of `firmware` in its boot report), is not on trial and has no update from the service in flight. It follows each through `<base>/<id>/ota` and the boot report: at most 3 attempts per device and version, 10 minutes and then 1 hour apart, each given up after 15 minutes. A device that was offline gets the update once it reports `online` again. Devices running a local build (`main-1a2b3c4`) are left alone.
+
+**Where to see it:** Grafana, dashboard **"ClimaSense Boards"** (the service's metrics in Prometheus); the webhook's calls under GitHub → the repository → **Settings → Webhooks** → the webhook → **Recent Deliveries**, where a failed call can be sent again with **Redeliver**.
+
+`tools/ota_rollout.py` (Python 3.10 or newer, standard library only) stays for the cases the service does not cover: looking at the devices (`devices`), waiting for a release (`wait-release`), and sending by hand, for example to some devices only (`--device`), one at a time (`--one-at-a-time`) or over the same or a newer version (`--force`). It does the MQTT part for all devices at once: it finds the devices from their retained status and boot report, sends the release's GitHub URL to each online one that runs an older release, and follows each through download, restart, trial and confirmation. It reads the broker from `tools/broker.ini`, a copy of `tools/broker.ini.example`, which as it is points at the home network's broker `mqtt.lan` (port 1883, no login); change the copy for any other broker (git-ignored, and not part of the firmware build; the boards get their broker in the setup portal). The environment variables `CLIMASENSE_MQTT_HOST`, `_PORT`, `_USER`, `_PASSWORD` and `_BASE` override the file; the password is never taken from the command line.
 
 The whole release, from the repository root:
 
@@ -169,23 +173,29 @@ The whole release, from the repository root:
    ```powershell
    git push origin v0.9.0
    ```
-   The tag cannot be moved or deleted afterwards (ruleset "Release tags"); a bad release is fixed by the next patch version.
-3. **Wait for it** (the workflow took 3 to 4 minutes for the releases up to 0.8.0); this also checks that the image on GitHub carries the version:
+   The tag cannot be moved or deleted afterwards (ruleset "Release tags"); a bad release is fixed by the next patch version. From here on the service rolls the release out; watch it in Grafana ("ClimaSense Boards"). Steps 3 to 5 are optional, for following it by hand or for when the service is not running.
+3. **Wait for it** (optional) (the workflow took 3 to 4 minutes for the releases up to 0.8.0); this also checks that the image on GitHub carries the version:
    ```powershell
    python firmware/tools/ota_rollout.py wait-release 0.9.0
    ```
-4. **See the devices**, their firmware and whether they are online:
+4. **See the devices** (optional), their firmware and whether they are online:
    ```powershell
    python firmware/tools/ota_rollout.py devices
    ```
-5. **Send it.** The script lists what it will send to whom and asks before sending; it skips devices that are offline, still on trial, already on that version or newer, or running a local build (those refuse updates). **Releases go to all devices at once** (decided 2026-12-01): a board whose new firmware fails its trial returns to the previous one by itself. `--one-at-a-time` (one device, wait for its confirmation, then the next, stopping at the first failure) is there for the exception, when asked for. `--device <id>` (repeatable) limits it to those devices; `--force` installs over the same or a newer version.
+5. **Send it** (optional, only when the service is not running or for the exceptions above). The script lists what it will send to whom and asks before sending; it skips devices that are offline, still on trial, already on that version or newer, or running a local build (those refuse updates). **Releases go to all devices at once** (decided 2026-12-01): a board whose new firmware fails its trial returns to the previous one by itself. `--one-at-a-time` (one device, wait for its confirmation, then the next, stopping at the first failure) is there for the exception, when asked for. `--device <id>` (repeatable) limits it to those devices; `--force` installs over the same or a newer version.
    ```powershell
    python firmware/tools/ota_rollout.py push 0.9.0
    ```
    Each update takes about 4 minutes when it goes well: the download (about 10 s), the restart, and 3 minutes connected on trial before the device keeps the firmware. The script ends with one line per device, `updated` or `NOT updated` with the reason (refused, failed download, rolled back after a crash, timed out after 15 minutes), and exits with 0 only if all were updated.
 6. **Record it** on the bring-up page (`docs/hardware/rev-1.0-bring-up.md`, table row "Release flashed") for the boards there.
 
-A device that missed the rollout (offline at the time) gets it by running `push` again later: devices already on the release are skipped.
+A device that missed the rollout (offline at the time) gets it from the service once it is online again; without the service, by running `push` again later: devices already on the release are skipped.
+
+**A push by hand while the service runs** cannot make a device install twice or run two updates at once: a device refuses an update command while one is running (`{"state":"refused","detail":"an update is already running"}`) and while its new firmware is on trial (`"the running firmware is still on trial"`), and it does not keep commands from the broker while it is offline (it connects with a clean session), so nothing piles up. Three things to know:
+
+- The status messages on `<base>/<id>/ota` carry no sender: each tool sees the other's messages and may take them for its own. If both send to the same device, one of them reports the device as refused although the other's update goes ahead (or counts it as a failed attempt). Look at the boot report (`devices`) for what the device actually runs.
+- A device processes at most one command a second; of two arriving in the same second, the earlier is dropped without an answer.
+- **A downgrade (`--force` to an older release) is undone by the service**: once the older firmware has passed its trial, the device runs a release older than the latest, and the service sends it the latest again. Stop the service (or its rollout) first if a board is to stay on an older release.
 
 ### The signing key and the GitHub setup (once)
 
@@ -198,28 +208,6 @@ Only the release workflow's "Build and sign" job uses the secret; the job that p
 ```powershell
 espsecure generate-signing-key --version 2 --scheme rsa3072 ota_signing_key.pem
 ```
-
-### Release notification
-
-When a release is published, the workflow's last job, **Notify release**, calls an endpoint once, for example a service that rolls the release out:
-
-```
-POST <RELEASE_NOTIFY_URL>
-Authorization: Bearer <RELEASE_NOTIFY_TOKEN>
-Content-Type: application/json
-
-{"event":"release","version":"0.10.0"}
-```
-
-The call carries only the version, no download URL: the receiver builds the file's URL itself, `https://github.com/<owner>/<repo>/releases/download/v<version>/climasense-<version>.bin` (and `SHA256SUMS` next to it), so a forged call cannot make it fetch a file from anywhere else. The receiver must check the token (compared in constant time) and answer with a 2xx status. The call is made once, without retries: any other answer, or none within 20 s, marks the run failed. The release is published by then either way; Actions → the run → **Re-run failed jobs** sends the call again. The receiver should therefore treat a version it has seen before as done, not as a new release.
-
-The endpoint must be reachable from GitHub's runners over HTTPS (the workflow refuses `http://`, which would send the token in clear text). Both values are repository secrets (Settings → Secrets and variables → Actions), so that nothing about the endpoint shows in this public repository: **`RELEASE_NOTIFY_URL`**, the full URL; **`RELEASE_NOTIFY_TOKEN`**, a long random value, for example from:
-
-```powershell
-python -c "import secrets; print(secrets.token_urlsafe(32))"
-```
-
-Without `RELEASE_NOTIFY_URL` the job is skipped with a notice and the release goes ahead as before.
 
 ## Status LED
 
