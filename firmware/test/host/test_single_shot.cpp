@@ -121,3 +121,37 @@ TEST(SingleShotSchedule, TickCounterWrapAroundKeepsTheRhythm)
     EXPECT_EQ(run.starts[1] - run.starts[0], 300u);  // unsigned difference across the wrap
     EXPECT_EQ(run.reads.size(), 2u);
 }
+
+TEST(SingleShotSchedule, IntervalCanBeSet)
+{
+    sensors::SingleShotSchedule s(60);
+    ASSERT_EQ(s.next(1), sensors::SingleShotSchedule::Step::Start);
+    s.started(1);
+    s.done();
+    EXPECT_EQ(s.next(60), sensors::SingleShotSchedule::Step::Wait);
+    EXPECT_EQ(s.next(61), sensors::SingleShotSchedule::Step::Start);
+}
+
+TEST(PeriodicWatch, StartsOnceAndRetriesAfterAFailedStart)
+{
+    sensors::PeriodicWatch w;
+    EXPECT_TRUE(w.start_due(1));
+    w.start_failed(1);
+    EXPECT_FALSE(w.start_due(2));
+    EXPECT_TRUE(w.start_due(1 + sensors::PeriodicWatch::kRetryTicks));
+    w.started(11);
+    EXPECT_TRUE(w.running());
+    EXPECT_FALSE(w.start_due(100));
+}
+
+TEST(PeriodicWatch, CountsOneFailurePerWindowWithoutAValue)
+{
+    sensors::PeriodicWatch w(15);
+    w.started(0);
+    EXPECT_FALSE(w.overdue(14));
+    w.got_value(10);
+    EXPECT_FALSE(w.overdue(24));
+    EXPECT_TRUE(w.overdue(25));
+    EXPECT_FALSE(w.overdue(26));  // the next window starts
+    EXPECT_TRUE(w.overdue(40));
+}

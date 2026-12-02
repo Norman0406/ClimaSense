@@ -228,11 +228,21 @@ esp_err_t start(const NetSettings &settings)
     config.sta.sort_method = WIFI_CONNECT_AP_BY_SIGNAL;  // the strongest of several access points
     ESP_RETURN_ON_ERROR(esp_wifi_set_config(WIFI_IF_STA, &config), kTag, "station config");
 
-    // Power save stays at ESP-IDF's default (modem sleep): less radio time, less heat.
     ESP_RETURN_ON_ERROR(esp_wifi_start(), kTag, "wifi start");
     g_wifi_started = true;
+    // Power save (a setting since 2026-12-02): ESP-IDF's default is modem sleep with a wake-up for
+    // every beacon ("min"): less radio time, less heat. "max" sleeps through two of three beacons,
+    // "off" keeps the radio on, for measuring how much the radio warms the board.
+    const wifi_ps_type_t ps = g_settings.power_save == PowerSave::Max   ? WIFI_PS_MAX_MODEM
+                              : g_settings.power_save == PowerSave::Off ? WIFI_PS_NONE
+                                                                        : WIFI_PS_MIN_MODEM;
+    if (const esp_err_t err = esp_wifi_set_ps(ps); err != ESP_OK) {
+        ESP_LOGW(kTag, "power save not set: %s", esp_err_to_name(err));
+    }
     if (wifi_configured(g_settings)) {
-        ESP_LOGI(kTag, "started as %s, country %s", device_id(), g_settings.country.c_str());
+        ESP_LOGI(kTag, "started as %s, country %s, power save %.*s", device_id(), g_settings.country.c_str(),
+                 static_cast<int>(power_save_name(g_settings.power_save).size()),
+                 power_save_name(g_settings.power_save).data());
     } else {
         ESP_LOGW(kTag, "started as %s, but no network is configured", device_id());
     }

@@ -51,8 +51,9 @@ constexpr std::array<SensorCheck, 4> kSensorChecks{{
     {"sgp41_state", "SGP41"},
     {"bmp580_state", "BMP580"},
 }};
-constexpr std::array<sensors::SensorState, 4> kStates{sensors::SensorState::Unknown, sensors::SensorState::Ok,
-                                                      sensors::SensorState::Retrying, sensors::SensorState::Failed};
+constexpr std::array<sensors::SensorState, 5> kStates{sensors::SensorState::Unknown, sensors::SensorState::Ok,
+                                                      sensors::SensorState::Retrying, sensors::SensorState::Failed,
+                                                      sensors::SensorState::Off};
 
 void add_number(std::string &out, const char *key, const std::string &value)
 {
@@ -111,6 +112,21 @@ std::string update_topic(std::string_view base_topic, std::string_view device_id
 std::string update_status_topic(std::string_view base_topic, std::string_view device_id)
 {
     return std::string(base_topic) + "/" + std::string(device_id) + "/ota";
+}
+
+std::string config_topic(std::string_view base_topic, std::string_view device_id)
+{
+    return std::string(base_topic) + "/" + std::string(device_id) + "/config";
+}
+
+std::string config_set_topic(std::string_view base_topic, std::string_view device_id)
+{
+    return std::string(base_topic) + "/" + std::string(device_id) + "/set/config";
+}
+
+std::string config_result_topic(std::string_view base_topic, std::string_view device_id)
+{
+    return std::string(base_topic) + "/" + std::string(device_id) + "/config/result";
 }
 
 std::string sanitize_utf8(std::string_view text)

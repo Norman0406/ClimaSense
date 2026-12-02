@@ -20,6 +20,7 @@ enum class SensorState : uint8_t {
     Retrying,  // failing, but not given up: stuck and waiting for a rail cycle, never read so
                // far, or the sensor bus does not open
     Failed,    // given up as missing after its one recovery; still tried now and then
+    Off,       // switched off in the settings (sensors/settings.h): not read, not recovered
 };
 
 constexpr const char *state_name(SensorState s)
@@ -31,6 +32,8 @@ constexpr const char *state_name(SensorState s)
         return "retrying";
     case SensorState::Failed:
         return "failed";
+    case SensorState::Off:
+        return "off";
     case SensorState::Unknown:
         break;
     }

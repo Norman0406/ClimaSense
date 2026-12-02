@@ -116,6 +116,7 @@ PageModel base_model()
     m.net = &g_context.net;
     m.device = &g_context.device;
     m.mqtt = &g_context.mqtt;
+    m.sensors = &g_context.sensors;
     m.mqtt_connected = g_context.mqtt_connected != nullptr && g_context.mqtt_connected();
     m.mqtt_password_stored = !g_context.mqtt.password.empty();
     m.password_stored = !g_context.net.password.empty();
@@ -181,12 +182,13 @@ esp_err_t handle_save(httpd_req_t *req)
         return result;
     }
 
-    const FormResult result = apply_form(body, g_context.net, g_context.device, g_context.mqtt);
+    const FormResult result = apply_form(body, g_context.net, g_context.device, g_context.mqtt, g_context.sensors);
     if (!result.ok()) {
         PageModel m = base_model();
         m.net = &result.net;  // the user's input, so it need not be typed again
         m.device = &result.device;
         m.mqtt = &result.mqtt;
+        m.sensors = &result.sensors;
         m.errors = result.errors;
         m.other_network = result.other_network;
         m.other_ssid = result.other_ssid;
@@ -197,11 +199,13 @@ esp_err_t handle_save(httpd_req_t *req)
     const auto net_error = settings::save_net(*g_context.store, result.net);
     const auto device_error = settings::save_device(*g_context.store, result.device);
     const auto mqtt_error = settings::save_mqtt(*g_context.store, result.mqtt);
-    if (net_error || device_error || mqtt_error) {
+    const auto sensors_error = settings::save_sensors(*g_context.store, result.sensors);
+    if (net_error || device_error || mqtt_error || sensors_error) {
         PageModel m = base_model();
         m.net = &result.net;
         m.device = &result.device;
         m.mqtt = &result.mqtt;
+        m.sensors = &result.sensors;
         m.notice = "The settings could not be stored (storage error). Please try again.";
         ESP_LOGE(kTag, "storing the settings failed");
         return send_page(req, render_settings_page(m));

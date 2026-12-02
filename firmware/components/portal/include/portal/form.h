@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "net/settings.h"
+#include "sensors/settings.h"
 #include "settings/device.h"
 #include "telemetry/mqtt_settings.h"
 
@@ -27,11 +28,13 @@ inline constexpr std::string_view kOpenNetwork = "open";  // checkbox: the netwo
 inline constexpr std::string_view kName = "name";
 inline constexpr std::string_view kStatusLed = "led";  // checkbox
 inline constexpr std::string_view kTagScan = "tags";   // checkbox
+inline constexpr std::string_view kMqttConfig = "mqtt_cfg";  // checkbox: configuration over MQTT
 // Hidden marker sent with the device section: with it, a missing "led" or "tags" means "off".
 inline constexpr std::string_view kDeviceSection = "device_form";
 inline constexpr std::string_view kCountry = "country";
 inline constexpr std::string_view kSntpServer = "sntp";
 inline constexpr std::string_view kTimezone = "tz";
+inline constexpr std::string_view kPowerSave = "wifi_ps";  // "min", "max", "off"
 inline constexpr std::string_view kMqttHost = "mqtt_host";
 inline constexpr std::string_view kMqttPort = "mqtt_port";
 inline constexpr std::string_view kMqttUser = "mqtt_user";
@@ -44,6 +47,14 @@ inline constexpr std::string_view kMqttInterval = "mqtt_interval";  // seconds b
 // Hidden marker sent with the MQTT section. Browsers leave out unticked checkboxes; with the
 // marker present, a missing "ha" means "off" rather than "keep".
 inline constexpr std::string_view kMqttSection = "mqtt_form";
+// The sensors: the SCD41's mode ("off", "single_shot", ...) and three checkboxes, with a hidden marker
+// as above.
+inline constexpr std::string_view kScd41Mode = "scd41";
+inline constexpr std::string_view kScd41Interval = "scd41_interval";  // seconds between single shots
+inline constexpr std::string_view kSht45 = "sht45";
+inline constexpr std::string_view kSgp41 = "sgp41";
+inline constexpr std::string_view kBmp580 = "bmp580";
+inline constexpr std::string_view kSensorSection = "sensor_form";
 // The firmware update from a URL (a form of its own, sent by the page's script).
 inline constexpr std::string_view kUpdateUrl = "url";
 inline constexpr std::string_view kUpdateForce = "force";  // "1": an older version is allowed
@@ -74,6 +85,7 @@ struct FormResult {
     net::NetSettings net;
     settings::DeviceSettings device;
     telemetry::MqttSettings mqtt;
+    sensors::SensorSettings sensors;
     std::vector<FieldError> errors;
     // "Other / hidden network" was chosen, and the name typed for it (also when it was refused),
     // so a page with errors shows that choice again.
@@ -92,9 +104,13 @@ struct FormResult {
 // user's input again (never the password).
 // MQTT: an empty password field keeps the stored password, "no password" clears it; clearing
 // the user name clears the password too (MQTT only sends one with the other).
+// Sensors: the SCD41's mode from its selector; the SHT45, SGP41 and BMP580 checkboxes count only with the
+// section's marker, like the LED. Wi-Fi power save "off" with the Bluetooth scan on is an error
+// (settings::radio_conflict).
 FormResult apply_form(std::string_view body, const net::NetSettings &current_net,
                       const settings::DeviceSettings &current_device,
-                      const telemetry::MqttSettings &current_mqtt = {});
+                      const telemetry::MqttSettings &current_mqtt = {},
+                      const sensors::SensorSettings &current_sensors = {});
 
 // The firmware update from a URL: the address (http:// or https://, no spaces, at most
 // kMaxUpdateUrlBytes) and whether an older version may be installed. `error` says what is wrong,

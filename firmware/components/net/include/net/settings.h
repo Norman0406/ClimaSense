@@ -48,12 +48,44 @@ private:
     std::array<char, N + 1> chars_{};
 };
 
+// The Wi-Fi driver's power save while connected (decided 2026-12-02: a setting, for measuring the
+// board's heat). Min is ESP-IDF's default: the radio sleeps between the router's beacons.
+enum class PowerSave : uint8_t {
+    Min,  // modem sleep, waking for every beacon (WIFI_PS_MIN_MODEM)
+    Max,  // modem sleep, waking for every third beacon: less power, slower to receive (WIFI_PS_MAX_MODEM)
+    Off,  // the radio always on: the most power (WIFI_PS_NONE)
+};
+
+constexpr std::string_view power_save_name(PowerSave mode)
+{
+    switch (mode) {
+    case PowerSave::Min: return "min";
+    case PowerSave::Max: return "max";
+    case PowerSave::Off: return "off";
+    }
+    return "min";
+}
+
+inline constexpr PowerSave kPowerSaveModes[] = {PowerSave::Min, PowerSave::Max, PowerSave::Off};
+
+// "min", "max", "off"; anything else: nothing.
+constexpr std::optional<PowerSave> parse_power_save(std::string_view text)
+{
+    for (const PowerSave mode : kPowerSaveModes) {
+        if (text == power_save_name(mode)) {
+            return mode;
+        }
+    }
+    return std::nullopt;
+}
+
 struct NetSettings {
     Text<32> ssid;          // empty: no network configured, Wi-Fi stays off
     Text<64> password;      // empty: open network
     Text<2> country;        // e.g. "CH"
     Text<63> sntp_server;
     Text<63> timezone;      // POSIX TZ string
+    PowerSave power_save = PowerSave::Min;
 };
 
 enum class SettingProblem : uint8_t {

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <string>
+#include <utility>
 
 namespace portal {
 
@@ -171,6 +172,29 @@ void checkbox(std::string &out, std::string_view name, bool checked, std::string
     out += "</span></label>";
 }
 
+// A <select> whose name and id are `name`, with one <option> per (value, text); `current` is selected.
+void select(std::string &out, std::span<const FieldError> errors, std::string_view name, std::string_view current,
+            std::span<const std::pair<std::string_view, std::string_view>> options)
+{
+    out += "<select name=\"";
+    out += name;
+    out += "\" id=\"";
+    out += name;
+    out += "\"";
+    if (error_for(errors, name) != nullptr) {
+        out += " aria-invalid=\"true\"";
+    }
+    out += ">";
+    for (const auto &[value, text] : options) {
+        out += "<option value=\"";
+        out += value;
+        out += value == current ? "\" selected>" : "\">";
+        out += text;
+        out += "</option>";
+    }
+    out += "</select>";
+}
+
 void chip(std::string &out, bool on, std::string_view text)
 {
     out += on ? "<span class=\"chip on\">" : "<span class=\"chip\">";
@@ -328,8 +352,9 @@ std::string render_settings_page(const PageModel &m)
 
     const bool advanced_error = error_for(m.errors, field::kCountry) != nullptr ||
                                 error_for(m.errors, field::kSntpServer) != nullptr ||
-                                error_for(m.errors, field::kTimezone) != nullptr;
-    details(out, advanced_error, "Country, time server, time zone");
+                                error_for(m.errors, field::kTimezone) != nullptr ||
+                                error_for(m.errors, field::kPowerSave) != nullptr;
+    details(out, advanced_error, "Country, time server, time zone, power save");
     label(out, "country", "Wi-Fi country", "(two letters, e.g. CH)");
     input(out, m.errors, "text", field::kCountry, m.net != nullptr ? m.net->country.view() : std::string_view{},
           " maxlength=\"2\" autocapitalize=\"characters\"");
@@ -342,6 +367,15 @@ std::string render_settings_page(const PageModel &m)
     input(out, m.errors, "text", field::kTimezone, m.net != nullptr ? m.net->timezone.view() : std::string_view{},
           " maxlength=\"63\" autocapitalize=\"off\"");
     field_error(out, m.errors, field::kTimezone);
+    label(out, "wifi_ps", "Power save", "(less radio time, less heat)");
+    static constexpr std::pair<std::string_view, std::string_view> kPowerSaveOptions[] = {
+        {"min", "Normal (modem sleep)"},
+        {"max", "More (slower to receive)"},
+        {"off", "Off (radio always on; not with the Bluetooth scan)"},
+    };
+    select(out, m.errors, field::kPowerSave,
+           net::power_save_name(m.net != nullptr ? m.net->power_save : net::PowerSave::Min), kPowerSaveOptions);
+    field_error(out, m.errors, field::kPowerSave);
     out += "</details></section>";
 
     // --- Device ---
@@ -352,6 +386,46 @@ std::string render_settings_page(const PageModel &m)
     field_error(out, m.errors, field::kName);
     checkbox(out, field::kStatusLed, m.device == nullptr || m.device->status_led,
              "Status LED <span class=\"hint\">(off: dark, except in setup and when the button asks)</span>");
+    checkbox(out, field::kMqttConfig, m.device == nullptr || m.device->mqtt_config,
+             "Configuration over MQTT <span class=\"hint\">(anyone who can reach the broker can change these "
+             "settings, except Wi-Fi and broker)</span>");
+    out += "</section>";
+
+    // --- Sensors: one section each ---
+    const sensors::SensorSettings default_sensors;
+    const sensors::SensorSettings &se = m.sensors != nullptr ? *m.sensors : default_sensors;
+    out += "<input type=\"hidden\" name=\"sensor_form\" value=\"1\">";
+    section(out, "Temperature and humidity (SHT45)",
+            "Read every second and averaged over each message's interval (\"Send every\" below). "
+            "Its built-in heater is never used.");
+    checkbox(out, field::kSht45, se.sht45, "On <span class=\"hint\">(off: no temperature and humidity; the "
+                                           "VOC and NOx sensor then assumes 25 \u00b0C and 50 %)</span>");
+    out += "</section>";
+
+    section(out, "CO2 (SCD41)",
+            "The largest heat source next to the temperature sensor: the more often, the warmer.");
+    label(out, "scd41", "Measurement");
+    static constexpr std::pair<std::string_view, std::string_view> kScd41Options[] = {
+        {"single_shot", "Single shot at the interval below"},
+        {"low_power", "Continuous, every 30 seconds"},
+        {"periodic", "Continuous, every 5 seconds (most heat)"},
+        {"off", "Off"},
+    };
+    select(out, m.errors, field::kScd41Mode, sensors::scd41_mode_name(se.scd41), kScd41Options);
+    field_error(out, m.errors, field::kScd41Mode);
+    label(out, "scd41_interval", "Measure every", "(seconds, 10 to 3600; 300 is what its self-calibration expects)");
+    input(out, m.errors, "text", field::kScd41Interval, std::to_string(se.scd41_interval_s),
+          " maxlength=\"4\" inputmode=\"numeric\"");
+    field_error(out, m.errors, field::kScd41Interval);
+    out += "</section>";
+
+    section(out, "VOC and NOx (SGP41)",
+            "Read every second; after being off, its VOC index takes a few hours to learn the room again.");
+    checkbox(out, field::kSgp41, se.sgp41, "On <span class=\"hint\">(off: its heater off, about 10 mW less)</span>");
+    out += "</section>";
+
+    section(out, "Pressure (BMP580)", "Read every second and averaged like the temperature.");
+    checkbox(out, field::kBmp580, se.bmp580, "On");
     out += "</section>";
 
     // --- MQTT broker ---

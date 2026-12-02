@@ -195,3 +195,9 @@ TEST(GasIndex, NoxIsZeroDuringTheBlackout)
         EXPECT_EQ(nox.process(15000), 0) << "sample " << i;
     }
 }
+
+TEST_F(Sgp41Test, TurnHeaterOffSendsItsCommand)
+{
+    EXPECT_CALL(bus, write(0x59, Bytes({0x36, 0x15}))).WillOnce(Return(kOk));
+    EXPECT_TRUE(sgp.turn_heater_off());
+}

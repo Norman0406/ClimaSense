@@ -26,6 +26,7 @@ struct PageModel {
     const net::NetSettings *net = nullptr;          // values to show (the password is not)
     const settings::DeviceSettings *device = nullptr;
     const telemetry::MqttSettings *mqtt = nullptr;  // the password is not shown either
+    const sensors::SensorSettings *sensors = nullptr;
     bool mqtt_connected = false;
     bool password_stored = false;                   // a password is stored for the shown network
     bool mqtt_password_stored = false;

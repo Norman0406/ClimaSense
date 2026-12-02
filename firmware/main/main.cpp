@@ -46,6 +46,7 @@
 #include "telemetry/payload.h"
 #include "telemetry/rate_limit.h"
 #include "settings/nvs_store.h"
+#include "settings/remote_config.h"
 #include "settings/store.h"
 #include "sensors/sensor_task.h"
 
@@ -256,6 +257,62 @@ private:
     bool shown_ = false;
 };
 
+// How long a restart after a configuration command waits at most for the broker's ack of its result.
+constexpr int64_t kConfigRestartWaitUs = 3'000'000;
+
+// A configuration command over MQTT (settings/remote_config.h): checks it, stores what changed and
+// answers on <base>/<id>/config/result. True when settings were stored: the board then restarts,
+// like after saving in the portal.
+bool handle_config_request(const telemetry::ConfigRequest &request, const settings::AllSettings &current,
+                           settings::KvStore &store)
+{
+    const auto refuse = [](std::string_view detail) {
+        ESP_LOGW(kTag, "configuration over MQTT refused: %.*s", static_cast<int>(detail.size()), detail.data());
+        telemetry::publish_config_result(settings::config_result_json("refused", {}, {}, detail));
+        return false;
+    };
+    // A retained command would come back at every connection, also after the portal changed the
+    // same setting; commands are one-off.
+    if (request.retained) {
+        return refuse("retained commands are not taken: send it without the retain flag, and clear the retained one");
+    }
+    if (portal::is_open()) {
+        return refuse("the setup portal is open");
+    }
+    if (ota::busy()) {
+        return refuse("an update is running");
+    }
+    const settings::ConfigChange change = settings::apply_config(request.payload, current, net::device_id());
+    if (!change.ok()) {
+        const settings::ConfigError &first = change.errors.front();
+        ESP_LOGW(kTag, "configuration over MQTT refused: %s %s", first.field.c_str(), first.message.c_str());
+        telemetry::publish_config_result(settings::config_result_json("refused", {}, change.errors));
+        return false;
+    }
+    if (change.changed.empty()) {
+        ESP_LOGI(kTag, "configuration over MQTT: nothing changed");
+        telemetry::publish_config_result(settings::config_result_json("unchanged", {}, {}));
+        return false;
+    }
+    const bool stored = (!change.net_changed || !settings::save_net(store, change.value.net)) &&
+                        (!change.device_changed || !settings::save_device(store, change.value.device)) &&
+                        (!change.mqtt_changed || !settings::save_mqtt(store, change.value.mqtt)) &&
+                        (!change.sensors_changed || !settings::save_sensors(store, change.value.sensors));
+    if (!stored) {
+        ESP_LOGE(kTag, "configuration over MQTT: storing the settings failed");
+        telemetry::publish_config_result(
+            settings::config_result_json("failed", {}, {}, "storing the settings failed; some may have changed"));
+        return false;
+    }
+    std::string list;
+    for (const std::string &key : change.changed) {
+        list += (list.empty() ? "" : ", ") + key;
+    }
+    ESP_LOGW(kTag, "configuration over MQTT: %s changed; restarting", list.c_str());
+    telemetry::publish_config_result(settings::config_result_json("applied", change.changed, {}));
+    return true;
+}
+
 }  // namespace
 
 extern "C" void app_main()
@@ -270,9 +327,6 @@ extern "C" void app_main()
     ota::set_version_floor(board::min_firmware(board::revision()));
     ESP_ERROR_CHECK(board::led::init());
     ESP_ERROR_CHECK(board::button::init());
-    if (board_known) {
-        ESP_ERROR_CHECK(sensors::start_task());
-    }
     ESP_ERROR_CHECK(init_nvs());
     // A version that failed its trial is remembered, before the first update command can arrive.
     ota::init();
@@ -291,6 +345,14 @@ extern "C" void app_main()
     log_loaded("network", network);
     const auto mqtt = settings::load_mqtt(store, telemetry::default_settings());
     log_loaded("MQTT", mqtt);
+    const auto sensor_settings = settings::load_sensors(store, sensors::SensorSettings{});
+    log_loaded("sensor", sensor_settings);
+    // After the settings: they say which sensors run. The task waits for the sensors' power-up time
+    // since boot anyway, so starting it here costs nothing.
+    if (board_known) {
+        ESP_ERROR_CHECK(sensors::start_task(sensor_settings.value));
+    }
+    const settings::AllSettings all_settings{network.value, device.value, mqtt.value, sensor_settings.value};
 
     const esp_err_t wifi = net::start(network.value);
     if (wifi != ESP_OK) {
@@ -301,6 +363,7 @@ extern "C" void app_main()
         diagnostics::set_forward_level(diagnostics::LogLevel::None);  // nowhere to send them
     }
     telemetry::set_boot_report(boot_report(display_name));
+    telemetry::set_config_report(settings::config_json(all_settings, net::device_id()));
     bool dump_erased = false;
     // After an update, the new firmware is on trial until it has shown it works (ota/logic.h).
     bool on_trial = ota::on_trial();
@@ -310,7 +373,7 @@ extern "C" void app_main()
     const telemetry::Identity identity{net::device_id(), display_name, esp_app_get_description()->version,
                                        std::string(board::to_string(board::revision()))};
     const auto start_mqtt = [&] {
-        if (const esp_err_t err = telemetry::start(mqtt.value, identity); err != ESP_OK) {
+        if (const esp_err_t err = telemetry::start(mqtt.value, identity, device.value.mqtt_config); err != ESP_OK) {
             ESP_LOGE(kTag, "MQTT not started: %s", esp_err_to_name(err));
         }
     };
@@ -326,7 +389,9 @@ extern "C" void app_main()
     }
     // The Bluetooth tag scan, if switched on in the portal and there is a broker to tell.
     bool tag_scan = false;
-    if (board_known && device.value.tag_scan && wifi == ESP_OK && telemetry::mqtt_configured(mqtt.value)) {
+    // Not with Wi-Fi power save off (settings::radio_conflict; the portal and MQTT refuse that).
+    if (board_known && device.value.tag_scan && wifi == ESP_OK && telemetry::mqtt_configured(mqtt.value) &&
+        !settings::radio_conflict(device.value, network.value)) {
         if (const esp_err_t err = ble::start(); err != ESP_OK) {
             ESP_LOGE(kTag, "Bluetooth tag scan not started: %s", esp_err_to_name(err));
         } else {
@@ -344,6 +409,7 @@ extern "C" void app_main()
     portal_context.net = network.value;
     portal_context.device = device.value;
     portal_context.mqtt = mqtt.value;
+    portal_context.sensors = sensor_settings.value;
     portal_context.mqtt_connected = telemetry::connected;
     portal_context.firmware_version = esp_app_get_description()->version;
     portal_context.build_id = diagnostics::build_id();
@@ -368,6 +434,7 @@ extern "C" void app_main()
     int64_t send_started = 0;
     bool send_flash = false;
     board::Status shown = board::Status::Ok;
+    int64_t config_restart_at = 0;  // set once a configuration command has stored new settings
     StatusLed status_led;
     net::OfflineGuard offline_guard;
 
@@ -415,6 +482,18 @@ extern "C" void app_main()
                 } else {
                     telemetry::publish_update_status(ota::status_json(
                         "refused", std::nullopt, "expected \"<http(s) URL>\" or \"<URL> force\""));
+                }
+            }
+            // A configuration command over MQTT; after one that stored settings, the restart, once the
+            // broker has the result (or after a few seconds without).
+            if (config_restart_at != 0) {
+                if (telemetry::config_result_delivered() || now >= config_restart_at) {
+                    ESP_LOGI(kTag, "restarting with the new settings");
+                    esp_restart();
+                }
+            } else if (const auto request = telemetry::take_config_request()) {
+                if (handle_config_request(*request, all_settings, store)) {
+                    config_restart_at = now + kConfigRestartWaitUs;
                 }
             }
             const auto uptime_s = static_cast<uint32_t>(now / 1'000'000);

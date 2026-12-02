@@ -4,17 +4,19 @@
 
 #include "esp_err.h"
 
+#include "sensors/settings.h"
 #include "sensors/snapshot.h"
 
 namespace sensors {
 
-// Starts the task. Call once, after board::init().
+// Starts the task with the sensors as set in `settings`. Call once, after board::init().
 // Waits for the sensors' power-up time, opens the bus on the low-power I2C controller, logs an
 // address scan, then every second reads the SHT45, BMP580 and SGP41 (VOC and NOx index) and every 5 minutes
-// takes an SCD41 single shot. A sensor that keeps failing is recovered by switching the sensor
+// takes an SCD41 single shot (or reads its periodic measurement, as set). A sensor switched off is
+// left idle and reported as "off". A sensor that keeps failing is recovered by switching the sensor
 // rail off and on (sensors/recovery.h); the VOC algorithm's learned state is kept across
 // software resets (sensors/voc_baseline.h).
-esp_err_t start_task();
+esp_err_t start_task(const SensorSettings &settings);
 
 // False while a sensor, or the bus, keeps failing (the rule that triggers a recovery). Thread-safe.
 bool working();

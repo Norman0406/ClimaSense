@@ -31,7 +31,8 @@ struct Identity {
 // broker replaces with "offline" (the last will) if the device disappears; with Home Assistant
 // discovery on, it also publishes the discovery messages, and again whenever Home Assistant
 // announces a restart. Does nothing when no broker is configured. Call once.
-esp_err_t start(const MqttSettings &settings, const Identity &identity);
+// `subscribe_config`: take configuration commands (settings::DeviceSettings::mqtt_config).
+esp_err_t start(const MqttSettings &settings, const Identity &identity, bool subscribe_config = false);
 
 bool connected();
 
@@ -74,5 +75,25 @@ std::optional<UpdateRequest> take_update_request();
 
 // Queues an update status message on <base>/<id>/ota (QoS 1, not retained).
 bool publish_update_status(const std::string &json);
+
+// --- Configuration over MQTT (settings/remote_config.h) ---------------------------------------------
+
+// A configuration command received on <base>/<id>/set/config: its payload, and whether the broker
+// delivered it as a retained message. Only subscribed when `subscribe_config` was set at start().
+struct ConfigRequest {
+    std::string payload;
+    bool retained = false;
+};
+std::optional<ConfigRequest> take_config_request();
+
+// The configuration report (settings::config_json). Call before start(): it is published (QoS 1,
+// retained) on <base>/<id>/config at every connection.
+void set_config_report(std::string json);
+
+// Queues a command's result on <base>/<id>/config/result (QoS 1, not retained); false if not connected.
+bool publish_config_result(const std::string &json);
+
+// True once the broker has acknowledged the last result queued (so a restart can wait for it).
+bool config_result_delivered();
 
 }  // namespace telemetry

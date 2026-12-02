@@ -58,6 +58,10 @@ SensorResult<void> Scd41::read_words(uint16_t cmd, std::array<uint16_t, N> &word
 
 SensorResult<void> Scd41::stop_periodic_measurement() { return command(kCmdStopPeriodic); }
 
+SensorResult<void> Scd41::start_periodic_measurement() { return command(kCmdStartPeriodic); }
+
+SensorResult<void> Scd41::start_low_power_periodic_measurement() { return command(kCmdStartLowPowerPeriodic); }
+
 SensorResult<uint64_t> Scd41::read_serial()
 {
     std::array<uint16_t, 3> w{};

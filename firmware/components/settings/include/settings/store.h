@@ -13,6 +13,7 @@
 
 #include "net/settings.h"
 #include "settings/device.h"
+#include "sensors/settings.h"
 #include "settings/kv_store.h"
 #include "telemetry/mqtt_settings.h"
 
@@ -25,9 +26,11 @@ inline constexpr const char *kWifiPassword = "wifi_pass";
 inline constexpr const char *kWifiCountry = "wifi_country";
 inline constexpr const char *kSntpServer = "sntp_server";
 inline constexpr const char *kTimezone = "timezone";
+inline constexpr const char *kWifiPowerSave = "wifi_ps";
 inline constexpr const char *kDeviceName = "device_name";
 inline constexpr const char *kStatusLed = "status_led";
 inline constexpr const char *kTagScan = "tag_scan";
+inline constexpr const char *kMqttConfig = "mqtt_config";
 inline constexpr const char *kMqttHost = "mqtt_host";
 inline constexpr const char *kMqttPort = "mqtt_port";
 inline constexpr const char *kMqttUser = "mqtt_user";
@@ -36,6 +39,11 @@ inline constexpr const char *kMqttBaseTopic = "mqtt_topic";
 inline constexpr const char *kHaDiscovery = "ha_discovery";
 inline constexpr const char *kHaPrefix = "ha_prefix";
 inline constexpr const char *kMqttInterval = "mqtt_interval";
+inline constexpr const char *kScd41Mode = "scd41_mode";
+inline constexpr const char *kScd41Interval = "scd41_interval";
+inline constexpr const char *kSht45 = "sht45_on";
+inline constexpr const char *kSgp41 = "sgp41_on";
+inline constexpr const char *kBmp580 = "bmp580_on";
 }  // namespace key
 
 template <typename Settings>
@@ -51,6 +59,9 @@ Loaded<DeviceSettings> load_device(KvStore &store, const DeviceSettings &default
 // The port, the interval and the switch are stored as text ("1883", "15", "1"/"0") and parsed
 // strictly. A board that saved its settings before the interval existed gets the default.
 Loaded<telemetry::MqttSettings> load_mqtt(KvStore &store, const telemetry::MqttSettings &defaults);
+// The SCD41's mode as its name ("single_shot", sensors/settings.h), its interval in seconds as text,
+// the three switches as "1"/"0". A board that saved none gets the defaults.
+Loaded<sensors::SensorSettings> load_sensors(KvStore &store, const sensors::SensorSettings &defaults);
 
 enum class SaveError : uint8_t { Invalid, StoreFailed };
 
@@ -58,6 +69,7 @@ enum class SaveError : uint8_t { Invalid, StoreFailed };
 std::optional<SaveError> save_net(KvStore &store, const net::NetSettings &settings);
 std::optional<SaveError> save_device(KvStore &store, const DeviceSettings &settings);
 std::optional<SaveError> save_mqtt(KvStore &store, const telemetry::MqttSettings &settings);
+std::optional<SaveError> save_sensors(KvStore &store, const sensors::SensorSettings &settings);
 
 // "1".."65535" -> the port; anything else (signs, spaces, leading zeros, 0) -> nothing.
 std::optional<uint16_t> parse_port(std::string_view text);

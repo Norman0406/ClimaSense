@@ -29,7 +29,7 @@ void load_field(KvStore &store, const char *key, net::Text<N> &field, uint8_t &s
 // Reads a field stored as text into a small buffer; the parsing is the caller's.
 std::optional<std::string> load_raw(KvStore &store, const char *key, uint8_t &stored, bool &bad, bool &failed)
 {
-    std::array<char, 8> buffer{};
+    std::array<char, 16> buffer{};
     const auto r = store.get(key, buffer);
     if (r) {
         ++stored;
@@ -41,6 +41,18 @@ std::optional<std::string> load_raw(KvStore &store, const char *key, uint8_t &st
         failed = true;
     }
     return std::nullopt;
+}
+
+// A switch stored as "1" or "0"; anything else makes the record invalid (`bad`).
+void load_bool(KvStore &store, const char *key, bool &field, uint8_t &stored, bool &bad, bool &failed)
+{
+    if (const auto raw = load_raw(store, key, stored, bad, failed)) {
+        if (*raw == "1" || *raw == "0") {
+            field = *raw == "1";
+        } else {
+            bad = true;
+        }
+    }
 }
 
 template <std::size_t N>
@@ -60,6 +72,13 @@ Loaded<net::NetSettings> load_net(KvStore &store, const net::NetSettings &defaul
     load_field(store, key::kWifiCountry, result.value.country, result.stored_fields, bad, result.store_failed);
     load_field(store, key::kSntpServer, result.value.sntp_server, result.stored_fields, bad, result.store_failed);
     load_field(store, key::kTimezone, result.value.timezone, result.stored_fields, bad, result.store_failed);
+    if (const auto ps = load_raw(store, key::kWifiPowerSave, result.stored_fields, bad, result.store_failed)) {
+        if (const auto mode = net::parse_power_save(*ps)) {
+            result.value.power_save = *mode;
+        } else {
+            bad = true;
+        }
+    }
     if (bad || net::validate(result.value)) {
         result.value = defaults;
         result.rejected = true;
@@ -72,20 +91,9 @@ Loaded<DeviceSettings> load_device(KvStore &store, const DeviceSettings &default
     Loaded<DeviceSettings> result{defaults};
     bool bad = false;
     load_field(store, key::kDeviceName, result.value.name, result.stored_fields, bad, result.store_failed);
-    if (const auto led = load_raw(store, key::kStatusLed, result.stored_fields, bad, result.store_failed)) {
-        if (*led == "1" || *led == "0") {
-            result.value.status_led = *led == "1";
-        } else {
-            bad = true;
-        }
-    }
-    if (const auto scan = load_raw(store, key::kTagScan, result.stored_fields, bad, result.store_failed)) {
-        if (*scan == "1" || *scan == "0") {
-            result.value.tag_scan = *scan == "1";
-        } else {
-            bad = true;
-        }
-    }
+    load_bool(store, key::kStatusLed, result.value.status_led, result.stored_fields, bad, result.store_failed);
+    load_bool(store, key::kTagScan, result.value.tag_scan, result.stored_fields, bad, result.store_failed);
+    load_bool(store, key::kMqttConfig, result.value.mqtt_config, result.stored_fields, bad, result.store_failed);
     if (bad || validate(result.value)) {
         result.value = defaults;
         result.rejected = true;
@@ -135,18 +143,55 @@ Loaded<telemetry::MqttSettings> load_mqtt(KvStore &store, const telemetry::MqttS
             bad = true;
         }
     }
-    if (const auto ha = load_raw(store, key::kHaDiscovery, result.stored_fields, bad, result.store_failed)) {
-        if (*ha == "1" || *ha == "0") {
-            v.ha_discovery = *ha == "1";
-        } else {
-            bad = true;
-        }
-    }
+    load_bool(store, key::kHaDiscovery, v.ha_discovery, result.stored_fields, bad, result.store_failed);
     if (bad || telemetry::validate(v)) {
         result.value = defaults;
         result.rejected = true;
     }
     return result;
+}
+
+Loaded<sensors::SensorSettings> load_sensors(KvStore &store, const sensors::SensorSettings &defaults)
+{
+    Loaded<sensors::SensorSettings> result{defaults};
+    bool bad = false;
+    if (const auto mode = load_raw(store, key::kScd41Mode, result.stored_fields, bad, result.store_failed)) {
+        if (const auto parsed = sensors::parse_scd41_mode(*mode)) {
+            result.value.scd41 = *parsed;
+        } else {
+            bad = true;
+        }
+    }
+    if (const auto interval = load_raw(store, key::kScd41Interval, result.stored_fields, bad, result.store_failed)) {
+        if (const auto parsed = parse_seconds(*interval)) {
+            result.value.scd41_interval_s = *parsed;
+        } else {
+            bad = true;
+        }
+    }
+    load_bool(store, key::kSht45, result.value.sht45, result.stored_fields, bad, result.store_failed);
+    load_bool(store, key::kSgp41, result.value.sgp41, result.stored_fields, bad, result.store_failed);
+    load_bool(store, key::kBmp580, result.value.bmp580, result.stored_fields, bad, result.store_failed);
+    if (bad || !sensors::valid(result.value)) {
+        result.value = defaults;
+        result.rejected = true;
+    }
+    return result;
+}
+
+std::optional<SaveError> save_sensors(KvStore &store, const sensors::SensorSettings &settings)
+{
+    if (!sensors::valid(settings)) {
+        return SaveError::Invalid;
+    }
+    char interval[8];
+    snprintf(interval, sizeof(interval), "%u", static_cast<unsigned>(settings.scd41_interval_s));
+    const bool ok = store.set(key::kScd41Mode, sensors::scd41_mode_name(settings.scd41)).has_value() &&
+                    store.set(key::kScd41Interval, interval).has_value() &&
+                    store.set(key::kSht45, settings.sht45 ? "1" : "0").has_value() &&
+                    store.set(key::kSgp41, settings.sgp41 ? "1" : "0").has_value() &&
+                    store.set(key::kBmp580, settings.bmp580 ? "1" : "0").has_value() && store.commit().has_value();
+    return ok ? std::nullopt : std::optional<SaveError>{SaveError::StoreFailed};
 }
 
 std::optional<SaveError> save_mqtt(KvStore &store, const telemetry::MqttSettings &settings)
@@ -178,7 +223,9 @@ std::optional<SaveError> save_net(KvStore &store, const net::NetSettings &settin
                     save_field(store, key::kWifiPassword, settings.password) &&
                     save_field(store, key::kWifiCountry, settings.country) &&
                     save_field(store, key::kSntpServer, settings.sntp_server) &&
-                    save_field(store, key::kTimezone, settings.timezone) && store.commit().has_value();
+                    save_field(store, key::kTimezone, settings.timezone) &&
+                    store.set(key::kWifiPowerSave, net::power_save_name(settings.power_save)).has_value() &&
+                    store.commit().has_value();
     return ok ? std::nullopt : std::optional<SaveError>{SaveError::StoreFailed};
 }
 
@@ -190,6 +237,7 @@ std::optional<SaveError> save_device(KvStore &store, const DeviceSettings &setti
     const bool ok = save_field(store, key::kDeviceName, settings.name) &&
                     store.set(key::kStatusLed, settings.status_led ? "1" : "0").has_value() &&
                     store.set(key::kTagScan, settings.tag_scan ? "1" : "0").has_value() &&
+                    store.set(key::kMqttConfig, settings.mqtt_config ? "1" : "0").has_value() &&
                     store.commit().has_value();
     return ok ? std::nullopt : std::optional<SaveError>{SaveError::StoreFailed};
 }

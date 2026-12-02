@@ -151,15 +151,51 @@ FormValue form_value(std::string_view body, std::string_view key)
 
 FormResult apply_form(std::string_view body, const net::NetSettings &current_net,
                       const settings::DeviceSettings &current_device,
-                      const telemetry::MqttSettings &current_mqtt)
+                      const telemetry::MqttSettings &current_mqtt,
+                      const sensors::SensorSettings &current_sensors)
 {
-    FormResult r{current_net, current_device, current_mqtt, {}, false, {}};
+    FormResult r{current_net, current_device, current_mqtt, current_sensors, {}, false, {}};
 
     take_network(body, r);
     take(body, field::kName, r.device.name, r.errors);
     if (form_value(body, field::kDeviceSection).status == FieldStatus::Present) {
         r.device.status_led = form_value(body, field::kStatusLed).status == FieldStatus::Present;
         r.device.tag_scan = form_value(body, field::kTagScan).status == FieldStatus::Present;
+        r.device.mqtt_config = form_value(body, field::kMqttConfig).status == FieldStatus::Present;
+    }
+    if (const FormValue ps = form_value(body, field::kPowerSave); ps.status != FieldStatus::Missing) {
+        const auto mode = ps.status == FieldStatus::Present ? net::parse_power_save(ps.value) : std::nullopt;
+        if (mode) {
+            r.net.power_save = *mode;
+        } else {
+            r.errors.push_back({field::kPowerSave, "could not be read; please choose it again"});
+        }
+    }
+    if (const FormValue mode = form_value(body, field::kScd41Mode); mode.status != FieldStatus::Missing) {
+        const auto parsed = mode.status == FieldStatus::Present ? sensors::parse_scd41_mode(mode.value) : std::nullopt;
+        if (parsed) {
+            r.sensors.scd41 = *parsed;
+        } else {
+            r.errors.push_back({field::kScd41Mode, "could not be read; please choose it again"});
+        }
+    }
+    FormValue co2_interval = form_value(body, field::kScd41Interval);
+    if (co2_interval.status == FieldStatus::Malformed) {
+        r.errors.push_back({field::kScd41Interval, "could not be read; please enter it again"});
+    } else if (co2_interval.status == FieldStatus::Present) {
+        const auto parsed = settings::parse_seconds(co2_interval.value);
+        if (parsed && *parsed >= sensors::kMinScd41IntervalS && *parsed <= sensors::kMaxScd41IntervalS) {
+            r.sensors.scd41_interval_s = *parsed;
+        } else {
+            r.errors.push_back({field::kScd41Interval, "must be a number of seconds between " +
+                                                           std::to_string(sensors::kMinScd41IntervalS) + " and " +
+                                                           std::to_string(sensors::kMaxScd41IntervalS)});
+        }
+    }
+    if (form_value(body, field::kSensorSection).status == FieldStatus::Present) {
+        r.sensors.sht45 = form_value(body, field::kSht45).status == FieldStatus::Present;
+        r.sensors.sgp41 = form_value(body, field::kSgp41).status == FieldStatus::Present;
+        r.sensors.bmp580 = form_value(body, field::kBmp580).status == FieldStatus::Present;
     }
     take(body, field::kSntpServer, r.net.sntp_server, r.errors);
     take(body, field::kTimezone, r.net.timezone, r.errors);
@@ -252,6 +288,9 @@ FormResult apply_form(std::string_view body, const net::NetSettings &current_net
         }
         if (const auto problem = settings::validate(r.device)) {
             r.errors.push_back({field::kName, settings::to_string(*problem)});
+        }
+        if (settings::radio_conflict(r.device, r.net)) {
+            r.errors.push_back({field::kPowerSave, settings::kRadioConflict});
         }
     }
     return r;

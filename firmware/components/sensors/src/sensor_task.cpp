@@ -29,6 +29,7 @@
 #include "sensors/gas_index.h"
 #include "sensors/recovery.h"
 #include "sensors/scd41.h"
+#include "sensors/settings.h"
 #include "sensors/sgp41.h"
 #include "sensors/sht45.h"
 #include "sensors/single_shot.h"
@@ -50,22 +51,25 @@ SnapshotBuilder g_snapshot;
 // False while a sensor or the bus counts as stuck, or a sensor as missing (sensors/recovery.h);
 // for the status LED.
 std::atomic<bool> g_working{true};
-// The four sensors' states (SensorStatus), two bits each in the order SHT45, SCD41, SGP41, BMP580,
+// The four sensors' states (SensorStatus), four bits each in the order SHT45, SCD41, SGP41, BMP580,
 // updated every tick; for the state message. 0 is all Unknown.
-std::atomic<uint8_t> g_status{0};
+std::atomic<uint16_t> g_status{0};
 
-constexpr uint8_t pack(const SensorStatus &s)
+constexpr uint16_t pack(const SensorStatus &s)
 {
-    return static_cast<uint8_t>(static_cast<uint8_t>(s.sht45) | static_cast<uint8_t>(s.scd41) << 2 |
-                                static_cast<uint8_t>(s.sgp41) << 4 | static_cast<uint8_t>(s.bmp580) << 6);
+    return static_cast<uint16_t>(static_cast<uint16_t>(s.sht45) | static_cast<uint16_t>(s.scd41) << 4 |
+                                 static_cast<uint16_t>(s.sgp41) << 8 | static_cast<uint16_t>(s.bmp580) << 12);
 }
 
-constexpr SensorStatus unpack(uint8_t bits)
+constexpr SensorStatus unpack(uint16_t bits)
 {
-    const auto at = [bits](int shift) { return static_cast<SensorState>((bits >> shift) & 3); };
-    return {at(0), at(2), at(4), at(6)};
+    const auto at = [bits](int shift) { return static_cast<SensorState>((bits >> shift) & 0xF); };
+    return {at(0), at(4), at(8), at(12)};
 }
-static_assert(static_cast<uint8_t>(SensorState::Failed) <= 3, "two bits per sensor");
+static_assert(static_cast<uint8_t>(SensorState::Off) <= 0xF, "four bits per sensor");
+
+// Which sensors run and how the SCD41 measures (sensors/settings.h); set once by start_task().
+SensorSettings g_settings;
 
 // How long the sensor rail stays off in a recovery: long enough for the rail and the sensors'
 // own supply capacitors to discharge, so that every sensor starts from a power-on reset.
@@ -314,6 +318,67 @@ void step_scd41(Scd41 &scd, SingleShotSchedule &schedule, Health &health, uint32
     }
 }
 
+// One tick of the SCD41 in periodic or low-power periodic mode: start it once, then take each
+// new value. The pressure compensation is renewed once a minute; the sensor takes it while it runs.
+void step_scd41_periodic(Scd41 &scd, PeriodicWatch &watch, Health &health, uint32_t tick, int32_t pressure_milli_pa)
+{
+    if (watch.start_due(tick)) {
+        if (pressure_milli_pa > 0) {
+            (void)scd.set_ambient_pressure(pressure_milli_pa);
+        }
+        const bool low_power = g_settings.scd41 == Scd41Mode::LowPower;
+        const auto r = low_power ? scd.start_low_power_periodic_measurement() : scd.start_periodic_measurement();
+        if (r) {
+            watch.started(tick);
+            ESP_LOGI(kTag, "SCD41: %s measurement started", low_power ? "low-power periodic" : "periodic");
+        } else {
+            watch.start_failed(tick);
+            health.failed(r.error());
+        }
+        return;
+    }
+    if (!watch.running()) {
+        return;
+    }
+    if (pressure_milli_pa > 0 && tick % 60 == 0) {
+        if (auto r = scd.set_ambient_pressure(pressure_milli_pa); !r) {
+            ESP_LOGD(kTag, "SCD41: pressure compensation not set: %s", to_string(r.error()));
+        }
+    }
+    // Asked every tick, so a failed request or read alone is no failure yet: one is counted per
+    // give-up window without a value, as a single shot that brings none counts once.
+    const auto ready = scd.data_ready();
+    const auto reading = ready && *ready ? scd.read_measurement()
+                                         : SensorResult<Scd41Reading>{std::unexpected(ready ? SensorError::NotReady
+                                                                                             : ready.error())};
+    if (!reading) {
+        if (watch.overdue(tick)) {
+            health.failed(reading.error());
+        }
+        return;
+    }
+    watch.got_value(tick);
+    health.ok();
+    {
+        std::lock_guard<std::mutex> lock(g_snapshot_lock);
+        g_snapshot.set_co2(reading->co2_ppm, reading->temperature_mc, reading->humidity_mpercent, uptime_s());
+    }
+    ESP_LOGD(kTag, "SCD41: %u ppm CO2 (own sensor %s C, %s %%RH)", reading->co2_ppm,
+             Milli(reading->temperature_mc).text, Milli(reading->humidity_mpercent).text);
+}
+
+// Leaves the SGP41 idle with its heater off: the heater stays on after a measurement, also across
+// an ESP32 reset, as long as the sensor rail is on.
+void switch_off_sgp41(Sgp41 &sgp)
+{
+    if (auto r = sgp.turn_heater_off(); !r) {
+        ESP_LOGW(kTag, "SGP41: heater not switched off: %s", to_string(r.error()));
+        return;
+    }
+    wait_ms(Sgp41::kHeaterOffMs);
+    ESP_LOGI(kTag, "SGP41: switched off in the settings, heater off");
+}
+
 void init_sgp41(Sgp41 &sgp)
 {
     if (auto r = sgp.request_serial(); !r) {
@@ -400,6 +465,7 @@ struct Bus {
     Scd41 scd41{bus, wait_ms};
     Health scd41_health{"SCD41", RailRecovery::kStuckShots};
     SingleShotSchedule scd41_schedule;
+    PeriodicWatch scd41_watch;
 
     Sgp41 sgp41{bus};
     Health sgp41_health{"SGP41", RailRecovery::kStuckReadings};
@@ -429,10 +495,14 @@ struct Bus {
     // recovered like a stuck sensor).
     SensorStatus status() const
     {
+        const auto or_off = [](bool on, SensorState state) { return on ? state : SensorState::Off; };
+        const bool scd41_on = g_settings.scd41 != Scd41Mode::Off;
         if (!bus.is_open()) {
-            return {SensorState::Retrying, SensorState::Retrying, SensorState::Retrying, SensorState::Retrying};
+            return {or_off(g_settings.sht45, SensorState::Retrying), or_off(scd41_on, SensorState::Retrying),
+                    or_off(g_settings.sgp41, SensorState::Retrying), or_off(g_settings.bmp580, SensorState::Retrying)};
         }
-        return {sht45_health.state(), scd41_health.state(), sgp41_health.state(), bmp580_health.state()};
+        return {or_off(g_settings.sht45, sht45_health.state()), or_off(scd41_on, scd41_health.state()),
+                or_off(g_settings.sgp41, sgp41_health.state()), or_off(g_settings.bmp580, bmp580_health.state())};
     }
     bool all_working() const
     {
@@ -459,15 +529,24 @@ void open_bus(EspI2cBus &bus)
     log_scan(scan_bus(bus));
 }
 
-// Sets up all four sensors after power-up. The SGP41 starts with its conditioning again and the
-// SCD41 with a new shot; the gas index algorithms keep what they learned.
+// Sets up the sensors after power-up, as far as they are switched on (sensors/settings.h). The SGP41
+// starts with its conditioning again and the SCD41 with a new shot, or its periodic measurement
+// again; the gas index algorithms keep what they learned. A sensor switched off is left idle: the
+// SCD41 stopped (init_scd41), the SGP41's heater switched off, the SHT45 and BMP580 not touched.
 void init_sensors(Bus &b)
 {
-    init_sht45(b.sht45);
-    b.bmp580_ready = init_bmp580(b.bmp580);
+    if (g_settings.sht45) {
+        init_sht45(b.sht45);
+    }
+    b.bmp580_ready = g_settings.bmp580 && init_bmp580(b.bmp580);
     init_scd41(b.scd41);
-    b.scd41_schedule = SingleShotSchedule{};
+    b.scd41_schedule = SingleShotSchedule(g_settings.scd41_interval_s);
+    b.scd41_watch = PeriodicWatch(g_settings.scd41 == Scd41Mode::LowPower ? PeriodicWatch::kLowPowerGiveUpTicks
+                                                                         : PeriodicWatch::kPeriodicGiveUpTicks);
     init_sgp41(b.sgp41);
+    if (!g_settings.sgp41) {
+        switch_off_sgp41(b.sgp41);
+    }
     b.sgp41_conditioning_left = Sgp41::kConditioningSeconds;
 }
 
@@ -609,7 +688,8 @@ ChipTemperature g_chip_temperature;
 bool measure(Bus &b, uint32_t tick)
 {
     const bool bmp580_missing = b.bmp580_health.missing();
-    if (!b.bmp580_ready && tick % (bmp580_missing ? kRetryMissingTicks : kRetryInitTicks) == 0) {
+    if (g_settings.bmp580 && !b.bmp580_ready &&
+        tick % (bmp580_missing ? kRetryMissingTicks : kRetryInitTicks) == 0) {
         b.bmp580_ready = init_bmp580(b.bmp580, bmp580_missing);
         if (!b.bmp580_ready) {
             b.bmp580_health.failed(SensorError::NotReady);
@@ -617,17 +697,22 @@ bool measure(Bus &b, uint32_t tick)
     }
 
     // Start both measurements, wait once for the slower one, then read both.
-    const SensorResult<void> sht45_started = b.sht45.start_measurement();
+    const SensorResult<void> sht45_started =
+        g_settings.sht45 ? b.sht45.start_measurement() : SensorResult<void>{std::unexpected(SensorError::NotReady)};
     const SensorResult<void> bmp580_started =
         b.bmp580_ready ? b.bmp580.start_measurement() : SensorResult<void>{std::unexpected(SensorError::NotReady)};
-    wait_ms(std::max(Sht45::kMeasureMs, Bmp580::kMeasureMs));
+    if (g_settings.sht45 || b.bmp580_ready) {
+        wait_ms(std::max(Sht45::kMeasureMs, Bmp580::kMeasureMs));
+    }
 
     const bool info = tick % kLogEveryTicks == 0;
     const esp_log_level_t level = info ? ESP_LOG_INFO : ESP_LOG_DEBUG;
 
     const SensorResult<Sht45Reading> sht = sht45_started
         ? b.sht45.read_measurement() : SensorResult<Sht45Reading>{std::unexpected(sht45_started.error())};
-    if (sht) {
+    if (!g_settings.sht45) {
+        // Switched off: no reading, and the SGP41 gets the default compensation.
+    } else if (sht) {
         b.sht45_health.ok();
         {
             std::lock_guard<std::mutex> lock(g_snapshot_lock);
@@ -657,11 +742,21 @@ bool measure(Bus &b, uint32_t tick)
     }
 
     // After the SHT45, whose reading of this tick compensates it.
-    const bool sampled = step_sgp41(b.sgp41, g_voc_index, g_nox_index, b.sgp41_health, b.sgp41_conditioning_left,
-                                    sht, level);
+    const bool sampled = g_settings.sgp41 && step_sgp41(b.sgp41, g_voc_index, g_nox_index, b.sgp41_health,
+                                                        b.sgp41_conditioning_left, sht, level);
 
     // Last in the tick, so that even the first shot gets the pressure just read.
-    step_scd41(b.scd41, b.scd41_schedule, b.scd41_health, tick, b.last_pressure_milli_pa);
+    switch (g_settings.scd41) {
+    case Scd41Mode::Off:
+        break;
+    case Scd41Mode::SingleShot:
+        step_scd41(b.scd41, b.scd41_schedule, b.scd41_health, tick, b.last_pressure_milli_pa);
+        break;
+    case Scd41Mode::LowPower:
+    case Scd41Mode::Periodic:
+        step_scd41_periodic(b.scd41, b.scd41_watch, b.scd41_health, tick, b.last_pressure_milli_pa);
+        break;
+    }
     return sampled;
 }
 
@@ -670,6 +765,10 @@ void task(void *)
     // Watched by the task watchdog: a tick that hangs for 20 s restarts the device (core dump).
     ESP_ERROR_CHECK(esp_task_wdt_add(nullptr));
     wait_for_power_up();
+    const std::string_view scd41_mode = scd41_mode_name(g_settings.scd41);
+    ESP_LOGI(kTag, "settings: SHT45 %s, SCD41 %.*s (a value every %" PRIu32 " s), SGP41 %s, BMP580 %s",
+             g_settings.sht45 ? "on" : "off", static_cast<int>(scd41_mode.size()), scd41_mode.data(),
+             scd41_period_s(g_settings), g_settings.sgp41 ? "on" : "off", g_settings.bmp580 ? "on" : "off");
 
     open_bus(g_bus.bus);
     if (g_bus.bus.is_open()) {
@@ -715,8 +814,13 @@ SensorSnapshot take_snapshot()
     return s;
 }
 
-esp_err_t start_task()
+esp_err_t start_task(const SensorSettings &settings)
 {
+    g_settings = settings;
+    {
+        std::lock_guard<std::mutex> lock(g_snapshot_lock);
+        g_snapshot.set_co2_max_age(co2_max_age_s(g_settings));
+    }
     const BaseType_t ok = xTaskCreate(task, "sensors", kStackBytes, nullptr, kPriority, nullptr);
     ESP_RETURN_ON_FALSE(ok == pdPASS, ESP_ERR_NO_MEM, kTag, "task create");
     return ESP_OK;

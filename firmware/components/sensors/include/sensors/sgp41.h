@@ -28,9 +28,11 @@ public:
     static constexpr uint16_t kCmdConditioning = 0x2612;
     static constexpr uint16_t kCmdMeasureRaw = 0x2619;
     static constexpr uint16_t kCmdGetSerialNumber = 0x3682;
+    static constexpr uint16_t kCmdTurnHeaterOff = 0x3615;
 
     static constexpr uint32_t kCommandMs = 50;  // conditioning and measurement
     static constexpr uint32_t kSerialMs = 1;
+    static constexpr uint32_t kHeaterOffMs = 1;
     static constexpr uint32_t kConditioningSeconds = 10;
 
     // Compensation values when no humidity/temperature reading is available: 50 %RH, 25 C.
@@ -50,6 +52,11 @@ public:
     // Measurement: start_measurement(), wait kCommandMs, read_measurement().
     SensorResult<void> start_measurement(uint16_t humidity_ticks, uint16_t temperature_ticks);
     SensorResult<Sgp41Raw> read_measurement();
+
+    // Switches the heater off and leaves the sensor idle (about 34 uA), until the next conditioning
+    // or measurement. Wait kHeaterOffMs before the next command. Used when the SGP41 is switched
+    // off in the settings: the heater stays on after a measurement, also across an ESP32 reset.
+    SensorResult<void> turn_heater_off();
 
     // Serial number: request_serial(), wait kSerialMs, read_serial().
     SensorResult<void> request_serial();

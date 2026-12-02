@@ -107,11 +107,12 @@ TEST(SettingsStore, SaveWritesEveryFieldAndCommits)
     s.ssid.set("new-network");
     EXPECT_FALSE(settings::save_net(store, s));
     EXPECT_TRUE(store.pending.empty());
-    EXPECT_EQ(store.committed.size(), 5u);
+    EXPECT_EQ(store.committed.size(), 6u);
     EXPECT_EQ(store.committed[key::kWifiSsid], "new-network");
+    EXPECT_EQ(store.committed[key::kWifiPowerSave], "min");
 
     const auto loaded = settings::load_net(store, net::NetSettings{});
-    EXPECT_EQ(loaded.stored_fields, 5);
+    EXPECT_EQ(loaded.stored_fields, 6);
     EXPECT_EQ(loaded.value.ssid.view(), "new-network");
     EXPECT_EQ(loaded.value.timezone.view(), "CET-1CEST,M3.5.0,M10.5.0/3");
 }
@@ -137,7 +138,9 @@ TEST(SettingsStore, AFailingWriteIsReported)
 TEST(SettingsStore, KeysFitNvs)
 {
     for (const char *k : {key::kWifiSsid, key::kWifiPassword, key::kWifiCountry, key::kSntpServer,
-                          key::kTimezone, key::kDeviceName, key::kStatusLed, key::kTagScan}) {
+                          key::kTimezone, key::kDeviceName, key::kStatusLed, key::kTagScan, key::kMqttConfig,
+                          key::kWifiPowerSave, key::kScd41Mode, key::kScd41Interval, key::kSht45, key::kSgp41,
+                          key::kBmp580}) {
         EXPECT_LE(std::string_view(k).size(), 15u) << k;  // NVS: 15 characters plus NUL
     }
 }
@@ -248,4 +251,98 @@ TEST(DeviceSettings, NameMayNotContainControlCharacters)
     EXPECT_EQ(settings::validate(d), DeviceProblem::NameControlCharacters);
     d.name.set("tab\there");
     EXPECT_EQ(settings::validate(d), DeviceProblem::NameControlCharacters);
+}
+
+// --- Configuration over MQTT, Wi-Fi power save, sensors ------------------------------------------
+
+TEST(DeviceSettings, MqttConfigIsOnByDefaultAndRoundTrips)
+{
+    FakeStore store;
+    EXPECT_TRUE(settings::load_device(store, DeviceSettings{}).value.mqtt_config);
+    DeviceSettings d;
+    d.mqtt_config = false;
+    EXPECT_FALSE(settings::save_device(store, d));
+    EXPECT_EQ(store.committed[key::kMqttConfig], "0");
+    EXPECT_FALSE(settings::load_device(store, DeviceSettings{}).value.mqtt_config);
+}
+
+TEST(SettingsStore, PowerSaveRoundTripsAndAnUnknownValueRejectsTheRecord)
+{
+    FakeStore store;
+    net::NetSettings s = defaults();
+    s.power_save = net::PowerSave::Max;
+    EXPECT_FALSE(settings::save_net(store, s));
+    EXPECT_EQ(settings::load_net(store, net::NetSettings{}).value.power_save, net::PowerSave::Max);
+    store.committed[key::kWifiPowerSave] = "turbo";
+    EXPECT_TRUE(settings::load_net(store, defaults()).rejected);
+}
+
+TEST(SensorSettings, DefaultsWhenNothingIsStored)
+{
+    FakeStore store;
+    const auto loaded = settings::load_sensors(store, sensors::SensorSettings{});
+    EXPECT_EQ(loaded.stored_fields, 0);
+    EXPECT_EQ(loaded.value.scd41, sensors::Scd41Mode::SingleShot);
+    EXPECT_EQ(loaded.value.scd41_interval_s, 300);
+    EXPECT_TRUE(loaded.value.sht45);
+    EXPECT_TRUE(loaded.value.sgp41);
+    EXPECT_TRUE(loaded.value.bmp580);
+}
+
+TEST(SensorSettings, RoundTrip)
+{
+    FakeStore store;
+    sensors::SensorSettings s;
+    s.scd41 = sensors::Scd41Mode::LowPower;
+    s.scd41_interval_s = 60;
+    s.sht45 = false;
+    s.sgp41 = false;
+    s.bmp580 = false;
+    EXPECT_FALSE(settings::save_sensors(store, s));
+    EXPECT_EQ(store.committed[key::kSht45], "0");
+    EXPECT_EQ(store.committed[key::kScd41Mode], "low_power");
+    EXPECT_EQ(store.committed[key::kScd41Interval], "60");
+    const auto loaded = settings::load_sensors(store, sensors::SensorSettings{});
+    EXPECT_EQ(loaded.stored_fields, 5);
+    EXPECT_FALSE(loaded.value.sht45);
+    EXPECT_EQ(loaded.value.scd41, sensors::Scd41Mode::LowPower);
+    EXPECT_EQ(loaded.value.scd41_interval_s, 60);
+    EXPECT_FALSE(loaded.value.sgp41);
+    EXPECT_FALSE(loaded.value.bmp580);
+}
+
+TEST(SensorSettings, InvalidValuesAreRejected)
+{
+    FakeStore store;
+    sensors::SensorSettings s;
+    s.scd41_interval_s = 5;
+    EXPECT_EQ(settings::save_sensors(store, s), SaveError::Invalid);
+    EXPECT_EQ(store.writes, 0);
+    store.committed[key::kScd41Mode] = "fast";
+    EXPECT_TRUE(settings::load_sensors(store, sensors::SensorSettings{}).rejected);
+    store.committed[key::kScd41Mode] = "periodic";
+    store.committed[key::kScd41Interval] = "4000";
+    EXPECT_TRUE(settings::load_sensors(store, sensors::SensorSettings{}).rejected);
+}
+
+TEST(SensorSettings, Co2AgeFollowsTheMode)
+{
+    sensors::SensorSettings s;
+    EXPECT_EQ(sensors::co2_max_age_s(s), 11u * 60);  // two 5-minute shots and a minute
+    s.scd41_interval_s = 60;
+    EXPECT_EQ(sensors::co2_max_age_s(s), 180u);
+    s.scd41 = sensors::Scd41Mode::Periodic;
+    EXPECT_EQ(sensors::scd41_period_s(s), 5u);
+    s.scd41 = sensors::Scd41Mode::LowPower;
+    EXPECT_EQ(sensors::scd41_period_s(s), 30u);
+}
+
+TEST(DeviceSettings, RadioAlwaysOnConflictsWithTheTagScan)
+{
+    DeviceSettings d;
+    net::NetSettings n;
+    n.power_save = net::PowerSave::Off;
+    EXPECT_TRUE(settings::radio_conflict(d, n));
+    d.tag_scan = false;
+    EXPECT_FALSE(settings::radio_conflict(d, n));
 }

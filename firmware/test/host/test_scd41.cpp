@@ -210,3 +210,12 @@ TEST_F(Scd41Test, FailedCommandIsNotFollowedByARead)
     EXPECT_EQ(r.error(), SensorError::Nack);
     EXPECT_TRUE(g_delays.empty());
 }
+
+TEST_F(Scd41Test, PeriodicModesSendTheirCommands)
+{
+    EXPECT_CALL(bus, write(0x62, Bytes({0x21, 0xB1}))).WillOnce(Return(kOk));
+    EXPECT_TRUE(scd.start_periodic_measurement());
+    EXPECT_CALL(bus, write(0x62, Bytes({0x21, 0xAC}))).WillOnce(Return(kOk));
+    EXPECT_TRUE(scd.start_low_power_periodic_measurement());
+    EXPECT_TRUE(g_delays.empty());
+}

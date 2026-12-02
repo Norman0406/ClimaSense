@@ -44,6 +44,17 @@ std::string g_update_status_topic;
 portMUX_TYPE g_update_lock = portMUX_INITIALIZER_UNLOCKED;
 UpdateRequest g_update_request;  // under g_update_lock
 bool g_update_requested = false;
+bool g_subscribe_config = false;
+std::string g_config_topic;
+std::string g_config_set_topic;
+std::string g_config_result_topic;
+std::mutex g_config_lock;
+std::string g_config_report;  // under g_config_lock
+portMUX_TYPE g_config_request_lock = portMUX_INITIALIZER_UNLOCKED;
+ConfigRequest g_config_request;  // under g_config_request_lock
+bool g_config_requested = false;
+std::atomic<int> g_config_result_msg_id{-1};
+std::atomic<bool> g_config_result_acked{false};
 
 // The client reconnects on its own, every 10 s; its error is logged once per outage.
 std::atomic<bool> g_outage_logged{false};
@@ -82,6 +93,16 @@ void on_event(void *, esp_event_base_t, int32_t id, void *data)
         }
         esp_mqtt_client_subscribe_single(g_client, g_log_level_topic.c_str(), 1);
         esp_mqtt_client_subscribe_single(g_client, g_update_topic.c_str(), 1);
+        if (g_subscribe_config) {
+            esp_mqtt_client_subscribe_single(g_client, g_config_set_topic.c_str(), 1);
+        }
+        {
+            const std::lock_guard<std::mutex> lock(g_config_lock);
+            if (!g_config_report.empty()) {
+                esp_mqtt_client_enqueue(g_client, g_config_topic.c_str(), g_config_report.data(),
+                                        static_cast<int>(g_config_report.size()), 1, 1, true);
+            }
+        }
         {
             const std::lock_guard<std::mutex> lock(g_boot_lock);
             if (!g_boot_report.empty() && !g_boot_delivered) {
@@ -96,6 +117,8 @@ void on_event(void *, esp_event_base_t, int32_t id, void *data)
             ESP_LOGI(kTag, "boot report delivered");
         } else if (event->msg_id > 0 && event->msg_id == g_state_msg_id) {
             g_state_acked = true;
+        } else if (event->msg_id > 0 && event->msg_id == g_config_result_msg_id) {
+            g_config_result_acked = true;
         } else {
             g_other_ack_id = event->msg_id;
         }
@@ -120,6 +143,12 @@ void on_event(void *, esp_event_base_t, int32_t id, void *data)
             std::swap(g_update_request, request);
             g_update_requested = true;
             taskEXIT_CRITICAL(&g_update_lock);
+        } else if (g_subscribe_config && topic == g_config_set_topic && !payload.empty()) {
+            ConfigRequest request{std::string(payload), event->retain};
+            taskENTER_CRITICAL(&g_config_request_lock);
+            std::swap(g_config_request, request);
+            g_config_requested = true;
+            taskEXIT_CRITICAL(&g_config_request_lock);
         } else if (topic == g_log_level_topic) {
             if (const auto level = diagnostics::parse_level_name(payload)) {
                 g_log_level_request = static_cast<int>(*level);
@@ -160,7 +189,7 @@ MqttSettings default_settings()
     return s;
 }
 
-esp_err_t start(const MqttSettings &settings, const Identity &identity)
+esp_err_t start(const MqttSettings &settings, const Identity &identity, bool subscribe_config)
 {
     if (const auto problem = validate(settings)) {
         ESP_LOGE(kTag, "MQTT settings not usable: %s", to_string(*problem));
@@ -182,6 +211,10 @@ esp_err_t start(const MqttSettings &settings, const Identity &identity)
     g_log_level_topic = log_level_topic(g_settings.base_topic.view(), g_identity.device_id);
     g_update_topic = update_topic(g_settings.base_topic.view(), g_identity.device_id);
     g_update_status_topic = update_status_topic(g_settings.base_topic.view(), g_identity.device_id);
+    g_config_topic = config_topic(g_settings.base_topic.view(), g_identity.device_id);
+    g_config_set_topic = config_set_topic(g_settings.base_topic.view(), g_identity.device_id);
+    g_config_result_topic = config_result_topic(g_settings.base_topic.view(), g_identity.device_id);
+    g_subscribe_config = subscribe_config;
 
     esp_mqtt_client_config_t config{};
     config.broker.address.hostname = g_settings.host.c_str();
@@ -281,6 +314,47 @@ bool publish_update_status(const std::string &json)
     return esp_mqtt_client_enqueue(g_client, g_update_status_topic.c_str(), json.data(),
                                    static_cast<int>(json.size()), 1, 0, true) >= 0;
 }
+
+std::optional<ConfigRequest> take_config_request()
+{
+    ConfigRequest request;
+    bool requested = false;
+    taskENTER_CRITICAL(&g_config_request_lock);
+    if (g_config_requested) {
+        std::swap(request, g_config_request);  // moves only: no allocation inside the critical section
+        g_config_requested = false;
+        requested = true;
+    }
+    taskEXIT_CRITICAL(&g_config_request_lock);
+    if (!requested) {
+        return std::nullopt;
+    }
+    return request;
+}
+
+void set_config_report(std::string json)
+{
+    const std::lock_guard<std::mutex> lock(g_config_lock);
+    g_config_report = std::move(json);
+}
+
+bool publish_config_result(const std::string &json)
+{
+    if (!g_connected || g_client == nullptr) {
+        return false;
+    }
+    g_config_result_acked = false;
+    g_config_result_msg_id = -1;
+    const int id = esp_mqtt_client_enqueue(g_client, g_config_result_topic.c_str(), json.data(),
+                                           static_cast<int>(json.size()), 1, 0, true);
+    g_config_result_msg_id = id;
+    if (id > 0 && g_other_ack_id == id) {
+        g_config_result_acked = true;  // the ack came before the ID was stored
+    }
+    return id >= 0;
+}
+
+bool config_result_delivered() { return g_config_result_acked; }
 
 std::optional<diagnostics::LogLevel> take_log_level_request()
 {

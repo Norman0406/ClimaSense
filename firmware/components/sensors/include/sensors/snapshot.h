@@ -70,8 +70,11 @@ struct SensorSnapshot {
 
 class SnapshotBuilder {
 public:
-    // A CO2 value older than this is not reported: two 5-minute shots missed in a row.
+    // A CO2 value older than this is not reported: two 5-minute shots missed in a row. The sensor
+    // task sets it to suit the SCD41's mode and interval (sensors::co2_max_age_s).
     static constexpr uint32_t kCo2MaxAgeS = 11 * 60;
+
+    void set_co2_max_age(uint32_t seconds) { co2_max_age_s_ = seconds; }
 
     void add_temperature_humidity(int32_t temperature_mc, int32_t humidity_mpercent)
     {
@@ -117,7 +120,7 @@ public:
         s.chip_temperature_mc = chip_temperature_.value();
         s.sht45_samples = temperature_.count();
         s.bmp580_samples = pressure_.count();
-        if (co2_ && now_s - co2_time_s_ <= kCo2MaxAgeS) {
+        if (co2_ && now_s - co2_time_s_ <= co2_max_age_s_) {
             s.co2_ppm = co2_;
             s.co2_age_s = now_s - co2_time_s_;
             s.scd41_temperature_mc = scd41_temperature_mc_;
@@ -141,6 +144,7 @@ public:
     }
 
 private:
+    uint32_t co2_max_age_s_ = kCo2MaxAgeS;
     Mean temperature_;
     Mean humidity_;
     Mean pressure_;

@@ -1,5 +1,5 @@
-// Device settings: the name shown for this board, whether the status LED is on, and whether the
-// board scans for Bluetooth tags. Pure, tested on the PC.
+// Device settings: the name shown for this board, whether the status LED is on, whether the
+// board scans for Bluetooth tags, and whether it takes configuration over MQTT. Pure, tested on the PC.
 //
 // The device ID (the host name, from the MAC address) is fixed and goes into the MQTT topics;
 // the name is set in the portal and only travels as information, so renaming never breaks a
@@ -23,6 +23,10 @@ struct DeviceSettings {
     // for presence detection. On by default (decided 2026-11-30); it only runs with a broker set.
     // A board that has saved its settings keeps what it saved.
     bool tag_scan = true;
+    // Whether the board takes configuration over MQTT (<base>/<id>/set/config, settings/remote_config.h;
+    // decided 2026-12-02). On by default; the broker has no login, so anyone on the network can send
+    // it. Switched on only in the portal; MQTT can switch it off, not on.
+    bool mqtt_config = true;
 };
 
 enum class DeviceProblem : uint8_t {
@@ -40,6 +44,15 @@ constexpr const char *to_string(DeviceProblem problem)
 }
 
 std::optional<DeviceProblem> validate(const DeviceSettings &settings);
+
+// Wi-Fi without power save and the Bluetooth scan cannot run together: ESP-IDF needs the Wi-Fi
+// modem to sleep while Bluetooth shares the radio. Checked by the portal and the MQTT command.
+inline bool radio_conflict(const DeviceSettings &device, const net::NetSettings &net)
+{
+    return device.tag_scan && net.power_save == net::PowerSave::Off;
+}
+inline constexpr const char *kRadioConflict =
+    "Wi-Fi power save \"off\" needs the Bluetooth tag scan switched off (both share the radio)";
 
 // The name if set, else the ID.
 inline std::string_view display_name(const DeviceSettings &settings, std::string_view device_id)

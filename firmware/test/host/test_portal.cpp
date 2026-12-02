@@ -671,3 +671,70 @@ TEST(Page, FirmwareSectionOffersUrlAndFile)
     m.wifi_connected = true;
     EXPECT_THAT(portal::render_settings_page(m), HasSubstr("the device downloads it"));
 }
+
+// --- Configuration over MQTT, power save, sensors -----------------------------------------------
+
+TEST(ApplyForm, MqttConfigCheckboxLikeTheLed)
+{
+    settings::DeviceSettings on;
+    auto r = portal::apply_form("device_form=1&led=1", current_net(), on);
+    ASSERT_TRUE(r.ok());
+    EXPECT_FALSE(r.device.mqtt_config);
+    r = portal::apply_form("device_form=1&mqtt_cfg=1", current_net(), on);
+    EXPECT_TRUE(r.device.mqtt_config);
+    r = portal::apply_form("name=x", current_net(), on);  // no marker: kept
+    EXPECT_TRUE(r.device.mqtt_config);
+}
+
+TEST(ApplyForm, SensorSections)
+{
+    sensors::SensorSettings current;
+    auto r = portal::apply_form("sensor_form=1&scd41=periodic&scd41_interval=60&bmp580=1", current_net(), {}, {},
+                                current);
+    ASSERT_TRUE(r.ok());
+    EXPECT_EQ(r.sensors.scd41, sensors::Scd41Mode::Periodic);
+    EXPECT_EQ(r.sensors.scd41_interval_s, 60);
+    EXPECT_FALSE(r.sensors.sht45);  // unticked
+    EXPECT_FALSE(r.sensors.sgp41);
+    EXPECT_TRUE(r.sensors.bmp580);
+    r = portal::apply_form("name=x", current_net(), {}, {}, current);  // no marker: kept
+    EXPECT_TRUE(r.sensors.sgp41);
+    EXPECT_TRUE(has_error(portal::apply_form("scd41=fast", current_net(), {}), portal::field::kScd41Mode));
+    EXPECT_TRUE(has_error(portal::apply_form("scd41_interval=5", current_net(), {}), portal::field::kScd41Interval));
+    EXPECT_TRUE(has_error(portal::apply_form("scd41_interval=x", current_net(), {}), portal::field::kScd41Interval));
+}
+
+TEST(ApplyForm, PowerSave)
+{
+    settings::DeviceSettings no_scan;
+    no_scan.tag_scan = false;
+    auto r = portal::apply_form("wifi_ps=off", current_net(), no_scan);
+    ASSERT_TRUE(r.ok());
+    EXPECT_EQ(r.net.power_save, net::PowerSave::Off);
+    EXPECT_TRUE(has_error(portal::apply_form("wifi_ps=fast", current_net(), {}), portal::field::kPowerSave));
+    // Off with the Bluetooth scan on (the default) cannot run.
+    EXPECT_TRUE(has_error(portal::apply_form("wifi_ps=off", current_net(), {}), portal::field::kPowerSave));
+}
+
+TEST(SettingsPage, OneSectionPerSensor)
+{
+    portal::PageModel m;
+    m.device_id = "climasense-abc123";
+    sensors::SensorSettings s;
+    s.scd41 = sensors::Scd41Mode::LowPower;
+    s.sgp41 = false;
+    m.sensors = &s;
+    const std::string page = portal::render_settings_page(m);
+    EXPECT_THAT(page, HasSubstr("<h2>Temperature and humidity (SHT45)</h2>"));
+    EXPECT_THAT(page, HasSubstr("<h2>CO2 (SCD41)</h2>"));
+    EXPECT_THAT(page, HasSubstr("<h2>VOC and NOx (SGP41)</h2>"));
+    EXPECT_THAT(page, HasSubstr("<h2>Pressure (BMP580)</h2>"));
+    EXPECT_THAT(page, HasSubstr("<option value=\"low_power\" selected>"));
+    EXPECT_THAT(page, HasSubstr("name=\"scd41_interval\" id=\"scd41_interval\" value=\"300\""));
+    EXPECT_THAT(page, HasSubstr("name=\"sgp41\" value=\"1\"><span>"));  // not checked
+    EXPECT_THAT(page, HasSubstr("name=\"bmp580\" value=\"1\" checked>"));
+    EXPECT_THAT(page, HasSubstr("name=\"sht45\" value=\"1\" checked>"));
+    EXPECT_THAT(page, HasSubstr("name=\"sensor_form\""));
+    EXPECT_THAT(page, HasSubstr("name=\"mqtt_cfg\" value=\"1\" checked>"));
+    EXPECT_THAT(page, HasSubstr("<option value=\"min\" selected>"));
+}

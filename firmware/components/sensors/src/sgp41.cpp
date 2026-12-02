@@ -73,6 +73,13 @@ SensorResult<Sgp41Raw> Sgp41::read_measurement()
     return Sgp41Raw{w[0], w[1]};
 }
 
+SensorResult<void> Sgp41::turn_heater_off()
+{
+    const std::array<uint8_t, 2> tx{static_cast<uint8_t>(kCmdTurnHeaterOff >> 8),
+                                    static_cast<uint8_t>(kCmdTurnHeaterOff & 0xFF)};
+    return check(bus_.write(kAddress, tx));
+}
+
 SensorResult<void> Sgp41::request_serial()
 {
     const std::array<uint8_t, 2> tx{static_cast<uint8_t>(kCmdGetSerialNumber >> 8),

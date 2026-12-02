@@ -436,7 +436,7 @@ TEST(Discovery, SensorStatesAreEnumSensors)
     EXPECT_THAT(m.payload, HasSubstr("\"unique_id\":\"id_sht45_state\""));
     EXPECT_THAT(m.payload, HasSubstr("\"value_template\":\"{{ value_json.sht45_state }}\""));
     EXPECT_THAT(m.payload,
-                HasSubstr("\"device_class\":\"enum\",\"options\":[\"unknown\",\"ok\",\"retrying\",\"failed\"]"));
+                HasSubstr("\"device_class\":\"enum\",\"options\":[\"unknown\",\"ok\",\"retrying\",\"failed\",\"off\"]"));
     EXPECT_THAT(m.payload, HasSubstr("\"entity_category\":\"diagnostic\""));
     EXPECT_THAT(m.payload, Not(HasSubstr("enabled_by_default")));  // on: they are the reason to look
     EXPECT_THAT(m.payload, Not(HasSubstr("state_class")));          // not allowed for an enum sensor
@@ -584,4 +584,22 @@ TEST(PortalMqtt, NoLoginToggleIsTickedWhenNoLoginIsStored)
 
     m.username.set("sensor");  // a user name without a password: not "no login"
     EXPECT_THAT(portal::render_settings_page(model), HasSubstr("id=\"mqtt_nopass\" name=\"mqtt_nopass\" value=\"1\">"));
+}
+
+TEST(Topics, Configuration)
+{
+    EXPECT_EQ(telemetry::config_topic("climasense", "climasense-abc123"), "climasense/climasense-abc123/config");
+    EXPECT_EQ(telemetry::config_set_topic("climasense", "climasense-abc123"),
+              "climasense/climasense-abc123/set/config");
+    EXPECT_EQ(telemetry::config_result_topic("climasense", "climasense-abc123"),
+              "climasense/climasense-abc123/config/result");
+}
+
+TEST(Snapshot, Co2AgeLimitCanBeSet)
+{
+    sensors::SnapshotBuilder b;
+    b.set_co2_max_age(180);
+    b.set_co2(600, 24'000, 40'000, 100);
+    EXPECT_TRUE(b.take(280).co2_ppm);
+    EXPECT_FALSE(b.take(281).co2_ppm);
 }

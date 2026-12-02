@@ -1,8 +1,9 @@
 // Sensirion SCD41 CO2 sensor (with its own temperature and humidity). Pure logic on top of
 // I2cBus, tested on the PC.
 //
-// Used in single-shot mode every 5 minutes: the interval for which its automatic
-// self-calibration (on by default) is tuned. Commands are 16-bit words; responses and
+// Used in single-shot mode every 5 minutes by default: the interval for which its automatic
+// self-calibration (on by default) is tuned. Periodic and low-power periodic measurement can be
+// chosen in the settings (sensors/settings.h). Commands are 16-bit words; responses and
 // arguments are Sensirion words with CRC (sensirion.h). Commands that take 1 ms before the
 // response can be read wait through the delay function passed in; the long waits (stop:
 // 500 ms, single shot: 5 s) are left to the caller, which must not block for them.
@@ -31,6 +32,8 @@ public:
     static constexpr uint8_t kAddress = 0x62;
 
     static constexpr uint16_t kCmdStopPeriodic = 0x3F86;
+    static constexpr uint16_t kCmdStartPeriodic = 0x21B1;
+    static constexpr uint16_t kCmdStartLowPowerPeriodic = 0x21AC;
     static constexpr uint16_t kCmdMeasureSingleShot = 0x219D;
     static constexpr uint16_t kCmdGetDataReady = 0xE4B8;
     static constexpr uint16_t kCmdReadMeasurement = 0xEC05;
@@ -69,6 +72,13 @@ public:
 
     // Pressure compensation for the next measurements. Clamped to the range the sensor accepts.
     SensorResult<void> set_ambient_pressure(int32_t pressure_milli_pa);
+
+    // Periodic measurement: a new value every 5 s (about 15 mA), or every 30 s in the low-power
+    // variant (about 3 mA). Read with data_ready() and read_measurement(); left with
+    // stop_periodic_measurement(). While it runs, the sensor takes only those commands and
+    // set_ambient_pressure().
+    SensorResult<void> start_periodic_measurement();
+    SensorResult<void> start_low_power_periodic_measurement();
 
     // Single shot: start_single_shot(), wait kSingleShotMs (without blocking), then
     // data_ready() and read_measurement().

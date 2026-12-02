@@ -7,6 +7,7 @@
 #include "esp_err.h"
 
 #include "net/settings.h"
+#include "sensors/settings.h"
 #include "settings/device.h"
 #include "settings/kv_store.h"
 #include "telemetry/mqtt_settings.h"
@@ -20,6 +21,7 @@ struct Context {
     net::NetSettings net;                // the settings in use, shown and edited on the page
     settings::DeviceSettings device;
     telemetry::MqttSettings mqtt;
+    sensors::SensorSettings sensors;
     const char *firmware_version = "";
     const char *build_id = "";
     const char *board_revision = "";     // "1.0", "2.0", ... (board/revision.h), in the page's footer
