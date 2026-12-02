@@ -15,6 +15,7 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 
+#include "diagnostics/crash_cause.h"
 #include "diagnostics/line_queue.h"
 #include "diagnostics/log_line.h"
 #include "diagnostics/log_ring.h"
@@ -185,9 +186,14 @@ std::optional<CrashSummary> crash_summary()
         return std::nullopt;
     }
     CrashSummary s;
-    char panic_reason[96] = "unknown";
-    esp_core_dump_get_panic_reason(panic_reason, sizeof(panic_reason));
-    s.reason = panic_reason;
+    char panic_reason[96] = "";
+    if (esp_core_dump_get_panic_reason(panic_reason, sizeof(panic_reason)) == ESP_OK && panic_reason[0] != '\0') {
+        s.reason = panic_reason;
+    } else {
+        // No reason in the dump (0.11.0's stack overflow): named from mcause, if it can be.
+        const std::string_view cause = crash_cause_name(g_summary.ex_info.mcause);
+        s.reason = cause.empty() ? "unknown" : std::string(cause);
+    }
     s.task.assign(g_summary.exc_task, strnlen(g_summary.exc_task, sizeof(g_summary.exc_task)));
     s.pc = g_summary.exc_pc;
     s.mcause = g_summary.ex_info.mcause;

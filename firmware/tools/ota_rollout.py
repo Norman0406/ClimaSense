@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Roll a signed release out to the ClimaSense devices on the MQTT broker.
+"""Roll a signed release out to the ClimaSense devices on the MQTT broker, by hand.
+
+Releases reach the boards through the homelab service climasense-ota by themselves; this script is
+for looking at the devices and for test rollouts, or for when the service is not running.
 
     python firmware/tools/ota_rollout.py devices
     python firmware/tools/ota_rollout.py wait-release 0.9.0

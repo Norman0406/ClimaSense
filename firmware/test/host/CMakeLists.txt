@@ -26,6 +26,7 @@ add_executable(host_tests
     test_bmp580.cpp
     test_bus_scan.cpp
     test_button_logic.cpp
+    test_crash_cause.cpp
     test_diagnostics_mqtt.cpp
     test_led_logic.cpp
     test_log_ring.cpp
@@ -47,6 +48,7 @@ add_executable(host_tests
     ${FW}/components/board/src/led_logic.cpp
     ${FW}/components/board/src/revision.cpp
     ${FW}/components/board/src/status_pattern.cpp
+    ${FW}/components/diagnostics/src/crash_cause.cpp
     ${FW}/components/diagnostics/src/log_line.cpp
     ${FW}/components/net/src/settings.cpp
     ${FW}/components/ota/src/logic.cpp
