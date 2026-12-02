@@ -50,9 +50,22 @@ SnapshotBuilder g_snapshot;
 // False while a sensor or the bus counts as stuck, or a sensor as missing (sensors/recovery.h);
 // for the status LED.
 std::atomic<bool> g_working{true};
-// Which sensors work (SensorStatus as bits, kSht45Ok...), updated every tick; for the state message.
-constexpr uint8_t kSht45Ok = 1, kScd41Ok = 2, kSgp41Ok = 4, kBmp580Ok = 8;
+// The four sensors' states (SensorStatus), two bits each in the order SHT45, SCD41, SGP41, BMP580,
+// updated every tick; for the state message. 0 is all Unknown.
 std::atomic<uint8_t> g_status{0};
+
+constexpr uint8_t pack(const SensorStatus &s)
+{
+    return static_cast<uint8_t>(static_cast<uint8_t>(s.sht45) | static_cast<uint8_t>(s.scd41) << 2 |
+                                static_cast<uint8_t>(s.sgp41) << 4 | static_cast<uint8_t>(s.bmp580) << 6);
+}
+
+constexpr SensorStatus unpack(uint8_t bits)
+{
+    const auto at = [bits](int shift) { return static_cast<SensorState>((bits >> shift) & 3); };
+    return {at(0), at(2), at(4), at(6)};
+}
+static_assert(static_cast<uint8_t>(SensorState::Failed) <= 3, "two bits per sensor");
 
 // How long the sensor rail stays off in a recovery: long enough for the rail and the sensors'
 // own supply capacitors to discharge, so that every sensor starts from a power-on reset.
@@ -124,6 +137,7 @@ public:
     uint32_t failures() const { return state_.failures(); }
     bool stuck() const { return state_.stuck(); }
     bool missing() const { return state_.missing(); }
+    SensorState state() const { return state_.state(); }
 
 private:
     const char *name_;
@@ -405,15 +419,14 @@ struct Bus {
         const auto all = watched();
         return std::any_of(all.begin(), all.end(), [](const Health *h) { return h->missing(); });
     }
-    // Per sensor: neither stuck nor missing, on an open bus (SensorStatus, as kSht45Ok... bits).
-    uint8_t status_bits() const
+    // Per sensor: SensorHealth::state(), or Retrying for all while the bus is not open (it is
+    // recovered like a stuck sensor).
+    SensorStatus status() const
     {
         if (!bus.is_open()) {
-            return 0;
+            return {SensorState::Retrying, SensorState::Retrying, SensorState::Retrying, SensorState::Retrying};
         }
-        const auto works = [](const Health &h) { return !h.stuck() && !h.missing(); };
-        return static_cast<uint8_t>((works(sht45_health) ? kSht45Ok : 0) | (works(scd41_health) ? kScd41Ok : 0) |
-                                    (works(sgp41_health) ? kSgp41Ok : 0) | (works(bmp580_health) ? kBmp580Ok : 0));
+        return {sht45_health.state(), scd41_health.state(), sgp41_health.state(), bmp580_health.state()};
     }
     bool all_working() const
     {
@@ -673,7 +686,7 @@ void task(void *)
 
         const bool stuck = g_bus.any_stuck();
         g_working = !stuck && !g_bus.any_missing();
-        g_status = g_bus.status_bits();
+        g_status = pack(g_bus.status());
         if (g_recovery.due(uptime_s(), stuck, g_bus.all_working())) {
             recover(g_bus, g_recovery);
             last_wake = xTaskGetTickCount();  // no burst of ticks to catch up afterwards
@@ -692,8 +705,7 @@ SensorSnapshot take_snapshot()
         std::lock_guard<std::mutex> lock(g_snapshot_lock);
         s = g_snapshot.take(uptime_s());
     }
-    const uint8_t bits = g_status;
-    s.status = {(bits & kSht45Ok) != 0, (bits & kScd41Ok) != 0, (bits & kSgp41Ok) != 0, (bits & kBmp580Ok) != 0};
+    s.status = unpack(g_status);
     return s;
 }
 

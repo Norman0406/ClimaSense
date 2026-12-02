@@ -13,6 +13,30 @@
 
 namespace sensors {
 
+// A sensor as the state message reports it (`<sensor>_state`, the names in state_name()).
+enum class SensorState : uint8_t {
+    Unknown,   // no reading and no failure yet: just started, or no sensor task (unknown board)
+    Ok,        // gives readings
+    Retrying,  // failing, but not given up: stuck and waiting for a rail cycle, never read so
+               // far, or the sensor bus does not open
+    Failed,    // given up as missing after its one recovery; still tried now and then
+};
+
+constexpr const char *state_name(SensorState s)
+{
+    switch (s) {
+    case SensorState::Ok:
+        return "ok";
+    case SensorState::Retrying:
+        return "retrying";
+    case SensorState::Failed:
+        return "failed";
+    case SensorState::Unknown:
+        break;
+    }
+    return "unknown";
+}
+
 // One sensor's failed readings as recovery sees them. A sensor that has never given a reading
 // since start may simply not be there (not fitted, or not soldered: the BMP580 of board 2,
 // 2026-11-30). Switching the rail off and on cannot bring such a part, and every cycle restarts
@@ -43,6 +67,20 @@ public:
     bool ever_worked() const { return ever_worked_; }
     bool stuck() const { return failures_ >= stuck_after_ && (ever_worked_ || !recovery_tried_); }
     bool missing() const { return !ever_worked_ && recovery_tried_; }
+    // Its state for the state message. One that has given a reading is Ok until it is stuck: a
+    // single failed reading does not matter. One that never has is Retrying from its first failure,
+    // not only once stuck: a BMP580 that never answers is retried every 10 s, so it is stuck only
+    // after about 100 s (board 2, 2026-12-02).
+    SensorState state() const
+    {
+        if (missing()) {
+            return SensorState::Failed;
+        }
+        if (ever_worked_) {
+            return stuck() ? SensorState::Retrying : SensorState::Ok;
+        }
+        return failures_ == 0 ? SensorState::Unknown : SensorState::Retrying;
+    }
 
 private:
     uint32_t stuck_after_;

@@ -6,6 +6,7 @@
 
 using sensors::RailRecovery;
 using sensors::SensorHealth;
+using sensors::SensorState;
 
 TEST(RailRecovery, NothingWhileNoSensorIsStuck)
 {
@@ -149,6 +150,50 @@ TEST(SensorHealth, ARailCycleForAnotherSensorWhileThisOneWasFailingAlsoCounts)
     }
     EXPECT_FALSE(h.stuck());
     EXPECT_TRUE(h.missing());
+}
+
+TEST(SensorHealth, ANeverWorkingSensorIsRetryingFromItsFirstFailureThenFailed)
+{
+    // The BMP580 of board 2 never answers and is stuck only after ten init attempts, 100 s.
+    SensorHealth h(10);
+    EXPECT_EQ(h.state(), SensorState::Unknown);  // not read yet
+    h.failed();
+    EXPECT_FALSE(h.stuck());
+    EXPECT_EQ(h.state(), SensorState::Retrying);
+    for (int i = 0; i < 9; ++i) {
+        h.failed();
+    }
+    EXPECT_EQ(h.state(), SensorState::Retrying);  // stuck: its one recovery is due
+    h.rail_cycled();
+    ASSERT_TRUE(h.missing());
+    EXPECT_EQ(h.state(), SensorState::Failed);
+    h.ok();  // it answers after all
+    EXPECT_EQ(h.state(), SensorState::Ok);
+}
+
+TEST(SensorHealth, AWorkingSensorStaysOkUntilStuck)
+{
+    SensorHealth h(3);
+    h.ok();
+    EXPECT_EQ(h.state(), SensorState::Ok);
+    h.failed();
+    h.failed();
+    EXPECT_EQ(h.state(), SensorState::Ok);  // a few failed readings do not matter
+    h.failed();
+    ASSERT_TRUE(h.stuck());
+    EXPECT_EQ(h.state(), SensorState::Retrying);
+    h.rail_cycled();
+    EXPECT_EQ(h.state(), SensorState::Retrying);  // never given up once it has worked
+    h.ok();
+    EXPECT_EQ(h.state(), SensorState::Ok);
+}
+
+TEST(SensorHealth, StateNames)
+{
+    EXPECT_STREQ(sensors::state_name(SensorState::Unknown), "unknown");
+    EXPECT_STREQ(sensors::state_name(SensorState::Ok), "ok");
+    EXPECT_STREQ(sensors::state_name(SensorState::Retrying), "retrying");
+    EXPECT_STREQ(sensors::state_name(SensorState::Failed), "failed");
 }
 
 TEST(SensorHealth, ARailCycleBeforeTheSensorWasEverReadDoesNotCount)

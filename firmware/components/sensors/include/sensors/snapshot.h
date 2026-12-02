@@ -6,6 +6,8 @@
 #include <cstdint>
 #include <optional>
 
+#include "sensors/recovery.h"
+
 namespace sensors {
 
 // Integer mean, rounded half away from zero.
@@ -32,15 +34,14 @@ private:
     uint32_t count_ = 0;
 };
 
-// Whether each sensor works: false while it keeps failing (stuck, the rule that triggers a rail
-// cycle), once it is given up as missing, and for all of them while the bus cannot be opened. A
-// single failed reading does not count. Filled by the sensor task when the snapshot is taken,
-// not by SnapshotBuilder; all false where the sensor task does not run (an unknown board).
+// Each sensor's state (SensorHealth::state() in sensors/recovery.h), all Retrying while the bus
+// cannot be opened. Filled by the sensor task when the snapshot is taken, not by SnapshotBuilder;
+// all Unknown where the sensor task does not run (an unknown board).
 struct SensorStatus {
-    bool sht45 = false;
-    bool scd41 = false;
-    bool sgp41 = false;
-    bool bmp580 = false;
+    SensorState sht45 = SensorState::Unknown;
+    SensorState scd41 = SensorState::Unknown;
+    SensorState sgp41 = SensorState::Unknown;
+    SensorState bmp580 = SensorState::Unknown;
 };
 
 // Fields are empty when there is nothing to report: no reading in the window, a CO2 value too old,

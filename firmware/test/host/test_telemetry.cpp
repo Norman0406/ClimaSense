@@ -323,7 +323,8 @@ TEST(Payload, StateJsonHasAllValues)
     s.chip_temperature_mc = 31'652;
     s.sht45_samples = 60;
     s.bmp580_samples = 59;
-    s.status = {true, true, false, true};
+    s.status = {sensors::SensorState::Ok, sensors::SensorState::Unknown, sensors::SensorState::Retrying,
+                sensors::SensorState::Failed};
     const std::string json = telemetry::state_json(
         s, {"climasense-a1b2c3", "Living room", "2026-11-20T14:05:00+01:00", -58, 3600});
     EXPECT_EQ(json,
@@ -333,7 +334,8 @@ TEST(Payload, StateJsonHasAllValues)
               "\"voc_index\":104,\"nox_index\":1,"
               "\"voc_raw\":29874,\"nox_raw\":15212,\"scd41_temperature_c\":23.184,\"scd41_humidity_pct\":39.615,"
               "\"bmp580_temperature_c\":22.709,\"chip_temperature_c\":31.652,\"sht45_samples\":60,\"bmp580_samples\":59,"
-              "\"sht45_ok\":1,\"scd41_ok\":1,\"sgp41_ok\":0,\"bmp580_ok\":1,"
+              "\"sht45_state\":\"ok\",\"scd41_state\":\"unknown\",\"sgp41_state\":\"retrying\","
+              "\"bmp580_state\":\"failed\","
               "\"rssi_dbm\":-58,\"uptime_s\":3600}");
 }
 
@@ -352,8 +354,8 @@ TEST(Payload, MissingValuesAreLeftOutNotZero)
     EXPECT_THAT(json, Not(HasSubstr("chip_temperature_c")));
     EXPECT_THAT(json, HasSubstr("\"sht45_samples\":0"));  // counts are always sent: 0 is the news
     EXPECT_THAT(json, HasSubstr("\"bmp580_samples\":0"));
-    EXPECT_THAT(json, HasSubstr("\"sht45_ok\":0"));  // so is the status: no sensor task, nothing works
-    EXPECT_THAT(json, HasSubstr("\"bmp580_ok\":0"));
+    EXPECT_THAT(json, HasSubstr("\"sht45_state\":\"unknown\""));  // so are the states: no sensor task
+    EXPECT_THAT(json, HasSubstr("\"bmp580_state\":\"unknown\""));
     EXPECT_THAT(json, HasSubstr("\"name\":\"Na\\\"me\""));
     EXPECT_THAT(json, HasSubstr("\"temperature_c\":21.000"));
 }
@@ -371,7 +373,7 @@ TEST(Discovery, OneRetainedConfigPerValue)
 {
     const auto messages = telemetry::discovery_messages(
         {"homeassistant", "climasense", "climasense-a1b2c3", "Living \"room\"", "v1.0", ""});
-    ASSERT_EQ(messages.size(), 21u);  // 17 values, 4 sensor checks
+    ASSERT_EQ(messages.size(), 21u);  // 17 values, 4 sensor states
     EXPECT_EQ(messages[0].topic, "homeassistant/sensor/climasense-a1b2c3/temperature_c/config");
 
     const std::string &t = messages[0].payload;
@@ -425,21 +427,21 @@ TEST(Discovery, BoardDiagnosticsAreSwitchedOff)
     EXPECT_THAT(find("voc_raw").payload, Not(HasSubstr("unit_of_measurement")));
 }
 
-TEST(Discovery, SensorChecksAreProblemSensors)
+TEST(Discovery, SensorStatesAreEnumSensors)
 {
     const auto messages = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v", ""});
     const auto &m = messages[17];
-    EXPECT_EQ(m.topic, "homeassistant/binary_sensor/id/sht45_ok/config");
+    EXPECT_EQ(m.topic, "homeassistant/sensor/id/sht45_state/config");
     EXPECT_THAT(m.payload, HasSubstr("\"name\":\"SHT45\""));
-    EXPECT_THAT(m.payload, HasSubstr("\"unique_id\":\"id_sht45_ok\""));
-    EXPECT_THAT(m.payload, HasSubstr("\"value_template\":\"{{ 'OFF' if value_json.sht45_ok == 1 else 'ON' }}\""));
-    EXPECT_THAT(m.payload, HasSubstr("\"device_class\":\"problem\""));
+    EXPECT_THAT(m.payload, HasSubstr("\"unique_id\":\"id_sht45_state\""));
+    EXPECT_THAT(m.payload, HasSubstr("\"value_template\":\"{{ value_json.sht45_state }}\""));
+    EXPECT_THAT(m.payload,
+                HasSubstr("\"device_class\":\"enum\",\"options\":[\"unknown\",\"ok\",\"retrying\",\"failed\"]"));
     EXPECT_THAT(m.payload, HasSubstr("\"entity_category\":\"diagnostic\""));
     EXPECT_THAT(m.payload, Not(HasSubstr("enabled_by_default")));  // on: they are the reason to look
-    EXPECT_THAT(m.payload, Not(HasSubstr("state_class")));          // not for a binary sensor
-    EXPECT_EQ(messages[20].topic, "homeassistant/binary_sensor/id/bmp580_ok/config");
+    EXPECT_THAT(m.payload, Not(HasSubstr("state_class")));          // not allowed for an enum sensor
+    EXPECT_EQ(messages[20].topic, "homeassistant/sensor/id/bmp580_state/config");
 }
-
 // --- Portal: MQTT fields -------------------------------------------------------------------------
 
 TEST(PortalMqtt, BrokerFieldsAreApplied)
