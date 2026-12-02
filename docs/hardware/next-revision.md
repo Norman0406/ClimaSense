@@ -318,7 +318,7 @@ The stack, with the frame at 4.6 mm:
 
 ## What to measure on the 1.0 boards first
 
-1. SHT45 reading against a reference thermometer, with the SCD41 in continuous mode and in 5-minute single-shot mode. This decides how much of section 2 is needed.
+1. SHT45 reading against a reference thermometer, with the SCD41 in continuous mode and in 5-minute single-shot mode. This decides how much of section 2 is needed. Measuring the self-heating from a cold start, and correcting it in the firmware: [`../research/self-heating-compensation.md`](../research/self-heating-compensation.md).
 2. The same with Wi-Fi permanently connected and with the ESP32 sleeping.
 3. Sensor rail voltage at the SCD41 during a measurement pulse (oscilloscope).
 4. Whether `SENS_EN` is ever needed in practice to recover a sensor.
