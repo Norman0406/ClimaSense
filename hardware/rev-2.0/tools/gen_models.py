@@ -250,14 +250,18 @@ def kinghelm_fpc_24():
 
 # --------------------------------------------------------------------------
 # E-paper panel - Good Display GDEY0213B74, specification page 7: glass 59.2 x 29.2 mm, about
-# 1.0 mm thick. The active area is drawn 48.6 x 23.8 mm in the middle (250 x 122 pixels at
-# about 0.194 mm); its exact position on the glass is approximate. For the 3D view only: the
-# board generator puts it above the parts, where its frame will carry it.
+# 1.0 mm thick. Active area 48.55 x 23.70 mm (250 x 122 pixels at 0.194 mm), placed as the
+# drawing's dimension chains give it (read 2026-12-03): 2.25 mm from the short edge opposite the
+# tail and 8.40 mm from the tail's edge (the driver chip sits on that border); 2.25 mm from one
+# long edge and 3.25 mm from the other, the one the tail's 8.15 mm are measured from. In the
+# footprint's frame, as the panel lies on the board (tail to the right, that long edge at the
+# bottom): x -27.35 to 21.20, y -12.35 to 11.35. For the 3D view only: the board generator puts
+# it above the parts, where its frame will carry it.
 # --------------------------------------------------------------------------
 def gdey0213b74():
     m = Model("GDEY0213B74")
     m.box("white", -29.6, -14.6, 29.6, 14.6, 0, 1.0)
-    m.box("die", -24.3, -11.9, 24.3, 11.9, 1.0, 1.02)
+    m.box("die", -27.35, -12.35, 21.2, 11.35, 1.0, 1.02)
     return m
 
 

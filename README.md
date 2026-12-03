@@ -31,7 +31,7 @@ From the side, with the USB connector towards the viewer: the panel above the pa
 
 ![Revision 2.0 from the side](docs/images/rev-2.0/board-side.png)
 
-The panel covers everything from the module to the display connector. The buttons and the status LED are on the top edge, and the sensors keep their arrangement behind the slot:
+The panel covers everything from the module to the display connector. The buttons are on the top edge, the status LED in the top left corner beside the panel, and the sensors keep their arrangement behind the slot:
 
 ![Revision 2.0 from above, without the display panel](docs/images/rev-2.0/board-top.png)
 

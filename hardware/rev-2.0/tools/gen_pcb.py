@@ -618,14 +618,14 @@ BACK_SIDE = {f"TP{n}" for n in range(1, 23)}
 # parts (tracks and vias may run under them; the feet stand on the solder mask), drawn on the
 # comments layer. Proposed 2026-11-24, not yet agreed: one under each corner of the panel, as far
 # as the parts allow, one in the open area between the module and the buck converter, one below
-# the display lines, and a small one on the top edge between the LED and the BOOT switch.
-FRAME_FEET = ((8.8, 0.6, 14.6, 5.6),       # top left, beside the antenna end's mounting hole
+# the display lines, and a small one on the top edge between the LED resistors and the BOOT switch.
+FRAME_FEET = ((10.4, 0.6, 14.6, 5.6),      # top left, under the panel's corner (from x 8.8 until the LED moved there, 2026-12-03)
               (12.6, 28.6, 18.2, 33.4),    # bottom left
               (63.8, 0.6, 69.6, 7.4),      # top right, above J5
               (60.7, 26.4, 64.4, 31.4),    # bottom right, below J5 (the sensor regulator has the corner)
               (27.0, 9.0, 32.4, 17.0),     # middle, between the module and the buck converter
               (44.6, 21.2, 48.4, 27.4),    # below the display lines, left of the boost converter
-              (19.8, 0.6, 23.4, 3.9))      # top edge, between the LED and the BOOT switch
+              (19.8, 0.6, 23.4, 3.9))      # top edge, between the LED resistors and the BOOT switch
 # Two 2.2 mm holes locate the frame, one in the bottom left foot and one in the top right one,
 # far apart and on a diagonal; an M2 screw from the back can also hold the frame down there.
 FRAME_HOLES = ((15.5, 30.8), (66.5, 4.0))
@@ -986,6 +986,13 @@ PLACEMENT["R21"] = (*R21_AT, 90)
 # upright, its IO2 pad (pad 1) at the bottom towards the module, its ground pad at the top. It
 # carries no current, so where it sits does not matter for the sensors.
 PLACEMENT["R22"] = (7.9, 5.5, 90)
+# The status LED moves to the top left corner, above R22 and left of the panel (2026-12-03, Norman).
+# At x 17.95 it sat 0.6 mm from the panel's top edge in plan view, so the case's light pipe would
+# have passed 0.05 to 0.5 mm from the glass, where the bezel clamps it. Here the light pipe (1.5 mm
+# across, straight up from the LED) keeps 1.15 mm from the glass's left edge (x 10.8) and 2 mm
+# from the front shell's boss at H1; the LED's pads keep about 1 mm from the antenna keep-out
+# (x 6.9). R9 to R11 stay by the module's pins; the router runs their lines along the top edge.
+PLACEMENT["D1"] = (8.9, 2.0, 90)
 PLACEMENT["TP4"] = (44.6, 24.2, 0)
 SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[:3] != ("GND", 44.6, 25.1)) + (("GND", 44.6, 25.9, 0.8),)
 # The I2C pull-ups move to where the hand-drawn bus starts at the bottom edge (in 1.0 they sat
