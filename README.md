@@ -4,7 +4,7 @@
 
 An ESP32-based indoor environment sensor. It periodically measures temperature, humidity, CO2, VOC/NOx and air pressure and publishes the readings via MQTT. Wi-Fi is configured through a captive portal.
 
-The picture shows the latest revision, 2.0, which is still in design. All pictures here are renders and plots of the KiCad design (`python hardware/rev-<N>/tools/gen_images.py`), not photographs.
+The picture shows the latest revision, 2.0, which is still in design. All pictures here are renders and plots of the KiCad design (`python hardware/rev-<N>/tools/gen_images.py`), not photographs, apart from the case concept, which is a render of a concept model.
 
 ## Revision 1.0
 
@@ -25,7 +25,11 @@ How the board is laid out and why: [`docs/hardware/layout.md`](docs/hardware/lay
 
 Revision 2.0 adds a 2.13" black-and-white e-paper panel and is 103 × 34 mm. **It is still being designed and has not been built or ordered.** Its notes: [`docs/hardware/rev-2.0.md`](docs/hardware/rev-2.0.md).
 
-The parts face the room, as on revision 1.0. The panel lies above them, on a printed frame 4.75 mm above the board that is not designed yet; its flexible tail folds back under it into a connector. The picture at the top of this page shows the panel in place; the pictures below show the board without it.
+The parts face the room, as on revision 1.0. The panel lies above them, on a printed bracket 4.75 mm above the board; its flexible tail folds back under it into a connector. The picture at the top of this page shows the panel in place; the pictures further below show the board without it.
+
+A case for a first test print exists as a concept, not yet as printable parts ([`docs/hardware/rev-2.0.md`](docs/hardware/rev-2.0.md#case-concept)): a flat front with the display behind a shallow bezel, and the sensors in a chamber of their own, split off along the board's milled slot, with vents on every side:
+
+![Case concept for revision 2.0, seen from the front right](docs/images/rev-2.0/case-concept.png)
 
 From the side, with the USB connector towards the viewer: the panel above the parts, its tail folding back under it on the right, and the SCD41, the tallest part, beside it:
 
