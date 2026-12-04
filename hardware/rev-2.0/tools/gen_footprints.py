@@ -470,17 +470,31 @@ def alps_skrtlae010() -> Footprint:
     term_inner = TERM_SPAN / 2 - TERM_W
     outer_w = round(outer_edge - term_inner, 4)
     outer_x = round((outer_edge + term_inner) / 2, 4)
+    # 2026-12-04 (pre-order check): the narrowing is needed only beside the hole. The terminal is
+    # 0.65 mm wide and its outer edge lies 1.50 mm from the centre line (drawing No. 1; Alps' 3D
+    # model has it from 0.86 to 1.50), so on a pad that ends at 1.475 mm it hung 0.025 mm over the
+    # edge and had no fillet on that side. From FULL_FROM behind the boss line to the pad's end
+    # each outer pad has Alps' full width again (to 1.60 mm): a second rectangle with the same
+    # number, laid over the narrow one. FULL_FROM is where the full pad's corner keeps 0.2 mm
+    # from the hole's edge.
+    full_x = round((TERM_SPAN / 2 + term_inner) / 2, 4)
+    FULL_FROM = -0.39
+    corner = ((BOSS_PITCH / 2 - TERM_SPAN / 2) ** 2 + FULL_FROM ** 2) ** 0.5 - HOLE / 2
+    assert corner >= 0.2, corner
 
     fp = Footprint(
         "Alps_SKRTLAE010_SidePush",
         "Alps Alpine SKRTLAE010 side-push tact switch, 4.5x3.4x3.3 mm, guide bosses (LCSC C110293; Alps SKRT "
-        "catalogue drawing No. 1, land dimensions; outer terminal pads narrowed to keep 0.2 mm from the boss holes)",
+        "catalogue drawing No. 1, land dimensions; outer terminal pads narrowed beside the boss holes to keep 0.2 mm from them)",
         "switch tact side push Alps SKRT",
         ref_at=(0, -2.6), value_at=(0, 3.2))
     ty, tl = round((TERM_BACK + TERM_FRONT) / 2, 4), round(TERM_FRONT - TERM_BACK, 4)
     fp.pad(1, -outer_x, ty, outer_w, tl)
     fp.pad(2, 0, ty, MID_W, tl)
     fp.pad(1, outer_x, ty, outer_w, tl)
+    fy, fl = round((TERM_BACK + FULL_FROM) / 2, 4), round(FULL_FROM - TERM_BACK, 4)
+    fp.pad(1, -full_x, fy, TERM_W, fl)
+    fp.pad(1, full_x, fy, TERM_W, fl)
     hx = (HOLD_SPAN - HOLD_W) / 2
     hy, hl = round((HOLD_FRONT + HOLD_BACK) / 2, 4), round(HOLD_FRONT - HOLD_BACK, 4)
     for sx in (-1, 1):

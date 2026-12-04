@@ -3,7 +3,7 @@
 	(generator "pcbnew")
 	(generator_version "10.0")
 	(layer "F.Cu")
-	(descr "Alps Alpine SKRTLAE010 side-push tact switch, 4.5x3.4x3.3 mm, guide bosses (LCSC C110293; Alps SKRT catalogue drawing No. 1, land dimensions; outer terminal pads narrowed to keep 0.2 mm from the boss holes)")
+	(descr "Alps Alpine SKRTLAE010 side-push tact switch, 4.5x3.4x3.3 mm, guide bosses (LCSC C110293; Alps SKRT catalogue drawing No. 1, land dimensions; outer terminal pads narrowed beside the boss holes to keep 0.2 mm from them)")
 	(tags "switch tact side push Alps SKRT")
 	(property "Reference" "REF**"
 		(at 0 -2.6 0)
@@ -65,7 +65,7 @@
 			(type solid)
 		)
 		(layer "F.CrtYd")
-		(uuid "d62b8dcb-682d-5c8b-9d64-b407d52a1984")
+		(uuid "3ad238b4-da87-525e-8e82-66561f45c7df")
 	)
 	(fp_line
 		(start -2.75 2.3)
@@ -75,7 +75,7 @@
 			(type solid)
 		)
 		(layer "F.CrtYd")
-		(uuid "dc0beb48-0304-5f45-81f4-207c7754b7ac")
+		(uuid "baf4b9b2-6cea-5b70-accc-018196bb4bf3")
 	)
 	(fp_line
 		(start 2.75 -2.3)
@@ -85,7 +85,7 @@
 			(type solid)
 		)
 		(layer "F.CrtYd")
-		(uuid "dfdbd123-a7e8-5449-be9c-498d2557ba4b")
+		(uuid "dc0beb48-0304-5f45-81f4-207c7754b7ac")
 	)
 	(fp_line
 		(start 2.75 2.3)
@@ -95,7 +95,7 @@
 			(type solid)
 		)
 		(layer "F.CrtYd")
-		(uuid "3ad238b4-da87-525e-8e82-66561f45c7df")
+		(uuid "e43c5fd6-0bd8-51a9-b185-4e7923e835b5")
 	)
 	(fp_line
 		(start -2.25 -1.35)
@@ -105,7 +105,7 @@
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "36a3a237-49a5-591d-9902-a08aeb1e1611")
+		(uuid "e7088c4d-6072-5858-ac2b-9d1cc9e07cb3")
 	)
 	(fp_line
 		(start -2.25 1.21)
@@ -115,7 +115,7 @@
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "bee3dcf5-6907-5d3b-8b56-e8d776db0315")
+		(uuid "ec2015f0-7283-5613-9ea0-4d555cbb5cbe")
 	)
 	(fp_line
 		(start -1 1.21)
@@ -125,7 +125,7 @@
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "17f45d07-0293-5cbc-b4c1-4c19b90d17a9")
+		(uuid "e31bbf31-d591-56b5-8535-dfa1169b505f")
 	)
 	(fp_line
 		(start -1 2.05)
@@ -135,7 +135,7 @@
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "ec2015f0-7283-5613-9ea0-4d555cbb5cbe")
+		(uuid "be134840-49e6-5701-a57a-86423deff292")
 	)
 	(fp_line
 		(start 1 2.05)
@@ -145,7 +145,7 @@
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "e31bbf31-d591-56b5-8535-dfa1169b505f")
+		(uuid "d62b8dcb-682d-5c8b-9d64-b407d52a1984")
 	)
 	(fp_line
 		(start 2.25 -1.35)
@@ -155,7 +155,7 @@
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "3920af41-790a-592e-9adb-601e1af91652")
+		(uuid "bee3dcf5-6907-5d3b-8b56-e8d776db0315")
 	)
 	(fp_line
 		(start 2.25 1.21)
@@ -165,13 +165,13 @@
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "e7088c4d-6072-5858-ac2b-9d1cc9e07cb3")
+		(uuid "17f45d07-0293-5cbc-b4c1-4c19b90d17a9")
 	)
 	(fp_text user "${REFERENCE}"
 		(at 0 -0.6 0)
 		(unlocked yes)
 		(layer "F.Fab")
-		(uuid "be134840-49e6-5701-a57a-86423deff292")
+		(uuid "dfdbd123-a7e8-5449-be9c-498d2557ba4b")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -184,14 +184,20 @@
 		(size 0.9 0.9)
 		(drill 0.9)
 		(layers "*.Cu" "*.Mask")
-		(uuid "69eeacf9-26cb-5c73-98c3-e553a0c11115")
+		(uuid "f2f75fbf-450d-5412-a2c4-c9ffde6d8a14")
 	)
 	(pad "" np_thru_hole circle
 		(at 2.125 0)
 		(size 0.9 0.9)
 		(drill 0.9)
 		(layers "*.Cu" "*.Mask")
-		(uuid "f2f75fbf-450d-5412-a2c4-c9ffde6d8a14")
+		(uuid "36a3a237-49a5-591d-9902-a08aeb1e1611")
+	)
+	(pad "1" smd rect
+		(at -1.225 -1.095)
+		(size 0.75 1.41)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "653fb7da-f78a-5532-80ff-e03604a01c9d")
 	)
 	(pad "1" smd rect
 		(at -1.1625 -0.935)
@@ -205,6 +211,12 @@
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(uuid "6064485d-5f17-54ef-8596-fa404cdb1d2e")
 	)
+	(pad "1" smd rect
+		(at 1.225 -1.095)
+		(size 0.75 1.41)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "69eeacf9-26cb-5c73-98c3-e553a0c11115")
+	)
 	(pad "2" smd rect
 		(at 0 -0.935)
 		(size 0.6 1.73)
@@ -215,13 +227,13 @@
 		(at -1.85 1.075)
 		(size 1.3 0.85)
 		(layers "F.Cu" "F.Mask" "F.Paste")
-		(uuid "653fb7da-f78a-5532-80ff-e03604a01c9d")
+		(uuid "f5d9a261-ee60-5e00-a745-b6e42e11daf9")
 	)
 	(pad "SH" smd rect
 		(at 1.85 1.075)
 		(size 1.3 0.85)
 		(layers "F.Cu" "F.Mask" "F.Paste")
-		(uuid "f5d9a261-ee60-5e00-a745-b6e42e11daf9")
+		(uuid "a4227852-1e73-524d-9b68-fbef837f17b9")
 	)
 	(zone
 		(layers "F.Cu" "B.Cu" "In1.Cu" "In2.Cu" "In3.Cu" "In4.Cu" "In5.Cu" "In6.Cu"
@@ -230,7 +242,7 @@
 			"In22.Cu" "In23.Cu" "In24.Cu" "In25.Cu" "In26.Cu" "In27.Cu" "In28.Cu"
 			"In29.Cu" "In30.Cu"
 		)
-		(uuid "a4227852-1e73-524d-9b68-fbef837f17b9")
+		(uuid "3920af41-790a-592e-9adb-601e1af91652")
 		(name "No tracks under the button")
 		(hatch full 0.5)
 		(connect_pads
