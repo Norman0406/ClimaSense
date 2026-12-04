@@ -1754,6 +1754,18 @@ def main():
             for pad in fp.Pads():
                 if pad.GetNumber().isdigit() and 1 <= int(pad.GetNumber()) <= 20:
                     pad.SetLocalSolderPasteMargin(FromMM(-0.15))
+            # The centre pad's paste as Sensirion draws it (2026-12-04, pre-order check): four
+            # apertures of 1.8 x 1.8 mm centred 1.25 mm from the middle (figure 4b), instead of
+            # KiCad's four of 1.93 x 1.93 mm at 1.2 mm. Since the pads' apertures shrank, the centre
+            # pad had 64 % of its area in paste against the pads' 54 %; Sensirion's drawing has 56 %
+            # in the centre and 57 % on the pads, and so has the board now (56 % and 54 %).
+            centre = [pad for pad in fp.Pads() if not pad.GetNumber() and pad.IsOnLayer(pcbnew.F_Paste)
+                      and not pad.IsOnLayer(pcbnew.F_Cu)]
+            assert len(centre) == 4, "the SCD41 footprint's centre paste is not four apertures any more"
+            for pad in centre:
+                rel = pad.GetFPRelativePosition()
+                pad.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(1.8), FromMM(1.8)))
+                pad.SetFPRelativePosition(VECTOR2I(FromMM(1.25 if rel.x > 0 else -1.25), FromMM(1.25 if rel.y > 0 else -1.25)))
         board.Add(fp)
         if ref in BACK_SIDE:
             fp.Flip(fp.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
