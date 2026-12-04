@@ -1,6 +1,6 @@
 # Correcting the board's self-heating
 
-Date: 2026-12-02 · Status: **plan. Nothing is built.** Based on one warm-up of the Büro board (`2d5f44`) on 2026-12-01; a clean cold start and a reference thermometer are still to come ([bring-up, section 8](../hardware/rev-1.0-bring-up.md#8-measurements-that-need-time-or-an-oscilloscope)).
+Date: 2026-12-02, effect of each setting added 2026-12-04 · Status: **plan. Nothing is built in the firmware.** Based on one warm-up of the Büro board (`2d5f44`, now Schlafzimmer) on 2026-12-01 and on [switching its settings over MQTT](#effect-of-each-setting) on 2026-12-03/04 (still running); a clean cold start and a reference thermometer are still to come ([bring-up, section 8](../hardware/rev-1.0-bring-up.md#8-measurements-that-need-time-or-an-oscilloscope)).
 
 The board warms its own temperature sensor. The SHT45 reads the room plus a self-heating offset that builds up over the first minutes after power-on and then stays about constant. This note collects what the data shows and how the offset could be measured and removed.
 
@@ -10,6 +10,7 @@ The board warms its own temperature sensor. The SHT45 reads the room plus a self
 - **It can be measured without a reference thermometer**, from a cold start: the SHT45's first reading after a cold power-on is the room, its settled reading the room plus the self-heating. Since the same sensor gives both numbers, its own error cancels out. A reference thermometer is still needed for the SHT45's own error (±0.1 °C typical).
 - **The ESP32's temperature is no measure of the self-heating.** The chip is at the other end of the board and does not follow the room the way the SHT45 does. It is useful only to check that a start really was cold.
 - **Humidity must be corrected with the temperature**, or it reads about 3 %RH too low per 0.5 °C.
+- **Of the settings, only the radio and the SCD41's fast modes matter** (Schlafzimmer, free in air): the SCD41 measuring every 5 s adds about 0.25 °C, Wi-Fi power save off 0.1 °C, the Bluetooth scan 0.06 °C; the SGP41, the SCD41 every 30 s or 5 minutes and power save "min" against "max" each stay within a few hundredths. The SHT45's tongue keeps about 1 % of the chip's warming away from it. Effects add up.
 
 ## What the data shows
 
@@ -24,7 +25,7 @@ The Büro board was off from about 23:26 to 23:46 local time on 2026-12-01 (21 m
 - The SHT45 rises slowly for the first 1–2 minutes (+0.04 °C in the first minute), then almost linearly up to minute 8, then levels off. The shape is the delay of heat travelling across the board. One time constant does not describe it. A delay of about 2 minutes followed by a time constant of 3–4 minutes is a closer fit.
 - The room was nearly steady during the warm-up. Before the power-off the SHT45 read 23.7 °C, so the room cooled by about 0.25 °C while the board was off.
 - At power-on the SCD41 and the SHT45 agreed within 0.05 °C, so the sensor side had cooled even after 21 minutes. The chip was already 1.4 °C above them at 45 s.
-- Steady-state gaps differ a lot between boards: chip minus SHT45 is about 6 °C on Büro and 1.5 °C on Badezimmer (`2e98d4`), SCD41 minus SHT45 about 1.3 °C and 0.3 °C. Mounting, orientation and nearby heat sources (a PC) are the likely reasons. Not checked.
+- Steady-state gaps differ a lot between boards: chip minus SHT45 is about 6 °C on Büro and 1.5 °C on Badezimmer (`2e98d4`), SCD41 minus SHT45 about 1.3 °C and 0.3 °C. Mounting, orientation and nearby heat sources (a PC) are the likely reasons. Not checked. Badezimmer was glued to a metal surface then, which drew its heat away (its chip read 0.85 °C *below* the SHT45). In the printed case since 2026-12-04 (18:27) its gaps are close to the free-standing Schlafzimmer board's: SCD41 minus SHT45 +0.82 °C (Schlafzimmer +0.96), BMP580 minus SHT45 +0.12 °C, and its SHT45 reads 0.3 °C higher than on the metal. Chip gaps cannot be compared between boards: each chip's sensor has its own offset of a degree or two.
 
 ### Why the chip temperature is not a measure of self-heating
 
@@ -36,6 +37,53 @@ The idea was: the chip warms first and most, so the gap between chip and SHT45 c
 | Morning rise (08:00 → 12:00) | 22.7 → 26.0 (+3.3) | 23.9 → 27.2 (+3.2) | 29.4 → 31.4 (+2.0) |
 
 The SCD41, next to the SHT45, follows the room almost one for one. The chip does not, so any change in the room would look like a change in self-heating.
+
+## Effect of each setting
+
+Every setting except the network can be changed over MQTT (`<base>/<id>/set/config`), so the board can be switched between settings while it hangs in place. Measured on Schlafzimmer (`2d5f44`, free in air near the floor, BMP580 off because it does not work on this board), from 2026-12-03 16:17 on; firmware 0.12.1.
+
+**Method.** The board alternates between **BASE**, the coolest settings (SGP41 off, SCD41 off, Bluetooth scan off, Wi-Fi power save `max`), and one test setting at a time, 30 minutes each. Each test's effect is the mean of its last 12 minutes (at least 10 minutes after the switch) minus the mean of the two BASE segments around it, which cancels a steady drift of the room. Each switch restarts the board (a software reset, so it stays warm); its first SHT45 reading after the restart is about 0.07 °C high and back within 1–2 minutes. Spans with a disturbance (window open, incense, someone near the board) are left out, listed in `exclude.txt`.
+
+**Results so far** (SHT45, each run, after three rounds unless fewer are listed; round 3 and the 15 s and 60 s runs are still going):
+
+| Test | Setting against BASE | SHT45 | Each run | SCD41 minus SHT45 |
+| --- | --- | --- | --- | --- |
+| SCD_SS | SCD41 single shot every 5 min | **±0.00 °C** | −0.010, +0.002 | +0.43 °C |
+| SCD_LP | SCD41 low-power periodic, every 30 s | **+0.03 °C** | −0.012, +0.050, +0.047 | +1.07 °C |
+| SCD_P | SCD41 periodic, every 5 s | **+0.26 °C** | +0.237, +0.273 | +4.7 °C |
+| SGP41 | SGP41 on (heater every second) | **+0.04 °C** | +0.008, +0.075 | |
+| PS_MIN | Wi-Fi power save `min` instead of `max` | **±0.00 °C** | −0.005, +0.004, +0.004 | |
+| PS_OFF | Wi-Fi power save off | **+0.11 °C** | +0.112, +0.099 | |
+| TAG | Bluetooth tag scan | **+0.06 °C** | +0.074, +0.048, +0.060 | |
+| DEFAULT | SGP41, SCD41 every 5 min, power save `min`: the boards' usual settings | **+0.07 °C** | +0.040, +0.087, +0.092 | +0.96 °C |
+| NEWDEF | as DEFAULT, SCD41 every 30 s | **+0.13 °C** | +0.138, +0.129 | +1.6 °C |
+| FULL | SGP41, SCD41 every 5 s, power save `min`, tag scan | **+0.35 °C** | +0.360, +0.341 | +5.4 °C |
+
+- **The SCD41 in its 5-second mode is the largest heat source for the SHT45**, though the chip barely warms (+0.7 °C): the SCD41 sits on the sensor side of the slot, and measuring continuously it reads 4.7 °C above the SHT45. In its slower modes it warms mainly itself.
+- **The radio is the other one.** Power save off warms the chip by 9.5 °C and the SHT45 by 0.1 °C; the Bluetooth scan the chip by 5.5 °C and the SHT45 by 0.06 °C. About 1 % of the chip's warming reaches the SHT45 on its tongue.
+- **The effects add up**: FULL (+0.35) against SCD_P + TAG + PS_MIN + SGP41 (+0.36).
+- **The SGP41 and the SCD41 every 30 s came out about 0.05 °C higher in the daytime runs than at night**, and so did DEFAULT and NEWDEF. Daytime: the heating running, no one in the room. Not explained; small against the run-to-run scatter of the night runs.
+- **Humidity:** the SHT45's relative humidity drops by about 0.2 %RH per test with a warming effect (more for FULL), as the higher temperature predicts.
+- **What it means for the defaults:** the SCD41 every 30 s (`low_power`) instead of every 5 minutes costs about 0.03–0.06 °C on the SHT45, power save `min` nothing against `max`. Results for single shots every 15 s and 60 s follow.
+
+The numbers hold for this board hung free in air. A case, the mounting and the orientation change how heat leaves the board, so the size of each effect is per board and mounting; the order of the effects should stay. The room temperature itself hardly matters: self-heating is power times thermal resistance.
+
+### Running the measurement on a board
+
+`firmware/tools/self_heating.py` does everything: it logs the board's messages, switches the settings, writes every switch with the board's answer, and puts the board's own settings back at the end or on Ctrl-C. It needs Python 3.10 or newer, and the broker in `firmware/tools/broker.ini` (copy of `broker.ini.example`) or `CLIMASENSE_MQTT_HOST=mqtt.lan`; plots need matplotlib.
+
+1. Hang the board as it will be used, and leave it running for an hour with its normal settings. Firmware 0.12.1 or newer, so that `set/config` works and no update is on trial (the board refuses settings then; the script retries every minute).
+2. Start one cycle of all twelve tests (about 12.5 hours) with the data going into this repository:
+
+   ```
+   python firmware/tools/self_heating.py run --device climasense-2e98d4 --out docs/research/data/self-heating-2026-12/badezimmer
+   ```
+
+   `--repeat 3` runs three cycles in different orders (37 hours); `--sequence SS15,SS60` only the tests named. The script keeps Windows from going to sleep while it runs; the screen may turn off. If it stops (Ctrl-C, a restart of the PC), it puts the board's settings back as far as it can: run the same command again to go on, or `restore` with the same `--device` and `--out` to only put the settings back. It keeps the settings it read at the first start in `original-config.json`.
+3. Note anything that changes the room (window open, shower, someone at the board) with its times in `exclude.txt` in the same folder, one span per line: `2026-12-04T07:08 2026-12-04T08:45 window open`.
+4. `python firmware/tools/self_heating.py analyse <folder>` prints each run and the mean per test; `plot <folder> out.png` draws the temperatures with the tests and the excluded spans marked.
+
+Data: `docs/research/data/self-heating-2026-12/schlafzimmer/`, added once the measurement there is complete (`log.jsonl`: every message of the board with its time of arrival; `events.jsonl`: every switch). Prometheus has the same readings every 15 s, but not which setting was active.
 
 ## Measuring the self-heating from a cold start
 
@@ -80,7 +128,8 @@ On every power-on that was clearly cold, the firmware could run the same fit its
 
 ## Next steps
 
-1. A clean cold start of each board as described above, and a script that fits *a*, the delay and the time constant from Prometheus.
-2. Repeat it once to see whether the values stay the same between runs.
-3. The reference thermometer (bring-up section 8) for the SHT45's own error.
-4. Then the correction in the firmware.
+1. A clean cold start of each board as described above, and a script that fits *a*, the delay and the time constant from Prometheus. Badezimmer in its case first: off for 1.5–2 hours (the case holds heat), switched on without touching it (the restart at 18:27 on 2026-12-04 began 2.5 °C above the room, warmed by hand), no shower until an hour after.
+2. The settings' effects on Badezimmer in its case ([Running the measurement on a board](#running-the-measurement-on-a-board)), to see how much a case changes them.
+3. Repeat it once to see whether the values stay the same between runs.
+4. The reference thermometer (bring-up section 8) for the SHT45's own error.
+5. Then the correction in the firmware, with the settings' effects from the table above as terms of the model.
