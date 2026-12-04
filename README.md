@@ -4,7 +4,7 @@
 
 An ESP32-based indoor environment sensor. It periodically measures temperature, humidity, CO2, VOC/NOx and air pressure and publishes the readings via MQTT. Wi-Fi is configured through a captive portal.
 
-The picture shows the latest revision, 2.0, which is still in design. All pictures here are renders and plots of the KiCad design (`python hardware/rev-<N>/tools/gen_images.py`), not photographs, apart from the case concept, which is a render of a concept model.
+The picture shows the latest revision, 2.0, which is still in design. All pictures here are renders and plots of the KiCad design (`python hardware/rev-<N>/tools/gen_images.py`), not photographs, apart from the case, which is a render of its printable parts (`hardware/case/rev-2.0/`) round the KiCad board, with a mockup screen.
 
 ## Revision 1.0
 
@@ -27,9 +27,9 @@ Revision 2.0 adds a 2.13" black-and-white e-paper panel and is 103 × 34 mm. **I
 
 The parts face the room, as on revision 1.0. The panel lies above them, on a printed bracket 4.75 mm above the board; its flexible tail folds back under it into a connector. The picture at the top of this page shows the panel in place; the pictures further below show the board without it.
 
-A case for it is drawn as printable parts, not printed yet ([`docs/hardware/rev-2.0-case.md`](docs/hardware/rev-2.0-case.md), from the [concept](docs/hardware/rev-2.0.md#case-concept) and the printed [revision 1.0 case](docs/hardware/rev-1.0-case.md)): a flat front with the display behind a shallow bezel, and the sensors in a chamber of their own, split off along the board's milled slot, with vents on every side:
+A case for it is drawn as printable parts, not printed yet, since no 2.0 board exists ([`docs/hardware/rev-2.0-case.md`](docs/hardware/rev-2.0-case.md), from the [concept](docs/hardware/rev-2.0.md#case-concept) and the printed [revision 1.0 case](docs/hardware/rev-1.0-case.md)): a flat front with the display behind a shallow bezel, and the sensors in a chamber of their own, split off along the board's milled slot, with vents on every side. The screen is a mockup at the panel's own 250 × 122 black-and-white pixels; there is no display firmware yet:
 
-![Case concept for revision 2.0, seen from the front right](docs/images/rev-2.0/case-concept.png)
+![The revision 2.0 case, seen from the front right](docs/images/rev-2.0/case.png)
 
 From the side, with the USB connector towards the viewer: the panel above the parts, its tail folding back under it on the right, and the SCD41, the tallest part, beside it:
 
