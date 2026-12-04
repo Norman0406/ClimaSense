@@ -104,9 +104,9 @@ class Footprint:
         self.rect(-x, -y, x, y, "F.CrtYd", CRTYD_W)
 
     # -- pads -------------------------------------------------------------
-    def pad(self, number, x, y, w, h, paste=True, chamfer_top_left=0.0, heatsink=False):
+    def pad(self, number, x, y, w, h, paste=True, chamfer_top_left=0.0, heatsink=False, mask=True):
         self.pad_numbers.append(str(number))
-        layers = ["F.Cu", "F.Mask"] + (["F.Paste"] if paste else [])
+        layers = ["F.Cu"] + (["F.Mask"] if mask else []) + (["F.Paste"] if paste else [])
         shape = "roundrect" if chamfer_top_left else "rect"
         p = S("pad", str(number), Sym("smd"), Sym(shape), S("at", x, y), S("size", w, h))
         if heatsink:
@@ -140,6 +140,11 @@ class Footprint:
         """Stencil aperture without copper (used under exposed pads)."""
         self.items.append(S("pad", "", Sym("smd"), Sym("rect"), S("at", x, y), S("size", w, h),
                             S("layers", "F.Paste"), S("uuid", self._uid())))
+
+    def mask(self, x, y, w, h):
+        """Solder mask opening without copper (one window over several lands)."""
+        self.items.append(S("pad", "", Sym("smd"), Sym("rect"), S("at", x, y), S("size", w, h),
+                            S("layers", "F.Mask"), S("uuid", self._uid())))
 
     def keepout(self, name, pts):
         self.items.append(S(
@@ -276,33 +281,52 @@ def bmp580() -> Footprint:
     assert PITCH - SHORT >= 0.2 - 1e-9   # 200 um between neighbouring pads
     # corner: pad 1 (side) against pad 10 (top), the nearest pair round the corner
     assert (R - LONG / 2) - (0.25 + SHORT / 2) >= 0.2 - 1e-9
+    # No solder mask under the sensor (2026-12-04, pre-order check): one mask window of 2.2 x 2.2 mm
+    # instead of an opening per land. Bosch's current landing pattern for this package (BMP581
+    # datasheet BST-BMP581-DS004-13, rev 1.13 of April 2025, section 8.2 and figure 32; the BMP580
+    # has the same package, pad drawing and pin table): "it is recommended that there is no solder
+    # mask under the sensor", "If the solder mask or other material underneath the sensor gets in
+    # contact with the sensor, there may be a negative impact on performance"; the figure draws a
+    # 2.2 mm square round the 2.0 mm package. Until then every land had its own opening of exactly
+    # the land's size, with 0.2 mm dams between them: a mask printed 0.05 mm off lies on one side
+    # of every land, and the part can stand on it. Revision 1.0's board 2 has open joints along one
+    # row of this part; the mask is one of the causes that cannot be ruled out.
+    # The lands are then defined by their copper alone. What leaves a land inside the window is
+    # bare too: 0.175 mm of each land's track, which gen_pcb.py draws alike for all ten.
+    WINDOW = 2.2
+    assert WINDOW / 2 - (R + LONG / 2) >= 0.15       # the window clears every land's outer end
 
     fp = Footprint(
         "Bosch_LGA-10_2x2mm_P0.5mm_BMP580",
-        "Bosch BMP580 / BMP581, LGA, 10 pin, 2x2 mm, 0.5 mm pitch "
-        "(https://www.bosch-sensortec.com/products/environmental-sensors/pressure-sensors/bmp580/, BST-BMP580-DS004 figure 25)",
+        "Bosch BMP580 / BMP581, LGA, 10 pin, 2x2 mm, 0.5 mm pitch, no solder mask under the part "
+        "(https://www.bosch-sensortec.com/products/environmental-sensors/pressure-sensors/bmp580/, BST-BMP580-DS004 figure 25, "
+        "BST-BMP581-DS004-13 figure 32)",
         "Bosch BMP580 BMP581 LGA pressure sensor",
-        ref_at=(0, -2.1), value_at=(0, 2.1))
+        ref_at=(0, -2.1), value_at=(0, 2.1),
+        # the window bares lands of different nets side by side, on purpose
+        attr=("smd", "allow_soldermask_bridges"))
 
     # counter-clockwise from the pin-1 corner (top left), seen from the top
-    fp.pad(1, -R, -0.25, LONG, SHORT)
-    fp.pad(2, -R, 0.25, LONG, SHORT)
-    fp.pad(3, -0.5, R, SHORT, LONG)
-    fp.pad(4, 0.0, R, SHORT, LONG)
-    fp.pad(5, 0.5, R, SHORT, LONG)
-    fp.pad(6, R, 0.25, LONG, SHORT)
-    fp.pad(7, R, -0.25, LONG, SHORT)
-    fp.pad(8, 0.5, -R, SHORT, LONG)
-    fp.pad(9, 0.0, -R, SHORT, LONG)
-    fp.pad(10, -0.5, -R, SHORT, LONG)
+    fp.pad(1, -R, -0.25, LONG, SHORT, mask=False)
+    fp.pad(2, -R, 0.25, LONG, SHORT, mask=False)
+    fp.pad(3, -0.5, R, SHORT, LONG, mask=False)
+    fp.pad(4, 0.0, R, SHORT, LONG, mask=False)
+    fp.pad(5, 0.5, R, SHORT, LONG, mask=False)
+    fp.pad(6, R, 0.25, LONG, SHORT, mask=False)
+    fp.pad(7, R, -0.25, LONG, SHORT, mask=False)
+    fp.pad(8, 0.5, -R, SHORT, LONG, mask=False)
+    fp.pad(9, 0.0, -R, SHORT, LONG, mask=False)
+    fp.pad(10, -0.5, -R, SHORT, LONG, mask=False)
+    fp.mask(0, 0, WINDOW, WINDOW)
 
     fp.body(BODY, BODY, chamfer=0.5)
-    # pads on all four sides: silkscreen corner marks only, none at the pin-1 corner
-    o, n = BODY / 2 + 0.11, 0.35
+    # pads on all four sides: silkscreen corner marks only, none at the pin-1 corner; they and the
+    # pin-1 triangle stand clear of the mask window (their lines' edges 0.17 mm outside it)
+    o, n = WINDOW / 2 + 0.25, 0.45
     for sx, sy in ((1, -1), (1, 1), (-1, 1)):
         fp.polyline([(sx * (o - n), sy * o), (sx * o, sy * o), (sx * o, sy * (o - n))], "F.SilkS", SILK_W)
-    fp.pin1_triangle(-BODY / 2 - 0.25, -0.25)
-    fp.courtyard(BODY / 2 + 0.25, BODY / 2 + 0.25)
+    fp.pin1_triangle(-WINDOW / 2 - 0.25, -0.25)
+    fp.courtyard(o + 0.1, o + 0.1)
 
     # Bosch "BST-BMP5xy-HS000-00" (handling, soldering and mounting), section 3.2: "not
     # recommended to have vias or traces under the BMP580". The area inside the ring of
