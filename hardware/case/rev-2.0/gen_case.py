@@ -1,0 +1,571 @@
+"""Printable case for the revision 2.0 board: a front shell, a back shell and the bracket that
+carries the e-paper panel.
+
+The case of revision 1.0 (hardware/case/rev-1.0/gen_case.py, printed on 2026-12-04) carried over
+to the 2.0 board: its sensor chamber moved back to where the concept has it (28 mm further right),
+with what the first print taught (three rows of grille slots, 3.0 mm island pins, the keyhole
+pocket's 45 degree lid). What the 2.0 board adds - the panel, the side-push buttons on the top
+edge, the LED in the top left corner - is built as the revision 2.0 case concept describes it
+(docs/hardware/rev-2.0.md, "Case concept"). Notes, print settings and assembly:
+docs/hardware/rev-2.0-case.md.
+
+    uv run --python 3.12 --with build123d --with matplotlib hardware/case/rev-2.0/gen_case.py
+
+Writes front-shell / back-shell / bracket as STEP and STL, each lying as it is printed,
+assembly.step with a dummy board and panel, and preview-*.png. Fails if a part touches the board,
+a component, the panel or its tail, or if a clearance is not what the notes promise.
+
+Coordinates as on the board: x from the antenna end, y down from the top edge, z up from the
+board's component side (the board is z -1.6 to 0, the seam between the shells is its back).
+Every z of the shells is a multiple of 0.1 mm: print with 0.1 mm layers (first layer 0.2 mm).
+"""
+import math
+from pathlib import Path
+
+from build123d import (Axis, Box, Compound, Cone, Cylinder, Plane, Polygon, Pos, Rot, Rectangle,
+                       RectangleRounded, chamfer, export_step, export_stl, extrude, loft)
+
+OUT = Path(__file__).resolve().parent
+
+# --- board (hardware/rev-2.0/tools/gen_pcb.py and the board file) --------------------------
+W, H, T = 103.0, 34.0, 1.6
+DX = 28.0                    # the sensor island lies this much further right than on revision 1.0
+SLOT_X = (76.0, 77.5)
+SLOTS_Y = ((3.0, 14.5), (19.5, 31.0))
+TONGUE_CUTOUTS = ((92.5, 14.0, W + 1, 15.5), (92.5, 14.0, 94.0, 21.5), (94.0, 25.5, W + 1, 27.0))
+HOLES = ((3.5, 3.5), (3.5, 30.5), (99.5, 3.5), (99.5, 30.5))      # H1..H4, 3.2 mm
+FRAME_HOLES = ((15.5, 30.8), (66.5, 4.0))                          # FH1, FH2, 2.2 mm
+# spots kept free of parts for the bracket's posts (FRAME_FEET)
+FRAME_FEET = ((10.7, 0.6, 14.6, 5.6), (12.6, 28.6, 18.2, 33.4), (63.8, 0.6, 69.6, 7.4), (60.7, 26.4, 64.4, 31.4),
+              (27.0, 9.0, 32.4, 17.0), (44.6, 21.2, 48.4, 27.4), (19.8, 0.6, 23.4, 3.9))
+SW_BOOT, SW_RESET = (28.0, 1.83), (36.0, 1.83)   # Alps SKRTLAE010, guide bosses on y 1.83, button up
+LED = (9.2, 5.6)             # beside the panel's left edge since 2026-12-04 (8.9 / 2.0 before)
+USB_X, QWIIC_X = 33.05, 43.5
+# test pads on the back (1.0 mm bare copper): the back shell's posts keep off them
+BACK_PADS = ((40.0, 19.6), (49.6, 22.6), (70.6, 30.6), (44.6, 24.2), (47.6, 15.5), (50.2, 13.3), (45.4, 16.5),
+             (62.9, 6.6), (40.3, 29.4), (44.6, 30.5), (49.8, 17.7), (39.1, 31.6), (60.0, 2.4), (9.06, 4.0),
+             (11.6, 4.0), (14.14, 4.0), (53.6, 5.9), (55.2, 7.5), (56.8, 5.9), (58.4, 7.5), (60.0, 5.9), (52.5, 18.9))
+
+# panel (GDEY0213B74): glass x0, y0, x1, y1, its back FRAME_HEIGHT above the board (gen_pcb.py;
+# not settled, open point 4 of the review). The visible area is from the specification's drawing.
+PANEL = (12.5, 2.0, 71.7, 31.2)              # 1.7 mm further right since 2026-12-04 (PANEL_X0 in gen_pcb.py)
+FRAME_HEIGHT, GLASS = 4.75, 1.0
+GLASS_TOP = FRAME_HEIGHT + GLASS
+VISIBLE = (14.35, 3.85, 63.70, 28.35)
+# the tail's fold (FOLD_ROOM in gen_pcb.py): nothing of the case may stand here, from the board up to
+# the glass's top face
+FOLD_ROOM = (71.7, 8.65, 76.0, 25.93)
+
+# parts as boxes x0, y0, x1, y1, height or (z0, z1) (datasheet sizes, see tools/gen_models.py)
+PARTS = {
+    "U4 module": (0.3, 8.0, 25.8, 26.0, 3.25),
+    "U6 SCD41": (51.95 + DX, 2.45, 62.05 + DX, 12.55, 6.5),
+    "J1 USB-C": (28.58, 27.1, 37.52, 34.45, 3.26),
+    "J2 Qwiic": (40.5, 0.67, 46.5, 5.0, 2.95),
+    "D1 LED": (LED[0] - 0.8, LED[1] - 0.8, LED[0] + 0.8, LED[1] + 0.8, 0.35),
+    "U7 SGP41": (64.78 + DX, 8.78, 67.22 + DX, 11.22, 0.9),
+    "U5 SHT45": (71.05 + DX, 18.25, 72.55 + DX, 19.75, 0.5),
+    "U8 BMP580": (82.0, 23.95, 84.0, 25.95, 0.75),
+    "J5 panel connector": (62.9, 8.2, 68.7, 25.3, 2.0),
+    "L2 boost inductor": (49.1, 23.0, 53.1, 27.0, 3.0),
+}
+# the side-push switches, turned by 180 degrees: body, and the button that stands about 0.2 mm past
+# the top edge (Alps drawing: 2.05 mm from the boss line to the button's tip)
+for name, (x, y) in (("SW2 BOOT", SW_BOOT), ("SW1 RESET", SW_RESET)):
+    PARTS[f"{name} body"] = (x - 2.25, y - 1.21, x + 2.25, y + 1.35, 3.3)
+    PARTS[f"{name} button"] = (x - 1.0, y - 2.05, x + 1.0, y - 1.21, (0.7, 2.7))
+# everything else is 1.45 mm high at most (SOT-23 parts): courtyards from the board file
+LOW_PARTS = {
+    "C1": (32.88, 14.66, 34.93, 18.14), "C2": (33.31, 7.97, 36.79, 10.03), "C3": (68.95, 24.72, 72.0, 26.28),
+    "C4": (69.22, 30.5, 71.13, 31.5), "C5": (7.2, 28.17, 10.69, 30.22), "C6": (8.47, 31.09, 10.38, 32.11),
+    "C7": (11.03, 30.14, 12.03, 32.06), "C8": (101.5, 18.05, 102.5, 19.95), "C9": (81.38, 13.58, 84.87, 15.62),
+    "C10": (82.17, 0.9, 84.08, 1.91), "C11": (90.79, 8.72, 91.81, 10.64), "C12": (96.65, 8.09, 98.56, 9.11),
+    "C13": (85.04, 25.19, 86.96, 26.2), "C14": (85.04, 23.8, 86.96, 24.81), "C15": (43.25, 13.67, 46.3, 15.22),
+    "C16": (43.53, 8.09, 45.44, 9.11), "C17": (49.62, 2.57, 51.18, 5.62), "C18": (51.22, 2.57, 52.78, 5.62),
+    "C19": (52.82, 2.57, 54.38, 5.62), "C20": (57.68, 19.22, 60.72, 20.78), "C21": (56.03, 2.57, 57.57, 5.62),
+    "C22": (54.43, 2.57, 55.97, 5.62), "C23": (57.62, 2.57, 59.18, 5.62), "C24": (59.22, 2.57, 60.78, 5.62),
+    "C25": (49.35, 20.38, 52.84, 22.42), "C26": (53.88, 25.25, 55.93, 28.75), "C27": (56.12, 20.0, 57.68, 23.05),
+    "C28": (45.78, 28.22, 48.82, 29.78), "D2": (53.71, 20.0, 56.09, 24.8), "D3": (56.0, 26.5, 58.4, 31.3),
+    "D4": (48.81, 27.81, 53.59, 30.19), "F1": (37.72, 19.62, 40.07, 24.28), "L1": (34.6, 10.5, 37.4, 14.5),
+    "Q1": (56.31, 23.86, 59.29, 26.14), "R1": (31.28, 23.53, 32.31, 25.47), "R2": (34.28, 23.53, 35.31, 25.47),
+    "R3": (37.49, 13.92, 38.51, 15.88), "R4": (37.49, 16.33, 38.51, 18.28), "R5": (66.48, 27.42, 67.51, 29.38),
+    "R6": (11.02, 27.72, 12.05, 29.67), "R7": (23.78, 4.42, 24.81, 6.38), "R8": (18.7, 27.72, 19.73, 29.67),
+    "R9": (17.44, 4.42, 18.47, 6.38), "R10": (18.7, 4.42, 19.73, 6.38), "R11": (16.17, 4.42, 17.19, 6.38),
+    "R12": (41.09, 28.62, 42.12, 30.58), "R13": (42.69, 28.62, 43.72, 30.58), "R14": (96.62, 9.48, 98.57, 10.52),
+    "R15": (47.09, 12.42, 48.12, 14.38), "R16": (42.53, 6.78, 44.47, 7.81), "R17": (40.51, 6.78, 42.47, 7.81),
+    "R18": (59.38, 25.19, 60.41, 27.14), "R19": (59.38, 22.86, 60.41, 24.81), "R20": (38.51, 14.48, 40.47, 15.52),
+    "R21": (45.49, 18.44, 46.51, 20.39), "R22": (7.89, 1.62, 8.92, 3.58), "U1": (30.75, 19.11, 34.25, 23.3),
+    "U2": (35.0, 15.16, 37.0, 17.64), "U3": (67.95, 26.31, 71.45, 30.5), "U9": (43.21, 9.41, 46.69, 13.59),
+}
+LOW_HEIGHT = 1.45
+
+# --- case -------------------------------------------------------------------------------
+GAP = 0.3                    # board edge to wall: the routed edge is +-0.2 mm
+WALL = 2.0
+FRONT = 7.5                  # outer face of the front, above the board: 0.5 mm of air over the SCD41 (7.2 and
+                             # 0.2 mm until 2026-12-04, when the 1.0 case's grille touched the sensor)
+PLATE = 1.2                  # front plate over the electronics and the panel
+GRILLE = 0.5                 # front plate over the sensor chamber
+AIR_BACK, BACK_PLATE = 3.5, 1.5
+SEAM = -T
+Z_BACK = SEAM - AIR_BACK - BACK_PLATE          # -6.6: the case is 14.1 mm deep
+X0, Y0, X1, Y1 = -GAP, -GAP, W + GAP, H + GAP  # inner faces of the walls
+STANDOFF = 0.3               # walls and posts stop this far from the board, so nothing clamps it
+# Lip round the seam, as on the 1.0 case since 2026-12-04: the back shell's rim rises into a step inside the
+# front shell's wall along the top, bottom and left walls. The right end has the hooks; the lip stops short
+# of it so the back shell can still swing in on them.
+# Flush with the back wall's inside: the step is open towards the room, so only its outer face and its
+# top need room.
+LIP_T, LIP_H, LIP_FIT = 0.9, 1.0, 0.1
+
+# sensor chamber, as on the 1.0 case moved back by DX
+PARTITION = (76.35, 77.15)                     # 0.8 mm, 0.35 mm of air to the slot's edges
+FINS_Y = tuple((a + 0.6, b - 0.6) for a, b in SLOTS_Y)   # the mill leaves round corners
+CELL_WALL = (91.6, 92.4)                       # x; from the shelf to the bottom wall
+SHELF = (12.7, 13.5)                           # y; from the cell wall to the end wall
+VENT, GRID = 1.2, 2.4
+SENSOR_X = tuple(round(x + DX, 1) for x in (51.2, 53.6, 56.0, 58.4, 60.8, 65.6, 68.0, 70.4, 72.8))
+
+
+def grid(x0, x1):
+    return tuple(round(x0 + GRID * i, 1) for i in range(round((x1 - x0) / GRID) + 1))
+
+
+# electronics vents as the concept has them: the top wall leaves the buttons and the Qwiic opening
+# free and has none between x 70 and the partition; the bottom wall leaves the USB opening free
+TOP_X = grid(4.8, 24.0) + grid(50.4, 69.6) + SENSOR_X
+BOTTOM_X = grid(4.8, 24.0) + grid(40.8, 74.4) + SENSOR_X      # 72.0 and 74.4, below the fold, since 2026-12-04
+END_Y = grid(2.4, 31.2)
+FRONT_VENT_Z = (0.4, 5.6)
+BACK_VENT_Z = (-4.7, -2.3)
+
+HOOKS_Y = ((0.6, 5.6), (28.4, 33.4))  # 5.0 mm wide (3.4 until 2026-12-04), clear of the end wall's vents
+HOOK_PLAY = 0.1              # between the nose and the bar it catches (0.2 until 2026-12-04)
+# The back shell's right end wall has no vents beside the hooks: its hook pockets take those places.
+END_Y_RIGHT = tuple(y for y in END_Y if not any(a - 1.5 < y < b + 1.5 for a, b in HOOKS_Y))
+# The back shell has slots all round on the 2.4 mm grid (2026-12-04), x 4.8 to 100.8; none where the partition
+# (76.8) or the cell wall (91.2, and the same in the top wall) meets a wall, none beside the hooks. The front
+# shell has slots only where the back has them, and leaves some out: the buttons, the Qwiic and USB-C
+# openings, and the top wall in front of the tail's fold. At the right end it has them beside the hooks
+# too, which hang below its wall.
+BACK_X = tuple(x for x in grid(4.8, 100.8) if x not in (76.8, 91.2))
+assert set(TOP_X) <= set(BACK_X) and set(BOTTOM_X) <= set(BACK_X)
+KEYHOLES_X = (18.0, 57.0 + DX)                 # 67 mm apart
+
+# display: window, lip and skirt
+WINDOW = (VISIBLE[0] - 0.15, VISIBLE[1] - 0.15, VISIBLE[2] + 0.15, VISIBLE[3] + 0.15)
+FOAM_MIN = 0.25              # 0.3 mm foam between the lip and the glass, pressed to this at least
+LIP_Z = math.ceil(round((GLASS_TOP + FOAM_MIN) * 10, 6)) / 10     # 6.0 at FRAME_HEIGHT 4.75
+LEDGE_Z = math.ceil(round((GLASS_TOP + 0.5) * 10, 6)) / 10        # over the driver chip: 6.3
+BEZEL, BEZEL_W = 1.0, 0.6    # the window's edge slopes this deep into the front and this much wider at its face:
+                             # about 60 degrees, steep to keep the bezel's edge away from the LED (2026-12-04)
+SKIRT, SKIRT_GAP = 0.8, 0.2  # walls round the glass on the three closed sides, and their room to it
+SKIRT_Z0 = FRAME_HEIGHT + 0.3
+
+# buttons: BOOT a tab in the top wall, RESET a pinhole (both on the buttons' axis, z 1.7)
+BUTTON_Z = 1.7
+TAB_W, SLIT, TAB_T = 4.0, 0.6, 0.8   # tab width, slits, the tab's thickness where it bends
+NUB = 0.0                    # nub on the tab, past the wall's inner face: 0, 0.1 or 0.2 (see the notes)
+
+# bracket: a deck under the panel's back on seven posts, pins in FH1 and FH2
+DECK, RIM = 1.2, 2.5
+RIBS_X = ((28.2, 31.2), (45.0, 48.0))          # across the panel, over the two middle feet
+POST_MAX, POST_INSET = 3.6, 0.3
+PIN_D, PIN_LEN = 2.0, 1.2                      # in the 2.2 mm holes, ending 0.4 mm short of the back
+
+# posts of the back shell under the board, behind the bracket's posts where no test pad is in the way
+SUPPORTS = FRAME_HOLES + ((29.7, 13.0), (47.2, 25.0), (62.5, 28.9), (21.6, 2.4))
+SUPPORT_D = 3.0
+
+
+def box(x0, y0, x1, y1, z0, z1):
+    return Pos((x0 + x1) / 2, -(y0 + y1) / 2, (z0 + z1) / 2) * Box(x1 - x0, y1 - y0, z1 - z0)
+
+
+def xbox(xs, y0, y1, z0, z1):
+    return box(xs[0], y0, xs[1], y1, z0, z1)
+
+
+def cyl(x, y, d, z0, z1):
+    return Pos(x, -y, (z0 + z1) / 2) * Cylinder(d / 2, z1 - z0)
+
+
+def ycyl(x, z, d, y0, y1):
+    """Cylinder along y, from y0 to y1."""
+    return Pos(x, -(y0 + y1) / 2, z) * Rot(90, 0, 0) * Cylinder(d / 2, y1 - y0)
+
+
+def part_box(v):
+    z0, z1 = (0, v[4]) if not isinstance(v[4], tuple) else v[4]
+    return box(*v[:4], z0, z1)
+
+
+def plate_slot(x, y0, y1, z0, z1):
+    """Vent through the front plate: centre line from y0 to y1, round ends."""
+    return [box(x - VENT / 2, y0, x + VENT / 2, y1, z0, z1), cyl(x, y0, VENT, z0, z1), cyl(x, y1, VENT, z0, z1)]
+
+
+def wall_slot(axis, at, a0, a1, z0, z1):
+    """Vent through a wall, upright, round ends. axis "y": top or bottom wall at x = at,
+    through y a0..a1; axis "x": end wall at y = at, through x a0..a1."""
+    r = VENT / 2
+    if axis == "y":
+        ends = [Pos(at, -(a0 + a1) / 2, z) * Rot(90, 0, 0) * Cylinder(r, a1 - a0) for z in (z0 + r, z1 - r)]
+        return [box(at - r, a0, at + r, a1, z0 + r, z1 - r)] + ends
+    ends = [Pos((a0 + a1) / 2, -at, z) * Rot(0, 90, 0) * Cylinder(r, a1 - a0) for z in (z0 + r, z1 - r)]
+    return [box(a0, at - r, a1, at + r, z0 + r, z1 - r)] + ends
+
+
+def _place(solid, axis, lo):
+    """Move an extruded prism so that it starts at `lo` along `axis`, whichever way it was extruded."""
+    bb = solid.bounding_box()
+    if axis == "x":
+        return Pos(lo - bb.min.X, 0, 0) * solid
+    return Pos(0, -lo - bb.max.Y, 0) * solid
+
+
+def seam_ring(out, inn, z0, z1, x_end, breaks):
+    """Band along the inside of the walls, from `inn` to `out` outside their inner faces, rounded at
+    the outer corners like the outline, from z0 to z1, up to x_end; gaps at `breaks` (x0, x1, wall)."""
+    o = GAP + out
+    ring = Pos(W / 2, -H / 2, z0) * extrude(RectangleRounded(W + 2 * o, H + 2 * o, o), z1 - z0)
+    ring -= box(X0 - inn, Y0 - inn, X1 + inn, Y1 + inn, z0 - 1, z1 + 1)
+    ring -= box(x_end, Y0 - 5, X1 + 5, Y1 + 5, z0 - 1, z1 + 1)
+    for x0, x1, wall in breaks:
+        ring -= box(x0, Y0 - 5, x1, Y0 + 1, z0 - 1, z1 + 1) if wall == "top" else box(x0, Y1 - 1, x1, Y1 + 5, z0 - 1, z1 + 1)
+    return ring
+
+
+# where the lip stops: the USB opening is open at the seam (the plug's grip reaches down to it), and the
+# BOOT tab's lower end must be free to move in
+LIP_BREAKS = ((USB_X - 7.0, USB_X + 7.0, "bottom"),
+              (SW_BOOT[0] - TAB_W / 2 - SLIT - 0.5, SW_BOOT[0] + TAB_W / 2 + SLIT + 0.5, "top"))
+
+
+def lip():
+    return seam_ring(LIP_T, 0, SEAM, SEAM + LIP_H, X1 - 1.5, LIP_BREAKS)
+
+
+def rebate():
+    """The step in the front shell's wall the lip goes into, LIP_FIT of room outside and above."""
+    return seam_ring(LIP_T + LIP_FIT, 0, SEAM, SEAM + LIP_H + LIP_FIT, X1,
+                     tuple((a + LIP_FIT, b - LIP_FIT, w) for a, b, w in LIP_BREAKS))
+
+
+def prism_xz(points, y0, y1):
+    """Polygon in x/z, from y0 to y1 (board y)."""
+    face = Plane.XZ * Polygon(*points, align=None)
+    return _place(extrude(face, y1 - y0), "y", y0)
+
+
+def prism_yz(points, x0, x1):
+    """Polygon in (board y, z), from x0 to x1."""
+    face = Plane.YZ * Polygon(*[(-y, z) for y, z in points], align=None)
+    return _place(extrude(face, x1 - x0), "x", x0)
+
+
+def shell_block(z0, z1, chamfer_top):
+    """The case's outline from z0 to z1, the outer edge of the face on the bed chamfered."""
+    r = WALL + GAP
+    blk = Pos(W / 2, -H / 2, z0) * extrude(RectangleRounded(W + 2 * r, H + 2 * r, r), z1 - z0)
+    return chamfer(blk.edges().group_by(Axis.Z)[-1 if chamfer_top else 0], 0.5)
+
+
+def vents(top_x, bottom_x, left_y, right_y, z):
+    cuts = []
+    for x in top_x:
+        cuts += wall_slot("y", x, Y0 - WALL - 1, Y0, *z)
+    for x in bottom_x:
+        cuts += wall_slot("y", x, Y1, Y1 + WALL + 1, *z)
+    for y in left_y:
+        cuts += wall_slot("x", y, X0 - WALL - 1, X0, *z)
+    for y in right_y:
+        cuts += wall_slot("x", y, X1, X1 + WALL + 1, *z)
+    return cuts
+
+
+def front_shell():
+    zi, zg = FRONT - PLATE, FRONT - GRILLE         # inner faces: 6.3 and 7.0
+    assert LIP_Z <= zi, "the panel stands too high for the front plate"
+    add, cut, holes = [], [], [rebate()]
+    # two rooms; what stays between them is the partition, down to STANDOFF above the bridges
+    cut += [box(X0, Y0, PARTITION[0], Y1, SEAM, zi), box(PARTITION[1], Y0, X1, Y1, SEAM, zg),
+            xbox(PARTITION, Y0, Y1, SEAM, STANDOFF)]
+    # its fins through the milled slot, to 0.2 mm past the board's back; the back shell's wall is 0.1 below
+    add += [xbox(PARTITION, a, b, SEAM - 0.2, STANDOFF) for a, b in FINS_Y]
+    # SHT45 cell
+    add += [xbox(CELL_WALL, SHELF[1], Y1, STANDOFF, zg), box(CELL_WALL[0], SHELF[0], X1, SHELF[1], STANDOFF, zg)]
+    # grille: slots with round ends on the 2.4 mm grid, in three rows parted by two cross ties as
+    # wide as the bars, so that no bar is free for more than 10.8 mm (as on the 1.0 case since its
+    # first print). Above the shelf the two slots near the SGP41 stop early (it must not see bright light)
+    for x in SENSOR_X:
+        top = 12.0 if x < 62 + DX or x > 69 + DX else 7.2
+        for y0, y1 in ((2.4, top), (14.4, 19.2), (21.6, 31.2)):
+            cut += plate_slot(x, y0, y1, zg, FRONT)
+    cut += vents(TOP_X, BOTTOM_X, END_Y, END_Y, FRONT_VENT_Z)
+    # display: the plate is the lip over the glass, 0.25 mm of foam above it on three sides. If the
+    # panel stands lower, the lip comes down to it. Over the glass's ledge on the tail's side, where
+    # the driver chip and the tail's bond are, no foam and 0.5 mm of room.
+    px0, py0, px1, py1 = PANEL
+    if LIP_Z < zi:
+        add.append(box(px0 - SKIRT_GAP, py0 - SKIRT_GAP, WINDOW[2], py1 + SKIRT_GAP, LIP_Z, zi))
+    cut.append(box(WINDOW[2], py0 - SKIRT_GAP, px1 + SKIRT_GAP, py1 + SKIRT_GAP, GLASS_TOP, LEDGE_Z))
+    # the skirt round the glass holds it in place across; open on the tail's side apart from its corners
+    g = SKIRT_GAP
+    add += [box(px0 - g - SKIRT, py0 - g - SKIRT, px0 - g, py1 + g + SKIRT, SKIRT_Z0, zi),
+            box(px0 - g, py0 - g - SKIRT, px1 + g + SKIRT, py0 - g, SKIRT_Z0, zi),
+            box(px0 - g, py1 + g, px1 + g + SKIRT, py1 + g + SKIRT, SKIRT_Z0, zi),
+            box(px1 + g, py0 - g, px1 + g + SKIRT, FOLD_ROOM[1] - 0.5, SKIRT_Z0, zi),
+            box(px1 + g, FOLD_ROOM[3] + 0.5, px1 + g + SKIRT, py1 + g, SKIRT_Z0, zi)]
+    holes.append(box(*WINDOW, zi - 1, FRONT + 1))
+    # bezel: the window's edge chamfered, BEZEL deep, so it opens 2 x BEZEL_W wider at the front face; prints
+    # face down without support (each layer steps 0.06 mm in). A straight edge of 0.5 mm stays above the glass.
+    w, h = WINDOW[2] - WINDOW[0], WINDOW[3] - WINDOW[1]
+    zb = FRONT - BEZEL
+    holes.append(Pos((WINDOW[0] + WINDOW[2]) / 2, -(WINDOW[1] + WINDOW[3]) / 2, 0) * loft(
+        [Plane.XY.offset(zb) * Rectangle(w, h),
+         Plane.XY.offset(FRONT + 0.5) * Rectangle(w + 2 * BEZEL_W * (BEZEL + 0.5) / BEZEL, h + 2 * BEZEL_W * (BEZEL + 0.5) / BEZEL)]))
+    # screw bosses on H1 and H2: the board lies on them, M3 forms its thread in the 2.8 mm hole
+    for x, y in HOLES[:2]:
+        add.append(cyl(x, y, 6.4, 0, zi))
+        holes.append(cyl(x, y, 2.8, 0, zi))
+    # LED: a tube down to 0.45 mm above it, 0.4 mm of front left for the light to glow through. 2.8 mm across
+    # with a 1.8 mm channel, so that it keeps 0.2 mm from the glass's edge like the skirt it joins
+    add.append(cyl(*LED, 2.8, 0.8, zi))
+    holes.append(cyl(*LED, 1.8, 0.8, FRONT - 0.4))
+    # LED shroud (2026-12-04): a frame round the LED's pads from 0.2 mm above the board up to the tube, so the
+    # LED's side light cannot get out under the tube into the case (on the first 1.0 print it came out of the
+    # top wall's vents beside the LED)
+    add.append(box(LED[0] - 1.6, LED[1] - 1.8, LED[0] + 1.6, LED[1] + 1.8, 0.2, 0.8)
+               - box(LED[0] - 1.1, LED[1] - 1.3, LED[0] + 1.1, LED[1] + 1.3, 0, 1))
+    # BOOT: a tab in the top wall, cut free by two slits open at the seam; it ends 0.5 mm above the
+    # seam, clear of the back shell's wall. It is 0.8 mm thick where it bends (above the button) and the
+    # wall's 2.0 mm below, so that its lower end meets the board's edge after 0.3 mm and the switch
+    # cannot be overpressed. 45 degree step between the two, so it prints without support.
+    bx = SW_BOOT[0]
+    tx0, tx1 = bx - TAB_W / 2, bx + TAB_W / 2
+    yo, yi = Y0 - WALL, Y0
+    cut += [box(tx0 - SLIT, yo - 1, tx0, yi, SEAM, zi), box(tx1, yo - 1, tx1 + SLIT, yi, SEAM, zi),
+            box(tx0 - SLIT, yo - 1, tx1 + SLIT, yi, SEAM, SEAM + 0.5)]
+    step = WALL - TAB_T
+    hinge_z = BUTTON_Z + 1.0 + 0.3                   # 0.3 above the button's top
+    cut.append(prism_yz([(yi, hinge_z), (yi - step, hinge_z + step), (yi - step, zi + 0.01), (yi + 0.01, zi + 0.01),
+                         (yi + 0.01, hinge_z)], tx0, tx1))
+    if NUB > 0:
+        add.append(box(bx - 1.0, yi, bx + 1.0, yi + NUB, BUTTON_Z - 0.8, BUTTON_Z + 0.8))
+    # RESET: a pinhole for a paperclip through the top wall, on the button's axis
+    holes.append(ycyl(SW_RESET[0], BUTTON_Z, 1.6, yo - 1, yi))
+    # USB-C: 13 x 7.2 mm for the plug's grip, open at the seam
+    cut.append(box(USB_X - 6.5, Y1, USB_X + 6.5, Y1 + WALL + 1, SEAM, 5.6))
+    # Qwiic: 8.0 x 4.4 mm in the top wall, a plug with its cable passes through
+    cut.append(box(QWIIC_X - 4.0, Y0 - WALL - 1, QWIIC_X + 4.0, Y0, -0.2, 4.2))
+    # hooks at the right end: rigid, inside the back shell's end wall, a nose behind a bar of that wall.
+    # Its holding face is flat, HOOK_PLAY under the bar: a 45 degree face (until 2026-12-04) slid along the
+    # bar under a pull and pushed the hook inwards, and the first print's halves opened at this end. Printed,
+    # the flat face is a 0.8 mm overhang.
+    for a, b in HOOKS_Y:
+        add.append(box(X1, a, X1 + 0.8, b, SEAM - 2.3, SEAM))
+        add.append(prism_xz([(X1 + 0.8, SEAM - 0.8 - HOOK_PLAY), (X1 + 1.6, SEAM - 0.8 - HOOK_PLAY),
+                             (X1 + 1.6, SEAM - 2.3), (X1 + 0.8, SEAM - 2.3)], a, b))
+    return shell_block(SEAM, FRONT, True) - cut + add - holes
+
+
+def island_pin(x, y):
+    """Pin of the back shell in H3 or H4: 3.0 mm, through the board to 1.0 mm above its top face (2026-12-04:
+    1.0 mm into the board before), so the board is set straight down onto them and cannot come off; a 0.5 mm
+    taper at the tip helps it find them."""
+    return cyl(x, y, 3.0, SEAM - 0.1, 0.5) + Pos(x, -y, 0.75) * Cone(1.5, 1.0, 0.5)
+
+
+def back_shell():
+    zi, top = Z_BACK + BACK_PLATE, SEAM - STANDOFF           # -5.1; walls and posts end at -1.9
+    add, cut = [lip()], [box(X0, Y0, X1, Y1, zi, SEAM)]
+    add += [xbox(PARTITION, Y0, Y1, zi, top),
+            xbox(CELL_WALL, SHELF[1], Y1, zi, top), box(CELL_WALL[0], SHELF[0], X1, SHELF[1], zi, top)]
+    # the same vents as the front shell, so that they line up (until 2026-12-04 the back left out those
+    # beside the posts at H1 and H2); behind the posts they are open only from outside
+    cut += vents(BACK_X, BACK_X, END_Y, END_Y_RIGHT, BACK_VENT_Z)
+    holes = []
+    # H1, H2: posts under the board, M3 x 8 from the back, its head sunk 3.2 mm. Two thin steps
+    # above the head's seat let the printer bridge it (slot, then square, then the round hole).
+    seat = Z_BACK + 3.2
+    for x, y in HOLES[:2]:
+        add.append(cyl(x, y, 8.0, zi, SEAM - 0.1))
+        holes += [cyl(x, y, 3.4, Z_BACK, SEAM), cyl(x, y, 6.2, Z_BACK, seat),
+                  box(x - 1.7, y - 3.1, x + 1.7, y + 3.1, seat, seat + 0.2) & cyl(x, y, 6.2, seat, seat + 0.2),
+                  box(x - 1.7, y - 1.7, x + 1.7, y + 1.7, seat + 0.2, seat + 0.4)]
+    # H3, H4 on the island: pins with 0.1 mm of room all round, no screws (they would clamp the island)
+    for x, y in HOLES[2:]:
+        add += [cyl(x, y, 4.2, zi, SEAM - 0.1), island_pin(x, y)]
+    # posts behind the bracket's posts, so that the panel's stack does not bend the board
+    for x, y in SUPPORTS:
+        add.append(cyl(x, y, SUPPORT_D, zi, SEAM - 0.1))
+    # keyholes: 8 mm for the screw's head, a 4 mm slot above it, a pocket the head slides up into,
+    # closed towards the inside so that no air comes in from behind the case. Its lid is a bridge
+    # nobody can reach to clean: 45 degree corners shorten it to 8 mm and give it 1.3 mm to hold on to
+    for x in KEYHOLES_X:
+        add.append(box(x - 5.3, 8.7, x + 5.3, 25.3, zi, SEAM - 0.1))
+        zt = zi + 2.6
+        holes += [prism_xz([(x - 4.5, zi), (x - 4.5, zt - 0.5), (x - 4.0, zt), (x + 4.0, zt),
+                            (x + 4.5, zt - 0.5), (x + 4.5, zi)], 9.5, 24.5), cyl(x, 20.0, 8.0, Z_BACK, zi),
+                  box(x - 2.0, 14.0, x + 2.0, 20.0, Z_BACK, zi), cyl(x, 14.0, 4.0, Z_BACK, zi)]
+    # pockets for the front shell's hooks, each with a window whose upper edge is the bar they hold
+    for a, b in HOOKS_Y:
+        holes += [box(X1, a - 0.25, X1 + 1.0, b + 0.25, SEAM - 2.6, SEAM),
+                  box(X1 + 1.0, a - 0.25, X1 + WALL + 1, b + 0.25, SEAM - 2.6, SEAM - 0.8)]
+    return shell_block(Z_BACK, SEAM, False) - cut + add - holes
+
+
+def post_rects():
+    """The bracket's posts: in each foot's spot, POST_INSET inside it, at most POST_MAX across,
+    centred on the frame hole where the spot has one."""
+    rects = []
+    for fx0, fy0, fx1, fy1 in FRAME_FEET:
+        ax, ay = next(((x, y) for x, y in FRAME_HOLES if fx0 < x < fx1 and fy0 < y < fy1),
+                      ((fx0 + fx1) / 2, (fy0 + fy1) / 2))
+        h = POST_MAX / 2
+        rects.append((max(fx0 + POST_INSET, ax - h), max(fy0 + POST_INSET, ay - h),
+                      min(fx1 - POST_INSET, ax + h), min(fy1 - POST_INSET, ay + h)))
+    return rects
+
+
+def bracket():
+    """Deck under the panel's back: a rim, two ribs and a pad on each post. Below the deck the
+    room under the panel stays open from the bottom edge to the top edge. Open on the tail's side."""
+    z0, z1 = FRAME_HEIGHT - DECK, FRAME_HEIGHT
+    px0, py0, px1, py1 = PANEL
+    px1 -= 0.2                                   # keeps the deck off the fold
+    deck = box(px0, py0, px1, py1, z0, z1) - box(px0 + RIM, py0 + RIM, px1 - RIM, py1 - RIM, z0 - 1, z1 + 1)
+    add = [xbox(r, py0, py1, z0, z1) for r in RIBS_X]
+    for r in post_rects():
+        add += [box(*r, z0, z1), box(*r, 0, z0)]
+    add += [cyl(x, y, PIN_D, -PIN_LEN, 0) for x, y in FRAME_HOLES]
+    return deck + add
+
+
+def board():
+    """Board with its parts as boxes, for the clearance check and the assembly file."""
+    b = bare_board()
+    return b + [part_box(v) for v in PARTS.values()] + [box(*r, 0, LOW_HEIGHT) for r in LOW_PARTS.values()]
+
+
+def bare_board():
+    return box(0, 0, W, H, -T, 0) - [xbox(SLOT_X, a, b, -T - 1, 1) for a, b in SLOTS_Y] \
+        - [box(*c, -T - 1, 1) for c in TONGUE_CUTOUTS] - [cyl(x, y, 3.2, -T - 1, 1) for x, y in HOLES] \
+        - [cyl(x, y, 2.2, -T - 1, 1) for x, y in FRAME_HOLES]
+
+
+def panel():
+    """Glass, and the room its tail's fold takes."""
+    return [box(*PANEL, FRAME_HEIGHT, GLASS_TOP), box(*FOLD_ROOM, 0, GLASS_TOP)]
+
+
+def check(front, back, brk, pcb):
+    glass, fold = panel()
+    solids = {"front shell": front, "back shell": back, "bracket": brk}
+    for name, s in solids.items():
+        assert s.is_valid and len(s.solids()) == 1, f"{name} is not one solid"
+    pairs = [(a, b) for a in solids for b in solids if a < b] + \
+            [(a, b) for a in solids for b in ("board", "glass", "fold")]
+    others = dict(solids, board=pcb, glass=glass, fold=fold)
+    for a, b in pairs:
+        hit = others[a] & others[b]
+        vol = 0 if hit is None else abs(hit.volume)
+        assert vol < 1e-6, f"{a} cuts into the {b}: {vol:.3f} mm3"
+
+    seat = Z_BACK + 3.2
+    ways = {"LED light": (front, cyl(*LED, 1.7, 0.8, FRONT - 0.4)),
+            "paperclip": (front, ycyl(SW_RESET[0], BUTTON_Z, 1.5, Y0 - WALL - 1, Y0)),
+            "view through the window": (front, box(*VISIBLE, GLASS_TOP, FRONT + 1))}
+    for i, (x, y) in enumerate(HOLES[:2], 1):
+        ways[f"H{i} thread hole"] = (front, cyl(x, y, 2.7, 0, FRONT - PLATE))
+        ways[f"H{i} screw"] = (back, cyl(x, y, 3.3, Z_BACK, SEAM))
+        ways[f"H{i} screw head"] = (back, cyl(x, y, 6.1, Z_BACK, seat))
+    for x in KEYHOLES_X:
+        lid = box(x - 5, 9, x + 5, 25, Z_BACK + BACK_PLATE + 2.7, SEAM - 0.2)
+        assert abs((back & lid).volume - lid.volume) < 1e-6, f"the keyhole pocket at x {x} is open towards the inside"
+        ways[f"screw head in the keyhole pocket at x {x}"] = (back, box(x - 3.9, 9.6, x + 3.9, 24.4, Z_BACK + BACK_PLATE, Z_BACK + BACK_PLATE + 2.5))
+    # the BOOT tab is free: nothing of the shell in its slits or below it
+    bx = SW_BOOT[0]
+    for sx in (bx - TAB_W / 2 - SLIT + 0.05, bx + TAB_W / 2 + 0.05):
+        ways[f"BOOT slit at x {sx:.2f}"] = (front, box(sx, Y0 - WALL, sx + SLIT - 0.1, Y0, SEAM, FRONT - PLATE - 0.05))
+    for name, (shell, probe) in ways.items():
+        hit = shell & probe
+        assert hit is None or abs(hit.volume) < 1e-6, f"the way for the {name} is blocked"
+
+    for x, y in SUPPORTS:
+        near = min(math.dist((x, y), p) for p in BACK_PADS) - SUPPORT_D / 2 - 0.5
+        assert near >= 0.5, f"the back shell's post at {x} / {y} comes {near:.2f} mm near a test pad"
+
+    def gap(shell, part):
+        return round(shell.distance_to(part_box(PARTS[part])), 2)
+
+    low = Compound(children=[box(*r, 0, LOW_HEIGHT) for r in LOW_PARTS.values()])
+    found = {
+        "grille over the SCD41": gap(front, "U6 SCD41"),
+        "BOOT tab to its button": gap(front, "SW2 BOOT button"),
+        "top wall to the RESET button": gap(front, "SW1 RESET button"),
+        "LED shroud beside the LED": gap(front, "D1 LED"),
+        "front shell to the module": gap(front, "U4 module"),
+        "front shell to the USB-C shell": gap(front, "J1 USB-C"),
+        "front shell to the Qwiic header": gap(front, "J2 Qwiic"),
+        "front shell to the SHT45": gap(front, "U5 SHT45"),
+        "front shell to the glass": round(front.distance_to(glass), 2),
+        "front shell to the tail's fold": round(front.distance_to(fold), 2),
+        "front shell to the bracket": round(front.distance_to(brk), 2),
+        "bracket to the switches": min(gap(brk, "SW2 BOOT body"), gap(brk, "SW1 RESET body")),
+        "bracket to the module": gap(brk, "U4 module"),
+        "bracket to the USB-C shell": gap(brk, "J1 USB-C"),
+        "bracket to J5": gap(brk, "J5 panel connector"),
+        "bracket to the boost inductor": gap(brk, "L2 boost inductor"),
+        "bracket to the LED": gap(brk, "D1 LED"),
+        "bracket to the small parts": round(brk.distance_to(low), 2),
+        "bracket to the tail's fold": round(brk.distance_to(fold), 2),
+        "back shell to the board": round(back.distance_to(bare_board()), 2),
+    }
+    want = {"grille over the SCD41": STANDOFF + 0.2, "BOOT tab to its button": 0.05 - NUB, "top wall to the RESET button": 0.05,
+            "LED shroud beside the LED": 0.25, "front shell to the glass": 0.2, "front shell to the bracket": 0.2,
+            "bracket to the switches": 0.2, "bracket to the tail's fold": 0.2, "back shell to the board": 0.1}
+    for k, v in found.items():
+        print(f"  {k:34s}{v:5.2f} mm")
+        assert v >= want.get(k, 0.25) - 1e-6, f"{k}: {v} mm, wanted {want.get(k, 0.25)}"
+
+
+def preview(name, shape, view):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    visible, _ = shape.project_to_viewport(view)
+    fig, ax = plt.subplots(figsize=(16, 9))
+    for e in visible:
+        pts = [e.position_at(t / 12) for t in range(13)]
+        ax.plot([p.X for p in pts], [p.Y for p in pts], "k", lw=0.5)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    fig.savefig(OUT / f"preview-{name}.png", dpi=110, bbox_inches="tight")
+    plt.close(fig)
+
+
+def main():
+    front, back, brk, pcb = front_shell(), back_shell(), bracket(), board()
+    check(front, back, brk, pcb)
+    # as printed: the front and the bracket face down, the back shell's back plate on the bed
+    front_print = Rot(180, 0, 0) * Pos(0, 0, -FRONT) * front
+    back_print = Pos(0, 0, -Z_BACK) * back
+    bracket_print = Rot(180, 0, 0) * Pos(0, 0, -FRAME_HEIGHT) * brk
+    for name, s in (("front-shell", front_print), ("back-shell", back_print), ("bracket", bracket_print)):
+        export_step(s, str(OUT / f"{name}.step"))
+        export_stl(s, str(OUT / f"{name}.stl"), tolerance=0.01, angular_tolerance=0.1)
+        bb = s.bounding_box()
+        print(f"  {name}: {bb.size.X:.1f} x {bb.size.Y:.1f} x {bb.size.Z:.1f} mm, {s.volume / 1000:.1f} cm3")
+    export_step(Compound(children=[front, back, brk, pcb, *panel()[:1]]), str(OUT / "assembly.step"))
+    view = (W / 2 + 40, -120, 140)
+    preview("front-inside", front_print, view)
+    preview("front-outside", front, view)
+    preview("back-inside", back_print, view)
+    preview("back-outside", Rot(180, 0, 0) * back, view)
+    preview("bracket", bracket_print, view)
+
+
+if __name__ == "__main__":
+    main()

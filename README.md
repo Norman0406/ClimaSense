@@ -27,7 +27,7 @@ Revision 2.0 adds a 2.13" black-and-white e-paper panel and is 103 × 34 mm. **I
 
 The parts face the room, as on revision 1.0. The panel lies above them, on a printed bracket 4.75 mm above the board; its flexible tail folds back under it into a connector. The picture at the top of this page shows the panel in place; the pictures further below show the board without it.
 
-A case for a first test print exists as a concept, not yet as printable parts ([`docs/hardware/rev-2.0.md`](docs/hardware/rev-2.0.md#case-concept)): a flat front with the display behind a shallow bezel, and the sensors in a chamber of their own, split off along the board's milled slot, with vents on every side:
+A case for it is drawn as printable parts, not printed yet ([`docs/hardware/rev-2.0-case.md`](docs/hardware/rev-2.0-case.md), from the [concept](docs/hardware/rev-2.0.md#case-concept) and the printed [revision 1.0 case](docs/hardware/rev-1.0-case.md)): a flat front with the display behind a shallow bezel, and the sensors in a chamber of their own, split off along the board's milled slot, with vents on every side:
 
 ![Case concept for revision 2.0, seen from the front right](docs/images/rev-2.0/case-concept.png)
 

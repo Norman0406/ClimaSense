@@ -513,6 +513,11 @@ PREROUTED = tuple(_shift_group(g) for g in PREROUTED)
 # tail, are at the bottom. The panel sits 0.4 mm higher on the board than it did on the back
 # (y 2.0 to 31.2; before 2.4 to 31.6), so that the tail's centre line stays on y 16.8, J5's.
 PANEL_X0 = 10.8
+# Moved 1.7 mm to the right on 2026-12-04 (Norman), so that the LED's light in the case keeps more room
+# from the picture: its left edge now keeps 5.6 mm from the antenna keep-out. 1.7 mm is as far as it goes:
+# the tail's fold (FOLD_ROOM) then ends over the board at x 76.0, where the island's slot starts, 0.35 mm
+# short of the case's sensor partition. J5 and the lines into it move with it (J5_X, _J5).
+PANEL_X0 = 12.5
 PANEL = (PANEL_X0, 2.0, PANEL_X0 + 59.2, 31.2)
 PANEL_TAIL_Y = round(PANEL[3] - 8.15 - 12.5 / 2, 2)   # centre line of the tail: 16.8
 # How high the frame carries the panel: the panel's back, above the board. The parts under it are
@@ -602,11 +607,11 @@ PLACEMENT.update({
     # the display area. The 5 V feed and SENS_EN travel instead. Turned by 270 degrees: input,
     # ground and enable along the top, output at the bottom right above the bus's supply run.
     # Its capacitors stand in line with its pins as before: input above, output below.
-    "U3": (68.0, 28.4, 270),
-    "C3": (68.775, 25.5, 180),    # LDO input (0603 since 2026-11-24): ground pad over the ground pin, clear of J5
-    "C4": (68.475, 31.0, 180),    # LDO output: supply pad under the output pin
-    "TP3": (70.6, 30.6, 0),       # test pad for the sensors' 3.3 V, on the back, on a via beside the output capacitor
-    "R5": (65.3, 28.4, 90),       # SENS_EN pull-up, next to the regulator's enable pin (1.0: by the buck converter)
+    "U3": (69.7, 28.4, 270),     # (moved 1.7 mm right with J5 on 2026-12-04, as are C3, C4, TP3, R5)
+    "C3": (70.475, 25.5, 180),    # LDO input (0603 since 2026-11-24): ground pad over the ground pin, clear of J5
+    "C4": (70.175, 31.0, 180),    # LDO output: supply pad under the output pin
+    "TP3": (72.3, 30.6, 0),       # test pad for the sensors' 3.3 V, on the back, on a via beside the output capacitor
+    "R5": (67.0, 28.4, 90),       # SENS_EN pull-up, next to the regulator's enable pin (1.0: by the buck converter)
 })
 # Everything that is probed goes to the back (2026-11-24, Norman): the panel on its frame covers
 # the component side. All sixteen test and probe pads are bare copper pads on the bottom layer,
@@ -619,7 +624,7 @@ BACK_SIDE = {f"TP{n}" for n in range(1, 23)}
 # comments layer. Proposed 2026-11-24, not yet agreed: one under each corner of the panel, as far
 # as the parts allow, one in the open area between the module and the buck converter, one below
 # the display lines, and a small one on the top edge between the LED resistors and the BOOT switch.
-FRAME_FEET = ((10.4, 0.6, 14.6, 5.6),      # top left, under the panel's corner (from x 8.8 until the LED moved there, 2026-12-03)
+FRAME_FEET = ((10.7, 0.6, 14.6, 5.6),      # top left, under the panel's corner (from x 8.8 until the LED moved there, 2026-12-03; 10.4 until it moved beside it, 2026-12-04)
               (12.6, 28.6, 18.2, 33.4),    # bottom left
               (63.8, 0.6, 69.6, 7.4),      # top right, above J5
               (60.7, 26.4, 64.4, 31.4),    # bottom right, below J5 (the sensor regulator has the corner)
@@ -636,8 +641,8 @@ POWER_NETS = POWER_NETS + ("/EPD_SW", "/EPD_RESE")
 # ground, so the sensor bus crosses there on the top layer. In the first generated board the bus
 # ran on the bottom layer there and walled off pockets of the pours. The boost converter gets
 # an unbroken ground under it, like the buck converter.
-DISPLAY_GROUND_AREAS = ((66.7, 0.3, 75.9, 33.7),       # in front of J5 and the strip, full height
-                        (59.8, 7.5, 66.7, 26.0),       # behind J5: its ground pins' vias land here
+DISPLAY_GROUND_AREAS = ((round(J5_X + 2.15, 2), 0.3, 75.9, 33.7),       # in front of J5 and the strip, full height
+                        (round(J5_X - 4.75, 2), 7.5, round(J5_X + 2.15, 2), 26.0),   # behind J5: its ground pins' vias land here
                         (52.0, 23.0, 59.3, 26.3),      # under the boost converter's switching loop
                         # Along the bottom edge below the module, to under the USB connector: tracks
                         # from the module's corner pins ran round the ESP32's capacitors on both layers
@@ -703,11 +708,11 @@ SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] != "3VS") + (
     ("DISPLAY", J5_X + 4.0, 16.8, 0.8, 90),)
 # The regulator's output joins the bus's supply run straight below it; the router does the rest.
 PREROUTED = PREROUTED + (
-    dict(net="+3V3_SENS", pads=("U3.5", "C4.1"), tracks=((0.4, ((68.95, 29.5), (68.95, 31.0))),)),
+    dict(net="+3V3_SENS", pads=("U3.5", "C4.1"), tracks=((0.4, ((70.65, 29.5), (70.65, 31.0))),)),
     # the sensors' 3.3 V test pad, on the back: a stub from the output capacitor to a via in the pad
     # (the bottom layer there is kept for ground, so the router cannot reach the pad)
-    dict(net="+3V3_SENS", pads=("TP3.1",), vias=((70.6, 30.6),),
-         tracks=((0.4, ((68.95, 31.0), (70.2, 31.0), (70.6, 30.6))),)),
+    dict(net="+3V3_SENS", pads=("TP3.1",), vias=((72.3, 30.6),),
+         tracks=((0.4, ((70.65, 31.0), (71.9, 31.0), (72.3, 30.6))),)),
     # USB supply, as the router drew it on revision 1.0 (25 mOhm from the farther pad): the
     # farther supply pad (A4/B9, left) up past the CC resistor to the protection part's VBUS pin,
     # under the ESD part on the bottom layer to beside the fuse, and the nearer pad (A9/B4)
@@ -974,7 +979,10 @@ PREROUTED = tuple(
         (0.2, (L1_HOP[1], (37.8, 12.4), (42.1, 12.4), (43.0, 11.5), (45.9, 11.5), (45.9, 12.6))),
         (0.2, ((45.9, 12.6), (46.6, 12.6), (46.9, 12.9), (47.6, 12.9))),
     )) if g["net"] == "QWIIC_EN" and "R15.1" in g["pads"] else g for g in PREROUTED)
-GND_PAD_VIAS = {"R15.2": ((47.6, 13.9), (48.4, 13.9))}
+GND_PAD_VIAS = {"R15.2": ((47.6, 13.9), (48.4, 13.9)),
+                # the module's ground pin 28: since R22's line runs just above it (2026-12-04) the top pour
+                # reaches it with one thermal spoke only; a via of its own below the pad row, under the module
+                "U4.28": ((7.8, 8.2), (7.8, 9.8))}
 PREROUTED = PREROUTED + tuple(dict(net="GND", pads=(pad_name,), vias=(via,), tracks=((0.4, (pad, via)),))
                               for pad_name, (pad, via) in GND_PAD_VIAS.items())
 PLACEMENT.update({ref: (x, y, 0) for ref, (x, y) in EPD_PADS.items()})
@@ -986,6 +994,12 @@ PLACEMENT["R21"] = (*R21_AT, 90)
 # upright, its IO2 pad (pad 1) at the bottom towards the module, its ground pad at the top. It
 # carries no current, so where it sits does not matter for the sensors.
 PLACEMENT["R22"] = (7.9, 5.5, 90)
+# Moved on 2026-12-04 (Norman), when the LED went down beside the panel into R22's place (below): up into
+# the corner where the LED was, upright as before, its IO2 pad at the bottom. Its line runs down the LED's
+# left side and into pin 27 from above, between the LED's pads and the module's. (Tried first: lying at
+# 12.6 / 6.4, right of the LED. It sat across the LED's three colour lines and the RX line to TP16, and
+# those, with R22's own, stayed open in twelve attempts.)
+PLACEMENT["R22"] = (8.4, 2.6, 90)
 # The status LED moves to the top left corner, above R22 and left of the panel (2026-12-03, Norman).
 # At x 17.95 it sat 0.6 mm from the panel's top edge in plan view, so the case's light pipe would
 # have passed 0.05 to 0.5 mm from the glass, where the bezel clamps it. Here the light pipe (1.5 mm
@@ -993,6 +1007,29 @@ PLACEMENT["R22"] = (7.9, 5.5, 90)
 # from the front shell's boss at H1; the LED's pads keep about 1 mm from the antenna keep-out
 # (x 6.9). R9 to R11 stay by the module's pins; the router runs their lines along the top edge.
 PLACEMENT["D1"] = (8.9, 2.0, 90)
+# 2026-12-04 (Norman): the LED as far right and down as it goes, so its light sits beside the picture
+# rather than off its corner. Right: the case's light channel (1.8 mm, in a 2.8 mm tube) has to rise past
+# the glass's left edge (x 10.8), which puts the LED's centre at x 9.2 at most. Down: the module's top
+# pad row starts at y 7.6; at y 5.6 the LED's pads end at 6.7 and leave room for the IO2 line into pin 27,
+# right below the LED. R22 had this spot and moves up into the corner (above). Turned by 180 degrees, so that
+# its three colour pads face up, level with R9 to R11 whose lines they take, and its supply pads face the module.
+PLACEMENT["D1"] = (9.2, 5.6, 270)
+# R22's line to pin 27, drawn by hand: down the LED's left side, then through the 0.9 mm between the LED's
+# lower pads and the module's pads, into pin 27 from above, 0.3 mm from every pad. Left to the router it
+# found no way: pin 28's ground via and an LED line round the LED's left side closed the gap.
+PREROUTED = PREROUTED + (
+    dict(net="BOARD_ID", pads=("R22.1", "U4.27"), tracks=(
+        (0.2, ((8.4, 3.1), (7.7, 3.8), (7.7, 6.8), (8.0, 7.1), (8.8, 7.1), (9.1, 7.4), (9.1, 8.2))),)),
+    # The ways out of the LED's top row for green (left pad) and red (middle pad), nested so they need not
+    # cross: green up and over the LED to a via clear of the serial pads TP14 and TP15 on the back, red up
+    # and right below it. The LED's colours run green, red, blue from the left, the resistors blue, red,
+    # green, so the lines must nest; left to the router, green or red always stayed boxed in. The router
+    # takes both on from here (they pass under EPD_MOSI like the blue line).
+    dict(net="Net-(D1-GK)", pads=("D1.3",), vias=((10.2, 3.7),), tracks=(
+        (0.2, ((8.5, 4.9), (8.5, 4.2), (9.0, 3.7), (10.2, 3.7))),)),
+    dict(net="Net-(D1-RK)", pads=("D1.2",), tracks=(
+        (0.2, ((9.2, 4.8), (9.2, 4.6), (9.5, 4.3), (10.8, 4.3))),)),
+)
 PLACEMENT["TP4"] = (44.6, 24.2, 0)
 SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[:3] != ("GND", 44.6, 25.1)) + (("GND", 44.6, 25.9, 0.8),)
 # The I2C pull-ups move to where the hand-drawn bus starts at the bottom edge (in 1.0 they sat
@@ -1032,7 +1069,7 @@ SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] != "ClimaSense Rev 2.0"
 # distances, SCK almost on its circle).
 TP_LABEL_GAP = 0.4
 TP_LABELS = {
-    "TP1": ("5V", "below"), "TP2": ("3V3", "above"), "TP3": ("3VS", "right"), "TP4": ("GND", "below"),
+    "TP1": ("5V", "below"), "TP2": ("3V3", "above"), "TP3": ("3VS", "left"), "TP4": ("GND", "below"),
     # (SCK's label below its pad: above it, it lay over the ground via of R15)
     "TP5": ("SCK", "below"), "TP6": ("SDI", "right"), "TP7": ("CS", "below"), "TP8": ("BSY", "right"),
     "TP9": ("SDA", "above"), "TP10": ("SCL", "below"), "TP11": ("DC", "below"), "TP12": ("INT", "right"),
@@ -1093,7 +1130,7 @@ PATCH_VIA_PAD = 0.5           # from the via's edge to any pad, as for the stitc
 # trying several with --seed=N; the one kept routes this board completely (seed 3 since R22 was
 # added on 2026-12-01: seeds 3 and 4 of 1-6 route it, seed 2, the one before, leaves one open;
 # of 7-12, 11 and 12 route it too, but leave as much or more pour unconnected than seed 3).
-ROUTE_SEED = 3
+ROUTE_SEED = 1   # since the panel moved (2026-12-04): of seeds 1-6, 1, 3, 4 and 6 route it; 1 leaves the least pour out (101 mm2), with 52 mm less track and 6 more vias than 6
 
 
 def P(x, y):

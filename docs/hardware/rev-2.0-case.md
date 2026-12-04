@@ -1,0 +1,78 @@
+# Case for revision 2.0
+
+The [revision 1.0 case](rev-1.0-case.md), printed on 2026-12-04, carried over to the 2.0 board on 2026-12-04: the same shells, sensor chamber, vents, screws, hooks and keyholes, with what its first print taught, and the [case concept](rev-2.0.md#case-concept) for what the 2.0 board adds (the panel, the side-push buttons, the LED in the corner). **Not printed: no 2.0 board exists yet**, so nothing here has been tried against real parts. The panel's frame height is still open (review, finding 4); the case follows `FRAME_HEIGHT` in `gen_pcb.py`, 4.75 mm.
+
+Three parts, a front shell, a back shell and a bracket that carries the panel; the case is 107.6 × 38.6 × 14.1 mm. They are written by [`hardware/case/rev-2.0/gen_case.py`](../../hardware/case/rev-2.0/gen_case.py), which holds every dimension:
+
+```bash
+uv run --python 3.12 --with build123d --with matplotlib hardware/case/rev-2.0/gen_case.py
+```
+
+It writes `front-shell`, `back-shell` and `bracket` as STEP and STL, lying as they are printed, `assembly.step` with the board and the panel's glass in it, and five pictures. It fails if a part touches the board, a component, the glass or the room the panel's tail needs for its fold, if a clearance is smaller than listed below, if a screw, the paperclip, the LED's light or the view through the window has no way through, if the BOOT tab's slits are closed, or if a post of the back shell stands on a test pad. The parts' positions are taken from the board file (`hardware/rev-2.0/climasense.kicad_pcb`, 2026-12-03); if parts move, the tables at the top of the script move with them.
+
+## Taken from the 1.0 case
+
+The sensor island of 2.0 is that of 1.0 moved 28 mm to the right, so everything on it is the 1.0 case's with 28 mm added to every x, which brings it back to the concept's numbers:
+
+- Front 7.5 mm above the board, 0.5 mm grille 0.5 mm over the SCD41, solid over the SGP41; 3.5 mm of air behind the board, 1.5 mm back plate; 0.3 mm round the board, 2.0 mm walls. The concept had 7.2 mm and 0.2 mm; on the printed 1.0 case the grille touched the sensor ([its first print](rev-1.0-case.md#first-print)), which costs the bezel 0.3 mm here.
+- The lip round the seam, as on the 1.0 case since its first print: the back shell's rim rises 1.0 mm into a step inside the front shell's wall along the top, bottom and left walls, 0.9 mm thick and flush with the wall's inside, with 0.1 mm of room to the step's outer face and above; it stops short of the hooks, at the USB opening and at the BOOT tab.
+- Partition 0.8 mm at x 76.35 to 77.15 in both shells, its fins through the milled slot. SHT45 cell walls at x 92 and y 13.1.
+- The grille as reprinted for 1.0: three rows of slots with two cross ties, no bar free for more than 10.8 mm.
+- Island pins 3.0 mm in H3 and H4 (the first print's 2.6 mm let the board slide), through the board to 1.0 mm above it with a short taper at the tip; no screws on the island.
+- Keyholes at x 18 and 85, 67 mm apart, as in the concept; their pockets with the 45° corners that shorten the lid's bridge to 8 mm.
+- M3 × 8 through H1 and H2 into the front shell's bosses, where it forms its own thread (2.8 mm hole); the head sinks 3.2 mm into the back. The concept had nylon M2 screws into spigots; the 1.0 case's screws are kept so that both cases are put together the same way. Open point 14 of the review (the antenna 3 mm from the screws) stands as for 1.0: compare the Wi-Fi signal with and without them.
+- Hooks at the right end inside the back shell's end wall (the concept had them outside), 5.0 mm wide, with a flat holding face 0.1 mm under the bar: on the 1.0 case the first hooks' 45° faces let the halves be pulled apart.
+- The USB-C opening (13.0 × 7.2 mm, open at the seam) and the Qwiic opening (8.0 × 4.4 mm, no inserts): both connectors are where they are on 1.0.
+
+## New for 2.0
+
+| | How |
+| --- | --- |
+| Window | The visible area plus 0.15 mm all round: x 14.2 to 63.85, y 3.7 to 28.5 (1.7 mm further right since the panel moved, 2026-12-04). The front plate (1.2 mm) is the bezel, 1.75 mm deep from the front to the glass (1.45 mm with the concept's 7.2 mm front). Its edge is chamfered, 1.0 mm deep and 0.6 mm wide (`BEZEL`, `BEZEL_W`, about 60°, steep to keep the bezel's edge away from the LED), so the opening is 1.2 mm wider at the front face; 0.5 mm of straight edge stays above the glass. Prints face down without support (2026-12-04) |
+| Lip | A 0.3 mm band under the plate round the window, 0.25 mm above the glass, over foam (0.3 mm, pressed to 0.25) on the three closed sides. Over the ledge on the tail's side, where the driver chip and the tail's bond are, there is no band and no foam: 0.55 mm of room. The script sets the band from the panel's height |
+| Skirt | 0.8 mm walls round the glass with 0.2 mm of room, from 0.3 mm above the panel's back up to the plate, on three sides; on the tail's side only at the corners, clear of the fold. They hold the panel across; the bracket carries it |
+| Bracket | A 1.2 mm deck under the panel's back (rim 2.5 mm, two ribs across over the middle feet) on seven posts on the `FRAME_FEET` spots, at most 3.6 mm across and 0.3 mm inside each spot; 2.0 mm pins in FH1 and FH2. The room under the deck stays open from the bottom edge to the top edge. Ends 0.2 mm short of the glass's edge on the tail's side |
+| BOOT / USER | A 4.0 mm tab in the top wall, cut free by two 0.6 mm slits open at the seam; it ends 0.5 mm above the seam. Full wall (2.0 mm) up to 0.3 mm above the button, then a 45° step to 0.8 mm where it bends, below the plate. Pressed in, its lower end meets the board's edge after 0.3 mm, so the switch cannot be overpressed |
+| RESET | A 1.6 mm pinhole through the top wall on the button's axis (z 1.7), for a paperclip; as on the 1.0 case, not the concept's 1.2 mm |
+| LED | Left of the picture at 9.2 / 5.6 since 2026-12-04 (the board's LED moved there), 3.5 mm from the bezel's edge at the front face since the panel moved 1.7 mm right. As on the 1.0 case, no light pipe: a tube down to 0.45 mm above the LED, 0.4 mm of front to glow through, and a shroud round the LED's pads down to 0.2 mm above the board so its side light stays in the tube. The tube is 2.8 mm across with a 1.8 mm channel (4.0 and 2.0 on 1.0), merging with the skirt 0.2 mm from the glass |
+| Back posts | Six 3.0 mm posts behind the bracket's posts, 0.1 mm short of the board, at least 0.5 mm from every test pad, so that the panel's stack does not bend the board between H1 and the island |
+| Vents | Back shell (2026-12-04): slots all round on the 2.4 mm grid, x 4.8 to 100.8 in the top and bottom walls, y 2.4 to 31.2 in the left end wall, 7.2 to 26.4 in the right one (its hook pockets take the rest); none where the partition (x 76.8) or the cell wall (91.2) meets a wall. Behind the screw posts at H1 and H2 they are open only from outside. Front shell: slots only where the back has them. Top x 4.8 to 24.0 and 50.4 to 69.6 (the buttons and the Qwiic opening between, the tail's fold behind x 70 to the partition), bottom x 4.8 to 24.0 and 40.8 to 74.4 (the USB-C opening between), both end walls y 2.4 to 31.2 |
+
+## Printing
+
+As the [1.0 case](rev-1.0-case.md#printing): 0.10 mm layers, first layer 0.20 mm, 0.4 mm nozzle, no supports, PETG in a light colour. The panel is rated to 50 °C: PETG or ASA, not PLA.
+
+- **Front shell:** outer face on the bed. The window is a large hole in the first layers; the skirt and the LED tube grow up from the plate.
+- **Back shell:** back plate on the bed.
+- **Bracket:** the panel's side on the bed, posts and pins upwards. Its height is the panel's height, 4.75 mm, which is not a multiple of 0.1 mm: the slicer makes it 4.7 or 4.8. If it is 4.8, the foam is pressed to 0.2 mm. Settle the frame height (open point 4) and set `FRAME_HEIGHT` here and in `gen_pcb.py` together.
+- Volumes: front shell 6.6 cm³, back shell 8.8 cm³, bracket 1.0 cm³. Not sliced yet.
+
+## Putting it together
+
+1. Back shell on the table, inside up. Board straight down onto it, parts up, H3 and H4 over the two pins at the right end. Bracket onto the board, its pins in FH1 and FH2.
+2. Unplug USB. With the panel held open above the bracket, its tail into J5, lock closed; fold the panel down onto the deck. The fold bends once ([`rev-2.0.md`](rev-2.0.md#panel-tail-and-frame)). Copper tape on the deck, which Good Display asks for behind the panel, is not drawn.
+3. Foam strips (0.3 mm) on the glass's three closed edges, outside the visible area.
+4. Front shell: tilt it, set its right end's hooks into the windows in the back shell's end wall, swing its left end down. The back shell's lip goes into the step inside the front shell's wall.
+5. Turn the case over. Two M3 × 8 screws from the back into H1 and H2. Stop when the seam closes.
+
+## Clearances
+
+| | mm | From |
+| --- | --- | --- |
+| Board edge to wall | 0.30 | routed edge ± 0.2 |
+| Grille over the SCD41 | 0.50 | more than the 0.3 mm the island can lift before the partition and cell walls stop it; 0.2 mm touched on the 1.0 case |
+| Lip in its step | 0.10 outside and above | the step is open towards the inside |
+| BOOT tab and top wall to the buttons' tips | 0.08 | the tip stands 0.12 to 0.32 mm past the edge; see below |
+| LED shroud beside the LED | 0.30 | |
+| Lip over the glass, skirt beside it | 0.25, 0.20 | |
+| Front shell to the tail's fold | 0.50 | the fold reaches about 5.35 mm, the glass's top 5.75 mm |
+| Bracket over the switches, the module, USB-C | 0.25, 0.30, 0.29 | tallest parts under the panel |
+| Bracket to the fold, to the LED tube | 0.20 | |
+| Back shell's posts and walls under the board | 0.10, 0.30 | board 1.6 mm ± 10 % |
+
+## Not known until one is printed
+
+- **The BOOT tab's nub.** The button's tip stands 0.12 to 0.32 mm past the board's edge (switch and routed edge together); the tab's inner face is 0.3 mm from the edge, 0.08 mm from the nominal tip. `NUB` in the script adds a nub of 0.1 or 0.2 mm on the tab; with the 0.3 mm the tab can travel, 0 may press too little on a board whose tip stands short. The concept's plan stands: choose it on a printed piece of the top wall against a real board.
+- How hard the tab presses (estimated 2 to 3 N with the switch) and whether the 0.8 mm hinge lasts.
+- The display window against a real panel, and whether the lip and skirt hold the glass without rattling.
+- Everything the 1.0 case has not settled yet ([its list](rev-1.0-case.md#not-known-until-one-is-printed)): the M3 thread in the plastic, the hooks, the grille's bars, the LED through 0.4 mm of plastic.
