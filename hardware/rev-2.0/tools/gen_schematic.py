@@ -759,6 +759,40 @@ def build(lib: Library) -> Schematic:
     sch.text(20.32, 210.82,
              "Board ID: IO2 low = revision 2.0 (R22); open on revision 1.0.\\n"
              "Read with the internal pull-up before any other pin is set up.", size=1.27)
+
+    # Damper on +5V (2026-12-04, pre-order check). When a cable is plugged in, its inductance rings
+    # with the rail's ceramic capacitors (C1, C3, C15: 12 uF at 0 V, 6.3 uF at 5 V, 5.3 uF at 6 V by
+    # Samsung's bias curves) and nothing damps it but the cable's and the fuse's resistance.
+    # Calculated with those curves, from a 5.25 V source: 6.2 V with 1 uH and 0.4 ohm in all (the
+    # design review's middle case), 8.8 V with 1 uH and 0.2 ohm, 7.9 V with one metre of thick cable
+    # and the fuse at its lowest resistance. The regulators U3 and U9 (TLV755P) have an absolute
+    # maximum of 6.0 V, the buck converter U2 6.5 V (6 V in the datasheet revision LCSC holds), and
+    # the protection part U1 does not clamp below 6 V and sits before the fuse.
+    # Two branches of 1 ohm in series with 22 uF across the rail, behind the fuse: together 0.5 ohm
+    # and 44 uF (21 uF at 5 V), three times the rail's own capacitance. With them the rail does not
+    # pass the source's voltage in any of those cases, from 5.0 to 5.5 V, also with the rail's
+    # capacitors 20 % high and the damper's 30 % low. With one branch missing it reaches 6.0 V in
+    # the worst of them from 5.5 V and 5.7 V from 5.25 V. Calculated
+    # (docs/hardware/rev-2.0-preorder-check.md has the table), not measured.
+    # The resistors take the charging pulse at every plug-in: up to 4.5 A and 0.25 mJ each within
+    # about 30 us, which is why they are 0805 parts and why there are two. The 22 uF part is C2's
+    # (no new line in the parts list), the 1 ohm part a basic one at JLCPCB.
+    # Drawn last, like R22, so that no other reference changes; it sits in the USB section.
+    for i, x in enumerate((116.84, 129.54)):
+        counters["R"] += 1
+        r_damp = sch.add("Device:R", f"R{counters['R']}", "1R", x, 71.12, 0,
+                         footprint="Resistor_SMD:R_0805_2012Metric",
+                         fields={"LCSC": "C25271", "MPN": "0805W8F100KT5E"},
+                         ref_at=(2.54, -2.54, "left"), value_at=(2.54, 0, "left"))
+        sch.power_at(*r_damp.pos(1), "+5V", (0, -1))
+        c_damp = cap("22uF", x, 82.55)
+        sch.power_at(*c_damp.pos(2), "GND", (0, 1))
+        (px, py), bottom = r_damp.pos(2), c_damp.pos(1)
+        mid = (px, round((py + bottom[1]) / 2 / 1.27) * 1.27)
+        sch.wire((px, py), mid)
+        sch.wire(mid, bottom)
+        sch.label_at(*mid, f"DAMP_{'AB'[i]}", 0)
+    sch.text(104.14, 92.71, "Damper on +5V: 2 x (1 ohm + 22 uF) against the peak when a cable is plugged in.", size=1.27)
     return sch
 
 

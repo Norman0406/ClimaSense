@@ -641,7 +641,7 @@ FRAME_FEET = ((10.7, 0.6, 14.6, 5.6),      # top left, under the panel's corner 
 # Two 2.2 mm holes locate the frame, one in the bottom left foot and one in the top right one,
 # far apart and on a diagonal; an M2 screw from the back can also hold the frame down there.
 FRAME_HOLES = ((15.5, 30.8), (66.5, 4.0))
-POWER_NETS = POWER_NETS + ("/EPD_SW", "/EPD_RESE")
+POWER_NETS = POWER_NETS + ("/EPD_SW", "/EPD_RESE", "/DAMP_A", "/DAMP_B")
 # Bottom-layer ground that no signal may cut. The sensor island's ground reaches the main pours
 # only through the strip between the FPC slot and the sensor slot; the bottom layer of that
 # strip, and of the FPC landing area between J5 and the slot round both ends of the slot, stays
@@ -1037,6 +1037,33 @@ PREROUTED = PREROUTED + (
     dict(net="Net-(D1-RK)", pads=("D1.2",), tracks=(
         (0.2, ((9.2, 4.8), (9.2, 4.6), (9.5, 4.3), (10.8, 4.3))),)),
 )
+# Damper on +5V (2026-12-04, pre-order check; gen_schematic.py has the reason and the numbers): two
+# branches of 1 ohm (0805) in series with 22 uF (0805) across the rail, against the voltage peak
+# when a cable is plugged in. They stand in the one free patch near the fuse, between the fuse
+# (courtyard to x 40.07) and the frame foot below the display lines (from x 44.6), above the I2C
+# pull-ups (courtyards from y 28.62): two columns 2.1 mm apart, in each the resistor above its
+# capacitor, the rail's pad at the top, the ground pad at the bottom. Where on the rail the
+# damper sits does not matter (the ringing is at 50 to 100 kHz), so no line of the supply moved
+# for it. Each resistor's lower pad is joined to its capacitor's upper pad by hand; the router
+# brings +5V to the two rail pads and gives the ground pads their vias. The right column stands
+# 1.9 mm higher than the left one (which the RST line's diagonal keeps down): below it the sensor
+# bus's lines keep their way to the pull-ups R12 and R13, which a block of four closed
+# (I2C_SCL or I2C_SDA stayed open in twelve attempts).
+# The capacitors' pads lie on the 0.1 mm grid; the resistors' centre is 0.0125 mm off it so that
+# their rail pads do.
+DAMPER = ((41.3, 0.0), (43.4, -1.9))     # x of each column, and how much higher the column stands
+for _i, (_x, _dy) in enumerate(DAMPER):
+    PLACEMENT[f"R{23 + _i}"] = (_x, round(23.2125 + _dy, 4), 270)   # pad 1 (+5V) up at y 22.3, pad 2 down at 24.125
+    PLACEMENT[f"C{29 + _i}"] = (_x, round(26.75 + _dy, 4), 270)     # pad 1 (damper node) up at y 25.8, pad 2 (GND) down at 27.7
+PREROUTED = PREROUTED + tuple(
+    dict(net=f"DAMP_{'AB'[_i]}", pads=(f"R{23 + _i}.2", f"C{29 + _i}.1"),
+         tracks=((0.6, ((_x, round(24.125 + _dy, 4)), (_x, round(25.8 + _dy, 4)))),))
+    for _i, (_x, _dy) in enumerate(DAMPER)) + tuple(
+    # each ground pad's via to its right, 0.175 mm from the pad: left to the router, the right column's
+    # stood under the capacitor, between its pads
+    dict(net="GND", pads=(f"C{29 + _i}.2",), vias=((round(_x + 1.2, 1), round(27.7 + _dy, 4)),),
+         tracks=((0.4, ((_x, round(27.7 + _dy, 4)), (round(_x + 1.2, 1), round(27.7 + _dy, 4)))),))
+    for _i, (_x, _dy) in enumerate(DAMPER))
 PLACEMENT["TP4"] = (44.6, 24.2, 0)
 SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[:3] != ("GND", 44.6, 25.1)) + (("GND", 44.6, 25.9, 0.8),)
 # The I2C pull-ups move to where the hand-drawn bus starts at the bottom edge (in 1.0 they sat
@@ -1137,7 +1164,7 @@ PATCH_VIA_PAD = 0.5           # from the via's edge to any pad, as for the stitc
 # trying several with --seed=N; the one kept routes this board completely (seed 3 since R22 was
 # added on 2026-12-01: seeds 3 and 4 of 1-6 route it, seed 2, the one before, leaves one open;
 # of 7-12, 11 and 12 route it too, but leave as much or more pour unconnected than seed 3).
-ROUTE_SEED = 1   # since the panel moved (2026-12-04): of seeds 1-6, 1, 3, 4 and 6 route it; 1 leaves the least pour out (101 mm2), with 52 mm less track and 6 more vias than 6
+ROUTE_SEED = 3   # since the damper on +5V (2026-12-04): of seeds 1-6 only 3 routes the board (1, 3, 4 and 6 did before)
 
 
 def P(x, y):

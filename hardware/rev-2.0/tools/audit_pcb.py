@@ -96,7 +96,7 @@ PAD_LAYERS = {}      # pad name -> the copper layers it is on (the test pads are
 BOARD = []           # the loaded board, for pad_balance()
 
 # Pad balance: the parts looked at, by footprint name, and what counts as "differs clearly"
-BALANCE_TWO_PAD = ("R_0402", "C_0402", "C_0603", "C_0805", "D_SOD-123", "L_1008", "L_Sunlord", "Fuse_1206")
+BALANCE_TWO_PAD = ("R_0402", "R_0805", "C_0402", "C_0603", "C_0805", "D_SOD-123", "L_1008", "L_Sunlord", "Fuse_1206")
 BALANCE_LEADLESS = ("U5", "U7", "U8")
 BALANCE_RING = (0.05, 0.15)   # the ring round a pad in which the copper that enters it is measured, mm
 BALANCE_NEAR = 1.0            # copper of the pad's net within this distance counts as attached, mm
