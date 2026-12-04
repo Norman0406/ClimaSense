@@ -91,7 +91,8 @@ def main():
     # from the side, level with the board: how high everything stands (2026-11-24, Norman)
     render("board-side.png", 1600, 360, "--side", "front", "--zoom", "3.9", "--light-side", "0", "--light-camera", "1")
     # close-up of the FPC tail: out of the glass, down in a half circle and back under the panel into J5
-    render("board-fpc.png", 1600, 900, "--rotate", "-70,0,-20", "--zoom", "2.6", "--pan", "-6,0,0",
+    # (aimed at the fold since 2026-12-04; before, it centred on the sensor island and cut the fold off)
+    render("board-fpc.png", 1600, 900, "--rotate", "-70,0,-20", "--zoom", "3.6", "--pan", "-2.6,0.2,0",
            "--light-side", "0", "--light-camera", "1")
     # From above and from the back the board is shown without the panel and its tail, which would
     # hide the controller side: a copy of the board without them (gen_pcb.py writes it, next to the
