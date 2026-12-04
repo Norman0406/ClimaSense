@@ -89,7 +89,15 @@ def main() -> int:
     cli("sch", "erc", "--format", "json", "--severity-all", "-o", str(BUILD / "erc.json"), str(SCH))
     erc = json.loads((BUILD / "erc.json").read_text(encoding="utf-8"))
     violations = [v for s in erc.get("sheets", []) for v in s.get("violations", [])]
-    print(f"ERC: {len(violations)} violation(s)")
+    # KiCad warns for every symbol and footprint whose library is not in its own configuration (the
+    # design PC has no global library table for KiCad 10; the project's tables name only the project
+    # library). That says nothing about the circuit: counted, not listed, and not a failure. Until
+    # 2026-12-04 they made this script end with "MISMATCH" on that PC although the netlist matched.
+    LIBRARY = {"lib_symbol_issues", "footprint_link_issues"}
+    library = [v for v in violations if v["type"] in LIBRARY and v["severity"] == "warning"]
+    violations = [v for v in violations if v not in library]
+    print(f"ERC: {len(violations)} violation(s)"
+          + (f" ({len(library)} warnings that a library is not configured on this PC, not counted)" if library else ""))
     for v in violations:
         failed = True
         items = "; ".join(i.get("description", "") for i in v.get("items", []))
