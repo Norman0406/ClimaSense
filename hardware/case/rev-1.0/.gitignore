@@ -1,0 +1,3 @@
+# recreated by gen_case.py; the two shell STEP files are versioned for printing
+*.stl
+assembly.step
