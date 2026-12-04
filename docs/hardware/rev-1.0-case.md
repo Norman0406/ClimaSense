@@ -20,7 +20,7 @@ The sensor island of 2.0 is that of 1.0 moved 28 mm to the right, so the chamber
 - Vents 1.2 mm wide on the 2.4 mm grid: x 51.2 to 60.8 and 65.6 to 72.8 in the grille and in the top and bottom walls, y 2.4 to 31.2 in the end wall.
 - No screws on the island: H3 and H4 sit on 3.0 mm pins of the back shell. A keyhole pocket behind the island (x 57), closed towards the inside.
 
-**Not in the repository's concept and so drawn from its text:** how far each grille slot runs. Here: the five over the SCD41 from y 2.4 to 31.2, the four over the cell from 14.4 to 31.2, the four above the shelf from 2.4 to 12.0, of which the two beside the SGP41 stop at 7.2.
+**Not in the repository's concept and so drawn from its text:** how far each grille slot runs. Here, since the first print: three rows of slots with round ends, parted by two cross ties as wide as the bars (1.2 mm). The five over the SCD41 run from y 2.4 to 12.0, 14.4 to 21.6 and 24.0 to 31.2; the four over the cell from 14.4 to 21.6 and 24.0 to 31.2; the four above the shelf from 2.4 to 12.0, of which the two beside the SGP41 stop at 7.2. The upper tie is the solid band over the shelf; the lower one is new and takes about 8 % of the grille's open area. Before, the slots over the SCD41 and the cell ran through to 31.2.
 
 ## What differs, because the board does
 
@@ -70,14 +70,14 @@ Steel screws stand 4.5 mm from the ends of the antenna. Compare the Wi-Fi signal
 
 - Whether the 2.8 mm holes take an M3 screw well; whether the hooks close the seam at the right end.
 - How the BOOT tongue feels, and whether the LED shows through 0.4 mm of the chosen filament.
-- The grille's bars over the SCD41 are 29 mm long and 0.5 mm thick, as the concept has them: they print, but they give way under a finger.
+- The grille's bars are 0.5 mm thick, as the concept has them, and now free for 10.8 mm at most. Whether that prints clean and feels firm enough is not known until the second print.
 - J4 cannot carry a header inside the case: the cell wall crosses its last hole.
 
 ## First print
 
 2026-12-04, white PETG Basic, textured plate, 0.10 mm layers, stock H2C profile.
 
-- **Grille:** the 1.2 mm bars between the slots lifted from the plate and were dragged along, with strings across the slots; worst over the SHT45 cell. Not fixed yet.
+- **Grille:** the 1.2 mm bars between the slots lifted from the plate and were dragged along, with strings across the slots; worst over the SHT45 cell. Bars free for 29 mm also give way under a finger. Now three rows of shorter slots with two cross ties; not printed again yet.
 - **Island pins:** 2.6 mm pins in the 3.2 mm holes let the board's right end slide. Now 3.0 mm.
 - **Keyhole pockets:** the printed lid, a 9 mm bridge, dropped loops of filament into a cavity that cannot be reached. The lid stays, as the pocket must not let air in from behind the case; 45° corners now shorten the bridge to 8 mm and give it 1.3 mm of wall to hold on to. Not printed again yet.
 

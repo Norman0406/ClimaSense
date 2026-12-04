@@ -138,13 +138,15 @@ def front_shell():
     add += [xbox(PARTITION, a, b, SEAM - 0.2, STANDOFF) for a, b in FINS_Y]
     # SHT45 cell
     add += [xbox(CELL_WALL, SHELF[1], Y1, STANDOFF, zg), box(CELL_WALL[0], SHELF[0], X1, SHELF[1], STANDOFF, zg)]
-    # grille: five full slots over the SCD41, four over the cell, four short ones above the
-    # shelf of which the two near the SGP41 stop early (it must not see bright light)
-    for x in SENSOR_X[:5]:
-        cut += plate_slot(x, 2.4, 31.2, zg, FRONT)
-    for x in SENSOR_X[5:]:
-        cut += plate_slot(x, 14.4, 31.2, zg, FRONT)
-        cut += plate_slot(x, 2.4, 7.2 if x < 69 else 12.0, zg, FRONT)
+    # grille: slots with round ends on the 2.4 mm grid, in three rows parted by two cross ties as
+    # wide as the bars, so that no bar is free for more than 10.8 mm (in the first print the
+    # slots over the SCD41 were 29 mm long and their bars lifted off the bed). The upper tie is
+    # the solid band over the shelf. Above the shelf the two slots near the SGP41 stop early
+    # (it must not see bright light)
+    for x in SENSOR_X:
+        top = 12.0 if x < 62 or x > 69 else 7.2
+        for y0, y1 in ((2.4, top), (14.4, 21.6), (24.0, 31.2)):
+            cut += plate_slot(x, y0, y1, zg, FRONT)
     cut += vents(TOP_X, BOTTOM_X, END_Y, END_Y, FRONT_VENT_Z)
     # screw bosses on H1 and H2: the board lies on them, M3 forms its thread in the 2.8 mm hole
     for x, y in HOLES[:2]:
