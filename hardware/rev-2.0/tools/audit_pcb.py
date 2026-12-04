@@ -41,6 +41,7 @@ ORIGIN = (100.0, 60.0)       # board origin on the sheet, as in gen_pcb.py
 SLOT_X = 76.0                # the ground pours end here (the sensor slot); right of it ground is tracks
 MM = 1e-6
 RHO, COPPER = 1.72e-8, 35e-6  # ohm metre; 1 oz copper thickness in metres
+VIA_OHMS = 1.2e-3            # one via: 0.3 mm hole, 1.6 mm long, 25 um of plating
 NEAR = 0.45                  # edge-to-edge gap counted as "side by side", mm
 
 # pad pairs whose connection carries supply current
@@ -89,6 +90,10 @@ SUPPLY_PATHS = (
     ("+3V3_QWIIC", "U9.5", "C16.1", "Qwiic regulator to its output capacitor"),
     ("Net-(U2-SW)", "U2.2", "L1.1", "buck switch pin to inductor"),
     ("+3V3", "L1.2", "C2.1", "buck inductor to output capacitor"),
+    ("+5V", "F1.2", "R23.1", "fuse to damper, first branch"),
+    ("+5V", "F1.2", "R24.1", "fuse to damper, second branch"),
+    ("/DAMP_A", "R23.2", "C29.1", "damper resistor to its capacitor, first branch"),
+    ("/DAMP_B", "R24.2", "C30.1", "damper resistor to its capacitor, second branch"),
 )
 
 
@@ -151,7 +156,9 @@ def on_segment(p, a, b):
 
 
 def supply_path(net, start, end, tracks, vias, pads, boxes):
-    """Lowest-resistance path along the tracks: (length mm, ohms, length below 0.3 mm)."""
+    """Lowest-resistance path along the tracks: (length mm, ohms, length below 0.3 mm,
+    narrowest width mm, number of vias). A via counts VIA_OHMS; ground that reaches the pour
+    counts nothing from there on."""
     key = lambda p: (round(p[0], 3), round(p[1], 3))
     ends = ({(key(p), layer) for a, b, _, layer in tracks[net] for p in (a, b)}
             | {(key(v), layer) for v in vias[net] for layer in ("F.Cu", "B.Cu")})
@@ -179,7 +186,7 @@ def supply_path(net, start, end, tracks, vias, pads, boxes):
         for m, n in zip(chain, chain[1:]):
             link((m, layer), (n, layer), math.dist(m, n), width)
     for v in vias[net]:
-        link((key(v), "F.Cu"), (key(v), "B.Cu"))
+        link((key(v), "F.Cu"), (key(v), "B.Cu"), width=-1.0)       # width -1 marks a via
         if net == "GND" and v[0] < SLOT_X:
             link((key(v), "B.Cu"), "pour")
     for name, centre in pads[net]:                       # a pad joins everything ending on it
@@ -191,18 +198,21 @@ def supply_path(net, start, end, tracks, vias, pads, boxes):
             link(name, "pour")
     if start not in graph or end not in graph:
         return None
-    best = {start: (0.0, 0.0, 0.0)}                      # ohms, length, thin length
+    best = {start: (0.0, 0.0, 0.0, 9.0, 0)}              # ohms, length, thin length, narrowest, vias
     heap, count = [(0.0, 0, start)], 0
     while heap:
         ohms, _, node = heapq.heappop(heap)
         if node == end:
-            return best[node][1], ohms, best[node][2]
+            return best[node][1], ohms, best[node][2], best[node][3], best[node][4]
         if ohms > best[node][0] + 1e-12:
             continue
         for other, length, width in graph[node]:
-            r = ohms + (RHO * (length / 1000) / (width / 1000 * COPPER) if length else 0.0)
+            via = width < 0
+            r = ohms + (VIA_OHMS if via else RHO * (length / 1000) / (width / 1000 * COPPER) if length else 0.0)
             if other not in best or r < best[other][0] - 1e-12:
-                best[other] = (r, best[node][1] + length, best[node][2] + (length if width < 0.3 else 0.0))
+                here = best[node]
+                best[other] = (r, here[1] + length, here[2] + (length if 0 < width < 0.3 else 0.0),
+                               min(here[3], width) if length and not via else here[3], here[4] + (1 if via else 0))
                 count += 1
                 heapq.heappush(heap, (r, count, other))
     return None
@@ -506,14 +516,16 @@ def main() -> int:
 
     out.append("")
     out.append("Supply paths along the tracks (1 oz copper)")
-    out.append(f"{'path':<50}{'mm':>7}{'mOhm':>7}{'thin mm':>9}")
+    out.append(f"{'path':<50}{'mm':>7}{'mOhm':>7}{'thin mm':>9}{'narrowest':>11}{'vias':>6}")
     for net, a, b, what in SUPPLY_PATHS:
         found = supply_path(net, a, b, tracks, vias, pads, boxes)
         if found is None:
             out.append(f"{what:<50}  no path found ({net} {a} -> {b})")
         else:
-            out.append(f"{what:<50}{found[0]:>7.1f}{found[1] * 1000:>7.1f}{found[2]:>9.1f}")
-    out.append("('thin' is the part of the path narrower than 0.3 mm)")
+            narrow = f"{found[3]:.2f}" if found[3] < 9 else "pour"
+            out.append(f"{what:<50}{found[0]:>7.1f}{found[1] * 1000:>7.1f}{found[2]:>9.1f}{narrow:>11}{found[4]:>6}")
+    out.append("('thin' is the part of the path narrower than 0.3 mm; a via counts 1.2 mOhm; ground paths end where")
+    out.append(" they reach the pour, whose resistance is not counted)")
 
     out.append("")
     out.append(f"Nets running side by side on one layer (gap under {NEAR} mm), longest first")
