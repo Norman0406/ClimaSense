@@ -371,6 +371,9 @@ def check_parts(pads, rest, jlc):
             worst = max(worst, d)
             # pads of ours that lie on one another (the USB connector's A and B rows) are one pad of theirs
             seen.update(id(q) for q in by_ref[ref] if math.hypot(q["x"] - near["x"], q["y"] - near["y"]) < 0.01)
+            # so is a pad of ours made of two overlapping rectangles with one number (the switches' outer pads)
+            seen.update(id(q) for q in by_ref[ref] if q["pad"] == near["pad"]
+                        and q["copper_bbox"][0] <= bx <= q["copper_bbox"][2] and q["copper_bbox"][1] <= by <= q["copper_bbox"][3])
         missing = [q["pad"] for q in by_ref[ref] if id(q) not in seen]
         if missing:
             problem(f"placement: {ref} ({number}): our pads {missing} have no pad of JLCPCB's on them")
