@@ -133,7 +133,7 @@ def grid(x0, x1):
 
 # electronics vents as the concept has them: the top wall leaves the buttons and the Qwiic opening
 # free and has none between x 70 and the partition; the bottom wall leaves the USB opening free
-TOP_X = grid(4.8, 24.0) + grid(50.4, 69.6) + SENSOR_X
+TOP_X = grid(4.8, 24.0) + grid(50.4, 74.4) + SENSOR_X        # to 74.4 since 2026-12-04 (69.6, as the concept)
 BOTTOM_X = grid(4.8, 24.0) + grid(40.8, 74.4) + SENSOR_X      # 72.0 and 74.4, below the fold, since 2026-12-04
 END_Y = grid(2.4, 31.2)
 FRONT_VENT_Z = (0.4, 5.6)
@@ -146,7 +146,7 @@ END_Y_RIGHT = tuple(y for y in END_Y if not any(a - 1.5 < y < b + 1.5 for a, b i
 # The back shell has slots all round on the 2.4 mm grid (2026-12-04), x 4.8 to 100.8; none where the partition
 # (76.8) or the cell wall (91.2, and the same in the top wall) meets a wall, none beside the hooks. The front
 # shell has slots only where the back has them, and leaves some out: the buttons, the Qwiic and USB-C
-# openings, and the top wall in front of the tail's fold. At the right end it has them beside the hooks
+# openings. At the right end it has them beside the hooks
 # too, which hang below its wall.
 BACK_X = tuple(x for x in grid(4.8, 100.8) if x not in (76.8, 91.2))
 assert set(TOP_X) <= set(BACK_X) and set(BOTTOM_X) <= set(BACK_X)
