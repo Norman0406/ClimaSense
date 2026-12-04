@@ -1164,7 +1164,7 @@ PATCH_VIA_PAD = 0.5           # from the via's edge to any pad, as for the stitc
 # trying several with --seed=N; the one kept routes this board completely (seed 3 since R22 was
 # added on 2026-12-01: seeds 3 and 4 of 1-6 route it, seed 2, the one before, leaves one open;
 # of 7-12, 11 and 12 route it too, but leave as much or more pour unconnected than seed 3).
-ROUTE_SEED = 3   # since the damper on +5V (2026-12-04): of seeds 1-6 only 3 routes the board (1, 3, 4 and 6 did before)
+ROUTE_SEED = 4   # closing run of the pre-order check (2026-12-05), seeds 1-12: 4, 6 and 7 route the board; 4 leaves the least pour out (108 mm2; 6: 118, 7: 112)
 
 
 def P(x, y):
