@@ -20,7 +20,7 @@ The sensor island of 2.0 is that of 1.0 moved 28 mm to the right, so the chamber
 - Vents 1.2 mm wide on the 2.4 mm grid: x 51.2 to 60.8 and 65.6 to 72.8 in the grille and in the top and bottom walls, y 2.4 to 31.2 in the end wall.
 - No screws on the island: H3 and H4 sit on 3.0 mm pins of the back shell. A keyhole pocket behind the island (x 57), closed towards the inside.
 
-**Not in the repository's concept and so drawn from its text:** how far each grille slot runs. Here, since the first print: three rows of slots with round ends, parted by two cross ties as wide as the bars (1.2 mm). The five over the SCD41 run from y 2.4 to 12.0, 14.4 to 21.6 and 24.0 to 31.2; the four over the cell from 14.4 to 21.6 and 24.0 to 31.2; the four above the shelf from 2.4 to 12.0, of which the two beside the SGP41 stop at 7.2. The upper tie is the solid band over the shelf; the lower one is new and takes about 8 % of the grille's open area. Before, the slots over the SCD41 and the cell ran through to 31.2.
+**Not in the repository's concept and so drawn from its text:** how far each grille slot runs. Here, since the first print: three rows of slots with round ends, parted by two cross ties as wide as the bars (1.2 mm). The five over the SCD41 run from y 2.4 to 12.0, 14.4 to 19.2 and 21.6 to 31.2; the four over the cell from 14.4 to 19.2 and 21.6 to 31.2; the four above the shelf from 2.4 to 12.0, of which the two beside the SGP41 stop at 7.2. The upper tie is the solid band over the shelf; the lower one is new, mirrors it about the grille's middle (top and bottom row are 10.8 mm long, the middle row 6.0 mm) and takes about 8 % of the grille's open area. Before, the slots over the SCD41 and the cell ran through to 31.2.
 
 ## What differs, because the board does
 

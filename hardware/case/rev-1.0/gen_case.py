@@ -141,11 +141,11 @@ def front_shell():
     # grille: slots with round ends on the 2.4 mm grid, in three rows parted by two cross ties as
     # wide as the bars, so that no bar is free for more than 10.8 mm (in the first print the
     # slots over the SCD41 were 29 mm long and their bars lifted off the bed). The upper tie is
-    # the solid band over the shelf. Above the shelf the two slots near the SGP41 stop early
+    # the solid band over the shelf; the lower one mirrors it, so top and bottom row are alike. Above the shelf the two slots near the SGP41 stop early
     # (it must not see bright light)
     for x in SENSOR_X:
         top = 12.0 if x < 62 or x > 69 else 7.2
-        for y0, y1 in ((2.4, top), (14.4, 21.6), (24.0, 31.2)):
+        for y0, y1 in ((2.4, top), (14.4, 19.2), (21.6, 31.2)):
             cut += plate_slot(x, y0, y1, zg, FRONT)
     cut += vents(TOP_X, BOTTOM_X, END_Y, END_Y, FRONT_VENT_Z)
     # screw bosses on H1 and H2: the board lies on them, M3 forms its thread in the 2.8 mm hole
