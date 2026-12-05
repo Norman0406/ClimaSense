@@ -413,7 +413,7 @@ std::string render_settings_page(const PageModel &m)
     };
     select(out, m.errors, field::kScd41Mode, sensors::scd41_mode_name(se.scd41), kScd41Options);
     field_error(out, m.errors, field::kScd41Mode);
-    label(out, "scd41_interval", "Measure every", "(seconds, 10 to 3600; 300 is what its self-calibration expects)");
+    label(out, "scd41_interval", "Measure every", "(seconds, 10 to 3600; its self-calibration is adjusted to it)");
     input(out, m.errors, "text", field::kScd41Interval, std::to_string(se.scd41_interval_s),
           " maxlength=\"4\" inputmode=\"numeric\"");
     field_error(out, m.errors, field::kScd41Interval);

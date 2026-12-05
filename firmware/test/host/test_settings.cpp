@@ -283,7 +283,7 @@ TEST(SensorSettings, DefaultsWhenNothingIsStored)
     const auto loaded = settings::load_sensors(store, sensors::SensorSettings{});
     EXPECT_EQ(loaded.stored_fields, 0);
     EXPECT_EQ(loaded.value.scd41, sensors::Scd41Mode::SingleShot);
-    EXPECT_EQ(loaded.value.scd41_interval_s, 300);
+    EXPECT_EQ(loaded.value.scd41_interval_s, 15);
     EXPECT_TRUE(loaded.value.sht45);
     EXPECT_TRUE(loaded.value.sgp41);
     EXPECT_TRUE(loaded.value.bmp580);
@@ -328,13 +328,44 @@ TEST(SensorSettings, InvalidValuesAreRejected)
 TEST(SensorSettings, Co2AgeFollowsTheMode)
 {
     sensors::SensorSettings s;
-    EXPECT_EQ(sensors::co2_max_age_s(s), 11u * 60);  // two 5-minute shots and a minute
+    EXPECT_EQ(sensors::co2_max_age_s(s), 90u);  // two 15 s shots and a minute
+    s.scd41_interval_s = 300;
+    EXPECT_EQ(sensors::co2_max_age_s(s), 11u * 60);
     s.scd41_interval_s = 60;
     EXPECT_EQ(sensors::co2_max_age_s(s), 180u);
     s.scd41 = sensors::Scd41Mode::Periodic;
     EXPECT_EQ(sensors::scd41_period_s(s), 5u);
     s.scd41 = sensors::Scd41Mode::LowPower;
     EXPECT_EQ(sensors::scd41_period_s(s), 30u);
+}
+
+TEST(SensorSettings, SelfCalibrationPeriodsFollowTheShotInterval)
+{
+    using sensors::Scd41AscPeriods;
+    sensors::SensorSettings s;
+    EXPECT_EQ(sensors::scd41_asc_periods(s), (Scd41AscPeriods{880, 3120}));  // every 15 s: 20 times 44 and 156
+    s.scd41_interval_s = 300;
+    EXPECT_EQ(sensors::scd41_asc_periods(s), (Scd41AscPeriods{44, 156}));  // what Sensirion's hours assume
+    s.scd41_interval_s = 600;
+    EXPECT_EQ(sensors::scd41_asc_periods(s), (Scd41AscPeriods{24, 80}));  // halved, 22 and 78, rounded up to multiples of 4
+    s.scd41_interval_s = 60;
+    EXPECT_EQ(sensors::scd41_asc_periods(s), (Scd41AscPeriods{220, 780}));
+    s.scd41_interval_s = sensors::kMinScd41IntervalS;
+    EXPECT_EQ(sensors::scd41_asc_periods(s), (Scd41AscPeriods{1320, 4680}));
+    s.scd41_interval_s = sensors::kMaxScd41IntervalS;
+    EXPECT_EQ(sensors::scd41_asc_periods(s), (Scd41AscPeriods{4, 12}));  // never 0: that would correct at once
+    s.scd41_interval_s = 7;  // below the range; still a multiple of 4
+    EXPECT_EQ(sensors::scd41_asc_periods(s).initial_h % 4, 0);
+}
+
+TEST(SensorSettings, SelfCalibrationPeriodsAreSensirionsInThePeriodicModes)
+{
+    using sensors::Scd41AscPeriods;
+    sensors::SensorSettings s;
+    for (const auto mode : {sensors::Scd41Mode::LowPower, sensors::Scd41Mode::Periodic, sensors::Scd41Mode::Off}) {
+        s.scd41 = mode;
+        EXPECT_EQ(sensors::scd41_asc_periods(s), (Scd41AscPeriods{44, 156}));
+    }
 }
 
 TEST(DeviceSettings, RadioAlwaysOnConflictsWithTheTagScan)

@@ -1,9 +1,9 @@
 // Sensirion SCD41 CO2 sensor (with its own temperature and humidity). Pure logic on top of
 // I2cBus, tested on the PC.
 //
-// Used in single-shot mode every 5 minutes by default: the interval for which its automatic
-// self-calibration (on by default) is tuned. Periodic and low-power periodic measurement can be
-// chosen in the settings (sensors/settings.h). Commands are 16-bit words; responses and
+// Used in single-shot mode every 15 s by default, with its automatic self-calibration (on by
+// default) told periods scaled to the interval (scd41_asc_periods in sensors/settings.h). Periodic
+// and low-power periodic measurement can be chosen in the settings. Commands are 16-bit words; responses and
 // arguments are Sensirion words with CRC (sensirion.h). Commands that take 1 ms before the
 // response can be read wait through the delay function passed in; the long waits (stop:
 // 500 ms, single shot: 5 s) are left to the caller, which must not block for them.
@@ -42,6 +42,10 @@ public:
     static constexpr uint16_t kCmdGetAscEnabled = 0x2313;
     static constexpr uint16_t kCmdSetTemperatureOffset = 0x241D;
     static constexpr uint16_t kCmdGetTemperatureOffset = 0x2318;
+    static constexpr uint16_t kCmdSetAscInitialPeriod = 0x2445;
+    static constexpr uint16_t kCmdGetAscInitialPeriod = 0x2340;
+    static constexpr uint16_t kCmdSetAscStandardPeriod = 0x244E;
+    static constexpr uint16_t kCmdGetAscStandardPeriod = 0x234B;
 
     static constexpr uint32_t kCommandMs = 1;        // before a response can be read
     static constexpr uint32_t kStopMs = 500;         // after stop_periodic_measurement()
@@ -62,6 +66,14 @@ public:
 
     SensorResult<uint64_t> read_serial();  // 48 bits
     SensorResult<bool> automatic_self_calibration_enabled();
+
+    // The self-calibration's initial and standard period in hours (multiples of 4; in single-shot
+    // mode counted in shots of an assumed 5 minutes: sensors::scd41_asc_periods). SCD41 only, only
+    // while idle. Kept in its RAM like the temperature offset: set again at every start.
+    SensorResult<uint16_t> asc_initial_period_h();
+    SensorResult<uint16_t> asc_standard_period_h();
+    SensorResult<void> set_asc_initial_period_h(uint16_t hours);
+    SensorResult<void> set_asc_standard_period_h(uint16_t hours);
 
     // The temperature offset the SCD41 subtracts from its temperature output (and so changes its
     // humidity output); it does not affect CO2 (datasheet section 3.7). Only while idle. Kept in
@@ -97,6 +109,8 @@ private:
     SensorResult<void> command_with_arg(uint16_t cmd, uint16_t arg);
     template <std::size_t N>
     SensorResult<void> read_words(uint16_t cmd, std::array<uint16_t, N> &words);
+    SensorResult<uint16_t> read_word(uint16_t cmd);
+    SensorResult<void> write_word(uint16_t cmd, uint16_t arg);  // then waits kCommandMs
 
     I2cBus &bus_;
     DelayMs delay_ms_;

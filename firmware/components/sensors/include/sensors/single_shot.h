@@ -2,7 +2,7 @@
 // of the sensor task); and, for the periodic modes, when a value is overdue. Pure logic, tested on
 // the PC.
 //
-// A shot is started every interval (5 minutes by default, set in the settings; measured from start
+// A shot is started every interval (15 s by default, set in the settings; measured from start
 // to start). Its result
 // is looked for from kFirstPollTicks after the start (the 5 s the measurement takes) on every
 // tick, until it is read or kGiveUpTicks have passed. Nothing blocks: the other sensors keep
@@ -15,7 +15,7 @@ namespace sensors {
 
 class SingleShotSchedule {
 public:
-    static constexpr uint32_t kIntervalTicks = 300;  // 5 minutes: the default
+    static constexpr uint32_t kIntervalTicks = 300;  // 5 minutes when none is given (the tests)
     static constexpr uint32_t kFirstPollTicks = 6;   // 5 s measurement, plus one tick of margin
     static constexpr uint32_t kGiveUpTicks = 10;     // no result by then: counts as failed
     static constexpr uint32_t kRetryTicks = 10;      // after a start that failed

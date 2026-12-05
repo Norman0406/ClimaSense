@@ -167,6 +167,40 @@ TEST_F(Scd41Test, SelfCalibrationEnabledIsReadAsAWord)
     EXPECT_TRUE(*asc);
 }
 
+TEST_F(Scd41Test, SelfCalibrationPeriodsAreReadAsWords)
+{
+    InSequence order;
+    EXPECT_CALL(bus, write(0x62, Bytes({0x23, 0x40}))).WillOnce(Return(kOk));
+    EXPECT_CALL(bus, read(0x62, SizeIs(3))).WillOnce(respond({0x00, 0x2C, 0x7A}));
+    EXPECT_CALL(bus, write(0x62, Bytes({0x23, 0x4B}))).WillOnce(Return(kOk));
+    EXPECT_CALL(bus, read(0x62, SizeIs(3))).WillOnce(respond({0x00, 0x9C, 0xC5}));
+    const auto initial = scd.asc_initial_period_h();
+    const auto standard = scd.asc_standard_period_h();
+    ASSERT_TRUE(initial);
+    ASSERT_TRUE(standard);
+    EXPECT_EQ(*initial, 44);  // Sensirion's defaults
+    EXPECT_EQ(*standard, 156);
+}
+
+TEST_F(Scd41Test, SelfCalibrationPeriodsAreWrittenWithTheirCrc)
+{
+    InSequence order;
+    EXPECT_CALL(bus, write(0x62, Bytes({0x24, 0x45, 0x03, 0x70, 0x54}))).WillOnce(Return(kOk));
+    EXPECT_CALL(bus, write(0x62, Bytes({0x24, 0x4E, 0x0C, 0x30, 0xF0}))).WillOnce(Return(kOk));
+    EXPECT_TRUE(scd.set_asc_initial_period_h(880));
+    EXPECT_TRUE(scd.set_asc_standard_period_h(3120));
+    EXPECT_THAT(g_delays, ElementsAre(1u, 1u));
+}
+
+TEST_F(Scd41Test, FailedPeriodWriteDoesNotWait)
+{
+    EXPECT_CALL(bus, write(0x62, _)).WillOnce(Return(std::unexpected(I2cError::Nack)));
+    const auto r = scd.set_asc_initial_period_h(44);
+    ASSERT_FALSE(r);
+    EXPECT_EQ(r.error(), SensorError::Nack);
+    EXPECT_TRUE(g_delays.empty());
+}
+
 TEST(Scd41Conversion, TemperatureOffsetWords)
 {
     EXPECT_EQ(Scd41::offset_word(5'400), 0x07E6);   // datasheet table 13

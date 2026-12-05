@@ -730,7 +730,7 @@ TEST(SettingsPage, OneSectionPerSensor)
     EXPECT_THAT(page, HasSubstr("<h2>VOC and NOx (SGP41)</h2>"));
     EXPECT_THAT(page, HasSubstr("<h2>Pressure (BMP580)</h2>"));
     EXPECT_THAT(page, HasSubstr("<option value=\"low_power\" selected>"));
-    EXPECT_THAT(page, HasSubstr("name=\"scd41_interval\" id=\"scd41_interval\" value=\"300\""));
+    EXPECT_THAT(page, HasSubstr("name=\"scd41_interval\" id=\"scd41_interval\" value=\"15\""));
     EXPECT_THAT(page, HasSubstr("name=\"sgp41\" value=\"1\"><span>"));  // not checked
     EXPECT_THAT(page, HasSubstr("name=\"bmp580\" value=\"1\" checked>"));
     EXPECT_THAT(page, HasSubstr("name=\"sht45\" value=\"1\" checked>"));
