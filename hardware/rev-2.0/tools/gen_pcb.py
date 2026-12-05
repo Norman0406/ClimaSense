@@ -1125,6 +1125,12 @@ NAME_AREA = (78.0, 28.4, 96.0, 33.7)
 # island slot's right edge and the edge of the lower mounting hole itself (2026-11-22, Norman), so the
 # visible gaps either side are equal.
 NAME_X_SPAN = (SLOT_X[1], MOUNTING_HOLES[3][0] - 1.6)
+# The name stands on two lines, "ClimaSense" over "Rev 2.0" (2026-12-05, Norman: on one line it was
+# 19.8 mm long in that span of 20.4 mm, 0.3 mm from the slot and from the hole). The arrow is as high
+# as the two lines together, "Up" stands on the lower line, and the name begins NAME_GAP after it.
+NAME_LINES = ("ClimaSense", "Rev 2.0")
+NAME_LINE_GAP = 0.7           # from the foot of the upper line to the top of the lower one
+NAME_GAP = 2.5                # between "Up" and the name (1.5 while they stood on one line)
 SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] != "ClimaSense Rev 2.0")
 # Every test pad's label, and on which side of the pad it stands (a third entry moves it from there, in mm). Its position is worked out when the
 # board is drawn (pad_label_position): the gap between the outer edge of the pad's silkscreen circle
@@ -1928,9 +1934,10 @@ def main():
         LABEL_BOXES.append(text_box(label))
 
     # Which way up the board hangs: an arrow towards the top edge, "Up" beside it and the board
-    # name after that, on one line centred in NAME_AREA (the letters measured as KiCad draws them).
+    # name after that on two lines, the whole centred in NAME_AREA (the letters measured as KiCad
+    # draws them).
     texts = []
-    for text in ("Up", "ClimaSense Rev 2.0"):
+    for text in ("Up", *NAME_LINES):
         t = pcbnew.PCB_TEXT(board)
         t.SetText(text)
         t.SetLayer(pcbnew.F_SilkS)
@@ -1940,22 +1947,28 @@ def main():
         board.Add(t)
         texts.append(t)
     head = UP_ARROW[2]
-    arrow_w, gap_up, gap_name, arrow_h = 2 * 0.6 * head + 0.1, 0.5, 1.5, 2.4   # head width with its outline
-    boxes = [text_box(t) for t in texts]
+    arrow_w, gap_up = 2 * 0.6 * head + 0.1, 0.5   # head width with its outline
+    boxes = [text_box(t) for t in texts]          # all three drawn at the same point
     widths = [b[2] - b[0] for b in boxes]
     ax0, ay0, ax1, ay1 = NAME_AREA
     cx, cy = sum(NAME_X_SPAN) / 2, (ay0 + ay1) / 2
-    left = cx - (arrow_w + gap_up + widths[0] + gap_name + widths[1]) / 2
+    name_w = max(widths[1:])
+    left = cx - (arrow_w + gap_up + widths[0] + NAME_GAP + name_w) / 2
     x = left + arrow_w / 2
-    # the arrow starts at the foot of the letters and rises above them (2026-11-22, Norman); arrow and
-    # text together are centred on cy
-    text_h = max(b[3] - b[1] for b in boxes)
+    # The arrow starts at the foot of the letters and rises above them (2026-11-22, Norman): from the
+    # foot of the lower line to the top of the upper one, and that height is centred on cy. Neither
+    # line of the name has a letter that goes below the line, so the foot of its box is the line the
+    # letters stand on; "Up" is drawn at the lower line's height and stands on the same line, its "p"
+    # reaching below it.
+    upper_h, lower_h = boxes[1][3] - boxes[1][1], boxes[2][3] - boxes[2][1]
+    arrow_h = upper_h + NAME_LINE_GAP + lower_h
     tail = cy + arrow_h / 2
     tip = tail - arrow_h
-    text_cy = tail - text_h / 2
-    starts = (left + arrow_w + gap_up, left + arrow_w + gap_up + widths[0] + gap_name)
-    for t, b, start in zip(texts, boxes, starts):
-        t.SetPosition(P(start - b[0], text_cy - (b[1] + b[3]) / 2))   # the letters' left edge at `start`
+    lower_y = tail - boxes[2][3]                  # where a text is drawn to have its foot on `tail`
+    upper_y = tip - boxes[1][1]                   # ... and its top on `tip`
+    name_x = left + arrow_w + gap_up + widths[0] + NAME_GAP
+    for t, b, start, y in zip(texts, boxes, (left + arrow_w + gap_up, name_x, name_x), (lower_y, upper_y, lower_y)):
+        t.SetPosition(P(start - b[0], y))         # the letters' left edge at `start`
         LABEL_BOXES.append(text_box(t))
     shaft = pcbnew.PCB_SHAPE(board)
     shaft.SetShape(pcbnew.SHAPE_T_SEGMENT)
