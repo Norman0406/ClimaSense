@@ -31,6 +31,7 @@ inline constexpr const char *kDeviceName = "device_name";
 inline constexpr const char *kStatusLed = "status_led";
 inline constexpr const char *kTagScan = "tag_scan";
 inline constexpr const char *kMqttConfig = "mqtt_config";
+inline constexpr const char *kDisplayRefresh = "disp_refresh";
 inline constexpr const char *kMqttHost = "mqtt_host";
 inline constexpr const char *kMqttPort = "mqtt_port";
 inline constexpr const char *kMqttUser = "mqtt_user";
@@ -55,6 +56,8 @@ struct Loaded {
 };
 
 Loaded<net::NetSettings> load_net(KvStore &store, const net::NetSettings &defaults);
+// The switches as "1"/"0", the display's refresh interval in seconds as text. A board that saved its
+// settings before a field existed gets that field's default.
 Loaded<DeviceSettings> load_device(KvStore &store, const DeviceSettings &defaults);
 // The port, the interval and the switch are stored as text ("1883", "15", "1"/"0") and parsed
 // strictly. A board that saved its settings before the interval existed gets the default.

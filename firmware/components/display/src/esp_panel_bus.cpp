@@ -1,0 +1,139 @@
+#include "esp_panel_bus.h"
+
+#include <cstring>
+#include <initializer_list>
+
+#include "driver/gpio.h"
+#include "esp_check.h"
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
+#include "display/canvas.h"
+
+namespace display {
+
+namespace {
+
+constexpr const char *kTag = "display";
+constexpr spi_host_device_t kHost = SPI2_HOST;
+// How often BUSY is looked at while the panel refreshes.
+constexpr uint32_t kBusyPollMs = 10;
+
+constexpr gpio_num_t gpio(int pin) { return static_cast<gpio_num_t>(pin); }
+
+// At least `ms`: a delay of n ticks ends up to one tick early.
+void sleep_ms(uint32_t ms) { vTaskDelay(pdMS_TO_TICKS(ms) + 1); }
+
+// Output with its level set before the driver is enabled, so the line never glitches.
+esp_err_t config_output(int pin, bool level)
+{
+    ESP_RETURN_ON_ERROR(gpio_set_level(gpio(pin), level ? 1 : 0), kTag, "set level IO%d", pin);
+    gpio_config_t cfg{};
+    cfg.pin_bit_mask = 1ULL << pin;
+    cfg.mode = GPIO_MODE_OUTPUT;
+    cfg.pull_up_en = GPIO_PULLUP_DISABLE;
+    cfg.pull_down_en = GPIO_PULLDOWN_DISABLE;
+    cfg.intr_type = GPIO_INTR_DISABLE;
+    return gpio_config(&cfg);
+}
+
+}  // namespace
+
+esp_err_t EspPanelBus::open(const board::PinMap &pins)
+{
+    dc_ = pins.epd_dc;
+    rst_ = pins.epd_rst;
+    busy_ = pins.epd_busy;
+
+    ESP_RETURN_ON_ERROR(config_output(rst_, true), kTag, "RES#");
+    ESP_RETURN_ON_ERROR(config_output(dc_, false), kTag, "D/C#");
+    // BUSY is driven by the panel. With the pull-up, a board without a panel reads "busy" for
+    // ever and the first refresh ends in a timeout, instead of seeming to work on a floating line.
+    gpio_config_t busy{};
+    busy.pin_bit_mask = 1ULL << busy_;
+    busy.mode = GPIO_MODE_INPUT;
+    busy.pull_up_en = GPIO_PULLUP_ENABLE;
+    busy.pull_down_en = GPIO_PULLDOWN_DISABLE;
+    busy.intr_type = GPIO_INTR_DISABLE;
+    ESP_RETURN_ON_ERROR(gpio_config(&busy), kTag, "BUSY");
+
+    spi_bus_config_t bus{};
+    for (int &pin : bus.iocfg) {
+        pin = -1;
+    }
+    bus.mosi_io_num = pins.epd_mosi;
+    bus.sclk_io_num = pins.epd_sck;
+    bus.max_transfer_sz = static_cast<int>(kFrameBytes);  // a whole picture in one transfer
+    ESP_RETURN_ON_ERROR(spi_bus_initialize(kHost, &bus, SPI_DMA_CH_AUTO), kTag, "SPI bus");
+
+    spi_device_interface_config_t device{};
+    device.mode = 0;
+    device.clock_speed_hz = kClockHz;
+    device.spics_io_num = pins.epd_cs;
+    device.queue_size = 1;
+    ESP_RETURN_ON_ERROR(spi_bus_add_device(kHost, &device, &device_), kTag, "SPI device");
+
+    // The lines have no series resistors (docs/hardware/rev-2.0.md): less drive, slower edges.
+    for (const int pin : {pins.epd_sck, pins.epd_mosi, pins.epd_cs, dc_, rst_}) {
+        ESP_RETURN_ON_ERROR(gpio_set_drive_capability(gpio(pin), GPIO_DRIVE_CAP_1), kTag, "drive strength IO%d", pin);
+    }
+    return ESP_OK;
+}
+
+void EspPanelBus::reset()
+{
+    gpio_set_level(gpio(rst_), 0);
+    sleep_ms(10);
+    gpio_set_level(gpio(rst_), 1);
+    sleep_ms(10);
+}
+
+bool EspPanelBus::transmit(std::span<const uint8_t> bytes)
+{
+    spi_transaction_t transaction{};
+    transaction.length = bytes.size() * 8;
+    if (bytes.size() <= sizeof(transaction.tx_data)) {
+        transaction.flags = SPI_TRANS_USE_TXDATA;
+        std::memcpy(transaction.tx_data, bytes.data(), bytes.size());
+    } else {
+        transaction.tx_buffer = bytes.data();
+    }
+    const esp_err_t err = spi_device_polling_transmit(device_, &transaction);
+    if (err != ESP_OK) {
+        ESP_LOGW(kTag, "SPI transfer of %u bytes failed: %s", static_cast<unsigned>(bytes.size()), esp_err_to_name(err));
+    }
+    return err == ESP_OK;
+}
+
+// Chip select goes high between the command and its data; the controller keeps the command.
+bool EspPanelBus::command(uint8_t command, std::span<const uint8_t> data)
+{
+    gpio_set_level(gpio(dc_), 0);
+    if (!transmit(std::span<const uint8_t>(&command, 1))) {
+        return false;
+    }
+    if (data.empty()) {
+        return true;
+    }
+    gpio_set_level(gpio(dc_), 1);
+    return transmit(data);
+}
+
+bool EspPanelBus::wait_idle(uint32_t timeout_ms)
+{
+    // BUSY rises a moment after the command that starts the work: look only after one poll period.
+    const TickType_t start = xTaskGetTickCount();
+    const TickType_t limit = pdMS_TO_TICKS(timeout_ms);
+    do {
+        sleep_ms(kBusyPollMs);
+        if (gpio_get_level(gpio(busy_)) == 0) {
+            return true;
+        }
+    } while (xTaskGetTickCount() - start < limit);
+    return false;
+}
+
+void EspPanelBus::delay_ms(uint32_t ms) { sleep_ms(ms); }
+
+}  // namespace display

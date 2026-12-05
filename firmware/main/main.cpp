@@ -10,7 +10,9 @@
 // publishes what it hears (ble/scanner.h). At start the LED shows red, green, blue and white in
 // turn (a check of the LED and its colour balance), then the device's status
 // (board/status_pattern.h). A long press opens the setup portal; a short press closes it, or
-// otherwise shows the status for a few seconds (green: all well). The app task is watched by the
+// otherwise shows the status for a few seconds (green: all well). On a board with the e-paper
+// display (revision 2.0) the values, the setup portal's network and a running update are shown
+// there too (display/display.h). The app task is watched by the
 // task watchdog, and the device restarts after an hour offline (net/offline_guard.h).
 
 #include <algorithm>
@@ -38,6 +40,7 @@
 #include "board/status_pattern.h"
 #include "ble/scanner.h"
 #include "diagnostics/diagnostics.h"
+#include "display/display.h"
 #include "net/offline_guard.h"
 #include "net/wifi.h"
 #include "ota/ota.h"
@@ -124,13 +127,11 @@ std::string local_time()
     return telemetry::rfc3339_offset(text);
 }
 
-// Takes the sensor snapshot (which starts the next averaging window) and publishes it. True if
-// the message was queued.
-bool publish(const std::string &display_name)
+// Publishes the interval's sensor snapshot. True if the message was queued.
+bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display_name)
 {
-    const sensors::SensorSnapshot snapshot = sensors::take_snapshot();
     if (!telemetry::connected()) {
-        return false;  // the window still restarts: every message averages one interval
+        return false;
     }
     const std::string time = local_time();
     const telemetry::StateMeta meta{net::device_id(), display_name, time, net::rssi(),
@@ -210,6 +211,34 @@ void forward_log_lines()
     }
 }
 
+// What the display shows (display/screen.h): an update and the setup portal take the whole screen;
+// otherwise the values, with the most important trouble in a line at the bottom, picked as the
+// status LED picks it but whatever the LED's setting. Before the first values (one publish interval
+// after the start), the start screen.
+display::Screen display_screen(const board::StatusInputs &status, const std::string &display_name,
+                               const display::Values *values)
+{
+    const board::Status picked = board::pick_status(status);
+    if (picked == board::Status::Updating) {
+        return display::update_screen();
+    }
+    if (picked == board::Status::Setup) {
+        return display::setup_screen(portal::access_point_name());
+    }
+    if (values == nullptr) {
+        return display::start_screen(display_name, esp_app_get_description()->version);
+    }
+    display::Notice notice = display::Notice::None;
+    if (picked == board::Status::NoWifi) {
+        notice = display::Notice::NoWifi;
+    } else if (picked == board::Status::NoBroker) {
+        notice = display::Notice::NoBroker;
+    } else if (picked == board::Status::SensorFault) {
+        notice = display::Notice::SensorFault;
+    }
+    return display::values_screen(display_name, *values, notice);
+}
+
 void led_self_test()
 {
     for (const board::Rgb rgb : {board::colour::kRed, board::colour::kGreen, board::colour::kBlue, board::colour::kWhite}) {
@@ -264,7 +293,7 @@ constexpr int64_t kConfigRestartWaitUs = 3'000'000;
 // answers on <base>/<id>/config/result. True when settings were stored: the board then restarts,
 // like after saving in the portal.
 bool handle_config_request(const telemetry::ConfigRequest &request, const settings::AllSettings &current,
-                           settings::KvStore &store)
+                           settings::KvStore &store, bool has_display)
 {
     const auto refuse = [](std::string_view detail) {
         ESP_LOGW(kTag, "configuration over MQTT refused: %.*s", static_cast<int>(detail.size()), detail.data());
@@ -287,7 +316,8 @@ bool handle_config_request(const telemetry::ConfigRequest &request, const settin
     if (ota::on_trial()) {
         return refuse("the firmware is on trial after an update; try again once it is confirmed");
     }
-    const settings::ConfigChange change = settings::apply_config(request.payload, current, net::device_id());
+    const settings::ConfigChange change =
+        settings::apply_config(request.payload, current, net::device_id(), has_display);
     if (!change.ok()) {
         const settings::ConfigError &first = change.errors.front();
         ESP_LOGW(kTag, "configuration over MQTT refused: %s %s", first.field.c_str(), first.message.c_str());
@@ -346,6 +376,15 @@ extern "C" void app_main()
     ESP_LOGI(kTag, "device %s, name \"%.*s\"", net::device_id(),
              static_cast<int>(settings::display_name(device.value, net::device_id()).size()),
              settings::display_name(device.value, net::device_id()).data());
+    // The e-paper display, on a board that has one: the start screen until the first values.
+    bool has_display = false;
+    if (const esp_err_t err = display::start(display::Settings{device.value.display_refresh_s}); err == ESP_OK) {
+        has_display = true;
+        display::show(display::start_screen(settings::display_name(device.value, net::device_id()),
+                                            esp_app_get_description()->version));
+    } else if (err != ESP_ERR_NOT_SUPPORTED) {
+        ESP_LOGE(kTag, "display not started: %s", esp_err_to_name(err));
+    }
     const auto network = settings::load_net(store, net::default_settings());
     log_loaded("network", network);
     const auto mqtt = settings::load_mqtt(store, telemetry::default_settings());
@@ -368,7 +407,9 @@ extern "C" void app_main()
         diagnostics::set_forward_level(diagnostics::LogLevel::None);  // nowhere to send them
     }
     telemetry::set_boot_report(boot_report(display_name));
-    telemetry::set_config_report(settings::config_json(all_settings, net::device_id()));
+    // With the display's setting on a board that has display lines (whether its panel is plugged in
+    // is not known this early).
+    telemetry::set_config_report(settings::config_json(all_settings, net::device_id(), has_display));
     bool dump_erased = false;
     // After an update, the new firmware is on trial until it has shown it works (ota/logic.h).
     bool on_trial = ota::on_trial();
@@ -416,6 +457,7 @@ extern "C" void app_main()
     portal_context.mqtt = mqtt.value;
     portal_context.sensors = sensor_settings.value;
     portal_context.mqtt_connected = telemetry::connected;
+    portal_context.display_present = display::working;  // false on a board without, or with no panel plugged in
     portal_context.firmware_version = esp_app_get_description()->version;
     portal_context.build_id = diagnostics::build_id();
     portal_context.board_revision = board::to_string(board::revision()).data();  // a string literal
@@ -434,6 +476,11 @@ extern "C" void app_main()
     int64_t next_publish = esp_timer_get_time() + publish_interval_us;
     int64_t next_log_check = 0;
     int64_t next_tags = 0;       // set when the scan starts
+    // The display's values, from the snapshot of each publish interval: as shown, so that the next
+    // ones are steadied against them. The panel is only refreshed when a shown digit changes, and
+    // at most once a minute (display/refresh_policy.h).
+    display::Values display_values;
+    bool display_has_values = false;
     bool scan_wanted = false;
     int64_t show_status_until = 0;
     int64_t send_started = 0;
@@ -497,7 +544,8 @@ extern "C" void app_main()
                     esp_restart();
                 }
             } else if (const auto request = telemetry::take_config_request()) {
-                if (handle_config_request(*request, all_settings, store)) {
+                // The display's setting only while there is a display (not after its panel was given up).
+                if (handle_config_request(*request, all_settings, store, display::working())) {
                     config_restart_at = now + kConfigRestartWaitUs;
                 }
             }
@@ -550,7 +598,15 @@ extern "C" void app_main()
         }
 
         if (now >= next_publish) {
-            if (publish(display_name) && board::shows_send_flash(shown, device.value.status_led)) {
+            // Taking the snapshot starts the next averaging window, with or without a broker: every
+            // message averages one interval. The display shows the values of the same snapshot, so
+            // the screen and the broker agree, also on a board that is offline.
+            const sensors::SensorSnapshot snapshot = sensors::take_snapshot();
+            if (has_display) {
+                display_values = display::to_values(snapshot, display_values);
+                display_has_values = true;
+            }
+            if (publish(snapshot, display_name) && board::shows_send_flash(shown, device.value.status_led)) {
                 send_started = now;
                 send_flash = true;
             }
@@ -571,6 +627,10 @@ extern "C" void app_main()
                                               telemetry::state_delivered());
         }
         const int64_t next_led = status_led.update(shown, asked, send_flash, now);
+        if (has_display) {
+            // Every pass: the display takes a screen that is the one it has as "nothing new".
+            display::show(display_screen(status, display_name, display_has_values ? &display_values : nullptr));
+        }
 
         int64_t until = std::min({next_heartbeat, next_publish, next_log_check, next_led});
         if (show_status_until > now) {

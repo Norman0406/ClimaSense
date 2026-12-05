@@ -19,6 +19,7 @@ What the firmware does now:
 
 - loads its settings (network, device name) from NVS over the build defaults and logs where each came from;
 - publishes the sensor values over MQTT every 15 s, or at the interval set in the setup portal (see "MQTT"), with Home Assistant discovery if switched on; at each start a boot report (with the crash summary after a crash), and WARNING-and-above log lines;
+- on a board with the e-paper display (revision 2.0), shows the values there, and the setup portal's network or a running update instead (see "Display"; written, not run on a board);
 - if switched on in the setup portal, listens for the Bluetooth frames of Find Hub tags and publishes their identifiers (see "Bluetooth tag scan");
 - installs signed release images over the air, from a URL sent over MQTT or uploaded in the setup portal, with rollback (see "Releases and updates");
 - opens the setup portal on first boot (no network configured) or on a 3 s press of the BOOT button; see "Setting up a device";
@@ -52,6 +53,13 @@ components/sensors/vendor/gas_index_algorithm/
 components/ble/        Bluetooth tag scan: Find Hub frame parsing (fhn_frame.h) and the table of
                        tags heard (sightings.h), both pure and tested; the NimBLE scanner
 components/diagnostics/ build fingerprint, log ring buffer kept across resets, crash dump report
+components/display/    e-paper display of revision 2.0: the picture (canvas.h), bitmap fonts
+                       (font.h; src/fonts.cpp is written by tools/gen_fonts.py), the screens
+                       (screen.h), when to refresh (refresh_policy.h) and the SSD1680's command
+                       sequences (ssd1680.h), all pure and tested; SPI and the display task
+components/display/vendor/aileron/
+                       the fonts' typeface, Aileron Regular, unchanged (CC0); read by
+                       tools/gen_fonts.py only, not part of the image
 components/settings/   settings store: load from NVS over build defaults, validate, save;
                        device name record
 components/portal/     setup portal: DNS answers, form parsing and checks, HTML pages (pure,
@@ -70,6 +78,9 @@ test/host/             unit tests of the hardware-independent logic (GoogleTest)
 tools/ota_rollout.py   lists the devices on the broker, waits for a release, sends it to the
                        devices and follows each update (see "Rolling out a release"); its broker
                        in the git-ignored tools/broker.ini, a copy of broker.ini.example (mqtt.lan)
+tools/gen_fonts.py     writes the display's bitmap fonts (components/display/src/fonts.cpp)
+tools/screen_preview.cpp, tools/screen_sheet.py
+                       draw the display's screens on the PC (see "Display")
 ```
 
 ## Build and flash
@@ -116,7 +127,7 @@ One image runs on every board revision (`docs/decisions.md`, "Board revisions").
 - **Unknown board:** only the LED and the button are used (the same pins on every revision so far), the sensors and the Bluetooth scan stay off, the rails stay as their resistors hold them (sensors on, Qwiic off). Wi-Fi, the setup portal, MQTT and updates run, so a newer firmware can be installed. The status LED shows a sensor fault.
 - **Oldest firmware per board:** a board takes no release older than the first that reads the board ID, **0.9.0** (`board::kFirstRevisionAwareFirmware`), not even a forced one; revision 1.0 has no such limit. Development builds (not x.y.z) are not held back by it, only by the usual version check. So **the release that brings this must be 0.9.0**; if it gets another number, change the constant first.
 - **Revision 2.0 boards** get their first firmware over USB, and it must be 0.9.0 or newer: releases up to 0.8.1 drive the pins as revision 1.0's, which holds 2.0's sensor regulator enable (IO10) at its threshold.
-- Revision 2.0 has no display driver yet: its six display lines are left alone (the panel's chip select is held high by R20).
+- Revision 2.0's e-paper display is driven on a board that reads as 2.0 (see "Display"); on revision 1.0 and on an unknown board the display code touches no pin. Written on 2026-12-05 and not run: no 2.0 board exists.
 
 ### Making a release
 
@@ -239,6 +250,41 @@ On top of "all well" (and the sensor-fault flash), every state message sent over
 
 **Switching the LED off** (e.g. in a bedroom): untick "Status LED" in the Device section of the setup portal. The LED then stays dark, also during the colour check at start and the message flashes; it lights only while the setup portal is open (blue) and for 5 s after a short press on BOOT, which shows the status as in the table.
 
+## Display
+
+Revision 2.0 has a 2.13" black-and-white e-paper panel (250 × 122 pixels). **The code for it was written on 2026-12-05 and has not run on a board; which way round the picture is, is an assumption until a panel shows it** (`display::kOrientation` in `components/display/include/display/canvas.h` turns it by 180°). How it works: [`docs/firmware/architecture.md`](../docs/firmware/architecture.md#display).
+
+![The display's screens](../docs/images/firmware/display-screens.png)
+
+| Screen | When |
+| --- | --- |
+| start: name and firmware version | from power-up until the first values, one sending interval later |
+| values: temperature, humidity and CO2 large; VOC index, NOx index and pressure; the name | normally. A value without a reading shows `--`. At the bottom right, the most important of "No Wi-Fi", "No broker" and "Sensor fault", as the status LED would show it (also with the LED switched off) |
+| setup: the name of the Wi-Fi network to join | while the setup portal is open |
+| update | while a firmware update is installed |
+
+The values are those of the last state message (every 15 s by default, "Send every" in the setup portal), also on a board without Wi-Fi or broker. The panel changes only when a shown digit changes, at most once a minute (a setting, below) and without flashing; once an hour, and whenever the kind of screen changes, it flashes black and white for about 3 s, which clears the traces the quiet refreshes leave. A board whose panel is not plugged in logs one error after three attempts and runs as usual. Plug the panel in only with USB unplugged.
+
+**How often it refreshes** is a setting: "Refresh at most every" in the setup portal's Display section, 10 to 3600 seconds, 60 by default; over MQTT `display_refresh_s` (see "MQTT"). Shorter shows changes sooner and wears the panel sooner (it is rated for 1 000 000 refreshes: at 60 s that is nearly two years even if a digit changed every single minute); longer shows older values, and a notice such as "No Wi-Fi" waits as long. The section and the MQTT field are only there on a board with a display: revision 2.0, and not once the firmware has given up on a panel that does not answer (about two minutes after the start).
+
+The name is drawn with its umlauts and accents ("Küche", "Genève"): the small font has all letters of Latin-1. Anything beyond that (other scripts, emoji) shows as `?`.
+
+**Changing a layout or a font.** Layouts are in `components/display/src/screen.cpp`; font sizes and character sets in `tools/gen_fonts.py`, which writes `components/display/src/fonts.cpp` from the typeface's file in `components/display/vendor/aileron/` (Aileron Regular, CC0; needs `pip install pillow fonttools`; `--check` compares without writing):
+
+```powershell
+python firmware/tools/gen_fonts.py
+```
+
+To see the result without a board, build the preview with the PC's compiler (the host tests' build makes it too, as `firmware/build/host/screen_preview`), let it write one picture per sample screen, and put them on the sheet above:
+
+```powershell
+wsl -d Ubuntu -- bash -c "cd firmware && g++ -std=c++23 -I components/display/include -I components/sensors/include tools/screen_preview.cpp components/display/src/canvas.cpp components/display/src/font.cpp components/display/src/fonts.cpp components/display/src/screen.cpp -o /tmp/screen_preview && mkdir -p build/screens && /tmp/screen_preview build/screens"
+```
+
+```powershell
+python firmware/tools/screen_sheet.py firmware/build/screens
+```
+
 ## Setting up a device
 
 A new board (no network configured) opens its setup portal by itself; any board opens it on a **3 s press of the BOOT button**. The LED then blinks blue.
@@ -284,7 +330,7 @@ mqtt-exporter turns every number into a Prometheus metric, labelled with the top
 
 - `<base>/<id>/config` (retained): the settings the board runs with, sent at every connection, passwords only as `..._password_set`:
   `{"id":"climasense-a1b2c3","name":"Büro","status_led":true,"tag_scan":true,"mqtt_config":true,"interval_s":15,"ha_discovery":false,"ha_prefix":"homeassistant","sntp_server":"ch.pool.ntp.org","timezone":"CET-1CEST,M3.5.0,M10.5.0/3","wifi_power_save":"min","sht45":true,"scd41":"single_shot","scd41_interval_s":300,"sgp41":true,"bmp580":true,"wifi_ssid":"home","wifi_password_set":true,"wifi_country":"CH","mqtt_host":"mqtt.lan","mqtt_port":1883,"mqtt_user":"","mqtt_password_set":false,"base_topic":"climasense"}`
-- `<base>/<id>/set/config`: a JSON object with the fields to change, the others keep their value. Everything from `name` to `bmp580` above can be set (`sht45`, `sgp41`, `bmp580` switch a sensor on or off); the Wi-Fi network and the broker (`wifi_*`, `mqtt_host`, `mqtt_port`, `mqtt_user`, `base_topic`, the passwords) only in the setup portal, since a wrong value there cuts the board off. Those may be in a command unchanged, so the report can be edited and sent back whole; an `id` must be this board's. One wrong field and nothing changes. A command that changes something is stored and the board restarts with it, like after saving in the portal. Retained commands are refused (they would come back at every connection), and so are commands while the setup portal is open, an update runs, or a new firmware is still on trial (the restart would send the board back to the previous firmware; wait for `confirmed` on `<base>/<id>/ota`, about 3 minutes after an update). Values: `scd41` `off`, `single_shot` (every `scd41_interval_s`, 10 to 3600 s; 300 is what its self-calibration expects), `low_power` (every 30 s) or `periodic` (every 5 s, about 50 mW: a known heat source); `sgp41` false switches its heater off; `wifi_power_save` `min` (ESP-IDF's default), `max` or `off` (not together with `tag_scan`: both share the radio); `mqtt_config` false locks the board to the portal (only the portal switches it on again).
+- `<base>/<id>/set/config`: a JSON object with the fields to change, the others keep their value. Everything from `name` to `bmp580` above can be set (`sht45`, `sgp41`, `bmp580` switch a sensor on or off); the Wi-Fi network and the broker (`wifi_*`, `mqtt_host`, `mqtt_port`, `mqtt_user`, `base_topic`, the passwords) only in the setup portal, since a wrong value there cuts the board off. Those may be in a command unchanged, so the report can be edited and sent back whole; an `id` must be this board's. One wrong field and nothing changes. A command that changes something is stored and the board restarts with it, like after saving in the portal. Retained commands are refused (they would come back at every connection), and so are commands while the setup portal is open, an update runs, or a new firmware is still on trial (the restart would send the board back to the previous firmware; wait for `confirmed` on `<base>/<id>/ota`, about 3 minutes after an update). Values: `scd41` `off`, `single_shot` (every `scd41_interval_s`, 10 to 3600 s; 300 is what its self-calibration expects), `low_power` (every 30 s) or `periodic` (every 5 s, about 50 mW: a known heat source); `sgp41` false switches its heater off; `wifi_power_save` `min` (ESP-IDF's default), `max` or `off` (not together with `tag_scan`: both share the radio); `mqtt_config` false locks the board to the portal (only the portal switches it on again). A board with a display also reports and takes `display_refresh_s` (10 to 3600, 60 by default; after `mqtt_config` in the report): the least time between two refreshes of its panel. A board without one leaves it out of its report and refuses a command that carries it.
   `mosquitto_pub -t 'climasense/climasense-a1b2c3/set/config' -m '{"scd41":"periodic","sgp41":false}'`
 - `<base>/<id>/config/result`: the answer, e.g. `{"result":"applied","changed":["scd41","sgp41"],"restart":true}`, `{"result":"unchanged"}`, `{"result":"refused","errors":[{"field":"scd41","message":"must be \"off\", ..."}]}` or `{"result":"refused","detail":"the setup portal is open"}`.
 

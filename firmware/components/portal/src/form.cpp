@@ -163,6 +163,19 @@ FormResult apply_form(std::string_view body, const net::NetSettings &current_net
         r.device.tag_scan = form_value(body, field::kTagScan).status == FieldStatus::Present;
         r.device.mqtt_config = form_value(body, field::kMqttConfig).status == FieldStatus::Present;
     }
+    FormValue refresh = form_value(body, field::kDisplayRefresh);
+    if (refresh.status == FieldStatus::Malformed) {
+        r.errors.push_back({field::kDisplayRefresh, "could not be read; please enter it again"});
+    } else if (refresh.status == FieldStatus::Present) {
+        const auto parsed = settings::parse_seconds(refresh.value);
+        if (parsed && *parsed >= settings::kMinDisplayRefreshS && *parsed <= settings::kMaxDisplayRefreshS) {
+            r.device.display_refresh_s = *parsed;
+        } else {
+            r.errors.push_back({field::kDisplayRefresh, "must be a number of seconds between " +
+                                                            std::to_string(settings::kMinDisplayRefreshS) + " and " +
+                                                            std::to_string(settings::kMaxDisplayRefreshS)});
+        }
+    }
     if (const FormValue ps = form_value(body, field::kPowerSave); ps.status != FieldStatus::Missing) {
         const auto mode = ps.status == FieldStatus::Present ? net::parse_power_save(ps.value) : std::nullopt;
         if (mode) {
@@ -287,7 +300,8 @@ FormResult apply_form(std::string_view body, const net::NetSettings &current_net
             r.errors.push_back({net_field(*problem), net::to_string(*problem)});
         }
         if (const auto problem = settings::validate(r.device)) {
-            r.errors.push_back({field::kName, settings::to_string(*problem)});
+            r.errors.push_back({*problem == settings::DeviceProblem::DisplayRefresh ? field::kDisplayRefresh : field::kName,
+                                settings::to_string(*problem)});
         }
         if (settings::radio_conflict(r.device, r.net)) {
             r.errors.push_back({field::kPowerSave, settings::kRadioConflict});

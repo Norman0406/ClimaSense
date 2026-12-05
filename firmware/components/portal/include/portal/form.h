@@ -31,6 +31,8 @@ inline constexpr std::string_view kTagScan = "tags";   // checkbox
 inline constexpr std::string_view kMqttConfig = "mqtt_cfg";  // checkbox: configuration over MQTT
 // Hidden marker sent with the device section: with it, a missing "led" or "tags" means "off".
 inline constexpr std::string_view kDeviceSection = "device_form";
+// Seconds between two refreshes of the e-paper display; only on the page of a board with a display.
+inline constexpr std::string_view kDisplayRefresh = "disp_refresh";
 inline constexpr std::string_view kCountry = "country";
 inline constexpr std::string_view kSntpServer = "sntp";
 inline constexpr std::string_view kTimezone = "tz";
@@ -106,7 +108,8 @@ struct FormResult {
 // the user name clears the password too (MQTT only sends one with the other).
 // Sensors: the SCD41's mode from its selector; the SHT45, SGP41 and BMP580 checkboxes count only with the
 // section's marker, like the LED. Wi-Fi power save "off" with the Bluetooth scan on is an error
-// (settings::radio_conflict).
+// (settings::radio_conflict). The display's refresh interval is taken like the other intervals; the
+// page of a board without a display does not send it, so it keeps its value there.
 FormResult apply_form(std::string_view body, const net::NetSettings &current_net,
                       const settings::DeviceSettings &current_device,
                       const telemetry::MqttSettings &current_mqtt = {},

@@ -391,6 +391,19 @@ std::string render_settings_page(const PageModel &m)
              "settings, except Wi-Fi and broker)</span>");
     out += "</section>";
 
+    // --- Display: only on a board that has one ---
+    if (m.display) {
+        section(out, "Display",
+                "Changes when a shown value changes, at most once in the time below. "
+                "Shorter wears the panel sooner: it is rated for 1 000 000 refreshes.");
+        label(out, "disp_refresh", "Refresh at most every", "(seconds, 10 to 3600)");
+        input(out, m.errors, "text", field::kDisplayRefresh,
+              std::to_string(m.device != nullptr ? m.device->display_refresh_s : settings::kDefaultDisplayRefreshS),
+              " maxlength=\"4\" inputmode=\"numeric\"");
+        field_error(out, m.errors, field::kDisplayRefresh);
+        out += "</section>";
+    }
+
     // --- Sensors: one section each ---
     const sensors::SensorSettings default_sensors;
     const sensors::SensorSettings &se = m.sensors != nullptr ? *m.sensors : default_sensors;

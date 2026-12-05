@@ -118,6 +118,7 @@ PageModel base_model()
     m.mqtt = &g_context.mqtt;
     m.sensors = &g_context.sensors;
     m.mqtt_connected = g_context.mqtt_connected != nullptr && g_context.mqtt_connected();
+    m.display = g_context.display_present != nullptr && g_context.display_present();
     m.mqtt_password_stored = !g_context.mqtt.password.empty();
     m.password_stored = !g_context.net.password.empty();
     m.networks = g_networks;
@@ -380,6 +381,8 @@ esp_err_t start_server()
 
 void close_timer(void *) { close(); }
 
+}  // namespace
+
 // "climasense-a1b2c3" -> "ClimaSense-a1b2c3"
 std::string access_point_name()
 {
@@ -387,8 +390,6 @@ std::string access_point_name()
     const std::size_t dash = id.find('-');
     return "ClimaSense" + (dash == std::string::npos ? std::string("-") + id : id.substr(dash));
 }
-
-}  // namespace
 
 esp_err_t open(const Context &context)
 {

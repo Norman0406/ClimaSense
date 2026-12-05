@@ -94,6 +94,13 @@ Loaded<DeviceSettings> load_device(KvStore &store, const DeviceSettings &default
     load_bool(store, key::kStatusLed, result.value.status_led, result.stored_fields, bad, result.store_failed);
     load_bool(store, key::kTagScan, result.value.tag_scan, result.stored_fields, bad, result.store_failed);
     load_bool(store, key::kMqttConfig, result.value.mqtt_config, result.stored_fields, bad, result.store_failed);
+    if (const auto refresh = load_raw(store, key::kDisplayRefresh, result.stored_fields, bad, result.store_failed)) {
+        if (const auto parsed = parse_seconds(*refresh)) {
+            result.value.display_refresh_s = *parsed;
+        } else {
+            bad = true;
+        }
+    }
     if (bad || validate(result.value)) {
         result.value = defaults;
         result.rejected = true;
@@ -234,11 +241,13 @@ std::optional<SaveError> save_device(KvStore &store, const DeviceSettings &setti
     if (validate(settings)) {
         return SaveError::Invalid;
     }
+    char refresh[8];
+    snprintf(refresh, sizeof(refresh), "%u", static_cast<unsigned>(settings.display_refresh_s));
     const bool ok = save_field(store, key::kDeviceName, settings.name) &&
                     store.set(key::kStatusLed, settings.status_led ? "1" : "0").has_value() &&
                     store.set(key::kTagScan, settings.tag_scan ? "1" : "0").has_value() &&
                     store.set(key::kMqttConfig, settings.mqtt_config ? "1" : "0").has_value() &&
-                    store.commit().has_value();
+                    store.set(key::kDisplayRefresh, refresh).has_value() && store.commit().has_value();
     return ok ? std::nullopt : std::optional<SaveError>{SaveError::StoreFailed};
 }
 

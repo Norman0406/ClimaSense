@@ -4,6 +4,8 @@
 // closes after 10 minutes, on a short press, or by restarting after the settings were saved.
 #pragma once
 
+#include <string>
+
 #include "esp_err.h"
 
 #include "net/settings.h"
@@ -26,6 +28,8 @@ struct Context {
     const char *build_id = "";
     const char *board_revision = "";     // "1.0", "2.0", ... (board/revision.h), in the page's footer
     bool (*mqtt_connected)() = nullptr;  // for the status line; nullptr: shown as not connected
+    bool (*display_present)() = nullptr; // whether the board has a display (display::working), asked for
+                                         // each page; nullptr: none, the display's section is left out
 };
 
 // Opens setup mode, or, if it is open already, starts its 10 minutes again. Needs Wi-Fi started
@@ -35,5 +39,9 @@ esp_err_t open(const Context &context);
 void close();
 
 bool is_open();
+
+// The name of the portal's Wi-Fi network, "ClimaSense-" and the last three bytes of the MAC
+// address; for the display, which tells the user what to join.
+std::string access_point_name();
 
 }  // namespace portal

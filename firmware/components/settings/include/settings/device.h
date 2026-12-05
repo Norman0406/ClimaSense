@@ -1,5 +1,6 @@
 // Device settings: the name shown for this board, whether the status LED is on, whether the
-// board scans for Bluetooth tags, and whether it takes configuration over MQTT. Pure, tested on the PC.
+// board scans for Bluetooth tags, whether it takes configuration over MQTT, and how often the
+// e-paper display may refresh. Pure, tested on the PC.
 //
 // The device ID (the host name, from the MAC address) is fixed and goes into the MQTT topics;
 // the name is set in the portal and only travels as information, so renaming never breaks a
@@ -14,6 +15,11 @@
 
 namespace settings {
 
+// The display's refresh interval in seconds (DeviceSettings::display_refresh_s).
+inline constexpr uint16_t kMinDisplayRefreshS = 10;
+inline constexpr uint16_t kMaxDisplayRefreshS = 3600;
+inline constexpr uint16_t kDefaultDisplayRefreshS = 60;
+
 struct DeviceSettings {
     net::Text<32> name;  // UTF-8, up to 32 bytes; empty: the ID is shown instead
     // The status LED (board/status_pattern.h). Off, e.g. in a bedroom: dark except while the
@@ -27,11 +33,17 @@ struct DeviceSettings {
     // decided 2026-12-02). On by default; the broker has no login, so anyone on the network can send
     // it. Switched on only in the portal; MQTT can switch it off, not on.
     bool mqtt_config = true;
+    // The e-paper display (revision 2.0, display/refresh_policy.h): new values change the panel at
+    // most once in this many seconds; a change of screen (setup, update) is shown at once. Short
+    // wears the panel faster (it is rated for 1 000 000 refreshes), long shows older values. Stored
+    // on every board, used and offered in the portal and over MQTT only on one with a display.
+    uint16_t display_refresh_s = kDefaultDisplayRefreshS;
 };
 
 enum class DeviceProblem : uint8_t {
     NameNotUtf8,
     NameControlCharacters,
+    DisplayRefresh,
 };
 
 constexpr const char *to_string(DeviceProblem problem)
@@ -39,6 +51,7 @@ constexpr const char *to_string(DeviceProblem problem)
     switch (problem) {
     case DeviceProblem::NameNotUtf8:           return "the name is not valid UTF-8 text";
     case DeviceProblem::NameControlCharacters: return "the name may not contain control characters";
+    case DeviceProblem::DisplayRefresh:        return "must be a number of seconds between 10 and 3600";
     }
     return "?";
 }

@@ -346,3 +346,52 @@ TEST(DeviceSettings, RadioAlwaysOnConflictsWithTheTagScan)
     d.tag_scan = false;
     EXPECT_FALSE(settings::radio_conflict(d, n));
 }
+
+// --- The display's refresh interval ---------------------------------------------------------------
+
+TEST(DeviceSettings, DisplayRefreshIsAMinuteByDefaultAndRoundTrips)
+{
+    FakeStore store;
+    EXPECT_EQ(settings::load_device(store, DeviceSettings{}).value.display_refresh_s, 60);
+    DeviceSettings d;
+    d.display_refresh_s = 300;
+    EXPECT_FALSE(settings::save_device(store, d));
+    EXPECT_EQ(store.committed[key::kDisplayRefresh], "300");
+    EXPECT_EQ(settings::load_device(store, DeviceSettings{}).value.display_refresh_s, 300);
+}
+
+TEST(DeviceSettings, DisplayRefreshOutOfRangeIsNotSavedAndRejectsAStoredRecord)
+{
+    FakeStore store;
+    DeviceSettings d;
+    for (const uint16_t seconds : {uint16_t{0}, uint16_t{9}, uint16_t{3601}}) {
+        d.display_refresh_s = seconds;
+        EXPECT_EQ(settings::validate(d), DeviceProblem::DisplayRefresh) << seconds;
+        EXPECT_EQ(settings::save_device(store, d), SaveError::Invalid) << seconds;
+    }
+    EXPECT_TRUE(store.committed.empty());
+    for (const uint16_t seconds : {uint16_t{10}, uint16_t{3600}}) {
+        d.display_refresh_s = seconds;
+        EXPECT_FALSE(settings::validate(d)) << seconds;
+    }
+
+    store.committed["device_name"] = "Bedroom";
+    for (const char *stored : {"5", "sometimes", "060"}) {
+        store.committed[key::kDisplayRefresh] = stored;
+        const auto loaded = settings::load_device(store, DeviceSettings{});
+        EXPECT_TRUE(loaded.rejected) << stored;
+        EXPECT_EQ(loaded.value.display_refresh_s, 60) << stored;
+        EXPECT_TRUE(loaded.value.name.empty()) << stored;
+    }
+}
+
+TEST(DeviceSettings, SettingsStoredBeforeTheDisplayExistedStillLoad)
+{
+    FakeStore store;
+    store.committed["device_name"] = "Bedroom";
+    store.committed["tag_scan"] = "0";
+    const auto loaded = settings::load_device(store, DeviceSettings{});
+    EXPECT_FALSE(loaded.rejected);
+    EXPECT_EQ(loaded.value.name.view(), "Bedroom");
+    EXPECT_EQ(loaded.value.display_refresh_s, 60);  // not stored: the default
+}

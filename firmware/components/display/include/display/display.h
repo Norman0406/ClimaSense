@@ -1,0 +1,38 @@
+// The e-paper display (revision 2.0): a task of its own that draws the wanted screen
+// (display/screen.h) and refreshes the panel when the picture changes (display/refresh_policy.h).
+// The panel's controller sleeps between refreshes, so the display draws current only while it
+// changes (about 10 mW for 0.4 to 3 s).
+//
+// NOT RUN ON A BOARD: no revision 2.0 board exists yet.
+#pragma once
+
+#include "esp_err.h"
+
+#include "display/screen.h"
+
+namespace display {
+
+struct Settings {
+    // New values change the panel at most once in this many seconds (display/refresh_policy.h).
+    uint16_t refresh_interval_s = 60;
+};
+
+// Sets up the panel's lines and starts the task. Call once, after board::init().
+// ESP_ERR_NOT_SUPPORTED on a board without a display (revision 1.0, or one not known); nothing is
+// touched then. The panel itself is first addressed when the first screen is shown: a board whose
+// panel is not plugged in logs that after three attempts and leaves the display alone until the
+// next start (the panel must not be plugged in with power on).
+esp_err_t start(const Settings &settings);
+
+// The screen to show from now on. Returns at once; the task refreshes the panel as soon as the
+// refresh rules allow, and only the latest screen counts. Does nothing before start() or on a
+// board without a display. Thread-safe.
+void show(const Screen &screen);
+
+// True on a board with a display whose panel has not been given up (three refreshes failed in a
+// row): false before start(), on a board without display lines, and from then on with no panel
+// plugged in, which is known about two minutes after the start. Settings that only make sense
+// with a display are offered while this is true. Thread-safe.
+bool working();
+
+}  // namespace display

@@ -28,6 +28,7 @@ struct PageModel {
     const telemetry::MqttSettings *mqtt = nullptr;  // the password is not shown either
     const sensors::SensorSettings *sensors = nullptr;
     bool mqtt_connected = false;
+    bool display = false;                           // the board has a display: show its section
     bool password_stored = false;                   // a password is stored for the shown network
     bool mqtt_password_stored = false;
     std::span<const net::AccessPoint> networks;

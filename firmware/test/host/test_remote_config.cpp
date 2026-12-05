@@ -220,3 +220,35 @@ TEST(ApplyConfig, Co2Interval)
     EXPECT_TRUE(has_error(settings::apply_config(R"({"scd41_interval_s":5})", current(), kId), "scd41_interval_s"));
     EXPECT_THAT(settings::config_json(current(), kId), HasSubstr(R"("scd41":"single_shot","scd41_interval_s":300,)"));
 }
+
+TEST(ApplyConfig, DisplayRefreshOnlyOnABoardWithADisplay)
+{
+    // With a display: taken, checked and listed like the other intervals.
+    const auto c = settings::apply_config(R"({"display_refresh_s":300})", current(), kId, true);
+    ASSERT_TRUE(c.ok());
+    EXPECT_EQ(c.value.device.display_refresh_s, 300);
+    EXPECT_THAT(c.changed, ElementsAre("display_refresh_s"));
+    EXPECT_TRUE(c.device_changed);
+    EXPECT_FALSE(c.mqtt_changed);
+    EXPECT_TRUE(has_error(settings::apply_config(R"({"display_refresh_s":5})", current(), kId, true), "display_refresh_s"));
+    EXPECT_TRUE(has_error(settings::apply_config(R"({"display_refresh_s":3601})", current(), kId, true), "display_refresh_s"));
+    EXPECT_TRUE(has_error(settings::apply_config(R"({"display_refresh_s":"60"})", current(), kId, true), "display_refresh_s"));
+    const auto same = settings::apply_config(R"({"display_refresh_s":60})", current(), kId, true);
+    EXPECT_TRUE(same.ok());
+    EXPECT_TRUE(same.changed.empty());
+
+    // Without: refused, also with the value it has, and nothing else of the command is applied.
+    const auto none = settings::apply_config(R"({"display_refresh_s":60,"sgp41":false})", current(), kId);
+    EXPECT_TRUE(has_error(none, "display_refresh_s"));
+    EXPECT_TRUE(none.value.sensors.sgp41);
+}
+
+TEST(ConfigReport, DisplayRefreshOnlyOnABoardWithADisplay)
+{
+    EXPECT_THAT(settings::config_json(current(), kId), Not(HasSubstr("display_refresh_s")));
+    const std::string with = settings::config_json(current(), kId, true);
+    EXPECT_THAT(with, HasSubstr(R"("mqtt_config":true,"display_refresh_s":60,"interval_s":)"));
+    // Either report can be sent back to its board as it is.
+    EXPECT_TRUE(settings::apply_config(with, current(), kId, true).changed.empty());
+    EXPECT_TRUE(settings::apply_config(with, current(), kId, true).ok());
+}

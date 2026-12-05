@@ -738,3 +738,44 @@ TEST(SettingsPage, OneSectionPerSensor)
     EXPECT_THAT(page, HasSubstr("name=\"mqtt_cfg\" value=\"1\" checked>"));
     EXPECT_THAT(page, HasSubstr("<option value=\"min\" selected>"));
 }
+
+// --- The display's section -------------------------------------------------------------------------
+
+TEST(ApplyForm, DisplayRefresh)
+{
+    settings::DeviceSettings device;
+    device.display_refresh_s = 120;
+    auto r = portal::apply_form("disp_refresh=300", current_net(), device);
+    ASSERT_TRUE(r.ok());
+    EXPECT_EQ(r.device.display_refresh_s, 300);
+    // The page of a board without a display does not send the field: the stored value stays.
+    r = portal::apply_form("device_form=1&name=x&led=1", current_net(), device);
+    ASSERT_TRUE(r.ok());
+    EXPECT_EQ(r.device.display_refresh_s, 120);
+    for (const char *body : {"disp_refresh=9", "disp_refresh=3601", "disp_refresh=", "disp_refresh=a+minute",
+                             "disp_refresh=%zz"}) {
+        r = portal::apply_form(body, current_net(), device);
+        EXPECT_TRUE(has_error(r, portal::field::kDisplayRefresh)) << body;
+        EXPECT_EQ(r.device.display_refresh_s, 120) << body;
+    }
+}
+
+TEST(SettingsPage, DisplaySectionOnlyOnABoardWithADisplay)
+{
+    portal::PageModel m;
+    m.device_id = "climasense-abc123";
+    settings::DeviceSettings device;
+    device.display_refresh_s = 120;
+    m.device = &device;
+    std::string page = portal::render_settings_page(m);
+    EXPECT_THAT(page, Not(HasSubstr("<h2>Display</h2>")));
+    EXPECT_THAT(page, Not(HasSubstr("disp_refresh")));
+
+    m.display = true;
+    page = portal::render_settings_page(m);
+    EXPECT_THAT(page, HasSubstr("<h2>Display</h2>"));
+    EXPECT_THAT(page, HasSubstr("name=\"disp_refresh\" id=\"disp_refresh\" value=\"120\""));
+    // Inside the settings form, so that "Save and restart" sends it.
+    EXPECT_LT(page.find("name=\"disp_refresh\""), page.find("id=\"save\""));
+    EXPECT_GT(page.find("name=\"disp_refresh\""), page.find("name=\"device_form\""));
+}

@@ -61,6 +61,9 @@ std::optional<DeviceProblem> validate(const DeviceSettings &settings)
             return DeviceProblem::NameControlCharacters;
         }
     }
+    if (settings.display_refresh_s < kMinDisplayRefreshS || settings.display_refresh_s > kMaxDisplayRefreshS) {
+        return DeviceProblem::DisplayRefresh;
+    }
     return std::nullopt;
 }
 

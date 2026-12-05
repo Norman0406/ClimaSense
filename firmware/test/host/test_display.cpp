@@ -1,0 +1,670 @@
+// The e-paper display's hardware-independent parts: the picture and its place in the panel's RAM,
+// fonts and text, the screens, the refresh rules and the SSD1680 command sequences.
+#include <algorithm>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include "display/canvas.h"
+#include "display/font.h"
+#include "display/panel_bus.h"
+#include "display/refresh_policy.h"
+#include "display/screen.h"
+#include "display/ssd1680.h"
+
+using namespace display;
+
+namespace {
+
+int black_pixels(const Canvas &canvas, int x0 = 0, int y0 = 0, int x1 = kWidth, int y1 = kHeight)
+{
+    int count = 0;
+    for (int y = y0; y < y1; ++y) {
+        for (int x = x0; x < x1; ++x) {
+            count += canvas.black(x, y) ? 1 : 0;
+        }
+    }
+    return count;
+}
+
+// --- The picture in the panel's RAM ---
+
+TEST(DisplayCanvas, PictureCornersInThePanelsRam)
+{
+    // Tail on the right: the picture's x runs along the gate lines, its y against the source lines.
+    EXPECT_EQ(to_panel(0, 0, Orientation::TailRight).source, 121);
+    EXPECT_EQ(to_panel(0, 0, Orientation::TailRight).gate, 0);
+    EXPECT_EQ(to_panel(249, 121, Orientation::TailRight).source, 0);
+    EXPECT_EQ(to_panel(249, 121, Orientation::TailRight).gate, 249);
+    // Turned by 180 degrees: every pixel lands on the opposite one.
+    for (const auto [x, y] : {std::pair{0, 0}, std::pair{249, 0}, std::pair{17, 100}}) {
+        const PanelPixel a = to_panel(x, y, Orientation::TailRight);
+        const PanelPixel b = to_panel(kWidth - 1 - x, kHeight - 1 - y, Orientation::TailLeft);
+        EXPECT_EQ(a.source, b.source);
+        EXPECT_EQ(a.gate, b.gate);
+    }
+}
+
+TEST(DisplayCanvas, StartsWhiteAndKeepsWhatIsSet)
+{
+    Canvas canvas;
+    EXPECT_TRUE(std::ranges::all_of(canvas.frame(), [](uint8_t byte) { return byte == 0xFF; }));
+    canvas.set(3, 5);
+    EXPECT_TRUE(canvas.black(3, 5));
+    EXPECT_EQ(black_pixels(canvas), 1);
+    canvas.set(3, 5, false);
+    EXPECT_EQ(black_pixels(canvas), 0);
+}
+
+TEST(DisplayCanvas, OneRowOfSixteenBytesPerGateLineFirstSourceInBitSeven)
+{
+    Canvas canvas;
+    const PanelPixel p = to_panel(10, 20);
+    canvas.set(10, 20);
+    const std::size_t index = static_cast<std::size_t>(p.gate) * 16 + static_cast<std::size_t>(p.source) / 8;
+    for (std::size_t i = 0; i < kFrameBytes; ++i) {
+        const uint8_t expected = i == index ? static_cast<uint8_t>(~(0x80 >> (p.source % 8))) : 0xFF;
+        ASSERT_EQ(canvas.frame()[i], expected) << "byte " << i;
+    }
+}
+
+TEST(DisplayCanvas, IgnoresPixelsOutsideThePicture)
+{
+    Canvas canvas;
+    canvas.set(-1, 0);
+    canvas.set(0, -1);
+    canvas.set(kWidth, 0);
+    canvas.set(0, kHeight);
+    canvas.fill_rect(-10, -10, 12, 12);  // only its 2 x 2 corner is in the picture
+    EXPECT_EQ(black_pixels(canvas), 4);
+    EXPECT_FALSE(canvas.black(-1, 0));
+    EXPECT_FALSE(canvas.black(kWidth, 0));
+}
+
+TEST(DisplayCanvas, FillsARectangle)
+{
+    Canvas canvas;
+    canvas.fill_rect(10, 20, 30, 4);
+    EXPECT_EQ(black_pixels(canvas), 120);
+    EXPECT_EQ(black_pixels(canvas, 10, 20, 40, 24), 120);
+    canvas.fill_rect(10, 20, 30, 4, false);
+    EXPECT_EQ(black_pixels(canvas), 0);
+}
+
+// --- Fonts and text ---
+
+TEST(DisplayFont, DecodesUtf8)
+{
+    std::string_view text = "a\xC3\xBC\xE2\x82\xAC\xF0\x9F\x98\x80z";  // a, u umlaut, euro sign, an emoji, z
+    EXPECT_EQ(next_codepoint(text), U'a');
+    EXPECT_EQ(next_codepoint(text), char32_t{0xFC});
+    EXPECT_EQ(next_codepoint(text), char32_t{0x20AC});
+    EXPECT_EQ(next_codepoint(text), char32_t{0x1F600});
+    EXPECT_EQ(next_codepoint(text), U'z');
+    EXPECT_TRUE(text.empty());
+}
+
+TEST(DisplayFont, MalformedBytesGiveOneReplacementEach)
+{
+    constexpr char32_t kReplacement = 0xFFFD;
+    std::string_view text = "\xFC" "a\xC3";  // a Latin-1 byte, 'a', a sequence cut short
+    EXPECT_EQ(next_codepoint(text), kReplacement);
+    EXPECT_EQ(next_codepoint(text), U'a');
+    EXPECT_EQ(next_codepoint(text), kReplacement);
+    EXPECT_TRUE(text.empty());
+
+    std::string_view overlong = "\xC0\xAF";  // '/' in two bytes: not allowed
+    EXPECT_EQ(next_codepoint(overlong), kReplacement);
+    EXPECT_EQ(next_codepoint(overlong), kReplacement);
+    EXPECT_TRUE(overlong.empty());
+}
+
+TEST(DisplayFont, FontsHaveWhatTheScreensNeed)
+{
+    for (const char c : std::string_view("0123456789.-")) {
+        EXPECT_NE(find_glyph(font::kLarge, static_cast<char32_t>(c)), nullptr) << c;
+    }
+    for (char32_t c = 0x20; c < 0x7F; ++c) {
+        EXPECT_NE(find_glyph(font::kMedium, c), nullptr) << static_cast<uint32_t>(c);
+        EXPECT_NE(find_glyph(font::kSmall, c), nullptr) << static_cast<uint32_t>(c);
+    }
+    EXPECT_NE(find_glyph(font::kSmall, char32_t{0xB0}), nullptr);  // the degree sign
+    EXPECT_EQ(find_glyph(font::kLarge, U'A'), nullptr);
+    // The accented letters of Latin-1, for names: all of U+00C0 to U+00FF.
+    for (char32_t c = 0xC0; c <= 0xFF; ++c) {
+        EXPECT_NE(find_glyph(font::kSmall, c), nullptr) << static_cast<uint32_t>(c);
+    }
+}
+
+// The number of separate runs of black in a glyph's first row.
+int runs_in_first_row(const Font &font, const Glyph &glyph)
+{
+    int runs = 0;
+    bool before = false;
+    for (int x = 0; x < glyph.width; ++x) {
+        const bool black = (font.bits[glyph.offset + x / 8] & (0x80 >> (x % 8))) != 0;
+        runs += black && !before ? 1 : 0;
+        before = black;
+    }
+    return runs;
+}
+
+TEST(DisplayFont, UmlautsAreThePlainLetterWithItsDots)
+{
+    // FreeType draws "ü" as a shape of its own: at 16 px a row higher than "u" and with a thinner
+    // stem. The font script puts the dots on the plain letter's bitmap instead.
+    const std::pair<char32_t, char> pairs[] = {{0xC4, 'A'}, {0xD6, 'O'}, {0xDC, 'U'},
+                                               {0xE4, 'a'}, {0xF6, 'o'}, {0xFC, 'u'}};
+    for (const auto &[umlaut, letter] : pairs) {
+        const Glyph *with = find_glyph(font::kSmall, umlaut);
+        const Glyph *plain = find_glyph(font::kSmall, static_cast<char32_t>(letter));
+        ASSERT_NE(with, nullptr) << letter;
+        ASSERT_NE(plain, nullptr) << letter;
+        EXPECT_EQ(with->advance, plain->advance) << letter;
+        EXPECT_EQ(with->left, plain->left) << letter;
+        ASSERT_EQ(with->width, plain->width) << letter;
+        ASSERT_GT(with->height, plain->height) << letter;
+        EXPECT_EQ(with->top + with->height, plain->top + plain->height) << letter;  // on the same baseline
+        const int row_bytes = (plain->width + 7) / 8;
+        const uint8_t *lower = font::kSmall.bits + with->offset + (with->height - plain->height) * row_bytes;
+        EXPECT_TRUE(std::equal(lower, lower + plain->height * row_bytes, font::kSmall.bits + plain->offset)) << letter;
+    }
+}
+
+TEST(DisplayFont, UmlautsHaveTwoSeparateDots)
+{
+    // At 16 px the hinter draws the two dots as one bar: the font script draws them itself.
+    for (const char32_t c : {0xC4, 0xD6, 0xDC, 0xE4, 0xF6, 0xFC}) {  // Ä Ö Ü ä ö ü
+        const Glyph *glyph = find_glyph(font::kSmall, c);
+        ASSERT_NE(glyph, nullptr) << static_cast<uint32_t>(c);
+        EXPECT_EQ(runs_in_first_row(font::kSmall, *glyph), 2) << static_cast<uint32_t>(c);
+    }
+}
+
+TEST(DisplayFont, GlyphTablesAreSortedAndInsideTheLine)
+{
+    for (const Font *font : {&font::kLarge, &font::kMedium, &font::kSmall}) {
+        ASSERT_FALSE(font->glyphs.empty());
+        for (std::size_t i = 0; i < font->glyphs.size(); ++i) {
+            const Glyph &glyph = font->glyphs[i];
+            if (i > 0) {
+                EXPECT_LT(font->glyphs[i - 1].codepoint, glyph.codepoint);
+            }
+            EXPECT_GE(glyph.top, 0);
+            EXPECT_LE(glyph.top + glyph.height, font->line_height);
+            EXPECT_GT(glyph.advance, 0);
+        }
+    }
+}
+
+TEST(DisplayFont, DrawsALetterWithoutItsAccentAndAnythingElseAsAQuestionMark)
+{
+    const Glyph *question = find_glyph(font::kSmall, U'?');
+    ASSERT_NE(question, nullptr);
+    // The small font has the umlauts: each is drawn as itself.
+    const Glyph *umlaut = find_glyph(font::kSmall, char32_t{0xFC});
+    ASSERT_NE(umlaut, nullptr);
+    EXPECT_EQ(glyph_or_fallback(font::kSmall, char32_t{0xFC}), umlaut);
+    EXPECT_NE(umlaut, find_glyph(font::kSmall, U'u'));
+    // The medium font has ASCII and the degree sign only: there the letter stands without its accent.
+    const Glyph *u = find_glyph(font::kMedium, U'u');
+    ASSERT_NE(u, nullptr);
+    ASSERT_EQ(find_glyph(font::kMedium, char32_t{0xFC}), nullptr);
+    EXPECT_EQ(glyph_or_fallback(font::kMedium, U'u'), u);
+    EXPECT_EQ(glyph_or_fallback(font::kMedium, char32_t{0xFC}), u);
+    EXPECT_EQ(glyph_or_fallback(font::kMedium, char32_t{0xC4}), find_glyph(font::kMedium, U'A'));
+    EXPECT_EQ(glyph_or_fallback(font::kMedium, char32_t{0xF7}), find_glyph(font::kMedium, U'?'));  // the division sign
+    EXPECT_EQ(glyph_or_fallback(font::kSmall, char32_t{0x20AC}), question);
+    EXPECT_EQ(glyph_or_fallback(font::kSmall, char32_t{0xFFFD}), question);
+    // The large font has no '?': such a character is left out.
+    EXPECT_EQ(glyph_or_fallback(font::kLarge, U'A'), nullptr);
+}
+
+TEST(DisplayFont, MeasuresAndCutsText)
+{
+    const int a = find_glyph(font::kSmall, U'a')->advance;
+    const int b = find_glyph(font::kSmall, U'b')->advance;
+    EXPECT_EQ(text_width(font::kSmall, ""), 0);
+    EXPECT_EQ(text_width(font::kSmall, "ab"), a + b);
+    EXPECT_EQ(fit_text(font::kSmall, "abab", 1000), "abab");
+    EXPECT_EQ(fit_text(font::kSmall, "abab", a + b), "ab");
+    EXPECT_EQ(fit_text(font::kSmall, "abab", a + b + a - 1), "ab");
+    EXPECT_EQ(fit_text(font::kSmall, "abab", 0), "");
+    // Never in the middle of a character.
+    const std::string_view kueche = "K\xC3\xBC" "che";
+    const int k = find_glyph(font::kSmall, U'K')->advance;
+    EXPECT_EQ(fit_text(font::kSmall, kueche, k), "K");
+    const int umlaut = find_glyph(font::kSmall, char32_t{0xFC})->advance;
+    EXPECT_EQ(text_width(font::kSmall, kueche.substr(0, 3)), k + umlaut);
+    EXPECT_EQ(fit_text(font::kSmall, kueche, k + umlaut - 1), "K");
+    EXPECT_EQ(fit_text(font::kSmall, kueche, k + umlaut), "K\xC3\xBC");
+}
+
+TEST(DisplayCanvas, DrawsTextAboveItsBaselineAndMovesThePen)
+{
+    Canvas canvas;
+    const int end = canvas.draw_text(20, 60, font::kLarge, "18");
+    EXPECT_EQ(end, 20 + text_width(font::kLarge, "18"));
+    EXPECT_GT(black_pixels(canvas), 100);
+    // Digits stand on the baseline and stay inside the line.
+    EXPECT_EQ(black_pixels(canvas), black_pixels(canvas, 20, 60 - font::kLarge.ascent, end, 61));
+
+    Canvas right;
+    const int start = right.draw_text_right(200, 60, font::kLarge, "18");
+    EXPECT_EQ(start, 200 - text_width(font::kLarge, "18"));
+    EXPECT_EQ(black_pixels(right), black_pixels(canvas));
+}
+
+// --- What a screen holds ---
+
+TEST(DisplayScreen, FixedTextCutsBetweenCharacters)
+{
+    FixedText<6> text("K\xC3\xBC" "che");  // 6 bytes: fits
+    EXPECT_EQ(text.view(), "K\xC3\xBC" "che");
+    text.set("abcde\xC3\xBC");  // the umlaut would be cut in half
+    EXPECT_EQ(text.view(), "abcde");
+    text.set("ab");
+    EXPECT_EQ(text.view(), "ab");
+    EXPECT_EQ(text, FixedText<6>("ab"));  // what was there before does not count
+    EXPECT_NE(text, FixedText<6>("abc"));
+}
+
+TEST(DisplayScreen, RoundsToTheNearestStep)
+{
+    EXPECT_EQ(round_steady(21'449, 100, std::nullopt), 214);
+    EXPECT_EQ(round_steady(21'450, 100, std::nullopt), 215);
+    EXPECT_EQ(round_steady(-1'250, 100, std::nullopt), -13);  // half away from zero
+    EXPECT_EQ(round_steady(-1'249, 100, std::nullopt), -12);
+    EXPECT_EQ(round_steady(0, 100, std::nullopt), 0);
+}
+
+TEST(DisplayScreen, StaysOnTheShownValueWhileTheReadingHovers)
+{
+    // Shown 21.4: readings up to three quarters of a step away keep it.
+    EXPECT_EQ(round_steady(21'474, 100, 214), 214);
+    EXPECT_EQ(round_steady(21'326, 100, 214), 214);
+    // Further away, the value is rounded as usual.
+    EXPECT_EQ(round_steady(21'475, 100, 214), 215);
+    EXPECT_EQ(round_steady(21'325, 100, 214), 213);
+    EXPECT_EQ(round_steady(22'000, 100, 214), 220);
+    EXPECT_EQ(round_steady(-1'274, 100, -12), -12);
+    EXPECT_EQ(round_steady(-1'275, 100, -12), -13);
+}
+
+TEST(DisplayScreen, TakesTheValuesOfASnapshot)
+{
+    sensors::SensorSnapshot snapshot;
+    snapshot.temperature_mc = 21'449;
+    snapshot.humidity_mpercent = 45'500;
+    snapshot.pressure_milli_pa = 96'849'000;  // 968.49 hPa
+    snapshot.co2_ppm = 612;
+    snapshot.voc_index = 104;
+    snapshot.nox_index = 1;
+    const Values values = to_values(snapshot, Values{});
+    EXPECT_EQ(values.temperature_dc, 214);
+    EXPECT_EQ(values.humidity_pct, 46);
+    EXPECT_EQ(values.pressure_hpa, 968);
+    EXPECT_EQ(values.co2_ppm, 612);
+    EXPECT_EQ(values.voc_index, 104);
+    EXPECT_EQ(values.nox_index, 1);
+
+    // The next minute's means hover: the shown digits stay.
+    snapshot.temperature_mc = 21'460;
+    snapshot.humidity_mpercent = 45'400;
+    snapshot.pressure_milli_pa = 96'855'000;
+    EXPECT_EQ(to_values(snapshot, values), values);
+}
+
+TEST(DisplayScreen, MissingReadingsStayEmptyAndCo2IsCappedAtFourDigits)
+{
+    sensors::SensorSnapshot snapshot;
+    snapshot.co2_ppm = 40'000;
+    Values shown;
+    shown.temperature_dc = 214;  // a value shown before does not come back without a reading
+    const Values values = to_values(snapshot, shown);
+    EXPECT_FALSE(values.temperature_dc);
+    EXPECT_FALSE(values.humidity_pct);
+    EXPECT_FALSE(values.pressure_hpa);
+    EXPECT_FALSE(values.voc_index);
+    EXPECT_FALSE(values.nox_index);
+    EXPECT_EQ(values.co2_ppm, 9999);
+}
+
+Values usual_values()
+{
+    Values values;
+    values.temperature_dc = 214;
+    values.humidity_pct = 45;
+    values.co2_ppm = 612;
+    values.voc_index = 104;
+    values.nox_index = 1;
+    values.pressure_hpa = 968;
+    return values;
+}
+
+TEST(DisplayScreen, EqualScreensAreEqualPictures)
+{
+    const Screen a = values_screen("Wohnzimmer", usual_values(), Notice::None);
+    Screen b = values_screen("Wohnzimmer", usual_values(), Notice::None);
+    EXPECT_EQ(a, b);
+    Canvas first;
+    Canvas second;
+    render(a, first);
+    second.fill_rect(0, 0, kWidth, kHeight);  // render() starts from white whatever was there
+    render(b, second);
+    EXPECT_EQ(first.frame(), second.frame());
+
+    b.values.co2_ppm = 613;
+    EXPECT_NE(a, b);
+    render(b, second);
+    EXPECT_NE(first.frame(), second.frame());
+    EXPECT_NE(a, values_screen("Wohnzimmer", usual_values(), Notice::NoWifi));
+    EXPECT_NE(a, values_screen("Bad", usual_values(), Notice::None));
+    // A kind's unused fields are empty, whatever the screen before held.
+    EXPECT_EQ(setup_screen("ClimaSense-a1b2c3").name.view(), "");
+    EXPECT_EQ(update_screen(), update_screen());
+    EXPECT_NE(start_screen("Bad", "0.13.0"), start_screen("Bad", "0.13.1"));
+}
+
+TEST(DisplayScreen, EveryScreenDrawsSomethingAndLeavesTheEdgesFree)
+{
+    Values widest;
+    widest.temperature_dc = 288;
+    widest.humidity_pct = 100;
+    widest.co2_ppm = 2000;
+    widest.voc_index = 500;
+    widest.nox_index = 500;
+    widest.pressure_hpa = 1084;
+    const Screen screens[] = {
+        start_screen("Wohnzimmer", "0.13.0+1a2b3c4"),
+        values_screen("Wohnzimmer", usual_values(), Notice::None),
+        values_screen("A name as long as a name may be!", widest, Notice::SensorFault),
+        values_screen("", Values{}, Notice::NoBroker),
+        setup_screen("ClimaSense-a1b2c3"),
+        update_screen(),
+    };
+    Canvas canvas;
+    for (const Screen &screen : screens) {
+        render(screen, canvas);
+        EXPECT_GT(black_pixels(canvas), 300) << static_cast<int>(screen.kind);
+        // Two pixels of white all round: nothing was drawn up to, or cut off at, an edge.
+        EXPECT_EQ(black_pixels(canvas, 0, 0, kWidth, 2), 0) << static_cast<int>(screen.kind);
+        EXPECT_EQ(black_pixels(canvas, 0, kHeight - 2, kWidth, kHeight), 0) << static_cast<int>(screen.kind);
+        EXPECT_EQ(black_pixels(canvas, 0, 0, 2, kHeight), 0) << static_cast<int>(screen.kind);
+        EXPECT_EQ(black_pixels(canvas, kWidth - 2, 0, kWidth, kHeight), 0) << static_cast<int>(screen.kind);
+    }
+}
+
+TEST(DisplayScreen, WideValuesDoNotRunIntoEachOther)
+{
+    // 28.8 degrees, 100 %, 2000 ppm: between the three large values a column of white is left.
+    Values wide = usual_values();
+    wide.temperature_dc = 288;
+    wide.humidity_pct = 100;
+    wide.co2_ppm = 2000;
+    Canvas canvas;
+    render(values_screen("x", wide, Notice::None), canvas);
+    const int temperature_end = 4 + text_width(font::kLarge, "28.8");
+    const int co2_start = kWidth - 4 - text_width(font::kLarge, "2000");
+    const int top = 58 - font::kLarge.ascent;
+    int gaps = 0;
+    bool in_gap = false;
+    for (int x = temperature_end - 2; x < co2_start + 2; ++x) {
+        const bool white = black_pixels(canvas, x, top, x + 1, 59) == 0;  // the large line, below the labels
+        gaps += white && !in_gap ? 1 : 0;
+        in_gap = white;
+    }
+    EXPECT_GE(gaps, 4);  // 28.8 | 1 | 0 | 0 | 2000: a gap before each digit of 100, and one after it
+}
+
+// --- When the panel is refreshed ---
+
+constexpr uint32_t kRefreshS = 60;  // the refresh interval the tests run with
+
+TEST(DisplayRefresh, FirstPictureIsAFullRefresh)
+{
+    RefreshPolicy policy(kRefreshS);
+    EXPECT_EQ(policy.decide(start_screen("a", "1"), 0).refresh, Refresh::Full);
+    EXPECT_FALSE(policy.shown());
+}
+
+TEST(DisplayRefresh, NothingToDoForTheScreenThatIsShown)
+{
+    RefreshPolicy policy(kRefreshS);
+    const Screen screen = values_screen("a", usual_values(), Notice::None);
+    policy.done(screen, Refresh::Full, 100);
+    const auto decision = policy.decide(screen, 100'000);
+    EXPECT_EQ(decision.refresh, Refresh::None);
+    EXPECT_EQ(decision.retry_in_s, 0u);  // however long ago: no refresh without a change
+}
+
+TEST(DisplayRefresh, AnotherKindOfScreenIsAFullRefreshAtOnce)
+{
+    RefreshPolicy policy(kRefreshS);
+    policy.done(start_screen("a", "1"), Refresh::Full, 100);
+    EXPECT_EQ(policy.decide(values_screen("a", usual_values(), Notice::None), 101).refresh, Refresh::Full);
+    EXPECT_EQ(policy.decide(setup_screen("ClimaSense-a1b2c3"), 101).refresh, Refresh::Full);
+}
+
+TEST(DisplayRefresh, NewValuesWaitForTheRefreshIntervalThenRefreshPartially)
+{
+    RefreshPolicy policy(kRefreshS);
+    policy.done(values_screen("a", usual_values(), Notice::None), Refresh::Full, 100);
+    Values changed = usual_values();
+    changed.temperature_dc = 215;
+    const Screen wanted = values_screen("a", changed, Notice::None);
+
+    auto decision = policy.decide(wanted, 110);
+    EXPECT_EQ(decision.refresh, Refresh::None);
+    EXPECT_EQ(decision.retry_in_s, kRefreshS - 10);
+    decision = policy.decide(wanted, 100 + kRefreshS - 1);
+    EXPECT_EQ(decision.refresh, Refresh::None);
+    EXPECT_EQ(decision.retry_in_s, 1u);
+    EXPECT_EQ(policy.decide(wanted, 100 + kRefreshS).refresh, Refresh::Partial);
+
+    // A notice counts like a value: the same kind of screen.
+    EXPECT_EQ(policy.decide(values_screen("a", usual_values(), Notice::NoWifi), 200).refresh, Refresh::Partial);
+}
+
+TEST(DisplayRefresh, TheRefreshIntervalIsTheOneGiven)
+{
+    Values changed = usual_values();
+    changed.co2_ppm = 613;
+    const Screen wanted = values_screen("a", changed, Notice::None);
+    for (const uint32_t interval : {10u, 300u, 3600u}) {
+        RefreshPolicy policy(interval);
+        policy.done(values_screen("a", usual_values(), Notice::None), Refresh::Full, 1000);
+        EXPECT_EQ(policy.decide(wanted, 1000 + interval - 1).refresh, Refresh::None) << interval;
+        EXPECT_EQ(policy.decide(wanted, 1000 + interval - 1).retry_in_s, 1u) << interval;
+        // With an hour between refreshes, every one is a full refresh.
+        EXPECT_EQ(policy.decide(wanted, 1000 + interval).refresh,
+                  interval >= RefreshPolicy::kFullIntervalS ? Refresh::Full : Refresh::Partial)
+            << interval;
+        // Another kind of screen does not wait.
+        EXPECT_EQ(policy.decide(update_screen(), 1001).refresh, Refresh::Full) << interval;
+    }
+}
+
+TEST(DisplayRefresh, FullRefreshOnceTheLastOneIsAnHourAgo)
+{
+    RefreshPolicy policy(kRefreshS);
+    Values values = usual_values();
+    policy.done(values_screen("a", values, Notice::None), Refresh::Full, 1000);
+    uint32_t now = 1000;
+    // A partial refresh every minute does not move the hour.
+    for (int minute = 1; minute < 60; ++minute) {
+        now += 60;
+        values.co2_ppm = 600 + minute;
+        const Screen wanted = values_screen("a", values, Notice::None);
+        ASSERT_EQ(policy.decide(wanted, now).refresh, Refresh::Partial) << minute;
+        policy.done(wanted, Refresh::Partial, now);
+    }
+    now += 60;
+    values.co2_ppm = 700;
+    const Screen wanted = values_screen("a", values, Notice::None);
+    EXPECT_EQ(policy.decide(wanted, now).refresh, Refresh::Full);
+    policy.done(wanted, Refresh::Full, now);
+    values.co2_ppm = 701;
+    EXPECT_EQ(policy.decide(values_screen("a", values, Notice::None), now + 60).refresh, Refresh::Partial);
+}
+
+TEST(DisplayRefresh, AfterAFailureTheNextRefreshIsFull)
+{
+    RefreshPolicy policy(kRefreshS);
+    const Screen screen = values_screen("a", usual_values(), Notice::None);
+    policy.done(screen, Refresh::Full, 100);
+    policy.failed();
+    EXPECT_FALSE(policy.shown());
+    EXPECT_EQ(policy.decide(screen, 101).refresh, Refresh::Full);  // even for the same screen
+}
+
+// --- The controller ---
+
+// Records what the driver does with the panel's lines, as text: "reset", "wait 1000", "delay 10",
+// "12", "01 F9 00 00"; a whole picture as "24 <picture 1>" with the number it was registered under.
+class RecordingBus : public PanelBus {
+public:
+    std::vector<std::string> log;
+    int fail_command = -1;  // this command byte is refused
+    int busy_after = -1;    // BUSY never falls after this many waits
+
+    void know(const Frame &frame, int number) { frames_.push_back({&frame, number}); }
+
+    void reset() override { log.push_back("reset"); }
+
+    bool command(uint8_t command, std::span<const uint8_t> data) override
+    {
+        static const char *const kHex = "0123456789ABCDEF";
+        std::string line{kHex[command >> 4], kHex[command & 15]};
+        if (data.size() == kFrameBytes) {
+            line += " <picture ?>";
+            for (const auto &[frame, number] : frames_) {
+                if (std::ranges::equal(data, *frame)) {
+                    line = line.substr(0, 2) + " <picture " + std::to_string(number) + ">";
+                }
+            }
+        } else {
+            for (const uint8_t byte : data) {
+                line += ' ';
+                line += kHex[byte >> 4];
+                line += kHex[byte & 15];
+            }
+        }
+        log.push_back(line);
+        return command != fail_command;
+    }
+
+    bool wait_idle(uint32_t timeout_ms) override
+    {
+        log.push_back("wait " + std::to_string(timeout_ms));
+        return waits_++ != busy_after;
+    }
+
+    void delay_ms(uint32_t ms) override { log.push_back("delay " + std::to_string(ms)); }
+
+private:
+    std::vector<std::pair<const Frame *, int>> frames_;
+    int waits_ = 0;
+};
+
+// Reset, software reset and the panel's setup, the same before every refresh but for the border.
+std::vector<std::string> setup_with_border(const char *border)
+{
+    return {
+        "reset",       "wait 1000",   "12",    "delay 10", "wait 1000",
+        "01 F9 00 00",  // 250 gate lines
+        "11 03",        // x and y counting up
+        "44 00 0F",     // 16 bytes a row
+        "45 00 00 F9 00",
+        border,
+        "21 00 80",
+        "18 80",  // the built-in temperature sensor
+    };
+}
+
+std::vector<std::string> plus(std::vector<std::string> first, const std::vector<std::string> &more)
+{
+    first.insert(first.end(), more.begin(), more.end());
+    return first;
+}
+
+TEST(DisplaySsd1680, FullRefreshWritesThePictureToBothRamsAndSleeps)
+{
+    RecordingBus bus;
+    Ssd1680 panel(bus);
+    Canvas picture;
+    picture.fill_rect(0, 0, 10, 10);
+    bus.know(picture.frame(), 1);
+
+    ASSERT_TRUE(panel.show_full(picture.frame()));
+    EXPECT_EQ(bus.log, plus(setup_with_border("3C 05"), {
+                                "4E 00", "4F 00 00", "26 <picture 1>",
+                                "4E 00", "4F 00 00", "24 <picture 1>",
+                                "22 F7", "20", "wait 15000",
+                                "10 01",
+                            }));
+}
+
+TEST(DisplaySsd1680, PartialRefreshGivesTheControllerTheShownPictureToo)
+{
+    RecordingBus bus;
+    Ssd1680 panel(bus);
+    Canvas shown;
+    shown.fill_rect(0, 0, 10, 10);
+    Canvas picture;
+    picture.fill_rect(5, 5, 10, 10);
+    bus.know(shown.frame(), 1);
+    bus.know(picture.frame(), 2);
+
+    ASSERT_TRUE(panel.show_partial(picture.frame(), shown.frame()));
+    EXPECT_EQ(bus.log, plus(setup_with_border("3C 80"), {
+                                "4E 00", "4F 00 00", "26 <picture 1>",
+                                "4E 00", "4F 00 00", "24 <picture 2>",
+                                "22 FF", "20", "wait 5000",
+                                "10 01",
+                            }));
+}
+
+TEST(DisplaySsd1680, NoPanelIsATimeoutBeforeAnythingIsSent)
+{
+    RecordingBus bus;
+    bus.busy_after = 0;  // BUSY high from the start: the pull-up on a board without a panel
+    Ssd1680 panel(bus);
+    Canvas picture;
+    const PanelResult result = panel.show_full(picture.frame());
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.error(), PanelError::Timeout);
+    EXPECT_EQ(bus.log, (std::vector<std::string>{"reset", "wait 1000"}));
+}
+
+TEST(DisplaySsd1680, ARefreshThatNeverEndsIsATimeoutAndNoSleepCommand)
+{
+    RecordingBus bus;
+    bus.busy_after = 2;  // the wait after the update command
+    Ssd1680 panel(bus);
+    Canvas picture;
+    const PanelResult result = panel.show_full(picture.frame());
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.error(), PanelError::Timeout);
+    EXPECT_EQ(bus.log.back(), "wait 15000");
+}
+
+TEST(DisplaySsd1680, StopsAtTheFirstRefusedTransfer)
+{
+    RecordingBus bus;
+    bus.fail_command = 0x44;
+    Ssd1680 panel(bus);
+    Canvas picture;
+    const PanelResult result = panel.show_partial(picture.frame(), picture.frame());
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.error(), PanelError::Bus);
+    EXPECT_EQ(bus.log.back(), "44 00 0F");
+}
+
+}  // namespace

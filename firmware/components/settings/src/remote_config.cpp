@@ -262,8 +262,8 @@ constexpr std::string_view kPortalOnly = "can only be changed in the setup porta
 
 class Applier {
 public:
-    Applier(ConfigChange &change, const AllSettings &current, std::string_view device_id)
-        : r_(change), current_(current), device_id_(device_id)
+    Applier(ConfigChange &change, const AllSettings &current, std::string_view device_id, bool has_display)
+        : r_(change), current_(current), device_id_(device_id), has_display_(has_display)
     {
     }
 
@@ -283,6 +283,16 @@ public:
             boolean(m, s.device.tag_scan);
         } else if (k == "mqtt_config") {
             boolean(m, s.device.mqtt_config);
+        } else if (k == "display_refresh_s") {
+            if (!has_display_) {
+                error(k, "this board has no display");
+            } else if (const auto n = integer(m)) {
+                if (*n < kMinDisplayRefreshS || *n > kMaxDisplayRefreshS) {
+                    error(k, to_string(DeviceProblem::DisplayRefresh));
+                } else {
+                    s.device.display_refresh_s = static_cast<uint16_t>(*n);
+                }
+            }
         } else if (k == "interval_s") {
             if (const auto n = integer(m)) {
                 if (*n < telemetry::kMinPublishIntervalS || *n > telemetry::kMaxPublishIntervalS) {
@@ -414,6 +424,7 @@ private:
     ConfigChange &r_;
     const AllSettings &current_;
     std::string_view device_id_;
+    bool has_display_;
 };
 
 std::string_view net_key(net::SettingProblem problem)
@@ -468,7 +479,8 @@ std::expected<std::vector<JsonMember>, std::string> parse_flat_object(std::strin
     return Parser(text).object();
 }
 
-ConfigChange apply_config(std::string_view json, const AllSettings &current, std::string_view device_id)
+ConfigChange apply_config(std::string_view json, const AllSettings &current, std::string_view device_id,
+                          bool has_display)
 {
     ConfigChange r;
     r.value = current;
@@ -477,7 +489,7 @@ ConfigChange apply_config(std::string_view json, const AllSettings &current, std
         r.errors.push_back({{}, members.error()});
         return r;
     }
-    Applier applier(r, current, device_id);
+    Applier applier(r, current, device_id, has_display);
     for (const JsonMember &m : *members) {
         applier.member(m);
     }
@@ -489,7 +501,8 @@ ConfigChange apply_config(std::string_view json, const AllSettings &current, std
             r.errors.push_back({std::string(mqtt_key(*problem)), telemetry::to_string(*problem)});
         }
         if (const auto problem = validate(r.value.device)) {
-            r.errors.push_back({"name", to_string(*problem)});
+            r.errors.push_back({*problem == DeviceProblem::DisplayRefresh ? "display_refresh_s" : "name",
+                                to_string(*problem)});
         }
         if (radio_conflict(r.value.device, r.value.net)) {
             r.errors.push_back({"wifi_power_save", kRadioConflict});
@@ -512,6 +525,7 @@ ConfigChange apply_config(std::string_view json, const AllSettings &current, std
     note(a.device.status_led != b.device.status_led, "status_led", r.device_changed);
     note(a.device.tag_scan != b.device.tag_scan, "tag_scan", r.device_changed);
     note(a.device.mqtt_config != b.device.mqtt_config, "mqtt_config", r.device_changed);
+    note(a.device.display_refresh_s != b.device.display_refresh_s, "display_refresh_s", r.device_changed);
     note(a.mqtt.publish_interval_s != b.mqtt.publish_interval_s, "interval_s", r.mqtt_changed);
     note(a.mqtt.ha_discovery != b.mqtt.ha_discovery, "ha_discovery", r.mqtt_changed);
     note(a.mqtt.ha_prefix.view() != b.mqtt.ha_prefix.view(), "ha_prefix", r.mqtt_changed);
@@ -526,7 +540,7 @@ ConfigChange apply_config(std::string_view json, const AllSettings &current, std
     return r;
 }
 
-std::string config_json(const AllSettings &s, std::string_view device_id)
+std::string config_json(const AllSettings &s, std::string_view device_id, bool has_display)
 {
     std::string out;
     out.reserve(640);
@@ -537,6 +551,9 @@ std::string config_json(const AllSettings &s, std::string_view device_id)
     add_bool(out, "status_led", s.device.status_led);
     add_bool(out, "tag_scan", s.device.tag_scan);
     add_bool(out, "mqtt_config", s.device.mqtt_config);
+    if (has_display) {
+        add_number(out, "display_refresh_s", s.device.display_refresh_s);
+    }
     add_number(out, "interval_s", s.mqtt.publish_interval_s);
     add_bool(out, "ha_discovery", s.mqtt.ha_discovery);
     add_text(out, "ha_prefix", s.mqtt.ha_prefix.view());

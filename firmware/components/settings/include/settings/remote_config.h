@@ -8,6 +8,9 @@
 // broker (network name, password, country, broker address, port, login, base topic): a wrong value
 // there cuts the board off, so those stay in the portal. They are in the report, though, and a
 // command may carry them unchanged, so the report can be edited and sent back as it is.
+//
+// The display's refresh interval (display_refresh_s) is in the report and taken in a command only
+// on a board with a display (`has_display`); elsewhere a command that carries it is refused.
 #pragma once
 
 #include <cstdint>
@@ -75,17 +78,20 @@ struct ConfigChange {
 };
 
 // Applies a command to the current settings. `device_id` is checked against an "id" in the command
-// (a report sent back to the wrong board is refused).
-ConfigChange apply_config(std::string_view json, const AllSettings &current, std::string_view device_id);
+// (a report sent back to the wrong board is refused). `has_display`: whether the board has a
+// display, and so takes display_refresh_s.
+ConfigChange apply_config(std::string_view json, const AllSettings &current, std::string_view device_id,
+                          bool has_display = false);
 
 // The configuration report (retained): every field a command can set, and the ones only the portal
 // can, without the passwords (only whether one is set).
-// {"id":...,"name":...,"status_led":true,"tag_scan":true,"mqtt_config":true,"interval_s":15,
+// {"id":...,"name":...,"status_led":true,"tag_scan":true,"mqtt_config":true,
+//  "display_refresh_s":60 (only with `has_display`),"interval_s":15,
 //  "ha_discovery":false,"ha_prefix":"homeassistant","sntp_server":...,"timezone":...,
 //  "wifi_power_save":"min","sht45":true,"scd41":"single_shot","scd41_interval_s":300,"sgp41":true,"bmp580":true,
 //  "wifi_ssid":...,"wifi_password_set":true,"wifi_country":"CH","mqtt_host":...,"mqtt_port":1883,
 //  "mqtt_user":"","mqtt_password_set":false,"base_topic":"climasense"}
-std::string config_json(const AllSettings &settings, std::string_view device_id);
+std::string config_json(const AllSettings &settings, std::string_view device_id, bool has_display = false);
 
 // The result of a command (not retained). `result`: "applied" (the board restarts with the new
 // settings), "unchanged", "refused" (nothing changed; `errors` or `detail` say why) or "failed"

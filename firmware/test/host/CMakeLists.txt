@@ -28,6 +28,7 @@ add_executable(host_tests
     test_button_logic.cpp
     test_crash_cause.cpp
     test_diagnostics_mqtt.cpp
+    test_display.cpp
     test_led_logic.cpp
     test_log_ring.cpp
     test_net.cpp
@@ -51,6 +52,11 @@ add_executable(host_tests
     ${FW}/components/board/src/status_pattern.cpp
     ${FW}/components/diagnostics/src/crash_cause.cpp
     ${FW}/components/diagnostics/src/log_line.cpp
+    ${FW}/components/display/src/canvas.cpp
+    ${FW}/components/display/src/font.cpp
+    ${FW}/components/display/src/fonts.cpp
+    ${FW}/components/display/src/screen.cpp
+    ${FW}/components/display/src/ssd1680.cpp
     ${FW}/components/net/src/settings.cpp
     ${FW}/components/ota/src/logic.cpp
     ${FW}/components/portal/src/dns_answer.cpp
@@ -73,6 +79,7 @@ target_include_directories(host_tests PRIVATE
     ${FW}/components/ble/include
     ${FW}/components/board/include
     ${FW}/components/diagnostics/include
+    ${FW}/components/display/include
     ${FW}/components/net/include
     ${FW}/components/ota/include
     ${FW}/components/portal/include
@@ -85,6 +92,21 @@ target_include_directories(host_tests PRIVATE
 target_compile_options(host_tests PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:-Wall;-Wextra;-Werror>")
 target_compile_definitions(host_tests PRIVATE TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 target_link_libraries(host_tests PRIVATE GTest::gtest_main GTest::gmock)
+
+# The display's screens as pictures (tools/screen_preview.cpp): built with the tests so that it
+# keeps compiling, run by hand when a layout changes.
+add_executable(screen_preview
+    ${FW}/tools/screen_preview.cpp
+    ${FW}/components/display/src/canvas.cpp
+    ${FW}/components/display/src/font.cpp
+    ${FW}/components/display/src/fonts.cpp
+    ${FW}/components/display/src/screen.cpp
+)
+target_include_directories(screen_preview PRIVATE
+    ${FW}/components/display/include
+    ${FW}/components/sensors/include
+)
+target_compile_options(screen_preview PRIVATE -Wall -Wextra -Werror)
 
 enable_testing()
 include(GoogleTest)
