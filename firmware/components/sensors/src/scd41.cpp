@@ -58,6 +58,38 @@ SensorResult<void> Scd41::read_words(uint16_t cmd, std::array<uint16_t, N> &word
 
 SensorResult<void> Scd41::stop_periodic_measurement() { return command(kCmdStopPeriodic); }
 
+SensorResult<uint16_t> Scd41::read_word(uint16_t cmd)
+{
+    std::array<uint16_t, 1> w{};
+    if (auto r = read_words(cmd, w); !r) {
+        return std::unexpected(r.error());
+    }
+    return w[0];
+}
+
+SensorResult<void> Scd41::write_word(uint16_t cmd, uint16_t arg)
+{
+    if (auto r = command_with_arg(cmd, arg); !r) {
+        return r;
+    }
+    delay_ms_(kCommandMs);
+    return {};
+}
+
+SensorResult<uint16_t> Scd41::asc_initial_period_h() { return read_word(kCmdGetAscInitialPeriod); }
+
+SensorResult<uint16_t> Scd41::asc_standard_period_h() { return read_word(kCmdGetAscStandardPeriod); }
+
+SensorResult<void> Scd41::set_asc_initial_period_h(uint16_t hours)
+{
+    return write_word(kCmdSetAscInitialPeriod, hours);
+}
+
+SensorResult<void> Scd41::set_asc_standard_period_h(uint16_t hours)
+{
+    return write_word(kCmdSetAscStandardPeriod, hours);
+}
+
 SensorResult<void> Scd41::start_periodic_measurement() { return command(kCmdStartPeriodic); }
 
 SensorResult<void> Scd41::start_low_power_periodic_measurement() { return command(kCmdStartLowPowerPeriodic); }

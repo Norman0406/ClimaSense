@@ -1,0 +1,4 @@
+# Spans left out of the analysis: start end (local time) reason
+2026-12-03T17:42 2026-12-03T18:35 window closed 17:43, room recovering
+2026-12-03T21:20 2026-12-03T21:34 incense / person near board: SHT45 +0.6 bump
+2026-12-04T07:08 2026-12-04T08:45 morning airing: window open ~07:12-07:25 (SHT45 down to 11.5 C), room recovering

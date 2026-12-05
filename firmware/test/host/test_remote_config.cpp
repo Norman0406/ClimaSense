@@ -191,7 +191,7 @@ TEST(ConfigReport, CarriesTheSettingsButNoPassword)
 {
     const std::string json = settings::config_json(current(), kId);
     EXPECT_THAT(json, HasSubstr(R"({"id":"climasense-2d5f44","name":"Büro","status_led":true,)"));
-    EXPECT_THAT(json, HasSubstr(R"("sht45":true,"scd41":"single_shot","scd41_interval_s":300,"sgp41":true,"bmp580":true,)"));
+    EXPECT_THAT(json, HasSubstr(R"("sht45":true,"scd41":"single_shot","scd41_interval_s":15,"sgp41":true,"bmp580":true,)"));
     EXPECT_THAT(json, HasSubstr(R"("wifi_power_save":"min")"));
     EXPECT_THAT(json, HasSubstr(R"("wifi_ssid":"home","wifi_password_set":true,)"));
     EXPECT_THAT(json, HasSubstr(R"("mqtt_host":"mqtt.lan","mqtt_port":1883,"mqtt_user":"","mqtt_password_set":false,)"));
@@ -218,7 +218,7 @@ TEST(ApplyConfig, Co2Interval)
     EXPECT_EQ(c.value.sensors.scd41_interval_s, 60);
     EXPECT_THAT(c.changed, ElementsAre("scd41_interval_s"));
     EXPECT_TRUE(has_error(settings::apply_config(R"({"scd41_interval_s":5})", current(), kId), "scd41_interval_s"));
-    EXPECT_THAT(settings::config_json(current(), kId), HasSubstr(R"("scd41":"single_shot","scd41_interval_s":300,)"));
+    EXPECT_THAT(settings::config_json(current(), kId), HasSubstr(R"("scd41":"single_shot","scd41_interval_s":15,)"));
 }
 
 TEST(ApplyConfig, DisplayRefreshOnlyOnABoardWithADisplay)

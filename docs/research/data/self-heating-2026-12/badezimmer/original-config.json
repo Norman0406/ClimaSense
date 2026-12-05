@@ -1,0 +1,7 @@
+{
+ "sgp41": true,
+ "scd41": "single_shot",
+ "scd41_interval_s": 300,
+ "tag_scan": false,
+ "wifi_power_save": "min"
+}

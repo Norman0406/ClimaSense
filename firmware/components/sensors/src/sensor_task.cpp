@@ -230,7 +230,25 @@ bool init_bmp580(Bmp580 &bmp, bool quiet = false)
     return true;
 }
 
-void init_scd41(Scd41 &scd)
+// One self-calibration period: read, and set if it differs. Not persisted (the sensor's EEPROM
+// keeps Sensirion's 44 and 156 hours), so set again at every start and after every rail cycle.
+void set_asc_period(const char *name, SensorResult<uint16_t> current, uint16_t wanted,
+                    SensorResult<void> (Scd41::*set)(uint16_t), Scd41 &scd)
+{
+    if (current && *current == wanted) {
+        return;
+    }
+    if (auto r = (scd.*set)(wanted); !r) {
+        ESP_LOGW(kTag, "SCD41: self-calibration %s period not set: %s", name, to_string(r.error()));
+    } else if (current) {
+        ESP_LOGI(kTag, "SCD41: self-calibration %s period %u h -> %u h", name, static_cast<unsigned>(*current),
+                 static_cast<unsigned>(wanted));
+    } else {
+        ESP_LOGI(kTag, "SCD41: self-calibration %s period set to %u h", name, static_cast<unsigned>(wanted));
+    }
+}
+
+void init_scd41(Scd41 &scd, Scd41AscPeriods asc_periods)
 {
     // In case the SCD41 kept running periodic measurements across an ESP32 reset.
     if (auto r = scd.stop_periodic_measurement(); !r) {
@@ -250,6 +268,11 @@ void init_scd41(Scd41 &scd)
             ESP_LOGW(kTag, "SCD41: automatic self-calibration is OFF (factory default is on)");
         }
     }
+    // Scaled to the single shot's interval (sensors/settings.h, scd41_asc_periods).
+    set_asc_period("initial", scd.asc_initial_period_h(), asc_periods.initial_h, &Scd41::set_asc_initial_period_h,
+                   scd);
+    set_asc_period("standard", scd.asc_standard_period_h(), asc_periods.standard_h,
+                   &Scd41::set_asc_standard_period_h, scd);
     // Offset 0: its temperature output is then the temperature at the SCD41, a diagnostic of how
     // warm the board runs there. The default 4 C put it below the room. CO2 is not affected.
     // Not persisted, so set again at every start and after every rail cycle.
@@ -453,7 +476,8 @@ bool step_sgp41(Sgp41 &sgp, GasIndex &voc, GasIndex &nox, Health &health, uint32
 struct Bus {
     EspI2cBus bus;
 
-    // The SCD41 is read every 5 minutes, so it is stuck after fewer failures (sensors/recovery.h).
+    // The SCD41 is read far less often than every second, so it is stuck after fewer failures
+    // (sensors/recovery.h).
     Sht45 sht45{bus};
     Health sht45_health{"SHT45", RailRecovery::kStuckReadings};
 
@@ -539,7 +563,7 @@ void init_sensors(Bus &b)
         init_sht45(b.sht45);
     }
     b.bmp580_ready = g_settings.bmp580 && init_bmp580(b.bmp580);
-    init_scd41(b.scd41);
+    init_scd41(b.scd41, scd41_asc_periods(g_settings));
     b.scd41_schedule = SingleShotSchedule(g_settings.scd41_interval_s);
     b.scd41_watch = PeriodicWatch(g_settings.scd41 == Scd41Mode::LowPower ? PeriodicWatch::kLowPowerGiveUpTicks
                                                                          : PeriodicWatch::kPeriodicGiveUpTicks);

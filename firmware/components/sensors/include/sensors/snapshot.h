@@ -70,8 +70,9 @@ struct SensorSnapshot {
 
 class SnapshotBuilder {
 public:
-    // A CO2 value older than this is not reported: two 5-minute shots missed in a row. The sensor
-    // task sets it to suit the SCD41's mode and interval (sensors::co2_max_age_s).
+    // A CO2 value older than this is not reported: two shots missed in a row. The sensor task sets
+    // it to suit the SCD41's mode and interval (sensors::co2_max_age_s); this is the value for
+    // shots every 5 minutes, until it does.
     static constexpr uint32_t kCo2MaxAgeS = 11 * 60;
 
     void set_co2_max_age(uint32_t seconds) { co2_max_age_s_ = seconds; }
@@ -108,8 +109,8 @@ public:
         nox_ = nox > 0 ? std::optional<int32_t>(nox) : std::nullopt;
     }
 
-    // The window's values; starts the next window. CO2 carries over between windows (it comes only
-    // every 5 minutes), the rest does not.
+    // The window's values; starts the next window. CO2 carries over between windows (it comes on
+    // its own schedule), the rest does not.
     SensorSnapshot take(uint32_t now_s)
     {
         SensorSnapshot s;

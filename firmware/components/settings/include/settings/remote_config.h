@@ -88,7 +88,7 @@ ConfigChange apply_config(std::string_view json, const AllSettings &current, std
 // {"id":...,"name":...,"status_led":true,"tag_scan":true,"mqtt_config":true,
 //  "display_refresh_s":60 (only with `has_display`),"interval_s":15,
 //  "ha_discovery":false,"ha_prefix":"homeassistant","sntp_server":...,"timezone":...,
-//  "wifi_power_save":"min","sht45":true,"scd41":"single_shot","scd41_interval_s":300,"sgp41":true,"bmp580":true,
+//  "wifi_power_save":"min","sht45":true,"scd41":"single_shot","scd41_interval_s":15,"sgp41":true,"bmp580":true,
 //  "wifi_ssid":...,"wifi_password_set":true,"wifi_country":"CH","mqtt_host":...,"mqtt_port":1883,
 //  "mqtt_user":"","mqtt_password_set":false,"base_topic":"climasense"}
 std::string config_json(const AllSettings &settings, std::string_view device_id, bool has_display = false);
