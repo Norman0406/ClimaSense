@@ -4,7 +4,7 @@ Reviewed on 2026-11-24, at commit `8b32dfd`. Subject: `hardware/rev-2.0/` (schem
 
 **Verdict in one line: conditional go. No error was found that makes the board non-functional. Two things should be fixed or decided before the order (findings 1 and 2), and the board should not be ordered before revision 1.0 has been powered up (finding 3).** Details in [section 6](#6-verdict).
 
-## Status since the review (last updated 2026-11-30)
+## Status since the review (last updated 2026-12-05)
 
 The review below describes the design as it was at commit `8b32dfd` and is left as written. This table says what has happened to each finding since. The board's current description is [`docs/hardware/rev-2.0.md`](docs/hardware/rev-2.0.md).
 
@@ -20,18 +20,23 @@ The review below describes the design as it was at commit `8b32dfd` and is left 
 | 16. Documents against the design | **Fixed 2026-11-25** | `rev-2.0.md` rewritten as the description of the current board with a complete pin table and a test pad table; the old text kept as `rev-2.0-history.md`. `ordering.md` has a revision 2.0 section; `hardware/rev-2.0/README.md`, `schematic.md` (pointer to the 2.0 pin map; Qwiic current 150 mA), `footprints.md` and `CLAUDE.md` corrected. Assembly decided: JLCPCB. `next-revision.md`, section 7, now says that its question is settled and which board it means by "2.0". |
 | 17. Debug access with the panel mounted | **Mostly 2026-11-25** | Six new pads on the back: VGH, VGL, VSH1, VSL, VCOM and `EPD_RST` (TP17–TP22). Still none on VBUS and the Qwiic supply, and no way to isolate a rail. |
 | 22. Home assembly | Not applicable | Assembly is by JLCPCB (decided 2026-11-25). |
-| 2. Assembly rails at the overhanging parts | Open | The order remark is written down in `ordering.md`; to be used at ordering time. |
+| 2. Assembly rails at the overhanging parts | Open, remark rewritten 2026-12-04 | JLCPCB's pages as of 2026-12-04: rails of 18 mm on both long edges, joined by V-cut unless asked otherwise. New remark in `ordering.md` (tabs, no V-cut, no tab at the buttons, the Qwiic connector, C10 and the USB connector); the production file has to be looked at. The reason given here for the buttons (a rail would hold them pressed) does not hold: their underside is 0.7 mm above the board. |
 | 3. Revision 1.0 not powered yet; no 2.0 firmware | **Partly 2026-11-30** | The first revision 1.0 board runs release v0.2.0 ([`docs/hardware/rev-1.0-bring-up.md`](docs/hardware/rev-1.0-bring-up.md)): USB enumerates and flashes, `+5V` 5.17 V, `+3V3` and `+3V3_SENS` 3.3 V, all four sensors answer and read plausible values, LED, buttons, Wi-Fi and MQTT work. Still open: `+5V` at hot-plug (finding 6), the second board, and a 2.0 pin map in the firmware. |
-| 4. Fold margin at a frame height of 4.75 mm | Open | Decision before the frame is printed. |
+| 4. Fold margin at a frame height of 4.75 mm | Open, worked through 2026-12-05 | Over all tolerances the fold fits at 4.5 mm or less; the bracket then needs a thinner or notched rim. A matter of the print; J5 stays. Decision with a panel in hand. |
 | 10. Driving-voltage capacitors keep 15–20 % of their value | Not planned | 0805 parts do not fit the capacitor row at 1.6 mm pitch; C27 and C28 add capacitance on VGH and VGL where it matters most. |
 | 12. Bottom tracks under the boost circuit | Open | `rev-2.0.md` now says what is and is not reserved. |
 | 21. Parts | Kept as it is (decided 2026-11-25) | C2 stays CL21A226MAQNNNE (C45783): a basic part at JLCPCB with 4.5 million in stock; the replacement Samsung names (C602037) is an extended part and would add a loading fee per order for no functional gain. J5 (one maker, low stock): check at ordering. |
 | 18, 19 | Partly 2026-11-30 | On the first revision 1.0 board the LED shows red, green, blue and white, brightness not yet compared (18); the BMP580 answers and reads a steady 968 hPa on its land pattern (19). On the second board the BMP580 does not answer at all (no ACK at any address): with one of two parts failing, the land pattern (pads at package size, not Bosch's package plus 25 µm) is a suspect; to be confirmed by inspection or X-ray. **Revision 2.0's lands enlarged to Bosch's mounting instruction, 0.30 × 0.325 mm (2026-11-30)**; finding 19 is closed for 2.0, revision 1.0 keeps the small lands. Since 2026-11-30 the BMP580's connections on 2.0 are drawn by hand: straight 0.2 mm stubs from every pad's centre (U8 moved by 0.05 mm onto the grid), nothing of the router's under the package on either layer. |
-| 6, 8, 14, 20 | Open | To be judged on a revision 1.0 board or at the next order. |
+| 6. Hot-plug overshoot on `+5V` | **Fixed 2026-12-04** (calculated) | Recalculated with the capacitors' value under bias: 6.2 V in the middle case and 8.8 V in the worst from 5.25 V. A damper of two times 1 Ω + 22 µF on `+5V` (R23, R24, C29, C30): no overshoot in any case. Not measured. |
+| 7 (again), 9 (again) | 2026-12-04 | SCD41: the centre pad's paste is Sensirion's too (four apertures of 1.8 mm). Buttons: the outer terminal pads have Alps' width away from the boss holes. |
+| 19 (again) | 2026-12-04 | No solder mask under the BMP580: one window of 2.2 mm, Bosch's current landing pattern (BMP581 datasheet rev 1.13). This review ranked the land difference minor and called the footprint right twice; the pre-order check treats every deviation from a maker's land, mask or paste recommendation on a leadless part as a finding. |
+| 8, 14, 20 | Open | To be judged on a board. |
 
 Board after these changes: a full run without `--keep` on 2026-11-30, `ROUTE_SEED` 2 (two of six seeds route it), 71 placed parts, 22 test pads, 224 vias; KiCad's check without violation, difference or open connection; the audit passed. `gen_fab.py` now exports with `--check-zones`.
 
-Of the five conditions in the verdict, 1 and 4 are met; 2 (the rails remark), 3 and 5 (frame height) remain. Of 3, revision 1.0 has been brought up (2026-11-30); the hot-plug measurement and a 2.0 pin map in the firmware are left.
+Of the five conditions in the verdict, 1 and 4 are met; 2 (the rails remark), 3 and 5 (frame height) remain. Of 3, revision 1.0 has been brought up (2026-11-30) and the firmware has the 2.0 pin map (0.9.0); the hot-plug peak is designed out instead of measured.
+
+**Pre-order check, 2026-12-04 and 05:** [`docs/hardware/rev-2.0-preorder-check.md`](docs/hardware/rev-2.0-preorder-check.md) re-derived every part type from the makers' documents, measured the board file and the order files, and changed four things (BMP580 mask, damper on `+5V`, SCD41 centre paste, switch pads). The board is now 76 placed parts of 37 types, 256 vias, seed 4.
 
 How the review was done: the project was copied to a temporary folder outside the repository and all tools ran there; nothing in the repository was changed except this file. Six independent passes were made: five by scope (microcontroller, power and USB, sensors and small parts, display, manufacturing and parts), each reading the manufacturers' datasheets, and a sixth that re-checked every Major finding and every pinout marked "verified" from the primary sources without seeing the first passes' reasoning. Where the passes disagreed on severity, this report says so.
 

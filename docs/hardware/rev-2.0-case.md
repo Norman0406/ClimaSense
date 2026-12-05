@@ -8,7 +8,7 @@ Three parts, a front shell, a back shell and a bracket that carries the panel; t
 uv run --python 3.12 --with build123d --with matplotlib hardware/case/rev-2.0/gen_case.py
 ```
 
-It writes `front-shell`, `back-shell` and `bracket` as STEP and STL, lying as they are printed, `assembly.step` with the board and the panel's glass in it, and five pictures. It fails if a part touches the board, a component, the glass or the room the panel's tail needs for its fold, if a clearance is smaller than listed below, if a screw, the paperclip, the LED's light or the view through the window has no way through, if the BOOT tab's slits are closed, or if a post of the back shell stands on a test pad. The parts' positions are taken from the board file (`hardware/rev-2.0/climasense.kicad_pcb`, 2026-12-03); if parts move, the tables at the top of the script move with them.
+It writes `front-shell`, `back-shell` and `bracket` as STEP and STL, lying as they are printed, `assembly.step` with the board and the panel's glass in it, and five pictures. It fails if a part touches the board, a component, the glass or the room the panel's tail needs for its fold, if a clearance is smaller than listed below, if a screw, the paperclip, the LED's light or the view through the window has no way through, if the BOOT tab's slits are closed, or if a post of the back shell stands on a test pad. The parts' positions are tables at the top of the script, copied from the board file (`hardware/rev-2.0/climasense.kicad_pcb`); if parts move, the tables move with them. They were compared with the board of the pre-order check on 2026-12-05, entry by entry: two test pads had stayed at their old places (corrected), and the four parts of the damper on `+5V` were added.
 
 ## Taken from the 1.0 case
 
@@ -67,8 +67,19 @@ As the [1.0 case](rev-1.0-case.md#printing): 0.10 mm layers, first layer 0.20 mm
 | Lip over the glass, skirt beside it | 0.25, 0.20 | |
 | Front shell to the tail's fold | 0.50 | the fold reaches about 5.35 mm, the glass's top 5.75 mm |
 | Bracket over the switches, the module, USB-C | 0.25, 0.30, 0.29 | tallest parts under the panel |
+| Bracket's post beside the damper on `+5V` | 0.48 | the post on the frame foot below the display lines |
 | Bracket to the fold, to the LED tube | 0.20 | |
 | Back shell's posts and walls under the board | 0.10, 0.30 | board 1.6 mm ± 10 % |
+
+## From the pre-order check of the board (2026-12-05)
+
+Nothing was found that only a board change could solve; these are for the next version of the script, none is done ([`rev-2.0-preorder-check.md`](rev-2.0-preorder-check.md#board-against-the-case) has the arithmetic):
+
+- **Frame height.** With the tail at its shortest and the stiffener at its longest the fold does not fit as a half circle at 4.75 mm; it does at 4.5 mm or less. The bracket's 1.2 mm rim then touches the switches, the module and the USB connector: a rim of 0.8 mm allows 4.35 to 4.5 mm, a rim notched over those three parts anything down to 3.55 mm.
+- **RESET.** The wall stands 0.08 mm from the button's nominal tip. By Alps' tolerances and the play of the switch's guide blades in their holes the tip can stand up to 0.73 mm past the edge (0.47 mm as a root sum of squares): the wall then holds the board in reset. A relief round the stem.
+- **BOOT.** The same spread the other way: the tip can lie 0.29 mm inside the edge, where a tab that stops at the board's edge after 0.3 mm does not reach it. The nub may reach in over the board.
+- **Partition fins.** 0.35 mm of air on either side is used up by the slot's ±0.2 mm and the print's tolerance; 0.6 mm fins.
+- **The rails' stubs.** JLCPCB's rails leave stubs where their tabs were; the board has 0.3 mm of room all round.
 
 ## Not known until one is printed
 

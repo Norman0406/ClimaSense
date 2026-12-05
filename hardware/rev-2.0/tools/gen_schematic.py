@@ -771,8 +771,8 @@ def build(lib: Library) -> Schematic:
     # Two branches of 1 ohm in series with 22 uF across the rail, behind the fuse: together 0.5 ohm
     # and 44 uF (21 uF at 5 V), three times the rail's own capacitance. With them the rail does not
     # pass the source's voltage in any of those cases, from 5.0 to 5.5 V, also with the rail's
-    # capacitors 20 % high and the damper's 30 % low. With one branch missing it reaches 6.0 V in
-    # the worst of them from 5.5 V and 5.7 V from 5.25 V. Calculated
+    # capacitors 20 % high and the damper's 30 % low. With one branch missing it reaches 6.0 V with
+    # a metre of thick cable and 6.4 V in the review's worst case, both from 5.5 V. Calculated
     # (docs/hardware/rev-2.0-preorder-check.md has the table), not measured.
     # The resistors take the charging pulse at every plug-in: up to 4.5 A and 0.25 mJ each within
     # about 30 us, which is why they are 0805 parts and why there are two. The 22 uF part is C2's

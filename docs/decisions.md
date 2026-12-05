@@ -26,7 +26,7 @@ Settled design decisions for ClimaSense. Background and alternatives are in [`re
 | Programming | **Native USB** of the ESP32-C6 via the USB-C port; OTA over Wi-Fi once deployed | No USB-UART bridge. BOOT + RESET always recovers the board over USB. |
 | Debug access | **UART0 on three unpopulated header holes, a five-hole header on the sensor side, four supply test pads** | Decided 2026-11-20, replacing "none beyond USB" of the day before. The first boards may not work, and with USB as the only access a dead USB port would have meant no way to flash them or read a boot message. The sensor header lets another microcontroller use the sensors if the ESP32 side fails. Nothing is populated, so the parts list is unchanged. A Tag-Connect footprint stays dropped. Details in [`hardware/schematic.md`](hardware/schematic.md). |
 | Power | **USB-C only** | Battery is a possible separate later variant. |
-| Quantity | **At least 5 boards**; the first order assembles 2 of 5 | Decided 2026-11-20: the first two boards prove the design before the rest is built. |
+| Quantity | **At least 5 boards**; the first order assembles 2 of 5 | Decided 2026-11-20: the first two boards prove the design before the rest is built. Revision 2.0: five boards, all five assembled (Norman, 2026-12-04), after a check of the design before the order ([`hardware/rev-2.0-preorder-check.md`](hardware/rev-2.0-preorder-check.md)). |
 | Assembly | Full PCBA at JLCPCB | No hand soldering. |
 | Enclosure | **Deferred**; a 3D-printed case is expected later | The device hangs on a wall in landscape, USB cable down, components facing the room (decided 2026-11-19; an earlier note said it lies flat). |
 | Board | **75 × 34 mm, landscape, 2 layers**, routed | ESP32 at the left end with the antenna at the edge, then USB (on the bottom edge) and power, then the sensors at the right end behind a milled slot. See [`hardware/layout.md`](hardware/layout.md). |
@@ -36,6 +36,18 @@ Settled design decisions for ClimaSense. Background and alternatives are in [`re
 | Sensor arrangement | **SCD41 and SGP41 at the top of the sensor side, SHT45 below them**, on a tongue at the right edge | On a wall, heat rises: the two warm sensors sit at the top so their heat leaves upwards, and nothing is underneath the SHT45. The BMP580 sits lower still, but 17 mm to the left, and gives off practically no heat. (Corrected 2026-11-20: this row used to call the SHT45 the lowest sensor.) |
 
 The BME680 from the breadboard prototypes is dropped.
+
+### Revision 2.0, from the pre-order check (decided 2026-12-04)
+
+Norman's decision for that check: what it finds wrong it fixes on `main`, also where that adds a part or changes a net. Decided in it:
+
+| Topic | Decision | Notes |
+| --- | --- | --- |
+| Lands, mask and paste of leadless parts | **The maker's recommendation, from every document the maker has**, not only the datasheet figure | Revision 1.0's BMP580 lands came from the datasheet figure while Bosch's mounting instruction asked for more; a later Bosch datasheet for the same package adds "no solder mask under the sensor". A deviation is a finding, never minor. |
+| BMP580 solder mask | **None under the part**: one window of 2.2 × 2.2 mm | Bosch, BMP581 datasheet rev 1.13, section 8.2 and figure 32. All copper that joins two lands lies outside the window. |
+| `+5V` at plug-in | **Damped on the board**: two branches of 1 Ω + 22 µF behind the fuse | Calculated: the rail passed the regulators' 6.0 V with a short thick cable. A damper protects every part on the rail; regulators with a higher rating or a clamp diode do not. Beside the fuse rather than before it, although that costs routing margin: there the fuse's resistance helps the damper. |
+| Capacitance behind the USB connector | **56 µF nominal (27 µF at 5 V) accepted**, with the damper's 44 µF behind 0.5 Ω | USB's rule for a device at plug-in is 10 µF, so that a hub's other ports do not dip. The board runs on a charger; on a PC's port or a hub a neighbouring port can dip for some tens of microseconds when it is plugged in. Many boards carry as much. Calculated, not measured. |
+| Order files | **Read back before ordering**: `check_fab.py` compares them with the board, the placement file against JLCPCB's own footprints | The placement file is not trusted because a correction table says so. |
 
 Ideas for later revisions — a different microcontroller, deep sleep, separate power control for the SCD41 — are collected in [`hardware/next-revision.md`](hardware/next-revision.md). None of them is decided.
 

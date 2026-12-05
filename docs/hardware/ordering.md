@@ -100,31 +100,49 @@ Quote of 2026-11-20 for 5 boards with ENIG, 2 of them assembled: boards 21.20 US
 
 ## Revision 2.0
 
-Not ordered yet. Assembled by JLCPCB like revision 1.0 (decided 2026-11-25). Everything above holds, with `rev-2.0` and `climasense-2.0-…` in the paths and names, except for what follows. The conditions for ordering at all are in [`rev-2.0.md`](rev-2.0.md#open-points) and in the review ([`../../REVIEW.md`](../../REVIEW.md), section 5).
+Not ordered yet. Assembled by JLCPCB like revision 1.0 (decided 2026-11-25), **all five boards** (Norman, 2026-12-04; revision 1.0 had two of five). Everything above holds, with `rev-2.0` and `climasense-2.0-…` in the paths and names, except for what follows. What was checked before the order, and what only an assembled board can show: [`rev-2.0-preorder-check.md`](rev-2.0-preorder-check.md).
 
 ```
 python hardware/rev-2.0/tools/gen_fab.py
+python hardware/rev-2.0/tools/check_fab.py --jlc=<folder with JLCPCB's footprints>
 ```
 
-**Before exporting:** a full run of `gen_pcb.py` without `--keep`, then `check_pcb.py --require-routed` and `audit_pcb.py`. Check the stock of the display connector (C3249999: 981 on 2026-11-24, one maker), the SCD41 (C3659294: 411 on 2026-11-24), the SGP41, the module and the buck converter on the day.
+`check_fab.py` reads the files back and compares them with the board, pad by pad: paste, solder mask, copper, drill files, parts list, and the placement file against JLCPCB's own footprint of every part number (how to fetch those is in the script's head). The files in `hardware/rev-2.0/fab/` were written from the board of the pre-order check and passed it.
 
-**What the files hold:** 103 × 34 mm; plated holes of 0.3 mm (one per via; the count changes with every routing run), 4 plated slots (USB shell), 12 unplated holes (2 × 0.65, 4 × 0.9, 2 × 2.2, 4 × 3.2 mm); 36 part types; all parts on the top. The 22 test pads on the back, the mounting and frame holes and the panel are in neither the parts list nor the placement file.
+**Before exporting again:** a full run of `gen_pcb.py` without `--keep`, then `check_pcb.py --require-routed` and `audit_pcb.py`. On the day, check the stock of the SCD41 (C3659294: 281 on 2026-12-04, the lowest of all lines), the display connector (C3249999: 971, one maker), the SGP41 (2,007), the fuse (3,273), the module and the buck converter.
+
+**What the files hold:** 103 × 34 mm; plated holes of 0.3 mm (one per via; the count changes with every routing run), 4 plated slots (USB shell), 12 unplated holes (2 × 0.65, 4 × 0.9, 2 × 2.2, 4 × 3.2 mm); 37 part types, 76 parts, all on the top. The 22 test pads on the back, the mounting and frame holes and the panel are in neither the parts list nor the placement file.
 
 ### Board options
 
 - 2 layers, 103 × 34 mm, 1.6 mm, **ENIG**, quantity 5.
 - **Via covering: Tented**, not plugged. Most of the test pads on the back stand on a via that has to stay open inside the pad.
 - **Confirm production file: yes.**
-- **PCB remark** (replaces revision 1.0's): "J1 overhangs the bottom edge by 0.5 mm and the buttons SW1/SW2 overhang the top edge by 0.25 mm (board x 25–39 mm). Please attach the edge rails with routed gaps and mouse bites (no V-cut), or cut the rails back at these parts. Copper is 0.3 mm from the board edge. The milled slots inside the board are intentional."
+- **PCB remark** (replaces revision 1.0's):
 
-Why: JLCPCB adds its assembly rails to the two long edges, and on revision 2.0 parts stick out over both. The buttons' tips are 0.22 mm past the top edge and travel 0.2 mm; a rail joined flush to that edge would hold them pressed. Copper 0.3 mm from the edge is enough for a routed edge (0.2 mm) and too little for a V-cut (0.4 mm). How JLCPCB handles overhanging parts is not written on any of its pages (read 2026-11-24): **look at the rails in the production file before releasing it.**
+  > Parts overhang both long edges: USB-C connector J1 over the bottom edge by 0.5 mm (28 to 38 mm from the end with the large module U4), push buttons SW1 and SW2 over the top edge by up to 0.7 mm (25 to 39 mm from that end). Please join the edge rails with routed slots and mouse-bite tabs, not with a V-cut: copper is 0.3 mm from the board edge. No tab on the top edge between 25 and 47 mm and between 79 and 88 mm from that end, none on the bottom edge between 28 and 38 mm. The milled slots inside the board are intentional. U8 has one solder mask opening of 2.2 x 2.2 mm over all ten pads on purpose (its maker asks for no solder mask under the part): please keep it as it is.
+
+Why, from JLCPCB's pages as read on 2026-12-04 (sources in the pre-order check):
+
+- Standard assembly needs a panel of at least 70 × 70 mm, so JLCPCB adds two rails of 18 mm to the long edges (103 × 70 mm; revision 1.0's panel was 75 × 70 mm), the edges the connector and the buttons hang over.
+- Rails are joined by V-cut by default. A V-cut wants copper 0.4 mm from the edge (the board has 0.3 mm, the switches' holding pads 0.33 mm) and is placed to ±0.4 mm. For boards under 70 × 70 mm JLCPCB "will select a suitable production method for edge rail, for instance, mouse bite method": the remark asks for that, it cannot demand it.
+- Where the tabs go is JLCPCB's choice. The remark keeps them away from the buttons and the Qwiic connector (top, 25 to 47 mm), from the capacitor C10 and the CO2 sensor, which stand 1.1 and 2.4 mm from the top edge of the sensor island (79 to 88 mm), and from the USB connector. A ceramic capacitor next to a tab can crack when the rail is broken off.
+- The buttons do not collide with a rail: their underside is 0.7 mm above the board. (This page said until 2026-12-04 that a rail would hold them pressed.)
+- **In the production file, before releasing it:** the rails joined by tabs, none in the three stretches above; no V-cut line along the board's long edges; the solder mask layer at U8 one square opening, at J5 a bridge between every two pads.
+- **When the boards arrive, before the first plug-in:** measure the damper's two resistors R23 and R24, right of the fuse (1 Ω each); the protection of `+5V` at plug-in needs both branches.
+- **The rails** come attached. Cut the tabs with flush cutters, the ones on the sensor island first and without bending the island: it hangs on three narrow bridges, and the BMP580 on it reacts to board stress. A tab leaves a stub of a few tenths of a millimetre; the case has 0.3 mm of room round the board, so file the stubs flat at the BOOT tab, the buttons and the USB opening.
 
 ### Assembly options
 
-- Standard, top side, 2 of 5, "Confirm parts placement" with "do not confirm automatically".
-- **Remark:** "Do not wash or clean the boards after soldering: humidity and gas sensors on board. Do not open the lid of FPC connector J5."
+- Standard, top side, **5 of 5**, "Confirm parts placement" with "do not confirm automatically".
+- **Remark:**
+
+  > Do not wash or clean the boards after soldering: humidity and gas sensors on board. Do not open the lid of FPC connector J5. U8 (BMP580, LGA-10, 0.5 mm pitch, pads 0.30 x 0.325 mm) had open joints on our last order: please keep its stencil apertures at the full size of its pads, as in the paste layer, use a stencil of 0.10 mm if possible, and X-ray U8 on every board.
+
 - No board cleaning, no conformal coating. No substitutes for the sensors, the regulators, the module or J5.
 - Expect the hold for the SCD41's reflow temperature again.
+
+Why the remark about U8: JLCPCB makes the assembly stencil itself, not from the paste layer ("Stencil apertures are not identical to pad sizes"), publishes no thickness, and its standard for 0.5 mm pitch narrows an aperture to 0.24 mm. For U8's lands that gives a paste area ratio of 0.58 on a 0.12 mm stencil and 0.69 on 0.10 mm; with the aperture at the size of the land it is 0.65 and 0.78. Below about 0.66 paste tends to stay in the stencil. Revision 1.0's lands had 0.55 at 0.12 mm, and one of two boards came with open joints. Whether JLCPCB follows the remark is not known until they answer; ask in the order's chat which thickness and aperture they used. The paid option "User-specified stencil file" (about 24 USD) is the way to force the paste layer.
 
 ### Placement preview: what is new
 
@@ -133,16 +151,25 @@ In addition to the table above (J3 and J4 do not exist on 2.0):
 | Part | What to look for |
 | --- | --- |
 | J5, display connector | Opening towards the sensors (right), pin 1 at the triangle at the lower end of its pad row |
-| SW1, SW2 | Buttons over the top edge |
+| SW1, SW2 | Buttons over the top edge; the two drawn holes on the board's holes |
 | Q1 (3 pins) | The single pin towards the inductor L2 on its left |
 | D2, D3, D4 | Cathode at the bar on the silkscreen |
-| L2, C17–C28, R18–R21 | Sitting on their pads; direction does not matter |
+| D1, LED | Pin 1 at the top right of the part, the three colour pads towards the top edge (the part is turned by half a turn against revision 1.0) |
+| U3, sensor regulator | Now at the lower right, turned by half a turn against revision 1.0: three pins towards the top edge, pin 1 at the top right |
+| L2, C17–C30, R18–R24 | Sitting on their pads; direction does not matter |
 | TP1–TP22, H1–H4, FH1, FH2 | **Empty**, and not in the parts list |
 
-The placement file corrects J1, J2, U1, U3, U4, U9 as before and Q1, J5, SW1, SW2 in addition (`CORRECTIONS` in `gen_fab.py`); all ten were confirmed against JLCPCB's own footprints in the review. **Q1 may come back from JLCPCB's review turned by a quarter turn in the numbers**, like U3 and U9 on revision 1.0: JLCPCB has two drawings of such parts. If the pin-1 dot is still on the triangle, it is the other drawing and right; take the value over into `CORRECTIONS`. Anything else is an error.
+The placement file corrects J1, J2, U1, U3, U4, U9 as before and Q1, J5, SW1, SW2 in addition (`CORRECTIONS` in `gen_fab.py`). In the pre-order check JLCPCB's own footprint of every part number (EasyEDA data) was laid at the file's position and rotation, twice and independently: every pad of 74 of the 76 parts lands on our pad of the same number.
+
+**The two that do not are the regulators U3 and U9, and that is expected.** JLCPCB has two drawings of the TLV75533PDBVR (C404027), a quarter turn apart. The published one (EasyEDA, "…-BR") would need 90 for U3 and 270 for U9. The file has 180 and 0: the rule the engineer applied to revision 1.0's order (KiCad's rotation plus 270), which placed U3 and U9 correctly on both 1.0 boards. So:
+
+- In the **first preview on the order page**, U3 and U9 may be drawn a quarter turn off their pads. Do not correct the file for it.
+- In **"Confirm Parts Placement"** after the engineer's review, the three-pin side of each must lie on the three pads, pin 1 at the mark. That picture counts. If "Show Revised Items" lists U3 or U9 with a change of a quarter turn and the picture is right, it is the other drawing again; take the value over into `CORRECTIONS`.
+- **Q1 may come back turned by a quarter turn in the numbers** for the same reason (its drawing is of the same "…-BR" kind). If the pin-1 dot is still on the triangle, it is right. Anything else is an error.
 
 ### In the Gerber viewer
 
 - The outline with two closed slots and the cut round the SHT45 tongue.
 - Exactly 22 round pads open on the back, plus holes; no via open on the front; no paste on the test pads.
 - The four USB shell slots plated; pegs, switch bosses, 2.2 mm and 3.2 mm holes not plated.
+- At U8 (BMP580, on the sensor island): one square solder mask opening of 2.2 mm with ten pads in it and ten paste apertures of 0.30 × 0.325 mm.
