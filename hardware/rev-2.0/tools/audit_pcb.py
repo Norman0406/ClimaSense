@@ -46,8 +46,9 @@ NEAR = 0.45                  # edge-to-edge gap counted as "side by side", mm
 
 # pad pairs whose connection carries supply current
 SUPPLY_PATHS = (
-    ("VBUS", "J1.A9", "F1.1", "USB connector to fuse, nearer supply pad"),
-    ("VBUS", "J1.A4", "F1.1", "USB connector to fuse, farther supply pad"),
+    ("VBUS", "J1.A9", "R23.1", "USB connector to series resistor, nearer pad"),
+    ("VBUS", "J1.A4", "R23.1", "USB connector to series resistor, farther pad"),
+    ("/VBUS_R", "R23.2", "F1.1", "series resistor to fuse"),
     ("+5V", "F1.2", "U2.3", "fuse to buck converter input"),
     ("+5V", "C1.1", "U2.3", "buck input capacitor to buck input"),
     ("+5V", "F1.2", "U3.1", "fuse to sensor regulator input"),
@@ -90,10 +91,6 @@ SUPPLY_PATHS = (
     ("+3V3_QWIIC", "U9.5", "C16.1", "Qwiic regulator to its output capacitor"),
     ("Net-(U2-SW)", "U2.2", "L1.1", "buck switch pin to inductor"),
     ("+3V3", "L1.2", "C2.1", "buck inductor to output capacitor"),
-    ("+5V", "F1.2", "R23.1", "fuse to damper, first branch"),
-    ("+5V", "F1.2", "R24.1", "fuse to damper, second branch"),
-    ("/DAMP_A", "R23.2", "C29.1", "damper resistor to its capacitor, first branch"),
-    ("/DAMP_B", "R24.2", "C30.1", "damper resistor to its capacitor, second branch"),
 )
 
 

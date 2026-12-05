@@ -215,7 +215,8 @@ def build(lib: Library) -> Schematic:
     j1 = sch.add("Connector:USB_C_Receptacle_USB2.0_16P", "J1", "USB-C", 38.1, 53.34,
                  footprint="Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12",
                  fields={"LCSC": "C165948", "MPN": "TYPE-C-31-M-12"})
-    # VBUS is the raw connector supply; +5V is the same rail behind the resettable fuse
+    # VBUS is the raw connector supply; +5V is the same rail behind the series resistor R23 and the
+    # resettable fuse (R23 is drawn at the end of this file, so that no other reference changes)
     vb = j1.pos("A4")
     n_raw = (vb[0] + 5.08, vb[1])
     sch.wire(vb, n_raw)
@@ -224,7 +225,9 @@ def build(lib: Library) -> Schematic:
                  footprint="Fuse:Fuse_1206_3216Metric",
                  fields={"LCSC": "C371166", "MPN": "1206L075/16WR"},
                  ref_at=(-3.81, -3.81, "left"), value_at=(1.27, -3.81, "left"))
-    sch.wire(n_raw, f1.pos(1))
+    fx, fy = f1.pos(1)
+    sch.wire((fx, fy), (fx - 2.54, fy))
+    sch.label_at(fx - 2.54, fy, "VBUS_R", 180)
     sch.wire(f1.pos(2), (vb[0] + 30.48, vb[1]))
     sch.power_at(vb[0] + 30.48, vb[1], "+5V", (0, -1))
     sch.label(j1, "A5", "CC1")
@@ -760,39 +763,40 @@ def build(lib: Library) -> Schematic:
              "Board ID: IO2 low = revision 2.0 (R22); open on revision 1.0.\\n"
              "Read with the internal pull-up before any other pin is set up.", size=1.27)
 
-    # Damper on +5V (2026-12-04, pre-order check). When a cable is plugged in, its inductance rings
-    # with the rail's ceramic capacitors (C1, C3, C15: 12 uF at 0 V, 6.3 uF at 5 V, 5.3 uF at 6 V by
-    # Samsung's bias curves) and nothing damps it but the cable's and the fuse's resistance.
-    # Calculated with those curves, from a 5.25 V source: 6.2 V with 1 uH and 0.4 ohm in all (the
-    # design review's middle case), 8.8 V with 1 uH and 0.2 ohm, 7.9 V with one metre of thick cable
-    # and the fuse at its lowest resistance. The regulators U3 and U9 (TLV755P) have an absolute
-    # maximum of 6.0 V, the buck converter U2 6.5 V (6 V in the datasheet revision LCSC holds), and
-    # the protection part U1 does not clamp below 6 V and sits before the fuse.
-    # Two branches of 1 ohm in series with 22 uF across the rail, behind the fuse: together 0.5 ohm
-    # and 44 uF (21 uF at 5 V), three times the rail's own capacitance. With them the rail does not
-    # pass the source's voltage in any of those cases, from 5.0 to 5.5 V, also with the rail's
-    # capacitors 20 % high and the damper's 30 % low. With one branch missing it reaches 6.0 V with
-    # a metre of thick cable and 6.4 V in the review's worst case, both from 5.5 V. Calculated
-    # (docs/hardware/rev-2.0-preorder-check.md has the table), not measured.
-    # The resistors take the charging pulse at every plug-in: up to 4.5 A and 0.25 mJ each within
-    # about 30 us, which is why they are 0805 parts and why there are two. The 22 uF part is C2's
-    # (no new line in the parts list), the 1 ohm part a basic one at JLCPCB.
+    # Series resistor in the supply (2026-12-05), in place of the damper of 2026-12-04. When a live
+    # cable is plugged in, its inductance rings with the rail's ceramic capacitors (C1, C3, C15:
+    # 12 uF at 0 V, 6.3 uF at 5 V, 5.3 uF at 6 V by Samsung's bias curves) and nothing damps it but
+    # the cable's and the fuse's resistance. Calculated with those curves, from a 5.25 V source:
+    # 6.2 V with 1 uH and 0.4 ohm in all (the design review's middle case), 8.8 V with 1 uH and
+    # 0.2 ohm, 7.9 V with one metre of thick cable and the fuse at its lowest resistance. The
+    # regulators U3 and U9 (TLV755P) have an absolute maximum of 6.0 V, the buck converter U2 6.5 V
+    # (6 V in the datasheet revision LCSC holds), and the protection part U1 does not clamp below 6 V.
+    # The damper (two branches of 1 ohm + 22 uF across the rail) cured that, but its capacitors
+    # brought the charge the board draws at plug-in to 220 uC, against the 50 uC of the 10 uF that
+    # USB allows a device (USB 2.0, 7.2.4.1). A damper across the rail only works with several times
+    # the rail's own capacitance, so none fits inside that rule; a resistor in series does.
+    # R23, 1 ohm between VBUS and the fuse: with it the rail does not pass the source's voltage in
+    # any of the cases above, from 5.0 to 5.5 V, also with the rail's capacitors 30 % low; the bound
+    # no real cable reaches (0.06 ohm, 2.5 uH) gives 5.6 V. The charge at plug-in is the rail's own
+    # again, 48 uC, as on revision 1.0. Calculated (docs/hardware/rev-2.0-preorder-check.md has the
+    # table), not measured. It costs 0.5 V at the board's 0.5 A peaks.
+    # Its size is set by a short on +5V, where it carries what the fuse carries (the order of the
+    # two makes no difference): up to 1.4 A the fuse holds and the resistor takes up to 2 W for
+    # good; above 1.5 A the fuse trips, on average after 5 s at 1.5 A, 2 s at 2 A, 0.5 s at 3 A
+    # and 0.15 s at 4 A (Littelfuse 1206L, average time-current curves). A 2512 part of 2 W
+    # (Yageo RC2512FK-7W1RL: 12.5 W for 5 s in its overload test) is inside its ratings in all of
+    # that; an 0805 or 1206 part would burn before the fuse acts. An extended part at JLCPCB.
     # Drawn last, like R22, so that no other reference changes; it sits in the USB section.
-    for i, x in enumerate((116.84, 129.54)):
-        counters["R"] += 1
-        r_damp = sch.add("Device:R", f"R{counters['R']}", "1R", x, 71.12, 0,
-                         footprint="Resistor_SMD:R_0805_2012Metric",
-                         fields={"LCSC": "C25271", "MPN": "0805W8F100KT5E"},
-                         ref_at=(2.54, -2.54, "left"), value_at=(2.54, 0, "left"))
-        sch.power_at(*r_damp.pos(1), "+5V", (0, -1))
-        c_damp = cap("22uF", x, 82.55)
-        sch.power_at(*c_damp.pos(2), "GND", (0, 1))
-        (px, py), bottom = r_damp.pos(2), c_damp.pos(1)
-        mid = (px, round((py + bottom[1]) / 2 / 1.27) * 1.27)
-        sch.wire((px, py), mid)
-        sch.wire(mid, bottom)
-        sch.label_at(*mid, f"DAMP_{'AB'[i]}", 0)
-    sch.text(104.14, 92.71, "Damper on +5V: 2 x (1 ohm + 22 uF) against the peak when a cable is plugged in.", size=1.27)
+    counters["R"] += 1
+    r_ser = sch.add("Device:R", f"R{counters['R']}", "1R 2W", 116.84, 71.12, 0,
+                    footprint="Resistor_SMD:R_2512_6332Metric",
+                    fields={"LCSC": "C876259", "MPN": "RC2512FK-7W1RL"},
+                    ref_at=(2.54, -2.54, "left"), value_at=(2.54, 0, "left"))
+    sch.power_at(*r_ser.pos(1), "VBUS", (0, -1))
+    px, py = r_ser.pos(2)
+    sch.wire((px, py), (px, py + 2.54))
+    sch.label_at(px, py + 2.54, "VBUS_R", 270)
+    sch.text(104.14, 85.09, "R23 in series with the fuse: damps the peak when a live cable is plugged in.", size=1.27)
     return sch
 
 

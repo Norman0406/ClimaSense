@@ -356,6 +356,10 @@
       {
         "netclass": "Power",
         "pattern": "/DAMP_B"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/VBUS_R"
       }
     ]
   },

@@ -641,7 +641,7 @@ FRAME_FEET = ((10.7, 0.6, 14.6, 5.6),      # top left, under the panel's corner 
 # Two 2.2 mm holes locate the frame, one in the bottom left foot and one in the top right one,
 # far apart and on a diagonal; an M2 screw from the back can also hold the frame down there.
 FRAME_HOLES = ((15.5, 30.8), (66.5, 4.0))
-POWER_NETS = POWER_NETS + ("/EPD_SW", "/EPD_RESE", "/DAMP_A", "/DAMP_B")
+POWER_NETS = POWER_NETS + ("/EPD_SW", "/EPD_RESE", "/VBUS_R")
 # Bottom-layer ground that no signal may cut. The sensor island's ground reaches the main pours
 # only through the strip between the FPC slot and the sensor slot; the bottom layer of that
 # strip, and of the FPC landing area between J5 and the slot round both ends of the slot, stays
@@ -726,13 +726,15 @@ PREROUTED = PREROUTED + (
     # straight up into the same point. Nothing runs under the connector's shell (it starts at
     # y = 27.5); the bottom-layer link stays above the ground kept behind the connector. Left to
     # the router on revision 2.0 the farther pad took a 73 mm detour round the Qwiic connector.
-    dict(net="VBUS", pads=("J1.A4", "J1.B9", "U1.5", "J1.A9", "J1.B4", "F1.1"), vias=((32.6, 19.0), (35.4, 22.1)),
+    # (2026-12-05: it ends on the series resistor R23 instead of the fuse, see SERIES_R below: from
+    # where the two pads' tracks meet, on a diagonal below the fuse's lower pad into R23's lower pad)
+    dict(net="VBUS", pads=("J1.A4", "J1.B9", "U1.5", "J1.A9", "J1.B4", "R23.1"), vias=((32.6, 19.0), (35.4, 22.1)),
          tracks=(
              (0.4, ((30.6, 26.75), (30.6, 24.7), (30.1, 24.2), (30.1, 19.6), (31.3, 18.4), (32.0, 18.4), (32.5, 18.9),
                     (32.5, 20.05))),
              (0.4, ((32.5, 19.0), (32.6, 19.0))),
              (0.4, ((32.6, 19.0), (32.9, 19.0), (35.4, 21.5), (35.4, 22.1)), "bottom"),
-             (0.4, ((35.4, 22.1), (36.6, 23.3), (38.9, 23.3))),
+             (0.4, ((35.4, 22.1), (36.6, 23.3), (41.0, 27.7), (42.6, 27.7))),
              (0.4, ((35.5, 26.75), (35.5, 24.4), (36.6, 23.3))),
          )),
 )
@@ -1037,33 +1039,22 @@ PREROUTED = PREROUTED + (
     dict(net="Net-(D1-RK)", pads=("D1.2",), tracks=(
         (0.2, ((9.2, 4.8), (9.2, 4.6), (9.5, 4.3), (10.8, 4.3))),)),
 )
-# Damper on +5V (2026-12-04, pre-order check; gen_schematic.py has the reason and the numbers): two
-# branches of 1 ohm (0805) in series with 22 uF (0805) across the rail, against the voltage peak
-# when a cable is plugged in. They stand in the one free patch near the fuse, between the fuse
-# (courtyard to x 40.07) and the frame foot below the display lines (from x 44.6), above the I2C
-# pull-ups (courtyards from y 28.62): two columns 2.1 mm apart, in each the resistor above its
-# capacitor, the rail's pad at the top, the ground pad at the bottom. Where on the rail the
-# damper sits does not matter (the ringing is at 50 to 100 kHz), so no line of the supply moved
-# for it. Each resistor's lower pad is joined to its capacitor's upper pad by hand; the router
-# brings +5V to the two rail pads and gives the ground pads their vias. The right column stands
-# 1.9 mm higher than the left one (which the RST line's diagonal keeps down): below it the sensor
-# bus's lines keep their way to the pull-ups R12 and R13, which a block of four closed
-# (I2C_SCL or I2C_SDA stayed open in twelve attempts).
-# The capacitors' pads lie on the 0.1 mm grid; the resistors' centre is 0.0125 mm off it so that
-# their rail pads do.
-DAMPER = ((41.3, 0.0), (43.4, -1.9))     # x of each column, and how much higher the column stands
-for _i, (_x, _dy) in enumerate(DAMPER):
-    PLACEMENT[f"R{23 + _i}"] = (_x, round(23.2125 + _dy, 4), 270)   # pad 1 (+5V) up at y 22.3, pad 2 down at 24.125
-    PLACEMENT[f"C{29 + _i}"] = (_x, round(26.75 + _dy, 4), 270)     # pad 1 (damper node) up at y 25.8, pad 2 (GND) down at 27.7
-PREROUTED = PREROUTED + tuple(
-    dict(net=f"DAMP_{'AB'[_i]}", pads=(f"R{23 + _i}.2", f"C{29 + _i}.1"),
-         tracks=((0.6, ((_x, round(24.125 + _dy, 4)), (_x, round(25.8 + _dy, 4)))),))
-    for _i, (_x, _dy) in enumerate(DAMPER)) + tuple(
-    # each ground pad's via to its right, 0.175 mm from the pad: left to the router, the right column's
-    # stood under the capacitor, between its pads
-    dict(net="GND", pads=(f"C{29 + _i}.2",), vias=((round(_x + 1.2, 1), round(27.7 + _dy, 4)),),
-         tracks=((0.4, ((_x, round(27.7 + _dy, 4)), (round(_x + 1.2, 1), round(27.7 + _dy, 4)))),))
-    for _i, (_x, _dy) in enumerate(DAMPER))
+# Series resistor in the supply (2026-12-05; gen_schematic.py has the reason and the numbers), where
+# the damper of 2026-12-04 stood: R23, 1 ohm in a 2512 package, between VBUS and the fuse. It
+# stands upright in the one free patch near the fuse, between the fuse (courtyard to x 40.07) and
+# the frame foot below the display lines (from x 44.6), below the RST line's diagonal and above
+# the I2C pull-ups (courtyards from y 28.62): 0.25 mm from the RST line, 0.05 mm between the
+# courtyards at the pull-ups, which is all the room there is. Its VBUS pad (pad 1) is the lower
+# one, its upper pad goes to the fuse's lower pad, so the fuse still bridges the RST line and the
+# hand-drawn feed from the fuse to the buck converter is as it was.
+# VBUS reaches it from the point where the connector's two supply pads meet, on a diagonal below
+# the fuse's pad (0.34 mm from it); the link to the fuse leaves the fuse's pad to the right. Both
+# are drawn by hand and carry all the board's current without a via.
+SERIES_R = (42.6, 24.75)
+PLACEMENT["R23"] = (*SERIES_R, 90)      # pad 1 (VBUS) down at y 27.7125, pad 2 (to the fuse) up at y 21.7875
+PREROUTED = PREROUTED + (
+    dict(net="VBUS_R", pads=("R23.2", "F1.1"),
+         tracks=((0.6, ((38.9, 23.3), (40.6, 23.3), (41.8, 22.1), (42.6, 22.1))),)),)
 PLACEMENT["TP4"] = (44.6, 24.2, 0)
 SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[:3] != ("GND", 44.6, 25.1)) + (("GND", 44.6, 25.9, 0.8),)
 # The I2C pull-ups move to where the hand-drawn bus starts at the bottom edge (in 1.0 they sat
