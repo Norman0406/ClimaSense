@@ -43,7 +43,7 @@ TEST(DisplayCanvas, PictureCornersInThePanelsRam)
     EXPECT_EQ(to_panel(249, 121, Orientation::TailRight).source, 0);
     EXPECT_EQ(to_panel(249, 121, Orientation::TailRight).gate, 249);
     // Turned by 180 degrees: every pixel lands on the opposite one.
-    for (const auto [x, y] : {std::pair{0, 0}, std::pair{249, 0}, std::pair{17, 100}}) {
+    for (const auto &[x, y] : {std::pair{0, 0}, std::pair{249, 0}, std::pair{17, 100}}) {
         const PanelPixel a = to_panel(x, y, Orientation::TailRight);
         const PanelPixel b = to_panel(kWidth - 1 - x, kHeight - 1 - y, Orientation::TailLeft);
         EXPECT_EQ(a.source, b.source);
