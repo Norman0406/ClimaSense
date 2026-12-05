@@ -1069,7 +1069,7 @@ PREROUTED = PREROUTED + (
 # the damper of 2026-12-04 stood: R23, 1 ohm in a 2512 package, between VBUS and the fuse. It
 # stands upright in the one free patch near the fuse, between the fuse (courtyard to x 40.07) and
 # the frame foot below the display lines (from x 44.6), below the RST line's diagonal and above
-# the I2C pull-ups (courtyards from y 28.62): 0.25 mm from the RST line, 0.05 mm between the
+# the I2C pull-ups (courtyards from y 28.62): 0.36 mm from the RST line at its upper pad, 0.05 mm between the
 # courtyards at the pull-ups, which is all the room there is. Its VBUS pad (pad 1) is the lower
 # one, its upper pad goes to the fuse's lower pad, so the fuse still bridges the RST line and the
 # hand-drawn feed from the fuse to the buck converter is as it was.

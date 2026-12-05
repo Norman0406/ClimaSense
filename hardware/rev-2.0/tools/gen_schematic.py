@@ -791,11 +791,16 @@ def build(lib: Library) -> Schematic:
     # again, 48 uC, as on revision 1.0. Calculated (docs/hardware/rev-2.0-preorder-check.md has the
     # table), not measured. It costs 0.5 V at the board's 0.5 A peaks.
     # Its size is set by a short on +5V, where it carries what the fuse carries (the order of the
-    # two makes no difference): up to 1.4 A the fuse holds and the resistor takes up to 2 W for
-    # good; above 1.5 A the fuse trips, on average after 5 s at 1.5 A, 2 s at 2 A, 0.5 s at 3 A
-    # and 0.15 s at 4 A (Littelfuse 1206L, average time-current curves). A 2512 part of 2 W
-    # (Yageo RC2512FK-7W1RL: 12.5 W for 5 s in its overload test) is inside its ratings in all of
-    # that; an 0805 or 1206 part would burn before the fuse acts. An extended part at JLCPCB.
+    # two makes no difference). Above 1.5 A the fuse trips, on average after 5 s at 1.5 A, 2 s at
+    # 2 A, 0.5 s at 3 A and 0.15 s at 4 A (Littelfuse 1206L, average time-current curves). A 2512
+    # part of 2 W (Yageo RC2512FK-7W1RL) passes 12.5 W for 5 s in its overload test, which covers
+    # the fuse's time up to 3.5 A; above that it takes 13 to 22 W for 0.1 to 0.2 s, 2 to 3 J, for
+    # which Yageo gives no figure. An 0805 or 1206 part would burn before the fuse acts.
+    # What it does not cover (review of 2026-12-05): a fault that draws 1.15 to 1.5 A for long,
+    # which the fuse may hold. Yageo's mounting note gives a 2512 on a board 100 K/W, so on the
+    # two tracks it has here the part reaches its 155 degC at about 1.3 W (1.14 A); the 2 W are a
+    # rating with more copper than that. The board itself draws 0.1 A on average and 0.6 A in
+    # peaks: 10 mW and 0.4 W. An extended part at JLCPCB.
     # Drawn last, like R22, so that no other reference changes; it sits in the USB section.
     counters["R"] += 1
     r_ser = sch.add("Device:R", f"R{counters['R']}", "1R 2W", 116.84, 71.12, 0,

@@ -153,7 +153,7 @@ Boost and charge pump, as the specification's reference circuit (page 29): L2 fr
 | R22 | 4.7 kΩ, 0402 | C25900 | board ID on IO2, not part of the display; the same part as the I2C pull-ups, so no new BOM line. In the top left corner above the LED (8.4 / 2.6), between the mounting hole's keep-out and the frame foot; its line runs down the LED's left side into pin 27 |
 | C17–C24, C27, C28, and C3, C15 | Samsung CL10A105KB8NNNC, 1 µF, 50 V, X5R, 0603 | C15849 | keeps about 0.15 µF at 20 V, 0.21 µF at 15 V, 0.66 µF at 5 V |
 | C25, C26 | Samsung CL21A475KAQNNNE, 4.7 µF, 25 V, X5R, 0805 | C1779 | C26 keeps about 0.75 µF at 20 V |
-| R23 | Yageo RC2512FK-7W1RL, 1 Ω, 1 %, 2 W, 2512 | C876259 | in series between VBUS and the fuse (net `VBUS_R`), not part of the display; an extended part at JLCPCB. 2 W so that it outlasts the fuse on a short (12.5 W for 5 s in its overload test); in normal use it carries 0.1 A on average |
+| R23 | Yageo RC2512FK-7W1RL, 1 Ω, 1 %, 2 W, 2512 | C876259 | in series between VBUS and the fuse (net `VBUS_R`), not part of the display; an extended part at JLCPCB. 2 W so that it outlasts the fuse on a hard short (12.5 W for 5 s in its overload test). On its two tracks it is good for about 1.3 W for long (Yageo: 100 K/W for a 2512 on a board), which a fault of 1.15 to 1.5 A that the fuse holds would pass; in normal use it carries 0.1 A on average, 10 mW |
 
 - **C27 and C28 (2026-11-25):** a second capacitor on VGH and on VGL, at the diodes (review, finding 11). The first ones stand at J5, 16 and 26 mm from the diodes, where the panel uses the voltages; the reference circuit draws the one on VGH at its diode.
 - **Not done: 0805 capacitors for the driving voltages** (review, finding 10). They would keep 0.7 µF at 20 V, but the row along the top stands at 1.6 mm pitch and 0.8 mm parts are the widest that fit; it would mean laying out J5's upper pins again. The design equals Good Display's reference as it is.
@@ -224,7 +224,7 @@ All 25 on the back, named on the back silkscreen. No via and no pad lies in a na
 
 **VGH and VGL carry about ±20 V**, and their pads stand 2.3 mm from their neighbours: use a fine probe. VSH2 (5 V) has no pad. No rail can be isolated without removing a part (the fuse, L1, R5).
 
-**The board's current** is the voltage between the USB and the 5V pad divided by what lies between them: R23 (1.00 Ω ±1 %) and the fuse (0.09 to 0.29 Ω, the same on one board from day to day). Measure the resistance between the two pads once with the board unplugged; after that, millivolts across them are milliamperes to within that figure.
+**The board's current** is the voltage between the USB and the 5V pad divided by what lies between them: R23 (1.00 Ω ±1 %) and the fuse (0.09 to 0.29 Ω, the same on one board from day to day). Measure the resistance between the two pads once with the board unplugged; after that, millivolts across them are milliamperes to within that figure. The USB pad is bare VBUS, before the resistor and the fuse: a probe that slips from it onto ground shorts the supply with nothing of the board in between.
 
 ## Layout
 
