@@ -514,6 +514,41 @@ def alps_skrtlae010() -> Footprint:
 
 
 # --------------------------------------------------------------------------
+# Yageo RC2512, 1 ohm 2 W (RC2512FK-7W1RL, LCSC C876259): the series resistor R23
+# Part: Yageo RC_L series, version 12 of 2022-08-02, table 1: 6.35 +-0.10 x 3.10 +-0.15 x 0.55 mm,
+# terminals 0.60 +-0.20 mm.
+# Lands: Yageo "Chip Resistor Surface Mount, Mounting", V.10 of 2018-02-13, table 1 (reflow
+# soldering, fig. 4), size 2512: A 8.0 mm over all, B 4.4 mm between the lands, C 1.8 mm land
+# length, D 4.0 mm land width.
+# The lands here have Yageo's size, 1.8 x 4.0 mm, and stand 0.15 mm closer together on each side:
+# 7.70 mm over all, 4.10 mm between them. That is all the room R23 has on the board, between the
+# courtyards of R21 above it and of the pull-ups R12 and R13 below it (8.23 mm for its own
+# courtyard); 0.68 mm of land lies beyond the part's end instead of Yageo's 0.83 mm, and the
+# terminal's inner end (2.575 mm from the middle, 2.375 to 2.775 over its tolerance) lies on
+# the land, which starts at 2.05 mm. Until 2026-12-05 R23 stood on KiCad's R_2512_6332Metric
+# (1.225 x 3.35 mm, 7.15 mm over all, 57 % of this land area).
+# JLCPCB's footprint of C876259 (R2512: 1.28 x 3.46 mm at +-3.07 mm) lies inside these lands.
+# Pad 1 on the left, as in KiCad's footprint and JLCPCB's; the part has no direction.
+# --------------------------------------------------------------------------
+def yageo_rc2512() -> Footprint:
+    LENGTH, WIDTH, TERM = 6.35, 3.10, 0.60
+    LAND_L, LAND_W = 1.8, 4.0                # Yageo's C and D
+    OVER_ALL = 7.70                          # Yageo's A is 8.0
+    x = round(OVER_ALL / 2 - LAND_L / 2, 4)
+    assert x - LAND_L / 2 <= LENGTH / 2 - TERM - 0.20, "the terminal's inner end is not on the land at its tolerance"
+    fp = Footprint("R_2512_Yageo_Reflow",
+                   "Yageo RC2512 chip resistor (6.35 x 3.10 mm), lands 1.8 x 4.0 mm as in Yageo's mounting note, "
+                   "7.70 mm over all (Yageo: 8.0)",
+                   "resistor 2512 6332 Yageo", ref_at=(0, -3.0), value_at=(0, 3.0))
+    fp.pad(1, -x, 0, LAND_L, LAND_W)
+    fp.pad(2, x, 0, LAND_L, LAND_W)
+    fp.body(LENGTH, WIDTH)
+    fp.courtyard(round(OVER_ALL / 2 + 0.25, 4), round(LAND_W / 2 + 0.25, 4))
+    fp.model("${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_2512_6332Metric.step")
+    return fp
+
+
+# --------------------------------------------------------------------------
 # Unpopulated pin headers: a straight row of holes for a 2.54 mm pin header
 # Hole and pad as in KiCad's PinHeader_1xNN_P2.54mm_Vertical: 1.0 mm hole, 1.7 mm pad.
 # (Revision 2.0 uses none: the serial port is on standard test pads, and the sensor-side header is gone.)
@@ -537,7 +572,7 @@ def header(pins: int) -> Footprint:
     return fp
 
 
-FOOTPRINTS = (esp32_c6_wroom_1, sgp41, bmp580, led_19_337, kinghelm_fpc_24, alps_skrtlae010)
+FOOTPRINTS = (esp32_c6_wroom_1, sgp41, bmp580, led_19_337, kinghelm_fpc_24, alps_skrtlae010, yageo_rc2512)
 
 
 def main():

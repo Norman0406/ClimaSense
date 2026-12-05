@@ -14348,7 +14348,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Resistor_SMD:R_2512_6332Metric"
+		(property "Footprint" "climasense:R_2512_Yageo_Reflow"
 			(at 116.84 71.12 0)
 			(hide yes)
 			(show_name no)

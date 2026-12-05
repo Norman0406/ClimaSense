@@ -801,10 +801,11 @@ def build(lib: Library) -> Schematic:
     # two tracks it has here the part reaches its 155 degC at about 1.3 W (1.14 A); the 2 W are a
     # rating with more copper than that. The board itself draws 0.1 A on average and 0.6 A in
     # peaks: 10 mW and 0.4 W. An extended part at JLCPCB.
+    # Its lands are the size Yageo's mounting note draws (gen_footprints.py), since 2026-12-05.
     # Drawn last, like R22, so that no other reference changes; it sits in the USB section.
     counters["R"] += 1
     r_ser = sch.add("Device:R", f"R{counters['R']}", "1R 2W", 116.84, 71.12, 0,
-                    footprint="Resistor_SMD:R_2512_6332Metric",
+                    footprint="climasense:R_2512_Yageo_Reflow",
                     fields={"LCSC": "C876259", "MPN": "RC2512FK-7W1RL"},
                     ref_at=(2.54, -2.54, "left"), value_at=(2.54, 0, "left"))
     sch.power_at(*r_ser.pos(1), "VBUS", (0, -1))
