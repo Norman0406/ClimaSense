@@ -8,8 +8,8 @@
 
 `run` switches the board between BASE, the coolest settings (SGP41 off, SCD41 off, tag scan off,
 Wi-Fi power save max), and one test setting at a time, with BASE between every two tests, each for
---dwell minutes (30). It logs every message of the board to DIR/log.jsonl, every switch with the
-board's answer to DIR/events.jsonl, and the board's settings before the first switch to
+--dwell minutes (30). It logs the board's messages (no tag sightings, log lines or network
+details) to DIR/log.jsonl, every switch with the board's answer to DIR/events.jsonl, and the board's settings before the first switch to
 DIR/original-config.json; at the end, or on Ctrl-C, it sets those settings again. Run it again
 with the same DIR after an interruption: it appends, and keeps the original settings it saved
 first. On Windows it keeps the PC from sleeping while it runs (the screen may still turn off).
@@ -67,8 +67,23 @@ def append(path: Path, record: dict) -> None:
         f.write(json.dumps(record) + "\n")
 
 
+# The logs go into the public repository: leave out the Bluetooth tag sightings (they show when
+# someone's tags were in the room), the board's log lines and the network details.
+SKIPPED_TOPICS = ("/ble", "/log")
+PRIVATE_FIELDS = ("previous_log", "wifi_ssid", "mqtt_host", "mqtt_user")
+
+
+def public(topic: str, payload):
+    """The message as it may be stored, or None to leave it out."""
+    if topic.endswith(SKIPPED_TOPICS):
+        return None
+    if isinstance(payload, dict):
+        payload = {k: v for k, v in payload.items() if k not in PRIVATE_FIELDS}
+    return payload
+
+
 class Logger(threading.Thread):
-    """Writes every message of the board to log.jsonl; reconnects after a broker failure."""
+    """Writes the board's messages to log.jsonl (see public()); reconnects after a broker failure."""
 
     def __init__(self, broker, topic: str, path: Path):
         super().__init__(daemon=True)
@@ -86,6 +101,9 @@ class Logger(threading.Thread):
                             payload = json.loads(text)
                         except ValueError:
                             payload = text
+                        payload = public(m.topic, payload)
+                        if payload is None:
+                            continue
                         now = time.time()
                         append(self.path, {"rx": now, "rx_iso": stamp(now), "topic": m.topic,
                                            "retained": m.retained, "payload": payload})
