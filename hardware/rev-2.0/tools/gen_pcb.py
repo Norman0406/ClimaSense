@@ -268,6 +268,12 @@ INTERNALLY_JOINED = ("SW1", "SW2")
 # degrees. (width, points, "bottom") puts a track on the bottom layer, and `vias` lists
 # the vias such tracks end on. KiCad's rule check verifies clearances and that the pads
 # really end up connected.
+# The Qwiic supply's test pad (TP25), on the back, under the regulator between its output pin and its
+# unused pin, 0.3 and 0.4 mm from their pads. (Tried first: left of the output pin, at 42.9. There the
+# pad stood in the strip the sensor bus and SENS_EN come down on the bottom layer, and I2C_SCL stayed
+# open in three of eight seeds.)
+QWIIC_PAD = (44.9, 10.4)
+USB_PAD = (35.4, 22.1)         # VBUS's test pad (TP23), on the back, on the via where VBUS comes up beside the fuse
 PREROUTED = (
     # Buck converter, following TI's layout example for the TPS62A01 (datasheet fig. 8-24).
     # Top row of U2 from the left: input, switch, ground. Bottom row: enable, feedback, n.c.
@@ -389,8 +395,11 @@ PREROUTED = (
     # capacitor and the SDA pull-up into the connector's supply pad, and on over the top of
     # the connector's pads to the SCL pull-up. Each signal pad is joined straight down to
     # its pull-up; the module's tracks arrive from below.
-    dict(net="+3V3_QWIIC", pads=("U9.5", "C16.1", "R16.1", "J2.2", "R17.1"), tracks=(
+    # (2026-12-05: a stub from the regulator's output pin to a via under the regulator carries the
+    # supply's test pad on the back, TP25)
+    dict(net="+3V3_QWIIC", pads=("U9.5", "C16.1", "R16.1", "J2.2", "R17.1", "TP25.1"), vias=(QWIIC_PAD,), tracks=(
         (0.4, ((44.0, 10.4), (44.0, 5.3))),
+        (0.4, ((44.0, 10.4), QWIIC_PAD)),
         (0.2, ((44.0, 5.3), (44.0, 3.9), (43.8, 3.7), (41.2, 3.7), (41.0, 3.9), (41.0, 7.3))),
     )),
     # The three Qwiic signals run side by side from the module's corner pins to the
@@ -637,7 +646,7 @@ PLACEMENT.update({
 # with their labels on the back silkscreen. A pad on a hand-drawn line stands on a via of that
 # line (EPD_LINES); the others are reached by the router on the bottom layer; the ground pads lie
 # in the bottom pour.
-BACK_SIDE = {f"TP{n}" for n in range(1, 23)}
+BACK_SIDE = {f"TP{n}" for n in range(1, 26)}
 # Where the frame that carries the panel stands on the board (x0, y0, x1, y1): spots kept free of
 # parts (tracks and vias may run under them; the feet stand on the solder mask), drawn on the
 # comments layer. Proposed 2026-11-24, not yet agreed: one under each corner of the panel, as far
@@ -740,7 +749,7 @@ PREROUTED = PREROUTED + (
     # the router on revision 2.0 the farther pad took a 73 mm detour round the Qwiic connector.
     # (2026-12-05: it ends on the series resistor R23 instead of the fuse, see SERIES_R below: from
     # where the two pads' tracks meet, on a diagonal below the fuse's lower pad into R23's lower pad)
-    dict(net="VBUS", pads=("J1.A4", "J1.B9", "U1.5", "J1.A9", "J1.B4", "R23.1"), vias=((32.6, 19.0), (35.4, 22.1)),
+    dict(net="VBUS", pads=("J1.A4", "J1.B9", "U1.5", "J1.A9", "J1.B4", "R23.1", "TP23.1"), vias=((32.6, 19.0), USB_PAD),
          tracks=(
              (0.4, ((30.6, 26.75), (30.6, 24.7), (30.1, 24.2), (30.1, 19.6), (31.3, 18.4), (32.0, 18.4), (32.5, 18.9),
                     (32.5, 20.05))),
@@ -936,7 +945,10 @@ PREROUTED = PREROUTED + BACK_PAD_STUBS
 _ROW = (round(DRIVE_CAP_Y + 1.8, 3), round(DRIVE_CAP_Y + 3.4, 3))     # 1.0 and 2.6 mm below the capacitors' signal pads
 DRIVE_PADS = {"TP17": ("EPD_VSH1", "C19", 53.6, _ROW[0]), "TP18": ("EPD_VGH", "C22", 55.2, _ROW[1]),
               "TP19": ("EPD_VSL", "C21", 56.8, _ROW[0]), "TP20": ("EPD_VGL", "C23", 58.4, _ROW[1]),
-              "TP21": ("EPD_VCOM", "C24", 60.0, _ROW[0])}
+              "TP21": ("EPD_VCOM", "C24", 60.0, _ROW[0]),
+              # the panel's 1.8 V, added 2026-12-05 (Norman): the row continued to the left
+              "TP24": ("EPD_VDD", "C18", 52.0, _ROW[1])}
+PLACEMENT.update({"TP23": (*USB_PAD, 0), "TP25": (*QWIIC_PAD, 0)})
 PREROUTED = PREROUTED + tuple(
     dict(net=name, pads=(f"{cap}.1", f"{ref}.1"), vias=((x, y),),
          tracks=((0.2, ((x, round(DRIVE_CAP_Y + 0.775, 3)), (x, y))),))
@@ -1101,25 +1113,37 @@ NAME_AREA = (78.0, 28.4, 96.0, 33.7)
 # visible gaps either side are equal.
 NAME_X_SPAN = (SLOT_X[1], MOUNTING_HOLES[3][0] - 1.6)
 SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] != "ClimaSense Rev 2.0")
-# Every test pad's label, and on which side of the pad it stands. Its position is worked out when the
+# Every test pad's label, and on which side of the pad it stands (a third entry moves it from there, in mm). Its position is worked out when the
 # board is drawn (pad_label_position): the gap between the outer edge of the pad's silkscreen circle
 # and the nearest edge of the letters, as KiCad draws them, is TP_LABEL_GAP, and the letters are
 # centred on the pad across that direction (2026-11-22, Norman: the labels sat at different
 # distances, SCK almost on its circle).
 TP_LABEL_GAP = 0.4
 TP_LABELS = {
-    "TP1": ("5V", "below"), "TP2": ("3V3", "above"), "TP3": ("3VS", "left"), "TP4": ("GND", "below"),
-    # (SCK's label below its pad: above it, it lay over the ground via of R15)
-    "TP5": ("SCK", "below"), "TP6": ("SDI", "right"), "TP7": ("CS", "below"), "TP8": ("BSY", "right"),
+    # (5V above its pad since 2026-12-05: below it, it met USB's name, which stands right of its own pad)
+    "TP1": ("5V", "above"), "TP2": ("3V3", "right"), "TP3": ("3VS", "left"), "TP4": ("GND", "below"),
+    # 2026-12-05 (Norman: labels clearly readable, no via in one). CS above its pad and SCK right of its
+    # pad: below them, the two names touched each other, and SCK's ended at the DC pad's circle. 3V3 and
+    # RST right of their pads: 3V3 stood above its pad, 0.25 mm under DC's name, and RST's name below
+    # its pad had the ground via of C25 in it.
+    "TP5": ("SCK", "right"), "TP6": ("SDI", "right"), "TP7": ("CS", "above"), "TP8": ("BSY", "right"),
     "TP9": ("SDA", "above"), "TP10": ("SCL", "below"), "TP11": ("DC", "below"), "TP12": ("INT", "right"),
-    "TP13": ("GND", "right"), "TP14": ("GND", "above"), "TP15": ("TX", "above"), "TP16": ("RX", "above"),
+    # The serial pads stand 2.54 mm apart, and GND and TX were 0.32 mm apart and read as one word:
+    # TX stands 0.27 mm right of its pad's middle, 0.6 mm from either neighbour. (Tried: TX below its
+    # pad. The name then lay over the LED and the module's top pins, where no via may stand under
+    # a name, and the LED's supply stayed open in twelve attempts.)
+    "TP13": ("GND", "right"), "TP14": ("GND", "above"), "TP15": ("TX", "above", (0.27, 0.0)), "TP16": ("RX", "above"),
     # the driving voltages, in two rows: names above the upper row and below the lower one
     "TP17": ("SH1", "above"), "TP18": ("VGH", "below"), "TP19": ("VSL", "above"), "TP20": ("VGL", "below"),
-    "TP21": ("COM", "above"), "TP22": ("RST", "below"),
+    "TP21": ("COM", "above"), "TP22": ("RST", "right"),
+    # USB right of its pad, under the fuse, where the RST line and the fuse's pads leave no room for a
+    # via anyway. (Left of the pad the name touched the RST line's via and lay over the protection part
+    # U1; below it, it had a via of the USB data line in it. Both vias are drawn by hand.)
+    "TP23": ("USB", "right"), "TP24": ("VDD", "below"), "TP25": ("3VQ", "right"),
 }
 # their hand-placed labels from before go: every test pad is on the back now, so no label on the
 # component side names one (the 3V3 and 5V pads moved, and their old labels had stayed behind)
-SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] not in {text for text, _ in TP_LABELS.values()})
+SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] not in {entry[0] for entry in TP_LABELS.values()})
 # SENS_EN (IO10, lower pin row) runs with the sensor bus to the regulator's pull-up R5 by U3:
 # drawn by hand on the bottom layer under the bus along the bottom edge, from right of the USB
 # connector to below R5; the router joins its ends. Left to the router it found no way through.
@@ -1175,7 +1199,7 @@ PATCH_VIA_PAD = 0.5           # from the via's edge to any pad, as for the stitc
 # trying several with --seed=N; the one kept routes this board completely (seed 3 since R22 was
 # added on 2026-12-01: seeds 3 and 4 of 1-6 route it, seed 2, the one before, leaves one open;
 # of 7-12, 11 and 12 route it too, but leave as much or more pour unconnected than seed 3).
-ROUTE_SEED = 4   # closing run of the pre-order check (2026-12-05), seeds 1-12: 4, 6 and 7 route the board; 4 leaves the least pour out (108 mm2; 6: 118, 7: 112)
+ROUTE_SEED = 4   # closing run of 2026-12-05 (series resistor, long edges, 25 test pads), seeds 1-12: 4 and 9 give a board KiCad counts no open connection on and the audit passes; 4 leaves less pour out (128 mm2; 9: 169). In both the router itself reports one pocket of pour under the module, which the patch vias tie afterwards
 
 
 def P(x, y):
@@ -1259,10 +1283,11 @@ def pad_label_position(board, ref, label, side):
     label.SetPosition(P(cx + dx, cy + dy))
 
 
-def stitch_avoid():
+def stitch_avoid(labels=None):
     """Where no ground stitching via may go: under a silkscreen label (0.3 mm round its letters) and
-    within 1 mm of a test pad's edge (2026-11-22, Norman)."""
-    out = [(x0 - 0.3, y0 - 0.3, x1 + 0.3, y1 + 0.3) for x0, y0, x1, y1 in LABEL_BOXES]
+    within 1 mm of a test pad's edge (2026-11-22, Norman). `labels`: the labels' boxes, if they are
+    not those of the board this process has drawn (LABEL_BOXES)."""
+    out = [(x0 - 0.3, y0 - 0.3, x1 + 0.3, y1 + 0.3) for x0, y0, x1, y1 in (LABEL_BOXES if labels is None else labels)]
     # nor in the strips along the long edges that the pours leave free (POUR_EDGE)
     out += [(0, 0, W, POUR_EDGE + PATCH_VIA_EDGE), (0, H - POUR_EDGE - PATCH_VIA_EDGE, W, H)]
     for ref, (x, y, _) in PLACEMENT.items():
@@ -1355,7 +1380,13 @@ def tie_patches(board_file, report):
     Returns (patches tied, further vias, patches still left out, their area in mm2)."""
     from route_board import VIA_DIAMETER, VIA_DRILL
     record_file = state_file(board_file)
-    avoid = stitch_avoid() + [usb_body()]
+    # The labels are read from the board file: --seeds fills the pours in a process that has not drawn
+    # the board, so LABEL_BOXES is empty there, and the patch vias of the board it kept on 2026-12-05
+    # stood in four labels on the back.
+    drawn = pcbnew.LoadBoard(str(board_file))
+    labels = [text_box(t) for t in drawn.GetDrawings()
+              if t.GetClass() == "PCB_TEXT" and t.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS)]
+    avoid = stitch_avoid(labels) + [usb_body()]
     step = 0.1
     scratch = HW / "build" / (Path(board_file).stem + ".allpour.kicad_pcb")
     tied = further = 0
@@ -1868,7 +1899,7 @@ def main():
         label.SetTextThickness(FromMM(0.15))
         board.Add(label)
         LABEL_BOXES.append(text_box(label))
-    for ref, (text, side) in TP_LABELS.items():
+    for ref, (text, side, *nudge) in TP_LABELS.items():
         label = pcbnew.PCB_TEXT(board)
         label.SetText(text)
         # the pads are on the back: their labels too, mirrored so that they read from there
@@ -1878,6 +1909,9 @@ def main():
         label.SetTextThickness(FromMM(0.15))
         board.Add(label)
         pad_label_position(board, ref, label, side)
+        if nudge:
+            at = label.GetPosition()
+            label.SetPosition(VECTOR2I(at.x + FromMM(nudge[0][0]), at.y + FromMM(nudge[0][1])))
         LABEL_BOXES.append(text_box(label))
 
     # Which way up the board hangs: an arrow towards the top edge, "Up" beside it and the board
@@ -1977,7 +2011,8 @@ def main():
             stitch_pitch=STITCH_PITCH, stitch_subgrid=STITCH_SUBGRID, stitch_clear=STITCH_CLEAR, stitch_apart=STITCH_APART,
             stitch_extra=STITCH_EXTRA, stitch_avoid=stitch_avoid(), stitch_prefer=STITCH_PREFER,
             stitch_under=(MODULE[0] - 12.75, ROW_TOP + 1.05, MODULE[0] + 12.75, ROW_BOTTOM - 1.05) if STITCH_UNDER_MODULE else None,
-            via_avoid=list(LABEL_BOXES),      # no routed via under a label either (2026-11-22, Norman)
+            # no routed via under a label either (2026-11-22, Norman), nor within 0.15 mm of its letters
+            via_avoid=[(x0 - 0.15, y0 - 0.15, x1 + 0.15, y1 + 0.15) for x0, y0, x1, y1 in LABEL_BOXES],
             pour_edge=POUR_EDGE,
             via_cost=float(next((x.split('=')[1] for x in sys.argv[1:] if x.startswith('--via-cost=')), 30)),
             debug="--debug" in sys.argv[1:],

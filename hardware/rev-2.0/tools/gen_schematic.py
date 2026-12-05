@@ -465,6 +465,16 @@ def build(lib: Library) -> Schematic:
         tp = sch.add("Connector:TestPoint", f"TP{17 + i}", net, 157.48 + i * 7.62, 106.68,
                      footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
         sch.label(tp, "1", net)
+    # Three more (2026-12-05, Norman): the connector's supply before the series resistor and the
+    # fuse (with the 5V pad it shows the board's current), the panel's 1.8 V (is its controller
+    # powered, does the tail sit in J5) and the Qwiic supply, whose connector is under the panel.
+    for i, (net, name) in enumerate((("VBUS", "USB"), ("EPD_VDD", "EPD_VDD"), ("+3V3_QWIIC", "3V3_QWIIC"))):
+        tp = sch.add("Connector:TestPoint", f"TP{23 + i}", name, 157.48 + (6 + i) * 7.62, 106.68,
+                     footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
+        if net == "EPD_VDD":
+            sch.label(tp, "1", net)
+        else:
+            sch.power(tp, "1", net)
 
     # strapping: GPIO8 must be high to enter download mode
     pullup("10k", 27.94, 172.72, "+3V3", "IO8")
