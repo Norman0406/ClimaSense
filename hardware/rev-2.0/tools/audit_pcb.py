@@ -18,6 +18,14 @@ This script measures that, so the numbers in docs/hardware/layout.md can be repr
    the filled board. A part whose two pads heat or wet unequally in the oven lifts at one end
    or is pulled sideways; the listing flags the parts whose pads differ clearly.
 
+6. The long edges (added 2026-12-05): the two edges JLCPCB attaches its assembly rails to and,
+   unless it decides otherwise, scores with a V-cut. Lists the copper nearer than 1.0 mm to them
+   and the two-terminal parts within 6 mm with the way they lie; fails if a pour, a track or a
+   via is nearer than 0.4 mm (JLCPCB's figure for a V-cut).
+7. Labels on the back (added 2026-12-05): every test pad's name with what lies in it or near it.
+   Fails if a via or a pad lies in a label or two labels stand less than 0.4 mm apart: the
+   router keeps its own vias out of labels, hand-drawn ones are only seen here.
+
 Needs KiCad's own Python:
     "C:\\Program Files\\KiCad\\10.0\\bin\\python.exe" hardware/rev-2.0/tools/audit_pcb.py
 """
@@ -98,7 +106,7 @@ PAD_LAYERS = {}      # pad name -> the copper layers it is on (the test pads are
 BOARD = []           # the loaded board, for pad_balance()
 
 # Pad balance: the parts looked at, by footprint name, and what counts as "differs clearly"
-BALANCE_TWO_PAD = ("R_0402", "R_0805", "C_0402", "C_0603", "C_0805", "D_SOD-123", "L_1008", "L_Sunlord", "Fuse_1206")
+BALANCE_TWO_PAD = ("R_0402", "R_0805", "R_2512", "C_0402", "C_0603", "C_0805", "D_SOD-123", "L_1008", "L_Sunlord", "Fuse_1206")
 BALANCE_LEADLESS = ("U5", "U7", "U8")
 BALANCE_RING = (0.05, 0.15)   # the ring round a pad in which the copper that enters it is measured, mm
 BALANCE_NEAR = 1.0            # copper of the pad's net within this distance counts as attached, mm
@@ -473,6 +481,111 @@ def pad_balance(board):
     return out
 
 
+EDGE_LIST, EDGE_MIN, EDGE_PARTS = 1.0, 0.4, 6.0     # mm from a long edge: listed, not allowed, parts listed
+LABEL_NEAR, LABEL_APART = 0.3, 0.4                  # mm: a via this near a label is listed; labels at least this far apart
+
+
+def long_edges(board):
+    """What stands near the two long edges: (lines, defects)."""
+    box = board.GetBoardEdgesBoundingBox()
+    top = min(box.GetTop(), box.GetBottom()) * MM + 0.05 - ORIGIN[1]          # the outline is drawn 0.1 mm wide
+    height = box.GetHeight() * MM - 0.1
+    off = lambda y0, y1: min(y0 - top, top + height - y1)
+    found, defects = {}, 0
+    for t in board.GetTracks():
+        if t.GetClass() == "PCB_VIA":
+            y, r = t.GetPosition().y * MM - ORIGIN[1], t.GetWidth(pcbnew.F_Cu) * MM / 2
+            d, kind = off(y - r, y + r), "via"
+        else:
+            ys, w = (t.GetStart().y * MM - ORIGIN[1], t.GetEnd().y * MM - ORIGIN[1]), t.GetWidth() * MM / 2
+            d, kind = off(min(ys) - w, max(ys) + w), "track"
+        if d < EDGE_LIST:
+            found.setdefault((kind, t.GetNetname()), []).append(d)
+    for fp in board.GetFootprints():
+        for pad in fp.Pads():
+            if pad.IsOnLayer(pcbnew.F_Cu) or pad.IsOnLayer(pcbnew.B_Cu):
+                bb = pad.GetBoundingBox()
+                d = off(bb.GetTop() * MM - ORIGIN[1], bb.GetBottom() * MM - ORIGIN[1])
+                if d < EDGE_LIST:
+                    found.setdefault(("pad", f"{fp.GetReference()}.{pad.GetNumber()} {pad.GetNetname()}"), []).append(d)
+    for z in board.Zones():
+        if z.GetIsRuleArea():
+            continue
+        for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+            if z.IsOnLayer(layer) and z.GetFilledPolysList(layer).OutlineCount():
+                bb = z.GetFilledPolysList(layer).BBox()
+                found.setdefault(("pour", f"{z.GetNetname()} {board.GetLayerName(layer)}"), []).append(
+                    off(bb.GetTop() * MM - ORIGIN[1], bb.GetBottom() * MM - ORIGIN[1]))
+    out = [f"The long edges (the assembly rails' edges): copper nearer than {EDGE_LIST} mm"]
+    for (kind, name), ds in sorted(found.items()):
+        bad = kind != "pad" and min(ds) < EDGE_MIN - 1e-6
+        defects += bad
+        out.append(f"  {kind:<6}{name:<34}{min(ds):>6.2f} mm ({len(ds)})" + ("   NEARER THAN A V-CUT ALLOWS" if bad else ""))
+    if not found:
+        out.append("  none")
+    out.append(f"Two-terminal parts within {EDGE_PARTS} mm of a long edge, nearest first (a part lying across the edge")
+    out.append(" is bent along its length when a rail is snapped off; one lying along it is not)")
+    rows = []
+    for fp in board.GetFootprints():
+        pads = [pad for pad in fp.Pads() if pad.IsOnLayer(pcbnew.F_Cu) and pad.GetNumber()]
+        if len(pads) != 2 or fp.GetReference().startswith("TP"):
+            continue
+        boxes = [pad.GetBoundingBox() for pad in pads]
+        d = off(min(b.GetTop() for b in boxes) * MM - ORIGIN[1], max(b.GetBottom() for b in boxes) * MM - ORIGIN[1])
+        if d <= EDGE_PARTS:
+            dx = abs(pads[0].GetPosition().x - pads[1].GetPosition().x)
+            dy = abs(pads[0].GetPosition().y - pads[1].GetPosition().y)
+            rows.append((d, f"  {fp.GetReference():<5}{str(fp.GetFPID().GetLibItemName()):<22}{d:>6.2f} mm   "
+                            + ("along the edge" if dx > dy else "across")))
+    out += [row for _, row in sorted(rows)]
+    return out, defects
+
+
+def back_labels(board):
+    """Every label on the back with what lies in it or near it: (lines, defects)."""
+    def box(shape):
+        return (shape.GetLeft() * MM - ORIGIN[0], shape.GetTop() * MM - ORIGIN[1],
+                shape.GetRight() * MM - ORIGIN[0], shape.GetBottom() * MM - ORIGIN[1])
+
+    def disc_gap(b, x, y, r):
+        return math.hypot(max(b[0] - x, 0, x - b[2]), max(b[1] - y, 0, y - b[3])) - r
+
+    def box_gap(a, b):
+        return math.hypot(max(b[0] - a[2], a[0] - b[2], 0), max(b[1] - a[3], a[1] - b[3], 0))
+
+    labels = [(t.GetText(), box(t.GetEffectiveTextShape().BBox())) for t in board.GetDrawings()
+              if t.GetClass() == "PCB_TEXT" and t.GetLayer() == pcbnew.B_SilkS]
+    vias = [(v.GetPosition().x * MM - ORIGIN[0], v.GetPosition().y * MM - ORIGIN[1], v.GetWidth(pcbnew.B_Cu) * MM / 2,
+             v.GetNetname()) for v in board.GetTracks() if v.GetClass() == "PCB_VIA"]
+    pads = []
+    for fp in board.GetFootprints():
+        for pad in fp.Pads():
+            if pad.IsOnLayer(pcbnew.B_Mask) or pad.GetDrillSize().x > 0:
+                r = max(pad.GetSize(pcbnew.B_Cu).x, pad.GetSize(pcbnew.B_Cu).y, pad.GetDrillSize().x, pad.GetDrillSize().y) * MM / 2
+                pads.append((pad.GetPosition().x * MM - ORIGIN[0], pad.GetPosition().y * MM - ORIGIN[1], r,
+                             f"{fp.GetReference()}.{pad.GetNumber()}"))
+    out, defects = [f"Labels on the back ({len(labels)}): what lies in each or within {LABEL_NEAR} mm of it"], 0
+    for text, b in sorted(labels, key=lambda item: (item[1][0], item[1][1])):
+        notes = []
+        for x, y, r, net in vias:
+            gap = disc_gap(b, x, y, r)
+            if gap < 0:
+                notes.append(f"VIA IN IT ({net}, {x:.1f} / {y:.1f})")
+                defects += 1
+            elif gap < LABEL_NEAR:
+                notes.append(f"via {gap:.2f} mm ({net})")
+        for x, y, r, name in pads:
+            if disc_gap(b, x, y, r) < 0:
+                notes.append(f"PAD IN IT ({name})")
+                defects += 1
+        for other, b2 in labels:
+            if (other, b2) != (text, b) and box_gap(b, b2) < LABEL_APART - 1e-6:
+                notes.append(f"{other} ONLY {box_gap(b, b2):.2f} mm AWAY")
+                defects += 1
+        out.append(f"  {text:<5} at {b[0]:6.2f} / {b[1]:5.2f}   " + ("; ".join(notes) or "clear"))
+    return out, defects
+
+
 def side_by_side(tracks):
     """Length over which two different nets run within NEAR of each other on one layer."""
     points = defaultdict(list)
@@ -537,13 +650,24 @@ def main() -> int:
     out.append("")
     out += pad_balance(BOARD[0])
 
+    out.append("")
+    lines, edge_defects = long_edges(BOARD[0])
+    out += lines
+    out.append("")
+    lines, label_defects = back_labels(BOARD[0])
+    out += lines
+
     text = "\n".join(out)
     print(text)
     (HW / "build").mkdir(exist_ok=True)
     (HW / "build" / "audit.txt").write_text(text + "\n", encoding="utf-8")
     if defects:
         print(f"\n{defects} defect(s): a net crosses itself or has a loop")
-    return 1 if defects else 0
+    if edge_defects:
+        print(f"\n{edge_defects} defect(s): copper nearer to a long edge than a V-cut allows")
+    if label_defects:
+        print(f"\n{label_defects} defect(s): a via or a pad in a label on the back, or two labels too close")
+    return 1 if defects or edge_defects or label_defects else 0
 
 
 if __name__ == "__main__":

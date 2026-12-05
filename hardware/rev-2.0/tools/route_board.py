@@ -81,7 +81,7 @@ _PER_NET_KEYS = ("prerouted", "fixed_tracks", "fixed_feeds", "free_feeds")
 _RUN_KEYS = ("keep", "seed", "attempts", "debug", "via_cost", "hand_out", "timing", "stitch_avoid",
              "stitch_pitch", "stitch_subgrid", "stitch_clear", "stitch_apart", "stitch_extra", "stitch_under",
              "stitch_prefer", "stitched",
-             "reserve_top", "reserve_bottom", "via_avoid")
+             "reserve_top", "reserve_bottom", "via_avoid", "pour_edge")
 
 
 def _canonical(v):
@@ -1820,8 +1820,11 @@ def run(board, origin, geo, log=print):
         top_only.AddLayer(pcbnew.F_Cu)
         z.SetLayerSet(top_only)
     px0, px1 = ax + 0.2, bx0 - 0.1
+    # geo["pour_edge"]: how far the pours stay from the two long edges (the edges the assembly
+    # rails are attached to; a V-cut there wants copper well back from its line)
+    pe = geo.get("pour_edge", 0.0)
     for layer, label in ((pcbnew.F_Cu, "GND top"), (pcbnew.B_Cu, "GND bottom")):
-        zone([(px0, 0), (px1, 0), (px1, H), (px0, H)], layer=layer, net=kicad_net["GND"], name=label)
+        zone([(px0, pe), (px1, pe), (px1, H - pe), (px0, H - pe)], layer=layer, net=kicad_net["GND"], name=label)
     # Pads at the end of a tight row can only get one thermal spoke; join those solidly.
     for fp in board.GetFootprints():
         if fp.GetReference() in geo["solid_pour_pads"]:

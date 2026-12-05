@@ -190,7 +190,11 @@ PLACEMENT = {
     # Both capacitors are centred on the pair of pins they serve (ground 6 / supply 7 at
     # the bottom, ground 20 / emitter supply 19 at the top).
     "C9": (55.125, 14.6, 180),   # 10 uF below pins 6 and 7
-    "C10": (55.125, 1.4, 180),   # 100 nF above pins 20 and 19
+    # 100 nF of the emitter supply: beside the sensor's upper left corner, lying along the top edge
+    # and 4.3 mm from it (2026-12-05; until then above pins 20 and 19, 1.1 mm from the edge the
+    # assembly rail is snapped off at). Between the slot (copper 0.37 mm from its edge) and the
+    # sensor's courtyard, which leaves 0.015 mm.
+    "C10": (50.63, 4.6, 0),
     "U7": (66.0, 10.0, 0),       # SGP41, next to the SCD41
     # Heater supply capacitor and filter resistor on the right, one above the other, so that
     # their 3.3 V pads are neighbours.
@@ -296,6 +300,10 @@ PREROUTED = (
     # runs from the 10 uF capacitor up through the supply pin, on under the package between
     # the centre pad and the unused pads on the right, to the emitter supply pin and its
     # 100 nF capacitor. It follows the pins' centre lines, which are off the grid.
+    # (2026-12-05: the capacitor stands left of the sensor now. From pin 19 the track runs up,
+    # along the top of the sensor 1.25 mm inside the board edge, and down the sensor's left side
+    # into the capacitor's left pad: 10.8 mm instead of 1.9 mm, for a part that only has to hold
+    # the emitter's supply still at high frequency; the 10 uF below the sensor carries the pulse.)
     # At the lower right corner of the centre pad it passes the sensor's vent ("thermal
     # relief hole", 0.25 mm, at 59.94 / 10.44). The datasheet keeps a circle of 0.6 mm round
     # that hole free (SCD4x datasheet v1.7, figure 4). The track is therefore thin there
@@ -304,13 +312,14 @@ PREROUTED = (
         (0.4, ((55.75, 14.6), (55.75, 10.5), (55.95, 10.3), (59.3, 10.3))),
         (0.2, ((59.3, 10.3), (59.4, 10.3), (59.8, 9.9), (59.8, 9.8))),
         (0.4, ((59.8, 9.8), (59.8, 4.9), (59.6, 4.7), (55.95, 4.7), (55.75, 4.5), (55.75, 3.3))),
-        (0.3, ((55.75, 3.3), (55.75, 1.4))),
+        (0.3, ((55.75, 3.3), (55.75, 1.6), (55.55, 1.4), (50.3, 1.4), (50.1, 1.6), (50.1, 4.6))),
     )),
     dict(net="GND", pads=("U6.6", "C9.2"), tracks=(
         (0.4, ((54.5, 11.7), (54.5, 14.6))),                     # ground pin straight down into the 10 uF
     )),
     dict(net="GND", pads=("U6.20", "C10.2"), tracks=(
-        (0.3, ((54.5, 3.3), (54.5, 1.4))),                       # ground pin straight up into the 100 nF
+        # ground pin up, then inside the supply's track along the top and down into the 100 nF's right pad
+        (0.3, ((54.5, 3.3), (54.5, 2.2), (54.3, 2.0), (51.3, 2.0), (51.1, 2.2), (51.1, 4.6))),
     )),
     # SGP41 filter capacitor: straight across into the supply pin and the ground pin
     dict(net="SGP_VDD", pads=("C11.1", "U7.1"), tracks=(
@@ -571,6 +580,7 @@ J5_X = round(PANEL[2] - J5_FRONT_INSIDE_GLASS - 4.90 / 2, 3)        # 64.55
 # all tracks are on; at y 16.75 pin p lies on y = 23.0 - 0.5 p, on the grid. The tail has more play
 # in the connector than that. (The USB connector and the BMP580 are placed like this too.)
 J5_Y = round(PANEL_TAIL_Y - 0.05, 2)
+DRIVE_CAP_Y = 6.6      # the row of 1 uF capacitors of J5's upper pins (4.1 until 2026-12-05)
 PLACEMENT.update({
     "J5": (J5_X, J5_Y, 90),
     # The panel's pin 1 is at the bottom now: the gate-drive pins (GDR, RESE: 2, 3) are at the
@@ -604,7 +614,9 @@ PLACEMENT.update({
     # that carries the voltage towards the pins. From the left in the order of their pins from the
     # bottom, so that their lines need not cross: +3V3 (pins 15, 16), VDD (18), VSH1 (20), VGH (21),
     # VSL (22), VGL (23), VCOM (24).
-    **{f"C{n}": (50.4 + 1.6 * i, 4.1, 90) for i, n in enumerate((17, 18, 19, 22, 21, 23, 24))},
+    # (2026-12-05: the row stands 2.5 mm further in. The capacitors lie across the top edge, the
+    # edge the assembly rail is snapped off at, and their ground pads were 2.9 mm from it; now 5.4 mm.)
+    **{f"C{n}": (50.4 + 1.6 * i, DRIVE_CAP_Y, 90) for i, n in enumerate((17, 18, 19, 22, 21, 23, 24))},
     # VSH2 is the panel's pin 5, among the lower pins: its capacitor lies left of that pin, the
     # voltage pad towards it.
     "C20": (59.2, 20.0, 180),
@@ -921,11 +933,13 @@ PREROUTED = PREROUTED + BACK_PAD_STUBS
 # at 1.6 mm pitch and two pads side by side need 2 mm; the router takes each line on to J5 from
 # its via. VDD and VSH2 have none (1.8 V and 5 V, not needed to find a fault in the boost
 # circuit). RST's pad stands on a via of its hand-drawn line (RST_PAD).
-DRIVE_PADS = {"TP17": ("EPD_VSH1", "C19", 53.6, 5.9), "TP18": ("EPD_VGH", "C22", 55.2, 7.5),
-              "TP19": ("EPD_VSL", "C21", 56.8, 5.9), "TP20": ("EPD_VGL", "C23", 58.4, 7.5),
-              "TP21": ("EPD_VCOM", "C24", 60.0, 5.9)}
+_ROW = (round(DRIVE_CAP_Y + 1.8, 3), round(DRIVE_CAP_Y + 3.4, 3))     # 1.0 and 2.6 mm below the capacitors' signal pads
+DRIVE_PADS = {"TP17": ("EPD_VSH1", "C19", 53.6, _ROW[0]), "TP18": ("EPD_VGH", "C22", 55.2, _ROW[1]),
+              "TP19": ("EPD_VSL", "C21", 56.8, _ROW[0]), "TP20": ("EPD_VGL", "C23", 58.4, _ROW[1]),
+              "TP21": ("EPD_VCOM", "C24", 60.0, _ROW[0])}
 PREROUTED = PREROUTED + tuple(
-    dict(net=name, pads=(f"{cap}.1", f"{ref}.1"), vias=((x, y),), tracks=((0.2, ((x, 4.875), (x, y))),))
+    dict(net=name, pads=(f"{cap}.1", f"{ref}.1"), vias=((x, y),),
+         tracks=((0.2, ((x, round(DRIVE_CAP_Y + 0.775, 3)), (x, y))),))
     for ref, (name, cap, x, y) in DRIVE_PADS.items())
 PLACEMENT.update({ref: (x, y, 0) for ref, (name, cap, x, y) in DRIVE_PADS.items()})
 PLACEMENT["TP22"] = (*RST_PAD, 0)
@@ -1148,6 +1162,12 @@ STITCH_UNDER_MODULE = True
 # patch only).
 PATCH_MIN_AREA = 1.0
 PATCH_REACH = 5.0
+# The ground pours keep 1.0 mm from the two long edges (2026-12-05, Norman; 0.3 mm until then, the
+# board's rule for copper to an edge). JLCPCB attaches its assembly rails to those edges and joins
+# them by a V-cut unless it decides otherwise (revision 1.0's were); a V-cut wants copper 0.4 mm
+# from its line, "recommended 1.0 mm", and the line is placed to +-0.4 mm. Tracks and pads are not
+# moved by this: audit_pcb.py lists whatever copper is nearer than 1.0 mm to those edges.
+POUR_EDGE = 1.0
 PATCH_VIA_EDGE = 0.3          # from the via's centre to the edge of the copper it stands in, both layers: the via lies wholly in ground copper
 PATCH_VIA_SPACING = 0.9       # between the centres of a patch via and any other via
 PATCH_VIA_PAD = 0.5           # from the via's edge to any pad, as for the stitching vias
@@ -1243,6 +1263,8 @@ def stitch_avoid():
     """Where no ground stitching via may go: under a silkscreen label (0.3 mm round its letters) and
     within 1 mm of a test pad's edge (2026-11-22, Norman)."""
     out = [(x0 - 0.3, y0 - 0.3, x1 + 0.3, y1 + 0.3) for x0, y0, x1, y1 in LABEL_BOXES]
+    # nor in the strips along the long edges that the pours leave free (POUR_EDGE)
+    out += [(0, 0, W, POUR_EDGE + PATCH_VIA_EDGE), (0, H - POUR_EDGE - PATCH_VIA_EDGE, W, H)]
     for ref, (x, y, _) in PLACEMENT.items():
         if ref.startswith("TP"):
             out.append((x - 1.5, y - 1.5, x + 1.5, y + 1.5))
@@ -1956,6 +1978,7 @@ def main():
             stitch_extra=STITCH_EXTRA, stitch_avoid=stitch_avoid(), stitch_prefer=STITCH_PREFER,
             stitch_under=(MODULE[0] - 12.75, ROW_TOP + 1.05, MODULE[0] + 12.75, ROW_BOTTOM - 1.05) if STITCH_UNDER_MODULE else None,
             via_avoid=list(LABEL_BOXES),      # no routed via under a label either (2026-11-22, Norman)
+            pour_edge=POUR_EDGE,
             via_cost=float(next((x.split('=')[1] for x in sys.argv[1:] if x.startswith('--via-cost=')), 30)),
             debug="--debug" in sys.argv[1:],
             attempts=next((int(x.split("=")[1]) for x in sys.argv[1:] if x.startswith("--attempts=")), 12),
