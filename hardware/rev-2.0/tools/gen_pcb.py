@@ -756,7 +756,7 @@ PREROUTED = PREROUTED + (
              (0.4, ((32.5, 19.0), (32.6, 19.0))),
              (0.4, ((32.6, 19.0), (32.9, 19.0), (35.4, 21.5), (35.4, 22.1)), "bottom"),
              (0.4, ((35.4, 22.1), (36.6, 23.3))),
-             (0.6, ((36.6, 23.3), (40.8, 27.5), (43.5, 27.5))),
+             (0.6, ((36.6, 23.3), (40.75, 27.45), (43.5, 27.45))),
              (0.4, ((35.5, 26.75), (35.5, 24.4), (36.6, 23.3))),
          )),
 )
@@ -782,7 +782,10 @@ RST_PAD = (52.5, 18.9)
 EPD_PADS = {"TP7": (45.4, 16.5), "TP5": (47.6, 15.5), "TP11": (49.8, 17.7), "TP6": (50.2, 13.3),
             "TP8": (round(J5_X - 1.65, 2), 6.6)}
 R20_AT = (39.49, 15.0)        # EPD_CS pull-up, horizontal: +3V3 pad at x 38.98, CS pad at x 40.0
-R21_AT = (46.0, 19.41)        # EPD_RST pull-up, upright: RST pad on the line at y 18.9, +3V3 pad below
+# (R21 stood at x 46.0 until 2026-12-05: there its +3V3 pad was 0.5 mm from the corner of R23's upper land,
+# once R23 had its larger lands. 2 mm further along the RST line it is clear of R23 and nearer to C25, whose
+# +3V3 it takes.)
+R21_AT = (48.0, 19.41)        # EPD_RST pull-up, upright: RST pad on the line at y 18.9, +3V3 pad below
 _J5 = round(J5_X - 2.65, 2)   # where a line ends on J5's pads: 61.9
 _UP = round(J5_X - 1.65, 2)   # the lane between J5's pad row and its upper holding pad: 62.9
 EPD_LINES = (
@@ -1068,27 +1071,29 @@ PREROUTED = PREROUTED + (
 )
 # Series resistor in the supply (2026-12-05; gen_schematic.py has the reason and the numbers), where
 # the damper of 2026-12-04 stood: R23, 1 ohm in a 2512 package, between VBUS and the fuse. It
-# stands upright beside the fuse (courtyard to x 40.07), below the RST line's diagonal, between
-# the courtyard of R21 above it (to y 20.39) and those of the I2C pull-ups below it (from
-# y 28.62). Its VBUS pad (pad 1) is the lower one, its upper pad goes to the fuse's lower pad, so
+# stands upright beside the fuse (courtyard to x 40.07), below the RST line's diagonal and above
+# the I2C pull-ups (courtyards from y 28.62). Its VBUS pad (pad 1) is the lower one, its upper pad goes to the fuse's lower pad, so
 # the fuse still bridges the RST line and the hand-drawn feed from the fuse to the buck converter
 # is as it was.
 # Its lands have the size Yageo's mounting note draws, 1.8 x 4.0 mm (gen_footprints.py; the same
 # day, after the review: it stood on KiCad's smaller ones at 42.6 / 24.75). For that it stands
 # 0.9 mm further right, and the frame foot below the display lines, which began at x 44.6, begins
 # at 45.8 (FRAME_FEET; Norman: the foot can give way). Gaps: 0.29 mm from its upper land to the
-# RST line, under 0.1 mm between its courtyard and those of R21, the pull-ups and C28, 0.05 mm
-# to the foot. That is all the room there is: Yageo's 8.0 mm over all would need the pull-ups
-# moved.
+# RST line, under 0.1 mm between its courtyard and those of the pull-ups and C28, 0.05 mm to the
+# foot. That is all the room there is: Yageo's 8.0 mm over all would need the pull-ups or C28
+# moved. (R21, the RST line's pull-up, stood right above its upper land and moved 2 mm along its
+# line, see R21_AT.)
 # VBUS reaches it from the point where the connector's two supply pads meet, on a diagonal below
-# the fuse's pad (0.24 mm from it); the link to the fuse leaves the fuse's pad to the right. Both
+# the fuse's pad (0.3 mm from its rounded corner); the link to the fuse leaves the fuse's pad to the right. Both
 # are drawn by hand, 0.6 and 0.8 mm wide (they are also what carries R23's heat away), and carry
-# all the board's current without a via.
+# all the board's current without a via. Each enters its land through the middle of the land's
+# left edge, on the land's centre line (the link first ran into the upper land 0.55 mm below
+# that line, and its edge stood 0.05 mm proud of the land's corner: a step, Norman 2026-12-05).
 SERIES_R = (43.5, 24.5)
 PLACEMENT["R23"] = (*SERIES_R, 90)      # pad 1 (VBUS) down at y 27.45, pad 2 (to the fuse) up at y 21.55
 PREROUTED = PREROUTED + (
     dict(net="VBUS_R", pads=("R23.2", "F1.1"),
-         tracks=((0.8, ((38.9, 23.3), (40.7, 23.3), (41.9, 22.1), (43.5, 22.1))),)),)
+         tracks=((0.8, ((38.9, 23.3), (39.55, 23.3), (41.3, 21.55), (43.5, 21.55))),)),)
 PLACEMENT["TP4"] = (44.6, 24.2, 0)
 SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[:3] != ("GND", 44.6, 25.1)) + (("GND", 44.6, 25.9, 0.8),)
 # The I2C pull-ups move to where the hand-drawn bus starts at the bottom edge (in 1.0 they sat
@@ -1207,7 +1212,7 @@ PATCH_VIA_PAD = 0.5           # from the via's edge to any pad, as for the stitc
 # trying several with --seed=N; the one kept routes this board completely (seed 3 since R22 was
 # added on 2026-12-01: seeds 3 and 4 of 1-6 route it, seed 2, the one before, leaves one open;
 # of 7-12, 11 and 12 route it too, but leave as much or more pour unconnected than seed 3).
-ROUTE_SEED = 9   # closing run of 2026-12-05 with R23 on Yageo-sized lands, seeds 1-12: only 9 gives a board KiCad counts no open connection on and the audit passes (before R23's lands grew: 4 and 9). The router itself reports one pocket of pour under the module there, which the patch vias tie afterwards
+ROUTE_SEED = 11   # closing run of 2026-12-05 (R23 on Yageo-sized lands, R21 moved along the RST line), seeds 1-12: 8 and 11 give a board KiCad counts no open connection on and the audit passes; 11 leaves less pour out. The router itself reports one pocket of pour under the module there, which the patch vias tie afterwards
 
 
 def P(x, y):

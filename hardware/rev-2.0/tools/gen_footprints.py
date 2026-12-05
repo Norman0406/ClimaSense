@@ -540,8 +540,14 @@ def yageo_rc2512() -> Footprint:
                    "Yageo RC2512 chip resistor (6.35 x 3.10 mm), lands 1.8 x 4.0 mm as in Yageo's mounting note, "
                    "7.70 mm over all (Yageo: 8.0)",
                    "resistor 2512 6332 Yageo", ref_at=(0, -3.0), value_at=(0, 3.0))
-    fp.pad(1, -x, 0, LAND_L, LAND_W)
-    fp.pad(2, x, 0, LAND_L, LAND_W)
+    # Paste where Yageo's own land (which is also its paste pattern) would have it: from 2.2 mm
+    # from the middle outwards. With paste on the whole land, 0.525 mm of it would lie under the
+    # bare ceramic between the terminals instead of Yageo's 0.375 mm (re-check of 2026-12-05).
+    paste_in = 4.4 / 2
+    paste_l = round(x + LAND_L / 2 - paste_in, 4)
+    for number, side in ((1, -1), (2, 1)):
+        fp.pad(number, side * x, 0, LAND_L, LAND_W, paste=False)
+        fp.paste(side * round(paste_in + paste_l / 2, 4), 0, paste_l, LAND_W)
     fp.body(LENGTH, WIDTH)
     fp.courtyard(round(OVER_ALL / 2 + 0.25, 4), round(LAND_W / 2 + 0.25, 4))
     fp.model("${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_2512_6332Metric.step")

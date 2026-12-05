@@ -65,7 +65,7 @@
 			(type solid)
 		)
 		(layer "F.CrtYd")
-		(uuid "1bdcb14a-3794-5495-aec8-8f760e89e120")
+		(uuid "7e167f10-2cb1-5723-a6b6-30a5b569e1e9")
 	)
 	(fp_line
 		(start -4.1 2.25)
@@ -75,7 +75,7 @@
 			(type solid)
 		)
 		(layer "F.CrtYd")
-		(uuid "51230885-2123-5c66-8df9-5260a1e885fd")
+		(uuid "ecb93843-8d8b-5924-b04b-3751c14deec2")
 	)
 	(fp_line
 		(start 4.1 -2.25)
@@ -85,7 +85,7 @@
 			(type solid)
 		)
 		(layer "F.CrtYd")
-		(uuid "c198883a-3c34-5e4e-bce6-d3c8a69d9a2e")
+		(uuid "51230885-2123-5c66-8df9-5260a1e885fd")
 	)
 	(fp_line
 		(start 4.1 2.25)
@@ -95,7 +95,7 @@
 			(type solid)
 		)
 		(layer "F.CrtYd")
-		(uuid "7e167f10-2cb1-5723-a6b6-30a5b569e1e9")
+		(uuid "0911bc22-8db5-5348-89cb-268fd14cc07e")
 	)
 	(fp_line
 		(start -3.175 -1.55)
@@ -105,7 +105,7 @@
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "e1d4b9c7-79cd-55d9-a0ce-47a6580b11be")
+		(uuid "1bdcb14a-3794-5495-aec8-8f760e89e120")
 	)
 	(fp_line
 		(start -3.175 -1.55)
@@ -115,7 +115,7 @@
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "470166a5-b3d6-582b-9442-a74a7fcf20ff")
+		(uuid "4d960ac7-06d3-5bb2-9f1a-adfae8d05427")
 	)
 	(fp_line
 		(start -3.175 1.55)
@@ -125,7 +125,7 @@
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "9fd3b9a0-7609-5d9a-b45a-f70a41482ca6")
+		(uuid "e410f51d-afa7-5e1a-854b-3d4d39828ebe")
 	)
 	(fp_line
 		(start 3.175 -1.55)
@@ -135,7 +135,7 @@
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "dd6d6ad3-cc0c-5741-9efb-01b3e020a0fe")
+		(uuid "9fd3b9a0-7609-5d9a-b45a-f70a41482ca6")
 	)
 	(fp_line
 		(start 3.175 1.55)
@@ -145,13 +145,13 @@
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "4d960ac7-06d3-5bb2-9f1a-adfae8d05427")
+		(uuid "e1d4b9c7-79cd-55d9-a0ce-47a6580b11be")
 	)
 	(fp_text user "${REFERENCE}"
 		(at 0 0 0)
 		(unlocked yes)
 		(layer "F.Fab")
-		(uuid "e410f51d-afa7-5e1a-854b-3d4d39828ebe")
+		(uuid "c198883a-3c34-5e4e-bce6-d3c8a69d9a2e")
 		(effects
 			(font
 				(size 1 1)
@@ -159,17 +159,29 @@
 			)
 		)
 	)
+	(pad "" smd rect
+		(at -3.025 0)
+		(size 1.65 4)
+		(layers "F.Paste")
+		(uuid "fce2a600-af1a-5ce3-9848-ffc546725d84")
+	)
+	(pad "" smd rect
+		(at 3.025 0)
+		(size 1.65 4)
+		(layers "F.Paste")
+		(uuid "dd6d6ad3-cc0c-5741-9efb-01b3e020a0fe")
+	)
 	(pad "1" smd rect
 		(at -2.95 0)
 		(size 1.8 4)
-		(layers "F.Cu" "F.Mask" "F.Paste")
+		(layers "F.Cu" "F.Mask")
 		(uuid "806e0126-f578-5339-8570-c1e67ef7ad05")
 	)
 	(pad "2" smd rect
 		(at 2.95 0)
 		(size 1.8 4)
-		(layers "F.Cu" "F.Mask" "F.Paste")
-		(uuid "fce2a600-af1a-5ce3-9848-ffc546725d84")
+		(layers "F.Cu" "F.Mask")
+		(uuid "470166a5-b3d6-582b-9442-a74a7fcf20ff")
 	)
 	(embedded_fonts no)
 	(model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_2512_6332Metric.step"
