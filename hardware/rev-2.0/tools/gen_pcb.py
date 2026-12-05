@@ -186,15 +186,26 @@ PLACEMENT = {
     "R12": (43.5, 16.61, 270),   # SDA pull-up
     "R13": (44.7, 16.61, 270),   # SCL pull-up
     # --- sensor island -----------------------------------------------------
-    "U6": (57.0, 7.5, 0),        # SCD41, at the top
+    # SCD41, at the top. Turned a quarter turn clockwise on 2026-12-05 (Norman): its left and right
+    # pin rows carry nothing, and they now face the top and bottom edges. The pins that are wired
+    # (6, 7, 9, 10: ground, supply, SCL, SDA; 19, 20: emitter supply and its ground) are on the left
+    # and right sides, 4.6 mm or more from the top edge, the edge an assembly rail is snapped off at
+    # (pins 19 and 20 stood 2.4 mm from it), and the bus, which comes over the bridge at the lower
+    # left, runs straight into the left side.
+    "U6": (57.0, 7.5, 270),
     # Both capacitors are centred on the pair of pins they serve (ground 6 / supply 7 at
     # the bottom, ground 20 / emitter supply 19 at the top).
-    "C9": (55.125, 14.6, 180),   # 10 uF below pins 6 and 7
-    # 100 nF of the emitter supply: beside the sensor's upper left corner, lying along the top edge
-    # and 4.3 mm from it (2026-12-05; until then above pins 20 and 19, 1.1 mm from the edge the
-    # assembly rail is snapped off at). Between the slot (copper 0.37 mm from its edge) and the
-    # sensor's courtyard, which leaves 0.015 mm.
-    "C10": (50.63, 4.6, 0),
+    # 10 uF. Upright where the bus comes over the middle bridge (2026-12-05): ground runs into its
+    # upper pad, the supply into its lower pad, and both go on from the pads up the strip to pins 6
+    # and 7, 9 mm (it lay below the sensor, 3 mm from those pins, while they were in the bottom row).
+    # Upright it lies along the slot, so the island flexing on its bridges does not bend it along
+    # its length.
+    "C9": (50.6, 15.1, 90),
+    # 100 nF of the emitter supply: right of the sensor beside pins 20 and 19, upright, each pad level
+    # with its pin, 4.8 mm from the top edge (2026-12-05, with the sensor's turn; it stood above the
+    # pins 1.1 mm from the top edge, then for some hours left of the sensor with two tracks of
+    # 10.8 mm along the sensor's top).
+    "C10": (63.0, 5.625, 90),
     "U7": (66.0, 10.0, 0),       # SGP41, next to the SCD41
     # Heater supply capacitor and filter resistor on the right, one above the other, so that
     # their 3.3 V pads are neighbours.
@@ -302,31 +313,48 @@ PREROUTED = (
     dict(net="+3V3", pads=("L1.2", "C2.1"), tracks=(
         (0.6, ((36.0, 11.4), (36.0, 9.0))),                      # inductor straight into the output capacitor
     )),
-    # SCD41: its datasheet wants the two supply pins joined close to the sensor. One track
-    # runs from the 10 uF capacitor up through the supply pin, on under the package between
-    # the centre pad and the unused pads on the right, to the emitter supply pin and its
-    # 100 nF capacitor. It follows the pins' centre lines, which are off the grid.
-    # (2026-12-05: the capacitor stands left of the sensor now. From pin 19 the track runs up,
-    # along the top of the sensor 1.25 mm inside the board edge, and down the sensor's left side
-    # into the capacitor's left pad: 10.8 mm instead of 1.9 mm, for a part that only has to hold
-    # the emitter's supply still at high frequency; the 10 uF below the sensor carries the pulse.)
-    # At the lower right corner of the centre pad it passes the sensor's vent ("thermal
-    # relief hole", 0.25 mm, at 59.94 / 10.44). The datasheet keeps a circle of 0.6 mm round
-    # that hole free (SCD4x datasheet v1.7, figure 4). The track is therefore thin there
-    # and cuts the corner: its copper stays 0.38 mm from the centre of the hole.
-    dict(net="+3V3_SENS", pads=("C9.1", "U6.7", "U6.19", "C10.1"), tracks=(
-        (0.4, ((55.75, 14.6), (55.75, 10.5), (55.95, 10.3), (59.3, 10.3))),
-        (0.2, ((59.3, 10.3), (59.4, 10.3), (59.8, 9.9), (59.8, 9.8))),
-        (0.4, ((59.8, 9.8), (59.8, 4.9), (59.6, 4.7), (55.95, 4.7), (55.75, 4.5), (55.75, 3.3))),
-        (0.3, ((55.75, 3.3), (55.75, 1.6), (55.55, 1.4), (50.3, 1.4), (50.1, 1.6), (50.1, 4.6))),
+    # SCD41: its datasheet wants the two supply pins joined close to the sensor. One track runs
+    # from the supply pin (7, left side) under the package between the centre pad and the unused
+    # pads to the emitter supply pin (19, right side) and its 100 nF capacitor. It follows the pins'
+    # centre lines, which are off the grid. The points are those of revision 1.0's link, turned a
+    # quarter turn clockwise with the sensor about its centre (57.0 / 7.5): (x, y) -> (64.5 - y, x - 49.5).
+    # At a corner of the centre pad it passes the sensor's vent ("thermal relief hole", 0.25 mm,
+    # now at 54.06 / 10.44). The datasheet keeps a circle of 0.6 mm round that hole free (SCD4x
+    # datasheet v1.7, figure 4). The track is therefore thin there and cuts the corner: its copper
+    # stays 0.38 mm from the centre of the hole.
+    # The strip left of the sensor, between the slot and the sensor's lands, carries four tracks
+    # side by side in the order they have on the bridge, so that none crosses another: ground
+    # outermost into pin 6 (the top one), the supply into pin 7, SCL into pin 9; SDA enters pin 10
+    # from below. No via stands beside the sensor's lands.
+    # Every point of these that the router can attach to lies on the 0.1 mm grid (the first drawing
+    # had SDA at x 52.85 and the supply at 51.65: where the router joined them, KiCad saw no
+    # connection). Only the link under the package and the track ends inside the pins' lands are
+    # off it; the pins lie on quarter millimetres.
+    dict(net="+3V3_SENS", pads=("C9.1", "U6.7", "U6.19", "C10.1"), vias=((63.0, 7.3),), tracks=(
+        # from the 10 uF's lower pad round its right side, into the strip and up to pin 7
+        (0.3, ((50.6, 16.1), (51.4, 16.1), (51.7, 15.8), (51.7, 13.5), (50.6, 12.4), (50.6, 6.6), (50.9, 6.3),
+               (52.8, 6.3))),
+        (0.4, ((52.85, 6.25), (54.0, 6.25), (54.2, 6.45), (54.2, 9.8))),
+        (0.2, ((54.2, 9.8), (54.2, 9.9), (54.6, 10.3), (54.7, 10.3))),
+        (0.4, ((54.7, 10.3), (59.6, 10.3), (59.8, 10.1), (59.8, 6.45), (60.0, 6.25), (61.15, 6.25))),
+        (0.3, ((61.2, 6.2), (62.3, 6.2), (62.4, 6.1), (63.0, 6.1))),             # pin 19 into the 100 nF's lower pad
+        # and on down to a via 0.9 mm below that pad: the SGP41's supply leaves from here on the bottom
+        # layer, because the island's ground runs between the two parts on the top (left to the router,
+        # this via stood 0.1 mm from the capacitor's pad)
+        (0.3, ((63.0, 6.1), (63.0, 7.3))),
     )),
-    dict(net="GND", pads=("U6.6", "C9.2"), tracks=(
-        (0.4, ((54.5, 11.7), (54.5, 14.6))),                     # ground pin straight down into the 10 uF
+    dict(net="GND", pads=("C9.2", "U6.6"), tracks=(
+        (0.2, ((50.0, 15.0), (50.3, 14.7), (50.6, 14.4))),                # from the bridge into the 10 uF's upper pad
+        (0.3, ((50.1, 14.2), (50.1, 5.3), (50.4, 5.0), (52.8, 5.0))),     # up the strip into pin 6
     )),
+    # pin 20 into the 100 nF's upper pad; the router takes the island's ground on from that pad on the top layer
     dict(net="GND", pads=("U6.20", "C10.2"), tracks=(
-        # ground pin up, then inside the supply's track along the top and down into the 100 nF's right pad
-        (0.3, ((54.5, 3.3), (54.5, 2.2), (54.3, 2.0), (51.3, 2.0), (51.1, 2.2), (51.1, 4.6))),
+        (0.3, ((61.2, 5.0), (62.3, 5.0), (62.5, 5.2), (63.0, 5.2))),
     )),
+    dict(net="I2C_SCL", pads=("U6.9",), tracks=(
+        (0.2, ((52.2, 16.9), (52.2, 12.9), (51.1, 11.8), (51.1, 9.1), (51.4, 8.8), (52.8, 8.8))),)),
+    dict(net="I2C_SDA", pads=("U6.10",), tracks=(
+        (0.2, ((52.8, 17.7), (52.8, 10.0))),)),
     # SGP41 filter capacitor: straight across into the supply pin and the ground pin
     dict(net="SGP_VDD", pads=("C11.1", "U7.1"), tracks=(
         (0.3, ((63.3, 9.2), (64.8, 9.2))),
@@ -940,6 +968,22 @@ BACK_PAD_STUBS = (
          tracks=((0.2, ((38.4, 33.2), (38.4, 32.3), (39.1, 31.6))),)),
 )
 PREROUTED = PREROUTED + BACK_PAD_STUBS
+# SCL from the module to the start of the sensor bus, drawn by hand (2026-12-05). Left to the
+# router, this one connection (pin 7 of the module) stayed open in most seeds: it has to pass the
+# stretch between the USB connector and the buck converter, where VBUS, the USB data lines, the RST
+# line, SDA and the interrupt line pass as well. The way drawn here is the one the router found on
+# the board of that morning (seed 11), point for point: down from the pin to a via below the pad
+# row, on the bottom layer under the module's lower right corner and up to y 18.4, round the USB
+# protection part, to a via left of the fuse, and on the top layer below the fuse's VBUS diagonal
+# to where the bus's SCL run begins.
+SCL_FEED = (
+    dict(net="I2C_SCL", pads=("U4.7",), vias=((15.8, 27.6), (37.1, 25.0)), tracks=(
+        (0.2, ((15.4, 25.8), (15.4, 27.3), (15.7, 27.6), (15.8, 27.6))),
+        (0.2, ((15.8, 27.6), (16.4, 28.2), (21.1, 28.2), (30.9, 18.4), (33.3, 18.4), (37.1, 22.2), (37.1, 25.0)), "bottom"),
+        (0.2, ((37.1, 25.0), (39.7, 27.6), (39.7, 29.7), (42.4, 32.4))),
+    )),
+)
+PREROUTED = PREROUTED + SCL_FEED
 # Back pads for five of the display's driving voltages (2026-11-25, Norman): with the panel above
 # the parts, the capacitors they were measured on are covered. Each stands on a via below its
 # capacitor's signal pad, in two rows (1.0 and 2.6 mm below the pads), since the capacitors stand
@@ -1218,7 +1262,7 @@ PATCH_VIA_PAD = 0.5           # from the via's edge to any pad, as for the stitc
 # trying several with --seed=N; the one kept routes this board completely (seed 3 since R22 was
 # added on 2026-12-01: seeds 3 and 4 of 1-6 route it, seed 2, the one before, leaves one open;
 # of 7-12, 11 and 12 route it too, but leave as much or more pour unconnected than seed 3).
-ROUTE_SEED = 11   # closing run of 2026-12-05 (R23 on Yageo-sized lands, R21 moved along the RST line), seeds 1-12: 8 and 11 give a board KiCad counts no open connection on and the audit passes; 11 leaves less pour out. The router itself reports one pocket of pour under the module there, which the patch vias tie afterwards
+ROUTE_SEED = 6   # closing run of 2026-12-05 (SCD41 turned, SCL's run from the module drawn by hand), seeds 1-12: nine give a board on which the router leaves only a pocket of pour under the module, which the patch vias tie; KiCad counts no open connection on the eight it was given and the audit passes on all of them; 6 leaves the least pour out. Before SCL was drawn by hand, two of twelve seeds worked
 
 
 def P(x, y):
@@ -1992,7 +2036,10 @@ def main():
         # Ground and supply come first because they turn up towards the SCD41 and its
         # capacitor; the signals pass below them. The ends are staggered so that each track
         # can leave at 45 degrees without having to cross its neighbour.
-        bridge = (("GND", 15.3, 1.1), ("+3V3_SENS", 16.1, 1.7), ("/I2C_SCL", 16.9, 2.3), ("/I2C_SDA", 17.7, 1.7),
+        # (2026-12-05, with the SCD41's turn: ground at y 15.0 instead of 15.3 and ending 0.5 mm into
+        # the island, the supply ending in the 10 uF's lower pad, SCL and SDA running on to below
+        # their pins; the hand-drawn tracks at the SCD41 take over from these ends)
+        bridge = (("GND", 15.0, 0.5), ("+3V3_SENS", 16.1, 1.1), ("/I2C_SCL", 16.9, 2.7), ("/I2C_SDA", 17.7, 3.3),
                   ("/BMP_INT", 18.5, 1.1))
         # Revision 2.0: the bus reaches the bridge from below, up the strip between the FPC
         # slot and the sensor slot, so each fixed track starts where its feed comes up.
