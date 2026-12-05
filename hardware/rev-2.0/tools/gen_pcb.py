@@ -197,7 +197,9 @@ PLACEMENT = {
     # the bottom, ground 20 / emitter supply 19 at the top).
     # 10 uF. Upright where the bus comes over the middle bridge (2026-12-05): ground runs into its
     # upper pad, the supply into its lower pad, and both go on from the pads up the strip to pins 6
-    # and 7, 9 mm (it lay below the sensor, 3 mm from those pins, while they were in the bottom row).
+    # and 7, 11.6 mm of track for the supply and 10.3 mm for ground (it lay below the sensor, 3 mm from
+    # those pins, while they were in the bottom row). At the sensor's 205 mA peak the island's supply
+    # and ground tracks drop about 19 mV, 15 mV before.
     # Upright it lies along the slot, so the island flexing on its bridges does not bend it along
     # its length.
     "C9": (50.6, 15.1, 90),
