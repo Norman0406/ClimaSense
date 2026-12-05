@@ -37,7 +37,7 @@ HOLES = ((3.5, 3.5), (3.5, 30.5), (99.5, 3.5), (99.5, 30.5))      # H1..H4, 3.2 
 FRAME_HOLES = ((15.5, 30.8), (66.5, 4.0))                          # FH1, FH2, 2.2 mm
 # spots kept free of parts for the bracket's posts (FRAME_FEET)
 FRAME_FEET = ((10.7, 0.6, 14.6, 5.6), (12.6, 28.6, 18.2, 33.4), (63.8, 0.6, 69.6, 7.4), (60.7, 26.4, 64.4, 31.4),
-              (27.0, 9.0, 32.4, 17.0), (44.6, 21.2, 48.4, 27.4), (19.8, 0.6, 23.4, 3.9))
+              (27.0, 9.0, 32.4, 17.0), (45.8, 21.2, 48.4, 27.4), (19.8, 0.6, 23.4, 3.9))   # the sixth from x 44.6 until 2026-12-05: R23's larger lands
 SW_BOOT, SW_RESET = (28.0, 1.83), (36.0, 1.83)   # Alps SKRTLAE010, guide bosses on y 1.83, button up
 LED = (9.2, 5.6)             # beside the panel's left edge since 2026-12-04 (8.9 / 2.0 before)
 USB_X, QWIIC_X = 33.05, 43.5
@@ -101,8 +101,9 @@ LOW_PARTS = {
     "R21": (45.49, 18.44, 46.51, 20.39), "R22": (7.89, 1.62, 8.92, 3.58), "U1": (30.75, 19.11, 34.25, 23.3),
     "U2": (35.0, 15.16, 37.0, 17.64), "U3": (67.95, 26.31, 71.45, 30.5), "U9": (43.21, 9.41, 46.69, 13.59),
     # the series resistor in the supply (2026-12-05), a 2512 part 0.55 mm high, where the damper of
-    # 2026-12-04 stood; its courtyard ends 0.03 mm before the frame foot at x 44.6
-    "R23": (40.62, 20.88, 44.57, 28.62),
+    # 2026-12-04 stood, on lands of the size Yageo draws; its courtyard ends just before the
+    # frame foot, which was narrowed for it from x 44.6 to 45.8
+    "R23": (41.2, 20.35, 45.79, 28.64),
 }
 LOW_HEIGHT = 1.45
 
