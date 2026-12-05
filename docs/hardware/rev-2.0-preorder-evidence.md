@@ -6,7 +6,9 @@ display; switches and LED; JLCPCB's published rules and stock) and three blind s
 BMP580's lands and mirroring; the panel's pin order through the fold into J5; the placement file against
 JLCPCB's own footprints). Each check worked from the makers' documents and from the pads as measured on the
 board file (`hardware/rev-2.0/tools/list_pads.py`), not from this repository's notes. The reports themselves,
-the downloaded documents and the scripts are kept outside the repository.
+the downloaded documents (175 MB), the scripts and the data they worked on are kept outside the repository,
+next to it in `../climasense-preorder-2026-12-04/` (`reports/`, `docs/`, `work/`, `data/`); nothing there
+is needed to build or order the board.
 
 **State described:** the board as it was at the start of the check (commit `ee77627`). Four things changed
 afterwards, all described in the main page: the BMP580's solder mask (one window, finding 1 below is closed

@@ -1,6 +1,6 @@
 # Pre-order check of revision 2.0
 
-Done on 2026-12-04 and 2026-12-05, unattended, before the order of five boards with all five assembled by JLCPCB. Start: commit `ee77627`. The check changed the board; what it changed is listed [below](#what-changed-on-the-board). The evidence behind every part's row, with document numbers, URLs and hashes, is in [`rev-2.0-preorder-evidence.md`](rev-2.0-preorder-evidence.md).
+Done on 2026-12-04 and 2026-12-05, unattended, before the order of five boards with all five assembled by JLCPCB. Start: commit `ee77627`. The check changed the board; what it changed is listed [below](#what-changed-on-the-board). The evidence behind every part's row, with document numbers, URLs and hashes, is in [`rev-2.0-preorder-evidence.md`](rev-2.0-preorder-evidence.md); the checks' full reports, the downloaded documents and the scripts are next to the repository in `../climasense-preorder-2026-12-04/`.
 
 ## Verdict
 
@@ -361,6 +361,6 @@ Not covered by the review: the case's geometry (only its tables), the documents,
 
 ## Commits
 
-Start `ee77627`. In order: `f1b7648` tools (pad list, pad balance, order-file check); `aebbab8` audit paths; `8567133` **BMP580 mask**; `97b4ddf` schematic check; `cb12780` **damper on +5V**; `fd87ab1` **SCD41 centre paste**; `63a40dc` **switch pads**; `c92107a` audit: vias and widths; `6f86edd` order-file check; `2a9cc31` closing run, seed 4; `9d7e2dd` order files; `8d3812c` case; then the documents, this page among them. Each of the four fixes can be taken back by itself (`git revert`), followed by a full run of `gen_pcb.py` and `gen_fab.py`.
+Start `ee77627`. In order: `f1b7648` tools (pad list, pad balance, order-file check); `aebbab8` audit paths; `8567133` **BMP580 mask**; `97b4ddf` schematic check; `cb12780` **damper on +5V**; `fd87ab1` **SCD41 centre paste**; `63a40dc` **switch pads**; `c92107a` audit: vias and widths; `6f86edd` order-file check; `2a9cc31` closing run, seed 4; `9d7e2dd` order files; `8d3812c` case; `09c1526` the documents, this page among them. Each of the four fixes can be taken back by itself (`git revert`), followed by a full run of `gen_pcb.py` and `gen_fab.py`.
 
 Final board: 76 placed parts of 37 types, 22 test pads, 256 vias, 867 track segments; `check_schematic.py` 98 components and 51 nets as intended; `check_pcb.py --require-routed` no violation, no difference to the schematic, no open connection; `audit_pcb.py` passed; `check_fab.py` no difference; `gen_case.py` passed.
