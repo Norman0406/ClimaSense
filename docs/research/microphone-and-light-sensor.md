@@ -1,0 +1,267 @@
+# Microphone and light sensor for revision 2.0
+
+Date: 2026-12-06 · Status: **research for the decision of 2026-12-06** (Norman: both go onto revision 2.0, its order waits for them; I2S microphone, not PDM; the same day, light sensor VEML6031X00 and placement variant F). Nothing is drawn yet. Background: [`hardware-options.md`](hardware-options.md) sections 4 and 5, [`../hardware/next-revision.md`](../hardware/next-revision.md) section 4.
+
+## Parts
+
+Stock and prices read on JLCPCB's part pages on 2026-12-06.
+
+| Use | Part | LCSC | Type at JLCPCB | Stock | Price (1 / 10) | Package |
+| --- | --- | --- | --- | --- | --- | --- |
+| Microphone | TDK InvenSense ICS-43434 | C5656610 | extended; "assembly difficulty high", **X-ray inspection required**, MSL 1 | 5,945 | 4.25 / 3.68 USD | LGA-6, 3.50 × 2.65 × 0.98 mm, bottom port |
+| Light | **Vishay VEML6031X00** | C3678616 | extended, MSL 2a | 3,133 | 1.16 USD (0.66 from 3,000) | 2.67 × 2.45 × 0.6 mm, 6 pads, opaque |
+| (light, chosen first, replaced) | Vishay VEML6030 | C132182 | extended, MSL 4 | 5,626 | 0.81 / 0.66 USD | 2 × 2 × 0.87 mm, 6 pads, clear |
+| (light, not chosen) | Vishay VEML60311X00, the VEML6031X00 at address 0x10 | C17315001 | extended | 1 | 1.76 USD | as the VEML6031X00 |
+| (light, not chosen) | Vishay VEML7700-TT | C1850416 | extended, MSL 4 | 3,228 | about 1.20 USD | 6.8 × 2.35 × 3.0 mm |
+
+**VEML6031X00 rather than VEML6030** (Norman, 2026-12-06): Vishay's newer sensor of the same kind, read on 2026-12-06 from its datasheet and JLCPCB's parts list.
+- **An infrared channel** beside the visible one. The ratio of the two tells daylight from lamp light (section below), which serves the idea of logging daylight.
+- **An opaque package:** light enters only through its top window. The VEML6030 is clear all round, so light coming sideways through the top-wall vents 1.5 mm away would reach it through its sides, a share that depends on the print and the vent's exact place.
+- MSL 2a (4 weeks out of the bag) instead of MSL 4 (72 hours); a finer step (0.0026 lx per count against 0.0042) and a higher top (172 klx against 140 klx); AEC-Q100, to 110 °C.
+- **Costs:** 0.35 USD more per board; a new footprint, larger (lands 3.08 × 2.86 mm against 2.3 × 1.6 mm); a different register map; address 0x29 instead of 0x10. The VEML60311X00 at 0x10 is the same part, but JLCPCB has one piece.
+- **Same circuit:** pins 1, 2, 3, 5 and 6 are the same; pin 4 is ground where the VEML6030 has ADDR, which this design ties to ground anyway.
+
+**VEML6030 rather than VEML7700** (the first choice): the same sensor family with the same range (to about 140 klx, 0.0042 lx per count), a quarter of the area, a third of the height and two thirds of the price. The room left on the island is small (see "Placement"). Two new extended parts: two loading fees per order.
+
+## ICS-43434
+
+Source: TDK InvenSense datasheet DS-000069, revision 1.2 (29 August 2016), the copy JLCPCB links for C5656610. TDK's microphone pages no longer list the part (they show the T58xx series); whether it is marked not recommended for new designs was not found out.
+
+**Pins** (figure 3, top view): 1 WS, 2 LR, 3 GND (the ring round the port), 4 SCK, 5 VDD, 6 SD.
+
+**Land pattern** (figure 13, "1:1 to the pads on the package"): five pads 0.522 × 0.600 mm in two columns 0.822 mm apart (centres), 0.900 mm apart along the column; the ring pad Ø1.025 inside, Ø1.625 outside, its centre 1.252 mm from the nearer pad column and level with the middle row. The package drawing (figure 15) agrees: pads 0.125 mm from the edges, port centre 1.325 / 1.040 mm from two edges, the package's own port Ø0.375 mm.
+
+**Paste** (figure 14): pads 0.422 × 0.500 mm; the ring Ø1.125 inside, Ø1.625 outside, cut into four segments by 0.10 mm gaps. No paste in the sound hole.
+
+**Board hole:** larger than the package's port (Ø0.375), at least Ø0.5 mm; the ring's inside is Ø1.025. PCB thickness does not matter (page 17). Plated or not is not said.
+
+**Solder mask:** not given in the datasheet. Per the project's rule for leadless parts, the land, mask and paste recommendation has to come from every TDK document for the part. Still to read: **AN-1003** (mounting and connecting bottom-ported microphones), **AN-100** (handling and assembly) and **AN-1124** (sealing against dust and liquid). TDK's own links redirected and a mirror answered 502 on 2026-12-06.
+
+**Electrical** (tables 5 and 8, pages 12 to 15):
+- VDD 1.65 to 3.63 V, 0.1 µF X7R or better, close to the pins, both sides on one layer with no via, ground on the far side of the capacitor (figure 12).
+- LR low = left channel. SD is tri-stated outside its half frame and wants a **100 kΩ pull-down** (the board has that part already: C25741).
+- I²S, 24 bits two's complement, 64 SCK cycles per WS frame. SCK period 303 to 2500 ns.
+- Modes by sample rate: high performance 23 to 51.6 kHz; low power 6.25 to 18.75 kHz (230 µA); sleep below 3.125 kHz (12 µA, SD high impedance). Data within 1 dB 20 ms after the clock starts.
+- Do not run SCK and WS while VDD is off. To stop it, stop both clocks and hold them low (WS has an internal pull-down).
+- SD drives 85 pF at most.
+
+**Assembly:** lead-free profile peak 260 °C (+0/−5), table 7; the J-STD-020 profile is also allowed. No water on the port, no blowing off, no ultrasonic cleaning. Do not pick it up from the bottom. JLCPCB lists X-ray inspection as required for it.
+
+## VEML6031X00
+
+Sources: Vishay datasheet 80007, revision 1.4 (18 December 2025); application note 80201, "Designing the VEML6031X00 Into an Application" (8 December 2025).
+
+**Pins** (datasheet page 12, top view): 1 GND (middle of one long side), 2 SDA, 3 INT, 4 GND (middle of the other long side), 5 SCL, 6 VDD; 5 and 6 on one short side, 3 and 2 on the other. Against the VEML6030 the same numbers carry the same signals, except pin 4: ground here, ADDR there.
+
+**Land pattern** (page 12, "Recommended footprint"): six lands. The four at the corners (pins 2, 3, 5, 6) are 0.79 × 0.85 mm, their inner edges 1.5 mm apart across the part and their centres 1.2 mm apart along it. The two ground lands (pins 1 and 4) are 0.85 × 0.79 mm in the middle of the long sides, their inner edges 1.28 mm apart. Together 3.08 × 2.86 mm, wider than the package (2.67 × 2.45 mm). Two dimensions are given in brackets (0.33 and 0.35) and are to be checked when the footprint is drawn. The underside shows a strip between the two ground pins (its offset is the pin-1 mark); the recommended footprint puts no land under it. **No mask or paste recommendation** in the datasheet or the application note.
+
+**Electrical** (pages 1, 2 and 6):
+- VDD 2.5 to 3.6 V; one capacitor of at least 100 nF close to VDD (10 µF and 10 Ω only for a noisy supply). 280 µA measuring, 0.5 µA shut down.
+- I²C 10 to 400 kHz, high level 1.7 to 3.6 V; pull-ups 2.2 to 4.7 kΩ. **Address 0x29**, fixed; the VEML60311X00 is the same part at 0x10. Neither collides with 0x44, 0x47, 0x59, 0x62.
+- INT is open drain (10 to 100 kΩ). There is no free GPIO for it; left open.
+- 16 bits; integration 3.125 to 400 ms, gain ×0.5, ×0.66, ×1 or ×2, the whole photodiode or a quarter of it. From 0.0026 lx per count (×2, 400 ms, whole) to 172 klx (×0.5, 6.25 ms, a quarter) (tables 11 and 12).
+- Registers: ALS_CONF_0 (0x00) and ALS_CONF_1 (0x01) must always be written together; the part starts shut down; ALS_CAL (bit 0 of 0x01) must be set to 1 after power-on. Visible light in 0x10/0x11, infrared in 0x12/0x13, ID in 0x14/0x15 (0x01, 0x00 for the 0x29 part). The last result stays readable while it is shut down.
+- The datasheet does not mention the 100/120 Hz flicker rejection that the VEML6030's lists. Integration times of 50 ms and longer are whole multiples of the 10 ms that 50 Hz mains lamps flicker at.
+
+**IR channel** (application note, "IR channel"): a second 16-bit result with the same integration time and gain, much more sensitive above 800 nm. Vishay's measurement at about 1000 lx (gain ×1, 50 ms, whole photodiode), IR against visible: fluorescent 10 %, daylight 35 %, halogen 136 %. White LEDs give out almost no infrared. **Not checked:** how much of daylight's infrared comes through window glass; coated double glazing holds much of it back, so daylight indoors may show less than 35 %.
+
+**Optics:** an opaque package with a window on top. Angle of half sensitivity about ±55°, the same window formula as for the VEML6030 below (application note, "Mechanical considerations").
+
+**Assembly:** MSL 2a, floor life 4 weeks; lead-free reflow after J-STD-020, peak 260 °C. Sensitive to dust and scratches on its window: plastic tweezers, cleaning with isopropyl alcohol only. AEC-Q100, −40 to +110 °C.
+
+## VEML6030 (chosen first, replaced by the VEML6031X00)
+
+Sources: Vishay datasheet 84366, revision 1.8 (28 November 2024); application note 84367, "Designing the VEML6030 Into an Application" (6 March 2025).
+
+**Pins** (datasheet page 2 and the top view on page 10): 1 GND, 2 SDA, 3 INT on one side; 4 ADDR, 5 SCL, 6 VDD on the other, pin 1 and pin 6 opposite each other.
+
+**Land pattern** (page 10, "Recommended Footprint"): six pads 0.55 × 0.30 mm, two columns 2.3 mm apart across their outer edges (centres 1.75 mm apart), 0.65 mm pitch (gaps 0.35 mm), 1.6 mm over the column. Tolerances ±0.1 where not given. No mask or paste recommendation.
+
+**Electrical** (page 6):
+- VDD 2.5 to 3.6 V; one 100 nF close to VDD.
+- I²C up to 400 kHz, high level from 1.3 V: works on the 3.3 V sensor bus with its 4.7 kΩ pull-ups (Vishay names 2.2 to 4.7 kΩ).
+- **ADDR to ground: 0x10**, to VDD: 0x48. Neither collides with 0x44, 0x47, 0x59, 0x62. ADDR must be tied, not left open.
+- INT is open drain (pull-up 10 to 100 kΩ). There is no free GPIO for it; left open, the threshold interrupt is not used.
+
+**Assembly:** MSL 4, floor life 72 h; bake if moisture got in (J-STD-020, or 192 h at 40 °C below 5 % RH on the reel).
+
+**Window** (application note, pages 17 to 19): angle of half sensitivity about ±55°. The window needed for the full cone is w = 0.5 mm + 2 × 1.43 × d, where d is the distance from the sensor's top to the window's outer face. For ±40° it is w = 0.5 + 2 × 0.84 × d. In this case the front is 7.2 mm above the board, so d is about 6.3 mm (the current case script has the front 7.5 mm above the board: 6.6 mm), which would need a window of about 18.5 mm (±55°) or 11 mm (±40°). **A clear light pipe from the sensor to the case's surface** (like the LED's) is the practical way; it narrows the cone, which the note allows if the readings are referenced once against a meter. Pointing the pipe's end up and out of the top edge catches ceiling lights and daylight. The pipe's tube must be light-tight: the SGP41 on the same island must stay dark (its datasheet). **Not done for revision 2.0's first case** (Norman, 2026-12-06): ceiling light through the top wall's vent and a reflector, see "Placement".
+
+## How they go onto revision 2.0
+
+**Pins.** UART0 and BMP_INT are dropped (Norman, 2026-12-06):
+- **SD → IO0**, on the track BMP_INT had to the sensor island.
+- **SCK and WS → IO16 and IO17**, new tracks to the island. Not SD on IO16: it is UART0's TX, which the start-up code drives with its boot messages.
+- The mic on `+3V3_SENS`: when the firmware switches that rail off, it must first stop I²S and hold SCK and WS low.
+
+**Placement: variant F** (decided 2026-12-06, Norman; how it was reached in the placement study below, details and picture under [variant F](#variant-f-light-sensor-above-the-sgp41-the-sgp41-under-a-hood-chosen)):
+- **SCD41, BMP580 and their parts stay as they are**, with their hand-drawn copper.
+- **SGP41 at about 96.3 / 9.3**, in the middle of the free area above the shelf, 5.0 mm from the SCD41; C11, C12 and R14 at today's distances from it. Still at the top, above the SHT45's shelf: the sensor arrangement of [`../decisions.md`](../decisions.md) holds.
+- **Light sensor (VEML6031X00) at about 94.8 / 2.45**, its copper 1.0 mm from the top edge, between the top-wall vents at x 93.6 and 96.0; its 100 nF at 92.6 / 3.2, beside VDD.
+- **A hood in the front shell over the SGP41**, closed towards the vents, open at its sides 1.5 mm above the board: the SGP41 gets air but no direct light.
+- **Ceiling light reaches the light sensor through the two top-wall vents and a white 45° wedge** in the front shell above it, which turns the light falling through the vents towards the board. No light pipe.
+  - **Why the top:** a test with a revision 1.0 board in its case (Norman, 2026-12-06) showed that at the bottom the ceiling light is too weak, and that the case blocks much of it. A board hanging on a wall faces the room, and light from a ceiling lamp reaches the front only at a grazing angle.
+- **Microphone at the bottom right, 88.8 / 28.5, port down at y 29.2**, over the vent at x 88.8, below the keyhole pocket; its 100 nF and 100 kΩ above it at y 25.7. A funnel in the 3.5 mm behind the board runs about 5 mm straight down to the bottom wall's vent. A path that short rings far above the audio band (about 17 kHz for a quarter wave of 5 mm). From the middle of the island it would be about 16 mm, ringing at about 5 kHz, and the keyhole pocket fills the back of the board there anyway.
+- **The middle and the top left stay free of parts**, room for the router to bring the microphone's three lines down from the middle bridge. Lines may use the back there: the keyhole pocket stands 0.1 mm behind the board, which copper does not mind, but each track cuts the island's bottom ground.
+- **The "Up" arrow and the board name** give the microphone its place: to the bottom left, below the BMP580 (about 82.6 / 29.6), or onto the back.
+- **The order remark gets a fourth stretch without tabs:** the island's top edge at x 92 to 98, beside the SCD41's.
+- Heat: the microphone takes about 0.5 mA, the light sensor 0.3 mA while it measures; neither matters to the SHT45.
+
+### Placement study: the island rearranged
+
+Variants A to E were weighed and left; **variant F is the one chosen** (see "Placement" above). Variant E was chosen first and replaced the same day, after the headtorch test under it. Worked out on 2026-12-06 from the board of that day (`list_pads.py`) and the case script (`hardware/case/rev-2.0/gen_case.py`). The picture is drawn by [`rev-2.0-island-study.py`](../images/research/rev-2.0-island-study.py) (PyMuPDF only).
+
+#### Variant A: SCD41 and SGP41 2 mm to the right
+
+![Placement study of the sensor island, variant A](../images/research/rev-2.0-island-study.png)
+
+**What the case fixes** (the island is not free to rearrange):
+- The partition at x 76.35 to 77.15.
+- The SHT45 cell: wall at x 91.6 to 92.4 from the shelf down, shelf at y 12.7 to 13.5.
+- The holes H3 and H4, which sit on the back shell's pins.
+- The vents on the 2.4 mm grid: in the sensor chamber at x 79.2, 81.6, 84.0, 86.4 and 88.8, in the cell at 93.6 to 100.8, in the top and bottom walls, front and back.
+- **The keyhole pocket behind the island**, x 79.7 to 90.3, y 8.7 to 25.3. It fills the 3.5 mm of air behind the board, so no funnel or hole can use the back of the board there.
+
+**What stays:**
+- The SHT45 on its tongue, with C8.
+- The BMP580 with C13 and C14, and their hand-drawn stubs and ground loop.
+- C9 at the bridge.
+
+**Proposal:**
+
+| Part | Today | Proposed | Why |
+| --- | --- | --- | --- |
+| SCD41 (U6) | 85.0 / 7.5 | **87.0 / 7.5** | frees the island's top left. Its right edge (92.05) then just reaches over the cell wall's line, above the shelf; its heat still rises away from the SHT45 |
+| C10 | 91.0 / 5.6 | 93.0 / 5.6 | with the SCD41, beside pins 19 and 20 |
+| SGP41 (U7) | 94.0 / 10.0 | **96.0 / 10.0** | with the SCD41; still above the shelf, 4.6 mm from H3's pin |
+| C11, C12, R14 | | +2.0 mm in x | with the SGP41 |
+| VEML6030 (new) | | **79.6 / 4.5**, turned 90°, its 100 nF below it at 79.6 / 8.4 | the tube of a 2 mm rod (about Ø3) keeps about 0.9 mm from the partition and from the SCD41. On the bus through the SCD41's pins |
+| ICS-43434 (new) | | **88.8 / 28.5**, port down, port at y 29.2; 100 nF and 100 kΩ above it at y 25.7 | over the vent at x 88.8, below the keyhole pocket. A funnel in the 3.5 mm behind the board runs 4.8 mm straight down to the bottom wall's vent. 3.75 mm from the bottom edge, where the assembly rail is snapped off; a MEMS microphone should not sit where the board is bent |
+| "Up" arrow and board name | below the BMP580 | to the free area left of the BMP580, or onto the back | the microphone takes their place |
+
+**Lines:**
+- I2C and the supply come over the middle bridge as now. The light sensor takes them at the SCD41's pins 9 and 10.
+- The microphone's three lines (SD on IO0, today's BMP_INT run; SCK and WS on IO16 and IO17) come over the middle bridge too and go down the island's left side. Over the bottom bridge they would be shorter on the island, but the main board's bottom edge there carries the hand-drawn sensor bus (y 31.9 to 33.2) and U3's corner.
+
+**Moved by hand and to draw again:** the SCD41's hand-drawn tracks into its pins and to C9 and C10, and `SCL_FEED`. On the case: the grille's solid part over the SGP41, the slots that stop short beside it, the light pipe's tube, and the microphone's funnel with a gasket at the board.
+
+#### Variant B: the SCD41 stays, the light sensor in the middle (Norman, 2026-12-06)
+
+![Placement study, variant B](../images/research/rev-2.0-island-study-b.png)
+
+- **SCD41, SGP41 and their parts stay where they are.** Their hand-drawn copper stays, and the SHT45 keeps today's measured distance to them.
+- **VEML6030 at about 84.5 / 18.3,** in the middle of the chamber, between the SCD41 (to y 12.55) and the BMP580 (from y 23.95). Its 100 nF beside it at 86.7 / 18.3. The light pipe's tube (about Ø3) is clear of everything; it stands in the front shell's grille, which loses a slot or two there.
+- On today's board only a few tracks pass there on the top layer (I2C_SDA, ground, a stretch of +3V3_SENS; +3V3_SENS and BMP_INT also run on the bottom), and the board is routed anew anyway. The router can take the lines to the sensor on the bottom layer. Under that spot the keyhole pocket stands 0.1 mm behind the board, which tracks do not mind, but every track there cuts the island's bottom ground.
+- 12 mm from the SGP41: its light-tightness matters less than at the top right.
+- **Ceiling lights:** the pipe ends in the front face, as it would at the top left. Only the top left could also have taken a pipe bent up through the top wall, which sees the ceiling directly; from the middle the top wall is 18 mm away.
+- The microphone and the board name as in variant A.
+
+#### Variant C: light sensor and SGP41 swapped (Norman, 2026-12-06)
+
+![Placement study, variant C](../images/research/rev-2.0-island-study-c.png)
+
+- **VEML6030 at about 95.5 / 9.0,** where the SGP41 is today, with its 100 nF at 97.8 / 9.0. Top right, close to the top edge, with nothing dark-sensitive beside it; the tube clears H3's pin and the shelf.
+- **SGP41 at about 84.5 / 18.3,** with C11 to its left and C12 and R14 to its right, in the middle of the chamber below the SCD41. The grille's solid part moves there with it.
+- **This reopens a settled decision** ([`../decisions.md`](../decisions.md), "Sensor arrangement": SCD41 and SGP41 at the top, the SHT45 below them). The SGP41 would sit at the SHT45's height, 15 mm to its left, with the cell wall between them.
+- Measured on revision 1.0, with the SGP41 at the top: it warms the SHT45 by +0.04 °C ([`self-heating-compensation.md`](self-heating-compensation.md), run SGP41). From the middle its copper path to the tongue's neck is shorter (about 8.5 mm against 11.5 mm), and its warm air rises past the SCD41 instead of out of the top. Estimate: +0.05 to +0.06 °C. Not measured.
+- **What the light sensor gains is small.** With a light pipe, light enters at the pipe's end in the front face, above everything on the board (the SCD41 is 6.5 mm high, the front 7.5 mm above the board), so nothing on the board shades it in any variant. The top right would only matter for a pipe bent out through the top wall (about 11 mm away here) instead of ending in the front face.
+
+#### Variant D: light sensor and microphone both at the bottom (left)
+
+![Placement study, variant D](../images/research/rev-2.0-island-study-d.png)
+
+Proposed by Norman on 2026-12-06 with the microphone in the middle; the microphone stays at the bottom, since the keyhole pocket fills the back of the board in the middle and the funnel would be three times as long. Left the same day: a test with a revision 1.0 board showed the bottom too dark for the ceiling light (see variant E).
+
+#### Variant E: light sensor top left, microphone bottom right (chosen first, replaced by F)
+
+![Placement study, variant E](../images/research/rev-2.0-island-study-e.png)
+
+Chosen first on 2026-12-06: the light sensor at the spot measured first (top left, without moving the SCD41, since no light pipe's tube needs room), the microphone as in variant D. The light sensor at about 78.75 / 4.5, turned by 90°, between the slot and the SCD41, under the top wall's vent at x 79.2 with a light-coloured 45° surface above it; its 100 nF at 78.75 / 6.9.
+
+**The SGP41 and light, checked again (2026-12-06).** Sensirion's datasheet (SGP41, version 1.0, December 2021, section 2.6 "Environmental Stability") says only that the sensor "should not be exposed to bright illumination by either sunlight or artificial light sources during operation". It gives no limit in lux, no wavelength, and no consequence. The likely reason, not stated by Sensirion, is that light changes a metal-oxide layer's resistance; that would show as a shift in the raw signals, which the gas index algorithm would first read as a VOC or NOx event and then learn away over hours. Light already reaches the SGP41 in the case at an angle, through the top wall's vents above it (x 93.6 and 96.0) and the grille's slots beside its solid patch. So the question is how much more a light sensor beside it would add, not whether any light gets there. **Test on a revision 1.0 board** (the firmware publishes `voc_raw` and `nox_raw`): with the case open, shine a torch or a lamp at the SGP41 for a minute and watch the raw signals against a dark minute; then the same with the case closed under the ceiling lamp. If nothing moves, the light sensor may also sit above the SGP41.
+
+**First test, 2026-12-06** (Norman; board "Schlafzimmer", revision 1.0 in its case, a bright headtorch close to the SGP41 for about 3.5 minutes; read from Prometheus at 15 s):
+
+| | before | torch at its end | 2 min after |
+| --- | --- | --- | --- |
+| SHT45 temperature | 19.26 °C | 28.85 °C | 23.54 °C, falling |
+| SHT45 humidity | 33.3 % | 20.3 % | 26.7 % |
+| `voc_raw` | 30,826 ± 8 | 30,130 | 30,687 |
+| `nox_raw` | 15,651 ± 6 | 15,324 | 15,376 |
+| VOC index | 111 | 264 | 163 |
+
+- The torch heated the sensors by almost 10 °C, so the test mixes light and heat. CO₂ and the second board (Badezimmer) stayed flat, so it was not the room's air.
+- `nox_raw` follows the heat only: no step when the torch went off.
+- `voc_raw` points to a small part from light. At the same SHT45 temperature (about 24 °C) it stood about 170 counts lower with the torch on than after it. In the first 15 s it fell by about 110 counts per °C when the torch went on, and rose by about 200 per °C when it went off. A lag of the SGP41 behind the SHT45 would give the opposite sign. If it is light, it is roughly 100 to 200 of the 700 counts, about +30 to +40 on the VOC index while the light lasts. **Not settled:** the SGP41 may simply have been heated more than the SHT45, which looks the same.
+- A torch a few centimetres away is far brighter than ceiling light through the vents.
+- Still to do: a cold light (phone LED, or the torch from about a metre) switched on and off every 30 s, five times, with the SHT45 moving less than 0.2 °C; and again with the hood of variant F.
+
+**Not checked yet for variant E:**
+- The case model with the two new parts (`gen_case.py` checks clearances), and the microphone's funnel and gasket in the 3.5 mm behind the board, beside the keyhole pocket (it ends at y 25.3, the port is at 29.2).
+- How much ceiling light the 45° reflector brings through the top-wall vent, against the front grille alone. Readings are relative until compared once against a lux meter.
+- Room for the two parts and their capacitors at the bottom, with the courtyards of KiCad, once the footprints are drawn.
+
+#### Variant F: light sensor above the SGP41, the SGP41 under a hood (chosen)
+
+![Placement study, variant F](../images/research/rev-2.0-island-study-f.png)
+
+Proposed on 2026-12-06 after the headtorch test above (Norman: "light sensor close to the SGP"; then the light sensor to the top edge and the SGP41 into the middle of the free area, "the more free space we have around it, the more flexible we are with case and airflow design"). Chosen the same day, with the VEML6031X00 as the light sensor. It is variant E with the light sensor moved from the top left to the top right, the SGP41 moved away from the SCD41, and a printed hood keeping direct light off the SGP41. The hood works like a smoke detector's chamber: light travels in straight lines, gas diffuses round a bend.
+
+**Board:**
+- **SCD41, BMP580, the microphone and their parts as in variant E.** The top left beside the slot stays free.
+- **SGP41 (U7) at about 96.3 / 9.3**, in the middle of the free area between the SCD41 (to x 90.05), the shelf (from y 12.7), the board's right edge and the light sensor. Today 94.0 / 10.0.
+  - 5.0 mm from the SCD41's body instead of 2.7 mm; 2.2 mm above the shelf.
+  - Its parts at today's distances, so that their hand-drawn links (`SGP_VDD` and `GND` from C11 into pins 1 and 2, in `PREROUTED`) move with it unchanged: C11 at 93.6 / 9.0 (left), C12 and R14 at 99.9 / 7.9 and 99.9 / 9.3 (right). C12 is 4.1 mm from H3's hole.
+  - Heat: its copper path to the tongue's neck (x 92.5 to 94, at the lower left) gets about 3 mm longer, and its warm air still rises away above the shelf. The +0.04 °C measured at the SHT45 should not grow. Not measured.
+  - It stays at the top, above the shelf: the sensor arrangement in [`../decisions.md`](../decisions.md) holds.
+- **VEML6031X00 at about 94.8 / 2.45, as close to the top edge as it should go** (Norman, 2026-12-06: room for the hood and a later one), between the top-wall vents at x 93.6 and 96.0.
+  - Its long sides along the edge, ground land (pin 4) towards it: the lands then reach 1.43 mm from the centre across the edge and 1.54 mm along it. Copper 1.0 mm from the edge, the body 1.2 mm.
+  - Why not nearer: if JLCPCB joins the assembly rail by V-cut, it wants copper 0.4 mm from the line and recommends 1.0 mm, placed to ±0.4 mm ([`../hardware/ordering.md`](../hardware/ordering.md)). The audit fails copper within 0.4 mm of a long edge, and pours keep 1.0 mm. Snapping the rail off bends the edge, and the package should not sit in that bend. Nearer than any part on the island so far (the SCD41's lands start 2.4 mm from the edge).
+  - **The order remark gets a fourth stretch without tabs: the island's top edge at x 92 to 98**, beside the SCD41's.
+  - Its 100 nF at 92.6 / 3.2, standing, 0.4 mm from the VDD land (pin 6, at the lower left in this turn); C10 (91.0 / 5.6) stays clear of it.
+  - Bus and supply from the SCD41's pins 9 and 10 or the SGP41's lines, whichever the router prefers.
+- **Strips without parts for the hood's closed wall:** x 91.4 to 97.4 at y 4.3 to 5.1 (the light sensor's lands end at 3.88), x 96.6 to 97.4 at y 4.3 to 6.2, and x 96.6 to 102.3 at y 5.4 to 6.2 (below H3's hole, which ends at 5.1). Tracks may pass under them. C10 stays outside the hood.
+- **Inside the hood:** about 1.1 mm of free board on each side of the SGP41's group (C11 to the left side, C12 and R14 to the right), 3.0 mm above the SGP41 on the left and 1.5 mm between C12 and the step at H3, 2.2 mm below the SGP41. Room for a labyrinth or a different hood later.
+
+**Case (front shell):**
+- **The hood hangs from the grille's solid patch over the SGP41**, which grows to cover it: x 91.4 to 102.3, from y 4.3 (5.4 right of x 96.6) to the shelf at 12.7. In the upper row of the grille above the shelf, the slots at x 93.6 and 96.0 go (the wedge below covers what would be left of them), and those at 98.4 and 100.8 stop at about y 5.0 (over H3, where the back shell's pin stands 1.0 mm above the board). Walls 0.8 mm (two perimeters).
+  - **Top side (towards the vents): closed**, down to `STANDOFF` (0.3 mm) above the board, stepping down round H3. Direct light from the top-wall vents and the grille above falls on this wall.
+  - **Left and right sides: end 1.5 mm above the board**, the air inlets. They clear the 0402 parts (0.5 mm) and the SGP41 (0.9 mm). The right one faces the end wall's vents (y 7.2, 9.6 and 12.0), the left one the sensor chamber. A ray from any top-wall vent to the SGP41 meets the closed top wall before it could reach these gaps. What gets in is light reflected off the board's solder mask and the shelf.
+  - **Bottom side: the shelf** of the SHT45's cell, which already comes down to 0.3 mm above the board.
+  - If the gaps let in too much light, a second wall offset inside them makes a labyrinth.
+- **The wedge over the light sensor** (Norman, 2026-12-06: "a good idea"): a white, matte, 45° wedge on the inside of the front plate, x 92.8 to 96.8, filling the corner between the top wall, the front plate and the hood's closed wall. Ceiling light falls through the top-wall vents at x 93.6 and 96.0 parallel to the board, past the sensor's face (90° off its axis, outside its ±55°); the wedge's face, pointing up and towards the board, is lit by it and seen by the sensor. A matte surface scatters rather than mirrors: the sensor sees a lit white patch, which is fine for readings calibrated once against a lux meter. Section through it, drawn on 2026-12-06: top wall, vent, wedge from the front plate down to the hood wall, the sensor 0.6 mm high on the board below the wedge's face.
+  - **Air:** the corner is a dead end already, closed below by the hood's wall; air coming down those two vents turns sideways there with or without the wedge. Those two vents now serve the light more than the air. The SGP41 breathes through the hood's side gaps, which the wedge does not touch; the SHT45's cell, the SCD41, the BMP580 and the microphone are elsewhere.
+  - **The other sensors:** it gives off no heat. The light it turns towards the board stays above the hood's wall; only scattered light can reach the hood's gaps at board level. It is part of the printed front shell, so the outgassing rule below covers it.
+  - **Prices:** the grille slots over the sensor go, so the sensor sees the room in front only indirectly (a narrower wedge or slots beside it would give some front light back). Its face points up under a vent and gathers dust, and white PETG or ASA can yellow: both lower the readings slowly. They matter for absolute lux only; a check against a lux meter now and then covers them.
+- **Material:** the SGP41 measures what the plastic gives off. PETG or ASA, no glue, no silicone. Let a freshly printed shell air for some days before it goes on: a part still outgassing makes the baseline drift until the gas index algorithm has learnt it.
+- **Response:** diffusion through two 1.5 mm gaps slows the SGP41 by seconds. The VOC and NOx indices are much slower than that.
+- **Heat:** the hood keeps the SGP41's warm air a little longer around it. It does not touch the cell wall, so the SHT45 should not see a difference. Not measured.
+
+**Against variant E (why F):**
+- For: the light sensor is right at two vents instead of one. The SGP41 has room all round for the case and the air path, and is further from the SCD41. The top left stays free for the router.
+- Against: a new case part next to a gas sensor, and the SGP41's light question is answered by the case instead of by distance. The SGP41 and its three parts move: the two hand-drawn links to C11 move with them, the rest is routed anew.
+- The hood can be tried on the revision 1.0 board's case first, with the cold-light test: with and without the hood.
+
+**Not checked yet for variant F:** everything listed for variant E; how much light the wedge brings, against the vents alone; the hood in `gen_case.py` with its clearance checks; whether 1.5 mm gaps let enough air through (the SGP41's response to a breath, with and without the hood).
+
+**Questions variant A raised, left with it:**
+- Whether 2 mm was the best shift. 1.5 mm also clears the tube, with less margin.
+- The SGP41 2 mm further over the SHT45's cell: above the shelf, so its warm air rises away, but the copper path to the tongue's neck changes a little.
+- **The SCD41's heat, 2 mm nearer the SHT45.** Measured on revision 1.0, with the same island ([`self-heating-compensation.md`](self-heating-compensation.md)): the SCD41 warms the SHT45 by +0.08 °C at the firmware's default (a single shot every 15 s) and +0.26 °C measuring continuously; every 5 minutes, by nothing measurable. The shift takes the edges from 10.7 to 9.0 mm apart (centres 18.7 to 17.2 mm). Heat reaches the tongue only through its neck at the lower left (x 92.5 to 94), and the path from the SCD41 to it hardly changes (about 11 mm either way); warm air rises away above the shelf. Estimate: at most about 20 % more, +0.01 to +0.02 °C at the default, inside the run-to-run scatter of those measurements. Not measured; the per-board self-heating correction takes it in anyway.
+
+**New parts on the schematic:** U11 ICS-43434 with 100 nF and the 100 kΩ SD pull-down; U12 VEML6031X00 (C3678616) with 100 nF, pins 1 and 4 to ground, INT open. Removed: the BMP_INT net and its pad TP12, the UART pads TP14 to TP16.
+
+**Firmware:**
+- Microphone: I²S receive by DMA, probably in low-power mode at 16 kHz (SCK 1.024 MHz). A-weighting, then a level per interval (Leq, maximum) published over MQTT; never audio. A one-time calibration against a sound meter for absolute dB(A).
+- Light sensor (VEML6031X00 at 0x29): a small driver choosing gain and integration time (50 ms or longer against lamp flicker), writing both configuration registers together and setting ALS_CAL after power-on. It publishes the illuminance and the infrared reading; their ratio tells daylight from lamp light.
+- One portal and MQTT section each.
+- The board's pin map loses `bmp_int` on revision 2.0.
+
+## Open
+
+- Read AN-1003, AN-100 and AN-1124 before drawing the microphone's footprint (mask, hole plating, sealing).
+- Whether TDK still recommends the ICS-43434 for new designs. If not, the successor and its stock at JLCPCB.
+- X-ray inspection at JLCPCB: what it adds to the order's cost.
+- The VEML6031X00's land, mask and paste from every Vishay document before its footprint is drawn (project rule for leadless parts): the datasheet gives lands only. Still to read: the sensor board guide (document 80303) and whatever else Vishay has for the package.
+- The wedge in `gen_case.py`, and a print of it tried on a case: how much it brings against the vents alone.
+- The IR-to-visible ratio of daylight behind this building's windows, against LED light, once a board measures it.
