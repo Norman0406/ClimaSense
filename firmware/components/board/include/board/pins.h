@@ -16,8 +16,9 @@ inline constexpr int kNoPin = -1;  // not on this board
 inline constexpr int kBoardIdPin = 2;
 
 struct PinMap {
-    // Sensor bus: SHT45, SCD41, SGP41, BMP580 and nothing else. IO6/IO7 are the C6's low-power
-    // I2C pins. Pull-ups (4.7 kOhm) go to the switchable sensor rail +3V3_SENS.
+    // Sensor bus: SHT45, SCD41, SGP41, BMP580 (and on revision 2.0 the light sensor VEML6031X00) and
+    // nothing else. IO6/IO7 are the C6's low-power I2C pins. Pull-ups (4.7 kOhm) go to the switchable
+    // sensor rail +3V3_SENS.
     int i2c_sens_sda = kNoPin;
     int i2c_sens_scl = kNoPin;
     // Qwiic connector: own bus, pull-ups (4.7 kOhm) to the switchable rail +3V3_QWIIC.
@@ -29,8 +30,16 @@ struct PinMap {
     // Before switching either rail off, stop driving that bus's SDA/SCL: the pull-ups sit on the
     // switched rail and driven pins would feed the unpowered devices through their inputs.
     int qwiic_en = kNoPin;
-    // BMP580 interrupt. Floats until the BMP580 is configured: enable the internal pull-down.
+    // BMP580 interrupt (revision 1.0 only). Floats until the BMP580 is configured: enable the
+    // internal pull-down.
     int bmp_int = kNoPin;
+    // Microphone ICS-43434 (revision 2.0), I2S: bit clock, word select, data out of the microphone.
+    // The microphone is on the sensor rail: SCK and WS must not run while that rail is off (TDK), so
+    // they are held low as plain outputs whenever I2S is not running. SD is high impedance outside
+    // the microphone's half frame and held low by R25 (100 kOhm): a plain input, no internal pull.
+    int mic_sck = kNoPin;
+    int mic_ws = kNoPin;
+    int mic_sd = kNoPin;
     // RGB status LED, each colour active low.
     int led_g = kNoPin;
     int led_r = kNoPin;
@@ -65,13 +74,15 @@ inline constexpr PinMap kPinsRev1_0{
     .button = 9,
 };
 
-// Changed against 1.0: SENS_EN IO18 -> IO10, BMP_INT IO10 -> IO0, the display on six pins.
+// Changed against 1.0: SENS_EN IO18 -> IO10, the display on six pins, and (decided 2026-12-06) the
+// BMP580's interrupt and UART0 dropped for the microphone: MIC_SD on IO0 (module pin 8, BMP_INT's
+// track), MIC_SCK on IO16 (pin 25) and MIC_WS on IO17 (pin 24). The console is on USB Serial/JTAG.
 inline constexpr PinMap kPinsRev2_0{
     .i2c_sens_sda = 6, .i2c_sens_scl = 7,
     .i2c_qwiic_sda = 19, .i2c_qwiic_scl = 20,
     .sens_en = 10,  // R5 pull-up
     .qwiic_en = 11,
-    .bmp_int = 0,   // IO0 to IO7 can wake the chip from deep sleep
+    .mic_sck = 16, .mic_ws = 17, .mic_sd = 0,
     .led_g = 21, .led_r = 22, .led_b = 23,
     .button = 9,
     .epd_mosi = 3, .epd_sck = 18, .epd_cs = 15, .epd_dc = 4, .epd_rst = 5, .epd_busy = 1,

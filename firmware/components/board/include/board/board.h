@@ -11,8 +11,9 @@ namespace board {
 // Call once at start-up, before any other pin is used (the LED, the button and the sensor bus
 // take their pins from pins()). Reads the board ID (board/revision.h) and then, on a known board,
 // drives SENS_EN high (sensor rail on, as its pull-up already holds it), QWIIC_EN low (Qwiic rail
-// off) and puts the internal pull-down on the BMP580 interrupt line, which floats until the BMP580
-// is set up. On a board it does not know it touches nothing but the board ID pin: the rails stay
+// off) and, on revision 1.0, puts the internal pull-down on the BMP580 interrupt line, which floats
+// until the BMP580 is set up; on revision 2.0 it holds the microphone's SCK and WS low and makes its
+// SD a plain input, until the microphone driver (sensors/microphone.h) takes them. On a board it does not know it touches nothing but the board ID pin: the rails stay
 // as their pull resistors hold them, and pins() has only the LED and the button.
 esp_err_t init();
 
@@ -21,7 +22,9 @@ Revision revision();
 // The pin map of that revision (kPinsUnknown before init() and on an unknown board).
 const PinMap &pins();
 
-// Sensor rail +3V3_SENS (SHT45, SCD41, SGP41, BMP580 and their bus pull-ups).
+// Sensor rail +3V3_SENS (SHT45, SCD41, SGP41, BMP580 and their bus pull-ups; on revision 2.0 also
+// the light sensor and the microphone). Before switching it off, the microphone's clocks must be
+// stopped and held low too: the sensor task calls sensors::mic::before_rail_off() first.
 // Before switching it off, delete the sensor I2C bus driver: switching off also turns SDA/SCL
 // into plain inputs, so the pins cannot feed the unpowered sensors. After switching it on,
 // the sensors need their start-up time (SCD41: 1 s) before the first command.

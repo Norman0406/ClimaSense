@@ -22,6 +22,19 @@ enum class Revision : uint8_t {
 //   low with the pull-up, high with the pull-down: not a board         unknown
 Revision classify_board_id(bool high_with_pull_up, bool high_with_pull_down);
 
+// The parts a revision carries beyond revision 1.0's four sensors, known from the board ID alone
+// (like the display's lines: whether a part answers is found out later, by its driver). Revision 2.0
+// has the microphone ICS-43434 and the light sensor VEML6031X00 (decided 2026-12-06).
+struct BoardParts {
+    bool microphone = false;
+    bool light_sensor = false;
+};
+
+constexpr BoardParts parts(Revision revision)
+{
+    return revision == Revision::R2_0 ? BoardParts{.microphone = true, .light_sensor = true} : BoardParts{};
+}
+
 // "1.0", "2.0" or "unknown".
 std::string_view to_string(Revision revision);
 

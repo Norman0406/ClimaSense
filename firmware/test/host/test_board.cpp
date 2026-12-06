@@ -16,7 +16,8 @@ std::vector<int> used_pins(const PinMap &m)
 {
     std::vector<int> all{m.i2c_sens_sda, m.i2c_sens_scl, m.i2c_qwiic_sda, m.i2c_qwiic_scl, m.sens_en, m.qwiic_en,
                          m.bmp_int,      m.led_g,        m.led_r,         m.led_b,         m.button,  m.epd_mosi,
-                         m.epd_sck,      m.epd_cs,       m.epd_dc,        m.epd_rst,       m.epd_busy};
+                         m.epd_sck,      m.epd_cs,       m.epd_dc,        m.epd_rst,       m.epd_busy,
+                         m.mic_sck,      m.mic_ws,       m.mic_sd};
     std::erase(all, board::kNoPin);
     return all;
 }
@@ -81,13 +82,17 @@ TEST(PinMap, Revision1AsOnTheBoard)  // docs/hardware/schematic.md
     EXPECT_EQ(m.led_b, 23);
     EXPECT_EQ(m.button, 9);
     EXPECT_EQ(m.epd_cs, board::kNoPin);  // no display
+    EXPECT_EQ(m.mic_sd, board::kNoPin);  // no microphone
 }
 
 TEST(PinMap, Revision2AsOnTheBoard)  // docs/hardware/rev-2.0.md, "Pin map"
 {
     const PinMap &m = board::pin_map(Revision::R2_0);
     EXPECT_EQ(m.sens_en, 10);
-    EXPECT_EQ(m.bmp_int, 0);
+    EXPECT_EQ(m.bmp_int, board::kNoPin);  // dropped for the microphone (2026-12-06)
+    EXPECT_EQ(m.mic_sck, 16);
+    EXPECT_EQ(m.mic_ws, 17);
+    EXPECT_EQ(m.mic_sd, 0);
     EXPECT_EQ(m.qwiic_en, 11);
     EXPECT_EQ(m.epd_mosi, 3);
     EXPECT_EQ(m.epd_sck, 18);
@@ -105,6 +110,20 @@ TEST(PinMap, Revision2AsOnTheBoard)  // docs/hardware/rev-2.0.md, "Pin map"
     EXPECT_EQ(m.led_r, r1.led_r);
     EXPECT_EQ(m.led_b, r1.led_b);
     EXPECT_EQ(m.button, r1.button);
+}
+
+TEST(BoardParts, OnlyRevision2HasTheMicrophoneAndTheLightSensor)
+{
+    EXPECT_FALSE(board::parts(Revision::R1_0).microphone);
+    EXPECT_FALSE(board::parts(Revision::R1_0).light_sensor);
+    EXPECT_TRUE(board::parts(Revision::R2_0).microphone);
+    EXPECT_TRUE(board::parts(Revision::R2_0).light_sensor);
+    EXPECT_FALSE(board::parts(Revision::Unknown).microphone);
+    EXPECT_FALSE(board::parts(Revision::Unknown).light_sensor);
+    // The microphone's pins are where the board says it has one.
+    for (const Revision r : {Revision::R1_0, Revision::R2_0, Revision::Unknown}) {
+        EXPECT_EQ(board::pin_map(r).mic_sd != board::kNoPin, board::parts(r).microphone) << board::to_string(r);
+    }
 }
 
 TEST(PinMap, UnknownBoardHasOnlyWhatEveryRevisionShares)
