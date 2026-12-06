@@ -207,14 +207,18 @@ PLACEMENT = {
     # pins 1.1 mm from the top edge, then for some hours left of the sensor with two tracks of
     # 10.8 mm along the sensor's top).
     "C10": (63.0, 5.625, 90),
-    "U7": (66.0, 10.0, 0),       # SGP41, next to the SCD41
+    # SGP41, next to the SCD41. Since 2026-12-06 (placement variant F, docs/research/
+    # microphone-and-light-sensor.md) 2.3 mm further right and 0.7 mm higher, with its three parts
+    # at the same offsets: the light sensor takes the top edge above it, and a hood of the case
+    # covers it. (It stood at 66.0 / 10.0, its parts at 69.6 / 8.6, 69.6 / 10.0 and 63.3 / 9.68.)
+    "U7": (68.3, 9.3, 0),
     # Heater supply capacitor and filter resistor on the right, one above the other, so that
     # their 3.3 V pads are neighbours.
-    "C12": (69.6, 8.6, 0),       # heater supply capacitor
-    "R14": (69.6, 10.0, 0),      # filter resistor
+    "C12": (71.9, 7.9, 0),       # heater supply capacitor
+    "R14": (71.9, 9.3, 0),       # filter resistor
     # The filter capacitor stands on the other side, in the gap towards the SCD41, right
     # beside the supply pin (1) and the ground pin (2) it works for.
-    "C11": (63.3, 9.68, 270),
+    "C11": (65.6, 8.98, 270),
     # BMP580: placed so that every pad's centre line is on the 0.1 mm grid (its pads sit
     # 0.5 mm apart along the rows, 0.25 mm off the centre on the sides), and its stubs
     # (drawn by hand in PREROUTED) leave them straight and centred. At 55.05 / 25.0, as on 1.0, every track
@@ -224,6 +228,23 @@ PLACEMENT = {
     "C14": (58.0, 24.3, 0),
     "U5": (71.8, 19.0, 0),       # SHT45 on its tongue, below the two warm sensors
     "C8": (74.0, 19.0, 90),      # beyond the sensor, level with its supply and ground pads
+    # Microphone and light sensor (2026-12-06, placement variant F, docs/research/
+    # microphone-and-light-sensor.md; x here is in revision 1.0's frame, +28 on the board).
+    # ICS-43434 in the island's bottom strip, where the board name stood, its sound hole down at
+    # 88.8 / 29.25 over the case's funnel. y puts its row of SCK and L/R on the 0.1 mm grid (28.0),
+    # so the router can reach SCK's via; the other row is at 27.18, the port at 29.25.
+    "U11": (60.8, 28.542, 0),
+    # its 100 nF on the right, upright, pad 1 (3.3 V) up at 28.72, pad 2 (ground) down at 29.68 level
+    # with the sound port's ring: TDK wants it close to the ground pin (the ring), on the same layer,
+    # with no vias between (DS-000069, 9 and fig. 12). Beside the ring and not above the part, because
+    # above it the three signal pins leave.
+    "C30": (63.1, 29.2, 270),
+    # SD's 100 kOhm pull-down right above the SD pin (pad 1 at 88.8 / 25.7, straight above it)
+    "R25": (61.31, 25.7, 0),
+    # VEML6031X00 at the top edge above the SGP41, its copper 1.0 mm from the edge, its 100 nF
+    # left of it beside the supply pin (6), upright.
+    "U12": (66.8, 2.45, 0),
+    "C31": (64.4, 3.2, 90),
 }
 
 # The board hangs with the USB cable down. Arrow on the silkscreen, right of the USB connector:
@@ -260,7 +281,7 @@ SILK_LABELS = (
     # sensor names: below the part, like the button labels. The SCD41's stands right of its
     # 10 uF capacitor. The SGP41's is above: below it there is a via and then the cut-out.
     ("SCD41", 59.4, 13.9, 0.8),
-    ("SGP41", 66.0, 7.6, 0.8),
+    ("SGP41", 68.3, 6.9, 0.8),
     ("BMP580", 55.0, 22.9, 0.8),
     ("SHT45", 71.8, 21.1, 0.8),
 )
@@ -399,15 +420,16 @@ PREROUTED = (
         (0.3, ((61.2, 5.0), (62.3, 5.0), (62.5, 5.2), (63.0, 5.2))),
     )),
     dict(net="I2C_SCL", pads=("U6.9",), tracks=(
-        (0.2, ((52.2, 16.9), (52.2, 12.9), (51.1, 11.8), (51.1, 9.1), (51.4, 8.8), (52.8, 8.8))),)),
+        (0.2, ((52.2, 16.7), (52.2, 12.9), (51.1, 11.8), (51.1, 9.1), (51.4, 8.8), (52.8, 8.8))),)),
     dict(net="I2C_SDA", pads=("U6.10",), tracks=(
-        (0.2, ((52.8, 17.7), (52.8, 10.0))),)),
+        (0.2, ((52.8, 17.2), (52.8, 10.0))),)),
     # SGP41 filter capacitor: straight across into the supply pin and the ground pin
+    # (moved with the SGP41 by 2.3 / -0.7 on 2026-12-06)
     dict(net="SGP_VDD", pads=("C11.1", "U7.1"), tracks=(
-        (0.3, ((63.3, 9.2), (64.8, 9.2))),
+        (0.3, ((65.6, 8.5), (67.1, 8.5))),
     )),
     dict(net="GND", pads=("C11.2", "U7.2"), tracks=(
-        (0.3, ((63.3, 10.2), (63.9, 10.2), (64.1, 10.0), (64.8, 10.0))),
+        (0.3, ((65.6, 9.5), (66.2, 9.5), (66.4, 9.3), (67.1, 9.3))),
     )),
     # BMP580 (U8, centre 55.0 / 24.95, pads 0.30 x 0.325 mm on 0.5 mm pitch): a stub of
     # 0.2 mm, narrower than the pad, leaves every pad straight out from its centre. Pads of
@@ -442,11 +464,8 @@ PREROUTED = (
     dict(net="+3V3_SENS", pads=("U8.5", "U8.6"), tracks=(
         (0.2, ((55.5, 25.7125), (55.5, 26.4), (56.2, 26.4), (56.4, 26.2), (56.4, 25.2), (55.7625, 25.2))),
     )),
-    # the interrupt line has to reach the module beyond the slot and is boxed in on the right
-    # by the supply rail to C13 and C14: it leaves through a via, as the router had it
-    dict(net="BMP_INT", pads=("U8.7",), vias=((56.7, 24.3),), tracks=(
-        (0.2, ((55.7625, 24.7), (56.3, 24.7), (56.7, 24.3))),
-    )),
+    # (Pin 7, the interrupt, is not wired since 2026-12-06: its line IO0 carries the microphone's
+    # data. Until then a stub left it through a via at 56.7 / 24.3.)
     # Ground of the sensor and its two capacitors, all drawn here: left to the router, the
     # pads were walled in by the supply line in every seed. The top pair runs along y 23.5
     # (0.39 mm above C14's supply pad) into C14's ground pad and on down into C13's. Pad 3,
@@ -589,6 +608,7 @@ TONGUE_CUTOUTS = tuple((_sx(a), b, _sx(c), d) for a, b, c, d in TONGUE_CUTOUTS)
 TONGUE_AREA = (_sx(TONGUE_AREA[0]), TONGUE_AREA[1], _sx(TONGUE_AREA[2]), TONGUE_AREA[3])
 TONGUE_NECK_X = tuple(_sx(x) for x in TONGUE_NECK_X)
 MOUNTING_HOLES = _shift_pts(MOUNTING_HOLES)
+ISLAND_PIN_HOLES = (3, 4)     # H3 and H4, on the sensor island: the back shell's pins, no screws
 PLACEMENT = {ref: (_sx(x), y, rot) for ref, (x, y, rot) in PLACEMENT.items()}
 SILK_LABELS = tuple((text, _sx(x), y, *rest) for text, x, y, *rest in SILK_LABELS)
 
@@ -721,7 +741,7 @@ PLACEMENT.update({
 # with their labels on the back silkscreen. A pad on a hand-drawn line stands on a via of that
 # line (EPD_LINES); the others are reached by the router on the bottom layer; the ground pads lie
 # in the bottom pour.
-BACK_SIDE = {f"TP{n}" for n in range(1, 26)}
+BACK_SIDE = {f"TP{n}" for n in range(1, 26)} - {"TP12", "TP14", "TP15", "TP16"}   # (gone 2026-12-06)
 # Where the frame that carries the panel stands on the board (x0, y0, x1, y1): spots kept free of
 # parts (tracks and vias may run under them; the feet stand on the solder mask), drawn on the
 # comments layer. Proposed 2026-11-24, not yet agreed: one under each corner of the panel, as far
@@ -757,18 +777,49 @@ DISPLAY_GROUND_AREAS = ((round(J5_X + 2.15, 2), 0.3, 75.9, 33.7),       # in fro
 # The sensor bus to the bridge, drawn by hand on the top layer: along the bottom edge below the
 # display capacitors (nothing else runs there), then up the strip right of the FPC slot to the
 # fixed tracks across the bridge. Left to the router, it crossed the display area diagonally and
-# walled off pockets of the ground pours, and BMP_INT found no way through at all.
+# walled off pockets of the ground pours, and BMP_INT found no way through at all. (Since 2026-12-06
+# the fourth run is the microphone's data line MIC_SD, on IO0 where BMP_INT was; the runs up the strip
+# moved 0.3 mm left and the rows on the bridge closed up, to make room for the microphone's clock
+# lines below them, MIC_FEEDS.)
 # name, x where it starts (left), x of the run up the strip, y along the bottom edge. The run
 # that ends highest on the bridge turns up first, so that no two cross; 0.2 mm gaps, the supply
 # 0.4 mm wide. The left ends are staggered like steps, the lowest run the longest, so that the
 # router can reach each run's end from above (between parallel runs there is no room for a via).
-SENSOR_BUS = (("+3V3_SENS", 44.0, 73.6, 31.9), ("/I2C_SCL", 42.4, 74.1, 32.4), ("/I2C_SDA", 40.8, 74.5, 32.8),
-              ("/BMP_INT", 38.4, 74.9, 33.2))
-SENSOR_BUS_BRIDGE_Y = {"+3V3_SENS": 16.1, "/I2C_SCL": 16.9, "/I2C_SDA": 17.7, "/BMP_INT": 18.5}   # as `bridge` below
+SENSOR_BUS = (("+3V3_SENS", 44.0, 73.3, 31.9), ("/I2C_SCL", 42.4, 73.8, 32.4), ("/I2C_SDA", 40.8, 74.2, 32.8),
+              ("/MIC_SD", 38.4, 74.6, 33.2))
+SENSOR_BUS_BRIDGE_Y = {"+3V3_SENS": 16.1, "/I2C_SCL": 16.9, "/I2C_SDA": 17.3, "/MIC_SD": 17.7}   # as `bridge` below
 SENSOR_BUS_FEEDS = tuple(
     dict(net=name, tracks=((0.4 if name == "+3V3_SENS" else 0.2,
                             ((x0, y), (x - 1.0, y), (x, y - 1.0), (x, SENSOR_BUS_BRIDGE_Y[name]))),))
     for name, x0, x, y in SENSOR_BUS)
+# The microphone's clock (SCK, IO16) and word select (WS, IO17) cross the bridge below the bus, in its two
+# lowest rows (2026-12-06). They come from the module's top row, so they reach the strip from above,
+# left of the bus's runs up the strip; each drops through a via and hops under those runs on the
+# bottom layer to a via at the start of its row on the bridge. Along the bottom edge there is room
+# for no fifth run (the lowest run's left end already stops at the USB connector's shell), and on the
+# top layer the bus's runs stand in the way. The hops cut 2.7 mm into the ground kept on the
+# strip's bottom layer (DISPLAY_GROUND_AREAS), below the bridge's ground via, so the island's ground
+# return past them is untouched. x of the via on the left, y of the row.
+MIC_HOPS = (("/MIC_SCK", 72.6, 18.3), ("/MIC_WS", 72.0, 19.1))
+MIC_HOP_END_X = 75.3          # the second via, where the row on the bridge starts
+MIC_FEEDS = tuple(dict(net=name, vias=((x, y), (MIC_HOP_END_X, y)),
+                       tracks=((0.2, ((x, y), (MIC_HOP_END_X, y)), "bottom"),))
+                  for name, x, y in MIC_HOPS)
+# Around the microphone (TDK, DS-000069 rev 1.2, section 9 and fig. 12): the 100 nF from the supply
+# pin (5) to the sound port's ground ring on the top layer, no via between; L/R (pin 2) to the ring
+# (left channel); SD (pin 6) straight up to its pull-down R25; SCK (pin 4) out to the right to a via,
+# because the supply and ground tracks to the capacitor close the way on the top layer. The router
+# joins WS at pin 1 and the far ends of SCK and SD.
+MIC_LOCAL = (
+    dict(net="+3V3_SENS", pads=("U11.5", "C30.1"),
+         tracks=((0.3, ((89.7, 27.178), (91.1, 27.178), (91.1, 28.72))),)),
+    dict(net="GND", pads=("C30.2", "U11.3", "U11.2"),
+         tracks=((0.3, ((91.1, 29.68), (89.3, 29.68))),
+                 (0.2, ((87.9, 28.0), (87.9, 28.35), (88.3, 28.75))))),     # ends in the ring, 0.36 mm from the hole
+    dict(net="/MIC_SCK", pads=("U11.4",), vias=((90.5, 28.0),), tracks=((0.2, ((89.7, 28.0), (90.5, 28.0))),)),
+    dict(net="/MIC_SD", pads=("U11.6", "R25.1"), tracks=((0.2, ((88.8, 25.7), (88.8, 27.178))),)),
+)
+PREROUTED = PREROUTED + MIC_LOCAL
 # --- Buttons and LED along the top edge (decided 2026-11-22) ---------------------------------
 # Both buttons become Alps SKRTLAE010 side-push switches with the button pointing up past the
 # top edge, 8 mm apart, BOOT/USER nearer the module; the status LED moves up to the edge too.
@@ -1007,16 +1058,14 @@ PREROUTED = PREROUTED + J5_UPPER
 #   5V: from the fuse's output pad to the right, clear of the RST line (until 2026-12-06).
 #   3V3: on the link from the boost converter's input capacitor to its inductor (in BOOST).
 #   SDA, SCL: beside their pull-ups, each from its pull-up's signal pad.
-#   INT: straight up from the free end of the BMP_INT run of the sensor bus.
+#   (INT: straight up from the free end of the BMP_INT run, until that line became the
+#   microphone's data line on 2026-12-06 and its pad TP12 went.)
 BACK_PAD_STUBS = (
     # (5V's pad stands on a via of the protection switch's output since 2026-12-06: SWITCH)
     dict(net="I2C_SDA", pads=("TP9.1", "R12.2"), vias=((40.3, 29.4),),
          tracks=((0.2, ((41.6, 30.1), (41.2, 30.1), (40.5, 29.4), (40.3, 29.4))),)),
     dict(net="I2C_SCL", pads=("TP10.1", "R13.2"), vias=((44.6, 30.5),),
          tracks=((0.2, ((43.2, 30.1), (43.5, 30.1), (43.9, 30.5), (44.6, 30.5))),)),
-    # (1.2 mm clear of the USB connector's shell leg, a plated hole at x 37.4)
-    dict(net="BMP_INT", pads=("TP12.1",), vias=((39.1, 31.6),),
-         tracks=((0.2, ((38.4, 33.2), (38.4, 32.3), (39.1, 31.6))),)),
 )
 PREROUTED = PREROUTED + BACK_PAD_STUBS
 # SCL from the module to the start of the sensor bus, drawn by hand (2026-12-05). Left to the
@@ -1197,31 +1246,26 @@ PLACEMENT.update({
     "R13": (43.2, 29.6, 270),    # SCL pull-up: above the free end of the SCL run (x 42.4-44.0)
     "TP9": (40.3, 29.4, 0),      # SDA probe, left of its pull-up (on the back, see BACK_PAD_STUBS)
     "TP10": (44.6, 30.5, 0),     # SCL probe, right of its pull-up
-    "TP12": (39.1, 31.6, 0),     # BMP_INT probe, above the free end of the BMP_INT run
     # a second ground pad for a scope's ground clip, by the boost converter
     "TP13": (60.0, 2.4, 0),
-    # the fallback serial port on three standard test pads where 1.0's header J3 was: GND, TX, RX
-    # from the left, TX straight above its module pin, labels above them as before
-    **{ref: (round(pin_x(25) + dx, 3), 4.0, 0) for ref, dx in (("TP14", -2.54), ("TP15", 0.0), ("TP16", 2.54))},
+    # (The fallback serial port's three pads TP14 to TP16, GND, TX and RX, stood here at y 4.0 above
+    # module pin 25 until 2026-12-06: IO16 and IO17 now carry the microphone's clock and word select.)
 })
 # the "Up" arrow and its text make room for them, further right on the same line
 UP_ARROW = (47.6, UP_ARROW[1], UP_ARROW[2], UP_ARROW[3])
-# The board name and the "Up" arrow move to the sensor island, on one line (2026-11-22, Norman):
-# arrow, "Up", then the name, the whole line centred in the free area below the BMP580. That area,
-# measured on the board: from the island's slot (x 77.5, +0.5) to the lower mounting hole's keep-out
-# (x 96.0), and from the lowest copper of the BMP580 group (y 28.1, +0.3) to the bottom edge (-0.3).
-# Nothing else is there since 1.0's header J4 went.
-NAME_AREA = (78.0, 28.4, 96.0, 33.7)
-# Across, the whole line (from the arrow's left edge to the name's last letter) is centred between the
-# island slot's right edge and the edge of the lower mounting hole itself (2026-11-22, Norman), so the
-# visible gaps either side are equal.
-NAME_X_SPAN = (SLOT_X[1], MOUNTING_HOLES[3][0] - 1.6)
-# The name stands on two lines, "ClimaSense" over "Rev 2.0" (2026-12-05, Norman: on one line it was
-# 19.8 mm long in that span of 20.4 mm, 0.3 mm from the slot and from the hole). The arrow is as high
-# as the two lines together, "Up" stands on the lower line, and the name begins NAME_GAP after it.
+# The board name and the "Up" arrow stood on the sensor island, below the BMP580, from 2026-11-22 to
+# 2026-12-06 (NAME_AREA, x 78-96, y 28.4-33.7). The microphone took that strip, and they went onto the
+# back (Norman, 2026-12-06; docs/research/microphone-and-light-sensor.md): into the antenna's strip
+# left of the module, between its two mounting holes, where no copper is, so no via or pad can come
+# into them and they cost the router nothing. A column on BACK_MARK_X: the arrow towards the top
+# edge, "Up" below it, and the name below that on two lines, turned to read upwards from the back.
+BACK_MARK_X = 3.45            # middle of the antenna strip (x 0 to 6.9)
+BACK_MARK_Y = (7.3, 26.7)     # between the keep-outs of the mounting holes at y 3.5 and 30.5 (3.3 mm), 0.5 mm in
+BACK_ARROW_LEN = 2.6          # tip to tail
+BACK_UP_GAP = 0.4             # tail of the arrow to the top of "Up"
+BACK_NAME_GAP = 1.2           # "Up" to the start of the name
 NAME_LINES = ("ClimaSense", "Rev 2.0")
 NAME_LINE_GAP = 0.7           # from the foot of the upper line to the top of the lower one
-NAME_GAP = 2.5                # between "Up" and the name (1.5 while they stood on one line)
 SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] != "ClimaSense Rev 2.0")
 # Every test pad's label, and on which side of the pad it stands (a third entry moves it from there, in mm). Its position is worked out when the
 # board is drawn (pad_label_position): the gap between the outer edge of the pad's silkscreen circle
@@ -1237,12 +1281,9 @@ TP_LABELS = {
     # RST right of their pads: 3V3 stood above its pad, 0.25 mm under DC's name, and RST's name below
     # its pad had the ground via of C25 in it.
     "TP5": ("SCK", "right"), "TP6": ("SDI", "right"), "TP7": ("CS", "above"), "TP8": ("BSY", "right"),
-    "TP9": ("SDA", "above"), "TP10": ("SCL", "below"), "TP11": ("DC", "below"), "TP12": ("INT", "right"),
-    # The serial pads stand 2.54 mm apart, and GND and TX were 0.32 mm apart and read as one word:
-    # TX stands 0.27 mm right of its pad's middle, 0.6 mm from either neighbour. (Tried: TX below its
-    # pad. The name then lay over the LED and the module's top pins, where no via may stand under
-    # a name, and the LED's supply stayed open in twelve attempts.)
-    "TP13": ("GND", "right"), "TP14": ("GND", "above"), "TP15": ("TX", "above", (0.27, 0.0)), "TP16": ("RX", "above"),
+    "TP9": ("SDA", "above"), "TP10": ("SCL", "below"), "TP11": ("DC", "below"),
+    # (The serial pads TP14 to TP16 and their labels GND, TX and RX went on 2026-12-06.)
+    "TP13": ("GND", "right"),
     # the driving voltages, in two rows: names above the upper row and below the lower one
     "TP17": ("SH1", "above"), "TP18": ("VGH", "below"), "TP19": ("VSL", "above"), "TP20": ("VGL", "below"),
     "TP21": ("COM", "above"), "TP22": ("RST", "right"),
@@ -1253,7 +1294,7 @@ TP_LABELS = {
 }
 # their hand-placed labels from before go: every test pad is on the back now, so no label on the
 # component side names one (the 3V3 and 5V pads moved, and their old labels had stayed behind)
-SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] not in {entry[0] for entry in TP_LABELS.values()})
+SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] not in {entry[0] for entry in TP_LABELS.values()} | {"TX", "RX"})
 # SENS_EN (IO10, lower pin row) runs with the sensor bus to the regulator's pull-up R5 by U3:
 # drawn by hand on the bottom layer under the bus along the bottom edge, from right of the USB
 # connector to below R5; the router joins its ends. Left to the router it found no way through.
@@ -1309,7 +1350,20 @@ PATCH_VIA_PAD = 0.5           # from the via's edge to any pad, as for the stitc
 # trying several with --seed=N; the one kept routes this board completely (seed 3 since R22 was
 # added on 2026-12-01: seeds 3 and 4 of 1-6 route it, seed 2, the one before, leaves one open;
 # of 7-12, 11 and 12 route it too, but leave as much or more pour unconnected than seed 3).
-ROUTE_SEED = 4   # closing run of 2026-12-06 (protection switch U10 in place of the series resistor and the fuse; single vias at its output and at the buck converter's grounds), seeds 1-12: on four of the eight boards it was given (4, 7, 8, 10) KiCad counts no open connection and the audit passes; on the other four one connection is open; 4 is the one the run kept, and it passes the whole rule check (the run itself counts open connections only). Earlier that day, with doubled vias: four of eight as well (1, 4, 7, 12), seed 7; with R23 upright and 0.4 mm lower (its pad then touched U10's pin-1 mark) all eight were clean. (2026-12-05, before the switch: nine of twelve, seed 6.)
+# PROVISIONAL (2026-12-07, night): the microphone's two clock lines are not routed. They run from
+# the module's upper pin row (pins 24 and 25) across the whole board to the island, and they need
+# the same two ways out of the module's left part as the four sensor lines of its lower row (I2C_SDA,
+# I2C_SCL, MIC_SD, SENS_EN): round the end of EPD_DC's bottom track under the module, and the one
+# lane on the top layer between the Qwiic lines and EPD_CS at y 6. Four full runs of twelve seeds
+# each found room for four of the six, never for all: in their turn the clocks failed (at best one of
+# them routed, round a detour of 144 mm), laid first they routed and I2C_SDA, MIC_SD and SENS_EN
+# failed in all twelve seeds, laid after the sensor lines they failed in all twelve. The Qwiic lines
+# 0.4 mm higher (a second lane at y 6) did not help and cost +3V3 its way to R3. Until a way is
+# decided (docs/hardware/rev-2.0-mic-light-check.md), the router leaves them out, so that every other
+# connection is made; on the island they are routed from the bridge rows to the microphone, and the
+# open connections run from the two pins to the hops at x 72.6 and 72.0 (MIC_FEEDS).
+ROUTE_SKIP = ("U4.25", "U4.24")
+ROUTE_SEED = 4   # 2026-12-07, night (microphone and light sensor, the two clocks left out at the module, ROUTE_SKIP), seeds 1-12: on eight of the eight boards KiCad counted, seven have exactly the two left-out connections open (10 has one more); 4 is the one the run kept. Before that, the closing run of 2026-12-06 (protection switch U10 in place of the series resistor and the fuse; single vias at its output and at the buck converter's grounds), seeds 1-12: on four of the eight boards it was given (4, 7, 8, 10) KiCad counts no open connection and the audit passes; on the other four one connection is open; 4 is the one the run kept, and it passes the whole rule check (the run itself counts open connections only). Earlier that day, with doubled vias: four of eight as well (1, 4, 7, 12), seed 7; with R23 upright and 0.4 mm lower (its pad then touched U10's pin-1 mark) all eight were clean. (2026-12-05, before the switch: nine of twelve, seed 6.)
 
 
 def P(x, y):
@@ -1936,6 +1990,14 @@ def main():
         fp.SetPosition(P(x, y))
         fp.SetAttributes(pcbnew.FP_BOARD_ONLY | pcbnew.FP_EXCLUDE_FROM_BOM | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
         fp.Reference().SetVisible(False)
+        if i in ISLAND_PIN_HOLES:
+            # No screw here: the back shell's 3.0 mm pin goes through the hole and ends 1.0 mm above
+            # the board (docs/hardware/rev-2.0-case.md), so the library's courtyard for an M3 screw
+            # head (3.45 mm radius) shrinks to the hole and KiCad's usual 0.25 mm. The light sensor
+            # U12 stands inside the screw-head circle since 2026-12-06.
+            for item in fp.GraphicalItems():
+                if item.GetLayer() in (pcbnew.F_CrtYd, pcbnew.B_CrtYd) and item.GetShape() == pcbnew.SHAPE_T_CIRCLE:
+                    item.SetEnd(item.GetCenter() + VECTOR2I(FromMM(1.6 + 0.25), 0))
         board.Add(fp)
 
     # --- the frame's locating holes (board only) ------------------------------------------------
@@ -2024,55 +2086,56 @@ def main():
             label.SetPosition(VECTOR2I(at.x + FromMM(nudge[0][0]), at.y + FromMM(nudge[0][1])))
         LABEL_BOXES.append(text_box(label))
 
-    # Which way up the board hangs: an arrow towards the top edge, "Up" beside it and the board
-    # name after that on two lines, the whole centred in NAME_AREA (the letters measured as KiCad
-    # draws them).
+    # Which way up the board hangs, on the back (BACK_MARK_X): an arrow towards the top edge, "Up"
+    # below it and the board name below that on two lines, turned to read upwards; the whole
+    # column centred between BACK_MARK_Y (the letters measured as KiCad draws them).
     texts = []
-    for text in ("Up", *NAME_LINES):
+    # (Mirrored on the back, KiCad's 90 degrees reads downwards there, as a render of the board of
+    # 2026-12-06 showed, with the lines in the wrong order; 270 reads upwards.)
+    for text, angle in (("Up", 0), *((line, 270) for line in NAME_LINES)):
         t = pcbnew.PCB_TEXT(board)
         t.SetText(text)
-        t.SetLayer(pcbnew.F_SilkS)
+        t.SetLayer(pcbnew.B_SilkS)
+        t.SetMirrored(True)
+        t.SetTextAngleDegrees(angle)
         t.SetTextSize(VECTOR2I(FromMM(NAME_SIZE), FromMM(NAME_SIZE)))
         t.SetTextThickness(FromMM(0.15))
         t.SetPosition(P(0, 0))
         board.Add(t)
         texts.append(t)
     head = UP_ARROW[2]
-    arrow_w, gap_up = 2 * 0.6 * head + 0.1, 0.5   # head width with its outline
     boxes = [text_box(t) for t in texts]          # all three drawn at the same point
-    widths = [b[2] - b[0] for b in boxes]
-    ax0, ay0, ax1, ay1 = NAME_AREA
-    cx, cy = sum(NAME_X_SPAN) / 2, (ay0 + ay1) / 2
-    name_w = max(widths[1:])
-    left = cx - (arrow_w + gap_up + widths[0] + NAME_GAP + name_w) / 2
-    x = left + arrow_w / 2
-    # The arrow starts at the foot of the letters and rises above them (2026-11-22, Norman): from the
-    # foot of the lower line to the top of the upper one, and that height is centred on cy. Neither
-    # line of the name has a letter that goes below the line, so the foot of its box is the line the
-    # letters stand on; "Up" is drawn at the lower line's height and stands on the same line, its "p"
-    # reaching below it.
-    upper_h, lower_h = boxes[1][3] - boxes[1][1], boxes[2][3] - boxes[2][1]
-    arrow_h = upper_h + NAME_LINE_GAP + lower_h
-    tail = cy + arrow_h / 2
-    tip = tail - arrow_h
-    lower_y = tail - boxes[2][3]                  # where a text is drawn to have its foot on `tail`
-    upper_y = tip - boxes[1][1]                   # ... and its top on `tip`
-    name_x = left + arrow_w + gap_up + widths[0] + NAME_GAP
-    for t, b, start, y in zip(texts, boxes, (left + arrow_w + gap_up, name_x, name_x), (lower_y, upper_y, lower_y)):
-        t.SetPosition(P(start - b[0], y))         # the letters' left edge at `start`
+    up_h = boxes[0][3] - boxes[0][1]
+    name_len = max(b[3] - b[1] for b in boxes[1:])
+    line_w = [b[2] - b[0] for b in boxes[1:]]
+    column = BACK_ARROW_LEN + BACK_UP_GAP + up_h + BACK_NAME_GAP + name_len
+    tip = (BACK_MARK_Y[0] + BACK_MARK_Y[1] - column) / 2
+    tail = tip + BACK_ARROW_LEN
+    up_top = tail + BACK_UP_GAP
+    name_foot = up_top + up_h + BACK_NAME_GAP + name_len      # where both lines start (they read upwards)
+    # the two lines side by side, NAME_LINE_GAP apart, the pair centred on BACK_MARK_X; seen from the
+    # back the first line is on the left, which is the right in the board's (front) frame
+    across = line_w[0] + NAME_LINE_GAP + line_w[1]
+    right = BACK_MARK_X + across / 2
+    places = [(BACK_MARK_X - (boxes[0][0] + boxes[0][2]) / 2, up_top - boxes[0][1]),
+              (right - boxes[1][2], name_foot - boxes[1][3]),
+              (right - line_w[0] - NAME_LINE_GAP - boxes[2][2], name_foot - boxes[2][3])]
+    for t, (x0, y0) in zip(texts, places):
+        t.SetPosition(P(x0, y0))
         LABEL_BOXES.append(text_box(t))
+    x = BACK_MARK_X
     shaft = pcbnew.PCB_SHAPE(board)
     shaft.SetShape(pcbnew.SHAPE_T_SEGMENT)
     shaft.SetStart(P(x, tip + head))
     shaft.SetEnd(P(x, tail))
-    shaft.SetLayer(pcbnew.F_SilkS)
+    shaft.SetLayer(pcbnew.B_SilkS)
     shaft.SetWidth(FromMM(0.25))
     board.Add(shaft)
     arrowhead = pcbnew.PCB_SHAPE(board)
     arrowhead.SetShape(pcbnew.SHAPE_T_POLY)
     arrowhead.SetPolyPoints([P(x, tip), P(x - 0.6 * head, tip + head), P(x + 0.6 * head, tip + head)])
     arrowhead.SetFilled(True)
-    arrowhead.SetLayer(pcbnew.F_SilkS)
+    arrowhead.SetLayer(pcbnew.B_SilkS)
     arrowhead.SetWidth(FromMM(0.1))
     board.Add(arrowhead)
 
@@ -2086,12 +2149,18 @@ def main():
         # (2026-12-05, with the SCD41's turn: ground at y 15.0 instead of 15.3 and ending 0.5 mm into
         # the island, the supply ending in the 10 uF's lower pad, SCL and SDA running on to below
         # their pins; the hand-drawn tracks at the SCD41 take over from these ends)
-        bridge = (("GND", 15.0, 0.5), ("+3V3_SENS", 16.1, 1.1), ("/I2C_SCL", 16.9, 2.7), ("/I2C_SDA", 17.7, 3.3),
-                  ("/BMP_INT", 18.5, 1.1))
+        # (2026-12-06: SCL stays at 16.9, 0.25 mm below C9's lower pad, which the supply ends in; SDA and
+        # the microphone's SD, in BMP_INT's place, follow 0.4 mm apart instead of 0.8 mm, and the
+        # microphone's SCK and WS take the two lowest rows, as low as the vias where they come up allow
+        # (each 0.2 mm from the row above); SD's row ends further in, so that each of the three can
+        # still turn down at 45 degrees.)
+        bridge = (("GND", 15.0, 0.5), ("+3V3_SENS", 16.1, 1.1), ("/I2C_SCL", 16.9, 2.7), ("/I2C_SDA", 17.3, 3.3),
+                  ("/MIC_SD", 17.7, 2.1), ("/MIC_SCK", 18.3, 1.5), ("/MIC_WS", 19.1, 0.9))
         # Revision 2.0: the bus reaches the bridge from below, up the strip between the FPC
         # slot and the sensor slot, so each fixed track starts where its feed comes up.
         start_x = {name: x for name, _, x, _ in SENSOR_BUS}
         start_x["GND"] = STRIP_X      # ground has no feed: its track starts, with its via, on the strip's centre line
+        start_x.update({name: MIC_HOP_END_X for name, _, _ in MIC_HOPS})
         timing["placement"] = time.time() - t0 - timing.get("read previous board", 0.0)
         geo = dict(
             W=W, H=H,
@@ -2108,11 +2177,11 @@ def main():
                 for k, (name, y) in enumerate(TONGUE_NECK_TRACKS)],
             # the connector's shell, from just behind its row of pads to the board edge
             usb_body=usb_body(),
-            fixed_feeds=SENSOR_BUS_FEEDS,
+            fixed_feeds=SENSOR_BUS_FEEDS + MIC_FEEDS,
             free_feeds=SENS_EN_FEED,
             thin_only=TONGUE_AREA,
             fixed_only=[(SLOT_X[0] - 0.3, 0, SLOT_X[1] + 0.3, H), (TONGUE_NECK_X[0], 21.5, TONGUE_NECK_X[1], 25.5)],
-            fanout={"U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "J1", "J2", "D1", "J5", "Q1"},
+            fanout={"U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U11", "U12", "J1", "J2", "D1", "J5", "Q1"},
             prerouted=[{**g, "net": "/" + g["net"] if "/" + g["net"] in nets else g["net"]} for g in PREROUTED],
             reserve_top=[("GND", area) for area in (*EPD_POCKETS, *BOOST_KEEP_TOP)],
             copper_free_top=[L1_UNDER],
@@ -2130,7 +2199,7 @@ def main():
             # The three ground test pads on the back as well (2026-12-06): nothing is soldered to them, and with
             # a track round TP14 the pour reached it with one spoke only, which KiCad's rule check counts as an
             # error (the seed run counts open connections only and had kept that board).
-            solid_pour_pads={"J1", "J2", "U1", "U2", "U3", "U9", "TP4", "TP13", "TP14"},
+            solid_pour_pads={"J1", "J2", "U1", "U2", "U3", "U9", "TP4", "TP13"},
             # U10's centre land and its ground pin are kept out of the pour (2026-12-06, Norman, after the
             # independent review found them lying solidly in it): TI's package drawing prefers lands whose
             # copper edge sets the solderable area, and a land that lies in a pour has no edge. The pour
@@ -2149,6 +2218,7 @@ def main():
             attempts=next((int(x.split("=")[1]) for x in sys.argv[1:] if x.startswith("--attempts=")), 12),
             seed=next((int(x.split("=")[1]) for x in sys.argv[1:] if x.startswith("--seed=")), ROUTE_SEED),
             keep=keep,
+            skip=ROUTE_SKIP,
         )
         failures = route_board.run(board, ORIGIN, geo)
         timing.update(geo.get("timing", {}))

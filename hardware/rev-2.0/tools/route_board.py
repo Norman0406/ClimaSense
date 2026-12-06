@@ -80,7 +80,7 @@ _PER_NET_KEYS = ("prerouted", "fixed_tracks", "fixed_feeds", "free_feeds")
 # reserved areas (checked against the kept copper instead).
 _RUN_KEYS = ("keep", "seed", "attempts", "debug", "via_cost", "hand_out", "timing", "stitch_avoid",
              "stitch_pitch", "stitch_subgrid", "stitch_clear", "stitch_apart", "stitch_extra", "stitch_under",
-             "stitch_prefer", "stitched",
+             "stitch_prefer", "stitched", "skip",
              "reserve_top", "reserve_bottom", "via_avoid", "pour_edge")
 
 
@@ -112,7 +112,7 @@ def hand_drawn_hashes(geo):
         per_net.setdefault(ft[0], []).append(("fixed", ft))
     for key in ("fixed_feeds", "free_feeds"):
         for f in geo.get(key, ()):
-            per_net.setdefault(f["net"], []).append((key, f["tracks"]))
+            per_net.setdefault(f["net"], []).append((key, f["tracks"], tuple(f.get("vias", ()))))
     out = {net: hashlib.sha1(_canonical(items).encode()).hexdigest() for net, items in per_net.items()}
     rest = {k: v for k, v in geo.items() if k not in _PER_NET_KEYS + _RUN_KEYS}
     out["*"] = hashlib.sha1(_canonical(rest).encode()).hexdigest()
@@ -304,6 +304,7 @@ def keep_previous(geo, pads, npth, R, nid, log):
                 for width, pts, *side in f["tracks"]:
                     layer = BOT if side == ["bottom"] else TOP
                     out += [(f["net"], "t", (a, b), width, layer) for a, b in zip(pts, pts[1:])]
+                out += [(f["net"], "v", (x, y), VIA_DIAMETER / 2, None) for x, y in f.get("vias", ())]
         return out
 
     moved_pads = [p for p in pads if (p["ref"], p["num"], p["k"]) in changed]
@@ -681,9 +682,11 @@ def run(board, origin, geo, log=print):
             pad=None, pts=[(x_a, y), (x_b, y)],
             nodes={R.node(x_a + k * R.step, y, TOP) for k in range(steps + 1)}))
 
-    # --- fixed feeds: hand-drawn top-layer runs that lead to the start of a fixed track ----
+    # --- fixed feeds: hand-drawn runs that lead to the start of a fixed track ----
     # They become part of that fixed track's copper, so the router may join the net anywhere
-    # along them; what stays unused at their far end is pruned like any other spur.
+    # along them; what stays unused at their far end is pruned like any other spur. A feed
+    # runs on the top layer unless a track says "bottom" (width, points[, "bottom"]), and may
+    # carry vias (the microphone's clock lines hop under the sensor bus on the bottom layer).
     keep_x = {}            # index of a fixed track -> x on it that must survive the trimming
     for feed in geo.get("fixed_feeds", ()):
         if is_kept(feed["net"]):
@@ -691,15 +694,19 @@ def run(board, origin, geo, log=print):
         net = nid(feed["net"])
         index, x_a, x_b, y = next(f for f, (name, *_) in zip(fixed_tracks, fixed_geo) if nid(name) == net)
         seed = next(s for s in seeds[net] if (x_a, y) in s["pts"])
-        for width, pts in feed["tracks"]:
-            R.add_track(net, pts, TOP, width)
+        for width, pts, *side in feed["tracks"]:
+            layer = BOT if side == ["bottom"] else TOP
+            R.add_track(net, pts, layer, width)
             for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
                 steps = max(1, int(round(max(abs(xb - xa), abs(yb - ya)) / R.step)))
                 for k in range(steps + 1):
-                    node = R.node(xa + (xb - xa) * k / steps, ya + (yb - ya) * k / steps, TOP)
+                    node = R.node(xa + (xb - xa) * k / steps, ya + (yb - ya) * k / steps, layer)
                     seed["nodes"].add(node)
                     width_at[node] = max(width_at.get(node, 0.0), width)
             seed["pts"] = seed["pts"] + list(pts)
+        for x, y in feed.get("vias", ()):
+            R.add_via(net, x, y)
+            seed["nodes"].update((R.node(x, y, TOP), R.node(x, y, BOT)))
         keep_x.setdefault(index, []).append(x_a)
 
     # --- free feeds: hand-drawn runs of a net that touch no pad --------------------------
@@ -852,6 +859,16 @@ def run(board, origin, geo, log=print):
         rng = random.Random(geo["seed"])
         jitter = {id(e): 1 + 0.3 * rng.random() for e in edges}
         edges.sort(key=lambda e: e["length"] * jitter[id(e)])
+    # Pads named in geo["skip"] ("U4.25") are left unconnected: no connection to or from them is
+    # routed, the rest of their net is (the microphone's clocks at the module, provisionally,
+    # 2026-12-07: their copper on the island stays, and the open connection runs from the pin to it).
+    skip = set(geo.get("skip", ()))
+
+    def skipped(item):
+        p = item.get("pad")
+        return p is not None and f"{p['ref']}.{p['num']}" in skip
+
+    edges = [e for e in edges if not (skipped(e["a"]) or skipped(e["b"]))]
 
     def route_everything(order):
         failures = []
