@@ -28,6 +28,7 @@
 #include "sensors/devices.h"
 #include "sensors/esp_i2c_bus.h"
 #include "sensors/gas_index.h"
+#include "sensors/light_schedule.h"
 #include "sensors/microphone.h"
 #include "sensors/recovery.h"
 #include "sensors/scd41.h"
@@ -555,8 +556,7 @@ struct Bus {
     Health veml6031_health{"VEML6031X00", RailRecovery::kStuckLightReadings};
     Veml6031Range veml6031_range;
     bool veml6031_ready = false;
-    bool veml6031_pending = false;      // triggered, to be read in the next tick
-    uint32_t veml6031_countdown = 0;    // ticks until the next trigger
+    LightSchedule veml6031_schedule;
 
     std::array<const Health *, 5> watched() const
     {
@@ -566,7 +566,11 @@ struct Bus {
     {
         return {&sht45_health, &bmp580_health, &scd41_health, &sgp41_health, &veml6031_health};
     }
-    bool mic_watched() const { return g_parts.microphone && g_settings.ics43434 && mic::running(); }
+    bool mic_wanted() const { return g_parts.microphone && g_settings.ics43434; }
+    bool mic_watched() const { return mic_wanted() && mic::running(); }
+    // A microphone whose task or I2S channel could not be created: failed for good, like a missing
+    // sensor (no rail cycle can bring it back; the status LED shows a sensor fault).
+    bool mic_not_started() const { return mic_wanted() && !mic::running(); }
     // A sensor, or the bus, that recovery should deal with. The microphone is not on the bus, but on
     // the same rail.
     bool any_stuck() const
@@ -580,7 +584,7 @@ struct Bus {
     // A sensor given up as missing: not for recovery, but not working either.
     bool any_missing() const
     {
-        if (mic_watched() && mic::missing()) {
+        if (mic_not_started() || (mic_watched() && mic::missing())) {
             return true;
         }
         const auto all = watched();
@@ -609,7 +613,7 @@ struct Bus {
     bool all_working() const
     {
         const auto all = watched();
-        return bus.is_open() && !(mic_watched() && mic::failing()) &&
+        return bus.is_open() && !mic_not_started() && !(mic_watched() && mic::failing()) &&
                std::all_of(all.begin(), all.end(), [](const Health *h) { return h->failures() == 0; });
     }
 };
@@ -654,8 +658,7 @@ void init_sensors(Bus &b)
     // The light sensor starts at its least sensitive range after every power-up (Vishay's application
     // note 80201), first trigger in the next tick (Vishay's example waits 1 s after switching on).
     b.veml6031_range.restart();
-    b.veml6031_pending = false;
-    b.veml6031_countdown = 1;
+    b.veml6031_schedule.started();
     b.veml6031_ready = false;
     if (g_parts.light_sensor && g_settings.veml6031) {
         b.veml6031_ready = init_veml6031(b.veml6031, b.veml6031_range.current());
@@ -814,16 +817,15 @@ void step_veml6031(Bus &b, uint32_t tick, esp_log_level_t level)
         if (tick % (missing ? kRetryMissingTicks : kRetryInitTicks) == 0) {
             b.veml6031_range.restart();
             b.veml6031_ready = init_veml6031(b.veml6031, b.veml6031_range.current(), missing);
-            b.veml6031_pending = false;
-            b.veml6031_countdown = 1;
+            b.veml6031_schedule.started();
             if (!b.veml6031_ready) {
                 b.veml6031_health.failed(SensorError::NotReady);
             }
         }
         return;
     }
-    if (b.veml6031_pending) {
-        b.veml6031_pending = false;
+    // Read in the tick after the trigger, trigger every interval (sensors/light_schedule.h).
+    if (b.veml6031_schedule.read_due()) {
         const VemlRange range = b.veml6031_range.current();
         const auto raw = b.veml6031.read();
         if (!raw) {
@@ -841,20 +843,16 @@ void step_veml6031(Bus &b, uint32_t tick, esp_log_level_t level)
                                 raw->ir, RangeText(range).text);
             if (b.veml6031_range.update(*raw)) {
                 ESP_LOGD(kTag, "VEML6031X00: range %s", RangeText(b.veml6031_range.current()).text);
-                b.veml6031_countdown = 0;  // measure again at once with the new range
+                b.veml6031_schedule.range_changed();  // measure again at once with the new range
             }
         }
     }
-    if (b.veml6031_countdown > 0) {
-        --b.veml6031_countdown;
-    }
-    if (b.veml6031_countdown == 0) {
-        if (auto r = b.veml6031.trigger(b.veml6031_range.current()); r) {
-            b.veml6031_pending = true;
-        } else {
+    if (b.veml6031_schedule.trigger_due()) {
+        const auto r = b.veml6031.trigger(b.veml6031_range.current());
+        if (!r) {
             b.veml6031_health.failed(r.error());
         }
-        b.veml6031_countdown = g_settings.veml6031_interval_s;
+        b.veml6031_schedule.triggered(r.has_value());
     }
 }
 
@@ -1020,18 +1018,22 @@ esp_err_t start_task(const SensorSettings &settings)
     g_settings = settings;
     g_parts = board::parts(board::revision());
     g_bus.veml6031_range = Veml6031Range(range_setting(settings));
+    g_bus.veml6031_schedule = LightSchedule(settings.veml6031_interval_s);
     {
         std::lock_guard<std::mutex> lock(g_snapshot_lock);
         g_snapshot.set_co2_max_age(co2_max_age_s(g_settings));
     }
-    const BaseType_t ok = xTaskCreate(task, "sensors", kStackBytes, nullptr, kPriority, nullptr);
-    ESP_RETURN_ON_FALSE(ok == pdPASS, ESP_ERR_NO_MEM, kTag, "task create");
+    // The microphone before the sensor task, so that the sensor task's rail cycles find it either
+    // running or not started, never in between.
     if (g_parts.microphone && g_settings.ics43434) {
-        // A microphone that cannot start costs only its levels; its state is then "failed".
+        // A microphone that cannot start costs only its levels; its state is then "failed", and it
+        // counts as a sensor fault.
         if (const esp_err_t err = mic::start(g_settings); err != ESP_OK) {
             ESP_LOGE(kTag, "ICS-43434: not started: %s", esp_err_to_name(err));
         }
     }
+    const BaseType_t ok = xTaskCreate(task, "sensors", kStackBytes, nullptr, kPriority, nullptr);
+    ESP_RETURN_ON_FALSE(ok == pdPASS, ESP_ERR_NO_MEM, kTag, "task create");
     return ESP_OK;
 }
 

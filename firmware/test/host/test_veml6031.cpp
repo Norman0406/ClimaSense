@@ -2,17 +2,20 @@
 #include <cstdint>
 #include <initializer_list>
 #include <span>
+#include <string>
 #include <vector>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include "mock_i2c_bus.h"
+#include "sensors/light_schedule.h"
 #include "sensors/veml6031.h"
 
 using sensors::I2cError;
 using sensors::I2cResult;
 using sensors::LightMean;
+using sensors::LightSchedule;
 using sensors::LightSample;
 using sensors::SensorError;
 using sensors::Veml6031;
@@ -393,4 +396,75 @@ TEST(Veml6031Values, NoRatioInDarkness)
     EXPECT_EQ(mean.illuminance_mlx(), 0u);
     EXPECT_EQ(mean.ir_mcounts(), 0u);
     EXPECT_FALSE(mean.ir_ratio_milli());
+}
+
+// --- Schedule on the sensor task's tick (sensors/light_schedule.h) -------------------------------
+
+namespace {
+
+// What the sensor task does in each tick, as the letters R (read) and T (trigger); "-" for neither.
+// `changes` lists the ticks whose reading changes the range; `failing` the ticks whose trigger fails.
+std::vector<std::string> run_ticks(LightSchedule &s, int ticks, std::vector<int> changes = {},
+                                   std::vector<int> failing = {})
+{
+    const auto has = [](const std::vector<int> &v, int t) { return std::find(v.begin(), v.end(), t) != v.end(); };
+    std::vector<std::string> out;
+    for (int t = 1; t <= ticks; ++t) {
+        std::string what;
+        if (s.read_due()) {
+            what += 'R';
+            if (has(changes, t)) {
+                s.range_changed();
+            }
+        }
+        if (s.trigger_due()) {
+            what += 'T';
+            s.triggered(!has(failing, t));
+        }
+        out.push_back(what.empty() ? "-" : what);
+    }
+    return out;
+}
+
+}  // namespace
+
+TEST(LightSchedule, FirstTriggerOneTickAfterStartThenEveryInterval)
+{
+    LightSchedule s(5);
+    s.started();
+    // Triggered in ticks 1, 6, 11; each read one tick later.
+    EXPECT_THAT(run_ticks(s, 12), ::testing::ElementsAre("T", "R", "-", "-", "-", "T", "R", "-", "-", "-", "T", "R"));
+}
+
+TEST(LightSchedule, ARangeChangeMeasuresAgainAtOnce)
+{
+    LightSchedule s(5);
+    s.started();
+    // The readings of ticks 2 and 3 change the range: read and triggered again in the same tick, until
+    // the range holds; then the interval again from the last trigger.
+    EXPECT_THAT(run_ticks(s, 9, {2, 3}), ::testing::ElementsAre("T", "RT", "RT", "R", "-", "-", "-", "T", "R"));
+}
+
+TEST(LightSchedule, AFailedTriggerIsNotReadAndTriedAnIntervalLater)
+{
+    LightSchedule s(3);
+    s.started();
+    EXPECT_THAT(run_ticks(s, 8, {}, {1}), ::testing::ElementsAre("T", "-", "-", "T", "R", "-", "T", "R"));
+}
+
+TEST(LightSchedule, EverySecondAtTheShortestInterval)
+{
+    LightSchedule s(1);
+    s.started();
+    EXPECT_THAT(run_ticks(s, 4), ::testing::ElementsAre("T", "RT", "RT", "RT"));
+}
+
+TEST(LightSchedule, StartedAgainDropsAPendingReading)
+{
+    // A rail cycle between trigger and read: the measurement is gone with the sensor's power.
+    LightSchedule s(5);
+    s.started();
+    EXPECT_THAT(run_ticks(s, 1), ::testing::ElementsAre("T"));
+    s.started();
+    EXPECT_THAT(run_ticks(s, 2), ::testing::ElementsAre("T", "R"));
 }
