@@ -143,6 +143,35 @@ def project_symbols(lib: Library) -> list[list]:
         keywords="TI eFuse USB overvoltage overcurrent protection switch",
     )
 
+    # TDK InvenSense ICS-43434 (KiCad has none). Pin numbers and names from the datasheet DS-000069
+    # (rev 1.2), figure 3 and table 9: the ring round the sound port is pin 3, GND. (Revision 2.0,
+    # 2026-12-06: docs/research/microphone-and-light-sensor.md.)
+    mic = box_symbol(
+        "ICS-43434", "U", width=20.32, vpad=1,
+        left=[("4", "SCK", "input"), ("1", "WS", "input"), ("2", "L/R", "input")],
+        right=[("6", "SD", "tri_state"), None, None],
+        top=[("5", "VDD", pwr)],
+        bottom=[("3", "GND", pwr)],
+        footprint="climasense:TDK_InvenSense_LGA-6_3.5x2.65mm_ICS-43434",
+        datasheet="https://invensense.tdk.com/download-pdf/ics-43434-datasheet/",
+        description="Digital MEMS microphone, I2S, 24 bit, bottom port, 1.65-3.63 V, LGA 3.50x2.65 mm",
+        keywords="TDK InvenSense microphone MEMS I2S bottom port",
+    )
+
+    # Vishay VEML6031X00 (KiCad has none). Pins from the datasheet 80007 (rev 1.4), page 12: pins 1
+    # and 4 are ground (pin 4 is ADDR on the VEML6030), INT is open drain.
+    als = box_symbol(
+        "VEML6031X00", "U", width=20.32, vpad=1,
+        left=[("2", "SDA", io), ("5", "SCL", "input"), None],
+        right=[("3", "INT", "open_collector"), None, None],
+        top=[("6", "VDD", pwr)],
+        bottom=[("1", "GND", pwr), ("4", "GND", pwr)],
+        footprint="climasense:Vishay_VEML6031X00_2.67x2.45mm",
+        datasheet="https://www.vishay.com/docs/80007/veml6031x00.pdf",
+        description="Ambient light sensor with IR channel, I2C (0x29), 2.5-3.6 V, 2.67x2.45 mm",
+        keywords="Vishay ambient light sensor ALS IR lux",
+    )
+
     # RGB LED with the Everlight 19-337 pin numbering (anode/cathode pairs 4/1, 5/2, 6/3)
     led = copy.deepcopy(lib.raw("Device", "LED_RGB"))
     led[1] = "LED_RGB_19-337"
@@ -179,7 +208,7 @@ def project_symbols(lib: Library) -> list[list]:
                 p[2] = f'Power symbol creates a global label with name \\"{name}\\" ({what})'
         rails.append(rail)
 
-    return [esp, sgp41, bmp580, efuse, led, *rails]
+    return [esp, sgp41, bmp580, efuse, mic, als, led, *rails]
 
 
 # --------------------------------------------------------------------------
@@ -366,10 +395,10 @@ def build(lib: Library) -> Schematic:
     mcu_nets = {
         "3": "EN", "15": "BOOT", "10": "IO8", "13": "USB_DN", "14": "USB_DP",
         "6": "I2C_SDA", "7": "I2C_SCL",
-        # BMP580 interrupt on IO0 (revision 2.0; IO10 on 1.0): IO0 to IO7 can wake the chip from
-        # deep sleep and be read by the low-power core. IO0/IO1 were kept free for a 32 kHz
-        # crystal on 1.0; that option was dropped on 2026-11-22 (no battery variant planned).
-        "8": "BMP_INT", "19": "LED_G", "20": "LED_R", "21": "LED_B",
+        # The microphone's data (SD) on IO0 (2026-12-06, Norman): the BMP580's interrupt had this pin
+        # and its track to the sensor island (1.0: BMP_INT on IO10) and was never used; it is dropped.
+        # IO0/IO1 were kept free for a 32 kHz crystal on 1.0; that option was dropped on 2026-11-22.
+        "8": "MIC_SD", "19": "LED_G", "20": "LED_R", "21": "LED_B",
         # e-paper display (revision 2.0). Re-assigned on 2026-11-24 (Norman), when the panel moved
         # to the component side: that reverses the pin order at J5 (FPC_REVERSED below), and with
         # these pins the six tracks from the module still reach J5 side by side, uncrossed. Upper
@@ -389,8 +418,12 @@ def build(lib: Library) -> Schematic:
         # (revision 2.0; IO18 on 1.0): floating in reset does not matter with its pull-up.
         "12": "QWIIC_EN", "11": "SENS_EN",
         "17": "QWIIC_SDA", "18": "QWIIC_SCL",
-        # UART0, on the fallback serial pads (TP14-TP16; 1.0: header J3)
-        "25": "UART_TX", "24": "UART_RX",
+        # The microphone's clock and word select on IO16 and IO17 (2026-12-06, Norman), which were
+        # UART0 on the fallback serial pads TP14 to TP16 (1.0: header J3); those pads go. SD is not on
+        # IO16: the chip's start-up code sends its boot messages out of UART0's TX (IO16), and the
+        # microphone's output would fight it there. On IO16 the start-up code only clocks the
+        # microphone's SCK input for a moment (docs/research/microphone-and-light-sensor.md, "Firmware").
+        "25": "MIC_SCK", "24": "MIC_WS",
     }
     for pin, net in mcu_nets.items():
         sch.label(u_mcu, pin, net)
@@ -436,20 +469,9 @@ def build(lib: Library) -> Schematic:
     sch.power(sw_boot, "SH", "GND")
     sch.power(sw_boot, "2", "GND")
 
-    # Fallback serial port. If USB does not work there is otherwise no way to flash the board
-    # or to see its boot messages. Revision 2.0: three of KiCad's standard 1.0 mm test pads on the
-    # component side instead of 1.0's header J3, whose holes would have come out under the display
-    # panel (decided 2026-11-22). From the left on the board: GND, TX, RX.
-    for i, net in enumerate(("GND", "UART_TX", "UART_RX")):
-        tp = sch.add("Connector:TestPoint", f"TP{14 + i}", "UART0 " + ("GND", "TX", "RX")[i], 172.72 + i * 7.62, 147.32,
-                     footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
-        if net == "GND":
-            sch.power(tp, "1", "GND")
-        else:
-            sch.label(tp, "1", net)
-    sch.text(149.86, 162.56,
-             "Fallback serial port (UART0), not populated: for flashing and boot messages\\n"
-             "if USB does not work. 3.3 V logic only. TX is the ESP32's output.", size=1.27)
+    # (Revision 2.0 until 2026-12-06: a fallback serial port on three test pads, TP14 to TP16; its
+    # pins IO16 and IO17 now carry the microphone's clock and word select. Flashing and the console
+    # are on USB.)
     # test pads for a multimeter on the three supplies and ground (revision 2.0: every test and
     # probe pad is KiCad's 1.0 mm one, decided 2026-11-22)
     for i, net in enumerate(("+5V", "+3V3", "+3V3_SENS", "GND")):
@@ -470,12 +492,8 @@ def build(lib: Library) -> Schematic:
         tp = sch.add("Connector:TestPoint", ref, net, 157.48 + (i + 4) * 7.62, 119.38,
                      footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
         sch.label(tp, "1", net)
-    # the BMP580's interrupt, and a second ground pad for a scope's ground clip by the display
-    # parts.
-    for i, (net, size) in enumerate((("BMP_INT", "1.0"),)):
-        tp = sch.add("Connector:TestPoint", f"TP{i + 12}", net, 157.48 + (i + 7) * 7.62, 119.38,
-                     footprint=f"TestPoint:TestPoint_Pad_D{size}mm", in_bom=False)
-        sch.label(tp, "1", net)
+    # a second ground pad for a scope's ground clip by the display parts (TP12, the BMP580's
+    # interrupt, went with that line on 2026-12-06)
     tp = sch.add("Connector:TestPoint", "TP13", "GND", 157.48 + 8 * 7.62, 119.38,
                  footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
     sch.power(tp, "1", "GND")
@@ -578,7 +596,8 @@ def build(lib: Library) -> Schematic:
                     fields={"LCSC": "C22391138", "MPN": "BMP580"})
     sch.label(u_bmp, "4", "I2C_SDA")
     sch.label(u_bmp, "2", "I2C_SCL")
-    sch.label(u_bmp, "7", "BMP_INT")
+    # INT unused since 2026-12-06 (its pin IO0 carries the microphone's data): an output, left open
+    sch.nc(u_bmp, "7")
     v = [sch.stub(u_bmp, p)[0] for p in ("10", "1")]
     mid = ((v[0][0] + v[1][0]) / 2, v[0][1])
     sch.wire(v[0], mid)
@@ -599,6 +618,7 @@ def build(lib: Library) -> Schematic:
 
     sch.text(350.52, 187.96,
              "I2C addresses\\n"
+             "0x29  VEML6031X00  light (fixed)\\n"
              "0x44  SHT45   temperature / humidity\\n"
              "0x47  BMP580  pressure (SDO high)\\n"
              "0x59  SGP41   VOC / NOx\\n"
@@ -853,6 +873,45 @@ def build(lib: Library) -> Schematic:
     sch.text(71.12, 104.14, "U10: output held at 5.4 V with up to 7.6 V at the input,\\n"
                            "off above that (input rated 20 V); current limit about 1 A (R23);\\n"
                            "soft start. No fuse (2026-12-06).", size=1.27)
+
+    # ======================================================================
+    # Microphone and light sensor (2026-12-06, Norman; docs/research/microphone-and-light-sensor.md)
+    # ======================================================================
+    # Drawn last, like R22 and U10, so that no other reference changes: U11, U12, C30, C31, R25.
+    title(213.36, 271.78, "MICROPHONE (I2S) AND LIGHT SENSOR (I2C 0x29), ON +3V3_SENS")
+    # ICS-43434: I2S on IO16 (SCK), IO17 (WS) and IO0 (SD). L/R to ground: the left channel, sent
+    # while WS is low. SD is driven only during its own half frame and is high impedance otherwise:
+    # the datasheet asks for a 100 k pull-down on it (table 8). VDD with 0.1 uF close to the pin
+    # (figure 12). On the sensor rail: the firmware stops the clocks and holds them low before it
+    # switches that rail off, since the clocks must not run while VDD is off.
+    u_mic = sch.add("climasense:ICS-43434", "U11", "ICS-43434", 238.76, 297.18,
+                    fields={"LCSC": "C5656610", "MPN": "ICS-43434"})
+    sch.label(u_mic, "4", "MIC_SCK")
+    sch.label(u_mic, "1", "MIC_WS")
+    sch.power(u_mic, "2", "GND")
+    sch.label(u_mic, "6", "MIC_SD")
+    sch.power(u_mic, "5", "+3V3_SENS")
+    sch.power(u_mic, "3", "GND")
+    cap_between("100nF", 266.7, 297.18, "+3V3_SENS")        # C30
+    r_sd = res("100k", 281.94, 297.18)                        # R25
+    sch.label_at(*r_sd.pos(1), "MIC_SD", 0)
+    sch.power_at(*r_sd.pos(2), "GND", (0, 1))
+    # VEML6031X00 on the sensor bus at 0x29 (fixed). Both ground pins to ground; INT is an open-drain
+    # output and has no free GPIO: left open, the firmware polls. 100 nF at VDD (datasheet page 6).
+    u_als = sch.add("climasense:VEML6031X00", "U12", "VEML6031X00", 330.2, 297.18,
+                    fields={"LCSC": "C3678616", "MPN": "VEML6031X00"})
+    sch.label(u_als, "2", "I2C_SDA")
+    sch.label(u_als, "5", "I2C_SCL")
+    sch.nc(u_als, "3")
+    sch.power(u_als, "6", "+3V3_SENS")
+    g = [sch.stub(u_als, p)[0] for p in ("1", "4")]
+    sch.wire(g[0], g[1])
+    sch.power_at(*g[0], "GND", (0, 1))
+    cap_between("100nF", 355.6, 297.18, "+3V3_SENS")        # C31
+    sch.text(213.36, 322.58,
+             "U11: SD is high impedance outside its half frame: R25 pulls it low. L/R low = left channel.\\n"
+             "Never run SCK and WS while +3V3_SENS is off. Sound levels only, never audio, leave the board.\\n"
+             "U12: address 0x29, fixed. INT open (polled).", size=1.27)
     return sch
 
 
