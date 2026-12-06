@@ -388,7 +388,8 @@ public:
             boolean(m, s.sensors.ics43434);
         } else if (k == "ics43434_rate_hz") {
             if (const auto n = integer(m)) {
-                if (!sensors::valid_mic_rate(static_cast<uint32_t>(*n < 0 ? 0 : *n))) {
+                // Checked on the whole number before it is narrowed: 2^32 + 16000 is not 16000.
+                if (*n < 0 || *n > 0xFFFF || !sensors::valid_mic_rate(static_cast<uint32_t>(*n))) {
                     error(k, sensors::kMicRateProblem);
                 } else {
                     s.sensors.ics43434_rate_hz = static_cast<uint16_t>(*n);

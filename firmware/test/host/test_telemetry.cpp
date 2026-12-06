@@ -247,7 +247,7 @@ TEST(Snapshot, LightIsAveragedOverTheWindow)
     b.add_light(sensors::to_sample(range, {1'000, 500}));
     b.add_light(sensors::to_sample(range, {3'000, 500}));
     const auto s = b.take(10);
-    EXPECT_EQ(s.illuminance_mlx, 41'000u);  // 2000 counts * 0.0205 lx
+    EXPECT_EQ(s.illuminance_mlx, 41'088u);  // 2000 counts * 0.02054375 lx
     EXPECT_EQ(s.ir_mcounts, 500'000u);      // already the reference range
     EXPECT_EQ(s.ir_ratio_milli, 250u);
     EXPECT_EQ(s.veml6031_samples, 2u);
