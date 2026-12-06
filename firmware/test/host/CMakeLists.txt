@@ -41,8 +41,10 @@ add_executable(host_tests
     test_sgp41.cpp
     test_sht45.cpp
     test_single_shot.cpp
+    test_sound.cpp
     test_status_pattern.cpp
     test_telemetry.cpp
+    test_veml6031.cpp
     test_voc_baseline.cpp
     ${FW}/components/ble/src/fhn_frame.cpp
     ${FW}/components/ble/src/sightings.cpp
@@ -62,7 +64,9 @@ add_executable(host_tests
     ${FW}/components/portal/src/dns_answer.cpp
     ${FW}/components/portal/src/form.cpp
     ${FW}/components/portal/src/page.cpp
+    ${FW}/components/sensors/src/a_weighting.cpp
     ${FW}/components/sensors/src/bmp580.cpp
+    ${FW}/components/sensors/src/sound_level.cpp
     ${FW}/components/settings/src/device.cpp
     ${FW}/components/settings/src/remote_config.cpp
     ${FW}/components/settings/src/store.cpp
@@ -73,6 +77,7 @@ add_executable(host_tests
     ${FW}/components/sensors/src/sgp41.cpp
     ${FW}/components/sensors/vendor/gas_index_algorithm/sensirion_gas_index_algorithm.c
     ${FW}/components/sensors/src/sht45.cpp
+    ${FW}/components/sensors/src/veml6031.cpp
     ${FW}/components/sensors/src/voc_baseline.cpp
 )
 target_include_directories(host_tests PRIVATE

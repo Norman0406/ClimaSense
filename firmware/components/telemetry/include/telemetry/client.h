@@ -24,6 +24,8 @@ struct Identity {
     std::string name;              // display name, for the messages and Home Assistant
     std::string firmware_version;
     std::string board_revision;    // "1.0", "2.0", ...: Home Assistant's hw_version
+    bool light_sensor = false;     // board::parts(): announce the light sensor's values
+    bool microphone = false;       // board::parts(): announce the sound levels
 };
 
 // Starts the client and returns; it connects, and reconnects, in the background once the network

@@ -100,16 +100,28 @@ esp_err_t init()
     g_sensor_rail_on = true;
     g_qwiic_rail_on = false;
 
-    gpio_config_t intr{};
-    intr.pin_bit_mask = bit(g_pins->bmp_int);
-    intr.mode = GPIO_MODE_INPUT;
-    intr.pull_up_en = GPIO_PULLUP_DISABLE;
-    intr.pull_down_en = GPIO_PULLDOWN_ENABLE;
-    intr.intr_type = GPIO_INTR_DISABLE;
-    ESP_RETURN_ON_ERROR(gpio_config(&intr), kTag, "BMP_INT");
+    if (g_pins->bmp_int != kNoPin) {  // revision 1.0: the BMP580's interrupt line
+        gpio_config_t intr{};
+        intr.pin_bit_mask = bit(g_pins->bmp_int);
+        intr.mode = GPIO_MODE_INPUT;
+        intr.pull_up_en = GPIO_PULLUP_DISABLE;
+        intr.pull_down_en = GPIO_PULLDOWN_ENABLE;
+        intr.intr_type = GPIO_INTR_DISABLE;
+        ESP_RETURN_ON_ERROR(gpio_config(&intr), kTag, "BMP_INT");
+        ESP_LOGI(kTag, "BMP_INT IO%d with pull-down", g_pins->bmp_int);
+    }
+    if (g_pins->mic_sd != kNoPin) {
+        // Revision 2.0's microphone: its clocks held low until the microphone driver takes them (they
+        // must not run while the sensor rail is off), its data line a plain input (R25 holds it low).
+        ESP_RETURN_ON_ERROR(config_output(g_pins->mic_sck, false), kTag, "MIC_SCK");
+        ESP_RETURN_ON_ERROR(config_output(g_pins->mic_ws, false), kTag, "MIC_WS");
+        ESP_RETURN_ON_ERROR(release_pins(g_pins->mic_sd, g_pins->mic_sd), kTag, "MIC_SD");
+        ESP_LOGI(kTag, "microphone: SCK IO%d and WS IO%d held low, SD IO%d an input", g_pins->mic_sck,
+                 g_pins->mic_ws, g_pins->mic_sd);
+    }
 
-    ESP_LOGI(kTag, "sensor rail on (SENS_EN IO%d), Qwiic rail off (QWIIC_EN IO%d), BMP_INT IO%d",
-             g_pins->sens_en, g_pins->qwiic_en, g_pins->bmp_int);
+    ESP_LOGI(kTag, "sensor rail on (SENS_EN IO%d), Qwiic rail off (QWIIC_EN IO%d)", g_pins->sens_en,
+             g_pins->qwiic_en);
     return ESP_OK;
 }
 

@@ -7,6 +7,7 @@
 // the SGP41 is compensated with Sensirion's defaults (25 C, 50 %RH) instead.
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string_view>
@@ -26,12 +27,41 @@ enum class Scd41Mode : uint8_t {
 inline constexpr uint16_t kMinScd41IntervalS = 10;
 inline constexpr uint16_t kMaxScd41IntervalS = 3600;
 
+// The light sensor's range (VEML6031X00, sensors/veml6031.h): automatic, or fixed.
+enum class LightGain : uint8_t { Auto, X0_5, X0_66, X1, X2 };
+enum class LightIntegration : uint8_t { Auto, Ms50, Ms100, Ms200, Ms400 };
+
+// The light sensor's measurement interval in seconds. Default 5 s: three readings averaged per state
+// message at the default publish interval of 15 s, so that a lamp switched or a shadow passing within
+// a window weighs by the time it lasted, not all or nothing; room light changes more slowly than that.
+// A reading costs four short bus transfers. At least 1 s (one reading per sensor tick), at most an
+// hour.
+inline constexpr uint16_t kMinLightIntervalS = 1;
+inline constexpr uint16_t kMaxLightIntervalS = 3600;
+inline constexpr uint16_t kDefaultLightIntervalS = 5;
+
+// The microphone's sample rate: 16 kHz (the ICS-43434's low-power mode, A-weighting to class 1 up to
+// 5 kHz, where the A-weighted level of room sound lies) or 48 kHz (high-performance mode, class 1 up to
+// 16 kHz, three times the samples to filter, and the microphone in its higher-current mode).
+inline constexpr uint16_t kMicRates[] = {16'000, 48'000};
+// The calibration offset in tenths of a dB: -20.0 to +20.0 dB.
+inline constexpr int16_t kMinMicOffsetTenths = -200;
+inline constexpr int16_t kMaxMicOffsetTenths = 200;
+
 struct SensorSettings {
     Scd41Mode scd41 = Scd41Mode::SingleShot;
     uint16_t scd41_interval_s = 15;  // single shot only; the periodic modes keep the sensor's own pace
     bool sht45 = true;   // off: not read, no temperature and humidity
     bool sgp41 = true;   // off: its heater off, no VOC and NOx index
     bool bmp580 = true;  // off: not read, no pressure
+    // Revision 2.0 only (board::parts()); kept, but without effect, on other boards.
+    bool veml6031 = true;  // light sensor; off: shut down, no illuminance
+    uint16_t veml6031_interval_s = kDefaultLightIntervalS;
+    LightGain veml6031_gain = LightGain::Auto;
+    LightIntegration veml6031_integration = LightIntegration::Auto;
+    bool ics43434 = true;  // microphone; off: no clock, no sound level
+    uint16_t ics43434_rate_hz = 16'000;
+    int16_t ics43434_offset_tenths_db = 0;  // calibration against a reference meter
 };
 
 inline constexpr std::string_view scd41_mode_name(Scd41Mode mode)
@@ -48,11 +78,142 @@ inline constexpr std::string_view scd41_mode_name(Scd41Mode mode)
 inline constexpr Scd41Mode kScd41Modes[] = {Scd41Mode::Off, Scd41Mode::SingleShot, Scd41Mode::LowPower,
                                             Scd41Mode::Periodic};
 
+inline constexpr bool valid_mic_rate(uint32_t hz)
+{
+    for (const uint16_t r : kMicRates) {
+        if (hz == r) {
+            return true;
+        }
+    }
+    return false;
+}
+
 inline constexpr bool valid(const SensorSettings &settings)
 {
-    return settings.scd41_interval_s >= kMinScd41IntervalS && settings.scd41_interval_s <= kMaxScd41IntervalS;
+    return settings.scd41_interval_s >= kMinScd41IntervalS && settings.scd41_interval_s <= kMaxScd41IntervalS &&
+           settings.veml6031_interval_s >= kMinLightIntervalS && settings.veml6031_interval_s <= kMaxLightIntervalS &&
+           valid_mic_rate(settings.ics43434_rate_hz) && settings.ics43434_offset_tenths_db >= kMinMicOffsetTenths &&
+           settings.ics43434_offset_tenths_db <= kMaxMicOffsetTenths;
 }
 inline constexpr const char *kScd41IntervalProblem = "the CO2 interval must be between 10 and 3600 seconds";
+inline constexpr const char *kLightIntervalProblem = "the light interval must be between 1 and 3600 seconds";
+inline constexpr const char *kMicRateProblem = "the sample rate must be 16000 or 48000";
+inline constexpr const char *kMicOffsetProblem = "the calibration offset must be between -20.0 and 20.0 dB";
+
+inline constexpr std::string_view light_gain_name(LightGain gain)
+{
+    switch (gain) {
+    case LightGain::Auto:  return "auto";
+    case LightGain::X0_5:  return "x0.5";
+    case LightGain::X0_66: return "x0.66";
+    case LightGain::X1:    return "x1";
+    case LightGain::X2:    return "x2";
+    }
+    return "auto";
+}
+inline constexpr LightGain kLightGains[] = {LightGain::Auto, LightGain::X0_5, LightGain::X0_66, LightGain::X1,
+                                            LightGain::X2};
+
+inline constexpr std::string_view light_integration_name(LightIntegration integration)
+{
+    switch (integration) {
+    case LightIntegration::Auto:  return "auto";
+    case LightIntegration::Ms50:  return "50ms";
+    case LightIntegration::Ms100: return "100ms";
+    case LightIntegration::Ms200: return "200ms";
+    case LightIntegration::Ms400: return "400ms";
+    }
+    return "auto";
+}
+inline constexpr LightIntegration kLightIntegrations[] = {LightIntegration::Auto, LightIntegration::Ms50,
+                                                          LightIntegration::Ms100, LightIntegration::Ms200,
+                                                          LightIntegration::Ms400};
+
+// "auto", "x0.5", "x0.66", "x1", "x2"; anything else: nothing.
+inline constexpr std::optional<LightGain> parse_light_gain(std::string_view text)
+{
+    for (const LightGain g : kLightGains) {
+        if (text == light_gain_name(g)) {
+            return g;
+        }
+    }
+    return std::nullopt;
+}
+
+// "auto", "50ms", "100ms", "200ms", "400ms"; anything else: nothing.
+inline constexpr std::optional<LightIntegration> parse_light_integration(std::string_view text)
+{
+    for (const LightIntegration i : kLightIntegrations) {
+        if (text == light_integration_name(i)) {
+            return i;
+        }
+    }
+    return std::nullopt;
+}
+
+// The calibration offset as text with one decimal, e.g. -35 -> "-3.5", 0 -> "0.0".
+struct OffsetText {
+    char text[8];
+};
+inline constexpr OffsetText format_offset_db(int16_t tenths)
+{
+    OffsetText out{};
+    int i = 0;
+    int v = tenths;
+    if (v < 0) {
+        out.text[i++] = '-';
+        v = -v;
+    }
+    const int whole = v / 10;
+    if (whole >= 100) {
+        out.text[i++] = static_cast<char>('0' + whole / 100);
+    }
+    if (whole >= 10) {
+        out.text[i++] = static_cast<char>('0' + whole / 10 % 10);
+    }
+    out.text[i++] = static_cast<char>('0' + whole % 10);
+    out.text[i++] = '.';
+    out.text[i++] = static_cast<char>('0' + v % 10);
+    return out;
+}
+
+// "-3.5", "12", "+0.5", "4.0": a decimal with at most one digit after the point, in tenths. Anything
+// else (more decimals, exponents, empty, out of int16) gives nothing; the range is checked by valid().
+inline constexpr std::optional<int16_t> parse_offset_db(std::string_view text)
+{
+    std::size_t i = 0;
+    bool negative = false;
+    if (i < text.size() && (text[i] == '-' || text[i] == '+')) {
+        negative = text[i] == '-';
+        ++i;
+    }
+    int32_t whole = 0;
+    std::size_t digits = 0;
+    while (i < text.size() && text[i] >= '0' && text[i] <= '9') {
+        whole = whole * 10 + (text[i] - '0');
+        if (whole > 3000) {
+            return std::nullopt;
+        }
+        ++i;
+        ++digits;
+    }
+    int32_t tenths = 0;
+    if (i < text.size() && text[i] == '.') {
+        ++i;
+        if (i < text.size() && text[i] >= '0' && text[i] <= '9') {
+            tenths = text[i] - '0';
+            ++i;
+            ++digits;
+        } else if (digits == 0) {
+            return std::nullopt;
+        }
+    }
+    if (digits == 0 || i != text.size()) {
+        return std::nullopt;
+    }
+    const int32_t value = whole * 10 + tenths;
+    return static_cast<int16_t>(negative ? -value : value);
+}
 
 // How often the SCD41 brings a value in its mode, in seconds (0 when off).
 inline constexpr uint32_t scd41_period_s(const SensorSettings &settings)

@@ -45,6 +45,14 @@ inline constexpr const char *kScd41Interval = "scd41_interval";
 inline constexpr const char *kSht45 = "sht45_on";
 inline constexpr const char *kSgp41 = "sgp41_on";
 inline constexpr const char *kBmp580 = "bmp580_on";
+// Revision 2.0's light sensor and microphone (stored on every board, used where they are).
+inline constexpr const char *kVeml6031 = "veml_on";
+inline constexpr const char *kVeml6031Interval = "veml_interval";
+inline constexpr const char *kVeml6031Gain = "veml_gain";
+inline constexpr const char *kVeml6031Integration = "veml_it";
+inline constexpr const char *kIcs43434 = "mic_on";
+inline constexpr const char *kIcs43434Rate = "mic_rate";
+inline constexpr const char *kIcs43434Offset = "mic_offset";
 }  // namespace key
 
 template <typename Settings>
@@ -63,7 +71,10 @@ Loaded<DeviceSettings> load_device(KvStore &store, const DeviceSettings &default
 // strictly. A board that saved its settings before the interval existed gets the default.
 Loaded<telemetry::MqttSettings> load_mqtt(KvStore &store, const telemetry::MqttSettings &defaults);
 // The SCD41's mode as its name ("single_shot", sensors/settings.h), its interval in seconds as text,
-// the three switches as "1"/"0". A board that saved none gets the defaults.
+// the switches as "1"/"0"; the light sensor's gain and integration time by their names ("auto",
+// "x0.5", "50ms"), its interval and the microphone's rate as text, the calibration offset as text in
+// dB with one decimal ("-3.5"). A board that saved none, or saved before a field existed, gets the
+// defaults (for those fields).
 Loaded<sensors::SensorSettings> load_sensors(KvStore &store, const sensors::SensorSettings &defaults);
 
 enum class SaveError : uint8_t { Invalid, StoreFailed };

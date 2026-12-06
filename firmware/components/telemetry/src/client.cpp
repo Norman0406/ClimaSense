@@ -69,7 +69,8 @@ void publish_discovery()
 {
     const auto messages = discovery_messages({g_settings.ha_prefix.view(), g_settings.base_topic.view(),
                                               g_identity.device_id, g_identity.name, g_identity.firmware_version,
-                                              g_identity.board_revision});
+                                              g_identity.board_revision, g_identity.light_sensor,
+                                              g_identity.microphone});
     for (const auto &m : messages) {
         esp_mqtt_client_enqueue(g_client, m.topic.c_str(), m.payload.data(), static_cast<int>(m.payload.size()), 1,
                                 1, true);

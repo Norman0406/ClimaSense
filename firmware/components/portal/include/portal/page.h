@@ -29,6 +29,8 @@ struct PageModel {
     const sensors::SensorSettings *sensors = nullptr;
     bool mqtt_connected = false;
     bool display = false;                           // the board has a display: show its section
+    bool light_sensor = false;                      // the board has the light sensor: show its section
+    bool microphone = false;                        // the board has the microphone: show its section
     bool password_stored = false;                   // a password is stored for the shown network
     bool mqtt_password_stored = false;
     std::span<const net::AccessPoint> networks;

@@ -57,6 +57,17 @@ inline constexpr std::string_view kSht45 = "sht45";
 inline constexpr std::string_view kSgp41 = "sgp41";
 inline constexpr std::string_view kBmp580 = "bmp580";
 inline constexpr std::string_view kSensorSection = "sensor_form";
+// Revision 2.0's light sensor and microphone: only on the page of a board with them, each with its own
+// hidden marker, so that the missing checkbox on another board's page does not switch them off.
+inline constexpr std::string_view kLight = "veml";                    // checkbox
+inline constexpr std::string_view kLightInterval = "veml_interval";   // seconds between readings
+inline constexpr std::string_view kLightGain = "veml_gain";           // "auto", "x0.5", ...
+inline constexpr std::string_view kLightIntegration = "veml_it";      // "auto", "50ms", ...
+inline constexpr std::string_view kLightSection = "light_form";
+inline constexpr std::string_view kMic = "mic";                       // checkbox
+inline constexpr std::string_view kMicRate = "mic_rate";              // "16000" or "48000"
+inline constexpr std::string_view kMicOffset = "mic_offset";          // dB, one decimal: "-3.5"
+inline constexpr std::string_view kMicSection = "mic_form";
 // The firmware update from a URL (a form of its own, sent by the page's script).
 inline constexpr std::string_view kUpdateUrl = "url";
 inline constexpr std::string_view kUpdateForce = "force";  // "1": an older version is allowed
@@ -109,7 +120,8 @@ struct FormResult {
 // Sensors: the SCD41's mode from its selector; the SHT45, SGP41 and BMP580 checkboxes count only with the
 // section's marker, like the LED. Wi-Fi power save "off" with the Bluetooth scan on is an error
 // (settings::radio_conflict). The display's refresh interval is taken like the other intervals; the
-// page of a board without a display does not send it, so it keeps its value there.
+// page of a board without a display does not send it, so it keeps its value there. The same for the
+// light sensor's and the microphone's fields, whose checkboxes count only with their own markers.
 FormResult apply_form(std::string_view body, const net::NetSettings &current_net,
                       const settings::DeviceSettings &current_device,
                       const telemetry::MqttSettings &current_mqtt = {},

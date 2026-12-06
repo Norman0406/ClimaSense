@@ -739,6 +739,84 @@ TEST(SettingsPage, OneSectionPerSensor)
     EXPECT_THAT(page, HasSubstr("<option value=\"min\" selected>"));
 }
 
+// --- Light sensor and microphone (revision 2.0) ----------------------------------------------------
+
+TEST(ApplyForm, LightSensorSection)
+{
+    sensors::SensorSettings current;
+    auto r = portal::apply_form("light_form=1&veml_interval=30&veml_gain=x0.5&veml_it=200ms", current_net(), {}, {},
+                                current);
+    ASSERT_TRUE(r.ok());
+    EXPECT_FALSE(r.sensors.veml6031);  // unticked
+    EXPECT_EQ(r.sensors.veml6031_interval_s, 30);
+    EXPECT_EQ(r.sensors.veml6031_gain, sensors::LightGain::X0_5);
+    EXPECT_EQ(r.sensors.veml6031_integration, sensors::LightIntegration::Ms200);
+    r = portal::apply_form("light_form=1&veml=1", current_net(), {}, {}, current);
+    EXPECT_TRUE(r.sensors.veml6031);
+    // A page without the section (another board's) keeps everything.
+    r = portal::apply_form("sensor_form=1&sht45=1", current_net(), {}, {}, current);
+    ASSERT_TRUE(r.ok());
+    EXPECT_TRUE(r.sensors.veml6031);
+    EXPECT_EQ(r.sensors.veml6031_interval_s, 5);
+    for (const char *body : {"veml_interval=0", "veml_interval=3601", "veml_interval=x"}) {
+        EXPECT_TRUE(has_error(portal::apply_form(body, current_net(), {}), portal::field::kLightInterval)) << body;
+    }
+    EXPECT_TRUE(has_error(portal::apply_form("veml_gain=x4", current_net(), {}), portal::field::kLightGain));
+    EXPECT_TRUE(has_error(portal::apply_form("veml_it=1s", current_net(), {}), portal::field::kLightIntegration));
+}
+
+TEST(ApplyForm, MicrophoneSection)
+{
+    sensors::SensorSettings current;
+    auto r = portal::apply_form("mic_form=1&mic=1&mic_rate=48000&mic_offset=-3.5", current_net(), {}, {}, current);
+    ASSERT_TRUE(r.ok());
+    EXPECT_TRUE(r.sensors.ics43434);
+    EXPECT_EQ(r.sensors.ics43434_rate_hz, 48000);
+    EXPECT_EQ(r.sensors.ics43434_offset_tenths_db, -35);
+    r = portal::apply_form("mic_offset=2%2C5", current_net(), {}, {}, current);  // "2,5"
+    ASSERT_TRUE(r.ok());
+    EXPECT_EQ(r.sensors.ics43434_offset_tenths_db, 25);
+    r = portal::apply_form("mic_form=1&mic_rate=16000", current_net(), {}, {}, current);
+    EXPECT_FALSE(r.sensors.ics43434);  // unticked
+    r = portal::apply_form("sensor_form=1", current_net(), {}, {}, current);  // another board's page
+    EXPECT_TRUE(r.sensors.ics43434);
+    for (const char *body : {"mic_offset=20.1", "mic_offset=-21", "mic_offset=1.25", "mic_offset=", "mic_offset=loud"}) {
+        EXPECT_TRUE(has_error(portal::apply_form(body, current_net(), {}), portal::field::kMicOffset)) << body;
+    }
+    EXPECT_TRUE(has_error(portal::apply_form("mic_rate=44100", current_net(), {}), portal::field::kMicRate));
+}
+
+TEST(SettingsPage, LightAndMicrophoneSectionsOnlyOnABoardWithThem)
+{
+    portal::PageModel m;
+    m.device_id = "climasense-abc123";
+    sensors::SensorSettings s;
+    s.ics43434_rate_hz = 48000;
+    s.ics43434_offset_tenths_db = -35;
+    s.veml6031_gain = sensors::LightGain::X1;
+    m.sensors = &s;
+    std::string page = portal::render_settings_page(m);
+    EXPECT_THAT(page, Not(HasSubstr("VEML6031X00")));
+    EXPECT_THAT(page, Not(HasSubstr("ICS-43434")));
+    EXPECT_THAT(page, Not(HasSubstr("light_form")));
+    EXPECT_THAT(page, Not(HasSubstr("mic_form")));
+
+    m.light_sensor = true;
+    m.microphone = true;
+    page = portal::render_settings_page(m);
+    EXPECT_THAT(page, HasSubstr("<h2>Light (VEML6031X00)</h2>"));
+    EXPECT_THAT(page, HasSubstr("<h2>Sound level (ICS-43434)</h2>"));
+    EXPECT_THAT(page, HasSubstr("name=\"light_form\""));
+    EXPECT_THAT(page, HasSubstr("name=\"mic_form\""));
+    EXPECT_THAT(page, HasSubstr("name=\"veml\" value=\"1\" checked>"));
+    EXPECT_THAT(page, HasSubstr("name=\"veml_interval\" id=\"veml_interval\" value=\"5\""));
+    EXPECT_THAT(page, HasSubstr("<option value=\"x1\" selected>"));
+    EXPECT_THAT(page, HasSubstr("<option value=\"48000\" selected>"));
+    EXPECT_THAT(page, HasSubstr("name=\"mic_offset\" id=\"mic_offset\" value=\"-3.5\""));
+    // Inside the settings form.
+    EXPECT_LT(page.find("name=\"mic_offset\""), page.find("id=\"save\""));
+}
+
 // --- The display's section -------------------------------------------------------------------------
 
 TEST(ApplyForm, DisplayRefresh)

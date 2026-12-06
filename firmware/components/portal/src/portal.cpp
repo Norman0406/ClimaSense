@@ -119,6 +119,8 @@ PageModel base_model()
     m.sensors = &g_context.sensors;
     m.mqtt_connected = g_context.mqtt_connected != nullptr && g_context.mqtt_connected();
     m.display = g_context.display_present != nullptr && g_context.display_present();
+    m.light_sensor = g_context.light_sensor;
+    m.microphone = g_context.microphone;
     m.mqtt_password_stored = !g_context.mqtt.password.empty();
     m.password_stored = !g_context.net.password.empty();
     m.networks = g_networks;

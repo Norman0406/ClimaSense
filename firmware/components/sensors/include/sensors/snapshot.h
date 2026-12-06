@@ -7,6 +7,7 @@
 #include <optional>
 
 #include "sensors/recovery.h"
+#include "sensors/veml6031.h"
 
 namespace sensors {
 
@@ -36,12 +37,17 @@ private:
 
 // Each sensor's state (SensorHealth::state() in sensors/recovery.h), all Retrying while the bus
 // cannot be opened. Filled by the sensor task when the snapshot is taken, not by SnapshotBuilder;
-// all Unknown where the sensor task does not run (an unknown board).
+// all Unknown where the sensor task does not run (an unknown board). The light sensor and the
+// microphone are empty on a board without them (board::parts()), and are then left out of the state
+// message.
 struct SensorStatus {
     SensorState sht45 = SensorState::Unknown;
     SensorState scd41 = SensorState::Unknown;
     SensorState sgp41 = SensorState::Unknown;
     SensorState bmp580 = SensorState::Unknown;
+    std::optional<SensorState> veml6031;
+    std::optional<SensorState> ics43434;
+    friend constexpr bool operator==(const SensorStatus &, const SensorStatus &) = default;
 };
 
 // Fields are empty when there is nothing to report: no reading in the window, a CO2 value too old,
@@ -65,6 +71,15 @@ struct SensorSnapshot {
     std::optional<uint16_t> nox_raw;                 // also during the index start-up
     uint32_t sht45_samples = 0;                      // readings averaged in the window
     uint32_t bmp580_samples = 0;
+
+    // Revision 2.0 (written, not run on a board): the light sensor's mean over the window
+    // (sensors/veml6031.h, LightMean) and the microphone's levels over the window (sensors/sound_level.h).
+    std::optional<uint32_t> illuminance_mlx;  // milli-lux
+    std::optional<uint32_t> ir_mcounts;       // IR, milli-counts at x1 / 100 ms / whole photodiode
+    std::optional<uint32_t> ir_ratio_milli;   // IR / visible, thousandths
+    uint32_t veml6031_samples = 0;            // readings with a valid visible channel
+    std::optional<int32_t> sound_leq_mdb;     // LAeq, milli-dB(A)
+    std::optional<int32_t> sound_max_mdb;     // highest 125 ms LAeq, milli-dB(A)
     SensorStatus status;                             // at the time of the snapshot
 };
 
@@ -88,6 +103,8 @@ public:
         bmp580_temperature_.add(temperature_mc);
     }
     void add_chip_temperature(int32_t temperature_mc) { chip_temperature_.add(temperature_mc); }
+    // One light sensor reading (a saturated channel is empty and left out).
+    void add_light(const LightSample &sample) { light_.add(sample); }
     // The SCD41's reading: CO2 and its own temperature and humidity.
     void set_co2(uint16_t ppm, int32_t temperature_mc, int32_t humidity_mpercent, uint32_t now_s)
     {
@@ -127,6 +144,10 @@ public:
             s.scd41_temperature_mc = scd41_temperature_mc_;
             s.scd41_humidity_mpercent = scd41_humidity_mpercent_;
         }
+        s.illuminance_mlx = light_.illuminance_mlx();
+        s.ir_mcounts = light_.ir_mcounts();
+        s.ir_ratio_milli = light_.ir_ratio_milli();
+        s.veml6031_samples = light_.count();
         s.voc_index = voc_;
         s.nox_index = nox_;
         s.voc_raw = voc_raw_;
@@ -137,6 +158,7 @@ public:
         pressure_ = {};
         bmp580_temperature_ = {};
         chip_temperature_ = {};
+        light_ = {};
         voc_.reset();
         nox_.reset();
         voc_raw_.reset();
@@ -151,6 +173,7 @@ private:
     Mean pressure_;
     Mean bmp580_temperature_;
     Mean chip_temperature_;
+    LightMean light_;
     std::optional<uint16_t> co2_;
     int32_t scd41_temperature_mc_ = 0;
     int32_t scd41_humidity_mpercent_ = 0;
