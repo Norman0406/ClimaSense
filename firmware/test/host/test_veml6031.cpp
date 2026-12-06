@@ -76,12 +76,59 @@ TEST(Veml6031Registers, ConfigurationBytesAsInTheDatasheet)
 
 TEST(Veml6031Registers, ResolutionTable)
 {
-    EXPECT_EQ(sensors::resolution_e4(kMost), 26u);   // 0.0026 lx
-    EXPECT_EQ(sensors::resolution_e4({false, VemlGain::X0_5, VemlIntegration::Ms50}), 822u);
-    EXPECT_EQ(sensors::resolution_e4(kLeast), 3288u);  // a quarter photodiode: 4 times
-    EXPECT_EQ(sensors::resolution_e4(sensors::kIrReferenceRange), 205u);
+    // Derived from 0.6574 lx (x2, 6.25 ms, a quarter photodiode) / 256, in nano-lux.
+    EXPECT_EQ(sensors::resolution_nlx(kMost), 2'567'969u);  // 0.0026 lx in the table
+    EXPECT_EQ(sensors::resolution_nlx({false, VemlGain::X0_5, VemlIntegration::Ms50}), 82'175'000u);
+    EXPECT_EQ(sensors::resolution_nlx(kLeast), 328'700'000u);  // a quarter photodiode: 4 times
+    EXPECT_EQ(sensors::resolution_nlx(sensors::kIrReferenceRange), 20'543'750u);
     EXPECT_EQ(sensors::max_measure_ms(VemlIntegration::Ms50), 60u);
     EXPECT_EQ(sensors::max_measure_ms(VemlIntegration::Ms400), 480u);
+}
+
+// Every range against the datasheet's tables 11 and 12 (rev. 1.4), which round to four decimals.
+TEST(Veml6031Registers, ResolutionMatchesTheDatasheetToItsLastDigit)
+{
+    // [integration 50, 100, 200, 400 ms][gain x0.5, x0.66, x1, x2], whole photodiode, in 1e-4 lx.
+    constexpr int kWhole[4][4] = {{822, 623, 411, 205}, {411, 311, 205, 103}, {205, 156, 103, 51}, {103, 78, 51, 26}};
+    // A quarter photodiode (table 12), same order.
+    constexpr int kQuarter[4][4] = {
+        {3287, 2490, 1644, 822}, {1644, 1245, 822, 411}, {822, 623, 411, 205}, {411, 311, 205, 103}};
+    for (int i = 0; i < 4; ++i) {
+        for (int g = 0; g < 4; ++g) {
+            for (const bool quarter : {false, true}) {
+                const VemlRange range{quarter, static_cast<VemlGain>(g), static_cast<VemlIntegration>(i)};
+                const double table = (quarter ? kQuarter : kWhole)[i][g] * 1e-4;
+                EXPECT_NEAR(sensors::resolution_nlx(range) * 1e-9, table, 0.5e-4 + 1e-9) << i << g << quarter;
+            }
+        }
+    }
+}
+
+TEST(Veml6031Registers, NeighbouringRangesAreExactMultiples)
+{
+    // Halving the integration time doubles the resolution, to the rounding of one nano-lux, so the
+    // same light reads the same after a range change.
+    for (int g = 0; g < 4; ++g) {
+        for (int i = 1; i < 4; ++i) {
+            const auto longer =
+                sensors::resolution_nlx({false, static_cast<VemlGain>(g), static_cast<VemlIntegration>(i)});
+            const auto shorter =
+                sensors::resolution_nlx({false, static_cast<VemlGain>(g), static_cast<VemlIntegration>(i - 1)});
+            EXPECT_NEAR(static_cast<double>(shorter), 2.0 * longer, 1.0) << g << i;
+        }
+    }
+    const auto at = [](bool quarter, VemlGain gain) {
+        return static_cast<double>(sensors::resolution_nlx({quarter, gain, VemlIntegration::Ms100}));
+    };
+    EXPECT_NEAR(at(false, VemlGain::X1), 2.0 * at(false, VemlGain::X2), 1.0);
+    EXPECT_NEAR(at(false, VemlGain::X0_5), 4.0 * at(false, VemlGain::X2), 1.0);
+    EXPECT_NEAR(at(false, VemlGain::X0_66), 2.0 / 0.66 * at(false, VemlGain::X2), 1.0);
+    EXPECT_NEAR(at(true, VemlGain::X2), 4.0 * at(false, VemlGain::X2), 1.0);
+    // The same light, 25680 counts at x2 / 400 ms, gives the same lux at x1 / 400 ms (12840 counts).
+    const auto a = sensors::to_sample(kMost, {25'680, 0}).visible_ulx;
+    const auto b = sensors::to_sample({false, VemlGain::X1, VemlIntegration::Ms400}, {12'840, 0}).visible_ulx;
+    ASSERT_TRUE(a && b);
+    EXPECT_NEAR(static_cast<double>(*a), static_cast<double>(*b), 1.0);
 }
 
 TEST_F(Veml6031Test, CheckIdAcceptsTheVeml6031x00)
@@ -179,11 +226,11 @@ TEST(Veml6031Range, AutomaticLadderStartsLeastSensitiveAndStepsAtMostTwo)
     EXPECT_EQ(range.current(), kLeast);
     EXPECT_EQ(range.rung(9), kMost);
     for (std::size_t i = 1; i < range.rungs(); ++i) {
-        const uint32_t coarse = sensors::resolution_e4(range.rung(i - 1));
-        const uint32_t fine = sensors::resolution_e4(range.rung(i));
+        const uint64_t coarse = sensors::resolution_nlx(range.rung(i - 1));
+        const uint64_t fine = sensors::resolution_nlx(range.rung(i));
         EXPECT_GT(coarse, fine) << i;
-        // Smaller than the band's 55000 / 25000 = 2.2 (the table's rounding leaves 2.01 at most).
-        EXPECT_LT(coarse * 100, fine * 202) << i;
+        // At most 2, smaller than the band's 55000 / 25000 = 2.2.
+        EXPECT_LE(coarse, fine * 2 + 1) << i;
     }
 }
 
@@ -249,9 +296,9 @@ TEST(Veml6031Range, ALevelOutsideTheBandLandsInsideIt)
             if (from_most_sensitive) {
                 range.update({0, 0});
             }
-            const uint64_t light = uint64_t{counts} * sensors::resolution_e4(range.current());
+            const uint64_t light = uint64_t{counts} * sensors::resolution_nlx(range.current());
             range.update({static_cast<uint16_t>(counts), 0});
-            const uint64_t now = light / sensors::resolution_e4(range.current());
+            const uint64_t now = light / sensors::resolution_nlx(range.current());
             const bool least = range.current() == ladder.rung(0);
             const bool most = range.current() == ladder.rung(9);
             EXPECT_TRUE((least || now >= 25'000 || most) && (most || now <= 55'000 || least))
@@ -299,13 +346,13 @@ TEST(Veml6031Range, RestartGoesBackToTheLeastSensitiveRange)
 TEST(Veml6031Values, SampleScalesBothChannelsAndDropsSaturatedOnes)
 {
     const LightSample s = sensors::to_sample(kMost, {10'000, 5'000});
-    EXPECT_EQ(s.visible_e4, 260'000u);  // 26 lx
-    EXPECT_EQ(s.ir_e4, 130'000u);
+    EXPECT_EQ(s.visible_ulx, 25'679'690u);  // 25.68 lx
+    EXPECT_EQ(s.ir_ulx, 12'839'845u);
     const LightSample sat = sensors::to_sample(kLeast, {0xFFFF, 0xFFFF});
-    EXPECT_FALSE(sat.visible_e4);
-    EXPECT_FALSE(sat.ir_e4);
-    // The largest value that fits: 65534 * 0.3288 lx.
-    EXPECT_EQ(sensors::to_sample(kLeast, {0xFFFE, 0}).visible_e4, 0xFFFEu * 3288u);
+    EXPECT_FALSE(sat.visible_ulx);
+    EXPECT_FALSE(sat.ir_ulx);
+    // The largest value: 65534 * 0.3287 lx.
+    EXPECT_EQ(sensors::to_sample(kLeast, {0xFFFE, 0}).visible_ulx, 21'541'025'800u);
 }
 
 TEST(Veml6031Values, MeanOfAWindow)
@@ -315,27 +362,27 @@ TEST(Veml6031Values, MeanOfAWindow)
     EXPECT_FALSE(mean.ir_mcounts());
     EXPECT_FALSE(mean.ir_ratio_milli());
 
-    mean.add(sensors::to_sample(kMost, {10'000, 5'000}));                         // 26 lx, IR 13 lx-units
-    mean.add(sensors::to_sample(sensors::kIrReferenceRange, {1'000, 1'000}));     // 20.5 lx, IR 1000 counts
+    mean.add(sensors::to_sample(kMost, {10'000, 5'000}));  // 25.68 lx, IR 625 counts at x1 / 100 ms
+    mean.add(sensors::to_sample(sensors::kIrReferenceRange, {1'000, 1'000}));  // 20.54 lx, IR 1000 counts
     EXPECT_EQ(mean.count(), 2u);
-    EXPECT_EQ(mean.illuminance_mlx(), 23'250u);
-    // IR: (130000 + 205000) / 2 / 205 counts at the reference range = 817.073 counts.
-    EXPECT_EQ(mean.ir_mcounts(), 817'073u);
-    // Ratio of the sums: 335000 / 465000.
-    EXPECT_EQ(mean.ir_ratio_milli(), 720u);
+    EXPECT_EQ(mean.illuminance_mlx(), 23'112u);
+    // IR: (625 + 1000) / 2 counts at the reference range, exactly: the ranges are exact multiples.
+    EXPECT_EQ(mean.ir_mcounts(), 812'500u);
+    // Ratio of the sums: (5000 / 8 + 1000) / (10000 / 8 + 1000) = 1625 / 2250.
+    EXPECT_EQ(mean.ir_ratio_milli(), 722u);
 }
 
 TEST(Veml6031Values, SaturatedChannelsLeaveOnlyTheirOwnValuesOut)
 {
     LightMean mean;
     mean.add(sensors::to_sample(kMost, {1'000, 0xFFFF}));  // IR saturated: no IR, no ratio
-    EXPECT_EQ(mean.illuminance_mlx(), 2'600u);
+    EXPECT_EQ(mean.illuminance_mlx(), 2'568u);
     EXPECT_FALSE(mean.ir_mcounts());
     EXPECT_FALSE(mean.ir_ratio_milli());
     mean.add(sensors::to_sample(kLeast, {0xFFFF, 100}));  // visible saturated: IR only
     EXPECT_EQ(mean.count(), 1u);
-    EXPECT_EQ(mean.illuminance_mlx(), 2'600u);
-    EXPECT_EQ(mean.ir_mcounts(), 1'603'902u);  // 100 * 3288 / 205
+    EXPECT_EQ(mean.illuminance_mlx(), 2'568u);
+    EXPECT_EQ(mean.ir_mcounts(), 1'600'000u);  // 100 counts at 16 times the reference's lux per count
     EXPECT_FALSE(mean.ir_ratio_milli());
 }
 

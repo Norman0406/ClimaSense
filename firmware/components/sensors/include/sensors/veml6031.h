@@ -44,19 +44,29 @@ struct VemlRange {
     friend constexpr bool operator==(const VemlRange &, const VemlRange &) = default;
 };
 
-// Lux per count of the visible channel, times 10 000 (the datasheet's resolution table, page 4,
-// "ALS Resolution and Max. Detection Range"): 0.0026 lx at x2 / 400 ms / whole photodiode up to
-// 0.0822 lx at x0.5 / 50 ms; a quarter photodiode is 4 times as much (0.3288 lx, 21 547 lx at the
-// top of the scale).
-constexpr uint32_t resolution_e4(const VemlRange &range)
+// Lux per count of the visible channel, in nano-lux. The datasheet's tables 11 and 12 ("Resolution
+// and maximum detection range") give the resolution to four decimals, 0.0026 lx at x2 / 400 ms /
+// whole photodiode up to 0.0822 lx at x0.5 / 50 ms; read as they are, neighbouring ranges would not
+// be exact multiples of each other (0.0822 / 32 = 0.00257, not 0.0026), and a range change would
+// shift the same light by up to 1 %. The sensor is linear: halving the integration time doubles the
+// resolution, a quarter photodiode is 4 times, and the gains are x2, x1, x0.66 and x0.5 (application
+// note 80201, "Every time the integration time is halved ..."; the tables follow that to their last
+// digit). So every value is derived from one: 0.6574 lx at x2 / 6.25 ms / a quarter photodiode
+// (table 12, the entry with the most digits), which is 256 times x2 / 400 ms / whole photodiode:
+// 0.00256797 lx. The x0.66 ranges are 2 / 0.66 times the x2 ones (table: 1.9921 against 0.6574).
+// Rounded to the nano-lux, the ratios between ranges are exact to 1e-7. A quarter photodiode at
+// x0.5 / 50 ms is 0.3287 lx per count, 21 542 lx at the top of the scale.
+constexpr uint32_t resolution_nlx(const VemlRange &range)
 {
-    //                                     x0.5  x0.66  x1    x2
-    constexpr uint32_t kTable[4][4] = {{822, 623, 411, 205},   // 50 ms
-                                       {411, 311, 205, 103},   // 100 ms
-                                       {205, 156, 103, 51},    // 200 ms
-                                       {103, 78, 51, 26}};     // 400 ms
-    const uint32_t whole = kTable[static_cast<int>(range.integration)][static_cast<int>(range.gain)];
-    return range.quarter ? whole * 4 : whole;
+    // x2 / 400 ms / whole photodiode, times 4, in nano-lux: 0.6574 lx / 256 * 4 = 10 271 875 nlx.
+    constexpr uint64_t kBaseTimes4 = 10'271'875;
+    // Gain as a fraction against x2, in VemlGain's order: x0.5 4, x0.66 2 / 0.66 = 100 / 33, x1 2, x2 1.
+    constexpr uint64_t kGainNum[4] = {4, 100, 2, 1};
+    constexpr uint64_t kGainDen[4] = {1, 33, 1, 1};
+    const uint64_t time = uint64_t{8} >> static_cast<int>(range.integration);  // 50 ms 8 ... 400 ms 1
+    const uint64_t num = kBaseTimes4 * time * (range.quarter ? 4 : 1) * kGainNum[static_cast<int>(range.gain)];
+    const uint64_t den = 4 * kGainDen[static_cast<int>(range.gain)];
+    return static_cast<uint32_t>((num + den / 2) / den);
 }
 
 // The range the IR output is normalised to: x1, 100 ms, whole photodiode (0.0205 lx per count).
@@ -215,24 +225,24 @@ private:
     std::size_t index_ = 0;
 };
 
-// One reading in lux times 10 000 for both channels (the IR channel scaled with the same resolution,
-// so that the two are comparable). A saturated channel is empty: its true value is unknown. A
-// saturated visible channel happens only above 21.5 klx at the least sensitive range (direct sun);
-// such a reading is left out rather than reported as 21.5 klx (decided 2026-12-06).
+// One reading in micro-lux for both channels (the IR channel scaled with the same resolution, so
+// that the two are comparable). A saturated channel is empty: its true value is unknown. A saturated
+// visible channel happens only above 21.5 klx at the least sensitive range (direct sun); such a
+// reading is left out rather than reported as 21.5 klx (decided 2026-12-06).
 struct LightSample {
-    std::optional<uint32_t> visible_e4;
-    std::optional<uint32_t> ir_e4;
+    std::optional<uint64_t> visible_ulx;
+    std::optional<uint64_t> ir_ulx;
 };
 
 constexpr LightSample to_sample(const VemlRange &range, const Veml6031Raw &raw)
 {
-    const uint32_t res = resolution_e4(range);
+    const uint64_t res = resolution_nlx(range);
     LightSample s;
     if (raw.als != Veml6031::kFullScale) {
-        s.visible_e4 = uint32_t{raw.als} * res;
+        s.visible_ulx = (raw.als * res + 500) / 1000;
     }
     if (raw.ir != Veml6031::kFullScale) {
-        s.ir_e4 = uint32_t{raw.ir} * res;
+        s.ir_ulx = (raw.ir * res + 500) / 1000;
     }
     return s;
 }
@@ -241,22 +251,23 @@ constexpr LightSample to_sample(const VemlRange &range, const Veml6031Raw &raw)
 // reference range (x1, 100 ms, whole photodiode), and IR / visible in thousandths, from the sums of
 // the readings in which both channels were valid (a ratio of sums, not a mean of ratios: dim readings
 // with few counts then weigh little). Each output is empty when it has no reading, the ratio also when
-// there was no visible light at all.
+// there was no visible light at all. The sums stay below 2^47 (3600 readings of at most 21 542 lx in
+// micro-lux), so the products below fit in 64 bits.
 class LightMean {
 public:
     void add(const LightSample &s)
     {
-        if (s.visible_e4) {
-            visible_sum_ += *s.visible_e4;
+        if (s.visible_ulx) {
+            visible_sum_ += *s.visible_ulx;
             ++visible_count_;
         }
-        if (s.ir_e4) {
-            ir_sum_ += *s.ir_e4;
+        if (s.ir_ulx) {
+            ir_sum_ += *s.ir_ulx;
             ++ir_count_;
         }
-        if (s.visible_e4 && s.ir_e4) {
-            ratio_visible_sum_ += *s.visible_e4;
-            ratio_ir_sum_ += *s.ir_e4;
+        if (s.visible_ulx && s.ir_ulx) {
+            ratio_visible_sum_ += *s.visible_ulx;
+            ratio_ir_sum_ += *s.ir_ulx;
         }
     }
 
@@ -265,8 +276,7 @@ public:
         if (visible_count_ == 0) {
             return std::nullopt;
         }
-        // sum / count lux * 1e4 -> milli-lux: / 10, rounded.
-        const uint64_t d = uint64_t{visible_count_} * 10;
+        const uint64_t d = uint64_t{visible_count_} * 1000;
         return static_cast<uint32_t>((visible_sum_ + d / 2) / d);
     }
     std::optional<uint32_t> ir_mcounts() const
@@ -274,9 +284,10 @@ public:
         if (ir_count_ == 0) {
             return std::nullopt;
         }
-        // counts at the reference range = lux_e4 / resolution_e4(reference); times 1000.
-        const uint64_t d = uint64_t{ir_count_} * resolution_e4(kIrReferenceRange);
-        return static_cast<uint32_t>((ir_sum_ * 1000 + d / 2) / d);
+        // The mean in nano-lux, then milli-counts at the reference range's resolution.
+        const uint64_t mean_nlx = (ir_sum_ * 1000 + ir_count_ / 2) / ir_count_;
+        const uint64_t res = resolution_nlx(kIrReferenceRange);
+        return static_cast<uint32_t>((mean_nlx * 1000 + res / 2) / res);
     }
     std::optional<uint32_t> ir_ratio_milli() const
     {

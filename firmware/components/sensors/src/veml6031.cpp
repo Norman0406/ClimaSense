@@ -132,11 +132,11 @@ bool Veml6031Range::update(const Veml6031Raw &raw)
     if (peak >= kLow && peak <= kHigh) {
         return false;
     }
-    const uint64_t light = uint64_t{peak} * resolution_e4(ladder_[index_]);  // lux * 1e4, scaled
+    const uint64_t light = uint64_t{peak} * resolution_nlx(ladder_[index_]);  // nano-lux
     std::size_t best = 0;
     for (std::size_t i = 0; i < count_; ++i) {
         // The counts this reading would give at rung i.
-        if (light <= uint64_t{kHigh} * resolution_e4(ladder_[i])) {
+        if (light <= uint64_t{kHigh} * resolution_nlx(ladder_[i])) {
             best = i;  // the ladder grows more sensitive: the last that fits is the most sensitive
         }
     }

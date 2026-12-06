@@ -835,9 +835,9 @@ void step_veml6031(Bus &b, uint32_t tick, esp_log_level_t level)
                 std::lock_guard<std::mutex> lock(g_snapshot_lock);
                 g_snapshot.add_light(sample);
             }
-            const uint32_t mlx = sample.visible_e4 ? (*sample.visible_e4 + 5) / 10 : 0;
+            const uint32_t mlx = sample.visible_ulx ? static_cast<uint32_t>((*sample.visible_ulx + 500) / 1000) : 0;
             ESP_LOG_LEVEL_LOCAL(level, kTag, "VEML6031X00: %s lx (counts %u visible, %u IR at %s)",
-                                sample.visible_e4 ? Milli(static_cast<int32_t>(mlx)).text : "saturated", raw->als,
+                                sample.visible_ulx ? Milli(static_cast<int32_t>(mlx)).text : "saturated", raw->als,
                                 raw->ir, RangeText(range).text);
             if (b.veml6031_range.update(*raw)) {
                 ESP_LOGD(kTag, "VEML6031X00: range %s", RangeText(b.veml6031_range.current()).text);
