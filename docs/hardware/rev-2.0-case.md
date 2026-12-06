@@ -67,7 +67,7 @@ As the [1.0 case](rev-1.0-case.md#printing): 0.10 mm layers, first layer 0.20 mm
 | Lip over the glass, skirt beside it | 0.25, 0.20 | |
 | Front shell to the tail's fold | 0.50 | the fold reaches about 5.35 mm, the glass's top 5.75 mm |
 | Bracket over the switches, the module, USB-C | 0.25, 0.30, 0.29 | tallest parts under the panel |
-| Bracket's post beside the series resistor R23 | 0.31 | the post on the frame foot below the display lines. That foot begins at x 45.8 since 2026-12-05 (44.6 before), so its post is 2.0 mm wide instead of 3.2 mm; R23's courtyard ends just before the foot, the part itself (0.55 mm high) 0.75 mm before it |
+| Bracket's post beside C29, the protection switch's input capacitor | 0.32 | the post on the frame foot below the display lines. That foot begins at x 45.8 since 2026-12-05 (44.6 before), so its post is 2.0 mm wide instead of 3.2 mm. It was narrowed for the 2512 series resistor that stood here until 2026-12-06; C29's courtyard now ends just before the foot, its pads 0.35 mm before it |
 | Bracket to the fold, to the LED tube | 0.20 | |
 | Back shell's posts and walls under the board | 0.10, 0.30 | board 1.6 mm ± 10 % |
 

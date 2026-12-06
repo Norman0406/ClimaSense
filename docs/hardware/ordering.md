@@ -107,11 +107,11 @@ python hardware/rev-2.0/tools/gen_fab.py
 python hardware/rev-2.0/tools/check_fab.py --jlc=<folder with JLCPCB's footprints>
 ```
 
-`check_fab.py` reads the files back and compares them with the board, pad by pad: paste, solder mask, copper, drill files, parts list, and the placement file against JLCPCB's own footprint of every part number (how to fetch those is in the script's head). The files in `hardware/rev-2.0/fab/` were written from the board of 2026-12-05 (after the changes that followed the pre-order check) and passed it.
+`check_fab.py` reads the files back and compares them with the board, pad by pad: paste, solder mask, copper, drill files, parts list, and the placement file against JLCPCB's own footprint of every part number (how to fetch those is in the script's head). The files in `hardware/rev-2.0/fab/` were written from the board of 2026-12-06 (with the protection switch at the USB input) and passed it.
 
-**Before exporting again:** a full run of `gen_pcb.py` without `--keep`, then `check_pcb.py --require-routed` and `audit_pcb.py`. On the day, check the stock of the SCD41 (C3659294: 281 on 2026-12-04, the lowest of all lines), the display connector (C3249999: 971, one maker), the SGP41 (2,007), the fuse (3,273), the module and the buck converter.
+**Before exporting again:** a full run of `gen_pcb.py` without `--keep`, then `check_pcb.py --require-routed` and `audit_pcb.py`. On the day, check the stock of the SCD41 (C3659294: 281 on 2026-12-04, the lowest of all lines), the display connector (C3249999: 971, one maker), the SGP41 (2,007), the protection switch (C128401: 12,471 on 2026-12-06), the module and the buck converter.
 
-**What the files hold:** 103 × 34 mm; plated holes of 0.3 mm (one per via; the count changes with every routing run), 4 plated slots (USB shell), 12 unplated holes (2 × 0.65, 4 × 0.9, 2 × 2.2, 4 × 3.2 mm); 37 part types, 73 parts, all on the top (R23, the 2512 resistor C876259, is an extended part at JLCPCB like most of the board's larger parts; the 0805 resistor of the damper it replaces was a basic one). The 25 test pads on the back, the mounting and frame holes and the panel are in neither the parts list nor the placement file.
+**What the files hold:** 103 × 34 mm; plated holes of 0.3 mm (one per via; the count changes with every routing run), 4 plated slots (USB shell), 12 unplated holes (2 × 0.65, 4 × 0.9, 2 × 2.2, 4 × 3.2 mm); 37 part types, 75 parts, all on the top (new on 2026-12-06 and extended parts at JLCPCB: the protection switch U10, C128401, and its pull-up R24, C25774; the fuse and the 2512 resistor are gone, and C1 is on C2's line). The 25 test pads on the back, the mounting and frame holes and the panel are in neither the parts list nor the placement file.
 
 ### Board options
 
@@ -156,10 +156,11 @@ In addition to the table above (J3 and J4 do not exist on 2.0):
 | D2, D3, D4 | Cathode at the bar on the silkscreen |
 | D1, LED | Pin 1 at the top right of the part, the three colour pads towards the top edge (the part is turned by half a turn against revision 1.0) |
 | U3, sensor regulator | Now at the lower right, turned by half a turn against revision 1.0: three pins towards the top edge, pin 1 at the top right |
-| L2, C17–C28, R18–R23 | Sitting on their pads; direction does not matter. R23 is the large resistor right of the fuse |
+| U10, protection switch (2 × 2 mm, right of the USB connector) | Pin 1 at the top right, at the triangle on the silkscreen; three lands on the upper and three on the lower side, the large land in the middle. A part turned by half a turn leaves the board without supply |
+| L2, C17–C29, R18–R24 | Sitting on their pads; direction does not matter |
 | TP1–TP25, H1–H4, FH1, FH2 | **Empty**, and not in the parts list |
 
-The placement file corrects J1, J2, U1, U3, U4, U9 as before and Q1, J5, SW1, SW2 in addition (`CORRECTIONS` in `gen_fab.py`). In the pre-order check JLCPCB's own footprint of every part number (EasyEDA data) was laid at the file's position and rotation, twice and independently: every pad of 74 of the then 76 parts lands on our pad of the same number. On the board of 2026-12-05 (73 parts) `check_fab.py` repeated that: all land, U3 and U9 judged by JLCPCB's second drawing as explained here.
+The placement file corrects J1, J2, U1, U3, U4, U9 as before and Q1, J5, SW1, SW2 in addition (`CORRECTIONS` in `gen_fab.py`). In the pre-order check JLCPCB's own footprint of every part number (EasyEDA data) was laid at the file's position and rotation, twice and independently: every pad of 74 of the then 76 parts lands on our pad of the same number. On the board of 2026-12-06 (75 parts) `check_fab.py` repeated that: all land, U3 and U9 judged by JLCPCB's second drawing as explained here. U10 needs no correction: JLCPCB draws it with pin 1 at the same corner and its origin in the middle.
 
 **The two that do not are the regulators U3 and U9, and that is expected.** JLCPCB has two drawings of the TLV75533PDBVR (C404027), a quarter turn apart. The published one (EasyEDA, "…-BR") would need 90 for U3 and 270 for U9. The file has 180 and 0: the rule the engineer applied to revision 1.0's order (KiCad's rotation plus 270), which placed U3 and U9 correctly on both 1.0 boards. So:
 
