@@ -1,3 +1,4 @@
-# recreated by gen_case.py; the three part STEP files are versioned for printing
+# recreated by gen_case.py and gen_stand.py; the parts' STEP files are versioned for printing
 *.stl
 assembly.step
+stand-assembly.step

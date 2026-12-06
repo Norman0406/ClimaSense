@@ -2,7 +2,7 @@
 
 The [revision 1.0 case](rev-1.0-case.md), printed on 2026-12-04, carried over to the 2.0 board on 2026-12-04: the same shells, sensor chamber, vents, screws, hooks and keyholes, with what its first print taught, and the [case concept](rev-2.0.md#case-concept) for what the 2.0 board adds (the panel, the side-push buttons, the LED in the corner). **Not printed: no 2.0 board exists yet**, so nothing here has been tried against real parts. The panel's frame height is still open (review, finding 4); the case follows `FRAME_HEIGHT` in `gen_pcb.py`, 4.75 mm.
 
-Three parts, a front shell, a back shell and a bracket that carries the panel; the case is 107.6 × 38.6 × 14.1 mm. They are written by [`hardware/case/rev-2.0/gen_case.py`](../../hardware/case/rev-2.0/gen_case.py), which holds every dimension:
+Three parts, a front shell, a back shell and a bracket that carries the panel; the case is 107.6 × 38.6 × 14.1 mm. A fourth, for a case that stands on a desk, is the [easel](#desk-easel). They are written by [`hardware/case/rev-2.0/gen_case.py`](../../hardware/case/rev-2.0/gen_case.py), which holds every dimension:
 
 ```bash
 uv run --python 3.12 --with build123d --with matplotlib hardware/case/rev-2.0/gen_case.py
@@ -54,6 +54,42 @@ As the [1.0 case](rev-1.0-case.md#printing): 0.10 mm layers, first layer 0.20 mm
 3. Foam strips (0.3 mm) on the glass's three closed edges, outside the visible area.
 4. Front shell: tilt it, set its right end's hooks into the windows in the back shell's end wall, swing its left end down. The back shell's lip goes into the step inside the front shell's wall.
 5. Turn the case over. Two M3 × 8 screws from the back into H1 and H2. Stop when the seam closes.
+
+## Desk easel
+
+For a case that stands on a desk instead of hanging on a wall (2026-12-06; why an easel and not something else: [`decisions.md`](../decisions.md)). **A draft: not printed, and the plug it is drawn for is not measured.** One part, 77.0 × 54.0 × 41.4 mm, 14.9 cm³. The case hangs on it by its two keyholes as it does on two screws in a wall, so nothing on the case changes and a unit moves between wall and desk without tools.
+
+![The case on the easel, from behind](../../hardware/case/rev-2.0/preview-stand-back.png)
+
+![The easel alone, with its two hooks](../../hardware/case/rev-2.0/preview-stand-alone.png)
+
+```bash
+uv run --python 3.12 --with build123d --with matplotlib hardware/case/rev-2.0/gen_stand.py
+```
+
+[`gen_stand.py`](../../hardware/case/rev-2.0/gen_stand.py) holds every dimension and takes the shells and the keyholes from `gen_case.py`: run it again when the case changes. It writes `stand` as STEP and STL, standing as it is printed, `stand-assembly.step` with the shells on it, and four pictures (`preview-stand-front`, `-back`, `-side`, `-alone`).
+
+| | How |
+| --- | --- |
+| Standing | Landscape with USB down, as on the wall, leaning back 18° (`TILT`). The case's lowest edge, the lower edge of its back, is 15 mm above the desk (`LIFT`); its top edge is 56.1 mm up |
+| Hooks | One in each keyhole, at x 18 and 85. A neck 3.6 mm wide in the 4.0 mm slot, its round top in the slot's round end; behind the 1.5 mm plate a head 2.0 mm thick, a 7.4 mm disc cut to 6.6 mm across, 0.3 mm from the plate and 0.3 mm from the pocket's lid. The case goes on 6.2 mm higher, the heads through the 8 mm holes, and slides down |
+| Arms | Two frames 10 mm wide and 5 mm thick in their rims. Their front edge is the plane of the case's back, from the base up to 1.6 mm above the heads. The case's weight lies in front of the hooks: its back presses on the arms below them, and the heads hold its top |
+| Base | 3 mm thick, a U open to the front: a runner under each arm, from 4.6 mm in front of the case's front edge to 36 mm behind the lower edge of its back, and a 10 mm bar joining them at the back. The case's centre lies 18.6 mm behind the runners' front end |
+| Plug and cable | 13 mm are kept free under the USB opening, along the plug (`PLUG`); that room ends 4.2 mm above the desk. The cable runs back between the arms and over the bar. Drawn for an angled plug whose cable leaves towards the back. A straight plug with its cable's bend needs an estimated 35 to 40 mm: raise `LIFT` |
+| Air | The arms stand behind the plane of the case's back, whose plate has no vents; the runners lie 12 mm and more below the bottom wall. No vent is covered |
+
+The script fails if the easel cuts into the seated case, if the case cannot slide the 6.2 mm up and lift off, if the heads do not hold the seated case (pulled 1 mm off its seat, the plate must meet them), if the plug's room or the cable's way is not free, if the case's centre lies near an end of the base, or if a face overhangs by more than 47°.
+
+**Printing:** standing, base on the bed, no supports, in the case's material. The hooks are made for that: their undersides rise away from the arm's face at 42° from the vertical, and the head's sides rise away from the neck. The layers then run along the necks, not across them.
+
+Not known until one is printed:
+
+- **The hooks' play**, 0.2 mm beside the neck and 0.3 mm behind the plate: whether the case rattles or the heads bind in the pockets.
+- **The plug.** The 13 mm are an estimate. Measure the cable that will be used before printing, and whether its cable leaves towards the back.
+- **Plugging in** pushes the case up its slots and can lift it off the hooks: a hand on the case.
+- **Sliding.** The easel is light (19 g if printed solid). It will slide before it tips; stick-on feet under the base are not drawn.
+
+On a desk the SCD41 stands in the breath of whoever sits there and reads more CO2 than the same room's wall unit: beside the screen, not in front of the keyboard.
 
 ## Clearances
 
