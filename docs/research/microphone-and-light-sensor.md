@@ -25,7 +25,15 @@ Stock and prices read on JLCPCB's part pages on 2026-12-06.
 
 ## ICS-43434
 
-Source: TDK InvenSense datasheet DS-000069, revision 1.2 (29 August 2016), the copy JLCPCB links for C5656610. TDK's microphone pages no longer list the part (they show the T58xx series); whether it is marked not recommended for new designs was not found out.
+Sources (all read on 2026-12-06; TDK's own site answered "temporarily unavailable due to maintenance" all night, so TDK's files came from the Wayback Machine's copies of TDK's pages and from SparkFun's and Farnell's copies of the datasheet):
+- datasheet DS-000069, revision 1.2 (29 August 2016), the newest: TDK's product page (Wayback copy of 2026-01-20) lists it with the notes below;
+- AN-1003 "Recommendations for Mounting and Connecting InvenSense MEMS Microphones", revision 1.0 (31 December 2013);
+- AN-100 "MEMS Microphone Handling and Assembly Guide", revision 1.5 (12 July 2017);
+- AN-1124 "Recommendations for Sealing InvenSense Bottom-Port MEMS Microphones from Dust and Liquid Ingress", revision 1.0 (21 March 2014);
+- AN-000088 (the evaluation board's guide) and TDK's white paper "Analog and Digital MEMS Microphone Design Considerations" (revision 1.0, 2013).
+- Not read: AN-1068 "Reflow Soldering of MEMS Microphones", which AN-1003 cites; TDK's page no longer lists it and no copy was found.
+
+**Still made?** TDK's product page (Wayback copy of 2026-01-20) shows the part "Production", with no end-of-life notice. DigiKey's page shows it "Obsolete", and other DigiKey regions a last-time buy of 15 June 2026; one project's notes cite a TDK notice PCN-000772 with that date, which was not found. So it is probably at its end of life. **No successor fits:** TDK names none; its nearest I²S microphone, the T5848 (DS-000479, "preproduction"), has the same 3.50 × 2.65 mm body but eight pads, and its supply is 1.62 to 1.98 V (absolute maximum 1.98 V), so it cannot run from the board's 3.3 V; LCSC has none (C20344623, "not available"). The ICS-43432 is a larger package. **Kept** (as the night's work order says: unless a pin-compatible successor is stocked at JLCPCB): LCSC and JLCPCB had 5,957 pieces on 2026-12-06, enough for the five boards and many more, but not a part to build a product line on. If it runs out before the order, the board needs another microphone and a new footprint.
 
 **Pins** (figure 3, top view): 1 WS, 2 LR, 3 GND (the ring round the port), 4 SCK, 5 VDD, 6 SD.
 
@@ -33,9 +41,13 @@ Source: TDK InvenSense datasheet DS-000069, revision 1.2 (29 August 2016), the c
 
 **Paste** (figure 14): pads 0.422 × 0.500 mm; the ring Ø1.125 inside, Ø1.625 outside, cut into four segments by 0.10 mm gaps. No paste in the sound hole.
 
-**Board hole:** larger than the package's port (Ø0.375), at least Ø0.5 mm; the ring's inside is Ø1.025. PCB thickness does not matter (page 17). Plated or not is not said.
+**Board hole:** larger than the package's port (Ø0.375), at least Ø0.5 mm; the ring's inside is Ø1.025. PCB thickness does not matter (page 17). AN-1003 (page 2): the hole size does not matter "as long as the hole is not smaller than 0.25 mm", and 0.5 to 1 mm is typical; the two holes are aligned, exactly enough that neither is partly blocked. **Plated or not: no TDK document says.**
 
-**Solder mask:** not given in the datasheet. Per the project's rule for leadless parts, the land, mask and paste recommendation has to come from every TDK document for the part. Still to read: **AN-1003** (mounting and connecting bottom-ported microphones), **AN-100** (handling and assembly) and **AN-1124** (sealing against dust and liquid). TDK's own links redirected and a mirror answered 502 on 2026-12-06.
+**Solder mask: no TDK document gives one.** The datasheet, AN-1003, AN-1124 and AN-000088 do not mention the mask; AN-100 (page 3) shows a generic footprint of another package and says only that the board and the solder mask should follow the fab's and the assembler's rules. So there is no maker's mask to deviate from; the footprint opens the mask over each land at the land's size, as every other part on the board, over the ring as a ring and over the hole.
+
+**Stencil:** AN-100 (page 1) prints with a laser-cut stencil **75 µm (3 mil) thick**, SAC305 type 4 paste. JLCPCB makes its own stencil and publishes no thickness (`ordering.md`); 0.10 to 0.12 mm is likely. That is a deviation from TDK's process, not from a drawing; on 0.12 mm the lands' apertures have an area ratio of 0.95, well above the 0.66 where paste starts to stay in the stencil, so the thicker stencil puts more solder on, not less. Noted for the order.
+
+**Sealing and the way to the case** (AN-1003 pages 2 to 3, AN-1124): a gasket between the board and the case wall forms a Helmholtz resonator; it "should be as small as possible", and the path's diameter close to or smaller than the case's opening. AN-1003 gives the formula f = c·D / (4·√(π·V·(L + √π·D/2))) as an estimate. AN-1124's dust seal is a thin membrane over a cavity 2 to 4 times the port's diameter and 0.5 to 1 mm high; it changes the response only above 5 to 10 kHz. None of this sets anything on the board beyond the hole: no TDK document asks for a keep-out of vias or silkscreen round the hole on the back. The case's funnel and gasket are drawn later.
 
 **Electrical** (tables 5 and 8, pages 12 to 15):
 - VDD 1.65 to 3.63 V, 0.1 µF X7R or better, close to the pins, both sides on one layer with no via, ground on the far side of the capacitor (figure 12).
@@ -45,15 +57,19 @@ Source: TDK InvenSense datasheet DS-000069, revision 1.2 (29 August 2016), the c
 - Do not run SCK and WS while VDD is off. To stop it, stop both clocks and hold them low (WS has an internal pull-down).
 - SD drives 85 pF at most.
 
-**Assembly:** lead-free profile peak 260 °C (+0/−5), table 7; the J-STD-020 profile is also allowed. No water on the port, no blowing off, no ultrasonic cleaning. Do not pick it up from the bottom. JLCPCB lists X-ray inspection as required for it.
+**Assembly:** lead-free profile peak 260 °C (+0/−5), table 7; the J-STD-020 profile is also allowed (AN-100: qualified for three reflow passes; MSL 1). No water on the port, no blowing off, no ultrasonic cleaning, no vapour-phase soldering; flux and solvents in the port can harm it (AN-100 page 3). Do not pick it up from the bottom; placement force at most 1 kg. JLCPCB lists X-ray inspection as required for it. **AN-100 (page 4): "PCBs that incorporate mounted sensors should not be separated by manually snapping apart"**, because of shocks above 10,000 g. The board's assembly rails are snapped off by hand (`ordering.md`), and the microphone sits 3.75 mm from the bottom edge: a point for the order (see `ordering.md`).
+
+**Footprint as drawn** (`TDK_InvenSense_LGA-6_3.5x2.65mm_ICS-43434`, `gen_footprints.py`, 2026-12-06): lands and stencil exactly as figures 13 and 14, pins as figure 3 (KiCad's own `InvenSense_ICS-43434-6_3.5x2.65mm` has every pad at the same place); the ring a single pad 3; an unplated hole of 0.5 mm in the port's centre (the datasheet's minimum and JLCPCB's smallest unplated hole; 0.26 mm of laminate stays between hole and ring, and JLCPCB keeps copper 0.2 mm back from an unplated hole); the laminate between the hole and the ring stays under mask, so that no solder can run towards the port. **Deviations from TDK's documents:** none in lands or paste; mask and hole plating are not given by TDK.
 
 ## VEML6031X00
 
-Sources: Vishay datasheet 80007, revision 1.4 (18 December 2025); application note 80201, "Designing the VEML6031X00 Into an Application" (8 December 2025).
+Sources: Vishay datasheet 80007, revision 1.4 (18 December 2025); application note 80201, "Designing the VEML6031X00 Into an Application" (8 December 2025). For the footprint also (2026-12-06): the sensor board guide 80303 (revision 1.1), Vishay's assembly instructions for its optical sensors (80080, 2018), the white paper on automatic gain control (80379), the code library (80318), and the datasheet of the VEML6046X00 (80173), which has the same package and the same recommended footprint.
 
 **Pins** (datasheet page 12, top view): 1 GND (middle of one long side), 2 SDA, 3 INT, 4 GND (middle of the other long side), 5 SCL, 6 VDD; 5 and 6 on one short side, 3 and 2 on the other. Against the VEML6030 the same numbers carry the same signals, except pin 4: ground here, ADDR there.
 
-**Land pattern** (page 12, "Recommended footprint"): six lands. The four at the corners (pins 2, 3, 5, 6) are 0.79 × 0.85 mm, their inner edges 1.5 mm apart across the part and their centres 1.2 mm apart along it. The two ground lands (pins 1 and 4) are 0.85 × 0.79 mm in the middle of the long sides, their inner edges 1.28 mm apart. Together 3.08 × 2.86 mm, wider than the package (2.67 × 2.45 mm). Two dimensions are given in brackets (0.33 and 0.35) and are to be checked when the footprint is drawn. The underside shows a strip between the two ground pins (its offset is the pin-1 mark); the recommended footprint puts no land under it. **No mask or paste recommendation** in the datasheet or the application note.
+**Land pattern** (page 12, "Recommended footprint"): six lands. The four at the corners (pins 2, 3, 5, 6) are 0.79 × 0.85 mm, their inner edges 1.5 mm apart across the part and their centres 1.2 mm apart along it. The two ground lands (pins 1 and 4) are 0.85 × 0.79 mm in the middle of the long sides, their inner edges 1.28 mm apart. Together 3.08 × 2.86 mm, wider than the package (2.67 × 2.45 mm). The two dimensions in brackets check out: 1.2 − 0.85 = 0.35 between the corner lands of one side, 1.5 / 2 − 0.85 / 2 = 0.325 (printed 0.33) from a corner land to a ground land. The underside shows a strip between the two ground pins (its offset is the pin-1 mark); the recommended footprint puts no land under it. **No mask or paste recommendation in any Vishay document** (80007, 80201, 80303, 80080, 80379, 80173): the board guide's layout shows the lands only, the assembly instructions give the reflow profile (J-STD-020, peak 260 °C, at most two passes) and handling, not the stencil.
+
+**Footprint as drawn** (`Vishay_VEML6031X00_2.67x2.45mm`, `gen_footprints.py`, 2026-12-06): the six lands exactly as the recommended footprint; mask opened at each land's size and paste on each land at its full size, as on the board's other parts (area ratio 1.7 on 0.12 mm); no copper under the centre strip (a keep-out inside the ring of lands); pin-1 mark below pin 1, where the board guide's assembly drawing (80303, page 6) has it. **Deviations:** none; Vishay gives no mask or paste to deviate from.
 
 **Electrical** (pages 1, 2 and 6):
 - VDD 2.5 to 3.6 V; one capacitor of at least 100 nF close to VDD (10 µF and 10 Ω only for a noisy supply). 280 µA measuring, 0.5 µA shut down.
@@ -259,9 +275,8 @@ Proposed on 2026-12-06 after the headtorch test above (Norman: "light sensor clo
 
 ## Open
 
-- Read AN-1003, AN-100 and AN-1124 before drawing the microphone's footprint (mask, hole plating, sealing).
-- Whether TDK still recommends the ICS-43434 for new designs. If not, the successor and its stock at JLCPCB.
-- X-ray inspection at JLCPCB: what it adds to the order's cost.
-- The VEML6031X00's land, mask and paste from every Vishay document before its footprint is drawn (project rule for leadless parts): the datasheet gives lands only. Still to read: the sensor board guide (document 80303) and whatever else Vishay has for the package.
+- (Closed 2026-12-06: AN-1003, AN-100 and AN-1124 read, see "ICS-43434"; the part's status and successor, see "Still made?"; the VEML6031X00's documents, see its section.)
+- X-ray inspection at JLCPCB: what it adds to the order's cost. Revision 1.0's order paid 6.60 USD for X-ray (`ordering.md`); the new quote shows it.
+- AN-1068 (TDK's reflow note for MEMS microphones) was not found; AN-100 and the datasheet give the profile.
 - The wedge in `gen_case.py`, and a print of it tried on a case: how much it brings against the vents alone.
 - The IR-to-visible ratio of daylight behind this building's windows, against LED light, once a board measures it.
