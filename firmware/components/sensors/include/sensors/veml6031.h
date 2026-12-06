@@ -74,7 +74,7 @@ constexpr uint32_t integration_ms(VemlIntegration integration)
 }
 
 // How long one triggered measurement may take until AF_DATA_READY: 60, 120, 240 and 480 ms
-// (Vishay's application note 80303 on the AGC, its wait times for active force mode). The sensor
+// (Vishay's sensor board guide, document 80303, its wait times for active force mode). The sensor
 // task reads one tick (1 s) after the trigger, longer than any of them.
 constexpr uint32_t max_measure_ms(VemlIntegration integration) { return integration_ms(integration) * 6 / 5; }
 
@@ -171,7 +171,7 @@ constexpr VemlRangeSetting range_setting(const SensorSettings &settings)
     return r;
 }
 
-// The automatic range, after Vishay's AGC application note (document 80303): keep the larger of the
+// The automatic range, after Vishay's white paper on AGC (document 80379): keep the larger of the
 // two channels between 25 000 and 55 000 counts, and start with the least sensitive range at power-up
 // (application note 80201), so that the first reading in bright light does not saturate.
 //
