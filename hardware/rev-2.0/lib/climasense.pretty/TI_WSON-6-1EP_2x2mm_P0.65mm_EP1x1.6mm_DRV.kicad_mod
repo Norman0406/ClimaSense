@@ -1,0 +1,260 @@
+(footprint "TI_WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm_DRV"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "TI DRV package (DRV0006A): WSON, 6 pin, 2 x 2 mm, 0.65 mm pitch, exposed pad; lands and paste as in TI's drawing 4222173/D (https://www.ti.com/lit/ds/symlink/tps25200.pdf)")
+	(tags "TI DRV WSON NoLead TPS25200")
+	(property "Reference" "REF**"
+		(at 0 -2.1 0)
+		(unlocked yes)
+		(layer "F.SilkS")
+		(uuid "acf873b7-69b3-5632-8d66-0433471232b5")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "TI_WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm_DRV"
+		(at 0 2.1 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(uuid "8144fe9f-c5fa-570a-b209-82033734f94a")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "55d62afd-93e6-5f23-9853-d2ae0896cecd")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "384a579c-5e5d-596d-8b5c-cf6ba9f36080")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_line
+		(start -1 -1.11)
+		(end 1 -1.11)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "0e9d18b3-315b-50ae-aecf-403436b434e7")
+	)
+	(fp_line
+		(start -1 1.11)
+		(end 1 1.11)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "b346d326-c712-55f6-a0a0-b941b4c6a96e")
+	)
+	(fp_poly
+		(pts
+			(xy -1.5 -0.65) (xy -1.9 -0.95) (xy -1.9 -0.35)
+		)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "55f57607-1bff-50eb-9d09-7919bd3247cf")
+	)
+	(fp_line
+		(start -1.45 -1.25)
+		(end 1.45 -1.25)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "3ee12e15-ec19-59a5-b53c-250f86226232")
+	)
+	(fp_line
+		(start -1.45 1.25)
+		(end -1.45 -1.25)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "01c30d0c-3702-5abe-b7c3-482e94e2cef1")
+	)
+	(fp_line
+		(start 1.45 -1.25)
+		(end 1.45 1.25)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "b7bb5ce3-fa30-5b46-877b-41c3543f248c")
+	)
+	(fp_line
+		(start 1.45 1.25)
+		(end -1.45 1.25)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "c6683b1c-0761-55da-9d33-86b670d72085")
+	)
+	(fp_line
+		(start -1 -0.5)
+		(end -0.5 -1)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "a3aef5ff-0460-5aea-a954-a9514067a038")
+	)
+	(fp_line
+		(start -1 1)
+		(end -1 -0.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "1b8276bc-d3c0-580e-9b17-d30138b95dcd")
+	)
+	(fp_line
+		(start -0.5 -1)
+		(end 1 -1)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "a9ebc4e3-c5bd-5931-ae73-a1f65231405d")
+	)
+	(fp_line
+		(start 1 -1)
+		(end 1 1)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "d1e8416a-ddaf-576f-a9e1-9c5006107d50")
+	)
+	(fp_line
+		(start 1 1)
+		(end -1 1)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "cdb19e32-c699-56cd-a308-393cac4669a6")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(uuid "88c8ee60-1ef2-5be3-a39b-5a1f88a3b467")
+		(effects
+			(font
+				(size 0.5 0.5)
+				(thickness 0.08)
+			)
+		)
+	)
+	(pad "" smd rect
+		(at 0 -0.45)
+		(size 1 0.7)
+		(layers "F.Paste")
+		(uuid "5e2104d8-f59e-5add-83b7-d92ac038b631")
+	)
+	(pad "" smd rect
+		(at 0 0.45)
+		(size 1 0.7)
+		(layers "F.Paste")
+		(uuid "97aed062-d98d-5e93-bd26-8e80b8461784")
+	)
+	(pad "1" smd rect
+		(at -0.975 -0.65)
+		(size 0.45 0.3)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "4e0ce0a5-1e68-5648-8305-662f597eaee3")
+	)
+	(pad "2" smd rect
+		(at -0.975 0)
+		(size 0.45 0.3)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "8e050833-bf64-5195-a29b-46676f8cfb95")
+	)
+	(pad "3" smd rect
+		(at -0.975 0.65)
+		(size 0.45 0.3)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "d492e6fc-4dbb-58c8-bbf0-d068f4c0f8c0")
+	)
+	(pad "4" smd rect
+		(at 0.975 0.65)
+		(size 0.45 0.3)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "2417e287-f77a-5d09-9064-2585df6ae7fc")
+	)
+	(pad "5" smd rect
+		(at 0.975 0)
+		(size 0.45 0.3)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "051ce9de-7c8f-5257-a9d5-7cfd54a3c461")
+	)
+	(pad "6" smd rect
+		(at 0.975 -0.65)
+		(size 0.45 0.3)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "fffa7f7a-f702-5cbe-8e2a-7c455712d02f")
+	)
+	(pad "7" smd rect
+		(at 0 0)
+		(size 1 1.6)
+		(layers "F.Cu" "F.Mask")
+		(uuid "852aa4ff-d90f-5ee1-a948-75700d56ec85")
+	)
+	(embedded_fonts no)
+	(model "${KICAD10_3DMODEL_DIR}/Package_SON.3dshapes/WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

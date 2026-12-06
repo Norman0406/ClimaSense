@@ -52,6 +52,9 @@ RES = {  # value -> (LCSC, MPN)
     # revision 2.0, display boost circuit (checked at LCSC on 2026-11-22, at JLCPCB on 2026-11-23)
     "2.2R": ("C226973", "AC0402FR-072R2L"),
     "1M": ("C26083", "0402WGF1004TCE"),
+    # the protection switch's enable pull-up, the value TI draws (checked at JLCPCB on 2026-12-06:
+    # a preferred extended part, 1.8 million in stock)
+    "300k": ("C25774", "0402WGF3003TCE"),
 }
 C0603 = "Capacitor_SMD:C_0603_1608Metric"
 CAP = {  # value -> (footprint, LCSC, MPN)
@@ -126,6 +129,20 @@ def project_symbols(lib: Library) -> list[list]:
         keywords="Bosch pressure barometer",
     )
 
+    # TI TPS25200 (KiCad has no symbol for it). Pin numbers and names from the datasheet
+    # (SLVSCJ0F, July 2025), figure 4-1 and table 4-1. OUT is drawn passive: +5V carries a power
+    # flag of its own.
+    efuse = box_symbol(
+        "TPS25200", "U", width=20.32, vpad=1,
+        left=[("6", "IN", pwr), None, ("4", "EN", "input"), None],
+        right=[("1", "OUT", pas), None, ("2", "ILIM", pas), ("3", "~{FAULT}", "open_collector")],
+        bottom=[("5", "GND", pwr), ("7", "PAD", pwr)],
+        footprint="climasense:TI_WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm_DRV",
+        datasheet="https://www.ti.com/lit/ds/symlink/tps25200.pdf",
+        description="5 V eFuse: current limit set by a resistor, output clamp at 5.4 V, input to 20 V, WSON-6 2x2 mm",
+        keywords="TI eFuse USB overvoltage overcurrent protection switch",
+    )
+
     # RGB LED with the Everlight 19-337 pin numbering (anode/cathode pairs 4/1, 5/2, 6/3)
     led = copy.deepcopy(lib.raw("Device", "LED_RGB"))
     led[1] = "LED_RGB_19-337"
@@ -162,7 +179,7 @@ def project_symbols(lib: Library) -> list[list]:
                 p[2] = f'Power symbol creates a global label with name \\"{name}\\" ({what})'
         rails.append(rail)
 
-    return [esp, sgp41, bmp580, led, *rails]
+    return [esp, sgp41, bmp580, efuse, led, *rails]
 
 
 # --------------------------------------------------------------------------
@@ -215,21 +232,12 @@ def build(lib: Library) -> Schematic:
     j1 = sch.add("Connector:USB_C_Receptacle_USB2.0_16P", "J1", "USB-C", 38.1, 53.34,
                  footprint="Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12",
                  fields={"LCSC": "C165948", "MPN": "TYPE-C-31-M-12"})
-    # VBUS is the raw connector supply; +5V is the same rail behind the series resistor R23 and the
-    # resettable fuse (R23 is drawn at the end of this file, so that no other reference changes)
+    # VBUS is the raw connector supply; +5V is the same rail behind the protection switch U10
+    # (drawn at the end of this file, so that no other reference changes)
     vb = j1.pos("A4")
     n_raw = (vb[0] + 5.08, vb[1])
     sch.wire(vb, n_raw)
     sch.power_at(*n_raw, "VBUS", (0, -1))
-    f1 = sch.add("Device:Polyfuse", "F1", "0.75A", n_raw[0] + 8.89, vb[1], 90,
-                 footprint="Fuse:Fuse_1206_3216Metric",
-                 fields={"LCSC": "C371166", "MPN": "1206L075/16WR"},
-                 ref_at=(-3.81, -3.81, "left"), value_at=(1.27, -3.81, "left"))
-    fx, fy = f1.pos(1)
-    sch.wire((fx, fy), (fx - 2.54, fy))
-    sch.label_at(fx - 2.54, fy, "VBUS_R", 180)
-    sch.wire(f1.pos(2), (vb[0] + 30.48, vb[1]))
-    sch.power_at(vb[0] + 30.48, vb[1], "+5V", (0, -1))
     sch.label(j1, "A5", "CC1")
     sch.label(j1, "B5", "CC2")
     # D+ / D- appear on both rows of the connector; join each pair
@@ -259,6 +267,13 @@ def build(lib: Library) -> Schematic:
     sch.label(u_esd, "6", "USB_DP")
     sch.label(u_esd, "3", "USB_DN")
     sch.label(u_esd, "4", "USB_DN")
+    # Its supply pin, where a discharge on a data line ends in the part's clamp diode, stays on
+    # VBUS in front of the protection switch, as on revision 1.0 and as ST draws it: there the
+    # clamp also cuts the ring of a cable plugged in live, before the switch's input. The other
+    # side of that: the part is made for a 5 V rail (stand-off 5.25 V, breakdown from 6 V), so
+    # a source that delivers more than about 6 V for long destroys it, while the switch keeps
+    # everything behind it safe. Considered and left (2026-12-06): on +5V the pin's via would
+    # have to leave its place between two display lines on the bottom layer.
     sch.power(u_esd, "5", "VBUS")
     sch.power(u_esd, "2", "GND")
 
@@ -280,7 +295,12 @@ def build(lib: Library) -> Schematic:
     sch.wire(en, (162.56, en[1]), (162.56, vin[1]))
     sch.junction(162.56, vin[1])
     sch.power_at(152.4, vin[1], "+5V", (0, -1))
-    c_in = cap("10uF", 152.4, vin[1] + 3.81)
+    # C1 is 22 uF since 2026-12-06 (10 uF before; the part of C2, same 0805 footprint): it is also
+    # the capacitance behind the protection switch U10, whose typical circuit (TI SLVSCJ0F,
+    # figure 8-2) draws 22 uF at its output. With C3 and C15 the rail has 24 uF nominal, 12 uF at
+    # 5 V. More capacitance there lowers what a fast rise at the input lets through before the
+    # switch's clamp acts (figure 8-3). The switch charges it in 2 ms, so the cable does not see it.
+    c_in = cap("22uF", 152.4, vin[1] + 3.81)
     sch.power_at(*c_in.pos(2), "GND", (0, 1))
     sch.power(u_buck, "1", "GND")
     sch.nc(u_buck, "6")
@@ -773,46 +793,58 @@ def build(lib: Library) -> Schematic:
              "Board ID: IO2 low = revision 2.0 (R22); open on revision 1.0.\\n"
              "Read with the internal pull-up before any other pin is set up.", size=1.27)
 
-    # Series resistor in the supply (2026-12-05), in place of the damper of 2026-12-04. When a live
-    # cable is plugged in, its inductance rings with the rail's ceramic capacitors (C1, C3, C15:
-    # 12 uF at 0 V, 6.3 uF at 5 V, 5.3 uF at 6 V by Samsung's bias curves) and nothing damps it but
-    # the cable's and the fuse's resistance. Calculated with those curves, from a 5.25 V source:
-    # 6.2 V with 1 uH and 0.4 ohm in all (the design review's middle case), 8.8 V with 1 uH and
-    # 0.2 ohm, 7.9 V with one metre of thick cable and the fuse at its lowest resistance. The
-    # regulators U3 and U9 (TLV755P) have an absolute maximum of 6.0 V, the buck converter U2 6.5 V
-    # (6 V in the datasheet revision LCSC holds), and the protection part U1 does not clamp below 6 V.
-    # The damper (two branches of 1 ohm + 22 uF across the rail) cured that, but its capacitors
-    # brought the charge the board draws at plug-in to 220 uC, against the 50 uC of the 10 uF that
-    # USB allows a device (USB 2.0, 7.2.4.1). A damper across the rail only works with several times
-    # the rail's own capacitance, so none fits inside that rule; a resistor in series does.
-    # R23, 1 ohm between VBUS and the fuse: with it the rail does not pass the source's voltage in
-    # any of the cases above, from 5.0 to 5.5 V, also with the rail's capacitors 30 % low; the bound
-    # no real cable reaches (0.06 ohm, 2.5 uH) gives 5.6 V. The charge at plug-in is the rail's own
-    # again, 48 uC, as on revision 1.0. Calculated (docs/hardware/rev-2.0-preorder-check.md has the
-    # table), not measured. It costs 0.5 V at the board's 0.5 A peaks.
-    # Its size is set by a short on +5V, where it carries what the fuse carries (the order of the
-    # two makes no difference). Above 1.5 A the fuse trips, on average after 5 s at 1.5 A, 2 s at
-    # 2 A, 0.5 s at 3 A and 0.15 s at 4 A (Littelfuse 1206L, average time-current curves). A 2512
-    # part of 2 W (Yageo RC2512FK-7W1RL) passes 12.5 W for 5 s in its overload test, which covers
-    # the fuse's time up to 3.5 A; above that it takes 13 to 22 W for 0.1 to 0.2 s, 2 to 3 J, for
-    # which Yageo gives no figure. An 0805 or 1206 part would burn before the fuse acts.
-    # What it does not cover (review of 2026-12-05): a fault that draws 1.15 to 1.5 A for long,
-    # which the fuse may hold. Yageo's mounting note gives a 2512 on a board 100 K/W, so on the
-    # two tracks it has here the part reaches its 155 degC at about 1.3 W (1.14 A); the 2 W are a
-    # rating with more copper than that. The board itself draws 0.1 A on average and 0.6 A in
-    # peaks: 10 mW and 0.4 W. An extended part at JLCPCB.
-    # Its lands are the size Yageo's mounting note draws (gen_footprints.py), since 2026-12-05.
-    # Drawn last, like R22, so that no other reference changes; it sits in the USB section.
-    counters["R"] += 1
-    r_ser = sch.add("Device:R", f"R{counters['R']}", "1R 2W", 116.84, 71.12, 0,
-                    footprint="climasense:R_2512_Yageo_Reflow",
-                    fields={"LCSC": "C876259", "MPN": "RC2512FK-7W1RL"},
-                    ref_at=(2.54, -2.54, "left"), value_at=(2.54, 0, "left"))
-    sch.power_at(*r_ser.pos(1), "VBUS", (0, -1))
-    px, py = r_ser.pos(2)
-    sch.wire((px, py), (px, py + 2.54))
-    sch.label_at(px, py + 2.54, "VBUS_R", 270)
-    sch.text(104.14, 85.09, "R23 in series with the fuse: damps the peak when a live cable is plugged in.", size=1.27)
+    # Protection switch between VBUS and +5V (2026-12-06, Norman: one part that does the whole job,
+    # as a product would have it). U10, TI TPS25200, replaces the fuse F1 and the series resistor
+    # R23 of 2026-12-05 (and the damper of 2026-12-04 before that). Figures from its datasheet
+    # (SLVSCJ0F, July 2025):
+    # - Its input withstands 20 V. Up to 7.6 V at the input (6.8 to 8.45 V) it holds the output at
+    #   5.25 to 5.55 V; above that it switches off, in 0.6 us. The regulators on +5V have an
+    #   absolute maximum of 6.0 V (U3, U9) and 6.5 V (U2), and that is never reached.
+    # - What the damper and the resistor were for: when a live cable is plugged in, its inductance
+    #   rings with the ceramic capacitors behind the connector, by calculation to between 6.2 and
+    #   8.8 V on the old rail. Now only C29 is behind the connector. The switch is off when the
+    #   cable goes in and turns on about 5 ms later (turn-on time 5.1 ms, 7.3 ms at most), when
+    #   the ringing is long over; an undamped ring ends below twice the source's voltage, 11 V
+    #   from 5.5 V, at an input rated for 20 V. TI's application section describes this case
+    #   (8.1, hot plug through the cable's inductance) and asks for no other part at the input.
+    # - It then raises the output in 2 ms (3.2 ms at most): the rail's capacitors (C1, C3, C15,
+    #   6.3 uF at 5 V) charge with about 16 mA. What a USB source sees at the moment of plugging in
+    #   is C29 alone, 1 uF against the 10 uF a device may have (USB 2.0, 7.2.4.1).
+    # - Current limit, set by R23 from ILIM to ground: 100 k gives 0.88 to 1.07 A by TI's
+    #   equations (1), 0.97 A typical. The board draws 0.1 A on average and 0.6 A in peaks; what
+    #   is left is the Qwiic connector's. A short is limited within 3.5 us; if it lasts, the
+    #   chip turns off at 135 degC and tries again when it has cooled by 20 K, for as long as the
+    #   short lasts. It gets hot in that state, by design.
+    # - 60 mOhm (99 mOhm at most): 0.06 V at 0.6 A, where the fuse and the resistor took 0.7 V.
+    # - EN is pulled to the input through R24, 300 k, as TI draws it (7.3.1, figure 8-2): the pin
+    #   has a 6.4 V clamp diode of its own, and the resistor limits its current to 45 uA with 20 V
+    #   at the input. The fault output is not used and stays open (an open-drain output).
+    # - C29 at the input: TI asks for 0.1 uF or more, close to the pin. 1 uF, rated 50 V (the part
+    #   that is already on the board at the regulators).
+    # Not covered: the switch failing shorted together with a short on the board (there is no
+    # fuse behind it; the chip is recognised under UL 2367 as the protection by itself); a
+    # cable plugged in live from a source that already delivers 20 V, which rings above the
+    # input's rating; and U1, whose supply pin is in front of the switch (see there). A USB
+    # source gives 5 V to a device that does not ask for more.
+    # An extended part at JLCPCB (C128401). Drawn last, like R22, so that no other reference changes.
+    u_sw = sch.add("climasense:TPS25200", "U10", "TPS25200DRV", 121.92, 76.2,
+                   fields={"LCSC": "C128401", "MPN": "TPS25200DRVR"},
+                   ref_at=(-10.16, -8.89, "left"), value_at=(0, -8.89, "left"))
+    sch.power(u_sw, "6", "VBUS")
+    sch.power(u_sw, "1", "+5V")
+    sch.power(u_sw, "5", "GND")
+    sch.wire(u_sw.pos("7"), u_sw.pos("5"))
+    sch.label(u_sw, "4", "USB_EN")
+    sch.label(u_sw, "2", "USB_ILIM")
+    sch.nc(u_sw, "3")
+    r_ilim = res("100k", 139.7, 90.17)                      # R23
+    sch.label_at(*r_ilim.pos(1), "USB_ILIM", 180)
+    sch.power_at(*r_ilim.pos(2), "GND", (0, 1))
+    pullup("300k", 78.74, 88.9, "VBUS", "USB_EN")            # R24
+    cap_between("1uF/50V", 93.98, 86.36, "VBUS")             # C29
+    sch.text(71.12, 104.14, "U10: output held at 5.4 V with up to 7.6 V at the input,\\n"
+                           "off above that (input rated 20 V); current limit about 1 A (R23);\\n"
+                           "soft start. No fuse (2026-12-06).", size=1.27)
     return sch
 
 

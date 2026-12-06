@@ -514,43 +514,54 @@ def alps_skrtlae010() -> Footprint:
 
 
 # --------------------------------------------------------------------------
-# Yageo RC2512, 1 ohm 2 W (RC2512FK-7W1RL, LCSC C876259): the series resistor R23
-# Part: Yageo RC_L series, version 12 of 2022-08-02, table 1: 6.35 +-0.10 x 3.10 +-0.15 x 0.55 mm,
-# terminals 0.60 +-0.20 mm.
-# Lands: Yageo "Chip Resistor Surface Mount, Mounting", V.10 of 2018-02-13, table 1 (reflow
-# soldering, fig. 4), size 2512: A 8.0 mm over all, B 4.4 mm between the lands, C 1.8 mm land
-# length, D 4.0 mm land width.
-# The lands here have Yageo's size, 1.8 x 4.0 mm, and stand 0.15 mm closer together on each side:
-# 7.70 mm over all, 4.10 mm between them. That is all the room R23 has on the board, between the
-# courtyards of R21 above it and of the pull-ups R12 and R13 below it (8.23 mm for its own
-# courtyard); 0.68 mm of land lies beyond the part's end instead of Yageo's 0.83 mm, and the
-# terminal's inner end (2.575 mm from the middle, 2.375 to 2.775 over its tolerance) lies on
-# the land, which starts at 2.05 mm. Until 2026-12-05 R23 stood on KiCad's R_2512_6332Metric
-# (1.225 x 3.35 mm, 7.15 mm over all, 57 % of this land area).
-# JLCPCB's footprint of C876259 (R2512: 1.28 x 3.46 mm at +-3.07 mm) lies inside these lands.
-# Pad 1 on the left, as in KiCad's footprint and JLCPCB's; the part has no direction.
+# TI TPS25200, DRV package (WSON-6, 2 x 2 mm, 0.65 mm pitch, exposed pad), since 2026-12-06
+# TI datasheet SLVSCJ0F (July 2025), mechanical drawing DRV0006A (4222173/D), three sheets:
+# - Package outline: body 2.0 x 2.0 mm (1.9 to 2.1), 0.8 mm high at most; terminals 0.25 to
+#   0.35 mm long and 0.2 to 0.3 mm wide at 0.65 mm pitch; exposed pad 1.0 x 1.6 mm (+-0.1).
+#   Pin 1 at the top left, pins 1 to 3 down the left side, 4 to 6 up the right side (top view).
+# - Land pattern example: six lands 0.45 x 0.3 mm, the two columns' centres 1.95 mm apart; the
+#   exposed pad's land 1.0 x 1.6 mm; solder mask not defined by the mask (preferred), opened
+#   0.07 mm at most round a land. The board opens the mask to the land's own size, as for every
+#   other part, which is inside that.
+# - Solder paste example (for a 0.125 mm stencil): the six lands in full; the exposed pad in two
+#   apertures of 1.0 x 0.7 mm, 0.2 mm apart, 88 % of the pad.
+# The two vias TI draws in the exposed pad's land are optional ("depending on application") and
+# are left out: an open via under a part draws the solder away (JLCPCB's standard process does
+# not plug them), and the part turns 36 mW into heat at the board's peak current. The pad is
+# grounded on the top layer, through pin 5's land and a track out of its side (gen_pcb.py).
+# KiCad's Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm has lands of 0.375 x 0.4 mm, not TI's.
 # --------------------------------------------------------------------------
-def yageo_rc2512() -> Footprint:
-    LENGTH, WIDTH, TERM = 6.35, 3.10, 0.60
-    LAND_L, LAND_W = 1.8, 4.0                # Yageo's C and D
-    OVER_ALL = 7.70                          # Yageo's A is 8.0
-    x = round(OVER_ALL / 2 - LAND_L / 2, 4)
-    assert x - LAND_L / 2 <= LENGTH / 2 - TERM - 0.20, "the terminal's inner end is not on the land at its tolerance"
-    fp = Footprint("R_2512_Yageo_Reflow",
-                   "Yageo RC2512 chip resistor (6.35 x 3.10 mm), lands 1.8 x 4.0 mm as in Yageo's mounting note, "
-                   "7.70 mm over all (Yageo: 8.0)",
-                   "resistor 2512 6332 Yageo", ref_at=(0, -3.0), value_at=(0, 3.0))
-    # Paste where Yageo's own land (which is also its paste pattern) would have it: from 2.2 mm
-    # from the middle outwards. With paste on the whole land, 0.525 mm of it would lie under the
-    # bare ceramic between the terminals instead of Yageo's 0.375 mm (re-check of 2026-12-05).
-    paste_in = 4.4 / 2
-    paste_l = round(x + LAND_L / 2 - paste_in, 4)
-    for number, side in ((1, -1), (2, 1)):
-        fp.pad(number, side * x, 0, LAND_L, LAND_W, paste=False)
-        fp.paste(side * round(paste_in + paste_l / 2, 4), 0, paste_l, LAND_W)
-    fp.body(LENGTH, WIDTH)
-    fp.courtyard(round(OVER_ALL / 2 + 0.25, 4), round(LAND_W / 2 + 0.25, 4))
-    fp.model("${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_2512_6332Metric.step")
+def ti_drv_wson6() -> Footprint:
+    BODY = 2.0
+    PAD_L, PAD_W, PITCH = 0.45, 0.3, 0.65
+    X = 1.95 / 2                      # the land columns' centres
+    EP_W, EP_H = 1.0, 1.6
+    PASTE_H, PASTE_Y = 0.7, 0.45      # the exposed pad's two paste apertures and their centres
+    # TI's land reaches 0.2 mm past the package's edge and begins 0.75 mm from the middle, where
+    # the shortest terminal ends (a terminal at its longest reaches 0.1 mm further in).
+    assert X + PAD_L / 2 >= BODY / 2 + 0.1
+    assert (X - PAD_L / 2) - EP_W / 2 >= 0.2        # side lands clear the centre land
+
+    fp = Footprint(
+        "TI_WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm_DRV",
+        "TI DRV package (DRV0006A): WSON, 6 pin, 2 x 2 mm, 0.65 mm pitch, exposed pad; lands and paste as in "
+        "TI's drawing 4222173/D (https://www.ti.com/lit/ds/symlink/tps25200.pdf)",
+        "TI DRV WSON NoLead TPS25200",
+        ref_at=(0, -2.1), value_at=(0, 2.1))
+    for i in range(3):                # 1-3 down the left side, 4-6 up the right side
+        fp.pad(1 + i, -X, (i - 1) * PITCH, PAD_L, PAD_W)
+        fp.pad(6 - i, X, (i - 1) * PITCH, PAD_L, PAD_W)
+    fp.pad(7, 0, 0, EP_W, EP_H, paste=False)
+    for side in (-1, 1):
+        fp.paste(0, side * PASTE_Y, EP_W, PASTE_H)
+
+    fp.body(BODY, BODY, chamfer=0.5)
+    y = BODY / 2 + 0.11
+    fp.line((-BODY / 2, -y), (BODY / 2, -y), "F.SilkS", SILK_W)
+    fp.line((-BODY / 2, y), (BODY / 2, y), "F.SilkS", SILK_W)
+    fp.pin1_triangle(-X - PAD_L / 2 - 0.3, -PITCH)
+    fp.courtyard(X + PAD_L / 2 + 0.25, BODY / 2 + 0.25)
+    fp.model("${KICAD10_3DMODEL_DIR}/Package_SON.3dshapes/WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm.step")
     return fp
 
 
@@ -578,7 +589,7 @@ def header(pins: int) -> Footprint:
     return fp
 
 
-FOOTPRINTS = (esp32_c6_wroom_1, sgp41, bmp580, led_19_337, kinghelm_fpc_24, alps_skrtlae010, yageo_rc2512)
+FOOTPRINTS = (esp32_c6_wroom_1, sgp41, bmp580, led_19_337, kinghelm_fpc_24, alps_skrtlae010, ti_drv_wson6)
 
 
 def main():
