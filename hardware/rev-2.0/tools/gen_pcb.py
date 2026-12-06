@@ -150,7 +150,6 @@ PLACEMENT = {
     "U1": (32.5, 21.2, 90),      # ESD protection
     "R1": (31.8, 24.5, 90),      # CC1, centred over pad A5
     "R2": (34.8, 24.5, 90),      # CC2, centred over pad B5
-    "F1": (38.9, 21.95, 90),     # fuse
     # --- regulators --------------------------------------------------------
     # The buck converter is turned so that its switch pin faces the inductor above it.
     # The input capacitor sits on its left as in TI's layout example: its supply pad
@@ -286,15 +285,60 @@ INTERNALLY_JOINED = ("SW1", "SW2")
 # pad stood in the strip the sensor bus and SENS_EN come down on the bottom layer, and I2C_SCL stayed
 # open in three of eight seeds.)
 QWIIC_PAD = (44.9, 10.4)
-USB_PAD = (35.4, 22.1)         # VBUS's test pad (TP23), on the back, on the via where VBUS comes up beside the fuse
+USB_PAD = (35.4, 22.1)         # VBUS's test pad (TP23), on the back, on the via where VBUS comes up (beside the fuse, while there was one)
+# Protection switch U10 (TPS25200, 2026-12-06; gen_schematic.py has what it does and why), where the
+# series resistor R23 of 2026-12-05 stood, with its three small parts round it. Turned so that its
+# input pin (6) faces the connector and its output pin (1) the regulators: from the left, the upper
+# row is fault (3, open), limit (2), output (1), the lower row enable (4), ground (5), input (6).
+# At 42.85 its outer pins stand on the 0.1 mm grid at 42.2 and 43.5, and the tracks into the middle
+# pins, at 42.9, lie inside their 0.3 mm lands.
+#   VBUS comes along its old diagonal from where the connector's two supply pads meet, passes the
+#   lower pad of R24 (the enable pull-up, upright below the enable pin), turns up into the input
+#   pin, and a branch goes right into C29's lower pad: the capacitor stands upright beside the
+#   chip, 0.9 mm of track from the input pin.
+#   Ground: pin 5 into the exposed pad's land, and from that land out of the chip's right side
+#   into C29's upper pad, 0.5 mm wide (TI: the pad to ground "using wide and short copper"), with
+#   two vias, one above the capacitor and one right of it. No via in the pad (gen_footprints.py).
+#   R23 (limit, 100 k) lies above the limit pin, its pad 1 over the pin and its ground pad to the
+#   left of it: 1.0 mm of track between its pad and the pin's land (TI: as short as possible).
+#   It lies, and to the left, to keep the chip's pin-1 mark free: the mark is a triangle above the
+#   output pin, its base from 43.2 to 43.8 at y 22.5, its tip at 43.5 / 22.9 (Norman, 2026-12-06;
+#   R23 stood upright at first, its lower pad 0.02 mm from the mark, then 0.4 mm higher).
+#   The output cannot reach the regulators on the top layer: the display's RST line runs between
+#   them, and the fuse used to bridge it. It goes up under the mark and right to two vias, the
+#   first 0.4 mm clear of the mark's corner (at 44.0 at first: its copper lay 0.1 mm into the mark;
+#   Norman, 2026-12-06), and on the bottom layer
+#   under the RST line: 0.6 mm wide up at x 44.5 and on a diagonal to x 44.0, then 0.4 mm wide along exactly the
+#   lane the router had used for the regulators' 5 V on the board of 2026-12-05 (the diagonal into
+#   x 42.7 at y 19.5 and up). Tried first: 0.6 mm wide and at x 42.7 from y 21.2 on. That closed
+#   the lane beside it, at x 42.1, to the sensor lines that come down there on the bottom layer
+#   (BMP_INT, SDA, SENS_EN), and none of twelve seeds routed the board. Up through two more vias
+#   and on the top layer to the via of the 5 V test pad, where the buck converter's feed begins.
+#   Two vias at each end, so that no single via carries the board. The 0.4 mm stretch is 4.2 mm
+#   long, 5 mOhm: 5 mV and 5 mW at the switch's 1 A limit.
+SWITCH = (42.85, 24.4)
+TP1_VIA = (40.0, 19.6)
+SWITCH_OUT_VIAS = ((44.5, 22.5), (45.3, 22.5), (42.7, 17.1), (42.7, 18.0))
+SWITCH_OUT_TRACKS = (
+    (0.3, ((43.5, 23.4), (43.5, 23.0))),                                   # out of the pin, as wide as its land
+    (0.4, ((43.5, 23.0), (44.0, 22.5), (44.5, 22.5))),
+    (0.5, ((44.5, 22.5), (45.3, 22.5))),
+    (0.6, ((45.3, 22.5), (44.5, 22.5), (44.5, 21.3), (44.0, 20.8)), "bottom"),
+    (0.4, ((44.0, 20.8), (42.7, 19.5), (42.7, 17.1)), "bottom"),          # under the RST line, in the router's old lane
+    (0.5, ((42.7, 18.0), (42.7, 17.1))),
+    (0.4, ((42.7, 17.1), (42.5, 17.1), TP1_VIA)),                          # to the 5 V test pad's via
+)
 PREROUTED = (
     # Buck converter, following TI's layout example for the TPS62A01 (datasheet fig. 8-24).
     # Top row of U2 from the left: input, switch, ground. Bottom row: enable, feedback, n.c.
-    dict(net="+5V", pads=("F1.2", "C1.1", "U2.3", "U2.4"), tracks=(
+    # (The feed and the 5 V test pad are part of the protection switch's output since 2026-12-06,
+    # one group with it: see SWITCH below. Until then the feed began on the fuse's pad at 38.9 / 20.5.)
+    dict(net="+5V", pads=("C1.1", "U2.3", "U2.4", "TP1.1", "U10.1"), vias=SWITCH_OUT_VIAS + (TP1_VIA,), tracks=(
         (0.4, ((33.9, 15.7), (35.4, 15.7))),                     # input capacitor straight into the input pin
-        (0.4, ((38.9, 20.5), (36.8, 18.4), (32.9, 18.4), (32.5, 18.0), (32.5, 15.9), (32.9, 15.5),
-               (33.9, 15.5))),                                   # feed from the fuse, round the capacitor
+        (0.4, (TP1_VIA, (38.0, 19.6), (36.8, 18.4), (32.9, 18.4), (32.5, 18.0), (32.5, 15.9), (32.9, 15.5),
+               (33.9, 15.5))),                                   # feed from the 5 V test pad's via, round the capacitor
         (0.2, ((35.5, 17.1), (35.5, 18.4))),                     # enable pin onto the feed (no current)
+        *SWITCH_OUT_TRACKS,
     )),
     dict(net="GND", pads=("U2.1", "C1.2"), tracks=(
         # ground pin to the capacitor: between the pad rows, then into the middle of the pad's edge
@@ -692,7 +736,7 @@ FRAME_FEET = ((10.7, 0.6, 14.6, 5.6),      # top left, under the panel's corner 
 # Two 2.2 mm holes locate the frame, one in the bottom left foot and one in the top right one,
 # far apart and on a diagonal; an M2 screw from the back can also hold the frame down there.
 FRAME_HOLES = ((15.5, 30.8), (66.5, 4.0))
-POWER_NETS = POWER_NETS + ("/EPD_SW", "/EPD_RESE", "/VBUS_R")
+POWER_NETS = POWER_NETS + ("/EPD_SW", "/EPD_RESE")
 # Bottom-layer ground that no signal may cut. The sensor island's ground reaches the main pours
 # only through the strip between the FPC slot and the sensor slot; the bottom layer of that
 # strip, and of the FPC landing area between J5 and the slot round both ends of the slot, stays
@@ -777,16 +821,21 @@ PREROUTED = PREROUTED + (
     # straight up into the same point. Nothing runs under the connector's shell (it starts at
     # y = 27.5); the bottom-layer link stays above the ground kept behind the connector. Left to
     # the router on revision 2.0 the farther pad took a 73 mm detour round the Qwiic connector.
-    # (2026-12-05: it ends on the series resistor R23 instead of the fuse, see SERIES_R below: from
-    # where the two pads' tracks meet, on a diagonal below the fuse's lower pad into R23's lower pad)
-    dict(net="VBUS", pads=("J1.A4", "J1.B9", "U1.5", "J1.A9", "J1.B4", "R23.1", "TP23.1"), vias=((32.6, 19.0), USB_PAD),
+    # (2026-12-05: it ended on the series resistor R23 instead of the fuse, on a diagonal from where
+    # the two pads' tracks meet. 2026-12-06: the same diagonal ends at the protection switch, SWITCH:
+    # past R24's lower pad, up into the input pin, a branch into C29.)
+    dict(net="VBUS", pads=("J1.A4", "J1.B9", "U1.5", "J1.A9", "J1.B4", "U10.6", "C29.1", "R24.1", "TP23.1"),
+         vias=((32.6, 19.0), USB_PAD),
          tracks=(
              (0.4, ((30.6, 26.75), (30.6, 24.7), (30.1, 24.2), (30.1, 19.6), (31.3, 18.4), (32.0, 18.4), (32.5, 18.9),
                     (32.5, 20.05))),
              (0.4, ((32.5, 19.0), (32.6, 19.0))),
              (0.4, ((32.6, 19.0), (32.9, 19.0), (35.4, 21.5), (35.4, 22.1)), "bottom"),
              (0.4, ((35.4, 22.1), (36.6, 23.3))),
-             (0.6, ((36.6, 23.3), (40.75, 27.45), (43.5, 27.45))),
+             (0.6, ((36.6, 23.3), (40.7, 27.4), (43.5, 27.4))),
+             (0.5, ((43.5, 27.4), (43.5, 26.2))),
+             (0.3, ((43.5, 26.2), (43.5, 25.4))),                # into the input pin, as wide as its land
+             (0.5, ((43.5, 26.2), (45.0, 26.2))),                # the input capacitor
              (0.4, ((35.5, 26.75), (35.5, 24.4), (36.6, 23.3))),
          )),
 )
@@ -954,13 +1003,12 @@ PREROUTED = PREROUTED + J5_UPPER
 # connector and the buck converter and at the start of the sensor bus, get a short stub on the
 # top layer to a via in the pad instead (2026-11-24): the router no longer has to reach them on
 # the bottom layer, and three of them move to where that layer is quiet.
-#   5V: from the fuse's output pad to the right, clear of the RST line.
+#   5V: from the fuse's output pad to the right, clear of the RST line (until 2026-12-06).
 #   3V3: on the link from the boost converter's input capacitor to its inductor (in BOOST).
 #   SDA, SCL: beside their pull-ups, each from its pull-up's signal pad.
 #   INT: straight up from the free end of the BMP_INT run of the sensor bus.
 BACK_PAD_STUBS = (
-    dict(net="+5V", pads=("TP1.1",), vias=((40.0, 19.6),),
-         tracks=((0.4, ((38.9, 20.5), (39.8, 19.6), (40.0, 19.6))),)),
+    # (5V's pad stands on a via of the protection switch's output since 2026-12-06: SWITCH)
     dict(net="I2C_SDA", pads=("TP9.1", "R12.2"), vias=((40.3, 29.4),),
          tracks=((0.2, ((41.6, 30.1), (41.2, 30.1), (40.5, 29.4), (40.3, 29.4))),)),
     dict(net="I2C_SCL", pads=("TP10.1", "R13.2"), vias=((44.6, 30.5),),
@@ -1115,31 +1163,27 @@ PREROUTED = PREROUTED + (
     dict(net="Net-(D1-RK)", pads=("D1.2",), tracks=(
         (0.2, ((9.2, 4.8), (9.2, 4.6), (9.5, 4.3), (10.8, 4.3))),)),
 )
-# Series resistor in the supply (2026-12-05; gen_schematic.py has the reason and the numbers), where
-# the damper of 2026-12-04 stood: R23, 1 ohm in a 2512 package, between VBUS and the fuse. It
-# stands upright beside the fuse (courtyard to x 40.07), below the RST line's diagonal and above
-# the I2C pull-ups (courtyards from y 28.62). Its VBUS pad (pad 1) is the lower one, its upper pad goes to the fuse's lower pad, so
-# the fuse still bridges the RST line and the hand-drawn feed from the fuse to the buck converter
-# is as it was.
-# Its lands have the size Yageo's mounting note draws, 1.8 x 4.0 mm (gen_footprints.py; the same
-# day, after the review: it stood on KiCad's smaller ones at 42.6 / 24.75). For that it stands
-# 0.9 mm further right, and the frame foot below the display lines, which began at x 44.6, begins
-# at 45.8 (FRAME_FEET; Norman: the foot can give way). Gaps: 0.29 mm from its upper land to the
-# RST line, under 0.1 mm between its courtyard and those of the pull-ups and C28, 0.05 mm to the
-# foot. That is all the room there is: Yageo's 8.0 mm over all would need the pull-ups or C28
-# moved. (R21, the RST line's pull-up, stood right above its upper land and moved 2 mm along its
-# line, see R21_AT.)
-# VBUS reaches it from the point where the connector's two supply pads meet, on a diagonal below
-# the fuse's pad (0.3 mm from its rounded corner); the link to the fuse leaves the fuse's pad to the right. Both
-# are drawn by hand, 0.6 and 0.8 mm wide (they are also what carries R23's heat away), and carry
-# all the board's current without a via. Each enters its land through the middle of the land's
-# left edge, on the land's centre line (the link first ran into the upper land 0.55 mm below
-# that line, and its edge stood 0.05 mm proud of the land's corner: a step, Norman 2026-12-05).
-SERIES_R = (43.5, 24.5)
-PLACEMENT["R23"] = (*SERIES_R, 90)      # pad 1 (VBUS) down at y 27.45, pad 2 (to the fuse) up at y 21.55
+# (2026-12-05 to 2026-12-06 the series resistor R23, 1 ohm in a 2512 package, stood here upright at
+# 43.5 / 24.5 between VBUS and the fuse; for its lands the frame foot below the display lines was
+# cut back from x 44.6 to 45.8 and R21 moved 2 mm along the RST line. Both stay as they are: the
+# protection switch's capacitor C29 reaches x 45.8 as well.)
+# The protection switch and its parts (SWITCH, above PREROUTED). Courtyards: 0.5 mm between the
+# chip and R23, 0.03 mm to R24, 0.09 mm to C29, and 0.03 mm from C29 to the frame foot.
+PLACEMENT["U10"] = (*SWITCH, 270)
+PLACEMENT["R23"] = (42.34, 21.9, 180)     # limit, lying: pad 1 (to the limit pin) on the right at 42.85, above the pin; pad 2
+                                          # (ground) on the left at 41.83. Its pad 1 is 0.29 mm from the pin-1 mark's corner
+PLACEMENT["R24"] = (42.2, 26.89, 90)      # enable pull-up: pad 1 (VBUS) down at y 27.4, on the VBUS track; pad 2 up
+PLACEMENT["C29"] = (45.0, 25.375, 90)     # input: pad 1 (VBUS) down at y 26.15, pad 2 (ground) up at y 24.6
 PREROUTED = PREROUTED + (
-    dict(net="VBUS_R", pads=("R23.2", "F1.1"),
-         tracks=((0.8, ((38.9, 23.3), (39.55, 23.3), (41.3, 21.55), (43.5, 21.55))),)),)
+    dict(net="USB_EN", pads=("R24.2", "U10.4"), tracks=((0.2, ((42.2, 26.4), (42.2, 25.4))),)),
+    dict(net="USB_ILIM", pads=("U10.2", "R23.1"), tracks=((0.2, ((42.9, 23.4), (42.9, 21.9))),)),
+    dict(net="GND", pads=("U10.5", "U10.7", "C29.2"), vias=((45.0, 23.5), (46.1, 24.4)), tracks=(
+        (0.2, ((42.9, 25.4), (42.9, 24.6))),                     # pin 5 into the exposed pad's land
+        (0.5, ((43.2, 24.4), (45.0, 24.4))),                     # the land out of the chip's side into the capacitor
+        (0.4, ((45.0, 24.4), (45.0, 23.5))),
+        (0.4, ((45.0, 24.4), (46.1, 24.4))),
+    )),
+)
 PLACEMENT["TP4"] = (44.6, 24.2, 0)
 SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[:3] != ("GND", 44.6, 25.1)) + (("GND", 44.6, 25.9, 0.8),)
 # The I2C pull-ups move to where the hand-drawn bus starts at the bottom edge (in 1.0 they sat
@@ -1264,7 +1308,7 @@ PATCH_VIA_PAD = 0.5           # from the via's edge to any pad, as for the stitc
 # trying several with --seed=N; the one kept routes this board completely (seed 3 since R22 was
 # added on 2026-12-01: seeds 3 and 4 of 1-6 route it, seed 2, the one before, leaves one open;
 # of 7-12, 11 and 12 route it too, but leave as much or more pour unconnected than seed 3).
-ROUTE_SEED = 6   # closing run of 2026-12-05 (SCD41 turned, SCL's run from the module drawn by hand), seeds 1-12: nine give a board on which the router leaves only a pocket of pour under the module, which the patch vias tie; KiCad counts no open connection on the eight it was given and the audit passes on all of them; 6 leaves the least pour out. Before SCL was drawn by hand, two of twelve seeds worked
+ROUTE_SEED = 7   # closing run of 2026-12-06 (protection switch U10 in place of the series resistor and the fuse), seeds 1-12: on four of the eight boards it was given (1, 4, 7, 12) KiCad counts no open connection and the audit passes; on the other four one connection is open; 7 is the one the run kept, and it passes the whole rule check (the run itself counts open connections only). With R23 upright and 0.4 mm lower (its pad then touched U10's pin-1 mark) all eight were clean. (2026-12-05, before the switch: nine of twelve, seed 6.)
 
 
 def P(x, y):
@@ -2082,7 +2126,10 @@ def main():
             internally_joined=INTERNALLY_JOINED,
             # the strip below the module's bottom pad row is where its pins escape; the trunk stays out of it
             no_trunk=[(6.9, ROW_BOTTOM + 0.75, MODULE[0] + 14.2, ROW_BOTTOM + 2.55)],
-            solid_pour_pads={"J1", "J2", "U1", "U2", "U3", "U9"},
+            # The three ground test pads on the back as well (2026-12-06): nothing is soldered to them, and with
+            # a track round TP14 the pour reached it with one spoke only, which KiCad's rule check counts as an
+            # error (the seed run counts open connections only and had kept that board).
+            solid_pour_pads={"J1", "J2", "U1", "U2", "U3", "U9", "U10", "TP4", "TP13", "TP14"},
             stitch_pitch=STITCH_PITCH, stitch_subgrid=STITCH_SUBGRID, stitch_clear=STITCH_CLEAR, stitch_apart=STITCH_APART,
             stitch_extra=STITCH_EXTRA, stitch_avoid=stitch_avoid(), stitch_prefer=STITCH_PREFER,
             stitch_under=(MODULE[0] - 12.75, ROW_TOP + 1.05, MODULE[0] + 12.75, ROW_BOTTOM - 1.05) if STITCH_UNDER_MODULE else None,

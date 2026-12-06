@@ -54,15 +54,15 @@ NEAR = 0.45                  # edge-to-edge gap counted as "side by side", mm
 
 # pad pairs whose connection carries supply current
 SUPPLY_PATHS = (
-    ("VBUS", "J1.A9", "R23.1", "USB connector to series resistor, nearer pad"),
-    ("VBUS", "J1.A4", "R23.1", "USB connector to series resistor, farther pad"),
-    ("/VBUS_R", "R23.2", "F1.1", "series resistor to fuse"),
-    ("+5V", "F1.2", "U2.3", "fuse to buck converter input"),
+    ("VBUS", "J1.A9", "U10.6", "USB connector to protection switch, nearer pad"),
+    ("VBUS", "J1.A4", "U10.6", "USB connector to protection switch, farther pad"),
+    ("VBUS", "C29.1", "U10.6", "switch input capacitor to switch input"),
+    ("+5V", "U10.1", "U2.3", "protection switch to buck converter input"),
     ("+5V", "C1.1", "U2.3", "buck input capacitor to buck input"),
-    ("+5V", "F1.2", "U3.1", "fuse to sensor regulator input"),
+    ("+5V", "U10.1", "U3.1", "protection switch to sensor regulator input"),
     ("+3V3", "C2.1", "U4.2", "buck output capacitor to ESP32 supply pin"),
     ("+3V3", "C5.1", "U4.2", "ESP32 decoupling capacitor to its supply pin"),
-    ("+5V", "F1.2", "U9.1", "fuse to Qwiic regulator input"),
+    ("+5V", "U10.1", "U9.1", "protection switch to Qwiic regulator input"),
     ("+3V3_QWIIC", "U9.5", "J2.2", "Qwiic regulator to connector"),
     ("+3V3_SENS", "U3.5", "U6.7", "sensor regulator to SCD41 supply"),
     ("+3V3_SENS", "U3.5", "U6.19", "sensor regulator to SCD41 emitter supply"),
@@ -106,8 +106,8 @@ PAD_LAYERS = {}      # pad name -> the copper layers it is on (the test pads are
 BOARD = []           # the loaded board, for pad_balance()
 
 # Pad balance: the parts looked at, by footprint name, and what counts as "differs clearly"
-BALANCE_TWO_PAD = ("R_0402", "R_0805", "R_2512", "C_0402", "C_0603", "C_0805", "D_SOD-123", "L_1008", "L_Sunlord", "Fuse_1206")
-BALANCE_LEADLESS = ("U5", "U7", "U8")
+BALANCE_TWO_PAD = ("R_0402", "R_0805", "C_0402", "C_0603", "C_0805", "D_SOD-123", "L_1008", "L_Sunlord")
+BALANCE_LEADLESS = ("U5", "U7", "U8", "U10")
 BALANCE_RING = (0.05, 0.15)   # the ring round a pad in which the copper that enters it is measured, mm
 BALANCE_NEAR = 1.0            # copper of the pad's net within this distance counts as attached, mm
 BALANCE_VIA = 0.15            # a via nearer to a pad than this has no solder mask dam towards it, mm
