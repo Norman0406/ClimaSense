@@ -4,17 +4,23 @@
 #include <cstdint>
 #include <numbers>
 #include <optional>
+#include <span>
+#include <vector>
 
 #include <gtest/gtest.h>
 
 #include "sensors/a_weighting.h"
 #include "sensors/ics43434.h"
+#include "sensors/mic_stream.h"
 #include "sensors/sound_level.h"
 
 using sensors::mic::AWeighting;
 using sensors::mic::BlockMeter;
 using sensors::mic::LevelWindow;
+using sensors::mic::MicHealth;
+using sensors::mic::MicStream;
 using sensors::mic::SignalCheck;
+using sensors::SensorState;
 
 namespace {
 
@@ -123,8 +129,18 @@ TEST(AWeighting, Class2At16kHzFrom20HzTo5kHz)
 TEST(AWeighting, QuietAndLoudSinesKeepTheirGain)
 {
     // -80 dBFS (40 dB SPL, near a quiet room): the filter's rounding noise does not show.
-    EXPECT_NEAR(gain_db(16'000, 1000.0, -80.0), 0.0, 0.1);
-    EXPECT_NEAR(gain_db(48'000, 1000.0, -80.0), 0.0, 0.1);
+    EXPECT_NEAR(gain_db(16'000, 1000.0, -80.0), 0.0, 0.01);
+    EXPECT_NEAR(gain_db(48'000, 1000.0, -80.0), 0.0, 0.01);
+    // -100 dBFS, below the microphone's own noise (about -91 dBFS): still within 0.05 dB at 1 kHz.
+    EXPECT_NEAR(gain_db(16'000, 1000.0, -100.0), 0.0, 0.05);
+    EXPECT_NEAR(gain_db(48'000, 1000.0, -100.0), 0.0, 0.05);
+    // At 100 Hz, which the weighting takes 19 dB down, the rounding shows at -100 dBFS: within 1 dB
+    // (the same at -80 dBFS: within 0.1 dB).
+    const double a100 = sensors::mic::analog_a_weighting_db(100.0);
+    for (const uint32_t fs : {16'000u, 48'000u}) {
+        EXPECT_NEAR(gain_db(fs, 100.0, -80.0), a100, 0.1) << fs;
+        EXPECT_NEAR(gain_db(fs, 100.0, -100.0), a100, 1.0) << fs;
+    }
     // Full scale at the filter's largest gain (2.5 kHz, +1.3 dB): not clipped.
     EXPECT_NEAR(gain_db(48'000, exact_hz(2500), 0.0), sensors::mic::analog_a_weighting_db(exact_hz(2500)), 0.5);
 }
@@ -265,4 +281,204 @@ TEST(Ics43434, SignalCheck)
     check.add(-8'388'608);
     check.add(-8'388'608);
     EXPECT_FALSE(check.alive());  // stuck at one value
+}
+
+// --- The microphone task's rules (sensors/mic_stream.h) ------------------------------------------
+
+namespace {
+
+// Buffers of 10 ms of I2S slots: a 1 kHz sine at `dbfs`, or a constant (a dead microphone).
+class Feed {
+public:
+    explicit Feed(uint32_t fs) : fs_(fs), buffer_(fs / 100) {}
+
+    std::span<const int32_t> sine(double dbfs = -26.0)
+    {
+        const double amplitude = kFullScale * std::pow(10.0, dbfs / 20.0);
+        for (int32_t &slot : buffer_) {
+            const auto x = static_cast<int32_t>(std::lround(amplitude * std::sin(2.0 * std::numbers::pi * 1000.0 * n_++ / fs_)));
+            slot = x * 256;  // the 24-bit sample in the slot's top bits
+        }
+        return buffer_;
+    }
+    std::span<const int32_t> constant(int32_t sample = 0)
+    {
+        for (int32_t &slot : buffer_) {
+            slot = sample * 256;
+        }
+        return buffer_;
+    }
+
+private:
+    uint32_t fs_;
+    uint32_t n_ = 0;
+    std::vector<int32_t> buffer_;
+};
+
+// Feeds buffers until one ends a second; how many buffers that took.
+template <typename Make>
+int until_second(MicStream &stream, Make make)
+{
+    for (int i = 1; i < 1000; ++i) {
+        if (stream.add(make())) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+}  // namespace
+
+TEST(MicStream, FirstSecondAfterAStartIsTheSignalCheckOnly)
+{
+    for (const uint32_t fs : {16'000u, 48'000u}) {
+        MicStream stream(fs);
+        Feed feed(fs);
+        // The start-up samples (60 ms at 16 kHz, 40 at 48 kHz) do not count towards the second.
+        const int expected = static_cast<int>((sensors::mic::startup_discard_samples(fs) + fs + fs / 100 - 1) / (fs / 100));
+        EXPECT_EQ(until_second(stream, [&] { return feed.sine(); }), expected) << fs;
+        EXPECT_TRUE(stream.second_alive());
+        EXPECT_TRUE(stream.blocks().empty()) << fs;  // the filter's start from rest stays out
+        // The next second: its 8 blocks of 125 ms, each the sine's level.
+        EXPECT_EQ(until_second(stream, [&] { return feed.sine(); }), 100) << fs;
+        EXPECT_TRUE(stream.second_alive());
+        ASSERT_EQ(stream.blocks().size(), 8u) << fs;
+        for (const double ms : stream.blocks()) {
+            EXPECT_NEAR(*sensors::mic::level_mdb(ms, 0), 94'000, 100) << fs;
+        }
+    }
+}
+
+TEST(MicStream, ASecondWithoutSignalAddsNoBlocks)
+{
+    MicStream stream(16'000);
+    Feed feed(16'000);
+    until_second(stream, [&] { return feed.sine(); });
+    until_second(stream, [&] { return feed.sine(); });
+    ASSERT_EQ(stream.blocks().size(), 8u);
+    // The microphone falls silent (a constant: the filter turns it into zeros). Its 8 blocks of
+    // zeros would pull the window's Leq down; they are dropped with the second.
+    EXPECT_EQ(until_second(stream, [&] { return feed.constant(1234); }), 100);
+    EXPECT_FALSE(stream.second_alive());
+    EXPECT_TRUE(stream.blocks().empty());
+    // Signal again: its blocks count at once.
+    until_second(stream, [&] { return feed.sine(); });
+    EXPECT_TRUE(stream.second_alive());
+    EXPECT_EQ(stream.blocks().size(), 8u);
+}
+
+TEST(MicStream, BlocksAreOnlyThereRightAfterTheSecond)
+{
+    MicStream stream(16'000);
+    Feed feed(16'000);
+    until_second(stream, [&] { return feed.sine(); });
+    until_second(stream, [&] { return feed.sine(); });
+    ASSERT_FALSE(stream.blocks().empty());
+    EXPECT_FALSE(stream.add(feed.sine()));
+    EXPECT_TRUE(stream.blocks().empty());  // handed out once
+}
+
+TEST(MicStream, NoBuffersForASecondIsASecondWithoutSignal)
+{
+    MicStream stream(16'000);
+    for (int i = 0; i < 19; ++i) {
+        EXPECT_FALSE(stream.idle(50)) << i;
+    }
+    EXPECT_TRUE(stream.idle(50));
+    EXPECT_FALSE(stream.second_alive());
+    EXPECT_TRUE(stream.blocks().empty());
+    // A buffer in between starts the silent time again.
+    Feed feed(16'000);
+    EXPECT_FALSE(stream.idle(950));
+    stream.add(feed.sine());
+    EXPECT_FALSE(stream.idle(950));
+}
+
+TEST(MicStream, RestartThrowsTheStartUpSamplesAwayAgain)
+{
+    MicStream stream(48'000);
+    Feed feed(48'000);
+    until_second(stream, [&] { return feed.sine(); });
+    until_second(stream, [&] { return feed.sine(); });
+    stream.restart();
+    // As after the first start: the discarded samples, a second, and no blocks from it.
+    EXPECT_EQ(until_second(stream, [&] { return feed.sine(); }), 104);  // (1920 + 48000) / 480 rounded up
+    EXPECT_TRUE(stream.blocks().empty());
+}
+
+TEST(MicHealth, AWorkingMicrophoneFallsSilentAndIsStuckAfterTenSeconds)
+{
+    MicHealth h;
+    h.run_started();
+    EXPECT_EQ(h.second(true), MicHealth::Note::Signal);  // the first signal is news
+    EXPECT_EQ(h.second(true), MicHealth::Note::None);
+    EXPECT_EQ(h.health().state(), SensorState::Ok);
+    EXPECT_EQ(h.second(false), MicHealth::Note::NoSignal);  // warned once
+    for (int i = 2; i <= 10; ++i) {
+        EXPECT_FALSE(h.health().stuck()) << i;
+        EXPECT_EQ(h.second(false), MicHealth::Note::None) << i;
+    }
+    EXPECT_TRUE(h.health().stuck());
+    EXPECT_EQ(h.health().state(), SensorState::Retrying);
+    EXPECT_FALSE(h.give_up());  // a stuck one is not given up: the rail cycle may help
+    // The rail cycle brings it back.
+    EXPECT_EQ(h.rail_cycled(), MicHealth::Note::None);
+    h.run_started();
+    EXPECT_EQ(h.second(true), MicHealth::Note::Signal);
+    EXPECT_EQ(h.health().state(), SensorState::Ok);
+}
+
+TEST(MicHealth, OneThatNeverWorkedIsMissingAfterOneRailCycle)
+{
+    MicHealth h;
+    h.run_started();
+    EXPECT_EQ(h.second(false), MicHealth::Note::NoSignal);
+    EXPECT_EQ(h.health().state(), SensorState::Retrying);  // from its first failure, like the sensors
+    for (int i = 2; i <= 10; ++i) {
+        h.second(false);
+    }
+    EXPECT_TRUE(h.health().stuck());  // its one rail cycle
+    EXPECT_FALSE(h.give_up());
+    EXPECT_EQ(h.rail_cycled(), MicHealth::Note::Missing);  // logged once
+    EXPECT_TRUE(h.health().missing());
+    EXPECT_FALSE(h.health().stuck());  // no more rail cycles for it
+    EXPECT_EQ(h.health().state(), SensorState::Failed);
+
+    // Its next run (after 5 minutes or a rail cycle) is quiet and ends after its first second.
+    h.run_started();
+    EXPECT_FALSE(h.give_up());  // not before it had its second
+    EXPECT_EQ(h.second(false), MicHealth::Note::None);
+    EXPECT_TRUE(h.give_up());
+    EXPECT_EQ(h.rail_cycled(), MicHealth::Note::None);  // not logged again
+
+    // Should it answer after all, it is used from then on.
+    h.run_started();
+    EXPECT_EQ(h.second(true), MicHealth::Note::Signal);
+    EXPECT_FALSE(h.health().missing());
+    EXPECT_FALSE(h.give_up());
+    EXPECT_EQ(h.health().state(), SensorState::Ok);
+}
+
+TEST(MicHealth, AClockThatDoesNotStartIsAFailedReading)
+{
+    MicHealth h;
+    h.start_failed();
+    EXPECT_EQ(h.health().failures(), 1u);
+    EXPECT_EQ(h.health().state(), SensorState::Retrying);
+}
+
+TEST(MicHealth, PackedForTheOtherTasks)
+{
+    MicHealth h;
+    EXPECT_EQ(sensors::mic::unpack_health(sensors::mic::pack_health(h.health())),
+              (sensors::mic::HealthBits{SensorState::Unknown, false, false, false}));
+    h.run_started();
+    for (int i = 0; i < 10; ++i) {
+        h.second(false);
+    }
+    EXPECT_EQ(sensors::mic::unpack_health(sensors::mic::pack_health(h.health())),
+              (sensors::mic::HealthBits{SensorState::Retrying, true, false, true}));
+    h.rail_cycled();
+    EXPECT_EQ(sensors::mic::unpack_health(sensors::mic::pack_health(h.health())),
+              (sensors::mic::HealthBits{SensorState::Failed, false, true, true}));
 }

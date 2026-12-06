@@ -5,6 +5,7 @@
 #include <cinttypes>
 #include <cstdint>
 #include <mutex>
+#include <span>
 
 #include "driver/gpio.h"
 #include "driver/i2s_std.h"
@@ -16,10 +17,7 @@
 #include "freertos/task.h"
 
 #include "board/board.h"
-#include "sensors/a_weighting.h"
-#include "sensors/ics43434.h"
-#include "sensors/recovery.h"
-#include "sensors/sound_level.h"
+#include "sensors/mic_stream.h"
 
 namespace sensors::mic {
 
@@ -36,17 +34,13 @@ constexpr uint32_t kBufferMs = 10;
 constexpr uint32_t kMaxBufferFrames = 48'000 * kBufferMs / 1000;
 // A read waits at most this long for a buffer; it comes every 10 ms while the clock runs.
 constexpr uint32_t kReadTimeoutMs = 50;
-// A microphone that worked and then gives no signal for this many seconds is stuck (sensors/recovery.h).
-constexpr uint32_t kStuckSeconds = 10;
-// A missing microphone is tried again this often (as a missing sensor is).
-constexpr uint32_t kRetryMissingMs = 300'000;
 // How long before_rail_off() waits for the task to stop the clocks.
 constexpr uint32_t kStopWaitMs = 500;
 
 // Shared with the other tasks.
 std::mutex g_levels_lock;
 LevelWindow g_levels;
-std::atomic<uint8_t> g_health{0};  // see pack_health()
+std::atomic<uint8_t> g_health{0};  // pack_health() (sensors/mic_stream.h)
 std::atomic<bool> g_stop_requested{false};
 std::atomic<bool> g_running{false};
 std::atomic<uint32_t> g_overruns{0};
@@ -56,13 +50,6 @@ TaskHandle_t g_task = nullptr;
 SensorSettings g_settings;
 i2s_chan_handle_t g_rx = nullptr;
 i2s_std_gpio_config_t g_gpio{};
-
-// State in bits 0-3, then stuck, missing, failing.
-uint8_t pack_health(const SensorHealth &h)
-{
-    return static_cast<uint8_t>(static_cast<uint8_t>(h.state()) | (h.stuck() ? 0x10 : 0) | (h.missing() ? 0x20 : 0) |
-                                (h.failures() > 0 ? 0x40 : 0));
-}
 
 // ISR: a DMA buffer was overwritten before the task read it (the task was held up for over 60 ms).
 bool IRAM_ATTR on_overflow(i2s_chan_handle_t, i2s_event_data_t *, void *)
@@ -134,19 +121,18 @@ esp_err_t start_clocks()
     return ESP_OK;
 }
 
+// The task's loop: reads the channel, waits and hands over. What it decides is in MicStream and
+// MicHealth (sensors/mic_stream.h), tested on the PC.
 class Runner {
 public:
-    explicit Runner(uint32_t rate_hz)
-        : rate_hz_(rate_hz), filter_(design_a_weighting(rate_hz)), meter_(rate_hz)
-    {
-    }
+    explicit Runner(uint32_t rate_hz) : rate_hz_(rate_hz), frames_(rate_hz * kBufferMs / 1000), stream_(rate_hz) {}
 
     void run()
     {
         for (;;) {
             if (const esp_err_t err = start_clocks(); err != ESP_OK) {
                 ESP_LOGW(kTag, "ICS-43434: clock not started: %s", esp_err_to_name(err));
-                health_.failed();
+                health_.start_failed();
                 publish_health();
             } else {
                 measure();
@@ -155,19 +141,14 @@ public:
             // is missing (then it is tried again after 5 minutes, or after the next rail cycle).
             stop_clocks();
             if (!g_stop_requested.load()) {
-                ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(kRetryMissingMs));
+                ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(MicHealth::kRetryMissingMs));
             }
             if (g_stop_requested.load()) {
                 xSemaphoreGive(g_stopped);
                 while (g_stop_requested.load()) {  // until after_rail_on()
                     ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
                 }
-                health_.rail_cycled();
-                if (health_.missing() && !missing_logged_) {
-                    missing_logged_ = true;
-                    ESP_LOGE(kTag, "ICS-43434: no signal since start, not even after switching the sensor rail; "
-                                   "a missing or unsoldered part? Tried again every 5 minutes");
-                }
+                log(health_.rail_cycled());
             }
             publish_health();
         }
@@ -175,99 +156,69 @@ public:
 
 private:
     // Runs until a rail cycle is asked for, or the microphone counts as missing after at least one
-    // second of trying.
+    // second of trying. One DMA buffer (10 ms) is read at a time.
     void measure()
     {
-        const bool quiet = health_.missing();  // a retry of a missing microphone logs nothing
-        filter_.reset();
-        meter_.restart();
-        check_.restart();
-        uint32_t discard = startup_discard_samples(rate_hz_);
-        bool counting = false;  // blocks go into the levels only once a second had signal
-        uint32_t seconds = 0;
-        uint32_t silent_ms = 0;  // time without any buffer while the clock should run
+        health_.run_started();
+        stream_.restart();
         uint32_t overruns_seen = g_overruns.load();
         for (;;) {
             if (g_stop_requested.load()) {
                 return;
             }
             size_t bytes = 0;
-            const esp_err_t err = i2s_channel_read(g_rx, buffer_.data(), sizeof(buffer_), &bytes, kReadTimeoutMs);
+            const esp_err_t err =
+                i2s_channel_read(g_rx, buffer_.data(), frames_ * sizeof(int32_t), &bytes, kReadTimeoutMs);
             if (err != ESP_OK && err != ESP_ERR_TIMEOUT) {
                 ESP_LOGW(kTag, "read failed: %s", esp_err_to_name(err));
             }
             const std::size_t frames = bytes / sizeof(int32_t);
-            for (std::size_t i = 0; i < frames; ++i) {
-                const int32_t sample = sample_from_slot(buffer_[i]);
-                if (discard > 0) {
-                    --discard;
-                    continue;
-                }
-                check_.add(sample);
-                if (meter_.add(filter_.process(sample)) && counting) {
-                    std::lock_guard<std::mutex> lock(g_levels_lock);
-                    g_levels.add_block(meter_.block_mean_square());
-                }
-            }
-            bool second = false;
-            bool alive = false;
-            if (frames == 0) {
-                // No buffer at all: the I2S peripheral does not run. A second of that counts as a second
-                // without signal.
-                silent_ms += kReadTimeoutMs;
-                if (silent_ms >= 1000) {
-                    silent_ms = 0;
-                    check_.restart();
-                    second = true;
-                }
-            } else {
-                silent_ms = 0;
-                if (check_.count() >= rate_hz_) {
-                    alive = check_.alive();
-                    check_.restart();
-                    second = true;
-                }
-            }
+            const bool second = frames == 0 ? stream_.idle(kReadTimeoutMs)
+                                            : stream_.add(std::span<const int32_t>(buffer_.data(), frames));
             if (second) {
-                ++seconds;
-                second_done(alive, quiet);
-                counting = alive;
+                if (const auto blocks = stream_.blocks(); !blocks.empty()) {
+                    std::lock_guard<std::mutex> lock(g_levels_lock);
+                    for (const double block : blocks) {
+                        g_levels.add_block(block);
+                    }
+                }
+                log(health_.second(stream_.second_alive()));
+                publish_health();
             }
             if (const uint32_t o = g_overruns.load(); o != overruns_seen) {
                 ESP_LOGW(kTag, "%" PRIu32 " DMA buffers lost (the task was held up)", o - overruns_seen);
                 overruns_seen = o;
             }
-            if (health_.missing() && seconds > 0) {
+            if (health_.give_up()) {
                 return;
             }
         }
     }
 
-    void second_done(bool alive, bool quiet)
+    void log(MicHealth::Note note) const
     {
-        if (alive) {
-            if (health_.failures() > 0 || !health_.ever_worked()) {
-                ESP_LOGI(kTag, "ICS-43434: signal at %" PRIu32 " Hz", rate_hz_);
-            }
-            health_.ok();
-            missing_logged_ = false;
-        } else {
-            if (health_.failures() == 0 && !quiet) {
-                ESP_LOGW(kTag, "ICS-43434: no signal (all samples the same)");
-            }
-            health_.failed();
+        switch (note) {
+        case MicHealth::Note::None:
+            break;
+        case MicHealth::Note::Signal:
+            ESP_LOGI(kTag, "ICS-43434: signal at %" PRIu32 " Hz", rate_hz_);
+            break;
+        case MicHealth::Note::NoSignal:
+            ESP_LOGW(kTag, "ICS-43434: no signal (all samples the same)");
+            break;
+        case MicHealth::Note::Missing:
+            ESP_LOGE(kTag, "ICS-43434: no signal since start, not even after switching the sensor rail; "
+                           "a missing or unsoldered part? Tried again every 5 minutes");
+            break;
         }
-        publish_health();
     }
 
-    void publish_health() { g_health = pack_health(health_); }
+    void publish_health() { g_health = pack_health(health_.health()); }
 
     uint32_t rate_hz_;
-    AWeighting filter_;
-    BlockMeter meter_;
-    SignalCheck check_;
-    SensorHealth health_{kStuckSeconds};
-    bool missing_logged_ = false;
+    uint32_t frames_;  // one DMA buffer
+    MicStream stream_;
+    MicHealth health_;
     std::array<int32_t, kMaxBufferFrames> buffer_{};
 };
 
@@ -331,11 +282,11 @@ SensorState state()
     if (!g_running) {
         return SensorState::Unknown;
     }
-    return static_cast<SensorState>(g_health.load() & 0x0F);
+    return unpack_health(g_health.load()).state;
 }
-bool stuck() { return (g_health.load() & 0x10) != 0; }
-bool missing() { return (g_health.load() & 0x20) != 0; }
-bool failing() { return (g_health.load() & 0x40) != 0; }
+bool stuck() { return unpack_health(g_health.load()).stuck; }
+bool missing() { return unpack_health(g_health.load()).missing; }
+bool failing() { return unpack_health(g_health.load()).failing; }
 
 SoundLevels take_levels()
 {

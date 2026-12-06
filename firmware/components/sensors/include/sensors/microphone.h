@@ -4,9 +4,10 @@
 // The task runs at priority 2, below the sensor task (5) and above the app task (1): it never delays
 // a sensor tick, and the DMA's 60 ms of buffers ride out the app task and Wi-Fi. It reads one 10 ms
 // DMA buffer at a time, takes each 24-bit sample through the A-weighting filter (sensors/a_weighting.h)
-// into 125 ms blocks (sensors/sound_level.h) and adds each block to the publish window. Nothing of the
-// audio leaves the task: not a sample, not a block; only the window's two levels (Leq and maximum),
-// taken with each state message (sensors::take_snapshot()).
+// into 125 ms blocks (sensors/sound_level.h) and adds the blocks of each second that had signal to the
+// publish window (sensors/mic_stream.h, which holds all the task's rules and is tested on the PC).
+// Nothing of the audio leaves the task: not a sample, not a block; only the window's two levels (Leq
+// and maximum), taken with each state message (sensors::take_snapshot()).
 //
 // Health (sensors/recovery.h): over each second the samples must move (mic::SignalCheck); a second
 // without signal counts as a failed reading. A microphone that worked and then stays silent for
@@ -31,8 +32,10 @@
 
 namespace sensors::mic {
 
-// Starts the task with the rate and calibration offset in `settings`. Call once, from the sensor task
-// (sensors::start_task), on a board with a microphone and with it switched on.
+// Starts the task with the rate and calibration offset in `settings`. Call once, on a board with a
+// microphone and with it switched on: sensors::start_task() calls it before it creates the sensor task,
+// so that the sensor task's first rail cycle always finds the microphone running or not started at
+// all, never half started.
 esp_err_t start(const SensorSettings &settings);
 
 // True once start() has created the task.
