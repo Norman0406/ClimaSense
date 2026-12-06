@@ -305,27 +305,28 @@ USB_PAD = (35.4, 22.1)         # VBUS's test pad (TP23), on the back, on the via
 #   output pin, its base from 43.2 to 43.8 at y 22.5, its tip at 43.5 / 22.9 (Norman, 2026-12-06;
 #   R23 stood upright at first, its lower pad 0.02 mm from the mark, then 0.4 mm higher).
 #   The output cannot reach the regulators on the top layer: the display's RST line runs between
-#   them, and the fuse used to bridge it. It goes up under the mark and right to two vias, the
-#   first 0.4 mm clear of the mark's corner (at 44.0 at first: its copper lay 0.1 mm into the mark;
-#   Norman, 2026-12-06), and on the bottom layer
+#   them, and the fuse used to bridge it. It goes up under the mark and right to a via 0.4 mm
+#   clear of the mark's corner (at 44.0 at first: its copper lay 0.1 mm into the mark; Norman,
+#   2026-12-06), and on the bottom layer
 #   under the RST line: 0.6 mm wide up at x 44.5 and on a diagonal to x 44.0, then 0.4 mm wide along exactly the
 #   lane the router had used for the regulators' 5 V on the board of 2026-12-05 (the diagonal into
 #   x 42.7 at y 19.5 and up). Tried first: 0.6 mm wide and at x 42.7 from y 21.2 on. That closed
 #   the lane beside it, at x 42.1, to the sensor lines that come down there on the bottom layer
-#   (BMP_INT, SDA, SENS_EN), and none of twelve seeds routed the board. Up through two more vias
+#   (BMP_INT, SDA, SENS_EN), and none of twelve seeds routed the board. Up through one more via
 #   and on the top layer to the via of the 5 V test pad, where the buck converter's feed begins.
-#   Two vias at each end, so that no single via carries the board. The 0.4 mm stretch is 4.2 mm
+#   One via at each end, as everywhere else on the board (two side by side at first, "so that no
+#   single via carries the board": no document asks for that, the board's other supplies and all
+#   its signals go through single vias, and JLCPCB tests every net; taken out again, Norman,
+#   2026-12-06). A 0.3 mm via has the copper of a 0.5 mm track. The 0.4 mm stretch is 4.2 mm
 #   long, 5 mOhm: 5 mV and 5 mW at the switch's 1 A limit.
 SWITCH = (42.85, 24.4)
 TP1_VIA = (40.0, 19.6)
-SWITCH_OUT_VIAS = ((44.5, 22.5), (45.3, 22.5), (42.7, 17.1), (42.7, 18.0))
+SWITCH_OUT_VIAS = ((44.5, 22.5), (42.7, 17.1))
 SWITCH_OUT_TRACKS = (
     (0.3, ((43.5, 23.4), (43.5, 23.0))),                                   # out of the pin, as wide as its land
     (0.4, ((43.5, 23.0), (44.0, 22.5), (44.5, 22.5))),
-    (0.5, ((44.5, 22.5), (45.3, 22.5))),
-    (0.6, ((45.3, 22.5), (44.5, 22.5), (44.5, 21.3), (44.0, 20.8)), "bottom"),
+    (0.6, ((44.5, 22.5), (44.5, 21.3), (44.0, 20.8)), "bottom"),
     (0.4, ((44.0, 20.8), (42.7, 19.5), (42.7, 17.1)), "bottom"),          # under the RST line, in the router's old lane
-    (0.5, ((42.7, 18.0), (42.7, 17.1))),
     (0.4, ((42.7, 17.1), (42.5, 17.1), TP1_VIA)),                          # to the 5 V test pad's via
 )
 PREROUTED = (
@@ -1069,21 +1070,21 @@ PREROUTED = PREROUTED + (
 # took VGL (-20 V) through there, 0.25 mm from the pad of the switch node.
 BOOST_KEEP_TOP = BOOST_KEEP_TOP + ((50.3, 23.3, 51.9, 26.7),)
 PLACEMENT.update({"TP1": (40.0, 19.6, 0), "TP2": (49.6, 22.6, 0)})
-# The buck converter's two ground connections get two vias each, drawn by hand (2026-11-23): the
-# converter's ground pin with the input capacitor C1, and the output capacitor C2. On revision
-# 1.0 each of the two patches of top pour they sit in had two vias; on revision 2.0's denser
-# board the router's single via per patch was all that was left, a single point of failure for
-# the 3.3 V supply. The link from the ground pin to C1 is the one from PREROUTED above.
+# The buck converter's two ground connections get one via each, drawn by hand where revision
+# 1.0's board has them: at the converter's ground pin (with the input capacitor C1) and at the
+# output capacitor C2. (From 2026-11-23 to 2026-12-06 each had a second one beside it, against "a
+# single point of failure"; TI's layout drawing, figure 8-24, has none such, revision 1.0's board
+# has one via at each pad, and the second one at the ground pin lay 0.03 mm into the converter's
+# pin-1 mark. Taken out, Norman, 2026-12-06.) The link from the ground pin to C1 is the one from
+# PREROUTED above.
 BUCK_GND = (
-    dict(net="GND", pads=("U2.1", "C1.2"), vias=((37.1, 15.2), (37.1, 16.3)), tracks=(
+    dict(net="GND", pads=("U2.1", "C1.2"), vias=((37.1, 16.3),), tracks=(
         (0.3, ((36.5, 15.7), (36.5, 16.2), (36.3, 16.4), (35.2, 16.4), (35.0, 16.6), (35.0, 16.9), (34.6, 17.3),
                (33.9, 17.3))),
-        (0.3, ((36.5, 15.7), (36.5, 15.3), (36.6, 15.2), (37.1, 15.2))),
         (0.3, ((36.5, 16.2), (36.6, 16.3), (37.1, 16.3))),
     )),
-    dict(net="GND", pads=("C2.2",), vias=((33.2, 9.0), (33.4, 10.2)), tracks=(
+    dict(net="GND", pads=("C2.2",), vias=((33.2, 9.0),), tracks=(
         (0.4, ((34.1, 9.0), (33.2, 9.0))),
-        (0.4, ((34.1, 9.0), (34.1, 9.9), (33.8, 10.2), (33.4, 10.2))),
     )),
 )
 PREROUTED = tuple(g for g in PREROUTED if not (g["net"] == "GND" and g["pads"] == ("U2.1", "C1.2"))) + BUCK_GND
@@ -1308,7 +1309,7 @@ PATCH_VIA_PAD = 0.5           # from the via's edge to any pad, as for the stitc
 # trying several with --seed=N; the one kept routes this board completely (seed 3 since R22 was
 # added on 2026-12-01: seeds 3 and 4 of 1-6 route it, seed 2, the one before, leaves one open;
 # of 7-12, 11 and 12 route it too, but leave as much or more pour unconnected than seed 3).
-ROUTE_SEED = 7   # closing run of 2026-12-06 (protection switch U10 in place of the series resistor and the fuse), seeds 1-12: on four of the eight boards it was given (1, 4, 7, 12) KiCad counts no open connection and the audit passes; on the other four one connection is open; 7 is the one the run kept, and it passes the whole rule check (the run itself counts open connections only). With R23 upright and 0.4 mm lower (its pad then touched U10's pin-1 mark) all eight were clean. (2026-12-05, before the switch: nine of twelve, seed 6.)
+ROUTE_SEED = 4   # closing run of 2026-12-06 (protection switch U10 in place of the series resistor and the fuse; single vias at its output and at the buck converter's grounds), seeds 1-12: on four of the eight boards it was given (4, 7, 8, 10) KiCad counts no open connection and the audit passes; on the other four one connection is open; 4 is the one the run kept, and it passes the whole rule check (the run itself counts open connections only). Earlier that day, with doubled vias: four of eight as well (1, 4, 7, 12), seed 7; with R23 upright and 0.4 mm lower (its pad then touched U10's pin-1 mark) all eight were clean. (2026-12-05, before the switch: nine of twelve, seed 6.)
 
 
 def P(x, y):
