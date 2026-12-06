@@ -117,9 +117,19 @@ void stop_clocks()
 }
 
 // Attaches the pins to the I2S peripheral again and starts the clock.
+//
+// SCK and WS at drive strength 1 (about 10 mA instead of the default 20 mA): the lines are some 90 mm
+// long and have no series resistors (docs/hardware/rev-2.0.md, "lower their drive strength"), as the
+// display's lines. Not weaker without a scope on the pad: the ICS-43434 allows at most 25 ns rise and
+// fall time on SCK (DS-000069, table 5). The drive bits sit in the pad's IO_MUX register, which neither
+// the I2S driver nor gpio_set_direction() writes in ESP-IDF 6.1.1; they are set again at every start
+// anyway, so they hold after every rail cycle whatever the drivers do.
 esp_err_t start_clocks()
 {
     ESP_RETURN_ON_ERROR(i2s_channel_reconfig_std_gpio(g_rx, &g_gpio), kTag, "pins");
+    for (const gpio_num_t pin : {g_gpio.bclk, g_gpio.ws}) {
+        ESP_RETURN_ON_ERROR(gpio_set_drive_capability(pin, GPIO_DRIVE_CAP_1), kTag, "drive strength IO%d", pin);
+    }
     ESP_RETURN_ON_ERROR(i2s_channel_enable(g_rx), kTag, "enable");
     return ESP_OK;
 }
