@@ -313,6 +313,10 @@ TEST(ApplyConfig, MicrophoneSettings)
                           "ics43434_rate_hz"));
     EXPECT_TRUE(has_error(settings::apply_config(R"({"ics43434_rate_hz":-1})", current(), kId, kRev2),
                           "ics43434_rate_hz"));
+    // Values that would wrap to a valid rate if they were narrowed first: 2^32 + 16000, 2^16 + 16000.
+    for (const char *json : {R"({"ics43434_rate_hz":4294983296})", R"({"ics43434_rate_hz":81536})"}) {
+        EXPECT_TRUE(has_error(settings::apply_config(json, current(), kId, kRev2), "ics43434_rate_hz")) << json;
+    }
     const auto off = settings::apply_config(R"({"ics43434":false})", current(), kId, kRev2);
     ASSERT_TRUE(off.ok());
     EXPECT_FALSE(off.value.sensors.ics43434);
