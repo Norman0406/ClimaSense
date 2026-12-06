@@ -146,9 +146,9 @@ class Footprint:
         self.items.append(S("pad", "", Sym("smd"), Sym("rect"), S("at", x, y), S("size", w, h),
                             S("layers", "F.Mask"), S("uuid", self._uid())))
 
-    def keepout(self, name, pts):
+    def keepout(self, name, pts, layers="*.Cu"):
         self.items.append(S(
-            "zone", S("layers", "*.Cu"), S("uuid", self._uid()), S("name", name),
+            "zone", S("layers", layers), S("uuid", self._uid()), S("name", name),
             S("hatch", Sym("full"), 0.5), S("connect_pads", S("clearance", 0)), S("min_thickness", 0.25),
             S("keepout", S("tracks", Sym("not_allowed")), S("vias", Sym("not_allowed")),
               S("pads", Sym("not_allowed")), S("copperpour", Sym("not_allowed")), S("footprints", Sym("allowed"))),
@@ -566,6 +566,155 @@ def ti_drv_wson6() -> Footprint:
 
 
 # --------------------------------------------------------------------------
+# Vishay VEML6031X00, 2.67 x 2.45 x 0.6 mm, six lands (LCSC C3678616), since 2026-12-06
+# Vishay datasheet 80007 rev 1.4 (18 Dec 2025), page 12 (drawing 6.550-5357.01-4):
+# - "Recommended footprint": side lands 0.79 (along the 2.67 mm side) x 0.85 mm on a 1.2 mm pitch,
+#   their inner edges 1.5 mm apart, (0.35) between upper and lower; centre lands 0.85 x 0.79 mm,
+#   their inner edges 1.28 mm apart, (0.33) from a side land's inner edge. Both bracketed values
+#   follow from the others (checked below). The VEML6046X00 (datasheet 80173 rev 1.3), in the same
+#   package, has the same footprint.
+# - "Pinning top view": pin 4 (GND) at the top in the middle, pin 1 (GND) at the bottom; pins 5
+#   (SCL, upper) and 6 (VDD, lower) on the left, 3 (INT, upper) and 2 (SDA, lower) on the right.
+# - Bottom view: a metal strip runs between pins 4 and 1 under the middle of the package, about
+#   1.0 mm wide in its middle (not dimensioned; its offset is the pin-1 mark). The recommended
+#   footprint has no land under it; the board keeps tracks and vias out from under it on the top
+#   layer (keep-out below), since only solder mask would lie between a track and that metal.
+# Solder mask and paste: no Vishay document gives any (datasheet 80007, application note 80201,
+# sensor board guide 80303, assembly instructions 80080 checked on 2026-12-06; research note). The
+# mask opens to each land's own size and the paste covers each land, as for every other part here.
+# Area ratio at JLCPCB's 0.12 mm stencil: 0.79 x 0.85 / (2 x (0.79 + 0.85) x 0.12) = 1.7.
+# --------------------------------------------------------------------------
+def vishay_veml6031x00() -> Footprint:
+    BODY_W, BODY_H = 2.67, 2.45
+    SIDE_W, SIDE_H, PITCH = 0.79, 0.85, 1.2
+    SIDE_GAP = 1.5                         # inner edges of the left and right lands
+    MID_W, MID_H, MID_GAP = 0.85, 0.79, 1.28
+    sx = SIDE_GAP / 2 + SIDE_W / 2         # 1.145
+    my = MID_GAP / 2 + MID_H / 2           # 1.035
+    assert abs((PITCH - SIDE_H) - 0.35) < 1e-9                       # (0.35)
+    assert abs((SIDE_GAP / 2 - MID_W / 2) - 0.325) < 1e-9            # (0.33)
+
+    fp = Footprint(
+        "Vishay_VEML6031X00_2.67x2.45mm",
+        "Vishay VEML6031X00 ambient light sensor, 2.67 x 2.45 mm, 6 lands as the datasheet's recommended "
+        "footprint (https://www.vishay.com/docs/80007/veml6031x00.pdf, page 12)",
+        "Vishay VEML6031X00 VEML6046X00 ambient light sensor",
+        ref_at=(0, -2.3), value_at=(0, 2.3))
+    fp.pad(5, -sx, -PITCH / 2, SIDE_W, SIDE_H)
+    fp.pad(6, -sx, PITCH / 2, SIDE_W, SIDE_H)
+    fp.pad(3, sx, -PITCH / 2, SIDE_W, SIDE_H)
+    fp.pad(2, sx, PITCH / 2, SIDE_W, SIDE_H)
+    fp.pad(4, 0, -my, MID_W, MID_H)
+    fp.pad(1, 0, my, MID_W, MID_H)
+
+    fp.body(BODY_W, BODY_H)
+    # silkscreen: a short line along each side land's outer end would touch the lands; instead the
+    # pin-1 dot below pin 1, as the sensor board guide's assembly drawing (80303, page 6) has it
+    fp.poly([(x, my + MID_H / 2 + 0.35 + y) for x, y in ((-0.15, 0), (0.15, 0), (0.15, 0.3), (-0.15, 0.3))], "F.SilkS")
+    fp.courtyard(sx + SIDE_W / 2 + 0.25, my + MID_H / 2 + 0.25)
+    k_x, k_y = sx - SIDE_W / 2 - 0.05, my - MID_H / 2 - 0.05
+    fp.keepout("No copper under the sensor's centre strip", [(-k_x, -k_y), (k_x, -k_y), (k_x, k_y), (-k_x, k_y)], "F.Cu")
+    fp.model(f"{MODELS}/Vishay_VEML6031X00.wrl")
+    return fp
+
+
+# --------------------------------------------------------------------------
+# TDK InvenSense ICS-43434: I2S MEMS microphone, 3.50 x 2.65 x 0.98 mm, port in the bottom
+# Datasheet DS-000069 revision 1.2 (2016-08-29; the newest, as TDK's product page lists it):
+#   figure 13 "PCB Land Pattern Layout": five lands of 0.522 x 0.600 mm (0.522 along the line through
+#     the port), three in the row farthest from the port and two in the row next to it, the rows 0.822
+#     apart, the lands 0.900 apart across, the near row 1.252 from the port's centre; and a ring round
+#     the port, 1.025 inside and 1.625 outside, with the middle land of the far row on its axis.
+#     "The recommended PCB land pattern ... should be laid out to a 1:1 ratio to the solder pads on
+#     the microphone package." The package outline (figure 15, bottom view) has the same pads and ring,
+#     and the port's centre 1.040 from the near short edge, centred across: the far row then lies
+#     0.125 inside the other short edge, the side lands 0.125 inside the long edges.
+#   figure 3 "Pin Configuration (top view, terminal side down)": the ring is pin 3 (GND); in the row
+#     next to it 4 (SCK) and 2 (LR); in the far row 5 (VDD), 6 (SD), 1 (WS), pin 1 below pin 2.
+#     KiCad's own InvenSense_ICS-43434-6_3.5x2.65mm has every pad at the same place.
+#   figure 14 "Suggested Solder Paste Stencil Pattern Layout": 0.422 x 0.500 mm apertures on the
+#     lands' centres, and the ring 1.125 inside and 1.625 outside, cut by four gaps of 0.10 mm on the
+#     two axes. "Take care to avoid applying solder paste to the sound hole in the PCB."
+#   page 17: "The diameter of the sound hole in the PCB should be larger than the diameter of the
+#     sound port of the microphone [0.375 mm]. A minimum diameter of 0.5 mm is recommended."
+#     AN-1003 (revision 1.0, page 2): no effect "as long as the hole is not smaller than 0.25 mm";
+#     0.5 to 1 mm is typical. 0.5 mm here: the datasheet's figure, JLCPCB's smallest unplated hole
+#     (0.50 mm), and 0.26 mm of laminate left between the hole and the ring (JLCPCB keeps 0.2 mm of
+#     copper back from an unplated hole). Plated or not: no TDK document says; unplated, so that no
+#     copper and no solder can reach into the port.
+# Solder mask: no TDK document (datasheet, AN-1003, AN-100 revision 1.5, AN-1124) gives a mask
+# opening; AN-100 only says to follow the fab's rules. The mask opens over each land as over every
+# other part's (copper-defined lands), over the ring as a ring, and over the hole; between the
+# ring's inside and the hole the laminate stays under mask, so that no solder runs towards the port.
+# Origin: the package's centre. At rotation 0 the port is at the bottom (+y).
+# --------------------------------------------------------------------------
+def tdk_ics43434() -> Footprint:
+    import math
+    BODY_W, BODY_H = 2.65, 3.50
+    LAND_W, LAND_H = 0.600, 0.522            # across, along the line through the port
+    PASTE_W, PASTE_H = 0.500, 0.422
+    ACROSS, ROWS, TO_PORT = 0.900, 0.822, 1.252
+    RING_IN, RING_OUT = 1.025, 1.625
+    PASTE_RING_IN, PASTE_GAP = 1.125, 0.10
+    HOLE = 0.5
+    PORT_FROM_EDGE = 1.040
+    port_y = round(BODY_H / 2 - PORT_FROM_EDGE, 3)           # 0.710
+    near_y = round(port_y - TO_PORT, 3)                      # -0.542
+    far_y = round(near_y - ROWS, 3)                          # -1.364
+    assert abs((far_y - LAND_H / 2) - (-BODY_H / 2 + 0.125)) < 1e-9          # figure 15: 0.125 to the edge
+    assert abs((ACROSS + LAND_W / 2) - (BODY_W / 2 - 0.125)) < 1e-9
+
+    fp = Footprint(
+        "TDK_InvenSense_LGA-6_3.5x2.65mm_ICS-43434",
+        "TDK InvenSense ICS-43434 I2S MEMS microphone, bottom port, 3.50 x 2.65 mm, lands and stencil as "
+        "datasheet DS-000069 rev 1.2 figures 13 and 14, 0.5 mm unplated sound hole",
+        "TDK InvenSense ICS-43434 MEMS microphone I2S bottom port",
+        ref_at=(0, -2.6), value_at=(0, 2.7))
+    lands = ((1, -ACROSS, far_y), (6, 0.0, far_y), (5, ACROSS, far_y), (2, -ACROSS, near_y), (4, ACROSS, near_y))
+    for number, x, y in lands:
+        fp.pad(number, x, y, LAND_W, LAND_H, paste=False)
+        fp.paste(x, y, PASTE_W, PASTE_H)
+    # ground ring (pin 3): a custom pad whose anchor is a small circle on the ring's right side
+    r_mid, ring_w = (RING_IN + RING_OUT) / 4, (RING_OUT - RING_IN) / 2   # 0.6625, 0.300
+    fp.pad_numbers.append("3")
+    fp.items.append(S(
+        "pad", "3", Sym("smd"), Sym("custom"), S("at", round(r_mid, 4), port_y), S("size", ring_w, ring_w),
+        S("layers", "F.Cu", "F.Mask"),
+        S("options", S("clearance", Sym("outline")), S("anchor", Sym("circle"))),
+        S("primitives", S("gr_circle", S("center", round(-r_mid, 4), 0), S("end", 0, 0),
+                          S("width", round(ring_w, 4)), S("fill", Sym("no")))),
+        S("uuid", fp._uid())))
+    # the ring's stencil: four segments, the gaps on the axes
+    ri, ro, g = PASTE_RING_IN / 2, RING_OUT / 2, PASTE_GAP / 2
+    for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
+        a_out = (math.asin(g / ro), math.pi / 2 - math.asin(g / ro))
+        a_in = (math.asin(g / ri), math.pi / 2 - math.asin(g / ri))
+        n = 8
+        pts = [(ro * math.cos(a_out[0] + (a_out[1] - a_out[0]) * i / n), ro * math.sin(a_out[0] + (a_out[1] - a_out[0]) * i / n))
+               for i in range(n + 1)]
+        pts += [(ri * math.cos(a_in[1] - (a_in[1] - a_in[0]) * i / n), ri * math.sin(a_in[1] - (a_in[1] - a_in[0]) * i / n))
+                for i in range(n + 1)]
+        ax = ay = (ri + ro) / 2 * math.cos(math.pi / 4)          # anchor in the segment's middle
+        rel = [S("xy", round(sx * (x - ax), 4), round(sy * (y - ay), 4)) for x, y in pts]
+        fp.items.append(S(
+            "pad", "", Sym("smd"), Sym("custom"), S("at", round(sx * ax, 4), round(port_y + sy * ay, 4)),
+            S("size", 0.1, 0.1), S("layers", "F.Paste"),
+            S("options", S("clearance", Sym("outline")), S("anchor", Sym("circle"))),
+            S("primitives", S("gr_poly", S("pts", *rel), S("width", 0), S("fill", Sym("yes")))),
+            S("uuid", fp._uid())))
+    fp.npth(0, port_y, HOLE)
+
+    fp.body(BODY_W, BODY_H)
+    # silkscreen: a pin-1 dot left of pin 1, outside the package
+    x1 = -BODY_W / 2 - 0.35
+    fp.poly([(x1 - 0.15, far_y - 0.15), (x1 + 0.15, far_y - 0.15), (x1 + 0.15, far_y + 0.15), (x1 - 0.15, far_y + 0.15)],
+            "F.SilkS")
+    fp.courtyard(BODY_W / 2 + 0.25, BODY_H / 2 + 0.25)
+    fp.model(f"{MODELS}/TDK_InvenSense_ICS-43434.wrl")
+    return fp
+
+
+# --------------------------------------------------------------------------
 # Unpopulated pin headers: a straight row of holes for a 2.54 mm pin header
 # Hole and pad as in KiCad's PinHeader_1xNN_P2.54mm_Vertical: 1.0 mm hole, 1.7 mm pad.
 # (Revision 2.0 uses none: the serial port is on standard test pads, and the sensor-side header is gone.)
@@ -589,7 +738,8 @@ def header(pins: int) -> Footprint:
     return fp
 
 
-FOOTPRINTS = (esp32_c6_wroom_1, sgp41, bmp580, led_19_337, kinghelm_fpc_24, alps_skrtlae010, ti_drv_wson6)
+FOOTPRINTS = (esp32_c6_wroom_1, sgp41, bmp580, led_19_337, kinghelm_fpc_24, alps_skrtlae010, ti_drv_wson6,
+              vishay_veml6031x00, tdk_ics43434)
 
 
 def main():

@@ -360,11 +360,38 @@ def fpc_tail():
     return m
 
 
+# --------------------------------------------------------------------------
+# ICS-43434 - TDK InvenSense DS-000069 rev 1.2, figure 15: 3.50 x 2.65 x 0.98 mm; a laminate base
+# with the five pads and the sound port underneath (not seen from above), a metal lid on top.
+# The model is drawn with its long side along y, as the footprint is: the port end (pin 3's ring)
+# at +y. Base and lid split estimated from photographs.
+# --------------------------------------------------------------------------
+def ics_43434():
+    m = Model("TDK_InvenSense_ICS-43434")
+    m.prism("substrate", rect(-1.325, -1.75, 1.325, 1.75), 0, 0.3)
+    m.prism("metal", rounded(2.55, 3.40, 0.25), 0.3, 0.98)
+    m.prism("white", circle(0.12, -0.9, -1.4, steps=16), 0.98, 0.985)    # pin-1 mark
+    return m
+
+
+# --------------------------------------------------------------------------
+# VEML6031X00 - Vishay datasheet 80007 rev 1.4, package drawing (page 12): 2.67 x 2.45 x 0.6 mm,
+# opaque black body with a clear window over the photodiodes in the middle of the top. The
+# window's size is drawn from the datasheet's picture, not dimensioned there.
+# --------------------------------------------------------------------------
+def veml6031x00():
+    m = Model("Vishay_VEML6031X00")
+    body = rect(-1.335, -1.225, 1.335, 1.225)
+    m.prism("black", body, 0, 0.6)
+    m.prism("lens", rect(-0.5, -0.45, 0.5, 0.45), 0.6, 0.605)
+    return m
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for old in OUT.glob("*.wrl"):
         old.unlink()
-    models = [sht4x(), sgp41(), bmp580(), scd4x(), led_19_337(), ts_1187a(), usb_c_hro(), kinghelm_fpc_24(), gdey0213b74(), alps_skrt(), fpc_tail()]
+    models = [sht4x(), sgp41(), bmp580(), scd4x(), led_19_337(), ts_1187a(), usb_c_hro(), kinghelm_fpc_24(), gdey0213b74(), alps_skrt(), fpc_tail(), ics_43434(), veml6031x00()]
     for m in models:
         m.write()
     print(f"{len(models)} models written to {OUT}: {', '.join(m.name for m in models)}")

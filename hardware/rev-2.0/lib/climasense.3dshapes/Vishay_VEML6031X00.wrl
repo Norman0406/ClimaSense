@@ -1,0 +1,12 @@
+#VRML V2.0 utf8
+# Vishay_VEML6031X00 - written by hardware/rev-2.0/tools/gen_models.py, do not edit
+Shape { appearance Appearance { material DEF BLACK Material { ambientIntensity 0.27 diffuseColor 0.1 0.1 0.1 specularColor 0.1 0.1 0.1 emissiveColor 0 0 0 shininess 0.2 transparency 0.0 } } }
+Shape { appearance Appearance { material DEF LENS Material { ambientIntensity 0.27 diffuseColor 0.96 0.95 0.8 specularColor 0.3 0.3 0.3 emissiveColor 0 0 0 shininess 0.4 transparency 0.35 } } }
+Shape { geometry IndexedFaceSet { creaseAngle 0.5
+    coordIndex [ 0,1,5,4,-1, 1,2,6,5,-1, 2,3,7,6,-1, 3,0,4,7,-1, 4,5,6,-1, 4,6,7,-1, 0,2,1,-1, 0,3,2,-1 ]
+    coord Coordinate { point [ -0.52559 -0.48228 0.00000, 0.52559 -0.48228 0.00000, 0.52559 0.48228 0.00000, -0.52559 0.48228 0.00000, -0.52559 -0.48228 0.23622, 0.52559 -0.48228 0.23622, 0.52559 0.48228 0.23622, -0.52559 0.48228 0.23622 ] } }
+  appearance Appearance { material USE BLACK } }
+Shape { geometry IndexedFaceSet { creaseAngle 0.5
+    coordIndex [ 0,1,5,4,-1, 1,2,6,5,-1, 2,3,7,6,-1, 3,0,4,7,-1, 4,5,6,-1, 4,6,7,-1, 0,2,1,-1, 0,3,2,-1 ]
+    coord Coordinate { point [ -0.19685 -0.17717 0.23622, 0.19685 -0.17717 0.23622, 0.19685 0.17717 0.23622, -0.19685 0.17717 0.23622, -0.19685 -0.17717 0.23819, 0.19685 -0.17717 0.23819, 0.19685 0.17717 0.23819, -0.19685 0.17717 0.23819 ] } }
+  appearance Appearance { material USE LENS } }
