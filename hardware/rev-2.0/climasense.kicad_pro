@@ -348,18 +348,6 @@
       {
         "netclass": "Power",
         "pattern": "/EPD_RESE"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "/DAMP_A"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "/DAMP_B"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "/VBUS_R"
       }
     ]
   },
