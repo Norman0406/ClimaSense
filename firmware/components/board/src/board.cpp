@@ -37,6 +37,18 @@ esp_err_t config_output(int pin, bool level)
     return gpio_config(&cfg);
 }
 
+// Driven low without reserving the pin: for lines another driver takes over later. gpio_config()
+// reserves every output pin (esp_gpio_reserve() in ESP-IDF 6.1.1's gpio.c), and the I2S driver warns
+// "GPIO n is not usable, maybe conflict with others" when it reserves a pin that already is
+// (i2s_common.c, i2s_output_gpio_reserve()); gpio_set_direction() does not reserve. The level is
+// latched before the output is enabled, so the pin never glitches high.
+esp_err_t hold_low_unreserved(int pin)
+{
+    ESP_RETURN_ON_ERROR(gpio_set_level(gpio(pin), 0), kTag, "set level IO%d", pin);
+    ESP_RETURN_ON_ERROR(gpio_set_pull_mode(gpio(pin), GPIO_FLOATING), kTag, "pulls IO%d", pin);
+    return gpio_set_direction(gpio(pin), GPIO_MODE_OUTPUT);
+}
+
 // Plain inputs without internal pulls: neither drives nor feeds anything.
 esp_err_t release_pins(int sda, int scl)
 {
@@ -113,8 +125,9 @@ esp_err_t init()
     if (g_pins->mic_sd != kNoPin) {
         // Revision 2.0's microphone: its clocks held low until the microphone driver takes them (they
         // must not run while the sensor rail is off), its data line a plain input (R25 holds it low).
-        ESP_RETURN_ON_ERROR(config_output(g_pins->mic_sck, false), kTag, "MIC_SCK");
-        ESP_RETURN_ON_ERROR(config_output(g_pins->mic_ws, false), kTag, "MIC_WS");
+        // Not reserved, so that the I2S driver can take them without a warning.
+        ESP_RETURN_ON_ERROR(hold_low_unreserved(g_pins->mic_sck), kTag, "MIC_SCK");
+        ESP_RETURN_ON_ERROR(hold_low_unreserved(g_pins->mic_ws), kTag, "MIC_WS");
         ESP_RETURN_ON_ERROR(release_pins(g_pins->mic_sd, g_pins->mic_sd), kTag, "MIC_SD");
         ESP_LOGI(kTag, "microphone: SCK IO%d and WS IO%d held low, SD IO%d an input", g_pins->mic_sck,
                  g_pins->mic_ws, g_pins->mic_sd);
