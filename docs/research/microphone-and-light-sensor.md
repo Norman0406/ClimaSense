@@ -273,6 +273,28 @@ Proposed on 2026-12-06 after the headtorch test above (Norman: "light sensor clo
 - One portal and MQTT section each.
 - The board's pin map loses `bmp_int` on revision 2.0.
 
+## What the firmware needs from the board
+
+Worked out on 2026-12-06 before the board was routed (step 4 of the night's work order), from the ICS-43434 datasheet (DS-000069 rev 1.2, tables 5 and 8, pages 12 to 15), TDK's white paper "Analog and Digital MEMS Microphone Design Considerations", the ESP32-C6 datasheet (version 1.3: pin overview, "Strapping Pins", "Pin states at reset") and technical reference manual (chapters "IO MUX and GPIO Matrix" and "I2S Controller"), ESP-IDF 6.1's I²S standard-mode documentation, and the VEML6031X00 datasheet (document 80303).
+
+**Clock.** 64 SCK cycles per WS frame, so SCK = 64 × sample rate. 16 kHz (the microphone's low-power mode, 6.25 to 18.75 kHz) gives 1.024 MHz; 48 kHz (high-performance mode, 23 to 51.6 kHz) 3.072 MHz. Both are inside the microphone's SCK range of 0.4 to 3.3 MHz (period 303 to 2500 ns). The firmware starts with 16 kHz: A-weighted levels need nothing above 8 kHz, and low power is 230 µA against about 490 µA. The ESP32-C6 derives the I²S clock from its 160 MHz PLL with a fractional divider (ESP-IDF works it out); the small jitter that leaves does not matter for a level. The first 32,768 SCK cycles after the clock starts (32 ms at 1.024 MHz) are not valid data, and the output settles within 1 dB after 20 ms: the firmware throws the first 50 ms away after each start.
+
+**Slot.** L/R is tied to ground, so the microphone sends in the left half of the frame (WS low) and its SD is high impedance in the right half; R25 pulls it low there. ESP-IDF's mono macro for the C6 sets both slots: the firmware sets `slot_mask = I2S_STD_SLOT_LEFT` and reads 32-bit words, of which the upper 24 bits are the sample.
+
+**Pins** (decided 2026-12-06, `docs/decisions.md`): SD on IO0 (BMP_INT's old pin and track), SCK on IO16 (module pin 25), WS on IO17 (pin 24). The C6 has one I²S controller, and every I²S signal goes through the GPIO matrix, so any free pin will do; none of the three is a start-up configuration pin (those are IO4, IO5, IO8, IO9 and IO15).
+- **IO0** floats while the chip is in reset and is an input with no pull afterwards: SD is the microphone's output, and R25 holds it low while the microphone is silent.
+- **IO16 is UART0's TX** and the ROM's boot messages come out on it at 115,200 baud on every start (about 20 ms; the board's console itself is on USB, `CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG`). The microphone sees that as a burst on SCK. That is harmless as long as its supply is on, and it is: R5 pulls SENS_EN high, so the sensor regulator U3 starts with the board, before the ROM prints. The ROM's messages could be switched off for good by an eFuse (`CONFIG_BOOT_ROM_LOG_ALWAYS_OFF` burns it on the first start); that cannot be undone, so it is not done (a point for Norman, below).
+- **IO17 is UART0's RX** and has the chip's pull-up (about 45 kΩ) from reset until the firmware configures it. Against WS's internal pull-down in the microphone (100 kΩ) that is a high level with no clock, which the microphone ignores.
+- **Never clock a microphone without supply** (DS-000069, page 14): before the firmware switches SENS_EN off (it does so to recover a hung sensor bus), it stops the I²S channel and drives SCK and WS low as plain outputs (`i2s_channel_disable` alone leaves the pins under the I²S peripheral); after the rail is back it re-attaches the pins and starts again.
+
+**Series resistors on SCK and WS: none.** No document asks for them. The datasheet says nothing; TDK's white paper calls 20 to 100 Ω at the driver "often useful" on lines of "a few inches" or more, as a general hint for clean edges, with no threshold. The two lines run about 90 mm from the module to the microphone (measured on the routed board, see `rev-2.0.md`). The firmware can soften the edges instead: the C6's drive strength is set per pin, and the weakest setting (`GPIO_DRIVE_CAP_0`, about 5 mA) is far below the default (about 20 mA). Recorded as an own decision and a point for Norman: two 0402 resistors next to the module would fit if he wants them.
+
+**Load on SD.** The microphone drives at most 85 pF. About 90 mm of 0.2 mm track over ground (roughly 1 pF per cm), R25, IO0's input and the two vias stay well below that.
+
+**Light sensor.** VEML6031X00 at the fixed address 0x29 on the sensor bus; the other addresses there are 0x44 (SHT45), 0x47 (BMP580), 0x59 (SGP41) and 0x62 (SCD41), so nothing clashes. The bus's pull-ups (R12, R13, 4.7 kΩ on +3V3_SENS) are inside Vishay's range of 2.2 to 4.7 kΩ. INT stays open: the firmware polls. Supply 1.7 to 3.6 V, from +3V3_SENS like the microphone; after the rail comes back the firmware writes the configuration again (both registers together and ALS_CAL, as the datasheet asks after power-on).
+
+**Both parts on +3V3_SENS.** The microphone takes 230 µA in low-power mode, the light sensor about 200 µA while it measures; the sensor regulator (U3, TLV75533) gives 500 mA.
+
 ## Open
 
 - (Closed 2026-12-06: AN-1003, AN-100 and AN-1124 read, see "ICS-43434"; the part's status and successor, see "Still made?"; the VEML6031X00's documents, see its section.)
