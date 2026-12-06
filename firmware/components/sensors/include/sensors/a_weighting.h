@@ -17,18 +17,22 @@
 // 5 kHz at 16 kHz. The gain that makes the whole filter 0 dB at 1 kHz is folded into the FIR.
 //
 // Deviation from the analog A-weighting (computed from these coefficients, and checked by the tests):
-//   16 kHz: within 0.05 dB from 20 Hz to 5 kHz (class 1 needs at least 20 Hz to 5 kHz there: the
-//           microphone's band ends at 0.417 fs, 6.7 kHz).
+//   16 kHz: within 0.05 dB from 20 Hz to 5 kHz, +0.3 dB at 6.3 kHz. Nothing above about 6.7 kHz is
+//           measured (the microphone's band ends at 0.417 fs), so this rate meets no class of IEC
+//           61672-1, which sets its limits up to 20 kHz whatever the sample rate.
 //   48 kHz: within 0.4 dB from 20 Hz to 10 kHz; -1.3 dB at 12.5 kHz, -5.6 dB at 16 kHz, all inside
 //           the class 1 limits of IEC 61672-1 (+2.0/-5.0 dB at 12.5 kHz, +2.5/-16 dB at 16 kHz).
+// Both are the digital filter alone. The ICS-43434 has a high-pass of its own, -3 dB at about 24 Hz
+// (DS-000069), which takes the 20 and 25 Hz bands below class 1's limits; for A-weighted room
+// levels, where those bands are weighted down by 50 and 45 dB, that does not show.
 //
 // Fixed point: the 24-bit samples are taken 6 bits up (Q6, a full-scale sine is +-2^29). Coefficients
 // are Q30 (they lie between -2 and 2). Sections 1 and 2 are direct form I: v = x0 - 2 x1 + x2 exactly
 // in integers, then acc = g v - a1 y1 - a2 y2 in 64 bits, rounded back to Q6 and limited to +-2^30,
 // twice a full-scale sine: the filter's largest gain is +1.3 dB (at 2.5 kHz), so a signal the
 // microphone can deliver is not clipped. The six fractional bits keep the rounding noise, which the
-// poles near z = 1 amplify, far below the microphone's own noise (-90 dBFS; the tests check a sine at
-// -80 dBFS to 0.1 dB).
+// poles near z = 1 amplify, far below the microphone's own noise (-90 dBFS; the tests check a 1 kHz sine
+// at -80 dBFS to 0.01 dB and at -100 dBFS to 0.05 dB, and 100 Hz, weighted 19 dB down, to 0.1 and 1 dB).
 #pragma once
 
 #include <cstdint>
