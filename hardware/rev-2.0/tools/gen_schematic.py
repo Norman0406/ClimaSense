@@ -799,22 +799,30 @@ def build(lib: Library) -> Schematic:
     # (SLVSCJ0F, July 2025):
     # - Its input withstands 20 V. Up to 7.6 V at the input (6.8 to 8.45 V) it holds the output at
     #   5.25 to 5.55 V; above that it switches off, in 0.6 us. The regulators on +5V have an
-    #   absolute maximum of 6.0 V (U3, U9) and 6.5 V (U2), and that is never reached.
+    #   absolute maximum of 6.0 V (U3, U9) and 6.5 V (U2). That holds for an input that is too
+    #   high for long or rises slowly. The datasheet gives no time for the clamp, and its figure
+    #   8-3 shows a fast rise getting through: with the input stepping from 5 V to 15 V at
+    #   1 V/us the output reaches about 8.4 V with 10 uF behind the switch and 7 V with 20 uF,
+    #   for microseconds. This rail has 24 uF nominal and 12 uF at 5 V (C1, below), so about 7 to
+    #   8 V by that figure. It takes a source that jumps while the board runs; a cable plugged
+    #   in live does not do it, because the switch is off then (next point).
     # - What the damper and the resistor were for: when a live cable is plugged in, its inductance
     #   rings with the ceramic capacitors behind the connector, by calculation to between 6.2 and
     #   8.8 V on the old rail. Now only C29 is behind the connector. The switch is off when the
     #   cable goes in and turns on about 5 ms later (turn-on time 5.1 ms, 7.3 ms at most), when
-    #   the ringing is long over; an undamped ring ends below twice the source's voltage, 11 V
-    #   from 5.5 V, at an input rated for 20 V. TI's application section describes this case
+    #   the ringing is long over. The ring at the input: C29 loses capacitance as its voltage
+    #   rises, so it goes above twice the source's voltage, by calculation to 13 V from 5.5 V
+    #   with a short thick cable and to 15 V with no resistance at all (the pre-order page has
+    #   the table), at an input rated for 20 V. TI's application section describes this case
     #   (8.1, hot plug through the cable's inductance) and asks for no other part at the input.
     # - It then raises the output in 2 ms (3.2 ms at most): the rail's capacitors (C1, C3, C15,
-    #   6.3 uF at 5 V) charge with about 16 mA. What a USB source sees at the moment of plugging in
+    #   12 uF at 5 V) charge with about 30 mA. What a USB source sees at the moment of plugging in
     #   is C29 alone, 1 uF against the 10 uF a device may have (USB 2.0, 7.2.4.1).
     # - Current limit, set by R23 from ILIM to ground: 100 k gives 0.88 to 1.07 A by TI's
-    #   equations (1), 0.97 A typical. The board draws 0.1 A on average and 0.6 A in peaks; what
-    #   is left is the Qwiic connector's. A short is limited within 3.5 us; if it lasts, the
-    #   chip turns off at 135 degC and tries again when it has cooled by 20 K, for as long as the
-    #   short lasts. It gets hot in that state, by design.
+    #   equations (1), 0.97 A typical; 0.87 to 1.08 A with the resistor's 1 %. The board draws
+    #   0.1 A on average and 0.6 A in peaks; what is left is the Qwiic connector's. A short is
+    #   limited within 3.5 us; if it lasts, the chip turns off at 135 degC and tries again when it
+    #   has cooled by 20 K, for as long as the short lasts. It gets hot in that state, by design.
     # - 60 mOhm (99 mOhm at most): 0.06 V at 0.6 A, where the fuse and the resistor took 0.7 V.
     # - EN is pulled to the input through R24, 300 k, as TI draws it (7.3.1, figure 8-2): the pin
     #   has a 6.4 V clamp diode of its own, and the resistor limits its current to 45 uA with 20 V
