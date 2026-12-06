@@ -293,7 +293,7 @@ constexpr int64_t kConfigRestartWaitUs = 3'000'000;
 // answers on <base>/<id>/config/result. True when settings were stored: the board then restarts,
 // like after saving in the portal.
 bool handle_config_request(const telemetry::ConfigRequest &request, const settings::AllSettings &current,
-                           settings::KvStore &store, bool has_display)
+                           settings::KvStore &store, settings::BoardFeatures features)
 {
     const auto refuse = [](std::string_view detail) {
         ESP_LOGW(kTag, "configuration over MQTT refused: %.*s", static_cast<int>(detail.size()), detail.data());
@@ -317,7 +317,7 @@ bool handle_config_request(const telemetry::ConfigRequest &request, const settin
         return refuse("the firmware is on trial after an update; try again once it is confirmed");
     }
     const settings::ConfigChange change =
-        settings::apply_config(request.payload, current, net::device_id(), has_display);
+        settings::apply_config(request.payload, current, net::device_id(), features);
     if (!change.ok()) {
         const settings::ConfigError &first = change.errors.front();
         ESP_LOGW(kTag, "configuration over MQTT refused: %s %s", first.field.c_str(), first.message.c_str());
@@ -409,7 +409,14 @@ extern "C" void app_main()
     telemetry::set_boot_report(boot_report(display_name));
     // With the display's setting on a board that has display lines (whether its panel is plugged in
     // is not known this early).
-    telemetry::set_config_report(settings::config_json(all_settings, net::device_id(), has_display));
+    // The light sensor's and the microphone's settings by the board's revision, not by whether the
+    // parts answer: a broken part can still be switched off (board::parts()).
+    const board::BoardParts parts = board::parts(board::revision());
+    const auto features = [parts](bool display) {
+        return settings::BoardFeatures{.display = display, .light_sensor = parts.light_sensor,
+                                       .microphone = parts.microphone};
+    };
+    telemetry::set_config_report(settings::config_json(all_settings, net::device_id(), features(has_display)));
     bool dump_erased = false;
     // After an update, the new firmware is on trial until it has shown it works (ota/logic.h).
     bool on_trial = ota::on_trial();
@@ -417,7 +424,8 @@ extern "C" void app_main()
         ESP_LOGW(kTag, "firmware %s is on trial after an update", esp_app_get_description()->version);
     }
     const telemetry::Identity identity{net::device_id(), display_name, esp_app_get_description()->version,
-                                       std::string(board::to_string(board::revision()))};
+                                       std::string(board::to_string(board::revision())), parts.light_sensor,
+                                       parts.microphone};
     const auto start_mqtt = [&] {
         if (const esp_err_t err = telemetry::start(mqtt.value, identity, device.value.mqtt_config); err != ESP_OK) {
             ESP_LOGE(kTag, "MQTT not started: %s", esp_err_to_name(err));
@@ -461,6 +469,8 @@ extern "C" void app_main()
     portal_context.firmware_version = esp_app_get_description()->version;
     portal_context.build_id = diagnostics::build_id();
     portal_context.board_revision = board::to_string(board::revision()).data();  // a string literal
+    portal_context.light_sensor = parts.light_sensor;
+    portal_context.microphone = parts.microphone;
     const auto open_portal = [] {
         if (const esp_err_t err = portal::open(portal_context); err != ESP_OK) {
             ESP_LOGE(kTag, "setup portal not opened: %s", esp_err_to_name(err));
@@ -545,7 +555,7 @@ extern "C" void app_main()
                 }
             } else if (const auto request = telemetry::take_config_request()) {
                 // The display's setting only while there is a display (not after its panel was given up).
-                if (handle_config_request(*request, all_settings, store, display::working())) {
+                if (handle_config_request(*request, all_settings, store, features(display::working()))) {
                     config_restart_at = now + kConfigRestartWaitUs;
                 }
             }

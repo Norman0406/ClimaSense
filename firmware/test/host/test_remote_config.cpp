@@ -15,6 +15,8 @@ using ::testing::Not;
 namespace {
 
 constexpr std::string_view kId = "climasense-2d5f44";
+constexpr settings::BoardFeatures kDisplay{.display = true, .light_sensor = false, .microphone = false};
+constexpr settings::BoardFeatures kRev2{.display = true, .light_sensor = true, .microphone = true};
 
 AllSettings current()
 {
@@ -67,6 +69,16 @@ TEST(FlatJson, UnicodeEscapesBecomeUtf8)
     EXPECT_FALSE(settings::parse_flat_object(R"({"n":"\ud83d"})"));  // a lone first half
 }
 
+TEST(FlatJson, DecimalsAreKeptAsWritten)
+{
+    const auto r = settings::parse_flat_object(R"({"a":-3.5,"b":0.25,"c":12})");
+    ASSERT_TRUE(r) << r.error();
+    EXPECT_EQ((*r)[0].value.type, JsonValue::Type::Decimal);
+    EXPECT_EQ((*r)[0].value.text, "-3.5");
+    EXPECT_EQ((*r)[1].value.text, "0.25");
+    EXPECT_EQ((*r)[2].value.type, JsonValue::Type::Integer);
+}
+
 TEST(FlatJson, EmptyObjectIsFine)
 {
     const auto r = settings::parse_flat_object("{}");
@@ -76,7 +88,7 @@ TEST(FlatJson, EmptyObjectIsFine)
 
 TEST(FlatJson, RefusesWhatItDoesNotRead)
 {
-    for (const char *text : {"", "[]", "{", "{\"a\":1,}", "{\"a\":1} x", "{\"a\":{}}", "{\"a\":[1]}", "{\"a\":1.5}",
+    for (const char *text : {"", "[]", "{", "{\"a\":1,}", "{\"a\":1} x", "{\"a\":{}}", "{\"a\":[1]}", "{\"a\":1.}", "{\"a\":1.5e3}", "{\"a\":.5}",
                              "{\"a\":1e3}", "{\"a\":01}", "{\"a\":tru}", "{a:1}", "{\"a\":\"x\ty\"}", "{\"a\":\"\\q\"}",
                              "{\"a\":1,\"a\":2}", "{\"a\":\"open"}) {
         EXPECT_FALSE(settings::parse_flat_object(text)) << text;
@@ -224,16 +236,16 @@ TEST(ApplyConfig, Co2Interval)
 TEST(ApplyConfig, DisplayRefreshOnlyOnABoardWithADisplay)
 {
     // With a display: taken, checked and listed like the other intervals.
-    const auto c = settings::apply_config(R"({"display_refresh_s":300})", current(), kId, true);
+    const auto c = settings::apply_config(R"({"display_refresh_s":300})", current(), kId, kDisplay);
     ASSERT_TRUE(c.ok());
     EXPECT_EQ(c.value.device.display_refresh_s, 300);
     EXPECT_THAT(c.changed, ElementsAre("display_refresh_s"));
     EXPECT_TRUE(c.device_changed);
     EXPECT_FALSE(c.mqtt_changed);
-    EXPECT_TRUE(has_error(settings::apply_config(R"({"display_refresh_s":5})", current(), kId, true), "display_refresh_s"));
-    EXPECT_TRUE(has_error(settings::apply_config(R"({"display_refresh_s":3601})", current(), kId, true), "display_refresh_s"));
-    EXPECT_TRUE(has_error(settings::apply_config(R"({"display_refresh_s":"60"})", current(), kId, true), "display_refresh_s"));
-    const auto same = settings::apply_config(R"({"display_refresh_s":60})", current(), kId, true);
+    EXPECT_TRUE(has_error(settings::apply_config(R"({"display_refresh_s":5})", current(), kId, kDisplay), "display_refresh_s"));
+    EXPECT_TRUE(has_error(settings::apply_config(R"({"display_refresh_s":3601})", current(), kId, kDisplay), "display_refresh_s"));
+    EXPECT_TRUE(has_error(settings::apply_config(R"({"display_refresh_s":"60"})", current(), kId, kDisplay), "display_refresh_s"));
+    const auto same = settings::apply_config(R"({"display_refresh_s":60})", current(), kId, kDisplay);
     EXPECT_TRUE(same.ok());
     EXPECT_TRUE(same.changed.empty());
 
@@ -246,9 +258,102 @@ TEST(ApplyConfig, DisplayRefreshOnlyOnABoardWithADisplay)
 TEST(ConfigReport, DisplayRefreshOnlyOnABoardWithADisplay)
 {
     EXPECT_THAT(settings::config_json(current(), kId), Not(HasSubstr("display_refresh_s")));
-    const std::string with = settings::config_json(current(), kId, true);
+    const std::string with = settings::config_json(current(), kId, kDisplay);
     EXPECT_THAT(with, HasSubstr(R"("mqtt_config":true,"display_refresh_s":60,"interval_s":)"));
     // Either report can be sent back to its board as it is.
-    EXPECT_TRUE(settings::apply_config(with, current(), kId, true).changed.empty());
-    EXPECT_TRUE(settings::apply_config(with, current(), kId, true).ok());
+    EXPECT_TRUE(settings::apply_config(with, current(), kId, kDisplay).changed.empty());
+    EXPECT_TRUE(settings::apply_config(with, current(), kId, kDisplay).ok());
+}
+
+// --- Light sensor and microphone (revision 2.0) ----------------------------------------------------
+
+TEST(ApplyConfig, LightSensorSettings)
+{
+    const auto c = settings::apply_config(
+        R"({"veml6031":false,"veml6031_interval_s":30,"veml6031_gain":"x2","veml6031_integration":"400ms"})",
+        current(), kId, kRev2);
+    ASSERT_TRUE(c.ok());
+    EXPECT_FALSE(c.value.sensors.veml6031);
+    EXPECT_EQ(c.value.sensors.veml6031_interval_s, 30);
+    EXPECT_EQ(c.value.sensors.veml6031_gain, sensors::LightGain::X2);
+    EXPECT_EQ(c.value.sensors.veml6031_integration, sensors::LightIntegration::Ms400);
+    EXPECT_THAT(c.changed, ElementsAre("veml6031", "veml6031_interval_s", "veml6031_gain", "veml6031_integration"));
+    EXPECT_TRUE(c.sensors_changed);
+
+    EXPECT_TRUE(has_error(settings::apply_config(R"({"veml6031_interval_s":0})", current(), kId, kRev2),
+                          "veml6031_interval_s"));
+    EXPECT_TRUE(has_error(settings::apply_config(R"({"veml6031_interval_s":3601})", current(), kId, kRev2),
+                          "veml6031_interval_s"));
+    EXPECT_TRUE(has_error(settings::apply_config(R"({"veml6031_gain":"x4"})", current(), kId, kRev2), "veml6031_gain"));
+    EXPECT_TRUE(has_error(settings::apply_config(R"({"veml6031_integration":"25ms"})", current(), kId, kRev2),
+                          "veml6031_integration"));
+    EXPECT_TRUE(has_error(settings::apply_config(R"({"veml6031":"on"})", current(), kId, kRev2), "veml6031"));
+}
+
+TEST(ApplyConfig, MicrophoneSettings)
+{
+    const auto c = settings::apply_config(R"({"ics43434_rate_hz":48000,"ics43434_offset_db":-3.5})", current(), kId,
+                                          kRev2);
+    ASSERT_TRUE(c.ok());
+    EXPECT_EQ(c.value.sensors.ics43434_rate_hz, 48000);
+    EXPECT_EQ(c.value.sensors.ics43434_offset_tenths_db, -35);
+    EXPECT_THAT(c.changed, ElementsAre("ics43434_rate_hz", "ics43434_offset_db"));
+
+    // Whole numbers are taken too, and the limits are inside.
+    EXPECT_EQ(settings::apply_config(R"({"ics43434_offset_db":20})", current(), kId, kRev2).value.sensors
+                  .ics43434_offset_tenths_db, 200);
+    EXPECT_EQ(settings::apply_config(R"({"ics43434_offset_db":-20.0})", current(), kId, kRev2).value.sensors
+                  .ics43434_offset_tenths_db, -200);
+    for (const char *json : {R"({"ics43434_offset_db":20.1})", R"({"ics43434_offset_db":-21})",
+                             R"({"ics43434_offset_db":1.25})", R"({"ics43434_offset_db":"1.5"})",
+                             R"({"ics43434_offset_db":100000})"}) {
+        EXPECT_TRUE(has_error(settings::apply_config(json, current(), kId, kRev2), "ics43434_offset_db")) << json;
+    }
+    EXPECT_TRUE(has_error(settings::apply_config(R"({"ics43434_rate_hz":44100})", current(), kId, kRev2),
+                          "ics43434_rate_hz"));
+    EXPECT_TRUE(has_error(settings::apply_config(R"({"ics43434_rate_hz":-1})", current(), kId, kRev2),
+                          "ics43434_rate_hz"));
+    const auto off = settings::apply_config(R"({"ics43434":false})", current(), kId, kRev2);
+    ASSERT_TRUE(off.ok());
+    EXPECT_FALSE(off.value.sensors.ics43434);
+}
+
+TEST(ApplyConfig, LightAndMicrophoneOnlyOnABoardWithThem)
+{
+    // A revision 1.0 board refuses them, also with the value it has, and applies nothing else.
+    for (const char *json : {R"({"veml6031":true,"sgp41":false})", R"({"veml6031_gain":"auto","sgp41":false})",
+                             R"({"ics43434":true,"sgp41":false})", R"({"ics43434_offset_db":0.0,"sgp41":false})"}) {
+        const auto c = settings::apply_config(json, current(), kId);
+        EXPECT_FALSE(c.ok()) << json;
+        EXPECT_TRUE(c.value.sensors.sgp41) << json;
+    }
+    const auto light = settings::apply_config(R"({"veml6031_interval_s":5})", current(), kId);
+    ASSERT_EQ(light.errors.size(), 1u);
+    EXPECT_EQ(light.errors[0].message, "this board has no light sensor");
+    const auto mic = settings::apply_config(R"({"ics43434_rate_hz":16000})", current(), kId);
+    ASSERT_EQ(mic.errors.size(), 1u);
+    EXPECT_EQ(mic.errors[0].message, "this board has no microphone");
+    // One without the other.
+    const settings::BoardFeatures light_only{.display = false, .light_sensor = true, .microphone = false};
+    EXPECT_TRUE(settings::apply_config(R"({"veml6031":false})", current(), kId, light_only).ok());
+    EXPECT_FALSE(settings::apply_config(R"({"ics43434":false})", current(), kId, light_only).ok());
+}
+
+TEST(ConfigReport, LightAndMicrophoneOnlyOnABoardWithThem)
+{
+    const std::string without = settings::config_json(current(), kId);
+    EXPECT_THAT(without, Not(HasSubstr("veml6031")));
+    EXPECT_THAT(without, Not(HasSubstr("ics43434")));
+
+    AllSettings s = current();
+    s.sensors.ics43434_offset_tenths_db = -35;
+    const std::string with = settings::config_json(s, kId, kRev2);
+    EXPECT_THAT(with, HasSubstr(R"("bmp580":true,"veml6031":true,"veml6031_interval_s":5,"veml6031_gain":"auto",)"
+                                R"("veml6031_integration":"auto","ics43434":true,"ics43434_rate_hz":16000,)"
+                                R"("ics43434_offset_db":-3.5,"wifi_ssid")"));
+    // The report goes back to its board unchanged.
+    const auto back = settings::apply_config(with, s, kId, kRev2);
+    EXPECT_TRUE(back.ok());
+    EXPECT_TRUE(back.changed.empty());
+    EXPECT_THAT(settings::config_json(current(), kId, kRev2), HasSubstr(R"("ics43434_offset_db":0.0,)"));
 }

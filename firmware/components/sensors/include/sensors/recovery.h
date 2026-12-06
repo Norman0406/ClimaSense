@@ -96,6 +96,9 @@ class RailRecovery {
 public:
     static constexpr uint32_t kStuckReadings = 10;  // SHT45, BMP580, SGP41: 10 s at 1 Hz
     static constexpr uint32_t kStuckShots = 2;      // SCD41: two shots, up to 10 minutes
+    // VEML6031X00: three readings, 15 s at its default interval of 5 s; less than the SHT45's 10 because
+    // it is read less often, more than one because a single reading can miss its data-ready flag.
+    static constexpr uint32_t kStuckLightReadings = 3;
     static constexpr uint32_t kFirstPauseS = 2 * 60;
     static constexpr uint32_t kMaxPauseS = 4 * 3600;
     static constexpr uint32_t kSettledS = 3600;

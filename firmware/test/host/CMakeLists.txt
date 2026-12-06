@@ -41,6 +41,7 @@ add_executable(host_tests
     test_sgp41.cpp
     test_sht45.cpp
     test_single_shot.cpp
+    test_sound.cpp
     test_status_pattern.cpp
     test_telemetry.cpp
     test_veml6031.cpp
@@ -63,7 +64,9 @@ add_executable(host_tests
     ${FW}/components/portal/src/dns_answer.cpp
     ${FW}/components/portal/src/form.cpp
     ${FW}/components/portal/src/page.cpp
+    ${FW}/components/sensors/src/a_weighting.cpp
     ${FW}/components/sensors/src/bmp580.cpp
+    ${FW}/components/sensors/src/sound_level.cpp
     ${FW}/components/settings/src/device.cpp
     ${FW}/components/settings/src/remote_config.cpp
     ${FW}/components/settings/src/store.cpp

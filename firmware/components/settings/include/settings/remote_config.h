@@ -10,7 +10,10 @@
 // command may carry them unchanged, so the report can be edited and sent back as it is.
 //
 // The display's refresh interval (display_refresh_s) is in the report and taken in a command only
-// on a board with a display (`has_display`); elsewhere a command that carries it is refused.
+// on a board with a display; the light sensor's settings (veml6031...) only on a board with the light
+// sensor, the microphone's (ics43434...) only on a board with the microphone (BoardFeatures, from
+// board::parts(): the parts the board was built with, not whether they answer, so that a broken part
+// can still be switched off). Elsewhere a command that carries them is refused.
 #pragma once
 
 #include <cstdint>
@@ -38,9 +41,9 @@ struct AllSettings {
 // --- A flat JSON object ---------------------------------------------------------------------------
 
 struct JsonValue {
-    enum class Type : uint8_t { String, Integer, Bool, Null };
+    enum class Type : uint8_t { String, Integer, Decimal, Bool, Null };
     Type type = Type::Null;
-    std::string text;     // String
+    std::string text;     // String; Decimal: the number as written, e.g. "-3.5"
     int64_t integer = 0;  // Integer
     bool boolean = false; // Bool
 };
@@ -52,9 +55,10 @@ struct JsonMember {
 
 inline constexpr std::size_t kMaxConfigBytes = 2048;
 
-// One JSON object whose values are strings, whole numbers, true, false or null: no nested objects,
-// arrays or fractions. Strings may use every JSON escape (\uXXXX becomes UTF-8). A key that occurs
-// twice is an error. The error says what is wrong, for the result message.
+// One JSON object whose values are strings, numbers, true, false or null: no nested objects, arrays
+// or exponents. A number with a fraction is a Decimal, kept as written (only the microphone's
+// calibration offset takes one). Strings may use every JSON escape (\uXXXX becomes UTF-8). A key that
+// occurs twice is an error. The error says what is wrong, for the result message.
 std::expected<std::vector<JsonMember>, std::string> parse_flat_object(std::string_view text);
 
 // --- The command --------------------------------------------------------------------------------
@@ -77,21 +81,32 @@ struct ConfigChange {
     bool ok() const { return errors.empty(); }
 };
 
+// What the board carries beyond what every board has: the settings of these parts are offered only
+// where they are.
+struct BoardFeatures {
+    bool display = false;       // takes display_refresh_s (a display driver started)
+    bool light_sensor = false;  // takes veml6031, veml6031_interval_s, veml6031_gain, veml6031_integration
+    bool microphone = false;    // takes ics43434, ics43434_rate_hz, ics43434_offset_db
+};
+
 // Applies a command to the current settings. `device_id` is checked against an "id" in the command
-// (a report sent back to the wrong board is refused). `has_display`: whether the board has a
-// display, and so takes display_refresh_s.
+// (a report sent back to the wrong board is refused). `features`: which part-specific settings the
+// board takes.
 ConfigChange apply_config(std::string_view json, const AllSettings &current, std::string_view device_id,
-                          bool has_display = false);
+                          BoardFeatures features = {});
 
 // The configuration report (retained): every field a command can set, and the ones only the portal
 // can, without the passwords (only whether one is set).
 // {"id":...,"name":...,"status_led":true,"tag_scan":true,"mqtt_config":true,
-//  "display_refresh_s":60 (only with `has_display`),"interval_s":15,
+//  "display_refresh_s":60 (only with a display),"interval_s":15,
 //  "ha_discovery":false,"ha_prefix":"homeassistant","sntp_server":...,"timezone":...,
 //  "wifi_power_save":"min","sht45":true,"scd41":"single_shot","scd41_interval_s":15,"sgp41":true,"bmp580":true,
+//  "veml6031":true,"veml6031_interval_s":5,"veml6031_gain":"auto","veml6031_integration":"auto" (only with
+//  the light sensor),"ics43434":true,"ics43434_rate_hz":16000,"ics43434_offset_db":0.0 (only with the
+//  microphone),
 //  "wifi_ssid":...,"wifi_password_set":true,"wifi_country":"CH","mqtt_host":...,"mqtt_port":1883,
 //  "mqtt_user":"","mqtt_password_set":false,"base_topic":"climasense"}
-std::string config_json(const AllSettings &settings, std::string_view device_id, bool has_display = false);
+std::string config_json(const AllSettings &settings, std::string_view device_id, BoardFeatures features = {});
 
 // The result of a command (not retained). `result`: "applied" (the board restarts with the new
 // settings), "unchanged", "refused" (nothing changed; `errors` or `detail` say why) or "failed"

@@ -179,6 +179,43 @@ Loaded<sensors::SensorSettings> load_sensors(KvStore &store, const sensors::Sens
     load_bool(store, key::kSht45, result.value.sht45, result.stored_fields, bad, result.store_failed);
     load_bool(store, key::kSgp41, result.value.sgp41, result.stored_fields, bad, result.store_failed);
     load_bool(store, key::kBmp580, result.value.bmp580, result.stored_fields, bad, result.store_failed);
+    load_bool(store, key::kVeml6031, result.value.veml6031, result.stored_fields, bad, result.store_failed);
+    if (const auto raw = load_raw(store, key::kVeml6031Interval, result.stored_fields, bad, result.store_failed)) {
+        if (const auto parsed = parse_seconds(*raw)) {
+            result.value.veml6031_interval_s = *parsed;
+        } else {
+            bad = true;
+        }
+    }
+    if (const auto raw = load_raw(store, key::kVeml6031Gain, result.stored_fields, bad, result.store_failed)) {
+        if (const auto parsed = sensors::parse_light_gain(*raw)) {
+            result.value.veml6031_gain = *parsed;
+        } else {
+            bad = true;
+        }
+    }
+    if (const auto raw = load_raw(store, key::kVeml6031Integration, result.stored_fields, bad, result.store_failed)) {
+        if (const auto parsed = sensors::parse_light_integration(*raw)) {
+            result.value.veml6031_integration = *parsed;
+        } else {
+            bad = true;
+        }
+    }
+    load_bool(store, key::kIcs43434, result.value.ics43434, result.stored_fields, bad, result.store_failed);
+    if (const auto raw = load_raw(store, key::kIcs43434Rate, result.stored_fields, bad, result.store_failed)) {
+        if (const auto parsed = parse_port(*raw)) {
+            result.value.ics43434_rate_hz = *parsed;
+        } else {
+            bad = true;
+        }
+    }
+    if (const auto raw = load_raw(store, key::kIcs43434Offset, result.stored_fields, bad, result.store_failed)) {
+        if (const auto parsed = sensors::parse_offset_db(*raw)) {
+            result.value.ics43434_offset_tenths_db = *parsed;
+        } else {
+            bad = true;
+        }
+    }
     if (bad || !sensors::valid(result.value)) {
         result.value = defaults;
         result.rejected = true;
@@ -193,11 +230,26 @@ std::optional<SaveError> save_sensors(KvStore &store, const sensors::SensorSetti
     }
     char interval[8];
     snprintf(interval, sizeof(interval), "%u", static_cast<unsigned>(settings.scd41_interval_s));
+    char light_interval[8];
+    snprintf(light_interval, sizeof(light_interval), "%u", static_cast<unsigned>(settings.veml6031_interval_s));
+    char rate[8];
+    snprintf(rate, sizeof(rate), "%u", static_cast<unsigned>(settings.ics43434_rate_hz));
     const bool ok = store.set(key::kScd41Mode, sensors::scd41_mode_name(settings.scd41)).has_value() &&
                     store.set(key::kScd41Interval, interval).has_value() &&
                     store.set(key::kSht45, settings.sht45 ? "1" : "0").has_value() &&
                     store.set(key::kSgp41, settings.sgp41 ? "1" : "0").has_value() &&
-                    store.set(key::kBmp580, settings.bmp580 ? "1" : "0").has_value() && store.commit().has_value();
+                    store.set(key::kBmp580, settings.bmp580 ? "1" : "0").has_value() &&
+                    store.set(key::kVeml6031, settings.veml6031 ? "1" : "0").has_value() &&
+                    store.set(key::kVeml6031Interval, light_interval).has_value() &&
+                    store.set(key::kVeml6031Gain, sensors::light_gain_name(settings.veml6031_gain)).has_value() &&
+                    store.set(key::kVeml6031Integration,
+                              sensors::light_integration_name(settings.veml6031_integration))
+                        .has_value() &&
+                    store.set(key::kIcs43434, settings.ics43434 ? "1" : "0").has_value() &&
+                    store.set(key::kIcs43434Rate, rate).has_value() &&
+                    store.set(key::kIcs43434Offset, sensors::format_offset_db(settings.ics43434_offset_tenths_db).text)
+                        .has_value() &&
+                    store.commit().has_value();
     return ok ? std::nullopt : std::optional<SaveError>{SaveError::StoreFailed};
 }
 

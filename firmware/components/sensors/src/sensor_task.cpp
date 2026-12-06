@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <utility>
 
 #include "esp_attr.h"
@@ -27,6 +28,7 @@
 #include "sensors/devices.h"
 #include "sensors/esp_i2c_bus.h"
 #include "sensors/gas_index.h"
+#include "sensors/microphone.h"
 #include "sensors/recovery.h"
 #include "sensors/scd41.h"
 #include "sensors/settings.h"
@@ -34,6 +36,7 @@
 #include "sensors/sht45.h"
 #include "sensors/single_shot.h"
 #include "sensors/snapshot.h"
+#include "sensors/veml6031.h"
 #include "sensors/voc_baseline.h"
 
 namespace sensors {
@@ -51,25 +54,40 @@ SnapshotBuilder g_snapshot;
 // False while a sensor or the bus counts as stuck, or a sensor as missing (sensors/recovery.h);
 // for the status LED.
 std::atomic<bool> g_working{true};
-// The four sensors' states (SensorStatus), four bits each in the order SHT45, SCD41, SGP41, BMP580,
-// updated every tick; for the state message. 0 is all Unknown.
-std::atomic<uint16_t> g_status{0};
+// The sensors' states (SensorStatus), four bits each in the order SHT45, SCD41, SGP41, BMP580,
+// VEML6031X00, ICS-43434 (0xF: not on this board), updated every tick; for the state message. Until
+// the first tick: all Unknown, the two parts of revision 2.0 absent.
+constexpr uint32_t kAbsent = 0xF;
+std::atomic<uint32_t> g_status{kAbsent << 16 | kAbsent << 20};
 
-constexpr uint16_t pack(const SensorStatus &s)
+constexpr uint32_t pack(const SensorStatus &s)
 {
-    return static_cast<uint16_t>(static_cast<uint16_t>(s.sht45) | static_cast<uint16_t>(s.scd41) << 4 |
-                                 static_cast<uint16_t>(s.sgp41) << 8 | static_cast<uint16_t>(s.bmp580) << 12);
+    const auto opt = [](const std::optional<SensorState> &state) {
+        return state ? static_cast<uint32_t>(*state) : kAbsent;
+    };
+    return static_cast<uint32_t>(s.sht45) | static_cast<uint32_t>(s.scd41) << 4 | static_cast<uint32_t>(s.sgp41) << 8 |
+           static_cast<uint32_t>(s.bmp580) << 12 | opt(s.veml6031) << 16 | opt(s.ics43434) << 20;
 }
 
-constexpr SensorStatus unpack(uint16_t bits)
+constexpr SensorStatus unpack(uint32_t bits)
 {
     const auto at = [bits](int shift) { return static_cast<SensorState>((bits >> shift) & 0xF); };
-    return {at(0), at(4), at(8), at(12)};
+    const auto opt = [bits](int shift) -> std::optional<SensorState> {
+        const uint32_t v = (bits >> shift) & 0xF;
+        return v == kAbsent ? std::nullopt : std::optional<SensorState>(static_cast<SensorState>(v));
+    };
+    return {at(0), at(4), at(8), at(12), opt(16), opt(20)};
 }
-static_assert(static_cast<uint8_t>(SensorState::Off) <= 0xF, "four bits per sensor");
+static_assert(static_cast<uint8_t>(SensorState::Off) < kAbsent, "four bits per sensor, 0xF for absent");
+static_assert(unpack(pack(SensorStatus{SensorState::Ok, SensorState::Retrying, SensorState::Failed, SensorState::Off,
+                                       SensorState::Ok, std::nullopt})) ==
+              SensorStatus{SensorState::Ok, SensorState::Retrying, SensorState::Failed, SensorState::Off,
+                           SensorState::Ok, std::nullopt});
 
 // Which sensors run and how the SCD41 measures (sensors/settings.h); set once by start_task().
 SensorSettings g_settings;
+// What the board carries beyond revision 1.0's sensors (board::parts()); set once by start_task().
+board::BoardParts g_parts;
 
 // How long the sensor rail stays off in a recovery: long enough for the rail and the sensors'
 // own supply capacitors to discharge, so that every sensor starts from a power-on reset.
@@ -155,11 +173,20 @@ private:
     bool missing_logged_ = false;
 };
 
+std::span<const DeviceInfo> expected_devices()
+{
+    if (g_parts.light_sensor) {
+        return kSensorBusDevicesWithLight;
+    }
+    return kSensorBusDevices;
+}
+
 void log_scan(const ScanResult &result)
 {
-    const ScanReport report = compare(result, kSensorBusDevices);
+    const std::span<const DeviceInfo> expected = expected_devices();
+    const ScanReport report = compare(result, expected);
 
-    for (const DeviceInfo &d : kSensorBusDevices) {
+    for (const DeviceInfo &d : expected) {
         if (result.found(d.address)) {
             ESP_LOGI(kTag, "%-6s at 0x%02x: found", d.name, d.address);
         } else if (report.missing.test(d.address) && !result.fault) {
@@ -175,7 +202,7 @@ void log_scan(const ScanResult &result)
         ESP_LOGE(kTag, "bus fault (%s) while probing 0x%02x, scan stopped; SDA/SCL held low, "
                  "or the sensor rail is off", to_string(result.fault->error), result.fault->address);
     } else if (report.all_as_expected(result)) {
-        ESP_LOGI(kTag, "sensor bus: all %u devices found", static_cast<unsigned>(kSensorBusDevices.size()));
+        ESP_LOGI(kTag, "sensor bus: all %u devices found", static_cast<unsigned>(expected.size()));
     }
 }
 
@@ -472,6 +499,34 @@ bool step_sgp41(Sgp41 &sgp, GasIndex &voc, GasIndex &nox, Health &health, uint32
     return true;
 }
 
+// The light sensor's range as text, e.g. "x0.5 50 ms 1/4".
+struct RangeText {
+    char text[24];
+    explicit RangeText(const VemlRange &r)
+    {
+        constexpr const char *kGain[] = {"x0.5", "x0.66", "x1", "x2"};
+        snprintf(text, sizeof(text), "%s %" PRIu32 " ms%s", kGain[static_cast<int>(r.gain)],
+                 integration_ms(r.integration), r.quarter ? " 1/4" : "");
+    }
+};
+
+// Checks the light sensor's ID and switches it on with the range to start from. `quiet`: no warning
+// if it fails (one given up as missing is tried again in silence).
+bool init_veml6031(Veml6031 &veml, const VemlRange &range, bool quiet = false)
+{
+    const esp_log_level_t level = quiet ? ESP_LOG_DEBUG : ESP_LOG_WARN;
+    if (auto r = veml.check_id(); !r) {
+        ESP_LOG_LEVEL_LOCAL(level, kTag, "VEML6031X00: ID check failed: %s", to_string(r.error()));
+        return false;
+    }
+    if (auto r = veml.start(range); !r) {
+        ESP_LOG_LEVEL_LOCAL(level, kTag, "VEML6031X00: start failed: %s", to_string(r.error()));
+        return false;
+    }
+    ESP_LOGI(kTag, "VEML6031X00: on, active force mode, starting at %s", RangeText(range).text);
+    return true;
+}
+
 // Everything on the sensor bus, set up again after every rail cycle.
 struct Bus {
     EspI2cBus bus;
@@ -495,15 +550,28 @@ struct Bus {
     Health sgp41_health{"SGP41", RailRecovery::kStuckReadings};
     uint32_t sgp41_conditioning_left = Sgp41::kConditioningSeconds;
 
-    std::array<const Health *, 4> watched() const
+    // Revision 2.0's light sensor (only used where board::parts() has it).
+    Veml6031 veml6031{bus};
+    Health veml6031_health{"VEML6031X00", RailRecovery::kStuckLightReadings};
+    Veml6031Range veml6031_range;
+    bool veml6031_ready = false;
+    bool veml6031_pending = false;      // triggered, to be read in the next tick
+    uint32_t veml6031_countdown = 0;    // ticks until the next trigger
+
+    std::array<const Health *, 5> watched() const
     {
-        return {&sht45_health, &bmp580_health, &scd41_health, &sgp41_health};
+        return {&sht45_health, &bmp580_health, &scd41_health, &sgp41_health, &veml6031_health};
     }
-    std::array<Health *, 4> watched() { return {&sht45_health, &bmp580_health, &scd41_health, &sgp41_health}; }
-    // A sensor, or the bus, that recovery should deal with.
+    std::array<Health *, 5> watched()
+    {
+        return {&sht45_health, &bmp580_health, &scd41_health, &sgp41_health, &veml6031_health};
+    }
+    bool mic_watched() const { return g_parts.microphone && g_settings.ics43434 && mic::running(); }
+    // A sensor, or the bus, that recovery should deal with. The microphone is not on the bus, but on
+    // the same rail.
     bool any_stuck() const
     {
-        if (!bus.is_open()) {
+        if (!bus.is_open() || (mic_watched() && mic::stuck())) {
             return true;
         }
         const auto all = watched();
@@ -512,26 +580,36 @@ struct Bus {
     // A sensor given up as missing: not for recovery, but not working either.
     bool any_missing() const
     {
+        if (mic_watched() && mic::missing()) {
+            return true;
+        }
         const auto all = watched();
         return std::any_of(all.begin(), all.end(), [](const Health *h) { return h->missing(); });
     }
-    // Per sensor: SensorHealth::state(), or Retrying for all while the bus is not open (it is
-    // recovered like a stuck sensor).
+    // Per sensor: SensorHealth::state(), or Retrying for all on the bus while it is not open (it is
+    // recovered like a stuck sensor). The light sensor and the microphone only on a board with them.
     SensorStatus status() const
     {
         const auto or_off = [](bool on, SensorState state) { return on ? state : SensorState::Off; };
         const bool scd41_on = g_settings.scd41 != Scd41Mode::Off;
-        if (!bus.is_open()) {
-            return {or_off(g_settings.sht45, SensorState::Retrying), or_off(scd41_on, SensorState::Retrying),
-                    or_off(g_settings.sgp41, SensorState::Retrying), or_off(g_settings.bmp580, SensorState::Retrying)};
+        const bool open = bus.is_open();
+        const auto on_bus = [open](const Health &h) { return open ? h.state() : SensorState::Retrying; };
+        SensorStatus s{or_off(g_settings.sht45, on_bus(sht45_health)), or_off(scd41_on, on_bus(scd41_health)),
+                       or_off(g_settings.sgp41, on_bus(sgp41_health)), or_off(g_settings.bmp580, on_bus(bmp580_health)),
+                       std::nullopt, std::nullopt};
+        if (g_parts.light_sensor) {
+            s.veml6031 = or_off(g_settings.veml6031, on_bus(veml6031_health));
         }
-        return {or_off(g_settings.sht45, sht45_health.state()), or_off(scd41_on, scd41_health.state()),
-                or_off(g_settings.sgp41, sgp41_health.state()), or_off(g_settings.bmp580, bmp580_health.state())};
+        if (g_parts.microphone) {
+            // A microphone whose task or I2S channel could not be created is failed.
+            s.ics43434 = or_off(g_settings.ics43434, mic::running() ? mic::state() : SensorState::Failed);
+        }
+        return s;
     }
     bool all_working() const
     {
         const auto all = watched();
-        return bus.is_open() &&
+        return bus.is_open() && !(mic_watched() && mic::failing()) &&
                std::all_of(all.begin(), all.end(), [](const Health *h) { return h->failures() == 0; });
     }
 };
@@ -572,12 +650,31 @@ void init_sensors(Bus &b)
         switch_off_sgp41(b.sgp41);
     }
     b.sgp41_conditioning_left = Sgp41::kConditioningSeconds;
+
+    // The light sensor starts at its least sensitive range after every power-up (Vishay's application
+    // note 80201), first trigger in the next tick (Vishay's example waits 1 s after switching on).
+    b.veml6031_range.restart();
+    b.veml6031_pending = false;
+    b.veml6031_countdown = 1;
+    b.veml6031_ready = false;
+    if (g_parts.light_sensor && g_settings.veml6031) {
+        b.veml6031_ready = init_veml6031(b.veml6031, b.veml6031_range.current());
+    } else if (g_parts.light_sensor) {
+        // Shut down after power-up anyway; this covers a restart that skipped the rail cycle.
+        if (auto r = b.veml6031.shut_down(); r) {
+            ESP_LOGI(kTag, "VEML6031X00: switched off in the settings, shut down");
+        } else {
+            ESP_LOGW(kTag, "VEML6031X00: not shut down: %s", to_string(r.error()));
+        }
+    }
 }
 
 // Recovery: releases the bus, switches the sensor rail off and on, and sets everything up again
 // (board.h: the bus driver must be gone before the rail goes off). Takes about 2.5 s.
 void cycle_rail(Bus &b)
 {
+    // The microphone's clocks first: stopped and held low before its supply goes (sensors/microphone.h).
+    mic::before_rail_off();
     b.bus.close();
     if (const esp_err_t err = board::set_sensor_rail(false); err != ESP_OK) {
         ESP_LOGE(kTag, "sensor rail not switched off: %s", esp_err_to_name(err));
@@ -589,6 +686,7 @@ void cycle_rail(Bus &b)
     }
     wait_ms(kPowerUpMs);
     esp_task_wdt_reset();
+    mic::after_rail_on();
     open_bus(b.bus);
     if (b.bus.is_open()) {
         init_sensors(b);
@@ -602,13 +700,16 @@ void cycle_rail(Bus &b)
 // Logs which sensors are stuck, then cycles the rail.
 void recover(Bus &b, const RailRecovery &recovery)
 {
-    char names[48] = {};
+    char names[80] = {};
     std::size_t used = 0;
     for (const Health *h : std::as_const(b).watched()) {
         if (h->stuck() && used < sizeof(names)) {
             used += static_cast<std::size_t>(
                 snprintf(names + used, sizeof(names) - used, "%s%s", used > 0 ? ", " : "", h->name()));
         }
+    }
+    if (b.mic_watched() && mic::stuck() && used < sizeof(names)) {
+        used += static_cast<std::size_t>(snprintf(names + used, sizeof(names) - used, "%sICS-43434", used > 0 ? ", " : ""));
     }
     ESP_LOGW(kTag, "recovery %" PRIu32 ": %s not working; switching the sensor rail off and on",
              recovery.count(), b.bus.is_open() ? names : "sensor bus");
@@ -700,6 +801,63 @@ private:
     bool read_failure_logged_ = false;
 };
 
+// One tick of the light sensor: read the measurement triggered in an earlier tick, then trigger the
+// next one when its interval is up, or at once when the range changed. Each measurement takes at most
+// 480 ms (sensors/veml6031.h); it is read a tick (1 s) after its trigger.
+void step_veml6031(Bus &b, uint32_t tick, esp_log_level_t level)
+{
+    if (!g_parts.light_sensor || !g_settings.veml6031) {
+        return;
+    }
+    if (!b.veml6031_ready) {
+        const bool missing = b.veml6031_health.missing();
+        if (tick % (missing ? kRetryMissingTicks : kRetryInitTicks) == 0) {
+            b.veml6031_range.restart();
+            b.veml6031_ready = init_veml6031(b.veml6031, b.veml6031_range.current(), missing);
+            b.veml6031_pending = false;
+            b.veml6031_countdown = 1;
+            if (!b.veml6031_ready) {
+                b.veml6031_health.failed(SensorError::NotReady);
+            }
+        }
+        return;
+    }
+    if (b.veml6031_pending) {
+        b.veml6031_pending = false;
+        const VemlRange range = b.veml6031_range.current();
+        const auto raw = b.veml6031.read();
+        if (!raw) {
+            b.veml6031_health.failed(raw.error());
+        } else {
+            b.veml6031_health.ok();
+            const LightSample sample = to_sample(range, *raw);
+            {
+                std::lock_guard<std::mutex> lock(g_snapshot_lock);
+                g_snapshot.add_light(sample);
+            }
+            const uint32_t mlx = sample.visible_e4 ? (*sample.visible_e4 + 5) / 10 : 0;
+            ESP_LOG_LEVEL_LOCAL(level, kTag, "VEML6031X00: %s lx (counts %u visible, %u IR at %s)",
+                                sample.visible_e4 ? Milli(static_cast<int32_t>(mlx)).text : "saturated", raw->als,
+                                raw->ir, RangeText(range).text);
+            if (b.veml6031_range.update(*raw)) {
+                ESP_LOGD(kTag, "VEML6031X00: range %s", RangeText(b.veml6031_range.current()).text);
+                b.veml6031_countdown = 0;  // measure again at once with the new range
+            }
+        }
+    }
+    if (b.veml6031_countdown > 0) {
+        --b.veml6031_countdown;
+    }
+    if (b.veml6031_countdown == 0) {
+        if (auto r = b.veml6031.trigger(b.veml6031_range.current()); r) {
+            b.veml6031_pending = true;
+        } else {
+            b.veml6031_health.failed(r.error());
+        }
+        b.veml6031_countdown = g_settings.veml6031_interval_s;
+    }
+}
+
 // Static, not on the task's stack: the drivers, the gas index states and the keeper.
 Bus g_bus;
 GasIndex g_voc_index{GasIndex::Kind::Voc};
@@ -765,6 +923,8 @@ bool measure(Bus &b, uint32_t tick)
         }
     }
 
+    step_veml6031(b, tick, level);
+
     // After the SHT45, whose reading of this tick compensates it.
     const bool sampled = g_settings.sgp41 && step_sgp41(b.sgp41, g_voc_index, g_nox_index, b.sgp41_health,
                                                         b.sgp41_conditioning_left, sht, level);
@@ -793,6 +953,18 @@ void task(void *)
     ESP_LOGI(kTag, "settings: SHT45 %s, SCD41 %.*s (a value every %" PRIu32 " s), SGP41 %s, BMP580 %s",
              g_settings.sht45 ? "on" : "off", static_cast<int>(scd41_mode.size()), scd41_mode.data(),
              scd41_period_s(g_settings), g_settings.sgp41 ? "on" : "off", g_settings.bmp580 ? "on" : "off");
+    if (g_parts.light_sensor) {
+        const std::string_view gain = light_gain_name(g_settings.veml6031_gain);
+        const std::string_view time = light_integration_name(g_settings.veml6031_integration);
+        ESP_LOGI(kTag, "settings: VEML6031X00 %s (every %u s, gain %.*s, integration time %.*s)",
+                 g_settings.veml6031 ? "on" : "off", static_cast<unsigned>(g_settings.veml6031_interval_s),
+                 static_cast<int>(gain.size()), gain.data(), static_cast<int>(time.size()), time.data());
+    }
+    if (g_parts.microphone) {
+        ESP_LOGI(kTag, "settings: ICS-43434 %s (%u Hz, offset %s dB)", g_settings.ics43434 ? "on" : "off",
+                 static_cast<unsigned>(g_settings.ics43434_rate_hz),
+                 format_offset_db(g_settings.ics43434_offset_tenths_db).text);
+    }
 
     open_bus(g_bus.bus);
     if (g_bus.bus.is_open()) {
@@ -834,6 +1006,11 @@ SensorSnapshot take_snapshot()
         std::lock_guard<std::mutex> lock(g_snapshot_lock);
         s = g_snapshot.take(uptime_s());
     }
+    if (mic::running()) {
+        const mic::SoundLevels levels = mic::take_levels();
+        s.sound_leq_mdb = levels.leq_mdb;
+        s.sound_max_mdb = levels.max_mdb;
+    }
     s.status = unpack(g_status);
     return s;
 }
@@ -841,12 +1018,20 @@ SensorSnapshot take_snapshot()
 esp_err_t start_task(const SensorSettings &settings)
 {
     g_settings = settings;
+    g_parts = board::parts(board::revision());
+    g_bus.veml6031_range = Veml6031Range(range_setting(settings));
     {
         std::lock_guard<std::mutex> lock(g_snapshot_lock);
         g_snapshot.set_co2_max_age(co2_max_age_s(g_settings));
     }
     const BaseType_t ok = xTaskCreate(task, "sensors", kStackBytes, nullptr, kPriority, nullptr);
     ESP_RETURN_ON_FALSE(ok == pdPASS, ESP_ERR_NO_MEM, kTag, "task create");
+    if (g_parts.microphone && g_settings.ics43434) {
+        // A microphone that cannot start costs only its levels; its state is then "failed".
+        if (const esp_err_t err = mic::start(g_settings); err != ESP_OK) {
+            ESP_LOGE(kTag, "ICS-43434: not started: %s", esp_err_to_name(err));
+        }
+    }
     return ESP_OK;
 }
 

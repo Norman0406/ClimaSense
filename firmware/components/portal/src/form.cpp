@@ -210,6 +210,71 @@ FormResult apply_form(std::string_view body, const net::NetSettings &current_net
         r.sensors.sgp41 = form_value(body, field::kSgp41).status == FieldStatus::Present;
         r.sensors.bmp580 = form_value(body, field::kBmp580).status == FieldStatus::Present;
     }
+
+    // Light sensor (revision 2.0).
+    if (form_value(body, field::kLightSection).status == FieldStatus::Present) {
+        r.sensors.veml6031 = form_value(body, field::kLight).status == FieldStatus::Present;
+    }
+    FormValue light_interval = form_value(body, field::kLightInterval);
+    if (light_interval.status == FieldStatus::Malformed) {
+        r.errors.push_back({field::kLightInterval, "could not be read; please enter it again"});
+    } else if (light_interval.status == FieldStatus::Present) {
+        const auto parsed = settings::parse_seconds(light_interval.value);
+        if (parsed && *parsed >= sensors::kMinLightIntervalS && *parsed <= sensors::kMaxLightIntervalS) {
+            r.sensors.veml6031_interval_s = *parsed;
+        } else {
+            r.errors.push_back({field::kLightInterval, "must be a number of seconds between " +
+                                                           std::to_string(sensors::kMinLightIntervalS) + " and " +
+                                                           std::to_string(sensors::kMaxLightIntervalS)});
+        }
+    }
+    if (const FormValue gain = form_value(body, field::kLightGain); gain.status != FieldStatus::Missing) {
+        const auto parsed = gain.status == FieldStatus::Present ? sensors::parse_light_gain(gain.value) : std::nullopt;
+        if (parsed) {
+            r.sensors.veml6031_gain = *parsed;
+        } else {
+            r.errors.push_back({field::kLightGain, "could not be read; please choose it again"});
+        }
+    }
+    if (const FormValue time = form_value(body, field::kLightIntegration); time.status != FieldStatus::Missing) {
+        const auto parsed =
+            time.status == FieldStatus::Present ? sensors::parse_light_integration(time.value) : std::nullopt;
+        if (parsed) {
+            r.sensors.veml6031_integration = *parsed;
+        } else {
+            r.errors.push_back({field::kLightIntegration, "could not be read; please choose it again"});
+        }
+    }
+
+    // Microphone (revision 2.0).
+    if (form_value(body, field::kMicSection).status == FieldStatus::Present) {
+        r.sensors.ics43434 = form_value(body, field::kMic).status == FieldStatus::Present;
+    }
+    if (const FormValue rate = form_value(body, field::kMicRate); rate.status != FieldStatus::Missing) {
+        const auto parsed = rate.status == FieldStatus::Present ? settings::parse_port(rate.value) : std::nullopt;
+        if (parsed && sensors::valid_mic_rate(*parsed)) {
+            r.sensors.ics43434_rate_hz = *parsed;
+        } else {
+            r.errors.push_back({field::kMicRate, "could not be read; please choose it again"});
+        }
+    }
+    FormValue offset = form_value(body, field::kMicOffset);
+    if (offset.status == FieldStatus::Malformed) {
+        r.errors.push_back({field::kMicOffset, "could not be read; please enter it again"});
+    } else if (offset.status == FieldStatus::Present) {
+        // A decimal comma is taken as well: "-3,5".
+        std::string text = offset.value;
+        for (char &c : text) {
+            c = c == ',' ? '.' : c;
+        }
+        const auto parsed = sensors::parse_offset_db(text);
+        if (parsed && *parsed >= sensors::kMinMicOffsetTenths && *parsed <= sensors::kMaxMicOffsetTenths) {
+            r.sensors.ics43434_offset_tenths_db = *parsed;
+        } else {
+            r.errors.push_back({field::kMicOffset, "must be a number of dB between -20.0 and 20.0, with at most "
+                                                   "one decimal"});
+        }
+    }
     take(body, field::kSntpServer, r.net.sntp_server, r.errors);
     take(body, field::kTimezone, r.net.timezone, r.errors);
 

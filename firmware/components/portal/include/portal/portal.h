@@ -30,6 +30,8 @@ struct Context {
     bool (*mqtt_connected)() = nullptr;  // for the status line; nullptr: shown as not connected
     bool (*display_present)() = nullptr; // whether the board has a display (display::working), asked for
                                          // each page; nullptr: none, the display's section is left out
+    bool light_sensor = false;           // board::parts(): show the light sensor's section
+    bool microphone = false;             // board::parts(): show the microphone's section
 };
 
 // Opens setup mode, or, if it is open already, starts its 10 minutes again. Needs Wi-Fi started

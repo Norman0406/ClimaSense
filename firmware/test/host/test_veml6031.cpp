@@ -206,6 +206,21 @@ TEST(Veml6031Range, PartlyFixedLaddersRunOverTheOtherSetting)
     EXPECT_EQ(fixed.current(), (VemlRange{false, VemlGain::X2, VemlIntegration::Ms100}));
 }
 
+TEST(Veml6031Range, FromTheSettings)
+{
+    sensors::SensorSettings s;
+    EXPECT_EQ(sensors::range_setting(s), VemlRangeSetting{});
+    s.veml6031_gain = sensors::LightGain::X0_5;
+    s.veml6031_integration = sensors::LightIntegration::Ms400;
+    EXPECT_EQ(sensors::range_setting(s), (VemlRangeSetting{VemlGain::X0_5, VemlIntegration::Ms400}));
+    s.veml6031_gain = sensors::LightGain::X2;
+    s.veml6031_integration = sensors::LightIntegration::Auto;
+    EXPECT_EQ(sensors::range_setting(s), (VemlRangeSetting{VemlGain::X2, std::nullopt}));
+    s.veml6031_gain = sensors::LightGain::Auto;
+    s.veml6031_integration = sensors::LightIntegration::Ms50;
+    EXPECT_EQ(sensors::range_setting(s), (VemlRangeSetting{std::nullopt, VemlIntegration::Ms50}));
+}
+
 TEST(Veml6031Range, DarknessGoesStraightToTheMostSensitiveRange)
 {
     Veml6031Range range;

@@ -29,6 +29,7 @@
 
 #include "sensors/i2c_bus.h"
 #include "sensors/sensor_error.h"
+#include "sensors/settings.h"
 
 namespace sensors {
 
@@ -156,6 +157,19 @@ struct VemlRangeSetting {
     std::optional<VemlIntegration> integration;
     friend constexpr bool operator==(const VemlRangeSetting &, const VemlRangeSetting &) = default;
 };
+
+// The range setting of the settings record (sensors/settings.h).
+constexpr VemlRangeSetting range_setting(const SensorSettings &settings)
+{
+    VemlRangeSetting r;
+    if (settings.veml6031_gain != LightGain::Auto) {
+        r.gain = static_cast<VemlGain>(static_cast<int>(settings.veml6031_gain) - 1);
+    }
+    if (settings.veml6031_integration != LightIntegration::Auto) {
+        r.integration = static_cast<VemlIntegration>(static_cast<int>(settings.veml6031_integration) - 1);
+    }
+    return r;
+}
 
 // The automatic range, after Vishay's AGC application note (document 80303): keep the larger of the
 // two channels between 25 000 and 55 000 counts, and start with the least sensitive range at power-up

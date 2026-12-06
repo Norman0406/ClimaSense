@@ -1,4 +1,6 @@
 #include <algorithm>
+#include <initializer_list>
+#include <utility>
 #include <expected>
 #include <map>
 #include <span>
@@ -8,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "settings/device.h"
+#include "sensors/settings.h"
 #include "settings/store.h"
 #include "fake_store.h"
 
@@ -287,6 +290,98 @@ TEST(SensorSettings, DefaultsWhenNothingIsStored)
     EXPECT_TRUE(loaded.value.sht45);
     EXPECT_TRUE(loaded.value.sgp41);
     EXPECT_TRUE(loaded.value.bmp580);
+    // Revision 2.0's light sensor and microphone.
+    EXPECT_TRUE(loaded.value.veml6031);
+    EXPECT_EQ(loaded.value.veml6031_interval_s, 5);
+    EXPECT_EQ(loaded.value.veml6031_gain, sensors::LightGain::Auto);
+    EXPECT_EQ(loaded.value.veml6031_integration, sensors::LightIntegration::Auto);
+    EXPECT_TRUE(loaded.value.ics43434);
+    EXPECT_EQ(loaded.value.ics43434_rate_hz, 16000);
+    EXPECT_EQ(loaded.value.ics43434_offset_tenths_db, 0);
+}
+
+TEST(SensorSettings, LightAndMicrophoneRoundTrip)
+{
+    FakeStore store;
+    sensors::SensorSettings s;
+    s.veml6031 = false;
+    s.veml6031_interval_s = 60;
+    s.veml6031_gain = sensors::LightGain::X0_66;
+    s.veml6031_integration = sensors::LightIntegration::Ms50;
+    s.ics43434 = false;
+    s.ics43434_rate_hz = 48000;
+    s.ics43434_offset_tenths_db = -35;
+    EXPECT_FALSE(settings::save_sensors(store, s));
+    EXPECT_EQ(store.committed[key::kVeml6031], "0");
+    EXPECT_EQ(store.committed[key::kVeml6031Interval], "60");
+    EXPECT_EQ(store.committed[key::kVeml6031Gain], "x0.66");
+    EXPECT_EQ(store.committed[key::kVeml6031Integration], "50ms");
+    EXPECT_EQ(store.committed[key::kIcs43434], "0");
+    EXPECT_EQ(store.committed[key::kIcs43434Rate], "48000");
+    EXPECT_EQ(store.committed[key::kIcs43434Offset], "-3.5");
+    const auto loaded = settings::load_sensors(store, sensors::SensorSettings{});
+    EXPECT_FALSE(loaded.rejected);
+    EXPECT_FALSE(loaded.value.veml6031);
+    EXPECT_EQ(loaded.value.veml6031_interval_s, 60);
+    EXPECT_EQ(loaded.value.veml6031_gain, sensors::LightGain::X0_66);
+    EXPECT_EQ(loaded.value.veml6031_integration, sensors::LightIntegration::Ms50);
+    EXPECT_FALSE(loaded.value.ics43434);
+    EXPECT_EQ(loaded.value.ics43434_rate_hz, 48000);
+    EXPECT_EQ(loaded.value.ics43434_offset_tenths_db, -35);
+}
+
+TEST(SensorSettings, LightAndMicrophoneValuesAreChecked)
+{
+    for (const auto &[k, v] : std::initializer_list<std::pair<const char *, const char *>>{
+             {key::kVeml6031Interval, "0"}, {key::kVeml6031Interval, "3601"}, {key::kVeml6031Gain, "x3"},
+             {key::kVeml6031Integration, "3ms"}, {key::kIcs43434Rate, "44100"}, {key::kIcs43434Offset, "20.5"},
+             {key::kIcs43434Offset, "1.25"}, {key::kVeml6031, "yes"}}) {
+        FakeStore store;
+        store.committed[k] = v;
+        EXPECT_TRUE(settings::load_sensors(store, sensors::SensorSettings{}).rejected) << k << "=" << v;
+    }
+    sensors::SensorSettings s;
+    s.ics43434_rate_hz = 8000;
+    FakeStore store;
+    EXPECT_EQ(settings::save_sensors(store, s), SaveError::Invalid);
+    s = {};
+    s.ics43434_offset_tenths_db = 201;
+    EXPECT_EQ(settings::save_sensors(store, s), SaveError::Invalid);
+    s = {};
+    s.veml6031_interval_s = 0;
+    EXPECT_EQ(settings::save_sensors(store, s), SaveError::Invalid);
+}
+
+TEST(SensorSettings, OffsetText)
+{
+    EXPECT_STREQ(sensors::format_offset_db(0).text, "0.0");
+    EXPECT_STREQ(sensors::format_offset_db(-35).text, "-3.5");
+    EXPECT_STREQ(sensors::format_offset_db(200).text, "20.0");
+    EXPECT_STREQ(sensors::format_offset_db(-5).text, "-0.5");
+    EXPECT_STREQ(sensors::format_offset_db(-1234).text, "-123.4");
+    EXPECT_EQ(sensors::parse_offset_db("-3.5"), -35);
+    EXPECT_EQ(sensors::parse_offset_db("+0.5"), 5);
+    EXPECT_EQ(sensors::parse_offset_db("12"), 120);
+    EXPECT_EQ(sensors::parse_offset_db("4."), 40);
+    EXPECT_EQ(sensors::parse_offset_db(".5"), 5);
+    for (const char *bad : {"", "-", ".", "1.25", "1e1", "a", "1.5 ", " 1", "--1", "99999"}) {
+        EXPECT_FALSE(sensors::parse_offset_db(bad)) << bad;
+    }
+    for (int16_t t = -200; t <= 200; ++t) {
+        EXPECT_EQ(sensors::parse_offset_db(sensors::format_offset_db(t).text), t);
+    }
+}
+
+TEST(SensorSettings, LightRangeNames)
+{
+    for (const auto g : sensors::kLightGains) {
+        EXPECT_EQ(sensors::parse_light_gain(sensors::light_gain_name(g)), g);
+    }
+    for (const auto i : sensors::kLightIntegrations) {
+        EXPECT_EQ(sensors::parse_light_integration(sensors::light_integration_name(i)), i);
+    }
+    EXPECT_FALSE(sensors::parse_light_gain("X1"));
+    EXPECT_FALSE(sensors::parse_light_integration("100"));
 }
 
 TEST(SensorSettings, RoundTrip)
@@ -303,7 +398,7 @@ TEST(SensorSettings, RoundTrip)
     EXPECT_EQ(store.committed[key::kScd41Mode], "low_power");
     EXPECT_EQ(store.committed[key::kScd41Interval], "60");
     const auto loaded = settings::load_sensors(store, sensors::SensorSettings{});
-    EXPECT_EQ(loaded.stored_fields, 5);
+    EXPECT_EQ(loaded.stored_fields, 12);  // the light sensor's and the microphone's too
     EXPECT_FALSE(loaded.value.sht45);
     EXPECT_EQ(loaded.value.scd41, sensors::Scd41Mode::LowPower);
     EXPECT_EQ(loaded.value.scd41_interval_s, 60);

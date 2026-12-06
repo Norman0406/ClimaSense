@@ -7,6 +7,10 @@ namespace telemetry {
 
 namespace {
 
+// Which board carries a value: every board, or only one with the light sensor or the microphone
+// (revision 2.0, board::parts()).
+enum class Part : uint8_t { All, Light, Mic };
+
 struct ValueInfo {
     const char *field;         // key in the state JSON
     const char *name;          // shown in Home Assistant
@@ -14,12 +18,14 @@ struct ValueInfo {
     const char *device_class;  // nullptr: none
     bool diagnostic;
     bool enabled = true;  // false: Home Assistant creates the entity switched off
+    Part part = Part::All;
 };
 
 // The values of the state message, in its order. The sensors' own temperatures and the raw gas
 // signals are for looking into the board, not the room: diagnostic and switched off, so that the
-// device page shows one temperature.
-constexpr std::array<ValueInfo, 17> kValues{{
+// device page shows one temperature. Home Assistant's sound_pressure class takes "dB" or "dBA"; the
+// levels are A-weighted, so "dBA". The IR values have no class: Home Assistant has none for them.
+constexpr std::array<ValueInfo, 23> kValues{{
     {"temperature_c", "Temperature", "°C", "temperature", false},
     {"humidity_pct", "Humidity", "%", "humidity", false},
     {"pressure_hpa", "Pressure", "hPa", "atmospheric_pressure", false},
@@ -27,6 +33,11 @@ constexpr std::array<ValueInfo, 17> kValues{{
     {"co2_age_s", "CO2 age", "s", "duration", true},
     {"voc_index", "VOC index", nullptr, nullptr, false},  // Home Assistant has no class for an index
     {"nox_index", "NOx index", nullptr, nullptr, false},
+    {"illuminance_lx", "Illuminance", "lx", "illuminance", false, true, Part::Light},
+    {"ir_ratio", "IR to visible light", nullptr, nullptr, false, true, Part::Light},
+    {"sound_leq_dba", "Sound level", "dBA", "sound_pressure", false, true, Part::Mic},
+    {"sound_max_dba", "Sound level maximum", "dBA", "sound_pressure", false, true, Part::Mic},
+    {"ir_counts", "IR counts", nullptr, nullptr, true, false, Part::Light},
     {"voc_raw", "VOC raw signal", nullptr, nullptr, true, false},
     {"nox_raw", "NOx raw signal", nullptr, nullptr, true, false},
     {"scd41_temperature_c", "SCD41 temperature", "°C", "temperature", true, false},
@@ -35,6 +46,7 @@ constexpr std::array<ValueInfo, 17> kValues{{
     {"chip_temperature_c", "ESP32 temperature", "°C", "temperature", true, false},
     {"sht45_samples", "SHT45 samples", nullptr, nullptr, true, false},
     {"bmp580_samples", "BMP580 samples", nullptr, nullptr, true, false},
+    {"veml6031_samples", "VEML6031X00 samples", nullptr, nullptr, true, false, Part::Light},
     {"rssi_dbm", "Wi-Fi signal", "dBm", "signal_strength", true},
     {"uptime_s", "Uptime", "s", "duration", true},
 }};
@@ -44,13 +56,26 @@ constexpr std::array<ValueInfo, 17> kValues{{
 struct SensorCheck {
     const char *field;
     const char *name;
+    Part part = Part::All;
 };
-constexpr std::array<SensorCheck, 4> kSensorChecks{{
+constexpr std::array<SensorCheck, 6> kSensorChecks{{
     {"sht45_state", "SHT45"},
     {"scd41_state", "SCD41"},
     {"sgp41_state", "SGP41"},
     {"bmp580_state", "BMP580"},
+    {"veml6031_state", "VEML6031X00", Part::Light},
+    {"ics43434_state", "ICS-43434", Part::Mic},
 }};
+
+bool on_board(Part part, const DiscoveryInfo &info)
+{
+    switch (part) {
+    case Part::All:   return true;
+    case Part::Light: return info.light_sensor;
+    case Part::Mic:   return info.microphone;
+    }
+    return true;
+}
 constexpr std::array<sensors::SensorState, 5> kStates{sensors::SensorState::Unknown, sensors::SensorState::Ok,
                                                       sensors::SensorState::Retrying, sensors::SensorState::Failed,
                                                       sensors::SensorState::Off};
@@ -250,6 +275,11 @@ std::string state_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     if (s.co2_age_s) add_number(out, "co2_age_s", std::to_string(*s.co2_age_s));
     if (s.voc_index) add_number(out, "voc_index", std::to_string(*s.voc_index));
     if (s.nox_index) add_number(out, "nox_index", std::to_string(*s.nox_index));
+    if (s.illuminance_mlx) add_number(out, "illuminance_lx", fixed(*s.illuminance_mlx, 1000, 3));
+    if (s.ir_ratio_milli) add_number(out, "ir_ratio", fixed(*s.ir_ratio_milli, 1000, 3));
+    if (s.sound_leq_mdb) add_number(out, "sound_leq_dba", fixed(*s.sound_leq_mdb, 1000, 1));
+    if (s.sound_max_mdb) add_number(out, "sound_max_dba", fixed(*s.sound_max_mdb, 1000, 1));
+    if (s.ir_mcounts) add_number(out, "ir_counts", fixed(*s.ir_mcounts, 1000, 2));
     if (s.voc_raw) add_number(out, "voc_raw", std::to_string(*s.voc_raw));
     if (s.nox_raw) add_number(out, "nox_raw", std::to_string(*s.nox_raw));
     if (s.scd41_temperature_mc) add_number(out, "scd41_temperature_c", fixed(*s.scd41_temperature_mc, 1000, 3));
@@ -259,10 +289,14 @@ std::string state_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     // Always sent: 0 is the news here.
     add_number(out, "sht45_samples", std::to_string(s.sht45_samples));
     add_number(out, "bmp580_samples", std::to_string(s.bmp580_samples));
+    if (s.status.veml6031) add_number(out, "veml6031_samples", std::to_string(s.veml6031_samples));
     add_string(out, "sht45_state", sensors::state_name(s.status.sht45));
     add_string(out, "scd41_state", sensors::state_name(s.status.scd41));
     add_string(out, "sgp41_state", sensors::state_name(s.status.sgp41));
     add_string(out, "bmp580_state", sensors::state_name(s.status.bmp580));
+    // Only on a board with the part (an empty status).
+    if (s.status.veml6031) add_string(out, "veml6031_state", sensors::state_name(*s.status.veml6031));
+    if (s.status.ics43434) add_string(out, "ics43434_state", sensors::state_name(*s.status.ics43434));
     if (meta.rssi_dbm) add_number(out, "rssi_dbm", std::to_string(*meta.rssi_dbm));
     add_number(out, "uptime_s", std::to_string(meta.uptime_s));
     out += '}';
@@ -419,6 +453,9 @@ std::vector<Message> discovery_messages(const DiscoveryInfo &info)
 
     std::vector<Message> messages;
     for (const ValueInfo &v : kValues) {
+        if (!on_board(v.part, info)) {
+            continue;
+        }
         std::string p = "{";
         p += "\"name\":\"" + std::string(v.name) + "\"";
         p += ",\"unique_id\":\"" + json_escape(id) + "_" + v.field + "\"";
@@ -439,6 +476,9 @@ std::vector<Message> discovery_messages(const DiscoveryInfo &info)
         options += std::string(options.empty() ? "" : ",") + "\"" + sensors::state_name(s) + "\"";
     }
     for (const SensorCheck &c : kSensorChecks) {
+        if (!on_board(c.part, info)) {
+            continue;
+        }
         std::string p = "{";
         p += "\"name\":\"" + std::string(c.name) + "\"";
         p += ",\"unique_id\":\"" + json_escape(id) + "_" + c.field + "\"";

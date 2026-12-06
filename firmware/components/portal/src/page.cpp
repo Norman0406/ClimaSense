@@ -441,6 +441,54 @@ std::string render_settings_page(const PageModel &m)
     checkbox(out, field::kBmp580, se.bmp580, "On");
     out += "</section>";
 
+    // --- Light and sound: only on a board with them (revision 2.0) ---
+    if (m.light_sensor) {
+        section(out, "Light (VEML6031X00)",
+                "Illuminance and infrared, averaged over each message's interval. Automatic range: the sensor "
+                "picks gain and integration time itself, from 0.003 lx up to about 21 000 lx.");
+        out += "<input type=\"hidden\" name=\"light_form\" value=\"1\">";
+        checkbox(out, field::kLight, se.veml6031, "On <span class=\"hint\">(off: shut down, no light values)</span>");
+        label(out, "veml_interval", "Measure every", "(seconds, 1 to 3600)");
+        input(out, m.errors, "text", field::kLightInterval, std::to_string(se.veml6031_interval_s),
+              " maxlength=\"4\" inputmode=\"numeric\"");
+        field_error(out, m.errors, field::kLightInterval);
+        label(out, "veml_gain", "Gain");
+        static constexpr std::pair<std::string_view, std::string_view> kGainOptions[] = {
+            {"auto", "Automatic"}, {"x0.5", "x0.5"}, {"x0.66", "x0.66"}, {"x1", "x1"}, {"x2", "x2"},
+        };
+        select(out, m.errors, field::kLightGain, sensors::light_gain_name(se.veml6031_gain), kGainOptions);
+        field_error(out, m.errors, field::kLightGain);
+        label(out, "veml_it", "Integration time");
+        static constexpr std::pair<std::string_view, std::string_view> kTimeOptions[] = {
+            {"auto", "Automatic"}, {"50ms", "50 ms"}, {"100ms", "100 ms"}, {"200ms", "200 ms"}, {"400ms", "400 ms"},
+        };
+        select(out, m.errors, field::kLightIntegration, sensors::light_integration_name(se.veml6031_integration),
+               kTimeOptions);
+        field_error(out, m.errors, field::kLightIntegration);
+        out += "</section>";
+    }
+    if (m.microphone) {
+        section(out, "Sound level (ICS-43434)",
+                "A-weighted level over each message's interval and its loudest eighth of a second, in dB(A). "
+                "Only these two numbers leave the board, never sound.");
+        out += "<input type=\"hidden\" name=\"mic_form\" value=\"1\">";
+        checkbox(out, field::kMic, se.ics43434, "On <span class=\"hint\">(off: microphone without clock, no "
+                                                "sound level)</span>");
+        label(out, "mic_rate", "Sample rate");
+        static constexpr std::pair<std::string_view, std::string_view> kRateOptions[] = {
+            {"16000", "16 kHz (sound up to 5 kHz, less power)"},
+            {"48000", "48 kHz (sound up to 16 kHz)"},
+        };
+        const std::string rate = std::to_string(se.ics43434_rate_hz);
+        select(out, m.errors, field::kMicRate, rate, kRateOptions);
+        field_error(out, m.errors, field::kMicRate);
+        label(out, "mic_offset", "Calibration offset", "(dB, -20.0 to 20.0; added to every level)");
+        input(out, m.errors, "text", field::kMicOffset, sensors::format_offset_db(se.ics43434_offset_tenths_db).text,
+              " maxlength=\"5\" inputmode=\"decimal\"");
+        field_error(out, m.errors, field::kMicOffset);
+        out += "</section>";
+    }
+
     // --- MQTT broker ---
     section(out, "MQTT broker", mq.host.empty() ? "No broker set: values are not sent." : std::string_view{});
     out += "<input type=\"hidden\" name=\"mqtt_form\" value=\"1\">";

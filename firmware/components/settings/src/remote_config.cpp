@@ -235,8 +235,23 @@ private:
             if (digits == 0 || (digits > 1 && text_[first] == '0')) {
                 return fail("not a valid number");
             }
-            if (peek() == '.' || peek() == 'e' || peek() == 'E') {
-                return fail("only whole numbers are supported");
+            if (take('.')) {
+                const std::size_t fraction = pos_;
+                while (peek() >= '0' && peek() <= '9') {
+                    ++pos_;
+                }
+                if (pos_ == fraction) {
+                    return fail("not a valid number");
+                }
+                if (peek() == 'e' || peek() == 'E') {
+                    return fail("numbers with an exponent are not supported");
+                }
+                v.type = JsonValue::Type::Decimal;
+                v.text = std::string(text_.substr(first - (negative ? 1 : 0), pos_ - first + (negative ? 1 : 0)));
+                return v;
+            }
+            if (peek() == 'e' || peek() == 'E') {
+                return fail("numbers with an exponent are not supported");
             }
             if (digits > 18) {
                 return fail("a number is too large");
@@ -262,8 +277,8 @@ constexpr std::string_view kPortalOnly = "can only be changed in the setup porta
 
 class Applier {
 public:
-    Applier(ConfigChange &change, const AllSettings &current, std::string_view device_id, bool has_display)
-        : r_(change), current_(current), device_id_(device_id), has_display_(has_display)
+    Applier(ConfigChange &change, const AllSettings &current, std::string_view device_id, BoardFeatures features)
+        : r_(change), current_(current), device_id_(device_id), features_(features)
     {
     }
 
@@ -284,7 +299,7 @@ public:
         } else if (k == "mqtt_config") {
             boolean(m, s.device.mqtt_config);
         } else if (k == "display_refresh_s") {
-            if (!has_display_) {
+            if (!features_.display) {
                 error(k, "this board has no display");
             } else if (const auto n = integer(m)) {
                 if (*n < kMinDisplayRefreshS || *n > kMaxDisplayRefreshS) {
@@ -339,6 +354,48 @@ public:
             boolean(m, s.sensors.sgp41);
         } else if (k == "bmp580") {
             boolean(m, s.sensors.bmp580);
+        } else if (is_light_key(k) && !features_.light_sensor) {
+            error(k, "this board has no light sensor");
+        } else if (k == "veml6031") {
+            boolean(m, s.sensors.veml6031);
+        } else if (k == "veml6031_interval_s") {
+            if (const auto n = integer(m)) {
+                if (*n < sensors::kMinLightIntervalS || *n > sensors::kMaxLightIntervalS) {
+                    error(k, sensors::kLightIntervalProblem);
+                } else {
+                    s.sensors.veml6031_interval_s = static_cast<uint16_t>(*n);
+                }
+            }
+        } else if (k == "veml6031_gain") {
+            if (const auto text = string(m)) {
+                if (const auto gain = sensors::parse_light_gain(*text)) {
+                    s.sensors.veml6031_gain = *gain;
+                } else {
+                    error(k, "must be \"auto\", \"x0.5\", \"x0.66\", \"x1\" or \"x2\"");
+                }
+            }
+        } else if (k == "veml6031_integration") {
+            if (const auto text = string(m)) {
+                if (const auto time = sensors::parse_light_integration(*text)) {
+                    s.sensors.veml6031_integration = *time;
+                } else {
+                    error(k, "must be \"auto\", \"50ms\", \"100ms\", \"200ms\" or \"400ms\"");
+                }
+            }
+        } else if (is_mic_key(k) && !features_.microphone) {
+            error(k, "this board has no microphone");
+        } else if (k == "ics43434") {
+            boolean(m, s.sensors.ics43434);
+        } else if (k == "ics43434_rate_hz") {
+            if (const auto n = integer(m)) {
+                if (!sensors::valid_mic_rate(static_cast<uint32_t>(*n < 0 ? 0 : *n))) {
+                    error(k, sensors::kMicRateProblem);
+                } else {
+                    s.sensors.ics43434_rate_hz = static_cast<uint16_t>(*n);
+                }
+            }
+        } else if (k == "ics43434_offset_db") {
+            offset(m, s.sensors.ics43434_offset_tenths_db);
         } else if (k == "wifi_ssid") {
             same_text(m, current_.net.ssid.view());
         } else if (k == "wifi_country") {
@@ -365,9 +422,43 @@ public:
     }
 
 private:
+    static bool is_light_key(std::string_view k)
+    {
+        return k == "veml6031" || k == "veml6031_interval_s" || k == "veml6031_gain" || k == "veml6031_integration";
+    }
+    static bool is_mic_key(std::string_view k)
+    {
+        return k == "ics43434" || k == "ics43434_rate_hz" || k == "ics43434_offset_db";
+    }
+
     void error(std::string_view field, std::string_view message)
     {
         r_.errors.push_back({std::string(field), std::string(message)});
+    }
+
+    // A number of dB with at most one decimal, -20.0 to 20.0: 2, -3.5, 0.0.
+    void offset(const JsonMember &m, int16_t &tenths)
+    {
+        std::optional<int16_t> parsed;
+        if (m.value.type == JsonValue::Type::Integer) {
+            if (m.value.integer >= -1000 && m.value.integer <= 1000) {
+                parsed = static_cast<int16_t>(m.value.integer * 10);
+            }
+        } else if (m.value.type == JsonValue::Type::Decimal) {
+            parsed = sensors::parse_offset_db(m.value.text);
+            if (!parsed) {
+                error(m.key, "must have at most one decimal");
+                return;
+            }
+        } else {
+            error(m.key, "must be a number");
+            return;
+        }
+        if (!parsed || *parsed < sensors::kMinMicOffsetTenths || *parsed > sensors::kMaxMicOffsetTenths) {
+            error(m.key, sensors::kMicOffsetProblem);
+            return;
+        }
+        tenths = *parsed;
     }
 
     std::optional<std::string> string(const JsonMember &m)
@@ -424,7 +515,7 @@ private:
     ConfigChange &r_;
     const AllSettings &current_;
     std::string_view device_id_;
-    bool has_display_;
+    BoardFeatures features_;
 };
 
 std::string_view net_key(net::SettingProblem problem)
@@ -480,7 +571,7 @@ std::expected<std::vector<JsonMember>, std::string> parse_flat_object(std::strin
 }
 
 ConfigChange apply_config(std::string_view json, const AllSettings &current, std::string_view device_id,
-                          bool has_display)
+                          BoardFeatures features)
 {
     ConfigChange r;
     r.value = current;
@@ -489,7 +580,7 @@ ConfigChange apply_config(std::string_view json, const AllSettings &current, std
         r.errors.push_back({{}, members.error()});
         return r;
     }
-    Applier applier(r, current, device_id, has_display);
+    Applier applier(r, current, device_id, features);
     for (const JsonMember &m : *members) {
         applier.member(m);
     }
@@ -537,10 +628,18 @@ ConfigChange apply_config(std::string_view json, const AllSettings &current, std
     note(a.sensors.scd41_interval_s != b.sensors.scd41_interval_s, "scd41_interval_s", r.sensors_changed);
     note(a.sensors.sgp41 != b.sensors.sgp41, "sgp41", r.sensors_changed);
     note(a.sensors.bmp580 != b.sensors.bmp580, "bmp580", r.sensors_changed);
+    note(a.sensors.veml6031 != b.sensors.veml6031, "veml6031", r.sensors_changed);
+    note(a.sensors.veml6031_interval_s != b.sensors.veml6031_interval_s, "veml6031_interval_s", r.sensors_changed);
+    note(a.sensors.veml6031_gain != b.sensors.veml6031_gain, "veml6031_gain", r.sensors_changed);
+    note(a.sensors.veml6031_integration != b.sensors.veml6031_integration, "veml6031_integration", r.sensors_changed);
+    note(a.sensors.ics43434 != b.sensors.ics43434, "ics43434", r.sensors_changed);
+    note(a.sensors.ics43434_rate_hz != b.sensors.ics43434_rate_hz, "ics43434_rate_hz", r.sensors_changed);
+    note(a.sensors.ics43434_offset_tenths_db != b.sensors.ics43434_offset_tenths_db, "ics43434_offset_db",
+         r.sensors_changed);
     return r;
 }
 
-std::string config_json(const AllSettings &s, std::string_view device_id, bool has_display)
+std::string config_json(const AllSettings &s, std::string_view device_id, BoardFeatures features)
 {
     std::string out;
     out.reserve(640);
@@ -551,7 +650,7 @@ std::string config_json(const AllSettings &s, std::string_view device_id, bool h
     add_bool(out, "status_led", s.device.status_led);
     add_bool(out, "tag_scan", s.device.tag_scan);
     add_bool(out, "mqtt_config", s.device.mqtt_config);
-    if (has_display) {
+    if (features.display) {
         add_number(out, "display_refresh_s", s.device.display_refresh_s);
     }
     add_number(out, "interval_s", s.mqtt.publish_interval_s);
@@ -565,6 +664,18 @@ std::string config_json(const AllSettings &s, std::string_view device_id, bool h
     add_number(out, "scd41_interval_s", s.sensors.scd41_interval_s);
     add_bool(out, "sgp41", s.sensors.sgp41);
     add_bool(out, "bmp580", s.sensors.bmp580);
+    if (features.light_sensor) {
+        add_bool(out, "veml6031", s.sensors.veml6031);
+        add_number(out, "veml6031_interval_s", s.sensors.veml6031_interval_s);
+        add_text(out, "veml6031_gain", sensors::light_gain_name(s.sensors.veml6031_gain));
+        add_text(out, "veml6031_integration", sensors::light_integration_name(s.sensors.veml6031_integration));
+    }
+    if (features.microphone) {
+        add_bool(out, "ics43434", s.sensors.ics43434);
+        add_number(out, "ics43434_rate_hz", s.sensors.ics43434_rate_hz);
+        out += ",\"ics43434_offset_db\":";
+        out += sensors::format_offset_db(s.sensors.ics43434_offset_tenths_db).text;
+    }
     add_text(out, "wifi_ssid", s.net.ssid.view());
     add_bool(out, "wifi_password_set", !s.net.password.empty());
     add_text(out, "wifi_country", s.net.country.view());

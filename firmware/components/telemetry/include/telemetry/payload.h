@@ -8,6 +8,10 @@
 // it and share that age. Besides the room's values it carries diagnostics (added 2026-11-30): the
 // SGP41's raw signals, the SCD41's, BMP580's and ESP32-C6's own temperatures and the SHT45 and BMP580 sample
 // counts of the interval; Home Assistant gets those as diagnostic entities, switched off.
+// Revision 2.0 adds (written, not run on a board): illuminance_lx (mean of the interval), ir_ratio
+// (IR / visible, a ratio of the interval's sums), ir_counts (IR at x1 / 100 ms, diagnostic),
+// veml6031_samples, sound_leq_dba (LAeq over the interval) and sound_max_dba (the highest 125 ms
+// LAeq in it), and veml6031_state and ics43434_state, all only on a board with the part.
 #pragma once
 
 #include <cstdint>
@@ -134,6 +138,10 @@ struct DiscoveryInfo {
     std::string_view device_name;
     std::string_view firmware_version;
     std::string_view hardware_version;  // the board revision, Home Assistant's hw_version; left out if empty
+    // The parts of revision 2.0 (board::parts()): their values and states are announced only on a
+    // board that has them.
+    bool light_sensor = false;
+    bool microphone = false;
 };
 
 struct Message {
@@ -142,7 +150,8 @@ struct Message {
 };
 
 // One retained message per value, to <prefix>/sensor/<id>/<field>/config, then one per sensor
-// state (<field> sht45_state ...) as an enum sensor, to the same kind of topic.
+// state (<field> sht45_state ...) as an enum sensor, to the same kind of topic. The light sensor's
+// and the microphone's only with `light_sensor` and `microphone`.
 std::vector<Message> discovery_messages(const DiscoveryInfo &info);
 
 // The topic Home Assistant announces itself on ("online" after it restarts).
