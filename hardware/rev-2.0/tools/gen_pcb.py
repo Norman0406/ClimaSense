@@ -2130,7 +2130,14 @@ def main():
             # The three ground test pads on the back as well (2026-12-06): nothing is soldered to them, and with
             # a track round TP14 the pour reached it with one spoke only, which KiCad's rule check counts as an
             # error (the seed run counts open connections only and had kept that board).
-            solid_pour_pads={"J1", "J2", "U1", "U2", "U3", "U9", "U10", "TP4", "TP13", "TP14"},
+            solid_pour_pads={"J1", "J2", "U1", "U2", "U3", "U9", "TP4", "TP13", "TP14"},
+            # U10's centre land and its ground pin are kept out of the pour (2026-12-06, Norman, after the
+            # independent review found them lying solidly in it): TI's package drawing prefers lands whose
+            # copper edge sets the solderable area, and a land that lies in a pour has no edge. The pour
+            # keeps its 0.2 mm from them (TI SLUA271: 0.2 mm or more between copper features); ground
+            # reaches them through the tracks of the group SWITCH: the centre land to C29's ground pad
+            # with its two vias, pin 5 into the centre land.
+            no_pour_pads={"U10"},
             stitch_pitch=STITCH_PITCH, stitch_subgrid=STITCH_SUBGRID, stitch_clear=STITCH_CLEAR, stitch_apart=STITCH_APART,
             stitch_extra=STITCH_EXTRA, stitch_avoid=stitch_avoid(), stitch_prefer=STITCH_PREFER,
             stitch_under=(MODULE[0] - 12.75, ROW_TOP + 1.05, MODULE[0] + 12.75, ROW_BOTTOM - 1.05) if STITCH_UNDER_MODULE else None,

@@ -1831,6 +1831,14 @@ def run(board, origin, geo, log=print):
             for pad in fp.Pads():
                 if pad.GetNetname() == "GND":
                     pad.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
+        # geo["no_pour_pads"]: parts whose ground pads are not joined to the pours at all. The pour
+        # keeps its clearance from them as from any other net's pad, so each stays an island of
+        # copper whose own edge sets what is solderable (a copper-defined land); ground has to
+        # reach them by hand-drawn tracks.
+        if fp.GetReference() in geo.get("no_pour_pads", ()):
+            for pad in fp.Pads():
+                if pad.GetNetname() == "GND":
+                    pad.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_NONE)
     # The pours are filled afterwards by kicad-cli (see gen_pcb.py): its fill respects the
     # board edge and unplated holes, which the fill available to scripts here does not.
 
