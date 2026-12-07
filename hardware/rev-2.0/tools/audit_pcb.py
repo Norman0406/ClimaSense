@@ -17,7 +17,13 @@ This script measures that, so the numbers in docs/hardware/layout.md can be repr
 5. Pad balance (a listing, added for the pre-order check of 2026-12-04): how the copper
    meets each pad of the small two-terminal parts and of the leadless sensors, measured on
    the filled board. A part whose two pads heat or wet unequally in the oven lifts at one end
-   or is pulled sideways; the listing flags the parts whose pads differ clearly.
+   or is pulled sideways; the listing flags the parts whose pads differ clearly. Since the second
+   pre-order check (2026-12-07) it also gives the pour's spokes, the tracks and whether gen_pcb.py
+   draws them by hand, land, paste and solder mask (copper exposed beyond a land), the nearest via
+   with the mask between, a large part beside the pad, U2, U6 and D1 as well, every via within
+   0.5 mm of a leadless part's land, and how the ground pads of the supply paths enter the pours.
+   Supply paths may end in "pour"; a pad or via counts as reaching the pours only where the filled
+   pour touches it (before, every ground pad and via left of the sensor slot did, U10's too).
 
 6. The long edges (added 2026-12-05): the two edges JLCPCB attaches its assembly rails to and,
    unless it decides otherwise, scores with a V-cut. Lists the copper nearer than 1.0 mm to them
@@ -100,20 +106,59 @@ SUPPLY_PATHS = (
     ("+3V3_QWIIC", "U9.5", "C16.1", "Qwiic regulator to its output capacitor"),
     ("Net-(U2-SW)", "U2.2", "L1.1", "buck switch pin to inductor"),
     ("+3V3", "L1.2", "C2.1", "buck inductor to output capacitor"),
+    # added for the second pre-order check (2026-12-07): the protection switch's hand-drawn input,
+    # output and ground, and the ground returns of the buck converter, the regulators and the
+    # display's boost circuit. "pour" as the far end: the way from a ground pad into the pours
+    # (a pad or via counts as reaching them only where the filled pour touches it).
+    ("VBUS", "J1.B4", "U10.6", "USB connector to protection switch, pad B4"),
+    ("VBUS", "J1.B9", "U10.6", "USB connector to protection switch, pad B9"),
+    ("+5V", "U10.1", "C1.1", "protection switch to buck input capacitor"),
+    ("+5V", "U10.1", "C15.1", "protection switch to Qwiic regulator input cap."),
+    ("+5V", "U10.1", "C3.1", "protection switch to sensor regulator input cap."),
+    ("GND", "J1.A1", "pour", "USB connector ground pin A1 into the pours"),
+    ("GND", "J1.B1", "pour", "USB connector ground pin B1 into the pours"),
+    ("GND", "U10.5", "U10.7", "switch ground pin to its centre land"),
+    ("GND", "U10.7", "C29.2", "switch centre land to input capacitor ground"),
+    ("GND", "U10.7", "pour", "switch centre land into the pours"),
+    ("GND", "U10.5", "pour", "switch ground pin into the pours"),
+    ("GND", "C29.2", "pour", "switch input capacitor ground into the pours"),
+    ("GND!", "U2.1", "C1.2", "buck ground pin to input cap. ground, track alone"),
+    ("GND", "U2.1", "pour", "buck ground pin into the pours"),
+    ("GND", "C1.2", "pour", "buck input capacitor ground into the pours"),
+    ("GND", "C2.2", "pour", "buck output capacitor ground into the pours"),
+    ("GND", "C5.2", "pour", "ESP32 decoupling capacitor ground into the pours"),
+    ("GND", "U3.2", "pour", "sensor regulator ground into the pours"),
+    ("GND", "C3.2", "pour", "sensor regulator input cap. ground into the pours"),
+    ("GND", "C4.2", "pour", "sensor regulator output cap. ground into the pours"),
+    ("GND", "U9.2", "pour", "Qwiic regulator ground into the pours"),
+    ("GND", "C15.2", "pour", "Qwiic regulator input cap. ground into the pours"),
+    ("GND", "C16.2", "pour", "Qwiic regulator output cap. ground into the pours"),
+    ("GND", "R19.2", "pour", "boost sense resistor ground into the pours"),
+    ("GND", "C25.2", "pour", "boost input capacitor ground into the pours"),
+    ("GND", "D3.1", "pour", "charge pump ground diode into the pours"),
+    ("GND", "C27.2", "pour", "VGH capacitor ground into the pours"),
+    ("GND", "C28.2", "pour", "VGL capacitor ground into the pours"),
 )
 
 
 PAD_LAYERS = {}      # pad name -> the copper layers it is on (the test pads are on the back)
+POUR_PADS = set()    # ground pads the filled pour touches (spokes or solid), by name
+POUR_VIAS = set()    # ground vias the filled pour touches on either layer, by rounded position
 BOARD = []           # the loaded board, for pad_balance()
 
 # Pad balance: the parts looked at, by footprint name, and what counts as "differs clearly"
 BALANCE_TWO_PAD = ("R_0402", "R_0805", "C_0402", "C_0603", "C_0805", "D_SOD-123", "L_1008", "L_Sunlord")
-BALANCE_LEADLESS = ("U5", "U7", "U8", "U10", "U11", "U12")   # U11, U12: microphone, light sensor (2026-12-07)
+# U11, U12: microphone, light sensor (2026-12-07); U2 (SOT-563), U6 (SCD41) and the LED D1 (2026-12-07, second pre-order check)
+BALANCE_LEADLESS = ("D1", "U2", "U5", "U6", "U7", "U8", "U10", "U11", "U12")
 BALANCE_PASTE_APART = ("U11",)   # its stencil is drawn as pads of its own: the numbered lands carry no paste
 BALANCE_RING = (0.05, 0.15)   # the ring round a pad in which the copper that enters it is measured, mm
 BALANCE_NEAR = 1.0            # copper of the pad's net within this distance counts as attached, mm
 BALANCE_VIA = 0.15            # a via nearer to a pad than this has no solder mask dam towards it, mm
 BALANCE_RATIO, BALANCE_MIN = 2.5, 0.35   # entry widths differ clearly: by this factor and by this many mm
+BALANCE_EXPOSED = 0.01      # mm2 of a pad's net exposed beyond its land in a mask opening that is listed as a difference
+BALANCE_LARGE = 20.0        # mm2 of courtyard: a part this large (module, connectors, SCD41, L2, switches) can shade a pad in reflow
+BALANCE_SHADE = 0.5         # a pad nearer than this to a large part's courtyard is listed, mm
+BALANCE_VIA_LIST = 0.5      # every via nearer than this to a land of a leadless part is listed, mm
 
 
 def load():
@@ -139,6 +184,41 @@ def load():
             boxes[name] = (*pt(pcbnew.VECTOR2I(bb.GetLeft(), bb.GetTop())),
                            *pt(pcbnew.VECTOR2I(bb.GetRight(), bb.GetBottom())))
             PAD_LAYERS[name] = {layer for layer, kicad in (("F.Cu", pcbnew.F_Cu), ("B.Cu", pcbnew.B_Cu)) if p.IsOnLayer(kicad)}
+    # which ground pads and vias the filled pours reach (added 2026-12-07: before, every ground pad
+    # and via left of SLOT_X counted as in the pour, also U10's, which is kept out of it)
+    POUR_PADS.clear()
+    POUR_VIAS.clear()
+    fills = {layer: pcbnew.SHAPE_POLY_SET() for layer in (pcbnew.F_Cu, pcbnew.B_Cu)}
+    for z in board.Zones():
+        if not z.GetIsRuleArea() and z.GetNetname() == "GND" and z.IsFilled():
+            for layer, fill in fills.items():
+                if z.IsOnLayer(layer):
+                    fill.Append(z.GetFilledPolysList(layer))
+    for fill in fills.values():
+        fill.Simplify()
+    for fp in board.GetFootprints():
+        seen = defaultdict(int)          # pads with the same number carry primes, as named above
+        for p in fp.Pads():
+            if not p.GetNetname():
+                continue
+            name = f"{fp.GetReference()}.{p.GetNumber()}" + "'" * seen[p.GetNumber()]
+            seen[p.GetNumber()] += 1
+            if p.GetNetname() != "GND":
+                continue
+            for layer, fill in fills.items():
+                if not p.IsOnLayer(layer) or not fill.OutlineCount():
+                    continue
+                shape = pcbnew.SHAPE_POLY_SET()
+                p.TransformShapeToPolygon(shape, layer, pcbnew.FromMM(0.02), 2000, pcbnew.ERROR_OUTSIDE)
+                shape.BooleanIntersection(fill)
+                if shape.OutlineCount():
+                    POUR_PADS.add(name)
+    for t in board.GetTracks():
+        if t.GetClass() == "PCB_VIA" and t.GetNetname() == "GND":
+            r = t.GetWidth(pcbnew.F_Cu) / 2 + pcbnew.FromMM(0.01)
+            if any(fill.OutlineCount() and fill.SquaredDistance(t.GetPosition()) <= r * r for fill in fills.values()):
+                x, y = pt(t.GetPosition())
+                POUR_VIAS.add((round(x, 3), round(y, 3)))
     return tracks, vias, pads, boxes
 
 
@@ -165,7 +245,9 @@ def on_segment(p, a, b):
 def supply_path(net, start, end, tracks, vias, pads, boxes):
     """Lowest-resistance path along the tracks: (length mm, ohms, length below 0.3 mm,
     narrowest width mm, number of vias). A via counts VIA_OHMS; ground that reaches the pour
-    counts nothing from there on."""
+    counts nothing from there on. "GND!" is ground along its tracks alone, the pour not used."""
+    use_pour = net == "GND"
+    net = net.rstrip("!")
     key = lambda p: (round(p[0], 3), round(p[1], 3))
     ends = ({(key(p), layer) for a, b, _, layer in tracks[net] for p in (a, b)}
             | {(key(v), layer) for v in vias[net] for layer in ("F.Cu", "B.Cu")})
@@ -194,14 +276,14 @@ def supply_path(net, start, end, tracks, vias, pads, boxes):
             link((m, layer), (n, layer), math.dist(m, n), width)
     for v in vias[net]:
         link((key(v), "F.Cu"), (key(v), "B.Cu"), width=-1.0)       # width -1 marks a via
-        if net == "GND" and v[0] < SLOT_X:
+        if use_pour and key(v) in POUR_VIAS:
             link((key(v), "B.Cu"), "pour")
     for name, centre in pads[net]:                       # a pad joins everything ending on it
         x0, y0, x1, y1 = boxes[name]
         for node in [n for n in graph if isinstance(n, tuple) and n[1] == "F.Cu"]:
             if x0 - 0.01 <= node[0][0] <= x1 + 0.01 and y0 - 0.01 <= node[0][1] <= y1 + 0.01:
                 link(name, node)
-        if net == "GND" and centre[0] < SLOT_X:          # on the main part pads sit in the pour
+        if use_pour and name in POUR_PADS:               # a pad the pour reaches (spokes or solid)
             link(name, "pour")
     if start not in graph or end not in graph:
         return None
@@ -381,36 +463,109 @@ def tidiness(tracks, vias, pads, boxes):
     return out, defects
 
 
-def pad_balance(board):
-    """How the copper meets each pad, on the filled board. Returns the lines to print.
+def hand_drawn_segments():
+    """The tracks gen_pcb.py draws by hand (PREROUTED and the feeds), per (net, layer), as
+    (start, end, width) in mm from the board's corner; None if gen_pcb.py cannot be read.
+    Not among them: the two rows the bridge over the sensor slot starts with (fixed_tracks,
+    set up inside gen_pcb's main())."""
+    argv = sys.argv[:]
+    sys.argv[:] = sys.argv[:1]          # gen_pcb.py reads its options when it is imported
+    try:
+        import gen_pcb
+    except Exception:                   # noqa: BLE001 - the listing then says "hand-drawn: unknown"
+        return None
+    finally:
+        sys.argv[:] = argv
+    segs = defaultdict(list)
+    groups = list(gen_pcb.PREROUTED)
+    for name in ("SENSOR_BUS_FEEDS", "MIC_FEEDS", "SENS_EN_FEED", "TONGUE_SUPPLY_FEED", "PLUS5_FEED"):
+        groups += list(getattr(gen_pcb, name, ()))
+    for g in groups:
+        for t in g["tracks"]:
+            layer = "B.Cu" if len(t) > 2 and t[2] == "bottom" else "F.Cu"
+            for a, b in zip(t[1], t[1][1:]):
+                segs[(g["net"].lstrip("/"), layer)].append((a, b, t[0]))
+    return segs
+
+
+def _point_to_segment(p, a, b):
+    d2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2
+    u = 0.0 if d2 == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / d2))
+    return math.dist(p, (a[0] + u * (b[0] - a[0]), a[1] + u * (b[1] - a[1])))
+
+
+def is_hand_drawn(hand, net, layer, a, b, width):
+    """Whether a track of the board lies on a hand-drawn track of gen_pcb.py (same net, layer, width)."""
+    if hand is None:
+        return None
+    return any(abs(w - width) < 0.011 and _point_to_segment(a, p, q) < 0.006 and _point_to_segment(b, p, q) < 0.006
+               for p, q, w in hand.get((net.lstrip("/"), layer), ()))
+
+
+def pad_balance(board, hand="gen_pcb", extra_pads=()):
+    """How the copper meets each pad, on the filled board. Returns (lines to print, measures by pad name).
 
     Per pad: the width of same-net copper that crosses a ring 0.05 to 0.15 mm outside the pad
     (tracks, thermal spokes or solid pour alike: this is what carries heat away from the pad
     and what solder can follow under a mask opening), as a width in mm and as a share of the
-    pad's perimeter; how many separate entries that is; the tracks ending on the pad; the
-    same-net copper within BALANCE_NEAR; the gap to the nearest via of any net.
+    pad's perimeter; the pour's spokes (count and width) or a solid joint; the tracks that touch
+    the pad, their widths and whether gen_pcb.py draws them by hand ("h"); the same-net copper
+    within BALANCE_NEAR; the land, the paste on it (as a share of the land) and the solder mask
+    (the opening set by the pad, or copper of the pad's net exposed beyond the land, or mask over
+    the land); the gap to the nearest via of any net and the mask between them; the nearest large
+    part (BALANCE_LARGE) whose courtyard comes within BALANCE_SHADE of the pad.
+    (Extended for the pre-order check of 2026-12-07: spokes, tracks, mask, paste, shading,
+    the parts U2, U6 and D1, and the list of vias near the lands of the leadless parts.)
     """
     F, err = pcbnew.F_Cu, 2000
     mm2 = MM * MM
+    from list_pads import layer_shape                   # the mask and paste shapes as KiCad plots them
+    if hand == "gen_pcb":
+        hand = hand_drawn_segments()
+    pt = lambda v: (v.x * MM - ORIGIN[0], v.y * MM - ORIGIN[1])
     net_copper = defaultdict(pcbnew.SHAPE_POLY_SET)     # tracks, pour and pads on the top layer, per net
     pour = defaultdict(pcbnew.SHAPE_POLY_SET)           # the pour alone
-    track_ends = defaultdict(list)
+    tracks_f = defaultdict(list)                        # (start, end, width, hand-drawn) on the top layer
     vias = []
     for t in board.GetTracks():
         if t.GetClass() == "PCB_VIA":
             vias.append((t.GetPosition(), t.GetWidth(F), t.GetNetname()))
         elif t.GetLayer() == F:
             t.TransformShapeToPolygon(net_copper[t.GetNetname()], F, 0, err, pcbnew.ERROR_INSIDE)
-            track_ends[t.GetNetname()].append((t.GetStart(), t.GetEnd(), t.GetWidth() * MM))
+            a, b, w = pt(t.GetStart()), pt(t.GetEnd()), t.GetWidth() * MM
+            tracks_f[t.GetNetname()].append((t.GetStart(), t.GetEnd(), w, is_hand_drawn(hand, t.GetNetname(), "F.Cu", a, b, w)))
     for z in board.Zones():
         if not z.GetIsRuleArea() and z.IsOnLayer(F) and z.IsFilled():
             fill = z.GetFilledPolysList(F)
             net_copper[z.GetNetname()].Append(fill)
             pour[z.GetNetname()].Append(fill)
     pads = [(fp, p) for fp in board.GetFootprints() for p in fp.Pads() if p.IsOnLayer(F) and p.GetNetname()]
+    net_pads = defaultdict(pcbnew.SHAPE_POLY_SET)       # the pads alone, per net
     for fp, p in pads:
         p.TransformShapeToPolygon(net_copper[p.GetNetname()], F, 0, err, pcbnew.ERROR_INSIDE)
-    for poly in list(net_copper.values()) + list(pour.values()):
+        p.TransformShapeToPolygon(net_pads[p.GetNetname()], F, 0, err, pcbnew.ERROR_INSIDE)
+    # the solder mask openings and the paste on the top: every pad's own and the footprints' mask shapes
+    openings, paste, large = pcbnew.SHAPE_POLY_SET(), pcbnew.SHAPE_POLY_SET(), []
+    for fp in board.GetFootprints():
+        for p in fp.Pads():
+            if p.IsOnLayer(pcbnew.F_Mask):
+                m = p.GetSolderMaskExpansion(pcbnew.F_Mask)
+                openings.Append(layer_shape(p, F, pcbnew.F_Mask, (m, m)))
+            if p.IsOnLayer(pcbnew.F_Paste):
+                m = p.GetSolderPasteMargin(pcbnew.F_Paste)
+                paste.Append(layer_shape(p, F, pcbnew.F_Paste, (m.x, m.y)))
+        for item in fp.GraphicalItems():
+            if item.GetLayer() == pcbnew.F_Mask:
+                item.TransformShapeToPolygon(openings, pcbnew.F_Mask, 0, err, pcbnew.ERROR_INSIDE)
+        if not fp.GetReference().startswith(("H", "FH", "TP")):
+            fp.BuildCourtyardCaches()
+            yard = fp.GetCourtyard(pcbnew.F_CrtYd)
+            if yard.OutlineCount() and yard.Area() * mm2 >= BALANCE_LARGE:
+                large.append((fp.GetReference(), yard))
+    for d in board.GetDrawings():
+        if d.GetLayer() == pcbnew.F_Mask:
+            d.TransformShapeToPolygon(openings, pcbnew.F_Mask, 0, err, pcbnew.ERROR_INSIDE)
+    for poly in [*net_copper.values(), *pour.values(), *net_pads.values(), openings, paste]:
         poly.Simplify()
 
     def grown(shape, by):
@@ -418,86 +573,210 @@ def pad_balance(board):
         out.Inflate(pcbnew.FromMM(by), pcbnew.CORNER_STRATEGY_ROUND_ALL_CORNERS, err)
         return out
 
+    def clipped(a, b):
+        out = pcbnew.SHAPE_POLY_SET(a)
+        out.BooleanIntersection(b)
+        return out
+
     def measure(fp, p):
         net = p.GetNetname()
         shape = pcbnew.SHAPE_POLY_SET()
         p.TransformShapeToPolygon(shape, F, 0, err, pcbnew.ERROR_INSIDE)
-        perimeter = sum(math.dist((o.CPoint(k).x, o.CPoint(k).y), (o.CPoint((k + 1) % o.PointCount()).x, o.CPoint((k + 1) % o.PointCount()).y))
-                        for o in [shape.Outline(0)] for k in range(o.PointCount())) * MM
+        outline = shape.Outline(0)
+        corners = [outline.CPoint(k) for k in range(outline.PointCount())]
+        perimeter = sum(math.dist((corners[k].x, corners[k].y), (corners[k - 1].x, corners[k - 1].y)) for k in range(len(corners))) * MM
         ring = grown(shape, BALANCE_RING[1])
         ring.BooleanSubtract(grown(shape, BALANCE_RING[0]))
-        entering = pcbnew.SHAPE_POLY_SET(net_copper[net])
-        entering.BooleanIntersection(ring)
-        width = entering.Area() * mm2 / (BALANCE_RING[1] - BALANCE_RING[0])
-        spokes = pcbnew.SHAPE_POLY_SET(pour[net]) if net in pour else pcbnew.SHAPE_POLY_SET()
-        spokes.BooleanIntersection(ring)
+        span = BALANCE_RING[1] - BALANCE_RING[0]
+        entering = clipped(net_copper[net], ring)
+        width = entering.Area() * mm2 / span
+        spokes = clipped(pour[net], ring) if net in pour else pcbnew.SHAPE_POLY_SET()
+        spoke_widths = sorted((spokes.Outline(k).Area() * mm2 / span for k in range(spokes.OutlineCount())), reverse=True)
         near = grown(shape, BALANCE_NEAR)
         near.BooleanSubtract(shape)
-        attached = pcbnew.SHAPE_POLY_SET(net_copper[net])
-        attached.BooleanIntersection(near)
-        bb = p.GetBoundingBox()
-        ends = sorted({round(w, 2) for a, b, w in track_ends[net]
-                       for q in (a, b) if bb.Contains(q)}, reverse=True)
-        gap, gap_net = min(((math.sqrt(shape.SquaredDistance(pos)) * MM - dia * MM / 2, n) for pos, dia, n in vias),
-                           default=(99.0, ""))
+        attached = clipped(net_copper[net], near)
+        # the tracks that touch the pad (ending on it or crossing it)
+        box = shape.BBox()
+        reach = pcbnew.FromMM(1.0)
+        touching = []
+        for a, b, w, drawn in tracks_f[net]:
+            if (max(a.x, b.x) < box.GetLeft() - reach or min(a.x, b.x) > box.GetRight() + reach
+                    or max(a.y, b.y) < box.GetTop() - reach or min(a.y, b.y) > box.GetBottom() + reach):
+                continue
+            if math.sqrt(shape.SquaredDistanceToSeg(pcbnew.SEG(a, b))) * MM <= w / 2 + 0.001:
+                touching.append((round(w, 2), drawn))
+        # solder mask: same-net copper exposed beyond the land, and mask over the land
+        exposed = clipped(net_copper[net], clipped(openings, grown(shape, BALANCE_NEAR)))
+        exposed.BooleanSubtract(net_pads[net])          # not the lands themselves, this one's or a neighbour's
+        touch = grown(shape, 0.01)
+        exposed_area = 0.0                              # only the exposed pieces that adjoin this land
+        for k in range(exposed.OutlineCount()):
+            piece = pcbnew.SHAPE_POLY_SET()
+            piece.AddOutline(exposed.Outline(k))
+            for h in range(exposed.HoleCount(k)):
+                piece.AddHole(exposed.Hole(k, h))
+            if clipped(piece, touch).OutlineCount():
+                exposed_area += piece.Area() * mm2
+        covered = pcbnew.SHAPE_POLY_SET(shape)
+        covered.BooleanSubtract(openings)
+        on_land = clipped(paste, shape)
+        land = shape.Area() * mm2
+        gap, gap_net, dam = 99.0, "", 99.0
+        for pos, dia, n in vias:
+            g = math.sqrt(shape.SquaredDistance(pos)) * MM - dia * MM / 2
+            if g < gap:
+                gap, gap_net, dam = g, n, math.sqrt(openings.SquaredDistance(pos)) * MM - dia * MM / 2
+        shade_ref, shade_gap = "", 99.0
+        for ref, yard in large:
+            if ref == fp.GetReference():
+                continue
+            g = min(math.sqrt(yard.SquaredDistance(c)) * MM for c in corners + [p.GetPosition()])
+            if g < shade_gap:
+                shade_ref, shade_gap = ref, g
+        size = p.GetSize(F)
         return dict(ref=fp.GetReference(), pad=p.GetNumber(), net=net, width=width, share=width / perimeter,
-                    entries=entering.OutlineCount(), pour_entries=spokes.OutlineCount(),
-                    pour_width=spokes.Area() * mm2 / (BALANCE_RING[1] - BALANCE_RING[0]),
-                    tracks=ends, attached=attached.Area() * mm2, via=gap, via_net=gap_net,
-                    size=(p.GetSize(F).x * MM, p.GetSize(F).y * MM), paste=p.IsOnLayer(pcbnew.F_Paste),
-                    custom=p.GetShape(F) == pcbnew.PAD_SHAPE_CUSTOM)
+                    entries=entering.OutlineCount(), pour_entries=len(spoke_widths), spoke_widths=spoke_widths,
+                    pour_width=sum(spoke_widths), solid=sum(spoke_widths) > 0.5 * perimeter,
+                    tracks=sorted(touching, key=lambda t: -t[0]), attached=attached.Area() * mm2,
+                    via=gap, via_net=gap_net, dam=dam, land=land,
+                    exposed=exposed_area, covered=covered.Area() * mm2,
+                    paste_area=on_land.Area() * mm2, paste_count=on_land.OutlineCount(),
+                    size=(size.x * MM, size.y * MM), paste=on_land.OutlineCount() > 0 or p.IsOnLayer(pcbnew.F_Paste),
+                    custom=p.GetShape(F) == pcbnew.PAD_SHAPE_CUSTOM,
+                    shade=(shade_ref, shade_gap) if shade_gap < BALANCE_SHADE else None)
 
     def how(m):
-        if m["share"] > 0.6:
-            return "solid in copper"
         parts = []
-        if m["pour_entries"]:
-            parts.append(f"{m['pour_entries']} spoke(s)")
+        if m["solid"]:
+            parts.append("solid pour")
+        elif m["pour_entries"]:
+            parts.append(f"{m['pour_entries']} spoke{'s' if m['pour_entries'] > 1 else ''} "
+                         + "/".join(f"{w:.2f}" for w in m["spoke_widths"]))
         if m["tracks"]:
-            parts.append("track " + "/".join(f"{w:g}" for w in m["tracks"]))
-        return ", ".join(parts) or "copper passing"
+            parts.append("tr " + "/".join(f"{w:g}" + ("h" if drawn else "") for w, drawn in m["tracks"]))
+        return ", ".join(parts) or ("copper passing" if m["width"] > 0.01 else "nothing")
+
+    def mask(m):
+        if m["covered"] > 0.001:
+            return f"over {m['covered']:.2f}"
+        return f"+{m['exposed']:.2f}" if m["exposed"] > 0.005 else "pad"
+
+    def paste_text(m):
+        if not m["paste_area"]:
+            return "none"
+        n = f"{m['paste_count']}x " if m["paste_count"] > 1 else ""
+        return f"{n}{m['paste_area'] / m['land']:.0%}"
 
     out = ["Pad balance (top layer, filled board): copper entering each pad, in mm of width; listing only",
-           f"{'pad':<9}{'net':<22}{'enters':>7}{'share':>7}  {'how':<28}{'within 1 mm':>12}{'via gap':>9}"]
+           "  how: 'solid pour', the pour's spokes (count, width at the pad), 'tr' the tracks touching the pad,",
+           "  'h' drawn by hand in gen_pcb.py; mask: 'pad' = opening set by the pad's own edge, '+a' = a mm2 of",
+           "  the pad's net exposed beyond the land, 'over a' = a mm2 of the land under mask; paste: share of",
+           f"  the land; via: gap to the nearest via of any net / its net / mask between it and any opening;",
+           f"  shade: a large part's courtyard (>= {BALANCE_LARGE:g} mm2) within {BALANCE_SHADE} mm",
+           f"{'pad':<9}{'net':<17}{'land':>10}{'paste':>7}{'mask':>8}  {'how':<34}{'enters':>7}{'1 mm':>6}"
+           f"{'via gap':>9}  {'via net':<13}{'dam':>5}  shade"]
     flagged = []
-    by_ref = defaultdict(list)
+    by_ref, measures = defaultdict(list), {}
     for fp, p in pads:
         name = str(fp.GetFPID().GetLibItemName())
-        if name.startswith(BALANCE_TWO_PAD) or fp.GetReference() in BALANCE_LEADLESS:
-            by_ref[fp.GetReference()].append(measure(fp, p))
+        ref = fp.GetReference()
+        if name.startswith(BALANCE_TWO_PAD) or ref in BALANCE_LEADLESS:
+            m = measure(fp, p)
+            by_ref[ref].append(m)
+            measures[f"{ref}.{p.GetNumber()}"] = m
+        elif f"{ref}.{p.GetNumber()}" in extra_pads:
+            measures[f"{ref}.{p.GetNumber()}"] = measure(fp, p)
     order = lambda r: (r.rstrip("0123456789"), int("0" + "".join(c for c in r if c.isdigit())))
     for ref in sorted(by_ref, key=order):
         ms = by_ref[ref]
         for m in ms:
             via = f"{m['via']:.2f}" if m["via"] < 2 else "-"
-            out.append(f"{ref + '.' + m['pad']:<9}{m['net']:<22}{m['width']:>7.2f}{m['share']:>7.0%}  {how(m):<28}{m['attached']:>9.2f} mm2{via:>9}")
+            vnet = (m["via_net"][-12:] if m["via"] < 2 else "")
+            dam = ("open" if m["dam"] <= 0 else f"{m['dam']:.2f}") if m["via"] < 2 else ""
+            shade = f"{m['shade'][0]} {m['shade'][1]:.2f}" if m["shade"] else ""
+            out.append(f"{ref + '.' + m['pad']:<9}{m['net'][-16:]:<17}{m['size'][0]:>5.2f}x{m['size'][1]:<4.2f}"
+                       f"{paste_text(m):>7}{mask(m):>8}  {how(m):<34}{m['width']:>7.2f}{m['attached']:>6.2f}"
+                       f"{via:>9}  {vnet:<13}{dam:>5}  {shade}")
         reasons = []
         if ref in BALANCE_LEADLESS:
-            # the small lands, not a centre pad and not the microphone's ring round its port
-            ms = [m for m in ms if (m["paste"] or ref in BALANCE_PASTE_APART) and not m["custom"]
-                  and max(m["size"]) < 1.0]
+            # the small lands: not a centre pad (more than twice the median land) and not the
+            # microphone's ring round its port
+            ms = [m for m in ms if (m["paste"] or ref in BALANCE_PASTE_APART) and not m["custom"]]
+            areas = sorted(m["land"] for m in ms)
+            ms = [m for m in ms if m["land"] <= 2 * areas[len(areas) // 2]] if areas else ms
             widths = sorted(m["width"] for m in ms)
             median = widths[len(widths) // 2] if widths else 0.0
+            ratios = sorted(m["paste_area"] / m["land"] for m in ms)
+            paste_median = ratios[len(ratios) // 2] if ratios else 0.0
+            exposures = sorted(m["exposed"] for m in ms)
+            exposed_median = exposures[len(exposures) // 2] if exposures else 0.0
             for m in ms:
                 if m["width"] > BALANCE_RATIO * max(median, 0.2) and m["width"] - median > BALANCE_MIN:
                     reasons.append(f"pad {m['pad']} takes {m['width']:.2f} mm of copper, the part's median is {median:.2f}")
                 if m["via"] < BALANCE_VIA:
                     reasons.append(f"pad {m['pad']}: via ({m['via_net']}) {m['via']:.2f} mm from the land")
+                if m["solid"] or m["pour_entries"]:
+                    reasons.append(f"pad {m['pad']} joins the pour ({how(m)})")
+                if m["covered"] > 0.001:
+                    reasons.append(f"pad {m['pad']}: {m['covered']:.3f} mm2 of the land under mask")
+                if abs(m["exposed"] - exposed_median) > BALANCE_EXPOSED:
+                    reasons.append(f"pad {m['pad']}: {m['exposed']:.3f} mm2 of its net's copper exposed beyond the land, "
+                                   f"the part's median {exposed_median:.3f}")
+                if abs(m["paste_area"] / m["land"] - paste_median) > 0.1:
+                    reasons.append(f"pad {m['pad']}: paste {m['paste_area'] / m['land']:.0%} of the land, the part's median {paste_median:.0%}")
         elif len(ms) == 2:
             a, b = ms
             lo, hi = sorted((a, b), key=lambda m: m["width"])
             if hi["width"] > BALANCE_RATIO * max(lo["width"], 0.2) and hi["width"] - lo["width"] > BALANCE_MIN:
                 reasons.append(f"pad {hi['pad']} takes {hi['width']:.2f} mm of copper ({how(hi)}), pad {lo['pad']} {lo['width']:.2f} mm ({how(lo)})")
+            if a["solid"] != b["solid"]:
+                s, o = (a, b) if a["solid"] else (b, a)
+                reasons.append(f"pad {s['pad']} solid in the pour, pad {o['pad']} {how(o)}")
+            elif min(a["pour_entries"], b["pour_entries"]) == 1 and max(a["pour_entries"], b["pour_entries"]) >= 3:
+                reasons.append(f"spokes: pad {a['pad']} {a['pour_entries']}, pad {b['pad']} {b['pour_entries']}")
             if (a["via"] < BALANCE_VIA) != (b["via"] < BALANCE_VIA):
                 near = a if a["via"] < BALANCE_VIA else b
                 reasons.append(f"a via {near['via']:.2f} mm from pad {near['pad']} only")
-            if abs(a["size"][0] * a["size"][1] - b["size"][0] * b["size"][1]) > 1e-6:
+            if abs(a["land"] - b["land"]) > 1e-4:
                 reasons.append("the two lands differ in size")
+            if abs(a["paste_area"] - b["paste_area"]) > 0.05 * max(a["paste_area"], b["paste_area"], 1e-6):
+                reasons.append("the two paste apertures differ")
+            if max(a["exposed"], b["exposed"]) > BALANCE_EXPOSED and min(a["exposed"], b["exposed"]) < 0.5 * max(a["exposed"], b["exposed"]):
+                e = a if a["exposed"] > b["exposed"] else b
+                reasons.append(f"pad {e['pad']} has {e['exposed']:.3f} mm2 of copper exposed beyond the land, the other not")
+            if max(a["covered"], b["covered"]) > 0.001:
+                reasons.append("mask over a land")
+            if bool(a["shade"]) != bool(b["shade"]):
+                s = a if a["shade"] else b
+                reasons.append(f"pad {s['pad']} only is {s['shade'][1]:.2f} mm from {s['shade'][0]}'s courtyard")
         if reasons:
             flagged.append(f"   {ref}: " + "; ".join(reasons))
     out.append(f"Parts whose pads differ clearly: {len(flagged) or 'none'}")
     out += flagged
-    return out
+
+    # every via near a land of the leadless parts, any net (tented: the 'dam' is the mask between
+    # the via's copper and the nearest opening)
+    out.append("")
+    out.append(f"Vias within {BALANCE_VIA_LIST} mm of a land of the leadless parts (gap copper to copper, mm)")
+    out.append(f"{'pad':<9}{'pad net':<17}{'via at':>14}  {'via net':<17}{'gap':>6}{'dam':>6}")
+    near_vias = []
+    for fp, p in pads:
+        if fp.GetReference() not in BALANCE_LEADLESS:
+            continue
+        shape = pcbnew.SHAPE_POLY_SET()
+        p.TransformShapeToPolygon(shape, F, 0, err, pcbnew.ERROR_INSIDE)
+        for pos, dia, n in vias:
+            g = math.sqrt(shape.SquaredDistance(pos)) * MM - dia * MM / 2
+            if g < BALANCE_VIA_LIST:
+                dam = math.sqrt(openings.SquaredDistance(pos)) * MM - dia * MM / 2
+                x, y = pt(pos)
+                near_vias.append((fp.GetReference(), p.GetNumber(), p.GetNetname(), x, y, n, g, dam))
+    for ref, num, net, x, y, n, g, dam in sorted(near_vias, key=lambda v: (order(v[0]), v[6])):
+        out.append(f"{ref + '.' + num:<9}{net[-16:]:<17}{x:>7.2f},{y:>6.2f}  {n[-16:]:<17}{g:>6.2f}"
+                   f"{('open' if dam <= 0 else f'{dam:.2f}'):>6}")
+    if not near_vias:
+        out.append("   none")
+    return out, measures
 
 
 EDGE_LIST, EDGE_MIN, EDGE_PARTS = 1.0, 0.4, 6.0     # mm from a long edge: listed, not allowed, parts listed
@@ -667,7 +946,27 @@ def main() -> int:
     out += lines
 
     out.append("")
-    out += pad_balance(BOARD[0])
+    ground_ends = [x for net, a, b, _ in SUPPLY_PATHS if net.startswith("GND") for x in (a, b) if x != "pour"]
+    lines, measures = pad_balance(BOARD[0], extra_pads=set(ground_ends))
+    out += lines
+    # how the ground pads of the supply paths enter the pours: the top pour's spokes or a solid
+    # joint, the tracks, and the ground vias the pour reaches within 1 mm of the pad
+    out.append("")
+    out.append("Ground pads of the supply paths: how each enters the pours (top layer; vias: pour-joined ground vias")
+    out.append(" whose copper lies within 1 mm of the pad)")
+    for name in dict.fromkeys(ground_ends):
+        m = measures.get(name)
+        if m is None:
+            out.append(f"  {name:<8} not measured")
+            continue
+        x0, y0, x1, y1 = boxes[name]
+        near = [v for v in vias["GND"] if (round(v[0], 3), round(v[1], 3)) in POUR_VIAS
+                and math.hypot(max(x0 - v[0], 0, v[0] - x1), max(y0 - v[1], 0, v[1] - y1)) - 0.3 < 1.0]
+        how = ("solid pour" if m["solid"] else f"{m['pour_entries']} spoke(s) " + "/".join(f"{w:.2f}" for w in m["spoke_widths"])
+               if m["pour_entries"] else "no pour")
+        tracks_text = "/".join(f"{w:g}" + ("h" if d else "") for w, d in m["tracks"]) or "-"
+        out.append(f"  {name:<8} {how:<34} tracks {tracks_text:<18} {len(near)} via(s)"
+                   + ("" if name in POUR_PADS else "   (the pour does not touch this pad)"))
 
     out.append("")
     lines, edge_defects = long_edges(BOARD[0])
