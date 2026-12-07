@@ -35,6 +35,7 @@ landscape (antenna on the left, sensors on the right).
 from __future__ import annotations
 
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -407,8 +408,8 @@ PREROUTED = (
                (52.85, 6.25))),
         (0.4, ((52.85, 6.25), (54.0, 6.25), (54.2, 6.45), (54.2, 9.8))),
         (0.2, ((54.2, 9.8), (54.2, 9.9), (54.6, 10.3), (54.7, 10.3))),
-        (0.4, ((54.7, 10.3), (59.6, 10.3), (59.8, 10.1), (59.8, 6.45), (60.0, 6.25), (61.15, 6.25))),
-        (0.3, ((61.2, 6.2), (62.3, 6.2), (62.4, 6.1), (63.0, 6.1))),             # pin 19 into the 100 nF's lower pad
+        (0.4, ((54.7, 10.3), (59.6, 10.3), (59.8, 10.1), (59.8, 6.45), (60.0, 6.25), (61.0, 6.25))),
+        (0.3, ((61.0, 6.2), (62.3, 6.2), (62.4, 6.1), (63.0, 6.1))),             # pin 19 into the 100 nF's lower pad
         # and on down to a via 0.9 mm below that pad: the SGP41's supply leaves from here on the bottom
         # layer, because the island's ground runs between the two parts on the top (left to the router,
         # this via stood 0.1 mm from the capacitor's pad)
@@ -416,14 +417,14 @@ PREROUTED = (
     )),
     dict(net="GND", pads=("C9.2", "U6.6"), tracks=(
         (0.2, ((50.0, 15.0), (50.3, 14.7), (50.6, 14.4))),                # from the bridge into the 10 uF's upper pad
-        (0.3, ((50.1, 14.2), (50.1, 5.3), (50.4, 5.0), (52.8, 5.0))),     # up the strip into pin 6
+        (0.3, ((50.1, 14.2), (50.1, 5.3), (50.4, 5.0), (53.0, 5.0))),     # up the strip into pin 6
     )),
     # pin 20 into the 100 nF's upper pad; the router takes the island's ground on from that pad on the top layer
     dict(net="GND", pads=("U6.20", "C10.2"), tracks=(
-        (0.3, ((61.2, 5.0), (62.3, 5.0), (62.5, 5.2), (63.0, 5.2))),
+        (0.3, ((61.0, 5.0), (62.3, 5.0), (62.5, 5.2), (63.0, 5.2))),
     )),
     dict(net="I2C_SCL", pads=("U6.9",), tracks=(
-        (0.2, ((52.2, 16.7), (52.2, 12.9), (51.1, 11.8), (51.1, 9.1), (51.4, 8.8), (52.8, 8.8))),)),
+        (0.2, ((52.2, 16.7), (52.2, 12.9), (51.1, 11.8), (51.1, 9.1), (51.4, 8.8), (53.0, 8.8))),)),
     dict(net="I2C_SDA", pads=("U6.10",), tracks=(
         (0.2, ((52.8, 17.2), (52.8, 10.0))),)),
     # SGP41 filter capacitor: straight across into the supply pin and the ground pin
@@ -2320,14 +2321,37 @@ def main():
             if on_silk and ref not in SILK_KEEP_THIN and 0 < g.GetWidth() < FromMM(SILK_LINE_MIN):
                 g.SetWidth(FromMM(SILK_LINE_MIN))
         if ref == "U6":
-            # SCD41: KiCad's footprint prints paste over the whole of its 1.9 x 0.85 mm lands, 2.35
-            # times what Sensirion's aperture of 1.25 x 0.55 mm gives (SCD4x datasheet v1.7, figure
-            # 4), and within 0.31 mm of the vent hole's centre, round which 0.3 mm must stay free
-            # of solder. Pulled in by 0.15 mm all round: 1.6 x 0.55 mm, 0.46 mm from that centre.
-            # The copper stays as it is, and with it the island's layout that revision 1.0 proves.
+            # SCD41: lands, mask and paste as Sensirion draws them (SCD4x datasheet v1.7, figure 4;
+            # second pre-order check, 2026-12-07, by the rule that a leadless part's land pattern
+            # follows its maker): lands 1.5 x 0.8 mm centred 4.0 mm from the middle (figure 4a), the
+            # pins' solder mask 0.1 mm larger than each land a side (4c: 1.7 x 1.0; the centre land
+            # below), paste 1.25 x 0.55 mm on each land (4b). KiCad's footprint has 1.9 x 0.85 mm
+            # lands centred at 4.15 with the mask on the land; revision
+            # 1.0 carries those, and its two boards soldered them, so this pattern is not proven
+            # on hardware. The new lands lie inside the old ones: every hand-drawn track still ends
+            # inside its land, and the vent hole keeps its free circle.
             for pad in fp.Pads():
                 if pad.GetNumber().isdigit() and 1 <= int(pad.GetNumber()) <= 20:
-                    pad.SetLocalSolderPasteMargin(FromMM(-0.15))
+                    rel, size = pad.GetFPRelativePosition(), pad.GetSize(pcbnew.F_Cu)
+                    x, y = pcbnew.ToMM(rel.x), pcbnew.ToMM(rel.y)
+                    assert abs(abs(x) - 4.15) < 0.01 or abs(abs(y) - 4.15) < 0.01, "SCD41 land not at 4.15 mm"
+                    if abs(abs(x) - 4.15) < 0.01:
+                        x = math.copysign(4.0, x)
+                    else:
+                        y = math.copysign(4.0, y)
+                    pad.SetFPRelativePosition(VECTOR2I(FromMM(x), FromMM(y)))
+                    long_x = size.x > size.y
+                    pad.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(1.5 if long_x else 0.8), FromMM(0.8 if long_x else 1.5)))
+                    pad.SetLocalSolderMaskMargin(FromMM(0.1))
+                    pad.SetLocalSolderPasteMargin(FromMM(-0.125))
+                elif pad.GetNumber() and pad.IsOnLayer(pcbnew.F_Cu):
+                    # The centre land: 0.05 mm a side (4.9 mm square), not Sensirion's 0.1 (5.0): the
+                    # supply link runs round it under the package, 0.4 mm wide, 0.3 mm from its land
+                    # (thinner where it cuts the corner at the vent); at 0.1 the mask between that track
+                    # and the ground opening would be 0.06 to 0.1 mm, at 0.05 it is 0.11 at the corner and
+                    # 0.15 along the sides (JLCPCB: 0.1 mm dam). Sensirion: "The exact mask geometries, distances and
+                    # stencil thicknesses must be adapted to the customer soldering processes" (4.2).
+                    pad.SetLocalSolderMaskMargin(FromMM(0.05))
             # The centre pad's paste as Sensirion draws it (2026-12-04, pre-order check): four
             # apertures of 1.8 x 1.8 mm centred 1.25 mm from the middle (figure 4b), instead of
             # KiCad's four of 1.93 x 1.93 mm at 1.2 mm. Since the pads' apertures shrank, the centre
