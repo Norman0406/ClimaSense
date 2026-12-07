@@ -104,7 +104,7 @@ class Footprint:
         self.rect(-x, -y, x, y, "F.CrtYd", CRTYD_W)
 
     # -- pads -------------------------------------------------------------
-    def pad(self, number, x, y, w, h, paste=True, chamfer_top_left=0.0, heatsink=False, mask=True):
+    def pad(self, number, x, y, w, h, paste=True, chamfer_top_left=0.0, heatsink=False, mask=True, mask_margin=0.0):
         self.pad_numbers.append(str(number))
         layers = ["F.Cu"] + (["F.Mask"] if mask else []) + (["F.Paste"] if paste else [])
         shape = "roundrect" if chamfer_top_left else "rect"
@@ -112,6 +112,8 @@ class Footprint:
         if heatsink:
             p.append(S("property", Sym("pad_prop_heatsink")))
         p.append(S("layers", *layers))
+        if mask_margin:
+            p.append(S("solder_mask_margin", mask_margin))
         if chamfer_top_left:
             p += [S("roundrect_rratio", 0), S("chamfer_ratio", round(chamfer_top_left / min(w, h), 6)),
                   S("chamfer", Sym("top_left"))]
@@ -237,6 +239,12 @@ def sgp41() -> Footprint:
     X = 2.3 / 2                       # pad CENTRES are 2.3 mm apart (figure 18); pads reach 0.2 mm past the package
     EP_W, EP_H, EP_CHAMFER = 1.25, 1.7, 0.3
     PASTE_W, PASTE_H = 1.05, 1.5
+    # Solder mask: Sensirion recommends lands not defined by the mask (SGP41 datasheet 1.0, figure 18;
+    # SGPxx handling and assembly instructions 1.2). The board's own openings are the land's size, where any
+    # offset of the mask lays it on the land; 0.05 mm round each land since 2026-12-07 (second pre-order
+    # check), with the order's remark that JLCPCB leaves the openings as drawn (it widens them by 0.05 mm on
+    # two-layer boards otherwise). Dams: 0.3 mm between pins, 0.15 mm between a pin and the centre pad.
+    MASK = 0.05
 
     fp = Footprint(
         "Sensirion_DFN-6-1EP_2.44x2.44mm_P0.8mm_EP1.25x1.7mm",
@@ -246,9 +254,10 @@ def sgp41() -> Footprint:
         ref_at=(0, -2.3), value_at=(0, 2.3))
 
     for i in range(3):                # 1-3 down the left side, 4-6 up the right side
-        fp.pad(1 + i, -X, (i - 1) * PITCH, PAD_W, PAD_H)
-        fp.pad(6 - i, X, (i - 1) * PITCH, PAD_W, PAD_H)
-    fp.pad(7, 0, 0, EP_W, EP_H, paste=False, chamfer_top_left=EP_CHAMFER)
+        fp.pad(1 + i, -X, (i - 1) * PITCH, PAD_W, PAD_H, mask_margin=MASK)
+        fp.pad(6 - i, X, (i - 1) * PITCH, PAD_W, PAD_H, mask_margin=MASK)
+    fp.pad(7, 0, 0, EP_W, EP_H, paste=False, chamfer_top_left=EP_CHAMFER, mask_margin=MASK)
+    assert (X - PAD_W / 2) - EP_W / 2 - 2 * MASK >= 0.1   # JLCPCB's smallest mask dam (green, 1 oz)
     assert (X - PAD_W / 2) - EP_W / 2 >= 0.2   # side pads must clear the centre pad
     fp.paste(0, 0, PASTE_W, PASTE_H)
 
@@ -521,8 +530,10 @@ def alps_skrtlae010() -> Footprint:
 #   Pin 1 at the top left, pins 1 to 3 down the left side, 4 to 6 up the right side (top view).
 # - Land pattern example: six lands 0.45 x 0.3 mm, the two columns' centres 1.95 mm apart; the
 #   exposed pad's land 1.0 x 1.6 mm; solder mask not defined by the mask (preferred), opened
-#   0.07 mm at most round a land. The board opens the mask to the land's own size, as for every
-#   other part, which is inside that.
+#   0.07 mm at most round a land. Until 2026-12-07 the board opened the mask to the land's own size, as
+#   for every other part, where any offset of the mask lays it on the land; since then 0.05 mm round
+#   each land (second pre-order check), with the order's remark that JLCPCB leaves the openings as drawn
+#   (otherwise it adds 0.05 mm itself on two-layer boards, 0.10 in all, past TI's 0.07).
 # - Solder paste example (for a 0.125 mm stencil): the six lands in full; the exposed pad in two
 #   apertures of 1.0 x 0.7 mm, 0.2 mm apart, 88 % of the pad.
 # The two vias TI draws in the exposed pad's land are optional ("depending on application") and
@@ -537,6 +548,7 @@ def ti_drv_wson6() -> Footprint:
     X = 1.95 / 2                      # the land columns' centres
     EP_W, EP_H = 1.0, 1.6
     PASTE_H, PASTE_Y = 0.7, 0.45      # the exposed pad's two paste apertures and their centres
+    MASK = 0.05                       # solder mask opening round each land (TI: 0.07 at most)
     # TI's land reaches 0.2 mm past the package's edge and begins 0.75 mm from the middle, where
     # the shortest terminal ends (a terminal at its longest reaches 0.1 mm further in).
     assert X + PAD_L / 2 >= BODY / 2 + 0.1
@@ -549,9 +561,11 @@ def ti_drv_wson6() -> Footprint:
         "TI DRV WSON NoLead TPS25200",
         ref_at=(0, -2.1), value_at=(0, 2.1))
     for i in range(3):                # 1-3 down the left side, 4-6 up the right side
-        fp.pad(1 + i, -X, (i - 1) * PITCH, PAD_L, PAD_W)
-        fp.pad(6 - i, X, (i - 1) * PITCH, PAD_L, PAD_W)
-    fp.pad(7, 0, 0, EP_W, EP_H, paste=False)
+        fp.pad(1 + i, -X, (i - 1) * PITCH, PAD_L, PAD_W, mask_margin=MASK)
+        fp.pad(6 - i, X, (i - 1) * PITCH, PAD_L, PAD_W, mask_margin=MASK)
+    fp.pad(7, 0, 0, EP_W, EP_H, paste=False, mask_margin=MASK)
+    assert (X - PAD_L / 2) - EP_W / 2 - 2 * MASK >= 0.1       # JLCPCB's smallest mask dam (green, 1 oz)
+    assert PITCH - PAD_W - 2 * MASK >= 0.1
     for side in (-1, 1):
         fp.paste(0, side * PASTE_Y, EP_W, PASTE_H)
 
