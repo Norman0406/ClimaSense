@@ -608,8 +608,15 @@ def vishay_veml6031x00() -> Footprint:
     fp.pad(1, 0, my, MID_W, MID_H)
 
     fp.body(BODY_W, BODY_H)
-    # silkscreen: a short line along each side land's outer end would touch the lands; instead the
-    # pin-1 dot below pin 1, as the sensor board guide's assembly drawing (80303, page 6) has it
+    # silkscreen: the package's top and bottom edges, 0.11 outside it as on the SGP41, each in two
+    # pieces that end 0.2 mm short of the middle land (the middle lands reach past the package; the
+    # side lands reach past its left and right edges, so those get no line), and the pin-1 dot below
+    # pin 1, as the sensor board guide's assembly drawing (80303, page 6) has it
+    y = BODY_H / 2 + 0.11
+    x_in = MID_W / 2 + 0.2 + SILK_W / 2
+    for sy in (-1, 1):
+        for sx_ in (-1, 1):
+            fp.line((sx_ * x_in, sy * y), (sx_ * BODY_W / 2, sy * y), "F.SilkS", SILK_W)
     fp.poly([(x, my + MID_H / 2 + 0.35 + y) for x, y in ((-0.15, 0), (0.15, 0), (0.15, 0.3), (-0.15, 0.3))], "F.SilkS")
     fp.courtyard(sx + SIDE_W / 2 + 0.25, my + MID_H / 2 + 0.25)
     k_x, k_y = sx - SIDE_W / 2 - 0.05, my - MID_H / 2 - 0.05
@@ -705,7 +712,11 @@ def tdk_ics43434() -> Footprint:
     fp.npth(0, port_y, HOLE)
 
     fp.body(BODY_W, BODY_H)
-    # silkscreen: a pin-1 dot left of pin 1, outside the package
+    # silkscreen: the package's top and bottom edges, 0.11 outside it as on the SGP41 (no side lines:
+    # the WS and SCK vias sit beside the package), and a pin-1 dot left of pin 1, outside the package
+    y = BODY_H / 2 + 0.11
+    for sy in (-1, 1):
+        fp.line((-BODY_W / 2, sy * y), (BODY_W / 2, sy * y), "F.SilkS", SILK_W)
     x1 = -BODY_W / 2 - 0.35
     fp.poly([(x1 - 0.15, far_y - 0.15), (x1 + 0.15, far_y - 0.15), (x1 + 0.15, far_y + 0.15), (x1 - 0.15, far_y + 0.15)],
             "F.SilkS")

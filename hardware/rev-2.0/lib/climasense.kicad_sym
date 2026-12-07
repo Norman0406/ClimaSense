@@ -863,7 +863,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.bosch-sensortec.com/products/environmental-sensors/pressure-sensors/bmp580/"
+		(property "Datasheet" "https://www.bosch-sensortec.com/products/environmental-sensors/pressure-sensors/bmp581/"
 			(at 0 0 0)
 			(hide yes)
 			(show_name no)

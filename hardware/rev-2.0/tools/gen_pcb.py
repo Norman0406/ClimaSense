@@ -278,11 +278,11 @@ SILK_LABELS = (
     ("3V3", 27.6, 22.6, 0.8),
     ("3VS", 44.6, 20.7, 0.8),      # moved with TP3 in revision 2.0 (below)
     ("GND", 44.6, 25.1, 0.8),
-    # sensor names: below the part, like the button labels. The SCD41's stands right of its
-    # 10 uF capacitor. The SGP41's is above: below it there is a via and then the cut-out.
-    ("SCD41", 59.4, 13.9, 0.8),
+    # sensor names: below the part, like the button labels; the SCD41's centred under it (since
+    # 2026-12-07; it stood right of its 10 uF capacitor). The SGP41's is replaced further down.
+    ("SCD41", 57.0, 13.9, 0.8),
     ("SGP41", 68.3, 6.9, 0.8),
-    ("BMP580", 55.0, 22.9, 0.8),
+    ("BMP581", 55.0, 22.9, 0.8),
     ("SHT45", 71.8, 21.1, 0.8),
 )
 
@@ -741,7 +741,7 @@ PLACEMENT.update({
 # with their labels on the back silkscreen. A pad on a hand-drawn line stands on a via of that
 # line (EPD_LINES); the others are reached by the router on the bottom layer; the ground pads lie
 # in the bottom pour.
-BACK_SIDE = {f"TP{n}" for n in range(1, 26)} - {"TP12", "TP14", "TP15", "TP16"}   # (gone 2026-12-06)
+BACK_SIDE = {f"TP{n}" for n in range(1, 26)} - {"TP16"}   # (TP16 gone 2026-12-06; TP12, TP14, TP15 back on 2026-12-07 for the microphone)
 # Where the frame that carries the panel stands on the board (x0, y0, x1, y1): spots kept free of
 # parts (tracks and vias may run under them; the feet stand on the solder mask), drawn on the
 # comments layer. Proposed 2026-11-24, not yet agreed: one under each corner of the panel, as far
@@ -1119,6 +1119,15 @@ PREROUTED = PREROUTED + tuple(
          tracks=((0.2, ((x, round(DRIVE_CAP_Y + 0.775, 3)), (x, y))),))
     for ref, (name, cap, x, y) in DRIVE_PADS.items())
 PLACEMENT.update({ref: (x, y, 0) for ref, (name, cap, x, y) in DRIVE_PADS.items()})
+# VGL's run on the bottom layer from TP20's via down to a via above D4's line (2026-12-07, Norman):
+# the router's own run took three steps of 0.1 to 0.2 mm on the way that nothing beside it asked
+# for. Straight at x 59.3: 0.2 mm from R19's ground via (x 59.4 came to 0.10 mm, under the 0.15 mm
+# rule); the router lays VGH 0.4 mm to the left of it and joins the via at the bottom to D4 on the
+# top layer. Proposal: docs/images/rev-2.0/vgl-straight-proposal.png.
+PREROUTED = PREROUTED + (
+    dict(net="EPD_VGL", pads=("TP20.1",), vias=((59.1, 26.4),), tracks=(
+        (0.2, ((58.4, 10.0), (58.4, 10.6), (59.3, 11.5), (59.3, 26.2), (59.1, 26.4)), "bottom"),)),
+)
 PLACEMENT["TP22"] = (*RST_PAD, 0)
 # A second capacitor on VGH and on VGL, at the diodes (2026-11-25, Norman), as the reference circuit
 # draws the one on VGH: C27 upright beside D2, its VGH pad level with D2's cathode, 2 mm away;
@@ -1239,16 +1248,20 @@ PREROUTED = PREROUTED + (
 PLACEMENT["U10"] = (*SWITCH, 270)
 PLACEMENT["R23"] = (42.34, 21.9, 180)     # limit, lying: pad 1 (to the limit pin) on the right at 42.85, above the pin; pad 2
                                           # (ground) on the left at 41.83. Its pad 1 is 0.29 mm from the pin-1 mark's corner
-PLACEMENT["R24"] = (42.2, 26.89, 90)      # enable pull-up: pad 1 (VBUS) down at y 27.4, on the VBUS track; pad 2 up
-PLACEMENT["C29"] = (45.0, 25.375, 90)     # input: pad 1 (VBUS) down at y 26.15, pad 2 (ground) up at y 24.6
+# (2026-12-07, late, Norman: VBUS straightened. It runs straight along y 26.4 under the chip, so R24 went
+# left of it and C29 0.25 mm down. They stood at 42.2 / 26.89, below the enable pin, and 45.0 / 25.375,
+# and VBUS dipped to y 27.4 for R24's pad.)
+PLACEMENT["R24"] = (41.0, 25.89, 90)      # enable pull-up: pad 1 (VBUS) on the VBUS track at y 26.4; pad 2 level with the enable pin
+PLACEMENT["C29"] = (45.0, 25.625, 90)     # input: pad 1 (VBUS) on the VBUS track at y 26.4, pad 2 (ground) up at y 24.85
 PREROUTED = PREROUTED + (
-    dict(net="USB_EN", pads=("R24.2", "U10.4"), tracks=((0.2, ((42.2, 26.4), (42.2, 25.4))),)),
+    dict(net="USB_EN", pads=("R24.2", "U10.4"), tracks=((0.2, ((41.0, 25.4), (42.2, 25.4))),)),
     dict(net="USB_ILIM", pads=("U10.2", "R23.1"), tracks=((0.2, ((42.9, 23.4), (42.9, 21.9))),)),
     dict(net="GND", pads=("U10.5", "U10.7", "C29.2"), vias=((45.0, 23.5), (46.1, 24.4)), tracks=(
         (0.2, ((42.9, 25.4), (42.9, 24.6))),                     # pin 5 into the exposed pad's land
         (0.5, ((43.2, 24.4), (45.0, 24.4))),                     # the land out of the chip's side into the capacitor
         (0.4, ((45.0, 24.4), (45.0, 23.5))),
         (0.4, ((45.0, 24.4), (46.1, 24.4))),
+        (0.5, ((45.0, 24.4), (45.0, 24.85))),                    # into the capacitor's pad
     )),
 )
 PLACEMENT["TP4"] = (44.6, 24.2, 0)
@@ -1292,13 +1305,17 @@ SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] != "ClimaSense Rev 2.0"
 TP_LABEL_GAP = 0.4
 TP_LABELS = {
     # (5V above its pad since 2026-12-05: below it, it met USB's name, which stands right of its own pad)
-    "TP1": ("5V", "above"), "TP2": ("3V3", "right"), "TP3": ("3VS", "left"), "TP4": ("GND", "below"),
+    "TP1": ("5V", "above"), "TP2": ("3V3", "right"), "TP3": ("3VS", "left"), "TP4": ("GND", "left"),
     # 2026-12-05 (Norman: labels clearly readable, no via in one). CS above its pad and SCK right of its
     # pad: below them, the two names touched each other, and SCK's ended at the DC pad's circle. 3V3 and
     # RST right of their pads: 3V3 stood above its pad, 0.25 mm under DC's name, and RST's name below
     # its pad had the ground via of C25 in it.
-    "TP5": ("SCK", "right"), "TP6": ("SDI", "right"), "TP7": ("CS", "above"), "TP8": ("BSY", "right"),
-    "TP9": ("SDA", "above"), "TP10": ("SCL", "below"), "TP11": ("DC", "below"),
+    # 2026-12-07 (TP8 and TP23 moved for the re-assigned pins): GND left of its pad and BSY below its
+    # pad; GND below met USB's name, right and above it had a via in it, and BSY right of its pad met DC's.
+    "TP5": ("SCK", "right"), "TP6": ("SDI", "right"), "TP7": ("CS", "above"), "TP8": ("BSY", "below"),
+    # 2026-12-07, late (the five pads of the island's lines in a row in the centre): all names above.
+    "TP9": ("SDA", "above"), "TP10": ("SCL", "above"), "TP11": ("DC", "below"),
+    "TP12": ("BCK", "above"), "TP14": ("SD", "above"), "TP15": ("WS", "above"),
     # (The serial pads TP14 to TP16 and their labels GND, TX and RX went on 2026-12-06.)
     "TP13": ("GND", "right"),
     # the driving voltages, in two rows: names above the upper row and below the lower one
@@ -1316,6 +1333,287 @@ SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] not in {entry[0] for en
 # drawn by hand on the bottom layer under the bus along the bottom edge, from right of the USB
 # connector to below R5; the router joins its ends. Left to the router it found no way through.
 SENS_EN_FEED = (dict(net="/SENS_EN", tracks=((0.2, ((38.6, 32.6), (64.6, 32.6)), "bottom"),)),)
+
+# --------------------------------------------------------------------------
+# 2026-12-07: the module's pins re-assigned so that every line has a way (Norman; drawn as a
+# proposal, docs/hardware/rev-2.0-mic-light-check.md). The six lines to the sensor island leave
+# the lower pin row (4 to 9) beside each other and run as one bundle along the bottom edge on the
+# bottom layer, under the USB connector, to the bus; the display's four data lines and the Qwiic
+# lines leave the upper row through vias inside the module and run east under it on the bottom
+# layer, then along a band below the switches; RST, BUSY and the module's side of the USB pair
+# leave the lower row's pins 11 to 14 the same way and pass the protection part U1. Every line of
+# the module is drawn here; the router only joins the short local ones (EN to R6 and C7, BOOT,
+# the LED's resistors, the supplies). Each via inside the module stands 0.7 mm in from its pad,
+# tented. The groups this replaces are taken out first.
+_REDRAWN_NETS = {"QWIIC_SCL", "QWIIC_SDA", "QWIIC_EN", "EPD_DC", "EPD_RST", "EPD_CS", "EPD_SCK", "EPD_MOSI",
+                 "EPD_BUSY", "BOARD_ID", "Net-(D1-GK)", "Net-(D1-RK)", "+3V3_QWIIC"}
+_REDRAWN_GROUPS = {("I2C_SDA", "TP9.1"), ("I2C_SCL", "TP10.1"), ("I2C_SCL", "U4.7"), ("GND", "C28.2")}
+PREROUTED = tuple(g for g in PREROUTED if g["net"].lstrip("/") not in _REDRAWN_NETS
+                  and (g["net"].lstrip("/"), g["pads"][0] if g["pads"] else None) not in _REDRAWN_GROUPS)
+_LOW = {n: round(11.6 + (n - 4) * 1.27, 2) for n in range(3, 15)}       # lower pin row: x of pin n
+_UP = {n: round(24.3 - (n - 15) * 1.27, 2) for n in range(15, 28)}      # upper pin row
+_LOW_PAD, _UP_PAD = 25.75, 8.25          # centre of the pads' rows
+_LOW_VIA, _UP_VIA = 24.3, 9.7            # the vias inside the module, 0.7 mm in from the pads
+
+# Lower row, pins 4 to 9, and the sensor island (2026-12-07, evening, Norman: "all signal traces on the
+# bottom side", "drop to the bottom layer in the sensor island where the traces exit the components";
+# picture docs/images/rev-2.0/mic-bundle-bottom.png): each of the six lines drops through one via right
+# below its pin and runs on the bottom layer, the six side by side 0.4 mm apart, to the parts it
+# serves, where it comes up through one via beside each pin. Nothing between runs on the top layer.
+# The lanes' order is the vias' order (the leftmost via takes the lowest lane), and the microphone's
+# three lines have to lie below the I2C pair; only pins 4 and 5 lie left of SDA, so WS (pin 8) crosses
+# under SDA's and SCL's vias on the top layer to a via of its own left of them. (Straight down from
+# its pin to a via between SDA's lane and SD's was drawn too, docs/images/rev-2.0/mic-ws-straight-
+# proposal.png: the via pushes SD and SCK 0.4 mm lower and FH1 0.4 mm further down; not taken.) The microphone's lines
+# run on along the bottom edge and across the island's bottom bridge, SCK lowest (below the USB
+# connector's front shield legs, the other five between its legs); the I2C pair turns up the strip in
+# front of J5 and crosses the middle bridge, then runs from part to part: SCD41, VEML6031, SGP41, the
+# SHT45's rows through the tongue's neck, BMP580. The bus's pull-ups R12 / R13 sit at the BMP580's two
+# vias (where they stood, each would have needed a via in the bundle).
+# Test pads (2026-12-07, late, Norman: SDA and SCL in the centre, outside the island, and pads for the
+# microphone's lines; docs/images/rev-2.0/testpads-labels-vbus-proposal.png): five pads on the back, each
+# on its own lane, in a diagonal row right of the USB connector, x 41.6 to 55.2 (BCK, SD, WS, SDA, SCL,
+# from bottom left), names above them. Where a pad sits, its neighbouring lanes are 0.8 mm from it
+# instead of 0.4 mm: the microphone's three rise to 31.0 / 31.8 / 32.6 behind the USB connector and
+# each drops back after its own pad, SDA steps down to 30.2 for its pad and SCL's, SENS_EN up to 28.6
+# for SCL's and on to its via. Further right the boost converter's vias (x 58 to 60) are in the way.
+# The frame's hole FH1 moves 0.5 mm down so that the six run together above it. SENS_EN leaves the
+# bundle through a via left of R5. Under the USB connector the five lanes keep 0.18 mm from its rear
+# shield legs and 0.35 mm from the front ones; SCK keeps 0.25 mm below the front ones.
+_BUNDLE_VIA = {4: (11.6, 26.95), 5: (12.87, 26.95), 6: (14.14, 26.95), 7: (15.41, 26.95), 9: (17.95, 26.95)}
+_WS_VIA = (13.5, 27.9)
+def _stub(pin):
+    x, y = _BUNDLE_VIA[pin]
+    return (0.2, ((_LOW[pin], _LOW_PAD), (x, y)))
+FRAME_HOLES = ((15.5, 31.3),) + FRAME_HOLES[1:]
+BUNDLE = (
+    dict(net="MIC_SCK", pads=("U4.4", "TP12.1"), vias=(_BUNDLE_VIA[4],), tracks=(
+        _stub(4),
+        (0.2, (_BUNDLE_VIA[4], (11.6, 28.8), (12.6, 29.8), (17.8, 29.8), (21.2, 33.2), (39.4, 33.2), (40.0, 32.6),
+               (43.0, 32.6), (43.6, 33.2), (90.1, 33.2), (90.5, 32.8), (90.5, 28.0)), "bottom"),)),            # ends in the via of the microphone's SCK pin (MIC_LOCAL)
+    dict(net="MIC_SD", pads=("U4.5", "TP14.1"), vias=(_BUNDLE_VIA[5], (87.8, 25.7)), tracks=(
+        _stub(5),
+        (0.2, (_BUNDLE_VIA[5], (12.87, 29.0), (13.27, 29.4), (18.0, 29.4), (19.2, 30.6), (38.4, 30.6), (39.6, 31.8),
+               (46.4, 31.8), (47.4, 32.8), (87.4, 32.8), (87.8, 32.4), (87.8, 25.7)), "bottom"),
+        (0.2, ((87.8, 25.7), (88.8, 25.7))),)),        # into R25's pad, from which MIC_LOCAL runs to pin 6
+    dict(net="MIC_WS", pads=("U4.8", "U11.1", "TP15.1"), vias=(_WS_VIA, (87.1, 27.2)), tracks=(
+        (0.2, ((_LOW[8], _LOW_PAD), (_LOW[8], 27.1), (16.1, 27.68), (13.72, 27.68), _WS_VIA)),
+        (0.2, (_WS_VIA, (13.5, 28.6), (13.9, 29.0), (18.2, 29.0), (19.4, 30.2), (38.6, 30.2), (39.4, 31.0),
+               (49.8, 31.0), (51.2, 32.4), (86.7, 32.4), (87.1, 32.0), (87.1, 27.2)), "bottom"),
+        (0.2, ((87.1, 27.2), (87.9, 27.178))),)),
+    dict(net="I2C_SDA", pads=("U4.6", "U6.10", "U12.2", "U7.3", "U8.4", "R12.2", "TP9.1"),
+         vias=(_BUNDLE_VIA[6], (80.8, 11.0), (96.85, 3.05), (94.65, 10.6), (90.3, 23.0), (83.0, 27.4)), tracks=(
+        _stub(6),
+        (0.2, (_BUNDLE_VIA[6], (14.14, 28.2), (14.54, 28.6), (18.4, 28.6), (19.6, 29.8), (50.4, 29.8), (50.8, 30.2),
+               (56.6, 30.2), (57.0, 29.8), (74.6, 29.8), (75.0, 29.4),
+               (75.0, 17.7), (75.4, 17.3), (80.4, 17.3), (80.8, 16.9), (80.8, 2.0), (81.2, 1.6), (96.45, 1.6),
+               (96.85, 2.0), (96.85, 10.2), (96.45, 10.6), (90.7, 10.6), (90.3, 11.0), (90.3, 23.0), (80.5, 23.0),
+               (80.1, 23.4), (80.1, 27.0), (80.5, 27.4), (83.0, 27.4)), "bottom"),
+        (0.2, ((80.8, 11.0), (80.8, 10.0))),                       # SCD41 pin 10
+        (0.2, ((96.85, 3.05), (95.945, 3.05))),                    # VEML6031 pin 2
+        (0.2, ((94.65, 10.6), (95.15, 10.1))),                     # SGP41 pin 3
+        (0.2, ((90.3, 23.0), (91.6, 23.0))),                       # the SHT45's row through the tongue's neck
+        (0.2, ((83.0, 27.4), (83.0, 25.7125))),                    # BMP580 pin 4
+        (0.2, ((83.0, 27.4), (83.79, 27.4))),)),                   # pull-up R12
+    dict(net="I2C_SCL", pads=("U4.7", "U6.9", "U12.5", "U7.6", "U8.2", "R13.2", "TP10.1"),
+         vias=(_BUNDLE_VIA[7], (79.35, 8.75), (92.6, 1.0), (97.45, 7.6), (90.9, 23.9), (81.0, 25.2)), tracks=(
+        _stub(7),
+        (0.2, (_BUNDLE_VIA[7], (15.41, 27.8), (15.81, 28.2), (18.6, 28.2), (19.8, 29.4), (74.2, 29.4), (74.6, 29.0),
+               (74.6, 17.3), (75.0, 16.9), (78.95, 16.9), (79.35, 16.5), (79.35, 1.4), (79.75, 1.0), (97.05, 1.0),
+               (97.45, 1.4), (97.45, 10.8), (97.05, 11.2), (91.3, 11.2), (90.9, 11.6), (90.9, 23.9), (81.4, 23.9),
+               (81.0, 24.3), (81.0, 25.2)), "bottom"),
+        (0.2, ((79.35, 8.75), (80.85, 8.75))),                     # SCD41 pin 9
+        (0.2, ((92.6, 1.0), (93.45, 1.85), (93.655, 1.85))),       # VEML6031 pin 5
+        (0.2, ((97.45, 7.6), (97.45, 8.5))),                       # SGP41 pin 6
+        (0.2, ((90.9, 23.9), (91.2, 23.6), (91.6, 23.6))),         # the SHT45's row through the tongue's neck
+        (0.2, ((81.0, 25.2), (82.237, 25.2))),                     # BMP580 pin 2
+        (0.2, ((81.0, 25.2), (80.11, 25.2))),)),                   # pull-up R13
+    # SENS_EN leaves the bundle through a via left of R5; the router takes it on to R5 and U3
+    dict(net="SENS_EN", pads=("U4.9",), vias=(_BUNDLE_VIA[9], (65.8, 28.6)), tracks=(
+        _stub(9),
+        (0.2, (_BUNDLE_VIA[9], (17.95, 27.4), (18.35, 27.8), (18.8, 27.8), (20.0, 29.0), (53.4, 29.0), (53.8, 28.6),
+               (65.8, 28.6)),
+         "bottom"),)),
+    # (The pull-ups' supply, pad 1 of R12 and R13, the router takes from the island's 3.3 V.)
+    # IO8's pull-up R8 straight below its pin
+    dict(net="IO8", pads=("U4.10", "R8.2"), tracks=((0.2, ((_LOW[10], _LOW_PAD), (_LOW[10], 28.19))),)),
+    # C28's ground via moves up, off the bundle's lanes
+    dict(net="GND", pads=("C28.2",), vias=((46.5, 27.9),), tracks=((0.3, ((46.5, 27.9), (46.5, 28.6))),)),
+    # The light sensor's ground pin 4 at the top edge: the I2C pair's lanes run under it on the bottom
+    # layer, so it has no via of its own, and the island has no pour. It goes round the part's right
+    # side on the top layer to the other ground pin, 1: along the top edge (0.7 mm from it), down
+    # between SDA's via and the mounting hole H3, and up into pin 1 from below, where the router
+    # joins the island's ground.
+    dict(net="GND", pads=("U12.4", "U12.1"),
+         tracks=((0.2, ((94.8, 1.415), (94.8, 0.8), (97.0, 0.8), (97.5, 1.3), (97.5, 3.9), (97.1, 4.3),
+                        (95.2, 4.3), (94.8, 3.9), (94.8, 3.485))),)),
+)
+PLACEMENT["R12"] = (84.3, 27.4, 180)      # SDA pull-up, beside the BMP580's SDA via
+PLACEMENT["R13"] = (79.6, 25.2, 0)        # SCL pull-up, beside the BMP580's SCL via
+PLACEMENT.update({"TP12": (41.6, 32.6, 0),   # MIC_SCK ("BCK": the display's clock pad is SCK)
+                  "TP14": (45.0, 31.8, 0),   # MIC_SD
+                  "TP15": (48.4, 31.0, 0),   # MIC_WS
+                  "TP9": (51.8, 30.2, 0),    # I2C_SDA
+                  "TP10": (55.2, 29.4, 0)})  # I2C_SCL
+# names of the new sensors, and the Qwiic connector's to its right (2026-12-07, late, Norman); the
+# SGP41's moves below its part to make room for the light sensor's
+SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] not in ("QWIIC", "SGP41")) + (
+    ("QWIIC", 49.8, 3.3, 0.8),            # lying, 0.4 mm right of J2's courtyard
+    ("VEML6031", 95.6, 6.2, 0.8),         # between the light sensor and the SGP41
+    ("SGP41", 96.3, 12.0, 0.8),           # below its part, above the cut-out
+    ("ICS-43434", 85.2, 32.8, 0.8))       # in the strip below the microphone
+# The island's earlier hand-drawn I2C stubs (SCD41, BMP580) are replaced by the lines above; the
+# microphone's own copper (R25 to pin 6, pin 4 to its via) stays.
+PREROUTED = tuple(g for g in PREROUTED if not (
+    g["net"].lstrip("/") in ("I2C_SDA", "I2C_SCL", "MIC_SD", "MIC_WS", "MIC_SCK", "SENS_EN")
+    and not any(p.startswith(("U11.", "R25.")) for p in g["pads"])))
+# The island's 3.3 V runs up the strip in front of J5 on the top layer, from the regulator's test pad
+# via (TP3) to where its row across the middle bridge starts. The bridge carries only ground and 3.3 V
+# on the top layer now; the strip keeps its top layer as ground (the fold room has no parts) instead
+# of its bottom layer, which the I2C pair and the microphone's lines cross.
+SENSOR_BUS = ()
+SENSOR_BUS_PLUS_X = 73.3                  # where the 3.3 V row across the bridge starts
+SENSOR_BUS_FEEDS = (dict(net="+3V3_SENS", tracks=((0.4, ((72.3, 30.6), (72.3, 17.1), (SENSOR_BUS_PLUS_X, 16.1))),)),)
+MIC_HOPS = ()
+MIC_FEEDS = ()
+SENS_EN_FEED = ()
+STRIP_TOP_GROUND = ((71.7, 0.3, 75.9, 33.7),)
+DISPLAY_GROUND_AREAS = tuple(a for a in DISPLAY_GROUND_AREAS if a[0] != round(J5_X + 2.15, 2))
+
+# Upper row: a via 1.45 mm below each pad's centre; lanes east under the module on the bottom
+# layer, each 0.4 mm apart (the first two 0.6), out past the module's right edge and up into a band
+# below the two switches, y 4.7 to 7.1, clear of their ground vias at y 4.0.
+# pin: (net, lane under the module, x where it turns up, row in the band)
+_UPPER = {16: ("QWIIC_SCL", 9.7, 26.0, 4.7), 17: ("QWIIC_SDA", 10.3, 26.2, 5.1), 18: ("EPD_MOSI", 10.7, 26.4, 5.5),
+          23: ("EPD_SCK", 11.1, 26.6, 5.9), 24: ("EPD_CS", 11.5, 26.8, 6.3), 25: ("EPD_DC", 11.9, 27.0, 6.7),
+          26: ("QWIIC_EN", 12.3, 27.2, 7.1)}
+def _upper(pin, *rest):
+    net, lane, xr, band = _UPPER[pin]
+    x = _UP[pin]
+    pts = [(x, _UP_VIA)] + ([(round(x + lane - _UP_VIA, 2), lane)] if lane > _UP_VIA else [])
+    return [(0.2, ((x, _UP_PAD), (x, _UP_VIA))),
+            (0.2, tuple(pts + [(xr, lane), (round(xr + lane - band, 2), band)] + list(rest[0])), "bottom")] + list(rest[1:])
+# The Qwiic lines come up through vias above the connector, into its pads from above; the pull-ups
+# are joined to the pads below them as before. The connector's supply now reaches the SCL pull-up
+# below the pull-ups (it ran over the top of the connector's pads); its ground pad keeps one via.
+QWIIC_LINES = (
+    dict(net="QWIIC_SCL", pads=("U4.16", "R17.2", "J2.4"), vias=((_UP[16], _UP_VIA), (42.0, 3.9)), tracks=tuple(_upper(
+        16, ((41.2, 4.7), (42.0, 3.9)), (0.2, ((42.0, 3.9), (42.0, 4.6))), (0.2, ((42.0, 7.3), (42.0, 5.3)))))),
+    dict(net="QWIIC_SDA", pads=("U4.17", "R16.2", "J2.3"), vias=((_UP[17], _UP_VIA), (43.0, 3.9)), tracks=tuple(_upper(
+        17, ((41.8, 5.1), (43.0, 3.9)), (0.2, ((43.0, 3.9), (43.0, 4.6))), (0.2, ((43.0, 7.3), (43.0, 5.3)))))),
+    dict(net="+3V3_QWIIC", pads=("U9.5", "C16.1", "R16.1", "J2.2", "R17.1", "TP25.1"), vias=(QWIIC_PAD,), tracks=(
+        (0.4, ((44.0, 10.4), (44.0, 5.3))),
+        (0.4, ((44.0, 10.4), QWIIC_PAD)),
+        (0.2, ((44.0, 8.0), (41.4, 8.0), (41.0, 7.6), (41.0, 7.3))),
+    )),
+    dict(net="GND", pads=("J2.1",), vias=((45.0, 3.9),), tracks=((0.4, ((45.0, 4.6), (45.0, 3.9))),)),
+    # QWIIC_EN turns down first, left of the display lines, and comes up beside the buck converter's
+    # bottom-layer ground; on the top layer it runs between the Qwiic regulator's pad rows into its
+    # enable pin and on to the pull-down R15, as before.
+    dict(net="QWIIC_EN", pads=("U4.26", "U9.3", "R15.1"), vias=((_UP[26], _UP_VIA), (38.9, 11.0)), tracks=tuple(_upper(
+        26, ((38.5, 7.1), (38.9, 7.5), (38.9, 11.0)),
+        (0.2, ((38.9, 11.0), (39.4, 11.5), (45.9, 11.5), (45.9, 12.6))),
+        (0.2, ((45.9, 12.6), (46.6, 12.6), (46.9, 12.9), (47.6, 12.9)))))),
+)
+# The display's four data lines stay on the bottom layer from the band to their test pads, where
+# they come up to the runs into J5 that they had (EPD_LINES). DC turns down first, beside the
+# Qwiic regulator, CS and SCK right of it, MOSI last, so that none crosses another.
+EPD_DATA = (
+    dict(net="EPD_DC", pads=("U4.25", "TP11.1", "J5.11"), vias=((_UP[25], _UP_VIA), (43.7, 17.1), EPD_PADS["TP11"]),
+         tracks=tuple(_upper(25, ((43.3, 6.7), (43.7, 7.1), (43.7, 17.1)),
+                             (0.2, ((43.7, 17.1), (44.3, 17.7), EPD_PADS["TP11"])),
+                             (0.2, (EPD_PADS["TP11"], (51.2, 17.7), (51.4, 17.5), (_J5, 17.5)))))),
+    dict(net="EPD_CS", pads=("U4.24", "R20.2", "TP7.1", "J5.12"), vias=((_UP[24], _UP_VIA), EPD_PADS["TP7"]),
+         tracks=tuple(_upper(24, ((45.6, 6.3), (46.0, 6.7), (46.0, 15.9), EPD_PADS["TP7"]),
+                             (0.2, (EPD_PADS["TP7"], (40.5, 16.5), (40.0, 16.0), (40.0, 15.0))),   # to its pull-up R20
+                             (0.2, (EPD_PADS["TP7"], (56.9, 16.5), (57.4, 17.0), (_J5, 17.0)))))),
+    dict(net="EPD_SCK", pads=("U4.23", "TP5.1", "J5.13"), vias=((_UP[23], _UP_VIA), EPD_PADS["TP5"]),
+         tracks=tuple(_upper(23, ((46.0, 5.9), (46.4, 6.3), (46.4, 14.3), EPD_PADS["TP5"]),
+                             (0.2, (EPD_PADS["TP5"], (57.9, 15.5), (58.9, 16.5), (_J5, 16.5)))))),
+    dict(net="EPD_MOSI", pads=("U4.18", "TP6.1", "J5.14"), vias=((_UP[18], _UP_VIA), EPD_PADS["TP6"]),
+         tracks=tuple(_upper(18, ((49.5, 5.5), (50.2, 6.2), EPD_PADS["TP6"]),
+                             (0.2, (EPD_PADS["TP6"], (50.2, 13.4), (51.8, 15.0), (58.4, 15.0), (59.4, 16.0), (_J5, 16.0)))))),
+)
+# RST, BUSY and the USB pair: vias 1.45 mm above pins 11 to 14, inside the module, and north-east on
+# the bottom layer side by side, under U1. The pair comes up at U1's module-side pins (D+ left of
+# it, D- between its pad rows); RST and BUSY come up right of U1 and run on on the top layer, RST
+# into its old run past R21 and TP22, BUSY beside it, then down to the bottom layer again past
+# R21 and C25 and up into J5 from the left. For that the VBUS hop under U1 is redrawn: from its
+# via above U1 along y 19.0 and down to a via on the VBUS track to U10, which carries TP23.
+TP8_AT, TP23_AT = (45.6, 19.6), (39.6, 26.4)
+CORNER = (
+    dict(net="EPD_RST", pads=("U4.11", "R21.2", "TP22.1", "J5.10"), vias=((_LOW[11], _LOW_VIA), (36.9, 20.3), RST_PAD),
+         tracks=((0.2, ((_LOW[11], _LOW_PAD), (_LOW[11], _LOW_VIA))),
+                 (0.2, ((_LOW[11], _LOW_VIA), (25.09, 19.7), (36.3, 19.7), (36.9, 20.3)), "bottom"),
+                 (0.2, ((36.9, 20.3), (38.1, 21.5), (40.1, 21.5), (42.7, 18.9), RST_PAD)),
+                 (0.2, (RST_PAD, (54.8, 18.9), (55.7, 18.0), (_J5, 18.0))))),
+    dict(net="EPD_BUSY", pads=("U4.12", "TP8.1", "J5.9"), vias=((_LOW[12], _LOW_VIA), (35.8, 20.9), TP8_AT, (57.4, 18.9)),
+         tracks=((0.2, ((_LOW[12], _LOW_PAD), (_LOW[12], _LOW_VIA))),
+                 (0.2, ((_LOW[12], _LOW_VIA), (25.96, 20.1), (35.0, 20.1), (35.8, 20.9)), "bottom"),
+                 (0.2, ((35.8, 20.9), (36.8, 21.9), (40.3, 21.9), (42.6, 19.6), TP8_AT)),
+                 (0.2, (TP8_AT, (46.0, 20.0), (56.3, 20.0), (57.4, 18.9)), "bottom"),
+                 (0.2, ((57.4, 18.9), (57.8, 18.5), (_J5, 18.5))))),
+    dict(net="USB_DN", pads=("U4.13", "U1.4", "U1.3"), vias=((_LOW[13], _LOW_VIA), (34.3, 20.9)),
+         tracks=((0.2, ((_LOW[13], _LOW_PAD), (_LOW[13], _LOW_VIA))),
+                 (0.2, ((_LOW[13], _LOW_VIA), (26.83, 20.5), (33.9, 20.5), (34.3, 20.9)), "bottom"),
+                 (0.2, ((34.3, 20.9), (33.65, 20.25))),
+                 (0.2, ((33.45, 20.4), (33.45, 22.3))))),           # U1's two D- pins joined (KiCad does not join them)
+    dict(net="USB_DP", pads=("U4.14", "U1.6"), vias=((_LOW[14], _LOW_VIA), (30.8, 21.3)),
+         tracks=((0.2, ((_LOW[14], _LOW_PAD), (_LOW[14], _LOW_VIA))),
+                 (0.2, ((_LOW[14], _LOW_VIA), (27.7, 20.9), (30.4, 20.9), (30.8, 21.3)), "bottom"),
+                 (0.2, ((30.8, 21.3), (31.55, 20.55))),
+                 (0.2, ((30.8, 21.3), (30.8, 22.8)), "bottom"))),      # on to the via of D+'s link to U1's other D+ pin
+    # EN: from a via inside the module by pin 3, under the module and up on the top layer to the
+    # reset switch, crossing the band (the router joins pin 3 to R6 and C7 beside it)
+    dict(net="EN", pads=("U4.3", "SW1.1"), vias=((_LOW[3], _LOW_VIA), (28.0, 14.5)),
+         tracks=((0.2, ((_LOW[3], _LOW_PAD), (_LOW[3], _LOW_VIA))),
+                 (0.2, ((_LOW[3], _LOW_VIA), (_LOW[3], 16.6), (12.4, 14.5), (28.0, 14.5)), "bottom"),
+                 (0.2, ((28.0, 14.5), (28.0, 5.5), (29.4, 4.1), (34.4, 4.1), (34.8, 3.7), (34.8, 2.9))))),
+    # the reset switch's ground pad keeps its via above the band (it had a strip of bottom ground
+    # down to the buck converter's, DISPLAY_GROUND_AREAS, which the band now crosses)
+    dict(net="GND", pads=("SW1.2",), vias=((36.0, 4.0),), tracks=((0.4, ((36.0, 2.8), (36.0, 4.0))),)),
+)
+PLACEMENT["TP8"] = (*TP8_AT, 0)
+PLACEMENT["TP23"] = (*TP23_AT, 0)
+PREROUTED = tuple(dict(g, vias=((32.6, 19.0), TP23_AT), tracks=tuple(
+    t for t in g["tracks"] if len(t) == 2 and t[1] != ((35.4, 22.1), (36.6, 23.3))) + (
+    (0.4, ((32.6, 19.0), (37.0, 19.0), (39.6, 21.6), TP23_AT), "bottom"),))
+    if g["net"] == "VBUS" else g for g in PREROUTED)
+DISPLAY_GROUND_AREAS = tuple(a for a in DISPLAY_GROUND_AREAS if a != (35.2, 3.7, 36.8, 8.2))
+# VBUS into the protection switch, straightened (2026-12-07, late, Norman): from J1's nearer supply pad
+# up past its ground via, on a 45 degree line down to TP23's via, then straight along y 26.4 through
+# R24's pad to C29, and up into the input pin. (It ran down to y 27.4 for R24's pad below the chip and
+# back up into the pin.)
+_VBUS_OLD = {((36.6, 23.3), (40.7, 27.4), (43.5, 27.4)), ((43.5, 27.4), (43.5, 26.2)), ((43.5, 26.2), (43.5, 25.4)),
+             ((43.5, 26.2), (45.0, 26.2)), ((35.5, 26.75), (35.5, 24.4), (36.6, 23.3))}
+PREROUTED = tuple(dict(g, tracks=tuple(t for t in g["tracks"] if t[1] not in _VBUS_OLD) + (
+    (0.4, ((35.5, 26.75), (35.5, 24.4), (36.2, 23.7), (36.9, 23.7))),
+    (0.5, ((36.9, 23.7), TP23_AT, (43.5, 26.4), (45.0, 26.4))),
+    (0.5, ((43.5, 26.4), (43.5, 25.9))),
+    (0.3, ((43.5, 25.9), (43.5, 25.4))),                         # into the input pin, as wide as its land
+    )) if g["net"] == "VBUS" else g for g in PREROUTED)
+assert sum(len(g["tracks"]) for g in PREROUTED if g["net"] == "VBUS") == 7
+
+# The status LED 0.9 mm further left and R22 lying right of it below the frame foot (2026-12-07,
+# Norman): the three colour lines run on the top layer straight to their resistors, the LED's
+# supply drops through a via beside it, R22's line runs into pin 27 from above and its ground pad
+# has a via of its own. (Agreed at x 8.1; there the LED's courtyard lay 0.14 mm into the mounting
+# hole H1's and 0.18 mm into the antenna keep-out, x 6.9. At 8.3 it clears both.)
+PLACEMENT["D1"] = (8.3, 5.6, 270)
+PLACEMENT["R22"] = (11.0, 6.6, 0)
+LED_CORNER = (
+    dict(net="+3V3", pads=("D1.6", "D1.5", "D1.4"), vias=((9.7, 5.7),), tracks=(
+        (0.2, ((7.6, 6.3), (9.0, 6.3))),
+        (0.4, ((9.0, 6.3), (9.3, 6.3), (9.7, 5.9), (9.7, 5.7))))),
+    dict(net="Net-(D1-BK)", pads=("D1.1", "R11.2"), tracks=((0.2, ((9.0, 4.9), (16.7, 4.9))),)),
+    dict(net="Net-(D1-RK)", pads=("D1.2", "R9.2"), tracks=((0.2, ((8.3, 4.6), (8.7, 4.2), (17.3, 4.2), (17.9, 4.8))),)),
+    dict(net="Net-(D1-GK)", pads=("D1.3", "R10.2"), tracks=(
+        (0.2, ((7.6, 4.9), (7.6, 4.1), (8.1, 3.6), (18.7, 3.6), (19.2, 4.1), (19.2, 4.9))),)),
+    dict(net="BOARD_ID", pads=("R22.1", "U4.27"), tracks=(
+        (0.2, ((10.5, 6.6), (10.5, 6.9), (10.3, 7.1), (9.4, 7.1), (9.1, 7.4), (9.1, 8.2))),)),
+    dict(net="GND", pads=("R22.2",), vias=((12.3, 6.6),), tracks=((0.4, ((11.5, 6.6), (12.3, 6.6))),)),
+)
+PREROUTED = PREROUTED + BUNDLE + QWIIC_LINES + EPD_DATA + CORNER + LED_CORNER
 
 # Ground stitching vias (route_board.py adds them after routing, so they never block a track):
 # one per 5 mm cell over the pours, at the cell's grid point if a via fits there, otherwise at the
@@ -1378,8 +1676,8 @@ PATCH_VIA_PAD = 0.5           # from the via's edge to any pad, as for the stitc
 # other connection is made; the rest of the two nets is routed (the hops at x 72.6 and 72.0,
 # MIC_FEEDS, their bridge rows and the legs to the microphone; the tidy-up keeps them), and the open
 # connections run from the two pins to the hops.
-ROUTE_SKIP = ("U4.25", "U4.24")
-ROUTE_SEED = 4   # 2026-12-07, night, closing run (the two clocks left out at the module, ROUTE_SKIP; C30 redrawn), seeds 1-12: on all eight boards KiCad counted (1 to 7, 11) exactly the two left-out connections are open; 4 is the one the run kept (239 vias). Before that, the closing run of 2026-12-06 (protection switch U10 in place of the series resistor and the fuse; single vias at its output and at the buck converter's grounds), seeds 1-12: on four of the eight boards it was given (4, 7, 8, 10) KiCad counts no open connection and the audit passes; on the other four one connection is open; 4 is the one the run kept, and it passes the whole rule check (the run itself counts open connections only). Earlier that day, with doubled vias: four of eight as well (1, 4, 7, 12), seed 7; with R23 upright and 0.4 mm lower (its pad then touched U10's pin-1 mark) all eight were clean. (2026-12-05, before the switch: nine of twelve, seed 6.)
+ROUTE_SKIP = ()          # (2026-12-07: the clocks have their way, BUNDLE)
+ROUTE_SEED = 3   # 2026-12-07, late (test pads in the centre, sensor names, VBUS straightened), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 7, 8, 11, 12) nothing is open; the audit passes on 3 and 7 and fails on the others with a loop of +3V3_SENS by R14 (a via with two short stubs); 3 is the one the run kept (216 vias). Before that, ROUTE_SEED = 4: 2026-12-07, night, closing run (the two clocks left out at the module, ROUTE_SKIP; C30 redrawn), seeds 1-12: on all eight boards KiCad counted (1 to 7, 11) exactly the two left-out connections are open; 4 is the one the run kept (239 vias). Before that, the closing run of 2026-12-06 (protection switch U10 in place of the series resistor and the fuse; single vias at its output and at the buck converter's grounds), seeds 1-12: on four of the eight boards it was given (4, 7, 8, 10) KiCad counts no open connection and the audit passes; on the other four one connection is open; 4 is the one the run kept, and it passes the whole rule check (the run itself counts open connections only). Earlier that day, with doubled vias: four of eight as well (1, 4, 7, 12), seed 7; with R23 upright and 0.4 mm lower (its pad then touched U10's pin-1 mark) all eight were clean. (2026-12-05, before the switch: nine of twelve, seed 6.)
 
 
 def P(x, y):
@@ -2170,11 +2468,13 @@ def main():
         # microphone's SCK and WS take the two lowest rows, as low as the vias where they come up allow
         # (each 0.2 mm from the row above); SD's row ends further in, so that each of the three can
         # still turn down at 45 degrees.)
-        bridge = (("GND", 15.0, 0.5), ("+3V3_SENS", 16.1, 1.1), ("/I2C_SCL", 16.9, 2.7), ("/I2C_SDA", 17.3, 3.3),
-                  ("/MIC_SD", 17.7, 2.1), ("/MIC_SCK", 18.3, 1.5), ("/MIC_WS", 19.1, 0.9))
+        # (2026-12-07, evening: the I2C pair and the microphone's lines cross on the bottom layer,
+        # drawn by hand in BUNDLE; only ground and 3.3 V keep their rows on the top layer.)
+        bridge = (("GND", 15.0, 0.5), ("+3V3_SENS", 16.1, 1.1))
         # Revision 2.0: the bus reaches the bridge from below, up the strip between the FPC
         # slot and the sensor slot, so each fixed track starts where its feed comes up.
         start_x = {name: x for name, _, x, _ in SENSOR_BUS}
+        start_x["+3V3_SENS"] = SENSOR_BUS_PLUS_X
         start_x["GND"] = STRIP_X      # ground has no feed: its track starts, with its via, on the strip's centre line
         start_x.update({name: MIC_HOP_END_X for name, _, _ in MIC_HOPS})
         timing["placement"] = time.time() - t0 - timing.get("read previous board", 0.0)
@@ -2199,7 +2499,7 @@ def main():
             fixed_only=[(SLOT_X[0] - 0.3, 0, SLOT_X[1] + 0.3, H), (TONGUE_NECK_X[0], 21.5, TONGUE_NECK_X[1], 25.5)],
             fanout={"U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U11", "U12", "J1", "J2", "D1", "J5", "Q1"},
             prerouted=[{**g, "net": "/" + g["net"] if "/" + g["net"] in nets else g["net"]} for g in PREROUTED],
-            reserve_top=[("GND", area) for area in (*EPD_POCKETS, *BOOST_KEEP_TOP)],
+            reserve_top=[("GND", area) for area in (*EPD_POCKETS, *BOOST_KEEP_TOP, *STRIP_TOP_GROUND)],
             copper_free_top=[L1_UNDER],
             router_free_top=list(MIC_ROUTER_FREE_TOP),
             # the BMP580's body and its mask window (2.2 mm, no solder mask under the part): none of

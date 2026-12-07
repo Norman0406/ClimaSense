@@ -124,7 +124,7 @@ def project_symbols(lib: Library) -> list[list]:
         top=[("10", "VDD", pwr), None, ("1", "VDDIO", pwr)],
         bottom=[("3", "VSS", pwr), ("8", "VSS", pwr), ("9", "VSS", pwr)],
         footprint="climasense:Bosch_LGA-10_2x2mm_P0.5mm_BMP580",
-        datasheet="https://www.bosch-sensortec.com/products/environmental-sensors/pressure-sensors/bmp580/",
+        datasheet="https://www.bosch-sensortec.com/products/environmental-sensors/pressure-sensors/bmp581/",
         description="Barometric pressure sensor, I2C (0x46/0x47), 1.71-3.6 V, LGA-10 2x2 mm",
         keywords="Bosch pressure barometer",
     )
@@ -394,36 +394,35 @@ def build(lib: Library) -> Schematic:
                     fields={"LCSC": "C5366877", "MPN": "ESP32-C6-WROOM-1-N8"})
     mcu_nets = {
         "3": "EN", "15": "BOOT", "10": "IO8", "13": "USB_DN", "14": "USB_DP",
+        # The sensor bus stays on IO6 / IO7: the firmware runs it on the low-power I2C controller,
+        # which only these two pins reach (the normal one is the Qwiic bus's).
         "6": "I2C_SDA", "7": "I2C_SCL",
-        # The microphone's data (SD) on IO0 (2026-12-06, Norman): the BMP580's interrupt had this pin
-        # and its track to the sensor island (1.0: BMP_INT on IO10) and was never used; it is dropped.
-        # IO0/IO1 were kept free for a 32 kHz crystal on 1.0; that option was dropped on 2026-11-22.
-        "8": "MIC_SD", "19": "LED_G", "20": "LED_R", "21": "LED_B",
-        # e-paper display (revision 2.0). Re-assigned on 2026-11-24 (Norman), when the panel moved
-        # to the component side: that reverses the pin order at J5 (FPC_REVERSED below), and with
-        # these pins the six tracks from the module still reach J5 side by side, uncrossed. Upper
-        # pin row: MOSI on IO3, SCK on IO18, CS on IO15 (unchanged, pull-up R20). Lower row: DC on
-        # IO4, RST on IO5, BUSY on IO1.
-        # BUSY is driven by the panel, so it is not on a start-up configuration pin (IO4, IO5,
-        # IO15 are); the ESP32 drives the others only after start. IO18 is pulled up while the
-        # chip is in reset: an idle-high clock with CS held high does nothing. IO5 floats in reset,
-        # so RST has a pull-up of its own (R21): the panel is not held in reset then, and the
-        # firmware pulses RST at start. (Until 2026-11-24: BUSY IO3, RST IO18, SCK IO4, MOSI IO5,
-        # DC IO1.)
-        "26": "EPD_MOSI", "16": "EPD_SCK", "4": "EPD_DC", "5": "EPD_RST", "23": "EPD_CS",
-        "9": "EPD_BUSY",
-        # IO18 to IO23 have a weak pull-up while the chip is in reset (chip datasheet table 2-1),
-        # IO10 and IO11 have none. An enable that must stay low in reset (QWIIC_EN, held by
-        # a 100 k pull-down) therefore sits on IO11; SENS_EN, which R5 pulls high, sits on IO10
-        # (revision 2.0; IO18 on 1.0): floating in reset does not matter with its pull-up.
-        "12": "QWIIC_EN", "11": "SENS_EN",
-        "17": "QWIIC_SDA", "18": "QWIIC_SCL",
-        # The microphone's clock and word select on IO16 and IO17 (2026-12-06, Norman), which were
-        # UART0 on the fallback serial pads TP14 to TP16 (1.0: header J3); those pads go. SD is not on
-        # IO16: the chip's start-up code sends its boot messages out of UART0's TX (IO16), and the
-        # microphone's output would fight it there. On IO16 the start-up code only clocks the
-        # microphone's SCK input for a moment (docs/research/microphone-and-light-sensor.md, "Firmware").
-        "25": "MIC_SCK", "24": "MIC_WS",
+        "19": "LED_G", "20": "LED_R", "21": "LED_B",
+        # Re-assigned on 2026-12-07 (Norman), so that the board can be routed with the microphone's
+        # clocks (docs/hardware/rev-2.0-mic-light-check.md): every line to the sensor island leaves
+        # the module's lower pin row next to the bus (pins 4 to 9), the four display lines that run
+        # to the top of the board and on to J5 leave the upper row, as do the Qwiic lines, and RST
+        # and BUSY take the lower row's pins 11 and 12 beside the USB pair.
+        # Lower row: the microphone on IO4 (SCK), IO5 (SD) and IO0 (WS), SENS_EN on IO1 (R5 pulls it
+        # high; it floats in reset), the panel's reset on IO10 (floats in reset, so R21 holds it
+        # high) and BUSY, driven by the panel, on IO11. The microphone's three take the pins in the
+        # order their lanes to the island need (2026-12-07, evening, Norman: all six lines to the
+        # island on the bottom layer; the leftmost pin takes the lowest lane, and the microphone's
+        # lines run below the I2C pair): SCK pin 4, SD pin 5, WS pin 8. IO4 and IO5 are start-up
+        # configuration pins: SCK is an input of the microphone, R25 holds SD low and the microphone
+        # drives it only while it is clocked; they only set an SDIO timing option.
+        # (Earlier on 2026-12-07: SD IO4, WS IO5, SCK IO0.)
+        "4": "MIC_SCK", "5": "MIC_SD", "8": "MIC_WS", "9": "SENS_EN",
+        "11": "EPD_RST", "12": "EPD_BUSY",
+        # Upper row: MOSI on IO20 and the Qwiic bus on IO18 / IO19 (pulled up in reset: harmless on an
+        # idle data line with CS high and on an I2C bus), SCK on IO15 (a start-up configuration pin,
+        # read only if an eFuse says so), CS on IO17 (pull-up R20), DC on IO16, UART0's TX: the
+        # start-up code's boot messages toggle it while CS is high, which the panel ignores.
+        # QWIIC_EN on IO3, which floats in reset: R15's 100 k pull-down keeps the Qwiic supply off.
+        "18": "EPD_MOSI", "23": "EPD_SCK", "24": "EPD_CS", "25": "EPD_DC",
+        "16": "QWIIC_SCL", "17": "QWIIC_SDA", "26": "QWIIC_EN",
+        # (Until 2026-12-07: MIC_SD IO0, MIC_SCK IO16, MIC_WS IO17; MOSI IO3, SCK IO18, DC IO4, RST IO5,
+        # CS IO15, BUSY IO1; QWIIC_EN IO11, SENS_EN IO10, QWIIC_SDA IO19, QWIIC_SCL IO20.)
     }
     for pin, net in mcu_nets.items():
         sch.label(u_mcu, pin, net)
@@ -492,8 +491,13 @@ def build(lib: Library) -> Schematic:
         tp = sch.add("Connector:TestPoint", ref, net, 157.48 + (i + 4) * 7.62, 119.38,
                      footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
         sch.label(tp, "1", net)
-    # a second ground pad for a scope's ground clip by the display parts (TP12, the BMP580's
-    # interrupt, went with that line on 2026-12-06)
+    # the microphone's three lines (2026-12-07, Norman), in the centre beside the bus's two pads
+    for i, (ref, net) in enumerate((("TP12", "MIC_SCK"), ("TP14", "MIC_SD"), ("TP15", "MIC_WS"))):
+        tp = sch.add("Connector:TestPoint", ref, net, 157.48 + (i + 4) * 7.62, 132.08,
+                     footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
+        sch.label(tp, "1", net)
+    # a second ground pad for a scope's ground clip by the display parts (TP12 was the BMP580's
+    # interrupt until that line went on 2026-12-06; the number is the microphone clock's since 2026-12-07)
     tp = sch.add("Connector:TestPoint", "TP13", "GND", 157.48 + 8 * 7.62, 119.38,
                  footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
     sch.power(tp, "1", "GND")
@@ -592,11 +596,11 @@ def build(lib: Library) -> Schematic:
     sch.label_at(n_sgp[0] + 7.62, n_sgp[1], "SGP_VDD", 0)
     cap_between("1uF", 297.18, 167.64, "+3V3_SENS")
 
-    u_bmp = sch.add("climasense:BMP580", "U8", "BMP580", 335.28, 167.64,
-                    fields={"LCSC": "C22391138", "MPN": "BMP580"})
+    u_bmp = sch.add("climasense:BMP580", "U8", "BMP581", 335.28, 167.64,
+                    fields={"LCSC": "C5362283", "MPN": "BMP581"})
     sch.label(u_bmp, "4", "I2C_SDA")
     sch.label(u_bmp, "2", "I2C_SCL")
-    # INT unused since 2026-12-06 (its pin IO0 carries the microphone's data): an output, left open
+    # INT unused since 2026-12-06 (its pin IO0 went to the microphone): an output, left open
     sch.nc(u_bmp, "7")
     v = [sch.stub(u_bmp, p)[0] for p in ("10", "1")]
     mid = ((v[0][0] + v[1][0]) / 2, v[0][1])
@@ -620,7 +624,7 @@ def build(lib: Library) -> Schematic:
              "I2C addresses\\n"
              "0x29  VEML6031X00  light (fixed)\\n"
              "0x44  SHT45   temperature / humidity\\n"
-             "0x47  BMP580  pressure (SDO high)\\n"
+             "0x47  BMP581  pressure (SDO high)\\n"
              "0x59  SGP41   VOC / NOx\\n"
              "0x62  SCD41   CO2", size=1.27)
 
@@ -629,7 +633,7 @@ def build(lib: Library) -> Schematic:
     # ======================================================================
     # Nothing plugged in here shares a bus or a supply with the on-board sensors.
     # (These parts come last so that the numbering of the earlier ones stays as it was.)
-    title(213.36, 203.2, "QWIIC - OWN I2C BUS (IO19 / IO20), OWN SWITCHED SUPPLY")
+    title(213.36, 203.2, "QWIIC - OWN I2C BUS (IO19 / IO18), OWN SWITCHED SUPPLY")
     u_q = sch.add("Regulator_Linear:TLV75533PDBV", "U9", "TLV75533PDBV", 256.54, 223.52,
                   fields={"LCSC": "C404027", "MPN": "TLV75533PDBVR"})
     qin = u_q.pos(1)
@@ -664,7 +668,7 @@ def build(lib: Library) -> Schematic:
     sch.label(j2, "4", "QWIIC_SCL")
     sch.power(j2, "MP", "GND")
     sch.text(213.36, 243.84,
-             "QWIIC_EN is pulled low: the Qwiic supply is off by default. It is on IO11,\\n"
+             "QWIIC_EN is pulled low: the Qwiic supply is off by default. It is on IO3,\\n"
              "which has no pull-up while the ESP32 is in reset.\\n"
              "The regulator limits the current, so a short on the connector cannot pull down the board.", size=1.27)
 
@@ -756,11 +760,11 @@ def build(lib: Library) -> Schematic:
     r_sense = res("2.2R", 469.9, 96.52)
     sch.label_at(*r_sense.pos(1), "EPD_RESE", 90)
     sch.power_at(*r_sense.pos(2), "GND", (0, 1))
-    # Panel chip select held high (inactive) while the ESP32 is in reset or IO15 is not yet
-    # configured (revision 2.0, R20).
+    # Panel chip select held high (inactive) while the ESP32 is in reset or IO17 is not yet
+    # configured (revision 2.0, R20; CS on IO15 until 2026-12-07).
     pullup("100k", 482.6, 96.52, "+3V3", "EPD_CS")
-    # Panel reset held high (not in reset) while the ESP32 is in reset: IO5 floats then
-    # (2026-11-24, R21; RST sat on IO18 before, which the chip pulls up itself).
+    # Panel reset held high (not in reset) while the ESP32 is in reset: IO10 floats then
+    # (2026-11-24, R21, then on IO5; RST sat on IO18 before, which the chip pulls up itself).
     pullup("100k", 482.6, 116.84, "+3V3", "EPD_RST")
 
     diodes = []
@@ -879,7 +883,8 @@ def build(lib: Library) -> Schematic:
     # ======================================================================
     # Drawn last, like R22 and U10, so that no other reference changes: U11, U12, C30, C31, R25.
     title(213.36, 271.78, "MICROPHONE (I2S) AND LIGHT SENSOR (I2C 0x29), ON +3V3_SENS")
-    # ICS-43434: I2S on IO16 (SCK), IO17 (WS) and IO0 (SD). L/R to ground: the left channel, sent
+    # ICS-43434: I2S on IO4 (SCK), IO0 (WS) and IO5 (SD) (until 2026-12-07: IO16, IO17, IO0).
+    # L/R to ground: the left channel, sent
     # while WS is low. SD is driven only during its own half frame and is high impedance otherwise:
     # the datasheet asks for a 100 k pull-down on it (table 8). VDD with 0.1 uF close to the pin
     # (figure 12). On the sensor rail: the firmware stops the clocks and holds them low before it
