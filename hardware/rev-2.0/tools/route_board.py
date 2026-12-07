@@ -751,15 +751,23 @@ def run(board, origin, geo, log=print):
     # Inside every connected pad all nodes except those on the horizontal and the vertical
     # line through its centre are closed. A track then meets a pad at the middle of an
     # edge and runs straight to the centre, never in through a corner or along an edge.
+    # The same holds round the pad, as far as half a track's width: a track of the pad's own net
+    # that runs beside the pad, or past one of its corners, covers part of the pad with its
+    # copper as well. Without this the search took such ways freely: a supply track lay over
+    # the corner of C10's pad and over the edges of two of J5's pins (2026-12-07, Norman's
+    # review: "covering part of the left side of the pad"). Other nets are kept further off
+    # by the clearance anyway, so only the pad's own net is affected.
     for p in pads:
         if not p["name"] or p["name"].startswith("unconnected-"):
             continue
         cx, cy = snap(p["x"]), snap(p["y"])
+        x0, y0, x1, y1 = p["rect"]
         for layer in p["layers"]:
-            for idx in R.cells_in_rect(*p["rect"]):
-                x, y = R.xy(idx)
-                if abs(x - cx) > 1e-6 and abs(y - cy) > 1e-6:
-                    for cls in ("sig", "pwr", "wide"):
+            for cls in ("sig", "pwr", "wide"):
+                e = R.half[cls] - 1e-3                               # touching the edge is no overlap
+                for idx in R.cells_in_rect(x0 - e, y0 - e, x1 + e, y1 + e):
+                    x, y = R.xy(idx)
+                    if abs(x - cx) > 1e-6 and abs(y - cy) > 1e-6:
                         R.grid[cls][layer][idx] = BLOCK
 
     # --- helpers that work on the current attempt -----------------------------
@@ -940,7 +948,6 @@ def run(board, origin, geo, log=print):
             its = [item_of[id(q)] for q in group["pads"] if id(q) in item_of]
             for it in its:
                 merge(comp[id(its[0])], comp[id(it)], group["nodes"])
-
         # supply trunks: before any signal, as wide as they fit
         for name_a, name_b in geo.get("trunks", ()):
             if id(pad_by_name[name_a]) not in item_of or id(pad_by_name[name_b]) not in item_of:
@@ -1312,6 +1319,9 @@ def run(board, origin, geo, log=print):
         corners = ((x0, y0), (x1, y0), (x1, y1), (x0, y1))
         return min(seg_seg(a, b, corners[k], corners[(k + 1) % 4]) for k in range(4))
 
+    reserved = ([(nid(name), rect, BOT) for name, rect in geo.get("reserve_bottom", ())]
+                + [(nid(name), rect, TOP) for name, rect in geo.get("reserve_top", ())])
+
     def legal(a, b, width, layer, net, tracks):
         """May a track of `net` run from a to b? Measured, with the router's own margin."""
         cls = "sig" if width <= W_SIG else "pwr" if width <= W_PWR else "wide"
@@ -1319,6 +1329,27 @@ def run(board, origin, geo, log=print):
         if any(R.hard[cls][layer][R.cell(a[0] + (b[0] - a[0]) * k / steps, a[1] + (b[1] - a[1]) * k / steps)]
                for k in range(steps + 1)):
             return False                                      # board edge, slot or keep-out
+        if any(rlayer == layer and rnet != net and seg_rect(a, b, rect) < width / 2 for rnet, rect, rlayer in reserved):
+            return False                                      # an area kept for another net
+        # a pad of its own net only along one of the pad's centre lines (or the grid line next to it)
+        for q in pads:
+            if q["net"] == net and layer in q["layers"] and seg_rect(a, b, q["rect"]) < width / 2 - 1e-3:
+                along_x = abs(a[1] - b[1]) < 1e-6 and abs(a[1] - q["y"]) <= 0.051
+                along_y = abs(a[0] - b[0]) < 1e-6 and abs(a[0] - q["x"]) <= 0.051
+                if along_x or along_y:
+                    continue
+                # A piece that ends on one of the pad's centre lines, where the next piece runs on
+                # into the pad, may touch the pad with its last 1.25 track widths (a cut corner
+                # just before a pad); the rest of it may not.
+                ok = False
+                for p_, o_ in ((a, b), (b, a)):
+                    if abs(p_[1] - q["y"]) <= 0.051 or abs(p_[0] - q["x"]) <= 0.051:
+                        span = math.hypot(o_[0] - p_[0], o_[1] - p_[1])
+                        k = min(1.0, 1.25 * width / span) if span > 1e-9 else 1.0
+                        cut = (p_[0] + (o_[0] - p_[0]) * k, p_[1] + (o_[1] - p_[1]) * k)
+                        ok = ok or seg_rect(cut, o_, q["rect"]) >= width / 2 - 1e-3
+                if not ok:
+                    return False
         need = 0.153 + width / 2                               # the board's 0.15 mm rule and a hair
         return (all(seg_seg(a, b, t[0:2], t[2:4]) >= need + t[5] / 2 for t in tracks + kept_tracks
                     if t[4] == layer and t[6] != net)
@@ -1527,6 +1558,11 @@ def run(board, origin, geo, log=print):
     #   line, if the piece at its far end can follow by getting longer or shorter.
     # A short piece between two pieces at a right angle is a cut corner and stays. Every piece
     # that moves is measured against the other nets' copper first (legal()).
+    # Between two parallel runs the step may be up to STEP_MAX long (2026-12-07, Norman's review:
+    # the sensor bus on the tongue ran diagonally, stepped 0.5 and 0.9 mm sideways and ran on
+    # diagonally, beside a ground track that went straight; "straighten them in the same angle").
+    STEP_MAX = 1.0
+
     def dejog(tracks):
         def key(x, y):
             return (round(x, 4), round(y, 4))
@@ -1570,7 +1606,7 @@ def run(board, origin, geo, log=print):
                 span = math.hypot(t[2] - t[0], t[3] - t[1])
                 layer, width, net = t[4], t[5], t[6]
                 a, b = key(*t[0:2]), key(*t[2:4])
-                if not 1e-6 < span <= 0.25 or (a, b, layer, net) in tried:
+                if not 1e-6 < span <= STEP_MAX or (a, b, layer, net) in tried:
                     continue
                 tried.add((a, b, layer, net))
                 if not inner(a, layer, net) or not inner(b, layer, net):
@@ -1581,12 +1617,12 @@ def run(board, origin, geo, log=print):
                 if i1 == i2 or abs(n1[5] - width) > 1e-9 or abs(n2[5] - width) > 1e-9:
                     continue
                 f1, f2 = far(n1, a), far(n2, b)
-                if min(math.dist(f1, a), math.dist(f2, b)) <= 0.25:
+                if max(math.dist(f1, a), math.dist(f2, b)) <= 0.25:
                     continue                                          # a run of short pieces: destair()'s business
                 d1, d2 = unit(f1, a), unit(b, f2)                     # the way in and the way out
                 turn, along = d1[0] * d2[1] - d1[1] * d2[0], d1[0] * d2[0] + d1[1] * d2[1]
                 new = None
-                if abs(turn) > 1e-6 and along > 0.5:
+                if abs(turn) > 1e-6 and along > 0.5 and span <= 0.25 and min(math.dist(f1, a), math.dist(f2, b)) > 0.25:
                     # 45 degrees: both run on to where their lines cross
                     pt = cross_point(f1, d1, f2, d2)
                     rest = [o for k, o in enumerate(tracks) if k not in (i, i1, i2)]
@@ -1609,15 +1645,22 @@ def run(board, origin, geo, log=print):
                         dm = unit(g, move_far)
                         pt = cross_point(stay_at, d1, g, dm)
                         rest = [o for k, o in enumerate(tracks) if k not in (i, i1, i2, m)]
+                        # Only copper that is new is measured: the staying run's extension from
+                        # its old end to pt, and the moving run's far piece where it gets longer.
+                        # Where that piece only gets shorter it lies on copper that was there, which
+                        # may be in an area kept for fixed tracks (the neck of the SHT45's tongue),
+                        # where legal() refuses every track.
                         if (pt and (pt[0] - g[0]) * dm[0] + (pt[1] - g[1]) * dm[1] > 0.05
                                 and math.dist(pt, stay_at) > 0.05
                                 and ((stay_at[0] - pt[0]) * d1[0] + (stay_at[1] - pt[1]) * d1[1] > 0) == (move_far == f1)
-                                and legal(pt, stay_far, width, layer, net, rest) and legal(g, pt, width, layer, net, rest)):
+                                and legal(pt, stay_at, width, layer, net, rest)
+                                and (touches(pt, g, move_far) or legal(g, pt, width, layer, net, rest))):
                             new = rest + [(*g, *pt, layer, width, net), (*pt, *stay_far, layer, width, net)]
                             break
                 if new:
                     tracks = new
                     done += 1
+                    tried = set()             # a step refused before may fit now (the next line of a bundle)
                     break
             else:
                 return tracks, done
@@ -1625,6 +1668,159 @@ def run(board, origin, geo, log=print):
     tracks, jogs = dejog(tracks)
     if jogs:
         log(f"  removed {jogs} jogs (a single short piece between two longer ones)")
+
+    # Hand-drawn copper stays as drawn: the two rules below leave every piece of it alone.
+    hand = []
+    for item in [*geo.get("prerouted", ()), *geo.get("fixed_feeds", ()), *geo.get("free_feeds", ())]:
+        if is_kept(item["net"]):
+            continue
+        for width, pts, *side in item["tracks"]:
+            hand += [(pa, pb, BOT if side == ["bottom"] else TOP, nid(item["net"])) for pa, pb in zip(pts, pts[1:])]
+
+    def drawn(t):
+        return any(layer == t[4] and net == t[6] and touches(t[0:2], pa, pb) and touches(t[2:4], pa, pb)
+                   for pa, pb, layer, net in hand)
+
+    def pieces_at(v, layer, net, tracks, but=()):
+        """The tracks of `net` on `layer` that end at v or pass over it, other than `but`."""
+        return [k for k, t in enumerate(tracks) if k not in but and t[4] == layer and t[6] == net
+                and (math.dist(v, t[0:2]) < 1e-6 or math.dist(v, t[2:4]) < 1e-6 or touches(v, t[0:2], t[2:4]))]
+
+    def in_pad(v, layer, net):
+        return [q for q in pads if q["net"] == net and layer in q["layers"]
+                and q["rect"][0] - 0.02 <= v[0] <= q["rect"][2] + 0.02 and q["rect"][1] - 0.02 <= v[1] <= q["rect"][3] + 0.02]
+
+    def via_at(v, net=None):
+        return any(math.dist(v, (x, y)) < 1e-6 and (net is None or n_ == net) for x, y, n_ in vias)
+
+    # Necks. A supply track the router joined to another of its tracks with a few thin pieces
+    # narrows there for no reason (2026-12-07, Norman's review: +3V3_SENS beside the SCD41
+    # went from 0.4 to 0.2 mm for 0.6 mm). A run of thin pieces, at most NECK_MAX long, that
+    # joins two wider tracks of its net and ends at no pad takes the narrower of their widths,
+    # where it keeps the clearance at that width.
+    NECK_MAX = 2.0
+
+    def widen_necks(tracks):
+        done, tried = 0, set()
+        while True:
+            for i, t in enumerate(tracks):
+                if t[6] not in {nid(name) for name in WIDE_NETS if name in net_id} or (i, t) in tried or drawn(t):
+                    continue
+                tried.add((i, t))
+                layer, width, net = t[4], t[5], t[6]
+                chain, tips, bound = [i], [t[0:2], t[2:4]], []
+                for side in (0, 1):
+                    while True:
+                        v = tips[side]
+                        if in_pad(v, layer, net):
+                            bound = None
+                            break
+                        others = pieces_at(v, layer, net, tracks, chain)
+                        same = [k for k in others if abs(tracks[k][5] - width) < 1e-9 and not drawn(tracks[k])]
+                        if len(others) == 1 and same and not via_at(v):
+                            k = same[0]
+                            o = tracks[k]
+                            chain.append(k)
+                            tips[side] = o[2:4] if math.dist(o[0:2], v) < 1e-6 else o[0:2]
+                            continue
+                        wider = [tracks[k][5] for k in others if tracks[k][5] > width + 1e-9]
+                        if via_at(v, net) and not others:
+                            wider = [VIA_DIAMETER]
+                        if not wider or len(others) > 2:
+                            bound = None
+                        elif bound is not None:
+                            bound.append(max(wider))
+                        break
+                    if bound is None:
+                        break
+                if bound is None or len(bound) != 2:
+                    continue
+                if sum(math.dist(tracks[k][0:2], tracks[k][2:4]) for k in chain) > NECK_MAX:
+                    continue
+                new_w = min(min(bound), W_WIDE)
+                rest = [o for k, o in enumerate(tracks) if k not in chain]
+                if all(legal(tracks[k][0:2], tracks[k][2:4], new_w, layer, net, rest) for k in chain):
+                    tracks = rest + [(*tracks[k][0:5], new_w, net) for k in chain]
+                    done += 1
+                    break
+            else:
+                return tracks, done
+
+    tracks, necks = widen_necks(tracks)
+    if necks:
+        log(f"  widened {necks} thin necks between two wider tracks of their net")
+
+    # Entries into pads off the grid. The search follows the grid line nearest a pad's centre
+    # line; where the pad's centre is off the 0.1 mm grid (a 0.65 mm pitch, or a part placed on
+    # its maker's own reference), the last run enters up to 0.05 mm beside the centre line
+    # (2026-12-07, Norman's review: "some attachment points are not centered. Shouldn't this be
+    # a rule somewhere in the router?"). Move that last straight run onto the centre line; the
+    # bend at its far end slides along the piece before it, which keeps its direction.
+    # Run last: the points it makes are off the grid, which the rules above cannot handle.
+    def centre_entries(tracks):
+        done = 0
+        for i in range(len(tracks)):
+            t = tracks[i]
+            if drawn(t):
+                continue
+            layer, width, net = t[4], t[5], t[6]
+            horizontal, vertical = abs(t[1] - t[3]) < 1e-6, abs(t[0] - t[2]) < 1e-6
+            if not (horizontal or vertical):
+                continue
+            for e, f in ((t[2:4], t[0:2]), (t[0:2], t[2:4])):
+                inside = [q for q in in_pad(e, layer, net)
+                          if q["rect"][0] <= e[0] <= q["rect"][2] and q["rect"][1] <= e[1] <= q["rect"][3]]
+                if len(inside) != 1 or in_pad(f, layer, net):
+                    continue
+                q = inside[0]
+                shift = (q["y"] - e[1], 0.0) if horizontal else (0.0, q["x"] - e[0])
+                off = abs(shift[0]) + abs(shift[1])
+                if not 0.02 <= off <= 0.2 + 1e-9:
+                    continue
+                # only this track ends at e, nothing else hangs on it between e and f
+                if pieces_at(e, layer, net, tracks, (i,)) or via_at(e) or via_at(f):
+                    continue
+                if any(k != i and o[4] == layer and o[6] == net
+                       and any(touches(x, t[0:2], t[2:4]) and math.dist(x, f) > 1e-6 for x in (o[0:2], o[2:4]))
+                       for k, o in enumerate(tracks)):
+                    continue
+                before = pieces_at(f, layer, net, tracks, (i,))
+                if len(before) != 1 or drawn(tracks[before[0]]):
+                    continue
+                j = before[0]
+                u = tracks[j]
+                g = u[2:4] if math.dist(u[0:2], f) < 1e-6 else u[0:2]
+                if math.dist(g, f) < 1e-6 or not (math.dist(u[0:2], f) < 1e-6 or math.dist(u[2:4], f) < 1e-6):
+                    continue
+                d = ((f[0] - g[0]) / math.dist(g, f), (f[1] - g[1]) / math.dist(g, f))
+                # the bend moves along u's line onto the centre line
+                if horizontal:
+                    if abs(d[1]) < 1e-9:
+                        continue                                      # u runs along t: no bend to move
+                    k = (f[1] + shift[0] - g[1]) / d[1]
+                else:
+                    if abs(d[0]) < 1e-9:
+                        continue
+                    k = (f[0] + shift[1] - g[0]) / d[0]
+                if k < 0.05:
+                    continue
+                f2 = (round(g[0] + k * d[0], 4), round(g[1] + k * d[1], 4))
+                e2 = (round(e[0] + shift[1], 4), round(e[1] + shift[0], 4))
+                if (math.dist(f2, e2) < 0.05 or in_pad(f2, layer, net)
+                        or (e2[0] - f2[0]) * (e[0] - f[0]) + (e2[1] - f2[1]) * (e[1] - f[1]) <= 0):
+                    continue                                          # the run must still come from outside
+                rest = [o for m, o in enumerate(tracks) if m not in (i, j)]
+                if not (legal(g, f2, u[5], layer, net, rest) and legal(f2, e2, width, layer, net, rest)):
+                    continue
+                tracks[j] = (*g, *f2, *u[4:]) if math.dist(u[0:2], g) < 1e-6 else (*f2, *g, *u[4:])
+                tracks[i] = (*f2, *e2, *t[4:])
+                done += 1
+                break
+        return tracks, done
+
+    tracks, centred = centre_entries(tracks)
+    if centred:
+        log(f"  moved {centred} pad entries onto the pad's centre line")
 
     # --- T-junctions ----------------------------------------------------------------
     # A track that ends on the middle of another track of its net is joined to it, but KiCad's
@@ -1645,7 +1841,61 @@ def run(board, origin, geo, log=print):
         cut += [(*a, *b, *t[4:]) for a, b in zip(chain, chain[1:])]
     if len(cut) != len(tracks):
         log(f"  split {len(cut) - len(tracks)} tracks at T-junctions")
-    tracks = cut
+    tracks = [t for t in cut if math.dist(t[0:2], t[2:4]) > 1e-6]
+
+    # Loops. Two ways between the same two points of a net on one layer: a pad's escape stub
+    # that a wider track later ran alongside, for instance (2026-12-07, at J5's two supply pins:
+    # the audit failed on it). Take out the thinnest piece of the ring that is not hand-drawn
+    # (of equal ones the shortest); what then leads nowhere goes as a dead end.
+    def break_loops(tracks):
+        removed = 0
+        while True:
+            parent = {}
+
+            def root(v):
+                while parent.setdefault(v, v) != v:
+                    parent[v] = parent[parent[v]]
+                    v = parent[v]
+                return v
+            adj, ring = {}, None
+            for i, t in enumerate(tracks):
+                a, b = (t[4], t[6], round(t[0], 3), round(t[1], 3)), (t[4], t[6], round(t[2], 3), round(t[3], 3))
+                if root(a) == root(b):
+                    # the way from a to b through the tree built so far, and this piece
+                    prev, todo = {a: None}, [a]
+                    while todo and b not in prev:
+                        v = todo.pop(0)
+                        for w, k in adj.get(v, ()):
+                            if w not in prev:
+                                prev[w] = (v, k)
+                                todo.append(w)
+                    ring, v = [i], b
+                    while prev.get(v):
+                        v, k = prev[v]
+                        ring.append(k)
+                    break
+                parent[root(a)] = root(b)
+                adj.setdefault(a, []).append((b, i))
+                adj.setdefault(b, []).append((a, i))
+            if ring is None:
+                return tracks, removed
+            free = [k for k in ring if not drawn(tracks[k])]
+            if not free:
+                return tracks, removed                                # a ring drawn by hand stays
+            k = min(free, key=lambda k: (tracks[k][5], math.dist(tracks[k][0:2], tracks[k][2:4])))
+            if geo.get("debug"):
+                log(f"    loop broken: {net_name[tracks[k][6]]} {tracks[k][0:4]}")
+            tracks = tracks[:k] + tracks[k + 1:]
+            removed += 1
+
+    tracks, loops = break_loops(tracks)
+    if loops:
+        log(f"  broke {loops} loops")
+        before = len(tracks), len(vias)
+        held_t, held_v = [t for t in tracks if t[6] in skip_nets], [v for v in vias if v[2] in skip_nets]
+        tracks, vias = prune([t for t in tracks if t[6] not in skip_nets], [v for v in vias if v[2] not in skip_nets])
+        tracks, vias = tracks + held_t, vias + held_v
+        log(f"  then removed {before[0] - len(tracks)} dead-end track segments and {before[1] - len(vias)} vias")
 
     t_tidy = time.time()
 

@@ -11,8 +11,9 @@ This script measures that, so the numbers in docs/hardware/layout.md can be repr
 3. Nets that run side by side on the same layer.
 4. Tidiness: a net crossing itself, a net with a loop in it, a track that meets a pad
    away from the pad's centre lines, a power track continuing as a thin one, and
-   right-angle corners. The first four make the script fail: each was a real defect of
-   the router at some point, and none of them is visible to the rule check.
+   right-angle corners. The first two make the script fail: each was a real defect of
+   the router at some point, and neither is visible to the rule check. The others are
+   listings (pad entries to within 0.01 mm since 2026-12-07).
 5. Pad balance (a listing, added for the pre-order check of 2026-12-04): how the copper
    meets each pad of the small two-terminal parts and of the leadless sensors, measured on
    the filled board. A part whose two pads heat or wet unequally in the oven lifts at one end
@@ -297,9 +298,15 @@ def tidiness(tracks, vias, pads, boxes):
     out += found
     defects += len(found)
 
-    # 3. a track meeting a pad away from its centre lines (0.06 mm allowed: pads are not
-    #    all on the routing grid). The SHT45's pads are exempt: tracks may not reach their
-    #    centres. Tracks drawn by hand along a pin's own centre line count as centred too.
+    # 3. a track meeting a pad away from its centre lines. A straight piece into a pad must run
+    #    along the pad's centre line in its own direction (a horizontal one on the horizontal
+    #    line, a vertical one on the vertical line), a diagonal must end on one of them; 0.01 mm
+    #    allowed. Until 2026-12-07 0.06 mm was allowed on either line, because pads are not all
+    #    on the routing grid; the router now moves its entries onto the centre lines, and
+    #    Norman's review found hand-drawn tracks 0.025 to 0.05 mm beside them ("Can we include a
+    #    general 'centered' rule?"). A listing for now: the board had 89 such entries then, router
+    #    and hand-drawn, most of them 0.01 to 0.05 mm. The SHT45's pads are exempt: tracks may not
+    #    reach their centres.
     found = []
     for net, segs in tracks.items():
         for a, b, width, layer in segs:
@@ -308,9 +315,17 @@ def tidiness(tracks, vias, pads, boxes):
                     continue
                 x0, y0, x1, y1 = boxes[name]
                 inside = [p for p in (a, b) if x0 <= p[0] <= x1 and y0 <= p[1] <= y1]
-                if len(inside) == 1 and min(abs(inside[0][0] - centre[0]), abs(inside[0][1] - centre[1])) > 0.06 \
-                        and min(x1 - x0, y1 - y0) < 1.2:
-                    found.append(f"   {net} at {name}: {min(abs(inside[0][0] - centre[0]), abs(inside[0][1] - centre[1])):.2f} mm off")
+                if len(inside) != 1 or min(x1 - x0, y1 - y0) >= 1.2:
+                    continue
+                q = inside[0]
+                if abs(a[1] - b[1]) < 1e-6:
+                    off = abs(q[1] - centre[1])
+                elif abs(a[0] - b[0]) < 1e-6:
+                    off = abs(q[0] - centre[0])
+                else:
+                    off = min(abs(q[0] - centre[0]), abs(q[1] - centre[1]))
+                if off > 0.01:
+                    found.append(f"   {net} at {name}: {off:.3f} mm off, piece ({a[0]:.3f}, {a[1]:.3f}) - ({b[0]:.3f}, {b[1]:.3f})")
     off_centre = sorted(set(found))
     out.append(f"Tracks meeting a pad off its centre lines: {len(off_centre) or 'none'}")
     out += off_centre

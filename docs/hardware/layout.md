@@ -79,6 +79,29 @@ What keeps the tracks tidy:
 - **A wide track never continues as a thin one**: it does not leave through, or end on, a thin stub.
 - **Loose ends are cut back** to the last junction; tracks left over from abandoned connections, and tracks lying entirely underneath a wider one, are removed.
 - **Staircases are replaced by diagonals and right-angle corners are cut** wherever the real distance to other copper allows. This last step measures exact distances; the grid is built to be safe, not exact, and would refuse most of them.
+- **Rules added after the review of 2026-12-07** (Norman's comments on the review page; revision 2.0 only):
+  - **No copper of a pad's own net may overlap the pad** off its centre lines, within half a track width round it. Before, a supply track lay over a corner of C10's pad and over the edges of two of J5's pins.
+  - **The clean-up steps keep to the same rule.** A cut corner may still touch the pad with its last 1.25 track widths, where the next piece runs on into the pad along a centre line.
+  - **Two parallel runs joined by a step of up to 1 mm become one run**, when the run before or after can follow. The sensor bus on the SHT45's tongue had steps of 0.5 and 0.9 mm.
+  - **A thin piece of a supply track becomes as wide as the tracks either side of it**: it must be at most 2 mm long, between two wider tracks of its net, and end at no pad.
+  - **A track entering a pad whose centre is off the grid moves onto the pad's centre line.** Its last straight run moves by up to 0.2 mm, and the bend before it slides along the piece before.
+  - **A loop on one layer loses its thinnest piece**, and what then leads nowhere is cut back. J5's escape stubs and the supply's new entry formed one.
+  - **Hand-drawn copper is left as drawn** by all of these.
+  - **Hand-drawn copper meets its pads on their centre lines too.** In a second round, these runs moved onto their pins' centre lines; they had run 0.025 to 0.05 mm beside them on the 0.1 mm grid:
+    - the protection switch's limit, enable and ground tracks;
+    - the USB D− run into U1;
+    - the SCD41's supply into pin 7.
+
+    C29's ground pad is now entered from the left and from above, instead of by a land running over its edge.
+
+    The audit lists every piece that enters a pad more than 0.01 mm off the centre line in its own direction. It used to allow 0.06 mm on either line. The list is not a failure: the board of 2026-12-07 still has 76 such pieces, from the router and hand-drawn, most of them 0.01 to 0.05 mm off.
+  - **Straight where it can be**:
+    - EPD_DC runs straight at y 17.5, with its test pad TP11 moved up onto it.
+    - +5V runs straight at y 30.0 past D3, drawn by hand. D3 moved 0.3 mm down for it, and its ground via moved with it.
+    - The Qwiic clock turns up above SDA's turn, so all the diagonals in that band are 0.42 mm apart.
+    - The four lines on the SHT45's tongue turn 0.2, 0.3, 0.5 and 0.7 mm past the neck. The supply's diagonal is drawn by hand, 0.57 mm beside SCL's.
+    - The switch's 5 V output is one width, 0.4 mm, on the bottom layer.
+    - VGL's hand-drawn line on the bottom layer runs at x 59.1, straight into its via's centre. It used to run at x 59.3 with a diagonal step into the via. The via could not move to x 59.3 instead: R18's ground pad on the top layer stands 0.3 mm from that line.
 
 Three right-angle corners remain, each with a short leg. Right angles at T-junctions, where a branch leaves a track, are normal and stay.
 
