@@ -1647,6 +1647,16 @@ LED_CORNER = (
     dict(net="GND", pads=("R22.2",), vias=((12.3, 6.6),), tracks=((0.4, ((11.5, 6.6), (12.3, 6.6))),)),
 )
 PREROUTED = PREROUTED + BUNDLE + QWIIC_LINES + EPD_DATA + CORNER + LED_CORNER
+# The Qwiic regulator's ground, drawn by hand (2026-12-07, Norman's review: "Where does this vertical
+# line come from?"). The router ran a line at x 44.9 from U9.2 between C15's two pads, 0.25 mm from
+# the 5 V pad, to its via at (44.4, 15.9), with C15.2 joining from the side, both entries 0.05 mm off
+# centre. Now one path from the middle of U9.2 to the middle of C15.2, out of its bottom and on to
+# the same via, which keeps its place (moved under C15.2 it stood in TP7's label on the back):
+# 0.33 mm from U9.3, 0.55 mm from the 5 V track, 0.24 mm from TP7's via. The ground pour joins the
+# two pads as well; the track is the rule's short way from each ground pad to a via (layout.md).
+U9_GND = (dict(net="GND", pads=("U9.2", "C15.2"), vias=((44.4, 15.9),), tracks=(
+    (0.4, ((44.95, 12.638), (44.95, 13.4), (45.55, 14.0), (45.55, 14.45), (45.55, 15.3), (44.95, 15.9), (44.4, 15.9))),)),)
+PREROUTED = PREROUTED + U9_GND
 
 # Ground stitching vias (route_board.py adds them after routing, so they never block a track):
 # one per 5 mm cell over the pours, at the cell's grid point if a via fits there, otherwise at the

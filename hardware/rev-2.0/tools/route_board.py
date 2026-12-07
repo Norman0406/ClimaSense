@@ -2023,6 +2023,19 @@ def run(board, origin, geo, log=print):
         tracks, vias = tracks + held_t, vias + held_v
         log(f"  then removed {before[0] - len(tracks)} dead-end track segments and {before[1] - len(vias)} vias")
 
+    # A piece of the router's that lies wholly inside a pad of its net joins nothing the pad's
+    # copper does not join already: it goes. The pruning above keeps it when two things hold it
+    # inside the pad (2026-12-07, Norman's review of C15: 0.05 mm bits left in C15.2 and U9.2 once
+    # their ground was drawn by hand).
+    def inside_pad(t):
+        return any(q["net"] == t[6] and t[4] in q["layers"]
+                   and all(q["rect"][0] + 0.05 <= e[0] <= q["rect"][2] - 0.05 and q["rect"][1] + 0.05 <= e[1] <= q["rect"][3] - 0.05
+                           for e in (t[0:2], t[2:4])) for q in pads)
+    swallowed = [t for t in tracks if not drawn(t) and inside_pad(t)]
+    if swallowed:
+        tracks = [t for t in tracks if t not in swallowed]
+        log(f"  removed {len(swallowed)} track pieces lying wholly inside a pad of their net")
+
     t_tidy = time.time()
 
     # --- ground stitching vias ---------------------------------------------------
