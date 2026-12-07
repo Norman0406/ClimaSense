@@ -467,16 +467,22 @@ PREROUTED = (
     dict(net="+3V3_SENS", pads=("U8.5", "U8.6"), tracks=(
         (0.2, ((55.5, 25.7125), (55.5, 26.4), (56.2, 26.4), (56.4, 26.2), (56.4, 25.2), (55.7625, 25.2))),
     )),
-    # (Pin 7, the interrupt, is not wired since 2026-12-06: its line IO0 carries the microphone's
-    # data. Until then a stub left it through a via at 56.7 / 24.3.)
+    # (Pin 7, the interrupt, is not wired to the module since 2026-12-06: its line IO0 carries the
+    # microphone's data. Until then a stub left it through a via at 56.7 / 24.3.)
     # Ground of the sensor and its two capacitors, all drawn here: left to the router, the
     # pads were walled in by the supply line in every seed. The top pair runs along y 23.5
     # (0.39 mm above C14's supply pad) into C14's ground pad and on down into C13's. Pad 3,
     # boxed in between the SCL and SDA stubs, drops through a via and comes back up under
     # C13's ground pad along the bottom layer, below the package; SDA crosses it on the top.
-    dict(net="GND", pads=("U8.3", "U8.8", "U8.9", "C14.2", "C13.2"), vias=((54.2, 26.6), (58.5, 26.6)), tracks=(
+    dict(net="GND", pads=("U8.3", "U8.7", "U8.8", "U8.9", "C14.2", "C13.2"), vias=((54.2, 26.6), (58.5, 26.6)), tracks=(
         (0.2, ((55.0, 24.1875), (55.0, 23.5), (58.5, 23.5), (58.5, 26.6))),
         (0.2, ((55.5, 23.5), (55.5, 24.1875))),
+        # Pin 7 (INT) to ground since 2026-12-07 (second pre-order check): Bosch, BST-BMP581-DS004-13
+        # section 6.2, "if the INT pin is not used, it is recommended to connect it to GND", with
+        # INT_CONFIG.int_en kept disabled (its reset value; the firmware never writes the register).
+        # Its stub leaves the land like the other nine, 0.175 mm bare in the window, and turns up
+        # to the ground run at y 23.5, 0.3 mm clear of the supply corner at 56.4 / 25.2.
+        (0.2, ((55.7625, 24.7), (56.4, 24.7), (56.4, 23.5))),
         (0.2, ((54.5, 25.7125), (54.5, 26.3), (54.2, 26.6))),
         (0.2, ((54.2, 26.6), (58.5, 26.6)), "bottom"),
     )),

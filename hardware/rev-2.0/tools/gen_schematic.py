@@ -120,7 +120,8 @@ def project_symbols(lib: Library) -> list[list]:
     bmp580 = box_symbol(
         "BMP580", "U", width=25.4, vpad=1,
         left=[("4", "SDI/SDA", io), ("2", "SCK/SCL", "input"), None, None, None],
-        right=[("7", "INT", "output"), None, None, ("6", "CSB", "input"), ("5", "SDO/ADDR", "input")],
+        # INT is "passive", not "output": tied to ground since 2026-12-07, and ERC refuses an output on a power net
+        right=[("7", "INT", "passive"), None, None, ("6", "CSB", "input"), ("5", "SDO/ADDR", "input")],
         top=[("10", "VDD", pwr), None, ("1", "VDDIO", pwr)],
         bottom=[("3", "VSS", pwr), ("8", "VSS", pwr), ("9", "VSS", pwr)],
         footprint="climasense:Bosch_LGA-10_2x2mm_P0.5mm_BMP580",
@@ -600,8 +601,14 @@ def build(lib: Library) -> Schematic:
                     fields={"LCSC": "C5362283", "MPN": "BMP581"})
     sch.label(u_bmp, "4", "I2C_SDA")
     sch.label(u_bmp, "2", "I2C_SCL")
-    # INT unused since 2026-12-06 (its pin IO0 went to the microphone): an output, left open
-    sch.nc(u_bmp, "7")
+    # INT unused since 2026-12-06 (its pin IO0 went to the microphone). Tied to ground since 2026-12-07
+    # (second pre-order check): Bosch, BMP581 datasheet BST-BMP581-DS004-13, section 6.2: "if the INT pin
+    # is not used, it is recommended to be connect it to GND, rather than leaving it floating", with
+    # INT_CONFIG.int_en kept disabled, which is its reset value (register 0x14 resets to 0x35: int_en 0,
+    # open drain; section 7.5); the pin table allows GND "as long as the IRQ pin is not activated". The
+    # firmware never writes INT_CONFIG and must not enable the interrupt on this board. On the board it
+    # gives the tenth land the same stub in the mask window as the other nine.
+    sch.power(u_bmp, "7", "GND")
     v = [sch.stub(u_bmp, p)[0] for p in ("10", "1")]
     mid = ((v[0][0] + v[1][0]) / 2, v[0][1])
     sch.wire(v[0], mid)
