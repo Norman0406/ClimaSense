@@ -108,7 +108,29 @@ def gerber_flashes(path):
     text = path.read_text(encoding="utf-8")
     scale = 1e-6
     apertures, flashes, regions = {}, [], 0
-    for name, shape, params in re.findall(r"%ADD(\d+)([A-Za-z0-9_]+),([^*]*)\*%", text):
+    # aperture macros KiCad writes for custom and chamfered pads ("FreePoly<n>"): outline primitives
+    # (code 4: exposure, vertex count, the vertices, rotation) and circles (code 1: exposure, diameter,
+    # centre); the macro's bounding box, relative to the flash point, is what is compared
+    macros = {}
+    for mname, body in re.findall(r"%AM([A-Za-z0-9_]+)\*(.*?)%", text, re.S):
+        xs, ys = [], []
+        for prim in body.split("*"):
+            prim = prim.strip()
+            # code 0 is a comment; KiCad's FreePoly outlines end in $1, the rotation, which every flash
+            # here gives as 0; a macro with other variables takes its size from the flash (RoundRect)
+            prim = prim.replace("$1", "0") if prim.startswith("4,") and prim.endswith("$1") else prim
+            if not prim or prim.startswith("0") or "$" in prim or not prim[0].isdigit():
+                continue
+            v = [float(t) for t in "".join(prim.split()).split(",") if t]
+            if v[0] == 4:
+                n = int(v[2])
+                xs += v[3:5 + 2 * n:2][:n + 1]; ys += v[4:5 + 2 * n:2][:n + 1]
+            elif v[0] == 1:
+                xs += [v[3] - v[2] / 2, v[3] + v[2] / 2]; ys += [v[4] - v[2] / 2, v[4] + v[2] / 2]
+        if xs:
+            macros[mname] = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, max(xs) - min(xs), max(ys) - min(ys))
+    offsets = {}
+    for name, shape, params in re.findall(r"%ADD(\d+)([A-Za-z0-9_]+),?([^*]*)\*%", text):
         v = [float(p) for p in params.split("X") if p]
         if shape == "C":
             size = (v[0], v[0])
@@ -123,6 +145,9 @@ def gerber_flashes(path):
         elif shape == "RotRect":                     # width, height, rotation
             a = math.radians(v[2])
             size = (abs(v[0] * math.cos(a)) + abs(v[1] * math.sin(a)), abs(v[0] * math.sin(a)) + abs(v[1] * math.cos(a)))
+        elif shape in macros and not any(v):         # an aperture macro, not rotated by the flash
+            cx, cy, w, h = macros[shape]
+            size, offsets[name] = (w, h), (cx, cy)
         else:
             size = None
             problem(f"{path.name}: aperture shape {shape} is not known to this script")
@@ -144,7 +169,8 @@ def gerber_flashes(path):
             if m.group(2) is not None:
                 y = int(m.group(2)) * scale
             if m.group(3) == "3" and not in_region and apertures.get(current):
-                flashes.append((x, y, *apertures[current]))
+                ox, oy = offsets.get(current, (0.0, 0.0))   # a macro's box need not be centred on its flash
+                flashes.append((x + ox, y + oy, *apertures[current]))
     return flashes, regions
 
 
@@ -162,9 +188,13 @@ def pad_frame(pad, key_x, key_y):
 def match(flashes, pads, key_x, key_y, what, larger_ok=False):
     """Every pad needs a flash at its place of its size; returns the flashes no pad accounts for."""
     used = set()
+    box = {"paste_x": "paste_bbox", "mask_x": "mask_bbox", "size_x": "copper_bbox"}[key_x]
     for p in pads:
         gx, gy = p["x"] + ORIGIN[0], -(p["y"] + ORIGIN[1])
         w, h = pad_frame(p, key_x, key_y)
+        if p["shape"] == "custom" and p.get(box):      # a custom shape: compare its bounding box
+            b = p[box]
+            gx, gy, w, h = (b[0] + b[2]) / 2 + ORIGIN[0], -((b[1] + b[3]) / 2 + ORIGIN[1]), b[2] - b[0], b[3] - b[1]
         near = [i for i, f in enumerate(flashes) if abs(f[0] - gx) < TOL and abs(f[1] - gy) < TOL]
         fit = [i for i in near if (abs(flashes[i][2] - w) < TOL and abs(flashes[i][3] - h) < TOL)
                or (larger_ok and flashes[i][2] >= w - TOL and flashes[i][3] >= h - TOL)]
@@ -339,7 +369,7 @@ def check_parts(pads, rest, jlc):
     if not jlc:
         print(f"  placement: {len(cpl)} parts, all on top (JLCPCB's footprints not laid over them: no --jlc folder given)")
         return
-    worst, two = 0.0, []
+    worst, worst_ref, two = 0.0, "", []
     for row in cpl:
         ref, number = row["Designator"], lcsc[row["Designator"]]
         x, y = float(row["Mid X"].rstrip("m")) - ORIGIN[0], -float(row["Mid Y"].rstrip("m")) - ORIGIN[1]
@@ -356,7 +386,9 @@ def check_parts(pads, rest, jlc):
         for num, px, py in theirs:
             dx, dy = turn((px, py), rot)
             bx, by = x + dx, y + dy
-            near = min(by_ref[ref], key=lambda q: math.hypot(q["x"] - bx, q["y"] - by))
+            # the pad whose copper holds the point; else the nearest by centre (a ring's centre is its anchor)
+            inside = [q for q in by_ref[ref] if q["copper_bbox"][0] <= bx <= q["copper_bbox"][2] and q["copper_bbox"][1] <= by <= q["copper_bbox"][3]]
+            near = min(inside or by_ref[ref], key=lambda q: math.hypot(q["x"] - bx, q["y"] - by))
             d = math.hypot(near["x"] - bx, near["y"] - by)
             x0, y0, x1, y1 = near["copper_bbox"]
             if not (x0 <= bx <= x1 and y0 <= by <= y1):
@@ -368,7 +400,8 @@ def check_parts(pads, rest, jlc):
                 problem(f"placement: {ref} ({number}): JLCPCB's pad {num} lands on our pad {near['pad']}")
             elif near["pad"] not in names:
                 problem(f"placement: {ref} ({number}) is turned by 180 degrees (harmless for a part without polarity; check)")
-            worst = max(worst, d)
+            if near["shape"] != "custom" and d > worst:   # a ring's pieces lie off its anchor on purpose
+                worst, worst_ref = d, ref
             # pads of ours that lie on one another (the USB connector's A and B rows) are one pad of theirs
             seen.update(id(q) for q in by_ref[ref] if math.hypot(q["x"] - near["x"], q["y"] - near["y"]) < 0.01)
             # so is a pad of ours made of two overlapping rectangles with one number (the switches' outer pads)
@@ -378,7 +411,7 @@ def check_parts(pads, rest, jlc):
         if missing:
             problem(f"placement: {ref} ({number}): our pads {missing} have no pad of JLCPCB's on them")
     print(f"  placement: {len(cpl)} parts, all on top; JLCPCB's footprint of every part number lands pad for pad on ours "
-          f"(largest offset between pad centres {worst:.3f} mm)" if not any(p.startswith("placement") for p in problems)
+          f"(largest offset between pad centres {worst:.3f} mm, {worst_ref}; custom-shaped pads not counted)" if not any(p.startswith("placement") for p in problems)
           else "  placement: see above")
     if two:
         print(f"  placement: {', '.join(two)} are judged by JLCPCB's second drawing of the part "

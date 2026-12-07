@@ -117,13 +117,19 @@ def main() -> int:
                 m = pad.GetSolderMaskExpansion(mask_layer)
                 row["mask_margin"] = round(m * MM, 4)
                 row["mask_x"], row["mask_y"] = round(size.x * MM + 2 * m * MM, 4), round(size.y * MM + 2 * m * MM, 4)
+                # the opening's bounding box: for a custom shape (a ring) its size is not the anchor's
+                if row.get("copper_bbox"):
+                    cb = row["copper_bbox"]
+                    row["mask_bbox"] = [round(cb[0] - m * MM, 4), round(cb[1] - m * MM, 4), round(cb[2] + m * MM, 4), round(cb[3] + m * MM, 4)]
             if pad.IsOnLayer(paste_layer):
                 pm = pad.GetSolderPasteMargin(paste_layer)
                 sx, sy = size.x * MM + 2 * pm.x * MM, size.y * MM + 2 * pm.y * MM
                 row["paste_margin"] = (round(pm.x * MM, 4), round(pm.y * MM, 4))
                 row["paste_x"], row["paste_y"] = round(sx, 4), round(sy, 4)
-                area, perimeter, _ = poly_area_bbox(layer_shape(pad, copper, paste_layer, (pm.x, pm.y)))
+                area, perimeter, pb = poly_area_bbox(layer_shape(pad, copper, paste_layer, (pm.x, pm.y)))
                 row["paste_area"] = round(area, 5)
+                if pb:
+                    row["paste_bbox"] = [round(pb[0] - ORIGIN[0], 4), round(pb[1] - ORIGIN[1], 4), round(pb[2] - ORIGIN[0], 4), round(pb[3] - ORIGIN[1], 4)]
                 # area ratio: aperture area over the area of its walls
                 row["area_ratio"] = round(area / (perimeter * STENCIL), 3) if perimeter else None
             rows.append(row)
