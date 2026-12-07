@@ -23,7 +23,7 @@ How the board is laid out and why: [`docs/hardware/layout.md`](docs/hardware/lay
 
 ## Revision 2.0 (in design)
 
-Revision 2.0 adds a 2.13" black-and-white e-paper panel and is 103 × 34 mm. **It is still being designed and has not been built or ordered.** Its notes: [`docs/hardware/rev-2.0.md`](docs/hardware/rev-2.0.md).
+Revision 2.0 adds a 2.13" black-and-white e-paper panel and is 103 × 34 mm. Since 2026-12-06 it also carries a microphone (TDK ICS-43434, for sound levels only: the firmware never records or sends audio) and a light sensor (Vishay VEML6031X00) on the sensor island. **It is still being designed and has not been built or ordered.** Its notes: [`docs/hardware/rev-2.0.md`](docs/hardware/rev-2.0.md).
 
 The parts face the room, as on revision 1.0. The panel lies above them, on a printed bracket 4.75 mm above the board; its flexible tail folds back under it into a connector. The picture at the top of this page shows the panel in place; the pictures further below show the board without it.
 
@@ -39,7 +39,11 @@ The panel covers everything from the module to the display connector. The button
 
 ![Revision 2.0 from above, without the display panel](docs/images/rev-2.0/board-top.png)
 
-The back carries no parts, only the test pads:
+The sensor island close up: the SCD41 and SGP41 at the top, the light sensor at the top edge (top right), the SHT45 on its tongue, the BMP580 and the microphone at the bottom:
+
+![Revision 2.0's sensor island from above](docs/images/rev-2.0/board-island.png)
+
+The back carries no parts, only the test pads, the "Up" arrow and the board's name:
 
 ![Revision 2.0 from the back](docs/images/rev-2.0/board-bottom.png)
 
@@ -60,7 +64,7 @@ The copper of the two layers. Most tracks run on the component side; the back is
 ## Status
 
 - **Hardware, revision 1.0:** schematic and board are finished and pass KiCad's rule checks; the order files for JLCPCB are in [`hardware/rev-1.0/fab/`](hardware/rev-1.0/fab/). Two assembled boards arrived on 2026-11-30; the first one works (power, USB, all four sensors, Wi-Fi, MQTT), see [`docs/hardware/rev-1.0-bring-up.md`](docs/hardware/rev-1.0-bring-up.md). Not reviewed by a second person.
-- **Hardware, revision 2.0:** in design (e-paper display above the parts, on a frame); the board routes completely and passes KiCad's rule checks, but it is not finished and not ordered.
+- **Hardware, revision 2.0:** in design (e-paper display above the parts, on a frame; microphone and light sensor since 2026-12-06). Not finished and not ordered: the microphone's two clock lines are not routed yet ([`docs/hardware/rev-2.0-mic-light-check.md`](docs/hardware/rev-2.0-mic-light-check.md)); everything else is routed and passes KiCad's rule checks.
 - **Firmware:** in progress; release v0.2.0 runs on the first revision 1.0 board (2026-11-30). See [`firmware/README.md`](firmware/README.md) and [`docs/firmware/architecture.md`](docs/firmware/architecture.md).
 
 What was decided and why: [`docs/decisions.md`](docs/decisions.md). The component research behind it: [`docs/research/hardware-options.md`](docs/research/hardware-options.md).

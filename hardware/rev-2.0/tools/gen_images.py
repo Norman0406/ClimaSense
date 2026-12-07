@@ -5,6 +5,7 @@
                       the parts, the panel above them, its tail's fold and the SCD41
   board-top.png       3D view straight from above, without the panel: the parts under it
   board-bottom.png    3D view of the back, with the test pads
+  board-island.png    the sensor island from above, close up (2026-12-06)
   board-fpc.png       close-up of the panel's FPC tail folding back under the panel into its connector
 
 Only the angled view, the side view and the close-up show the panel (2026-11-24, Norman): it
@@ -106,6 +107,10 @@ def main():
         render("board-top.png", 1600, 760, "--side", "top", "--zoom", "1.8", board=bare)
         # the back, with the test pads and their labels
         render("board-bottom.png", 1600, 760, "--side", "bottom", "--zoom", "1.8", board=bare)
+        # close-up of the sensor island from above: the four sensors of 1.0, the light sensor at the
+        # top edge and the microphone at the bottom (2026-12-06; pan and zoom found by trying: the
+        # pan's unit depends on the zoom)
+        render("board-island.png", 1000, 1000, "--side", "top", "--zoom", "3.0", "--pan", "-4.45,0,0", board=bare)
     finally:
         for ext in (".kicad_pcb", ".kicad_pro", ".kicad_prl"):
             bare.with_suffix(ext).unlink(missing_ok=True)

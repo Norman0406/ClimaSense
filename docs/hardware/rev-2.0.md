@@ -1,12 +1,14 @@
 # Revision 2.0 — e-paper display
 
-Revision 1.0 plus a 2.13" e-paper panel. **Designed, reviewed, checked before ordering ([`rev-2.0-preorder-check.md`](rev-2.0-preorder-check.md), 2026-12-05: go), not ordered, not built.** This page describes the board as it is in [`hardware/rev-2.0/`](../../hardware/rev-2.0/). How it got here, including two earlier arrangements that no longer exist (panel on the back with its tail through a slot), is in [`rev-2.0-history.md`](rev-2.0-history.md). The design review of 2026-11-24 with its findings and their status is [`../../REVIEW.md`](../../REVIEW.md).
+Revision 1.0 plus a 2.13" e-paper panel. **Designed, reviewed, checked before ordering ([`rev-2.0-preorder-check.md`](rev-2.0-preorder-check.md), 2026-12-05: go), not ordered, not built. Since 2026-12-07 with a microphone and a light sensor, and provisional: the microphone's two clock lines are not routed ([State](#state)).** This page describes the board as it is in [`hardware/rev-2.0/`](../../hardware/rev-2.0/). How it got here, including two earlier arrangements that no longer exist (panel on the back with its tail through a slot), is in [`rev-2.0-history.md`](rev-2.0-history.md). The design review of 2026-11-24 with its findings and their status is [`../../REVIEW.md`](../../REVIEW.md).
 
 Revision 1.0's documents ([`schematic.md`](schematic.md), [`layout.md`](layout.md), [`footprints.md`](footprints.md), [`ordering.md`](ordering.md)) still hold for everything this page does not mention: supply, USB, sensors, the sensor island.
 
 ## State
 
-As of 2026-12-05:
+As of 2026-12-07:
+
+- **Microphone and light sensor (2026-12-06 to 07, at night, unattended): the board is provisional and cannot be ordered.** U11 (ICS-43434) with C30 and R25, U12 (VEML6031X00) with C31 are on the schematic and the board in placement variant F; `BMP_INT`, TP12 and TP14 to TP16 are gone; the "Up" arrow and the board name are on the back, in the antenna strip. **The microphone's clock lines `MIC_SCK` and `MIC_WS` are not routed from the module to the island**: they need the same two ways out of the module's left part as the four sensor lines of its lower row, and four full runs of twelve seeds found room for four of the six, never for all. `gen_pcb.py` leaves the two module pads out (`ROUTE_SKIP`, marked PROVISIONAL) so that everything else is routed: seed 4, 250 vias; `check_pcb.py --require-routed` counts exactly those two open connections, no DRC violation, no difference to the schematic; `audit_pcb.py` passed. The attempts, the picture of the two ways out, what would solve it and the independent review of the night: [`rev-2.0-mic-light-check.md`](rev-2.0-mic-light-check.md). The order files in `fab/` are older than this board. The sections below describe the board before the microphone where they give numbers.
 
 - Schematic: the netlist as intended (100 parts with the 25 test pads; 75 are placed, 37 part types). R22, the board ID, added on 2026-12-01; a damper on `+5V` (R23, R24, C29, C30) on 2026-12-04, replaced on 2026-12-05 by a series resistor, and that and the fuse on 2026-12-06 by the protection switch U10 with R23, R24 and C29; three test pads more on 2026-12-05. ERC reports only warnings that KiCad's symbol and footprint libraries are missing from its configuration on the design PC (no global library table for KiCad 10 there); no electrical violation.
 - Board: placed and routed from scratch by a full run of `gen_pcb.py --seeds=1-6` (no `--keep`, 2026-12-01, after R22 was added); seeds 3 and 4 route it completely, 1, 2 and 5 leave one connection open, 6 two. Seeds 7–12 were tried as well: 11 and 12 route it completely but leave 89 and 112 mm² of pour unconnected; the four that leave less (38–59 mm²) each leave one connection open. The board is seed 3 (`ROUTE_SEED` 3): 231 vias, 1917 mm of track (seed 2 before R22: 224 vias, 1888 mm). `gen_pcb.py --seeds` ranks clean boards by vias and track length, not by unconnected pour, so a batch can keep a seed with more of it; seed 3 was put back by hand.
@@ -20,6 +22,8 @@ As of 2026-12-05:
 
 Not done:
 
+- **The microphone's clock lines** from the module to the island, and with them the closing checks, the order files and their check ([`rev-2.0-mic-light-check.md`](rev-2.0-mic-light-check.md)).
+- **Firmware for the microphone and the light sensor:** written and tested on the PC (2026-12-06, [`../firmware/architecture.md`](../firmware/architecture.md)), not run on a board.
 - **Revision 1.0 runs, but not every question is settled.** Revision 2.0 reuses its USB circuit, both supplies, the module and the whole sensor island unchanged. The first 1.0 board was brought up on 2026-11-30 ([`rev-1.0-bring-up.md`](rev-1.0-bring-up.md)): USB, both supplies and all four sensors work. Still open from the review's finding 3: the `+5V` overshoot at hot-plug (finding 6), and the second board.
 - **Firmware:** reads the board ID and has this board's pin map (built 2026-12-01, for release 0.9.0; [`../../firmware/README.md`](../../firmware/README.md#board-revisions)). The display driver and its screens are written (2026-12-05, [`../firmware/architecture.md`](../firmware/architecture.md#display)) and have not run on a board; the picture's orientation is an assumption until a panel shows it. **Firmware older than 0.9.0 must not be flashed onto a 2.0 board:** it drives the pins as revision 1.0's, which makes IO10, `SENS_EN` here, an input with pull-down and holds the sensor regulator's enable pin at its threshold. Over the air a 2.0 board refuses such a release, even a forced one; over USB nothing stops it.
 - **The frame and the case** exist as printable parts since 2026-12-04 ([`rev-2.0-case.md`](rev-2.0-case.md): the revision 1.0 case carried over, with the [Case concept](#case-concept) for the panel and the buttons), not printed; the frame's height is not settled (see [Panel, tail and frame](#panel-tail-and-frame)).
@@ -49,6 +53,7 @@ Not done:
 | SCD41 turned | A quarter turn clockwise (Norman): its two unconnected pin rows face the top and bottom edges, every wired pin is on the left or right side, 4.6 mm or more from the top edge (pins 19 and 20 stood 2.4 mm from it). C10 beside pins 19 and 20 on the right, C9 upright at the bridge, 11.6 mm of track from pins 6 and 7 (3 mm before). Not proven on hardware: revision 1.0 has the sensor the other way round | 2026-12-05 |
 | Long edges | Ground pours 1.0 mm from the two edges the assembly rails are attached to; C10 and the display's seven 1 µF capacitors moved further in (revision 1.0's rails were joined by a V-cut and snapped) | 2026-12-05 |
 | Order quantity | Five boards, all five assembled (Norman; revision 1.0: two of five) | 2026-12-04 |
+| Microphone and light sensor | TDK ICS-43434 (I²S, bottom port, U11) and Vishay VEML6031X00 (I²C at 0x29, U12) on the sensor island, in placement variant F; `BMP_INT`, TP12 and the serial pads go. Sound levels only, never audio ([`../decisions.md`](../decisions.md), "Revision 2.0: microphone and light sensor"; [`../research/microphone-and-light-sensor.md`](../research/microphone-and-light-sensor.md)) | 2026-12-06 |
 
 ## Board
 
@@ -56,7 +61,7 @@ Not done:
 
 | Zone (x, mm) | Contents |
 | --- | --- |
-| 0 – 26 | ESP32-C6 module, antenna at the left edge; the status LED left of the panel, above the module's pins, and R22 in the corner above it; UART pads on the back |
+| 0 – 26 | ESP32-C6 module, antenna at the left edge; the status LED left of the panel, above the module's pins, and R22 in the corner above it; the "Up" arrow and the board name on the back, in the antenna's strip (since 2026-12-06) |
 | 26 – 48 | USB-C on the bottom edge, its ESD protection, the protection switch U10 right of the connector with R23, R24 and C29, buck converter, Qwiic connector and its regulator; the two buttons on the top edge; the I2C pull-ups at the start of the sensor bus |
 | 48 – 62 | Display supply: seven capacitors in a row along the top, the six display lines in the middle, the boost circuit below them |
 | 63.5 – 69 | Display connector J5, opening to the right |
@@ -166,6 +171,24 @@ Boost and charge pump, as the specification's reference circuit (page 29): L2 fr
 - **C3 and C15 (2026-11-25):** the input capacitors of the two linear regulators are this 0603 part too (review, finding 5).
 - **Buttons (2026-11-25):** the two lands of each switch's metal frame are on ground (pad SH), so a discharge from a finger or a plunger onto the frame goes to ground (review, finding 9). The terminals are as before: signal on the two outer ones, ground in the middle. The review's full proposal, signal on the middle terminal and ground on the outer ones, was tried and dropped: the signal then has to leave the middle pad on the bottom layer right below the switch, where the lines from the module's lower pin row pass, and one of them stayed open in every seed of three runs.
 
+### Microphone and light sensor
+
+Added on 2026-12-06 (decided that day, [`../decisions.md`](../decisions.md), "Revision 2.0: microphone and light sensor"; sources, footprints and the placement study in [`../research/microphone-and-light-sensor.md`](../research/microphone-and-light-sensor.md)). Both run from `+3V3_SENS`, the sensors' rail.
+
+![The sensor island with the light sensor (top right, at the edge) and the microphone (bottom, right of the BMP580)](../images/rev-2.0/board-island.png)
+
+Placement, to scale, with the case's walls: [`../images/rev-2.0/mic-light-placement.png`](../images/rev-2.0/mic-light-placement.png).
+
+| Ref | Part | LCSC | Notes |
+| --- | --- | --- | --- |
+| U11 | TDK InvenSense ICS-43434, I²S MEMS microphone, bottom port, LGA-6 3.5 × 2.65 mm | C5656610 | on the island's bottom strip at 88.8 / 28.5, its sound port at 88.8 / 29.25 over an unplated 0.5 mm hole, 3.8 mm from the bottom edge; L/R to ground (left channel). Probably at its end of life, no successor fits (research note, "Still made?"); 5,957 at LCSC on 2026-12-06. JLCPCB lists X-ray as required for it |
+| C30 | 100 nF, 0402 | C1525 | U11's supply, beside it on the right, its ground pad level with the port's ring; both tracks on the top layer, no via (TDK, figure 12) |
+| R25 | 100 kΩ, 0402 | C25741 | SD's pull-down (TDK: SD is high impedance outside its half frame); right above the SD pin; the same part as R20 |
+| U12 | Vishay VEML6031X00, ambient light and IR sensor, 2.67 × 2.45 mm, 6 lands | C3678616 | on the island's top edge above the SGP41 at 94.8 / 2.45, its lands 1.0 mm from the edge, under the case's white wedge; address 0x29, INT open, pins 1 and 4 to ground |
+| C31 | 100 nF, 0402 | C1525 | U12's supply, upright left of it beside the supply pin (6) |
+
+The SGP41 (U7) and its three parts moved 2.3 mm right and 0.7 mm up for the light sensor (to 96.3 / 9.3), under a hood of the case ([`rev-2.0-case.md`](rev-2.0-case.md) is not changed yet). SD runs on `BMP_INT`'s old track along the bottom edge and over the middle bridge; SCK and WS cross the same bridge in its two lowest rows (see [Layout](#layout)); between the module and the bridge they are not routed yet (provisional, [State](#state)).
+
 ### Pin map
 
 | Module pin | GPIO | Net | Use | In reset |
@@ -175,7 +198,7 @@ Boost and charge pump, as the specification's reference circuit (page 29): L2 fr
 | 5 | IO5 | `EPD_RST` | panel reset, active low | high by R21 |
 | 6 | IO6 | `I2C_SDA` | sensors, 4.7 kΩ to +3V3_SENS | |
 | 7 | IO7 | `I2C_SCL` | sensors, 4.7 kΩ to +3V3_SENS | |
-| 8 | IO0 | `BMP_INT` | BMP580 interrupt; can wake the chip from deep sleep | floats: internal pull needed |
+| 8 | IO0 | `MIC_SD` | microphone data (U11 pin 6), R25 100 kΩ to ground; on `BMP_INT`'s track until 2026-12-06 | floats; low by R25 |
 | 9 | IO1 | `EPD_BUSY` | panel busy, driven by the panel, active high | floats without a panel |
 | 10 | IO8 | `IO8` | R8 10 kΩ up (needed for download mode) | high |
 | 11 | IO10 | `SENS_EN` | sensor regulator enable | high by R5: sensors on |
@@ -190,26 +213,28 @@ Boost and charge pump, as the specification's reference circuit (page 29): L2 fr
 | 20 | IO22 | `LED_R` | red, active low, 330 Ω | off |
 | 21 | IO23 | `LED_B` | blue, active low, 100 Ω | off |
 | 23 | IO15 | `EPD_CS` | panel chip select, active low | high by R20 |
-| 24 | IO17 | `UART_RX` | UART0, the ESP32's input, pad RX | |
-| 25 | IO16 | `UART_TX` | UART0, the ESP32's output, pad TX | |
+| 24 | IO17 | `MIC_WS` | microphone word select (U11 pin 1); UART0's RX until 2026-12-06 | pulled up by the chip (UART0 RX) |
+| 25 | IO16 | `MIC_SCK` | microphone clock (U11 pin 4); UART0's TX until 2026-12-06 | the ROM's boot messages come out here |
 | 26 | IO3 | `EPD_MOSI` | panel data | floats |
 | 27 | IO2 | `BOARD_ID` | board ID: R22 4.7 kΩ to ground (open on 1.0) | low by R22 |
 | 22 | NC | — | | |
 
-Changed against revision 1.0: `SENS_EN` IO18 → IO10, `BMP_INT` IO10 → IO0, the six display lines, and the board ID on IO2. IO4, IO5 and IO15 are start-up configuration pins; with what hangs on them here they change nothing (IO4 and IO5 only set an SDIO timing option; IO15 is only read if an eFuse says so, and USB JTAG, which the board uses, is the default either way). Confirmed against the ESP32-C6 datasheet in the review.
+Changed against revision 1.0: `SENS_EN` IO18 → IO10, the six display lines, the board ID on IO2, and since 2026-12-06 the microphone on IO0, IO16 and IO17 (`BMP_INT`, which went from IO10 to IO0 on 2026-11-22, is gone: the BMP580's interrupt pin stays open, the firmware polls it; UART0 is no longer brought out). IO4, IO5 and IO15 are start-up configuration pins; with what hangs on them here they change nothing (IO4 and IO5 only set an SDIO timing option; IO15 is only read if an eFuse says so, and USB JTAG, which the board uses, is the default either way). Confirmed against the ESP32-C6 datasheet in the review.
 
 For the firmware:
 
-- **Read the board ID first** ([`../decisions.md`](../decisions.md), "Board revisions"): IO2 as an input with the internal pull-up, before any other pin is set up. Low is revision 2.0 (R22 holds it at about 0.3 V against the pull-up), high is revision 1.0, where IO2 is open. Only then configure `SENS_EN` (IO10) and `BMP_INT` (IO0), which are on other pins on 1.0.
+- **Read the board ID first** ([`../decisions.md`](../decisions.md), "Board revisions"): IO2 as an input with the internal pull-up, before any other pin is set up. Low is revision 2.0 (R22 holds it at about 0.3 V against the pull-up), high is revision 1.0, where IO2 is open. Only then configure `SENS_EN` (IO10) and the microphone's pins (IO0, IO16, IO17), which are other things on 1.0 (IO16 and IO17 are 1.0's serial port J3).
 - SPI goes through the GPIO matrix; write at 10 MHz or less in mode 0, read back over `EPD_MOSI` at 2.5 MHz at most.
 - The display lines have no series resistors. Lower the pins' drive strength (`gpio_set_drive_capability`, start with setting 1) and look at SCK on its pad.
 - Pulse `EPD_RST` at start. Give `EPD_BUSY` a timeout: it floats when no panel is plugged in.
 - Turn the picture by 180°.
-- Set the BMP580's interrupt pin to push-pull; it resets to disabled and open-drain.
+- The BMP580's interrupt pin is open on this board (since 2026-12-06): leave it as it resets, disabled.
+- **Microphone** (U11, ICS-43434, I²S, left channel): SCK = 64 × sample rate, 0.4 to 3.3 MHz (16 kHz: 1.024 MHz). Never clock it while `+3V3_SENS` is off: before switching `SENS_EN` low, stop I²S and drive SCK and WS low. No series resistors on SCK and WS: lower their drive strength. The first 52 ms after each start at 16 kHz are not valid (the firmware drops 60 ms). Details and sources: [`../research/microphone-and-light-sensor.md`](../research/microphone-and-light-sensor.md), "What the firmware needs from the board".
+- **Light sensor** (U12, VEML6031X00) at 0x29 on the sensor bus; its interrupt pin is open, poll it. Write its configuration again after the sensor rail comes back.
 
 ### Test pads
 
-All 25 on the back, named on the back silkscreen. No via and no pad lies in a name, and names stand 0.4 mm or more apart (`audit_pcb.py` fails otherwise).
+All 21 on the back, named on the back silkscreen (25 until 2026-12-06, when TP12 went with `BMP_INT` and TP14 to TP16 with the serial port). The numbers stay as they were; 12, 14, 15 and 16 are not used. No via and no pad lies in a name, and names stand 0.4 mm or more apart (`audit_pcb.py` fails otherwise).
 
 | Pad | Name | Net | Where |
 | --- | --- | --- | --- |
@@ -220,8 +245,7 @@ All 25 on the back, named on the back silkscreen. No via and no pad lies in a na
 | TP5, TP6, TP7 | SCK, SDI, CS | display SPI | on their lines |
 | TP8, TP11 | BSY, DC | `EPD_BUSY`, `EPD_DC` | on their lines |
 | TP22 | RST | `EPD_RST` | on a via of its line, below the display lines at 52.5 / 18.9 (2026-11-25) |
-| TP9, TP10, TP12 | SDA, SCL, INT | sensor bus | at the start of the bus |
-| TP14, TP15, TP16 | GND, TX, RX | UART0 | under the module, 2.54 mm apart |
+| TP9, TP10 | SDA, SCL | sensor bus | at the start of the bus |
 | TP17, TP19, TP21 | SH1, VSL, COM | VSH1, VSL, VCOM | below their capacitors, upper row (2026-11-25; 2.5 mm further in with the capacitors since 2026-12-05) |
 | TP18, TP20 | VGH, VGL | VGH, VGL | below their capacitors, lower row |
 | TP24 | VDD | `EPD_VDD`, the panel's 1.8 V | lower row, at the left end (2026-12-05) |
@@ -240,6 +264,7 @@ Generated by `tools/gen_pcb.py`; the rules of revision 1.0 ([`layout.md`](layout
 - **Nothing lies under the buck inductor L1 on the top layer** (2026-11-25; review, finding 1): no track, no via, no pour (`L1_UNDER`). Murata's specification for the DFE252012F forbids copper under the coil. `QWIIC_EN`, which ran there, passes L1 on the bottom layer through a hand-drawn hop (`L1_HOP`: vias at 34.2 / 13.1 and 37.7 / 12.5). With the strip closed and no hop, none of twelve seeds routed the board. The price is a slit 0.6 mm wide and 3.5 mm long in the bottom ground under the inductor, 5 mm from the converter's input loop.
 - **Kept as ground on the bottom layer** (`DISPLAY_GROUND_AREAS`, `BUCK_AREA`, `USB_GROUND_AREAS`): in front of and behind J5, under the boost circuit's switching loop (x 52.0–59.3, y 23.0–26.3), under the buck converter apart from the hop, behind the USB connector. **Outside that area, bottom tracks do cross under the boost circuit's inductor and capacitors** (review, finding 12, open).
 - **Kept as ground on the top layer** (`EPD_POCKETS`, `BOOST_KEEP_TOP`): between the display lines, under the MOSFET, and between the boost inductor's pads, where VGL (−20 V) used to run 0.25 mm from the switch node's pad (2026-11-25; review, finding 13).
+- **Microphone and light sensor** (2026-12-06, night): drawn by hand round U11 (`MIC_LOCAL`): its 100 nF C30 on the top layer with no via between it and the pins, as TDK's figure 12 asks (VDD from pin 5 to C30's pad, ground from C30 to the port's ring), L/R (pin 2) into the ring, SD (pin 6) up to its pull-down R25, SCK out to a via. SCK and WS cross under the sensor bus's runs up the strip on the bottom layer to their rows on the middle bridge (`MIC_FEEDS`, hops from x 72.6 and 72.0 to 75.3, with a via at each end); SD takes `BMP_INT`'s old run along the bottom edge and its bridge row. The light sensor U12 and C31 are routed by the router. **Provisional:** the two clocks are not routed between the module and their hops (`ROUTE_SKIP`; [State](#state)).
 - **Ground stitching and patches:** one stitching via per 5 mm cell where one fits, under the module too; pieces of pour that tracks close off are tied to ground with a via where one fits (`tie_patches`).
 - **SCD41 paste** (2026-11-25; review, finding 7): the paste openings of its twenty outer pads are pulled in by 0.15 mm all round, 1.6 × 0.55 mm instead of the whole 1.9 × 0.85 mm land. That is 1.28 times the volume of Sensirion's aperture instead of 2.35 times, and 0.46 mm from the vent hole's centre instead of 0.31 mm. The lands are unchanged. (Since 2026-12-05 the sensor is turned a quarter turn and the copper round it is drawn anew: revision 1.0 proves the footprint, the link under the package and the placement convention, not the four tracks in the strip, C9 at the bridge or C10's place.)
 - **Long edges** (2026-12-05): the ground pours keep 1.0 mm from the top and bottom edge (`POUR_EDGE`), the edges JLCPCB's assembly rails are attached to. Nearer than that are only the buttons' holding pads (0.33 mm, set by the buttons' reach), the Qwiic connector's holding pads (0.53 mm), the sensor bus along the bottom edge (0.7 mm) and a few ground vias and their tracks (0.5 mm or more); `audit_pcb.py` lists them and fails below 0.4 mm. C10 stands right of the SCD41 beside its pins 19 and 20, 4.8 mm from the top edge (1.1 mm on the board of the pre-order check), and since the sensor's turn every wired pin of the SCD41 is 4.6 mm or more from that edge; the row of seven 1 µF capacitors 5.4 mm from it (2.9 mm before).
