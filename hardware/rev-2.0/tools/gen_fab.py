@@ -65,6 +65,16 @@ CORRECTIONS = {
     # of the part number has pin 1 at the same corner as our footprint and its origin in the middle
     # (check_fab.py lays it over our pads). As with every part JLCPCB has not placed for us yet,
     # only the placement preview shows whether the data it places by agrees with that drawing.
+    # The microphone U11 (TDK ICS-43434, C5656610; second pre-order check, 2026-12-07, two derivations
+    # made independently of each other): the EasyEDA data of the part number ("MIC-SMD_6P-L3.5-W2.7-
+    # P0.90-BL") draws the part a quarter turn from ours, its sound port towards +x; every one of its
+    # pads lands on ours with the same number (worst 0.006 mm) when it is turned by 270 and its origin
+    # lies 0.077 mm from the package's middle towards the pin rows. Without this entry the file would
+    # carry 0 and JLCPCB would place the microphone a quarter turn off. A "...-BL" drawing: only the
+    # placement preview shows whether the data JLCPCB places by agrees with it.
+    "TDK_InvenSense_LGA-6_3.5x2.65mm_ICS-43434": (270, (0.0, -0.077)),  # U11  (C5656610)
+    # No entry for the light sensor U12 (Vishay VEML6031X00, C3678616): the EasyEDA data has the same
+    # six lands, numbering and orientation as ours, origin in the middle.
 }
 
 
