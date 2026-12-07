@@ -438,6 +438,12 @@ def run(board, origin, geo, log=print):
         R.block_rect(*rect)
         R.block_rect(*rect, grow=via_grow, classes=("via",))
 
+    # areas of the top layer the router keeps its own tracks and vias out of, the bottom layer
+    # under them stays open to it (round the microphone, where hand-drawn copper alone joins its
+    # supply and ground pins to their capacitor, and its clock's via inside is reached from below)
+    for rect in geo.get("router_free_top", ()):
+        R.block_rect(*rect, layers=(TOP,))
+
     # keep-out areas that footprints bring along (antenna, underside of the SHT45)
     for fp in board.GetFootprints():
         for z in fp.Zones():
@@ -861,7 +867,8 @@ def run(board, origin, geo, log=print):
         edges.sort(key=lambda e: e["length"] * jitter[id(e)])
     # Pads named in geo["skip"] ("U4.25") are left unconnected: no connection to or from them is
     # routed, the rest of their net is (the microphone's clocks at the module, provisionally,
-    # 2026-12-07: their copper on the island stays, and the open connection runs from the pin to it).
+    # 2026-12-07: their copper on the island stays, the tidy-up below leaves those nets alone, and
+    # the open connection runs from the pin to it).
     skip = set(geo.get("skip", ()))
 
     def skipped(item):
@@ -1218,7 +1225,15 @@ def run(board, origin, geo, log=print):
             vias = kept
 
     before = len(tracks), len(vias)
-    tracks, vias = prune(tracks, vias)
+    # A net with a pad left out (geo["skip"]) keeps all its copper: its feeds and bridge rows end
+    # where the left-out connection would join them, and the tidy-up would otherwise take them,
+    # and with them the rest of the net's island half, as dead ends (2026-12-07: it did, and the
+    # microphone's clocks had no copper at all).
+    skip_nets = {p["net"] for p in pads if f"{p['ref']}.{p['num']}" in skip}
+    held_tracks = [t for t in tracks if t[6] in skip_nets]
+    held_vias = [v for v in vias if v[2] in skip_nets]
+    tracks, vias = prune([t for t in tracks if t[6] not in skip_nets], [v for v in vias if v[2] not in skip_nets])
+    tracks, vias = tracks + held_tracks, vias + held_vias
     if (len(tracks), len(vias)) != before:
         log(f"  removed {before[0] - len(tracks)} dead-end track segments and {before[1] - len(vias)} vias")
 

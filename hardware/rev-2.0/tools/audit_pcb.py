@@ -107,7 +107,8 @@ BOARD = []           # the loaded board, for pad_balance()
 
 # Pad balance: the parts looked at, by footprint name, and what counts as "differs clearly"
 BALANCE_TWO_PAD = ("R_0402", "R_0805", "C_0402", "C_0603", "C_0805", "D_SOD-123", "L_1008", "L_Sunlord")
-BALANCE_LEADLESS = ("U5", "U7", "U8", "U10")
+BALANCE_LEADLESS = ("U5", "U7", "U8", "U10", "U11", "U12")   # U11, U12: microphone, light sensor (2026-12-07)
+BALANCE_PASTE_APART = ("U11",)   # its stencil is drawn as pads of its own: the numbered lands carry no paste
 BALANCE_RING = (0.05, 0.15)   # the ring round a pad in which the copper that enters it is measured, mm
 BALANCE_NEAR = 1.0            # copper of the pad's net within this distance counts as attached, mm
 BALANCE_VIA = 0.15            # a via nearer to a pad than this has no solder mask dam towards it, mm
@@ -428,7 +429,8 @@ def pad_balance(board):
                     entries=entering.OutlineCount(), pour_entries=spokes.OutlineCount(),
                     pour_width=spokes.Area() * mm2 / (BALANCE_RING[1] - BALANCE_RING[0]),
                     tracks=ends, attached=attached.Area() * mm2, via=gap, via_net=gap_net,
-                    size=(p.GetSize(F).x * MM, p.GetSize(F).y * MM), paste=p.IsOnLayer(pcbnew.F_Paste))
+                    size=(p.GetSize(F).x * MM, p.GetSize(F).y * MM), paste=p.IsOnLayer(pcbnew.F_Paste),
+                    custom=p.GetShape(F) == pcbnew.PAD_SHAPE_CUSTOM)
 
     def how(m):
         if m["share"] > 0.6:
@@ -456,9 +458,11 @@ def pad_balance(board):
             out.append(f"{ref + '.' + m['pad']:<9}{m['net']:<22}{m['width']:>7.2f}{m['share']:>7.0%}  {how(m):<28}{m['attached']:>9.2f} mm2{via:>9}")
         reasons = []
         if ref in BALANCE_LEADLESS:
-            ms = [m for m in ms if m["paste"] and max(m["size"]) < 1.0]      # the small lands, not a centre pad
+            # the small lands, not a centre pad and not the microphone's ring round its port
+            ms = [m for m in ms if (m["paste"] or ref in BALANCE_PASTE_APART) and not m["custom"]
+                  and max(m["size"]) < 1.0]
             widths = sorted(m["width"] for m in ms)
-            median = widths[len(widths) // 2]
+            median = widths[len(widths) // 2] if widths else 0.0
             for m in ms:
                 if m["width"] > BALANCE_RATIO * max(median, 0.2) and m["width"] - median > BALANCE_MIN:
                     reasons.append(f"pad {m['pad']} takes {m['width']:.2f} mm of copper, the part's median is {median:.2f}")

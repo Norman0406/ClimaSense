@@ -238,7 +238,7 @@ PLACEMENT = {
     # with the sound port's ring: TDK wants it close to the ground pin (the ring), on the same layer,
     # with no vias between (DS-000069, 9 and fig. 12). Beside the ring and not above the part, because
     # above it the three signal pins leave.
-    "C30": (63.1, 29.2, 270),
+    "C30": (61.28, 31.1, 180),    # crosswise below the microphone, outside its courtyard (2026-12-07, MIC_LOCAL)
     # SD's 100 kOhm pull-down right above the SD pin (pad 1 at 88.8 / 25.7, straight above it)
     "R25": (61.31, 25.7, 0),
     # VEML6031X00 at the top edge above the SGP41, its copper 1.0 mm from the edge, its 100 nF
@@ -811,14 +811,31 @@ MIC_FEEDS = tuple(dict(net=name, vias=((x, y), (MIC_HOP_END_X, y)),
 # because the supply and ground tracks to the capacitor close the way on the top layer. The router
 # joins WS at pin 1 and the far ends of SCK and SD.
 MIC_LOCAL = (
-    dict(net="+3V3_SENS", pads=("U11.5", "C30.1"),
-         tracks=((0.3, ((89.7, 27.178), (91.1, 27.178), (91.1, 28.72))),)),
-    dict(net="GND", pads=("C30.2", "U11.3", "U11.2"),
-         tracks=((0.3, ((91.1, 29.68), (89.3, 29.68))),
-                 (0.2, ((87.9, 28.0), (87.9, 28.35), (88.3, 28.75))))),     # ends in the ring, 0.36 mm from the hole
+    # The 100 nF C30 as TDK draws it (DS-000069 rev 1.2, figure 12): supply and ground reach the
+    # capacitor first, and the microphone is fed from it, with no via between the capacitor and the
+    # pins (2026-12-07, after the review of the night: before, the supply reached pin 5 by a via of
+    # the router's above it and ground reached the ring through L/R, both past the capacitor; and
+    # C30's body stood 0.25 mm from the SHT45 cell's wall in the case, x 91.6). C30 lies crosswise
+    # below the microphone, just outside its courtyard, 1.4 mm from that wall: its ground land
+    # under the port's ring, where ground comes up from a via below it and runs on straight up
+    # into the ring (pin 3); its supply land on the right, where +3V3_SENS comes up from a via
+    # below it and runs on round the right of SCK's via and along the top to pin 5. Every way on
+    # one layer from C30 to both pin 5 and the ring closes pin 4 (SCK) in on the right, so SCK's
+    # via stands inside, between the pins and the supply's run. MIC_ROUTER_FREE_TOP keeps the
+    # router's copper off the top layer round the part, so that nothing else joins the
+    # microphone's supply or ground pins.
+    dict(net="+3V3_SENS", pads=("U11.5", "C30.1"), vias=((89.8, 32.1),),
+         tracks=((0.3, ((89.8, 32.1), (89.76, 31.1), (90.8, 31.1), (91.2, 30.7), (91.2, 27.5), (90.878, 27.178),
+                        (89.7, 27.178))),)),
+    dict(net="GND", pads=("C30.2", "U11.3", "U11.2"), vias=((88.8, 32.1),),
+         tracks=((0.3, ((88.8, 32.1), (88.8, 30.0))),     # ends in the ring, 0.35 mm from the hole
+                 (0.2, ((87.9, 28.0), (87.9, 28.35), (88.3, 28.75))))),     # L/R into the ring, 0.36 mm from the hole
     dict(net="/MIC_SCK", pads=("U11.4",), vias=((90.5, 28.0),), tracks=((0.2, ((89.7, 28.0), (90.5, 28.0))),)),
     dict(net="/MIC_SD", pads=("U11.6", "R25.1"), tracks=((0.2, ((88.8, 25.7), (88.8, 27.178))),)),
 )
+# The router keeps off the top layer here (both rectangles leave WS's pin 1, R25 and the two vias
+# below C30 open to it): the ring, L/R, C30 and the supply's run; pin 5.
+MIC_ROUTER_FREE_TOP = ((87.3, 27.6, 91.7, 31.6), (89.3, 26.8, 91.7, 27.6))
 PREROUTED = PREROUTED + MIC_LOCAL
 # --- Buttons and LED along the top edge (decided 2026-11-22) ---------------------------------
 # Both buttons become Alps SKRTLAE010 side-push switches with the button pointing up past the
@@ -1350,20 +1367,19 @@ PATCH_VIA_PAD = 0.5           # from the via's edge to any pad, as for the stitc
 # trying several with --seed=N; the one kept routes this board completely (seed 3 since R22 was
 # added on 2026-12-01: seeds 3 and 4 of 1-6 route it, seed 2, the one before, leaves one open;
 # of 7-12, 11 and 12 route it too, but leave as much or more pour unconnected than seed 3).
-# PROVISIONAL (2026-12-07, night): the microphone's two clock lines are not routed. They run from
-# the module's upper pin row (pins 24 and 25) across the whole board to the island, and they need
-# the same two ways out of the module's left part as the four sensor lines of its lower row (I2C_SDA,
-# I2C_SCL, MIC_SD, SENS_EN): round the end of EPD_DC's bottom track under the module, and the one
-# lane on the top layer between the Qwiic lines and EPD_CS at y 6. Four full runs of twelve seeds
-# each found room for four of the six, never for all: in their turn the clocks failed (at best one of
-# them routed, round a detour of 144 mm), laid first they routed and I2C_SDA, MIC_SD and SENS_EN
-# failed in all twelve seeds, laid after the sensor lines they failed in all twelve. The Qwiic lines
-# 0.4 mm higher (a second lane at y 6) did not help and cost +3V3 its way to R3. Until a way is
-# decided (docs/hardware/rev-2.0-mic-light-check.md), the router leaves them out, so that every other
-# connection is made; on the island they are routed from the bridge rows to the microphone, and the
-# open connections run from the two pins to the hops at x 72.6 and 72.0 (MIC_FEEDS).
+# PROVISIONAL (2026-12-07, night): the microphone's two clock lines are not routed between the
+# module and the island. They start at the module's upper pin row (pins 24 and 25), closed in by
+# EPD_DC's bottom track under the module, and with the four sensor lines of the lower row (I2C_SDA,
+# I2C_SCL, MIC_SD, SENS_EN) six lines must reach the island past the buck converter, the display's
+# lines to J5 and the protection switch, where four fit. Five full runs of twelve seeds (clocks in
+# their turn, first, last; the Qwiic lines moved; DC and SCK swapped so that SCK starts on the lower
+# row) never routed all six: two stayed open at best. Until a way is decided
+# (docs/hardware/rev-2.0-mic-light-check.md), the router leaves the two module pads out, so that every
+# other connection is made; the rest of the two nets is routed (the hops at x 72.6 and 72.0,
+# MIC_FEEDS, their bridge rows and the legs to the microphone; the tidy-up keeps them), and the open
+# connections run from the two pins to the hops.
 ROUTE_SKIP = ("U4.25", "U4.24")
-ROUTE_SEED = 4   # 2026-12-07, night (microphone and light sensor, the two clocks left out at the module, ROUTE_SKIP), seeds 1-12: on eight of the eight boards KiCad counted, seven have exactly the two left-out connections open (10 has one more); 4 is the one the run kept. Before that, the closing run of 2026-12-06 (protection switch U10 in place of the series resistor and the fuse; single vias at its output and at the buck converter's grounds), seeds 1-12: on four of the eight boards it was given (4, 7, 8, 10) KiCad counts no open connection and the audit passes; on the other four one connection is open; 4 is the one the run kept, and it passes the whole rule check (the run itself counts open connections only). Earlier that day, with doubled vias: four of eight as well (1, 4, 7, 12), seed 7; with R23 upright and 0.4 mm lower (its pad then touched U10's pin-1 mark) all eight were clean. (2026-12-05, before the switch: nine of twelve, seed 6.)
+ROUTE_SEED = 4   # 2026-12-07, night, closing run (the two clocks left out at the module, ROUTE_SKIP; C30 redrawn), seeds 1-12: on all eight boards KiCad counted (1 to 7, 11) exactly the two left-out connections are open; 4 is the one the run kept (239 vias). Before that, the closing run of 2026-12-06 (protection switch U10 in place of the series resistor and the fuse; single vias at its output and at the buck converter's grounds), seeds 1-12: on four of the eight boards it was given (4, 7, 8, 10) KiCad counts no open connection and the audit passes; on the other four one connection is open; 4 is the one the run kept, and it passes the whole rule check (the run itself counts open connections only). Earlier that day, with doubled vias: four of eight as well (1, 4, 7, 12), seed 7; with R23 upright and 0.4 mm lower (its pad then touched U10's pin-1 mark) all eight were clean. (2026-12-05, before the switch: nine of twelve, seed 6.)
 
 
 def P(x, y):
@@ -2185,6 +2201,7 @@ def main():
             prerouted=[{**g, "net": "/" + g["net"] if "/" + g["net"] in nets else g["net"]} for g in PREROUTED],
             reserve_top=[("GND", area) for area in (*EPD_POCKETS, *BOOST_KEEP_TOP)],
             copper_free_top=[L1_UNDER],
+            router_free_top=list(MIC_ROUTER_FREE_TOP),
             # the BMP580's body and its mask window (2.2 mm, no solder mask under the part): none of
             # the router's tracks under it on either layer (Bosch, BST-BMP5xy-HS000-00, 3.2) nor
             # within 0.2 mm of the window, its vias 0.35 mm further off; the stubs drawn by hand
