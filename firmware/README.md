@@ -131,9 +131,9 @@ One image runs on every board revision (`docs/decisions.md`, "Board revisions").
 
 - **Unknown board:** only the LED and the button are used (the same pins on every revision so far), the sensors and the Bluetooth scan stay off, the rails stay as their resistors hold them (sensors on, Qwiic off). Wi-Fi, the setup portal, MQTT and updates run, so a newer firmware can be installed. The status LED shows a sensor fault.
 - **Oldest firmware per board:** a board takes no release older than the first that reads the board ID, **0.9.0** (`board::kFirstRevisionAwareFirmware`), not even a forced one; revision 1.0 has no such limit. Development builds (not x.y.z) are not held back by it, only by the usual version check. So **the release that brings this must be 0.9.0**; if it gets another number, change the constant first.
-- **Revision 2.0 boards** get their first firmware over USB, and it must be 0.9.0 or newer: releases up to 0.8.1 drive the pins as revision 1.0's, which holds 2.0's sensor regulator enable (IO10) at its threshold.
+- **Revision 2.0 boards** get their first firmware over USB, and it must be 0.9.0 or newer: releases up to 0.8.1 drive the pins as revision 1.0's, which drives 2.0's IO11 (the panel's BUSY output) and IO18 (the Qwiic bus's SCL, its rail off) as outputs.
 - Revision 2.0's e-paper display is driven on a board that reads as 2.0 (see "Display"); on revision 1.0 and on an unknown board the display code touches no pin. Written on 2026-12-05 and not run: no 2.0 board exists.
-- Revision 2.0's light sensor and microphone (`board::parts()`) are used on a board that reads as 2.0 (see "Light and sound"); their values, settings and Home Assistant entities exist only there. Revision 2.0 has no `BMP_INT` (its IO0 carries the microphone's data) and no UART0 header (IO16 and IO17 are the microphone's clocks). Written on 2026-12-06 and not run.
+- Revision 2.0's light sensor and microphone (`board::parts()`) are used on a board that reads as 2.0 (see "Light and sound"); their values, settings and Home Assistant entities exist only there. Revision 2.0 has no `BMP_INT` and no UART0 header (IO0 carries the microphone's word select, IO16 and IO17 the display's DC and CS; pins re-assigned on 2026-12-07, `board/pins.h`). Written on 2026-12-06 and not run.
 
 ### Making a release
 

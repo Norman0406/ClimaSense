@@ -43,8 +43,10 @@ inline constexpr std::string_view kFirstRevisionAwareFirmware = "0.9.0";
 
 // The oldest release a board takes as an update, even a forced one (ota::set_version_floor):
 // nothing on revision 1.0; on every other board, and on one this firmware does not know, the first
-// firmware that reads the board ID. Revision 1.0 firmware on a 2.0 board makes IO10 (SENS_EN there)
-// an input with a pull-down and holds the sensor regulator's enable at its threshold.
+// firmware that reads the board ID. Revision 1.0 firmware on a 2.0 board drives IO11 (the panel's
+// BUSY output there) and IO18 (the Qwiic bus's SCL, whose pull-up sits on the switched-off Qwiic
+// rail) as outputs. (Until the pins were re-assigned on 2026-12-07 it held the sensor regulator's
+// enable, then on IO10, at its threshold.)
 std::string_view min_firmware(Revision revision);
 
 }  // namespace board

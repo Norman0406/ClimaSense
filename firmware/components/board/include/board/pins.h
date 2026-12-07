@@ -74,18 +74,22 @@ inline constexpr PinMap kPinsRev1_0{
     .button = 9,
 };
 
-// Changed against 1.0: SENS_EN IO18 -> IO10, the display on six pins, and (decided 2026-12-06) the
-// BMP580's interrupt and UART0 dropped for the microphone: MIC_SD on IO0 (module pin 8, BMP_INT's
-// track), MIC_SCK on IO16 (pin 25) and MIC_WS on IO17 (pin 24). The console is on USB Serial/JTAG.
+// Changed against 1.0: the display on six pins, the microphone on three, and the BMP580's interrupt
+// and UART0 dropped (decided 2026-12-06). Re-assigned on 2026-12-07 so that the board can be routed
+// (docs/hardware/rev-2.0.md, "Pin map"): every line to the sensor island leaves the module's lower
+// pin row (MIC_SCK IO4, MIC_SD IO5, MIC_WS IO0, SENS_EN IO1), the display's RST and BUSY take IO10
+// and IO11, its MOSI, SCK, CS and DC and the Qwiic lines the upper row. The console is on USB
+// Serial/JTAG; IO16 (DC here) is UART0's TX, which the start-up code's messages toggle while CS is
+// high.
 inline constexpr PinMap kPinsRev2_0{
     .i2c_sens_sda = 6, .i2c_sens_scl = 7,
-    .i2c_qwiic_sda = 19, .i2c_qwiic_scl = 20,
-    .sens_en = 10,  // R5 pull-up
-    .qwiic_en = 11,
-    .mic_sck = 16, .mic_ws = 17, .mic_sd = 0,
+    .i2c_qwiic_sda = 19, .i2c_qwiic_scl = 18,
+    .sens_en = 1,   // R5 pull-up
+    .qwiic_en = 3,  // R15 pull-down
+    .mic_sck = 4, .mic_ws = 0, .mic_sd = 5,
     .led_g = 21, .led_r = 22, .led_b = 23,
     .button = 9,
-    .epd_mosi = 3, .epd_sck = 18, .epd_cs = 15, .epd_dc = 4, .epd_rst = 5, .epd_busy = 1,
+    .epd_mosi = 20, .epd_sck = 15, .epd_cs = 17, .epd_dc = 16, .epd_rst = 10, .epd_busy = 11,
 };
 
 constexpr const PinMap &pin_map(Revision revision)

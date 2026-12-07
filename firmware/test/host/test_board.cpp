@@ -88,24 +88,24 @@ TEST(PinMap, Revision1AsOnTheBoard)  // docs/hardware/schematic.md
 TEST(PinMap, Revision2AsOnTheBoard)  // docs/hardware/rev-2.0.md, "Pin map"
 {
     const PinMap &m = board::pin_map(Revision::R2_0);
-    EXPECT_EQ(m.sens_en, 10);
+    EXPECT_EQ(m.sens_en, 1);
     EXPECT_EQ(m.bmp_int, board::kNoPin);  // dropped for the microphone (2026-12-06)
-    EXPECT_EQ(m.mic_sck, 16);
-    EXPECT_EQ(m.mic_ws, 17);
-    EXPECT_EQ(m.mic_sd, 0);
-    EXPECT_EQ(m.qwiic_en, 11);
-    EXPECT_EQ(m.epd_mosi, 3);
-    EXPECT_EQ(m.epd_sck, 18);
-    EXPECT_EQ(m.epd_cs, 15);
-    EXPECT_EQ(m.epd_dc, 4);
-    EXPECT_EQ(m.epd_rst, 5);
-    EXPECT_EQ(m.epd_busy, 1);
+    EXPECT_EQ(m.mic_sck, 4);
+    EXPECT_EQ(m.mic_ws, 0);
+    EXPECT_EQ(m.mic_sd, 5);
+    EXPECT_EQ(m.qwiic_en, 3);
+    EXPECT_EQ(m.i2c_qwiic_sda, 19);
+    EXPECT_EQ(m.i2c_qwiic_scl, 18);
+    EXPECT_EQ(m.epd_mosi, 20);
+    EXPECT_EQ(m.epd_sck, 15);
+    EXPECT_EQ(m.epd_cs, 17);
+    EXPECT_EQ(m.epd_dc, 16);
+    EXPECT_EQ(m.epd_rst, 10);
+    EXPECT_EQ(m.epd_busy, 11);
     // the rest as on 1.0
     const PinMap &r1 = board::pin_map(Revision::R1_0);
     EXPECT_EQ(m.i2c_sens_sda, r1.i2c_sens_sda);
     EXPECT_EQ(m.i2c_sens_scl, r1.i2c_sens_scl);
-    EXPECT_EQ(m.i2c_qwiic_sda, r1.i2c_qwiic_sda);
-    EXPECT_EQ(m.i2c_qwiic_scl, r1.i2c_qwiic_scl);
     EXPECT_EQ(m.led_g, r1.led_g);
     EXPECT_EQ(m.led_r, r1.led_r);
     EXPECT_EQ(m.led_b, r1.led_b);
