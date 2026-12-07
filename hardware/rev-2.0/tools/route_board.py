@@ -1754,11 +1754,60 @@ def run(board, origin, geo, log=print):
     # line; where the pad's centre is off the 0.1 mm grid (a 0.65 mm pitch, or a part placed on
     # its maker's own reference), the last run enters up to 0.05 mm beside the centre line
     # (2026-12-07, Norman's review: "some attachment points are not centered. Shouldn't this be
-    # a rule somewhere in the router?"). Move that last straight run onto the centre line; the
-    # bend at its far end slides along the piece before it, which keeps its direction.
+    # a rule somewhere in the router?"). Move the straight run that enters the pad onto the
+    # centre line, the whole of it: over every piece it is split into, and on through the pad
+    # where it crosses it. Each end of the run then has to follow: a bend slides along the piece
+    # beyond it, which keeps its direction; a via with no track on the other layer (a ground
+    # via into the pours) moves with the run; a second pad must have the same centre line (an
+    # LED's resistor in line with the module's pin). Shifts down to 0.005 mm count (the audit
+    # lists entries more than 0.01 mm off; 2026-12-07, Norman: "Fix the 76 off-centre entries").
     # Run last: the points it makes are off the grid, which the rules above cannot handle.
+    WHY = {}     # why an entry stayed off its pad's centre line (CLIMASENSE_CENTRE_DEBUG=1 logs it)
+
     def centre_entries(tracks):
         done = 0
+
+        def ends_at(o, pt):
+            return math.dist(o[0:2], pt) < 1e-6 or math.dist(o[2:4], pt) < 1e-6
+
+        def other_end(o, pt):
+            return o[2:4] if math.dist(o[0:2], pt) < 1e-6 else o[0:2]
+
+        def via_index(pt, net):
+            return next((k for k, v in enumerate(vias) if math.dist(v[0:2], pt) < 1e-6 and v[2] == net), None)
+
+        def straight(o, horizontal):
+            return abs(o[1] - o[3]) < 1e-6 if horizontal else abs(o[0] - o[2]) < 1e-6
+
+        def across_at(k, pt, horizontal):
+            """Track k ends at pt and runs at right angles to a run: it can stretch."""
+            o = tracks[k]
+            return ends_at(o, pt) and not drawn(o) and straight(o, not horizontal)
+
+        def run_through(i, q, layer, net, horizontal):
+            """The straight run that track i belongs to, followed both ways as long as exactly one
+            straight piece of the net goes on at a joint that is no via, and every other piece there
+            leaves at right angles; a pad on the way must share q's centre line. Returns the run's
+            pieces and its two terminal points."""
+            run, terminals = [i], []
+            line = q["y"] if horizontal else q["x"]
+            for start in (tracks[i][0:2], tracks[i][2:4]):
+                pt = start
+                while True:
+                    if via_at(pt, net):
+                        break
+                    here = in_pad(pt, layer, net)
+                    if any(p_ is not q and abs((p_["y"] if horizontal else p_["x"]) - line) > 0.01 for p_ in here):
+                        break
+                    nxt = pieces_at(pt, layer, net, tracks, run)
+                    on = [k for k in nxt if ends_at(tracks[k], pt) and not drawn(tracks[k]) and straight(tracks[k], horizontal)]
+                    if len(on) != 1 or any(k not in on and not across_at(k, pt, horizontal) for k in nxt):
+                        break
+                    run.append(on[0])
+                    pt = other_end(tracks[on[0]], pt)
+                terminals.append(pt)
+            return run, terminals
+
         for i in range(len(tracks)):
             t = tracks[i]
             if drawn(t):
@@ -1767,53 +1816,127 @@ def run(board, origin, geo, log=print):
             horizontal, vertical = abs(t[1] - t[3]) < 1e-6, abs(t[0] - t[2]) < 1e-6
             if not (horizontal or vertical):
                 continue
-            for e, f in ((t[2:4], t[0:2]), (t[0:2], t[2:4])):
+            for e in (t[2:4], t[0:2]):
                 inside = [q for q in in_pad(e, layer, net)
                           if q["rect"][0] <= e[0] <= q["rect"][2] and q["rect"][1] <= e[1] <= q["rect"][3]]
-                if len(inside) != 1 or in_pad(f, layer, net):
+                if len(inside) != 1:
                     continue
                 q = inside[0]
                 shift = (q["y"] - e[1], 0.0) if horizontal else (0.0, q["x"] - e[0])
-                off = abs(shift[0]) + abs(shift[1])
-                if not 0.02 <= off <= 0.2 + 1e-9:
+                key = (net, q["ref"] + "." + q["num"])
+                if not 0.005 <= abs(shift[0]) + abs(shift[1]) <= 0.3 + 1e-9:
+                    if abs(shift[0]) + abs(shift[1]) > 0.3:
+                        WHY[key] = f"{abs(shift[0]) + abs(shift[1]):.3f} mm off, more than 0.3"
                     continue
-                # only this track ends at e, nothing else hangs on it between e and f
-                if pieces_at(e, layer, net, tracks, (i,)) or via_at(e) or via_at(f):
-                    continue
-                if any(k != i and o[4] == layer and o[6] == net
-                       and any(touches(x, t[0:2], t[2:4]) and math.dist(x, f) > 1e-6 for x in (o[0:2], o[2:4]))
-                       for k, o in enumerate(tracks)):
-                    continue
-                before = pieces_at(f, layer, net, tracks, (i,))
-                if len(before) != 1 or drawn(tracks[before[0]]):
-                    continue
-                j = before[0]
-                u = tracks[j]
-                g = u[2:4] if math.dist(u[0:2], f) < 1e-6 else u[0:2]
-                if math.dist(g, f) < 1e-6 or not (math.dist(u[0:2], f) < 1e-6 or math.dist(u[2:4], f) < 1e-6):
-                    continue
-                d = ((f[0] - g[0]) / math.dist(g, f), (f[1] - g[1]) / math.dist(g, f))
-                # the bend moves along u's line onto the centre line
-                if horizontal:
-                    if abs(d[1]) < 1e-9:
-                        continue                                      # u runs along t: no bend to move
-                    k = (f[1] + shift[0] - g[1]) / d[1]
-                else:
-                    if abs(d[0]) < 1e-9:
+                run, terminals = run_through(i, q, layer, net, horizontal)
+                if any(drawn(tracks[k]) for k in run):
+                    WHY[key] = "run has hand-drawn copper"; continue
+                move = lambda v: (round(v[0] + shift[1], 4), round(v[1] + shift[0], 4))
+                # nothing may join the run between its two ends, but a piece at right angles that
+                # ends on one of its joints, which stretches
+                new_pt, bends, via_moves, ok = {}, [], [], True
+                joints = [x for m in run for x in (tracks[m][0:2], tracks[m][2:4])
+                          if all(math.dist(x, pt) > 1e-6 for pt in terminals)]
+                for k, o in enumerate(tracks):
+                    if k in run or o[4] != layer or o[6] != net:
                         continue
-                    k = (f[0] + shift[1] - g[0]) / d[0]
-                if k < 0.05:
-                    continue
-                f2 = (round(g[0] + k * d[0], 4), round(g[1] + k * d[1], 4))
-                e2 = (round(e[0] + shift[1], 4), round(e[1] + shift[0], 4))
-                if (math.dist(f2, e2) < 0.05 or in_pad(f2, layer, net)
-                        or (e2[0] - f2[0]) * (e[0] - f[0]) + (e2[1] - f2[1]) * (e[1] - f[1]) <= 0):
-                    continue                                          # the run must still come from outside
-                rest = [o for m, o in enumerate(tracks) if m not in (i, j)]
-                if not (legal(g, f2, u[5], layer, net, rest) and legal(f2, e2, width, layer, net, rest)):
-                    continue
-                tracks[j] = (*g, *f2, *u[4:]) if math.dist(u[0:2], g) < 1e-6 else (*f2, *g, *u[4:])
-                tracks[i] = (*f2, *e2, *t[4:])
+                    for x in (o[0:2], o[2:4]):
+                        if all(math.dist(x, pt) > 1e-6 for pt in terminals) \
+                                and any(touches(x, tracks[m][0:2], tracks[m][2:4]) for m in run):
+                            jt = next((j for j in joints if math.dist(j, x) < 1e-6), None)
+                            if jt is None or not across_at(k, jt, horizontal):
+                                ok = False
+                            elif all(b_[0] != k for b_ in bends):
+                                g, m = other_end(o, jt), move(jt)
+                                if math.dist(g, m) < 0.05 or (m[0] - g[0]) * (jt[0] - g[0]) + (m[1] - g[1]) * (jt[1] - g[1]) <= 0:
+                                    ok = False
+                                bends.append((k, g, m))
+                if not ok:
+                    WHY[key] = f"something joins the run between {terminals}"; continue
+                # what happens at each end
+                for pt in terminals:
+                    others = [k for k in pieces_at(pt, layer, net, tracks, run)]
+                    vi = via_index(pt, net)
+                    here = [p_ for p_ in in_pad(pt, layer, net)
+                            if p_["rect"][0] <= pt[0] <= p_["rect"][2] and p_["rect"][1] <= pt[1] <= p_["rect"][3]]
+                    # a piece that leaves the pad from the same point at right angles to the run, along
+                    # the shift, only grows or shrinks along its own line
+                    across = [k for k in others if across_at(k, pt, horizontal)]
+                    if len(here) <= 1 and vi is None and len(across) == len(others) and (here or others):
+                        m = move(pt)
+                        same = all(abs((p_["y"] - m[1]) if horizontal else (p_["x"] - m[0])) <= 0.01
+                                   and p_["rect"][0] <= m[0] <= p_["rect"][2] and p_["rect"][1] <= m[1] <= p_["rect"][3] for p_ in here)
+                        if not same:
+                            ok = False; why_end = f'end {pt}: pad edge or centre'; break
+                        for k in across:
+                            g = other_end(tracks[k], pt)
+                            if math.dist(g, m) < 0.05 or (m[0] - g[0]) * (pt[0] - g[0]) + (m[1] - g[1]) * (pt[1] - g[1]) <= 0:
+                                ok = False
+                            bends.append((k, g, m))
+                        if not ok:
+                            why_end = f"end {pt}: an across piece would vanish or turn"; break
+                        new_pt[pt] = m
+                    elif vi is not None and not others and not in_pad(pt, layer, net):
+                        other_layer = [o for o in tracks if o[6] == net and o[4] != layer and touches(pt, o[0:2], o[2:4])]
+                        if other_layer:
+                            ok = False; why_end = f'end {pt}: via with other-layer track'; break                         # the via carries a track on the other side
+                        new_pt[pt] = move(pt)
+                        via_moves.append((vi, move(pt)))
+                    elif len(others) == 1 and vi is None and ends_at(tracks[others[0]], pt) \
+                            and not drawn(tracks[others[0]]):
+                        j = others[0]
+                        u = tracks[j]
+                        g = other_end(u, pt)
+                        d = ((pt[0] - g[0]) / math.dist(g, pt), (pt[1] - g[1]) / math.dist(g, pt))
+                        along = d[1] if horizontal else d[0]
+                        if abs(along) < 1e-9:
+                            ok = False; why_end = f'end {pt}: bend along shift'; break
+                        k_ = ((pt[1] + shift[0] - g[1]) if horizontal else (pt[0] + shift[1] - g[0])) / along
+                        if k_ < 0.05:
+                            ok = False; why_end = f'end {pt}: bend too short'; break
+                        f_new = (round(g[0] + k_ * d[0], 4), round(g[1] + k_ * d[1], 4))
+                        if {id(p_) for p_ in in_pad(f_new, layer, net)} != {id(p_) for p_ in here} \
+                                or any(not (p_["rect"][0] <= f_new[0] <= p_["rect"][2] and p_["rect"][1] <= f_new[1] <= p_["rect"][3]) for p_ in here):
+                            ok = False; why_end = f'end {pt}: bend into or out of a pad'; break
+                        new_pt[pt] = f_new
+                        bends.append((j, g, f_new))
+                    else:
+                        ok = False
+                    if not ok:
+                        why_end = (f"end {pt}: {len(here)} pads, via {vi is not None}, {len(others)} pieces "
+                                   f"({len(across)} across), other ends {[other_end(tracks[k], pt) if ends_at(tracks[k], pt) else 'mid' for k in others]}")
+                        break
+                if not ok:
+                    WHY[key] = f"an end cannot follow: {terminals} {why_end}"; continue
+                new_run = []
+                for k in run:
+                    a_, b_ = tracks[k][0:2], tracks[k][2:4]
+                    na = new_pt.get(next((pt for pt in terminals if math.dist(pt, a_) < 1e-6), None), None) or move(a_)
+                    nb = new_pt.get(next((pt for pt in terminals if math.dist(pt, b_) < 1e-6), None), None) or move(b_)
+                    # the piece keeps its direction and some length
+                    if math.dist(na, nb) < 0.05 or (nb[0] - na[0]) * (b_[0] - a_[0]) + (nb[1] - na[1]) * (b_[1] - a_[1]) <= 0:
+                        ok = False; break
+                    new_run.append((k, (*na, *nb, *tracks[k][4:])))
+                if not ok:
+                    WHY[key] = "a piece would turn round or vanish"; continue
+                skip = set(run) | {j for j, _, _ in bends}
+                rest = [o for m_, o in enumerate(tracks) if m_ not in skip]
+                ok = all(legal(nt[0:2], nt[2:4], nt[5], layer, net, rest) for _, nt in new_run)
+                ok = ok and all(legal(g, f_new, tracks[j][5], layer, net, rest) for j, g, f_new in bends)
+                for vi, v2 in via_moves:
+                    others_v = [v for k, v in enumerate(vias) if k != vi]
+                    ok = ok and all(legal(v2, v2, VIA_DIAMETER, ly, net, rest) for ly in (TOP, BOT)) \
+                        and all(math.dist(v2, v[0:2]) >= VIA_DIAMETER + 0.153 for v in others_v)
+                if not ok:
+                    WHY[key] = f"clearance {terminals}"; continue
+                WHY.pop(key, None)
+                for k, nt in new_run:
+                    tracks[k] = nt
+                for j, g, f_new in bends:
+                    u = tracks[j]
+                    tracks[j] = (*g, *f_new, *u[4:]) if math.dist(u[0:2], g) < 1e-6 else (*f_new, *g, *u[4:])
+                for vi, v2 in via_moves:
+                    vias[vi] = (*v2, *vias[vi][2:])
                 done += 1
                 break
         return tracks, done
@@ -1821,6 +1944,9 @@ def run(board, origin, geo, log=print):
     tracks, centred = centre_entries(tracks)
     if centred:
         log(f"  moved {centred} pad entries onto the pad's centre line")
+    if __import__("os").environ.get("CLIMASENSE_CENTRE_DEBUG"):
+        for (n_, pad_), why in sorted(WHY.items(), key=str):
+            log(f"    left off centre: net {n_} {pad_}: {why}")
 
     # --- T-junctions ----------------------------------------------------------------
     # A track that ends on the middle of another track of its net is joined to it, but KiCad's

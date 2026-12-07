@@ -94,7 +94,7 @@ What keeps the tracks tidy:
 
     C29's ground pad is now entered from the left and from above, instead of by a land running over its edge.
 
-    The audit lists every piece that enters a pad more than 0.01 mm off the centre line in its own direction. It used to allow 0.06 mm on either line. The list is not a failure: the board of 2026-12-07 still has 76 such pieces, from the router and hand-drawn, most of them 0.01 to 0.05 mm off.
+    The audit lists every piece that enters a pad more than 0.01 mm off the centre line in its own direction. It used to allow 0.06 mm on either line. The list is not a failure. The router's last tidy-up step, `centre_entries`, moves its own straight runs onto the pad's centre line (shifts of 0.005 to 0.3 mm): the run moves as a whole, through a second pad on the same centre line, a piece at right angles at one of its joints stretches, a corner slides along the diagonal beyond it, a ground via with no track on the other layer moves with it; nothing moves if clearance or a piece's direction would suffer. `CLIMASENSE_CENTRE_DEBUG=1` logs why an entry stayed off. With it the board of 2026-12-07 has 50 such pieces (76 before): 33 hand-drawn, which it does not touch, and 17 of the router's, where the run ends in a second pad with another centre line, meets a T-junction, a via that carries a track on the other layer, or has no room.
   - **Straight where it can be**:
     - EPD_DC runs straight at y 17.5, with its test pad TP11 moved up onto it.
     - +5V runs straight at y 30.0 past D3, drawn by hand. D3 moved 0.3 mm down for it, and its ground via moved with it.
