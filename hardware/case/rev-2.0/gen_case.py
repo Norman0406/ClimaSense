@@ -34,21 +34,21 @@ SLOT_X = (76.0, 77.5)
 SLOTS_Y = ((3.0, 14.5), (19.5, 31.0))
 TONGUE_CUTOUTS = ((92.5, 14.0, W + 1, 15.5), (92.5, 14.0, 94.0, 21.5), (94.0, 25.5, W + 1, 27.0))
 HOLES = ((3.5, 3.5), (3.5, 30.5), (99.5, 3.5), (99.5, 30.5))      # H1..H4, 3.2 mm
-FRAME_HOLES = ((15.5, 30.8), (66.5, 4.0))                          # FH1, FH2, 2.2 mm
+FRAME_HOLES = ((15.5, 31.3), (66.5, 4.0))                          # FH1, FH2, 2.2 mm (FH1 at y 30.8 until 2026-12-07)
 # spots kept free of parts for the bracket's posts (FRAME_FEET)
 FRAME_FEET = ((10.7, 0.6, 14.6, 5.6), (12.6, 28.6, 18.2, 33.4), (63.8, 0.6, 69.6, 7.4), (60.7, 26.4, 64.4, 31.4),
               (27.0, 9.0, 32.4, 17.0), (45.8, 21.2, 48.4, 27.4), (19.8, 0.6, 23.4, 3.9))   # the sixth from x 44.6 until 2026-12-05 (the 2512 resistor's lands; C29 stands there since 2026-12-06)
 SW_BOOT, SW_RESET = (28.0, 1.83), (36.0, 1.83)   # Alps SKRTLAE010, guide bosses on y 1.83, button up
-LED = (9.2, 5.6)             # beside the panel's left edge since 2026-12-04 (8.9 / 2.0 before)
+LED = (8.3, 5.6)             # beside the panel's left edge: 8.3 since 2026-12-07 (9.2 from 2026-12-04, 8.9 / 2.0 before)
 USB_X, QWIIC_X = 33.05, 43.5
 # test pads on the back (1.0 mm bare copper): the back shell's posts keep off them
 # (TP3 and TP8 stood at 70.6 and 62.9 here until 2026-12-04: they had moved 1.7 mm right with the panel)
 BACK_PADS = ((40.0, 19.6), (49.6, 22.6), (72.3, 30.6), (44.6, 24.2), (47.6, 15.5), (50.2, 13.3), (45.4, 16.5),
-             (64.6, 6.6), (40.3, 29.4), (44.6, 30.5), (49.8, 17.7), (39.1, 31.6), (60.0, 2.4), (9.06, 4.0),
-             (11.6, 4.0), (14.14, 4.0), (53.6, 8.4), (55.2, 10.0), (56.8, 8.4), (58.4, 10.0), (60.0, 8.4), (52.5, 18.9),
-             # 2026-12-05: the five above stand 2.5 mm further in with their capacitors; three new ones
-             # (VBUS, the panel's 1.8 V, the Qwiic supply)
-             (35.4, 22.1), (52.0, 10.0), (44.9, 10.4))
+             (45.6, 19.6), (49.8, 17.5), (60.0, 2.4), (53.6, 8.4), (55.2, 10.0), (56.8, 8.4), (58.4, 10.0), (60.0, 8.4),
+             (52.5, 18.9), (39.6, 26.4), (52.0, 10.0), (44.9, 10.4),
+             # 2026-12-07: TP12, TP14, TP15 (the microphone's lines) back, with TP9 and TP10 (I2C) in a diagonal
+             # row right of the USB connector; TP8 and TP23 moved, the serial pads and the old TP9/TP10/TP12 gone
+             (41.6, 32.6), (45.0, 31.8), (48.4, 31.0), (51.8, 30.2), (55.2, 29.4))
 
 # panel (GDEY0213B74): glass x0, y0, x1, y1, its back FRAME_HEIGHT above the board (gen_pcb.py;
 # not settled, open point 4 of the review). The visible area is from the specification's drawing.
@@ -67,9 +67,9 @@ PARTS = {
     "J1 USB-C": (28.58, 27.1, 37.52, 34.45, 3.26),
     "J2 Qwiic": (40.5, 0.67, 46.5, 5.0, 2.95),
     "D1 LED": (LED[0] - 0.8, LED[1] - 0.8, LED[0] + 0.8, LED[1] + 0.8, 0.35),
-    "U7 SGP41": (64.78 + DX, 8.78, 67.22 + DX, 11.22, 0.9),
+    "U7 SGP41": (95.08, 8.08, 97.52, 10.52, 0.9),   # 2.3 mm right and 0.7 mm up since 2026-12-06 (the light sensor)
     "U5 SHT45": (71.05 + DX, 18.25, 72.55 + DX, 19.75, 0.5),
-    "U8 BMP580": (82.0, 23.95, 84.0, 25.95, 0.75),
+    "U8 BMP581": (82.0, 23.95, 84.0, 25.95, 0.75),
     "J5 panel connector": (62.9, 8.2, 68.7, 25.3, 2.0),
     "L2 boost inductor": (49.1, 23.0, 53.1, 27.0, 3.0),
 }
@@ -83,28 +83,33 @@ LOW_PARTS = {
     "C1": (32.88, 14.66, 34.93, 18.14), "C2": (33.31, 7.97, 36.79, 10.03), "C3": (68.95, 24.72, 72.0, 26.28),
     "C4": (69.22, 30.5, 71.13, 31.5), "C5": (7.2, 28.17, 10.69, 30.22), "C6": (8.47, 31.09, 10.38, 32.11),
     "C7": (11.03, 30.14, 12.03, 32.06), "C8": (101.5, 18.05, 102.5, 19.95), "C9": (77.57, 13.35, 79.62, 16.84),
-    "C10": (90.5, 4.67, 91.5, 6.58), "C11": (90.79, 8.72, 91.81, 10.64), "C12": (96.65, 8.09, 98.56, 9.11),
+    "C10": (90.5, 4.67, 91.5, 6.58), "C11": (93.1, 8.03, 94.11, 9.94), "C12": (98.95, 7.4, 100.86, 8.41),
     "C13": (85.04, 25.19, 86.96, 26.2), "C14": (85.04, 23.8, 86.96, 24.81), "C15": (43.25, 13.67, 46.3, 15.22),
     "C16": (43.53, 8.09, 45.44, 9.11), "C17": (49.62, 5.07, 51.18, 8.12), "C18": (51.22, 5.07, 52.78, 8.12),
     "C19": (52.82, 5.07, 54.38, 8.12), "C20": (57.68, 19.22, 60.72, 20.78), "C21": (56.03, 5.07, 57.57, 8.12),
     "C22": (54.43, 5.07, 55.97, 8.12), "C23": (57.62, 5.07, 59.18, 8.12), "C24": (59.22, 5.07, 60.78, 8.12),
     "C25": (49.35, 20.38, 52.84, 22.42), "C26": (53.88, 25.25, 55.93, 28.75), "C27": (56.12, 20.0, 57.68, 23.05),
-    "C28": (45.78, 28.22, 48.82, 29.78), "D2": (53.71, 20.0, 56.09, 24.8), "D3": (56.0, 26.5, 58.4, 31.3),
+    "C28": (45.78, 28.22, 48.82, 29.78), "D2": (53.71, 20.0, 56.09, 24.8), "D3": (56.0, 26.8, 58.4, 31.6),
     "D4": (48.81, 27.81, 53.59, 30.19), "L1": (34.6, 10.5, 37.4, 14.5),
     "Q1": (56.31, 23.86, 59.29, 26.14), "R1": (31.28, 23.53, 32.31, 25.47), "R2": (34.28, 23.53, 35.31, 25.47),
     "R3": (37.49, 13.92, 38.51, 15.88), "R4": (37.49, 16.33, 38.51, 18.28), "R5": (66.48, 27.42, 67.51, 29.38),
     "R6": (11.02, 27.72, 12.05, 29.67), "R7": (23.78, 4.42, 24.81, 6.38), "R8": (18.7, 27.72, 19.73, 29.67),
     "R9": (17.44, 4.42, 18.47, 6.38), "R10": (18.7, 4.42, 19.73, 6.38), "R11": (16.17, 4.42, 17.19, 6.38),
-    "R12": (41.09, 28.62, 42.12, 30.58), "R13": (42.69, 28.62, 43.72, 30.58), "R14": (96.62, 9.48, 98.57, 10.52),
+    "R14": (98.92, 8.78, 100.88, 9.82),
     "R15": (47.09, 12.42, 48.12, 14.38), "R16": (42.53, 6.78, 44.47, 7.81), "R17": (40.51, 6.78, 42.47, 7.81),
     "R18": (59.38, 25.19, 60.41, 27.14), "R19": (59.38, 22.86, 60.41, 24.81), "R20": (38.51, 14.48, 40.47, 15.52),
-    "R21": (47.49, 18.44, 48.51, 20.39), "R22": (7.89, 1.62, 8.92, 3.58), "U1": (30.75, 19.11, 34.25, 23.3),
+    "R21": (47.49, 18.44, 48.51, 20.39), "R22": (10.02, 6.08, 11.98, 7.12), "U1": (30.75, 19.11, 34.25, 23.3),
     "U2": (35.0, 15.16, 37.0, 17.64), "U3": (67.95, 26.31, 71.45, 30.5), "U9": (43.21, 9.41, 46.69, 13.59),
     # the protection switch in the supply (2026-12-06; a WSON part 0.8 mm high) with its three small
     # parts, where the 2512 series resistor of 2026-12-05 stood; the fuse F1 is gone. C29's courtyard
     # ends just before the frame foot, which stays as narrow as it was made for the resistor (from x 45.8)
-    "U10": (41.56, 22.91, 44.15, 25.89), "R23": (41.37, 21.39, 43.31, 22.42), "R24": (41.69, 25.92, 42.72, 27.86),
-    "C29": (44.22, 23.85, 45.78, 26.9),
+    "U10": (41.56, 22.91, 44.15, 25.89), "R23": (41.37, 21.39, 43.31, 22.42), "R24": (40.48, 24.91, 41.52, 26.87),
+    "C29": (44.22, 24.1, 45.78, 27.15),
+    # on the sensor island since 2026-12-06/07: the bus's pull-ups at the BMP581's vias, the microphone (LGA,
+    # 0.98 mm) with C30 and R25, the light sensor (0.6 mm) with C31
+    "R12": (83.32, 26.88, 85.28, 27.92), "R13": (78.62, 24.68, 80.58, 25.72),
+    "U11": (87.18, 26.49, 90.42, 30.59), "C30": (88.32, 30.59, 90.24, 31.61), "R25": (88.33, 25.18, 90.29, 26.22),
+    "U12": (92.96, 0.72, 96.64, 4.18), "C31": (91.89, 2.24, 92.91, 4.16),
 }
 LOW_HEIGHT = 1.45
 
@@ -134,6 +139,12 @@ CELL_WALL = (91.6, 92.4)                       # x; from the shelf to the bottom
 SHELF = (12.7, 13.5)                           # y; from the cell wall to the end wall
 VENT, GRID = 1.2, 2.4
 SENSOR_X = tuple(round(x + DX, 1) for x in (51.2, 53.6, 56.0, 58.4, 60.8, 65.6, 68.0, 70.4, 72.8))
+# grille columns that stop short above the shelf, over the SGP41: those within this x range (the part's courtyard
+# 2.2 mm wider at its left and 1.8 mm at its right, as the range x 90 to 97 was round the part at x 92.78 to 95.22
+# until it moved on 2026-12-06). Its hood is not drawn yet.
+SGP_X = (PARTS["U7 SGP41"][0] - 2.2, PARTS["U7 SGP41"][2] + 1.8)
+# and where they end: the slot's round end 1.0 mm short of the part, as at 7.2 before it moved (6.5 now)
+SGP_SLOT_END = math.floor(round((PARTS["U7 SGP41"][1] - VENT / 2 - 1.0) * 10, 6)) / 10
 
 
 def grid(x0, x1):
@@ -308,7 +319,7 @@ def front_shell():
     # wide as the bars, so that no bar is free for more than 10.8 mm (as on the 1.0 case since its
     # first print). Above the shelf the two slots near the SGP41 stop early (it must not see bright light)
     for x in SENSOR_X:
-        top = 12.0 if x < 62 + DX or x > 69 + DX else 7.2
+        top = 12.0 if x < SGP_X[0] or x > SGP_X[1] else SGP_SLOT_END
         for y0, y1 in ((2.4, top), (14.4, 19.2), (21.6, 31.2)):
             cut += plate_slot(x, y0, y1, zg, FRONT)
     cut += vents(TOP_X, BOTTOM_X, END_Y, END_Y, FRONT_VENT_Z)
