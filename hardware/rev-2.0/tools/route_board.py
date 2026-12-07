@@ -1001,13 +1001,13 @@ def run(board, origin, geo, log=print):
 
     # --- route, and route again with the failed connections earlier -------------
     order = list(edges)
-    base = dict(grid={c: [list(g) for g in layers] for c, layers in R.grid.items()},
+    base = dict(grid={c: [g[:] for g in layers] for c, layers in R.grid.items()},
                 tracks=list(R.tracks), vias=list(R.vias))
 
     base_width = dict(width_at)
 
     def restore():
-        R.grid = {c: [list(g) for g in layers] for c, layers in base["grid"].items()}
+        R.grid = {c: [g[:] for g in layers] for c, layers in base["grid"].items()}
         R.tracks, R.vias = list(base["tracks"]), list(base["vias"])
         used.clear()
         width_at.clear()
@@ -1100,7 +1100,14 @@ def run(board, origin, geo, log=print):
         # move each failed connection halfway towards the front
         failed = {id(e) for e in failures}
         rank = {id(e): (i / 2 - 0.5 if id(e) in failed else i) for i, e in enumerate(order)}
-        order = sorted(order, key=lambda e: rank[id(e)])
+        new_order = sorted(order, key=lambda e: rank[id(e)])
+        # An attempt depends on nothing but the order: the same order routes the same board.
+        # When the failures are already at the front, or are pour pockets, nothing moves, and
+        # every further attempt would only repeat this one.
+        if all(a is b for a, b in zip(new_order, order)):
+            log(f"  the order did not change: further attempts would repeat attempt {attempt}")
+            break
+        order = new_order
 
     tracks, vias, used_nodes = best["tracks"], best["vias"], best["used"]
     t_routed = time.time()

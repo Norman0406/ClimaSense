@@ -1,8 +1,10 @@
 """A small two-layer grid router for the ClimaSense board.
 
-Pure Python, no KiCad dependency: it works on rectangles, discs and net
-numbers and returns track segments and vias. The board generator feeds it the
-pads and keep-outs and turns the result into KiCad tracks.
+No KiCad dependency: it works on rectangles, discs and net numbers and
+returns track segments and vias. The board generator feeds it the pads and
+keep-outs and turns the result into KiCad tracks. The search and the grid
+marking run compiled (router_fast.py, numba) when numba is installed, else in
+Python; both give the same paths.
 
 Model
 -----
@@ -28,6 +30,17 @@ from __future__ import annotations
 
 import heapq
 import math
+import os
+from array import array
+
+# The compiled search and grid marking (router_fast.py), if numba is installed and
+# CLIMASENSE_PY_ROUTER is not set (it runs everything in Python, to compare the two).
+_fast = None
+if not os.environ.get("CLIMASENSE_PY_ROUTER"):
+    try:
+        import router_fast as _fast
+    except ImportError:
+        pass
 
 FREE, BLOCK = 0, -1
 TOP, BOT = 0, 1
@@ -66,12 +79,14 @@ class Router:
         self.turn = _turn_table(*turn_cost)
         # half widths of what is being placed: thin track, power track, supply trunk, via
         self.half = {"sig": 0.1, "pwr": 0.2, "wide": 0.3, "via": via_radius}
-        self.grid = {c: [[FREE] * self.n, [FREE] * self.n] for c in self.half}
+        # arrays of C ints, so that the compiled search reads them without a copy
+        self.grid = {c: [array("i", [FREE]) * self.n, array("i", [FREE]) * self.n] for c in self.half}
         # where no copper may be at all (board edge, slots, keep-outs), whatever the net
         self.hard = {c: [[FREE] * self.n, [FREE] * self.n] for c in self.half}
         self.vias = []       # (x, y, net)
         self.tracks = []     # (x1, y1, x2, y2, layer, width, net)
         self._discs = {}
+        self._disc_arrays = {}
 
     # -- coordinates --------------------------------------------------------
     def cell(self, x, y):
@@ -91,6 +106,9 @@ class Router:
         ix1 = min(nx - 1, int(math.floor(x1 / s + 1e-6)))
         iy0 = max(0, int(math.ceil(y0 / s - 1e-6)))
         iy1 = min(self.ny - 1, int(math.floor(y1 / s + 1e-6)))
+        if _fast is not None and isinstance(g, array):
+            _fast.mark_box(g, ix0, ix1, iy0, iy1, nx, owner)
+            return
         for iy in range(iy0, iy1 + 1):
             base = iy * nx
             for i in range(base + ix0, base + ix1 + 1):
@@ -112,6 +130,13 @@ class Router:
     def _mark_disc(self, g, idx, radius, owner):
         nx, ny = self.nx, self.ny
         iy0, ix0 = divmod(idx, nx)
+        if _fast is not None and isinstance(g, array):
+            key = round(radius, 3)
+            arrays = self._disc_arrays.get(key)
+            if arrays is None:
+                arrays = self._disc_arrays[key] = _fast.offset_arrays(self._offsets(radius))
+            _fast.mark_disc(g, ix0, iy0, arrays, nx, ny, owner)
+            return
         for dx, dy in self._offsets(radius):
             x, y = ix0 + dx, iy0 + dy
             if 0 <= x < nx and 0 <= y < ny:
@@ -327,6 +352,8 @@ class Router:
         """
         if not sources:
             return None
+        if targets is not None and _fast is not None:
+            return _fast.find(self, net, sources, cls, targets, allow_via, limit, layers) if targets else None
         n, nx, ny = self.n, self.nx, self.ny
         grid = self.grid[cls]
         gv = self.grid["via"]
