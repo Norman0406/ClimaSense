@@ -1,6 +1,6 @@
 # Schematic notes — revision 1.0
 
-**This page describes revision 1.0.** Revision 2.0 has a different pin map (`SENS_EN` on IO10, `BMP_INT` on IO0, six display lines) and more parts; its complete pin table is in [`rev-2.0.md`](rev-2.0.md#pin-map).
+**This page describes revision 1.0.** Revision 2.0 has a different pin map (`SENS_EN` on IO8, the USB-C source's current on IO1, the microphone on three pins, six display lines, no `BMP_INT`) and more parts; its complete pin table is in [`rev-2.0.md`](rev-2.0.md#pin-map).
 
 Status: **first draft, laid out, not yet reviewed by a person.** KiCad's electrical rules check passes with zero violations and KiCad's exported netlist matches the intended netlist pin for pin (see [Verification](#verification)). That proves the drawing is self-consistent; it does not prove the design is right.
 

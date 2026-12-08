@@ -17,7 +17,7 @@ std::vector<int> used_pins(const PinMap &m)
     std::vector<int> all{m.i2c_sens_sda, m.i2c_sens_scl, m.i2c_qwiic_sda, m.i2c_qwiic_scl, m.sens_en, m.qwiic_en,
                          m.bmp_int,      m.led_g,        m.led_r,         m.led_b,         m.button,  m.epd_mosi,
                          m.epd_sck,      m.epd_cs,       m.epd_dc,        m.epd_rst,       m.epd_busy,
-                         m.mic_sck,      m.mic_ws,       m.mic_sd};
+                         m.mic_sck,      m.mic_ws,       m.mic_sd,        m.cc_sense};
     std::erase(all, board::kNoPin);
     return all;
 }
@@ -75,6 +75,7 @@ TEST(PinMap, Revision1AsOnTheBoard)  // docs/hardware/schematic.md
     EXPECT_EQ(m.i2c_qwiic_sda, 19);
     EXPECT_EQ(m.i2c_qwiic_scl, 20);
     EXPECT_EQ(m.sens_en, 18);
+    EXPECT_EQ(m.cc_sense, board::kNoPin);
     EXPECT_EQ(m.qwiic_en, 11);
     EXPECT_EQ(m.bmp_int, 10);
     EXPECT_EQ(m.led_g, 21);
@@ -88,7 +89,8 @@ TEST(PinMap, Revision1AsOnTheBoard)  // docs/hardware/schematic.md
 TEST(PinMap, Revision2AsOnTheBoard)  // docs/hardware/rev-2.0.md, "Pin map"
 {
     const PinMap &m = board::pin_map(Revision::R2_0);
-    EXPECT_EQ(m.sens_en, 1);
+    EXPECT_EQ(m.sens_en, 8);   // IO1 until 2026-12-08
+    EXPECT_EQ(m.cc_sense, 1);  // the USB-C source's current, on an ADC1 pin
     EXPECT_EQ(m.bmp_int, board::kNoPin);  // dropped for the microphone (2026-12-06)
     EXPECT_EQ(m.mic_sck, 4);
     EXPECT_EQ(m.mic_ws, 0);

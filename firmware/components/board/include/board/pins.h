@@ -26,6 +26,12 @@ struct PinMap {
     int i2c_qwiic_scl = kNoPin;
     // Sensor rail enable: high = on, held high by a pull-up, so the rail is on during reset.
     int sens_en = kNoPin;
+    // USB-C source's current advertisement (revision 2.0), an ADC input: CC1 and CC2 each through
+    // 100 kOhm to one node with 100 nF to ground. The node shows 0.512 of the voltage on the CC line
+    // that faces the source: below 0.338 V the source offers USB's default (500 mA from a USB 2.0
+    // port), up to 0.630 V 1.5 A, above that 3.0 A; below about 0.10 V no source pull-up is seen
+    // (docs/hardware/rev-2.0.md, "Firmware"). Nothing reads it yet.
+    int cc_sense = kNoPin;
     // Qwiic rail enable: high = on, held low by a 100 kOhm pull-down until firmware turns it on.
     // Before switching either rail off, stop driving that bus's SDA/SCL: the pull-ups sit on the
     // switched rail and driven pins would feed the unpowered devices through their inputs.
@@ -77,14 +83,17 @@ inline constexpr PinMap kPinsRev1_0{
 // Changed against 1.0: the display on six pins, the microphone on three, and the BMP580's interrupt
 // and UART0 dropped (decided 2026-12-06). Re-assigned on 2026-12-07 so that the board can be routed
 // (docs/hardware/rev-2.0.md, "Pin map"): every line to the sensor island leaves the module's lower
-// pin row (MIC_SCK IO4, MIC_SD IO5, MIC_WS IO0, SENS_EN IO1), the display's RST and BUSY take IO10
-// and IO11, its MOSI, SCK, CS and DC and the Qwiic lines the upper row. The console is on USB
+// pin row (MIC_SCK IO4, MIC_SD IO5, MIC_WS IO0, SENS_EN IO1 until 2026-12-08, IO8 since), the
+// display's RST and BUSY take IO10 and IO11, its MOSI, SCK, CS and DC and the Qwiic lines the upper
+// row. Since 2026-12-08 IO1 (ADC1 channel 1) reads the USB-C source's current advertisement and
+// SENS_EN is on IO8, whose 10 kOhm R8 holds it high (and the strapping pin high, as before). The console is on USB
 // Serial/JTAG; IO16 (DC here) is UART0's TX, which the start-up code's messages toggle while CS is
 // high.
 inline constexpr PinMap kPinsRev2_0{
     .i2c_sens_sda = 6, .i2c_sens_scl = 7,
     .i2c_qwiic_sda = 19, .i2c_qwiic_scl = 18,
-    .sens_en = 1,   // R5 pull-up
+    .sens_en = 8,   // R8 pull-up
+    .cc_sense = 1,  // ADC1 channel 1
     .qwiic_en = 3,  // R15 pull-down
     .mic_sck = 4, .mic_ws = 0, .mic_sd = 5,
     .led_g = 21, .led_r = 22, .led_b = 23,

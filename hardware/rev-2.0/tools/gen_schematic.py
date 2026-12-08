@@ -401,9 +401,11 @@ def build(lib: Library) -> Schematic:
     sch.power_at(342.9, lout[1], "+3V3_SENS", (0, -1))
     c_lout = cap("1uF", 330.2, lout[1] + 3.81)
     sch.power_at(*c_lout.pos(2), "GND", (0, 1))
-    pullup("100k", 363.22, 46.99, "+3V3", "SENS_EN")
+    # R5, SENS_EN's 100 k pull-up here until 2026-12-08: SENS_EN moved to IO8, whose 10 k R8 holds it
+    # high now. Its number stays free, so that no other reference changes.
+    counters["R"] += 1
     sch.text(266.7, 68.58,
-             "SENS_EN is pulled high: sensors are on by default.\\n"
+             "SENS_EN (IO8) is pulled high by R8: sensors are on by default.\\n"
              "The MCU can pull it low to power-cycle the sensor rail.", size=1.27)
 
     # ======================================================================
@@ -413,7 +415,7 @@ def build(lib: Library) -> Schematic:
     u_mcu = sch.add("climasense:ESP32-C6-WROOM-1", "U4", "ESP32-C6-WROOM-1-N8", 99.06, 154.94,
                     fields={"LCSC": "C5366877", "MPN": "ESP32-C6-WROOM-1-N8"})
     mcu_nets = {
-        "3": "EN", "15": "BOOT", "10": "IO8", "13": "USB_DN", "14": "USB_DP",
+        "3": "EN", "15": "BOOT", "13": "USB_DN", "14": "USB_DP",
         # The sensor bus stays on IO6 / IO7: the firmware runs it on the low-power I2C controller,
         # which only these two pins reach (the normal one is the Qwiic bus's).
         "6": "I2C_SDA", "7": "I2C_SCL",
@@ -423,16 +425,20 @@ def build(lib: Library) -> Schematic:
         # the module's lower pin row next to the bus (pins 4 to 9), the four display lines that run
         # to the top of the board and on to J5 leave the upper row, as do the Qwiic lines, and RST
         # and BUSY take the lower row's pins 11 and 12 beside the USB pair.
-        # Lower row: the microphone on IO4 (SCK), IO5 (SD) and IO0 (WS), SENS_EN on IO1 (R5 pulls it
-        # high; it floats in reset), the panel's reset on IO10 (floats in reset, so R21 holds it
-        # high) and BUSY, driven by the panel, on IO11. The microphone's three take the pins in the
+        # Lower row: the microphone on IO4 (SCK), IO5 (SD) and IO0 (WS), the source's current reading
+        # on IO1 and SENS_EN on IO8 (below), the panel's reset on IO10 (floats in reset, so R21 holds
+        # it high) and BUSY, driven by the panel, on IO11. The microphone's three take the pins in the
         # order their lanes to the island need (2026-12-07, evening, Norman: all six lines to the
         # island on the bottom layer; the leftmost pin takes the lowest lane, and the microphone's
         # lines run below the I2C pair): SCK pin 4, SD pin 5, WS pin 8. IO4 and IO5 are start-up
         # configuration pins: SCK is an input of the microphone, R25 holds SD low and the microphone
         # drives it only while it is clocked; they only set an SDIO timing option.
-        # (Earlier on 2026-12-07: SD IO4, WS IO5, SCK IO0.)
-        "4": "MIC_SCK", "5": "MIC_SD", "8": "MIC_WS", "9": "SENS_EN",
+        # (Earlier on 2026-12-07: SD IO4, WS IO5, SCK IO0. Until 2026-12-08: SENS_EN on IO1, pulled
+        # high by R5.)
+        # Since 2026-12-08 (Norman) SENS_EN is on IO8 (pin 10), whose 10 k R8 already held it high for
+        # the start-up configuration, and IO1 (pin 9, ADC1 channel 1) reads the USB-C source's
+        # current advertisement on CC1 / CC2 through R26 / R27 (CC_SENSE, drawn at the end).
+        "4": "MIC_SCK", "5": "MIC_SD", "8": "MIC_WS", "9": "CC_SENSE", "10": "SENS_EN",
         "11": "EPD_RST", "12": "EPD_BUSY",
         # Upper row: MOSI on IO20 and the Qwiic bus on IO18 / IO19 (pulled up in reset: harmless on an
         # idle data line with CS high and on an I2C bus), SCK on IO15 (a start-up configuration pin,
@@ -538,8 +544,9 @@ def build(lib: Library) -> Schematic:
         else:
             sch.power(tp, "1", net)
 
-    # strapping: GPIO8 must be high to enter download mode
-    pullup("10k", 27.94, 172.72, "+3V3", "IO8")
+    # strapping: GPIO8 must be high to enter download mode (GPIO9 low); since 2026-12-08 it is SENS_EN
+    # as well, and this is that line's only pull-up (sensors on in reset)
+    pullup("10k", 27.94, 172.72, "+3V3", "SENS_EN")
 
     # status LED, active low
     led = sch.add("climasense:LED_RGB_19-337", "D1", "19-337/R6GHBHC-A01/2T", 182.88, 187.96,
@@ -949,6 +956,26 @@ def build(lib: Library) -> Schematic:
              "U11: SD is high impedance outside its half frame: R25 pulls it low. L/R low = left channel.\\n"
              "Never run SCK and WS while +3V3_SENS is off. Sound levels only, never audio, leave the board.\\n"
              "U12: address 0x29, fixed. INT open (polled).", size=1.27)
+    # USB-C source current (2026-12-08, Norman): CC1 and CC2 each through 100 kOhm to one node, which
+    # IO1 reads with its ADC. Only the CC line that faces the source's pull-up Rp carries a voltage
+    # (across R1 or R2, 5.1 kOhm); the other one sits at 0 V through its own Rd, so the node shows
+    # about half of the active line's voltage, 0.512 of it with the other branch's 105.1 kOhm to
+    # ground. The two branches load each Rd by 205 kOhm: 5.1 kOhm reads as 4.98 kOhm, inside the
+    # Type-C limits for Rd. C32 (100 nF) at IO1, as Espressif asks for an ADC pin (ESP32-C6 hardware
+    # design guidelines, "ADC"); the datasheet's ADC accuracy is measured with 100 nF too. It also
+    # averages the Power Delivery messages on the CC line. Drawn last: R26, R27, C32.
+    r_s1 = res("100k", 50.8, 81.28)                           # R26
+    sch.label_at(*r_s1.pos(1), "CC1", 0)
+    r_s2 = res("100k", 60.96, 81.28)                          # R27
+    sch.label_at(*r_s2.pos(1), "CC2", 0)
+    c_s = cap("100nF", 66.04, 91.44)                          # C32
+    sch.power_at(*c_s.pos(2), "GND", (0, 1))
+    a, b, c = r_s1.pos(2), r_s2.pos(2), c_s.pos(1)
+    sch.wire(a, (a[0], c[1]), (b[0], c[1]))
+    sch.wire((b[0], c[1]), c)
+    sch.wire(b, (b[0], c[1]))
+    sch.junction(b[0], c[1])
+    sch.label_at(a[0], c[1], "CC_SENSE", 180)
     return sch
 
 
