@@ -13,6 +13,7 @@ Usage:  python hardware/rev-2.0/tools/gen_footprints.py
 
 from __future__ import annotations
 
+import math
 import os
 import shutil
 import subprocess
@@ -30,6 +31,30 @@ KICAD_CLI = os.environ.get("KICAD_CLI") or shutil.which("kicad-cli") or r"C:\Pro
 FP_VERSION = 20260206
 
 SILK_W, FAB_W, CRTYD_W = 0.12, 0.1, 0.05
+
+# Paste for one stencil (second pre-order check, 2026-12-08). JLCPCB cuts one stencil for the whole board
+# and publishes no thickness; the order's remark asks for 0.10 mm (its thinnest free foil) and for the
+# leadless parts' apertures exactly as our paste layer. The makers do not agree on a thickness: Sensirion
+# recommends 125 to 150 um for the SGP41 (datasheet 1.0, 5.3), TI's DRV0006A stencil example is "based on
+# 0.125 mm thick stencil", TDK prints the ICS-43434 with 3 mils, about 75 um (AN-100 1.5), Bosch asks for
+# at least 60 um and no overprint (BMP5xy handling HS000, 3.2). What a joint gets is the paste's volume,
+# area times thickness, so where a maker names a thickness other than 0.10 mm its apertures are scaled in
+# area by that thickness over 0.10 (JLCPCB's assembly capabilities: "each component type receives the
+# appropriate solder paste volume"). At 0.12 mm, should JLCPCB cut that, the SGP41 gets 150 um's volume
+# (the top of Sensirion's range) and the microphone 90 um's.
+STENCIL = 0.10
+
+
+def grow_to_area(w, h, gain, r=0.0):
+    """The margin a by which a w x h rectangle with corner radius r (the margin rounds it to r + a)
+    grows or shrinks to gain times its area."""
+    def area(a):
+        return (w + 2 * a) * (h + 2 * a) - (4 - math.pi) * max(r + a, 0) ** 2
+    target, lo, hi = gain * area(0), -min(w, h) / 2 + 1e-6, min(w, h)
+    for _ in range(80):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if area(mid) < target else (lo, mid)
+    return round((lo + hi) / 2, 4)
 
 
 class Footprint:
@@ -105,7 +130,7 @@ class Footprint:
 
     # -- pads -------------------------------------------------------------
     def pad(self, number, x, y, w, h, paste=True, chamfer_top_left=0.0, heatsink=False, mask=True, mask_margin=0.0,
-            corner_r=0.0):
+            corner_r=0.0, paste_margin=0.0):
         self.pad_numbers.append(str(number))
         layers = ["F.Cu"] + (["F.Mask"] if mask else []) + (["F.Paste"] if paste else [])
         shape = "roundrect" if chamfer_top_left or corner_r else "rect"
@@ -115,6 +140,9 @@ class Footprint:
         p.append(S("layers", *layers))
         if mask_margin:
             p.append(S("solder_mask_margin", mask_margin))
+        if paste_margin:
+            assert paste and paste_margin <= mask_margin, "paste must stay inside the land's mask opening"
+            p.append(S("solder_paste_margin", paste_margin))
         if chamfer_top_left:
             p += [S("roundrect_rratio", round(corner_r / min(w, h), 6)),
                   S("chamfer_ratio", round(chamfer_top_left / min(w, h), 6)), S("chamfer", Sym("top_left"))]
@@ -251,15 +279,31 @@ def sgp41() -> Footprint:
     # parallel to the land's chamfer, as figure 18 hatches it (a plain rectangle until 2026-12-08, whose
     # corner lay 0.07 mm outside the land's chamfer; second pre-order check). The chamfer's leg shrinks
     # with the inset: 0.3 - 0.1 x (2 - sqrt 2) = 0.24 (the figure, read at 436 px/mm: 0.26 to 0.27).
-    PASTE_INSET = 0.1
-    PASTE_W, PASTE_H = EP_W - 2 * PASTE_INSET, EP_H - 2 * PASTE_INSET
-    PASTE_CHAMFER = EP_CHAMFER - PASTE_INSET * (2 - 2 ** 0.5)
+    # Figure 18's apertures are for Sensirion's recommended 125 to 150 um; on the order's 0.10 mm stencil
+    # each is 1.25 times its area (STENCIL above): the pins' grow by 0.027 mm a side (0.604 x 0.455, inside
+    # their 0.05 mm mask margin), the centre's comes 0.026 mm inside the land instead of 0.1, its chamfer
+    # still parallel to the land's.
+    GAIN = 0.125 / STENCIL
+
+    def ep_paste(inset):              # the centre land shrunk by inset all round: w, h, chamfer leg, area
+        w, h, c = EP_W - 2 * inset, EP_H - 2 * inset, EP_CHAMFER - inset * (2 - 2 ** 0.5)
+        return w, h, c, w * h - c * c / 2
+    lo, hi = 0.0, 0.1                 # figure 18: inset 0.1
+    for _ in range(80):
+        mid = (lo + hi) / 2
+        lo, hi = (lo, mid) if ep_paste(mid)[3] < GAIN * ep_paste(0.1)[3] else (mid, hi)
+    PASTE_INSET = round((lo + hi) / 2, 4)
+    PASTE_W, PASTE_H, PASTE_CHAMFER, _ = ep_paste(PASTE_INSET)
+    PIN_PASTE = grow_to_area(PAD_W, PAD_H, GAIN)
     # Solder mask: Sensirion recommends lands not defined by the mask (SGP41 datasheet 1.0, figure 18;
     # SGPxx handling and assembly instructions 1.2). The board's own openings are the land's size, where any
     # offset of the mask lays it on the land; 0.05 mm round each land since 2026-12-07 (second pre-order
     # check), with the order's remark that JLCPCB leaves the openings as drawn (it widens them by 0.05 mm on
     # two-layer boards otherwise). Dams: 0.3 mm between pins, 0.15 mm between a pin and the centre pad.
     MASK = 0.05
+    assert abs(ep_paste(PASTE_INSET)[3] / ep_paste(0.1)[3] - GAIN) < 0.005 and 0 < PASTE_INSET < 0.1
+    assert 0 < PIN_PASTE < MASK
+    assert (X - PAD_W / 2 - PIN_PASTE) - PASTE_W / 2 > 0.2    # paste of a pin and of the centre stay apart
 
     fp = Footprint(
         "Sensirion_DFN-6-1EP_2.44x2.44mm_P0.8mm_EP1.25x1.7mm",
@@ -269,8 +313,8 @@ def sgp41() -> Footprint:
         ref_at=(0, -2.3), value_at=(0, 2.3))
 
     for i in range(3):                # 1-3 down the left side, 4-6 up the right side
-        fp.pad(1 + i, -X, (i - 1) * PITCH, PAD_W, PAD_H, mask_margin=MASK)
-        fp.pad(6 - i, X, (i - 1) * PITCH, PAD_W, PAD_H, mask_margin=MASK)
+        fp.pad(1 + i, -X, (i - 1) * PITCH, PAD_W, PAD_H, mask_margin=MASK, paste_margin=PIN_PASTE)
+        fp.pad(6 - i, X, (i - 1) * PITCH, PAD_W, PAD_H, mask_margin=MASK, paste_margin=PIN_PASTE)
     fp.pad(7, 0, 0, EP_W, EP_H, paste=False, chamfer_top_left=EP_CHAMFER, mask_margin=MASK)
     assert (X - PAD_W / 2) - EP_W / 2 - 2 * MASK >= 0.1   # JLCPCB's smallest mask dam (green, 1 oz)
     assert (X - PAD_W / 2) - EP_W / 2 >= 0.2   # side pads must clear the centre pad
@@ -566,6 +610,13 @@ def ti_drv_wson6() -> Footprint:
     PASTE_H, PASTE_Y = 0.7, 0.45      # the exposed pad's two paste apertures and their centres
     MASK = 0.05                       # solder mask opening round each land (TI: 0.07 at most)
     R = 0.05                          # every land's and aperture's corners (TI: "(R0.05) TYP")
+    # TI's example is for a 0.125 mm stencil; on the order's 0.10 mm (STENCIL above) each pin's aperture
+    # has 1.25 times the land's area, 0.022 mm larger a side, inside the 0.05 mm mask margin. The centre's
+    # two apertures stay as TI draws them: they fill the land but for TI's 0.2 mm web, so they cannot grow
+    # inside it; the centre land gets 80 % of TI's volume (reported in the second pre-order check).
+    PIN_PASTE = grow_to_area(PAD_L, PAD_W, 0.125 / STENCIL, r=R)
+    assert 0 < PIN_PASTE < MASK
+    assert (X - PAD_L / 2 - PIN_PASTE) - EP_W / 2 > 0.2      # paste of a pin and of the centre stay apart
     # TI's land reaches 0.2 mm past the package's edge and begins 0.75 mm from the middle, where
     # the shortest terminal ends (a terminal at its longest reaches 0.1 mm further in).
     assert X + PAD_L / 2 >= BODY / 2 + 0.1
@@ -578,8 +629,8 @@ def ti_drv_wson6() -> Footprint:
         "TI DRV WSON NoLead TPS25200",
         ref_at=(0, -2.1), value_at=(0, 2.1))
     for i in range(3):                # 1-3 down the left side, 4-6 up the right side
-        fp.pad(1 + i, -X, (i - 1) * PITCH, PAD_L, PAD_W, mask_margin=MASK, corner_r=R)
-        fp.pad(6 - i, X, (i - 1) * PITCH, PAD_L, PAD_W, mask_margin=MASK, corner_r=R)
+        fp.pad(1 + i, -X, (i - 1) * PITCH, PAD_L, PAD_W, mask_margin=MASK, corner_r=R, paste_margin=PIN_PASTE)
+        fp.pad(6 - i, X, (i - 1) * PITCH, PAD_L, PAD_W, mask_margin=MASK, corner_r=R, paste_margin=PIN_PASTE)
     fp.pad(7, 0, 0, EP_W, EP_H, paste=False, mask_margin=MASK, corner_r=R)
     assert (X - PAD_L / 2) - EP_W / 2 - 2 * MASK >= 0.1       # JLCPCB's smallest mask dam (green, 1 oz)
     assert PITCH - PAD_W - 2 * MASK >= 0.1
@@ -690,10 +741,19 @@ def tdk_ics43434() -> Footprint:
     import math
     BODY_W, BODY_H = 2.65, 3.50
     LAND_W, LAND_H = 0.600, 0.522            # across, along the line through the port
-    PASTE_W, PASTE_H = 0.500, 0.422
     ACROSS, ROWS, TO_PORT = 0.900, 0.822, 1.252
     RING_IN, RING_OUT = 1.025, 1.625
-    PASTE_RING_IN, PASTE_GAP = 1.125, 0.10
+    # Figure 14's apertures are for TDK's 3 mil (75 um) stencil (AN-100); on the order's 0.10 mm
+    # (STENCIL above) each has 0.75 times figure 14's area: the lands' 0.031 mm smaller a side
+    # (0.439 x 0.361 for 0.500 x 0.422); the ring keeps figure 14's edges, 1.125 and 1.625 across, and
+    # its four gaps on the axes widen from 0.10 to 0.34 mm. Narrowing the ring instead (its inner
+    # edge out to 1.27) would leave an area ratio of 0.63 should JLCPCB cut 0.12 mm (0.66 is where paste
+    # starts to stay in the stencil, ordering.md); this way the segments keep 0.78 there.
+    GAIN = 0.075 / STENCIL
+    FIG14_W, FIG14_H, PASTE_RING_IN, FIG14_GAP = 0.500, 0.422, 1.125, 0.10
+    shrink = grow_to_area(FIG14_W, FIG14_H, GAIN)
+    PASTE_W, PASTE_H = round(FIG14_W + 2 * shrink, 4), round(FIG14_H + 2 * shrink, 4)
+    assert abs(PASTE_W * PASTE_H / (FIG14_W * FIG14_H) - GAIN) < 0.005
     HOLE = 0.5
     PORT_FROM_EDGE = 1.040
     port_y = round(BODY_H / 2 - PORT_FROM_EDGE, 3)           # 0.710
@@ -704,8 +764,8 @@ def tdk_ics43434() -> Footprint:
 
     fp = Footprint(
         "TDK_InvenSense_LGA-6_3.5x2.65mm_ICS-43434",
-        "TDK InvenSense ICS-43434 I2S MEMS microphone, bottom port, 3.50 x 2.65 mm, lands and stencil as "
-        "datasheet DS-000069 rev 1.2 figures 13 and 14, 0.5 mm unplated sound hole",
+        "TDK InvenSense ICS-43434 I2S MEMS microphone, bottom port, 3.50 x 2.65 mm, lands as figure 13 and stencil as "
+        "figure 14 of datasheet DS-000069 rev 1.2 scaled to a 0.10 mm stencil, 0.5 mm unplated sound hole",
         "TDK InvenSense ICS-43434 MEMS microphone I2S bottom port",
         ref_at=(0, -2.6), value_at=(0, 2.7))
     lands = ((1, -ACROSS, far_y), (6, 0.0, far_y), (5, ACROSS, far_y), (2, -ACROSS, near_y), (4, ACROSS, near_y))
@@ -723,15 +783,28 @@ def tdk_ics43434() -> Footprint:
                           S("width", round(ring_w, 4)), S("fill", Sym("no")))),
         S("uuid", fp._uid())))
     # the ring's stencil: four segments, the gaps on the axes
-    ri, ro, g = PASTE_RING_IN / 2, RING_OUT / 2, PASTE_GAP / 2
-    for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
+    ri, ro = PASTE_RING_IN / 2, RING_OUT / 2
+
+    def segment(g, n=8):              # one quarter's outline, outer arc then inner arc back; g: half the gap
         a_out = (math.asin(g / ro), math.pi / 2 - math.asin(g / ro))
         a_in = (math.asin(g / ri), math.pi / 2 - math.asin(g / ri))
-        n = 8
         pts = [(ro * math.cos(a_out[0] + (a_out[1] - a_out[0]) * i / n), ro * math.sin(a_out[0] + (a_out[1] - a_out[0]) * i / n))
                for i in range(n + 1)]
         pts += [(ri * math.cos(a_in[1] - (a_in[1] - a_in[0]) * i / n), ri * math.sin(a_in[1] - (a_in[1] - a_in[0]) * i / n))
                 for i in range(n + 1)]
+        return pts
+
+    def poly_area(pts):
+        return abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]))) / 2
+    target = GAIN * poly_area(segment(FIG14_GAP / 2))
+    lo, hi = FIG14_GAP / 2, ri * 0.5
+    for _ in range(80):
+        mid = (lo + hi) / 2
+        lo, hi = (lo, mid) if poly_area(segment(mid)) < target else (mid, hi)
+    g = round((lo + hi) / 2, 4)
+    assert abs(poly_area(segment(g)) / poly_area(segment(FIG14_GAP / 2)) - GAIN) < 0.005
+    for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
+        pts = segment(g)
         ax = ay = (ri + ro) / 2 * math.cos(math.pi / 4)          # anchor in the segment's middle
         rel = [S("xy", round(sx * (x - ax), 4), round(sy * (y - ay), 4)) for x, y in pts]
         fp.items.append(S(
