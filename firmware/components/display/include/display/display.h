@@ -29,6 +29,11 @@ esp_err_t start(const Settings &settings);
 // board without a display. Thread-safe.
 void show(const Screen &screen);
 
+// A full refresh of the screen shown, as soon as the task gets to it, whatever the refresh interval:
+// for measuring the display's current (settings/rail_command.h; firmware/README.md, "Measuring the
+// rails"). Does nothing before start() or without a working display. Thread-safe.
+void refresh_full();
+
 // True on a board with a display whose panel has not been given up (three refreshes failed in a
 // row): false before start(), on a board without display lines, and from then on with no panel
 // plugged in, which is known about two minutes after the start. Settings that only make sense

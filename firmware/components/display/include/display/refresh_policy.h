@@ -1,6 +1,7 @@
 // When the e-paper panel is refreshed, and how. Pure, tested on the PC.
 //
 //   nothing shown yet, or after a failed refresh      full
+//   a full refresh asked for (request_full())         full, at once, also for the screen shown
 //   the wanted screen is the one shown                nothing
 //   another kind of screen (values, setup, ...)       full, at once
 //   the same kind with other content                  partial, at the earliest one refresh interval
@@ -46,7 +47,7 @@ public:
     // What to do now to get `wanted` onto the panel.
     Decision decide(const Screen &wanted, uint32_t now_s) const
     {
-        if (!shown_) {
+        if (!shown_ || full_requested_) {
             return {Refresh::Full, 0};
         }
         if (wanted == *shown_) {
@@ -69,8 +70,13 @@ public:
         last_refresh_s_ = now_s;
         if (refresh == Refresh::Full) {
             last_full_s_ = now_s;
+            full_requested_ = false;
         }
     }
+
+    // The next refresh is a full one, at once, whatever the refresh interval and even if the screen
+    // is the one shown: for measuring the display's current (settings/rail_command.h).
+    void request_full() { full_requested_ = true; }
 
     // A refresh failed: what the panel shows is not known, so the next one is a full refresh.
     void failed() { shown_.reset(); }
@@ -82,6 +88,7 @@ private:
     std::optional<Screen> shown_;
     uint32_t last_refresh_s_ = 0;
     uint32_t last_full_s_ = 0;
+    bool full_requested_ = false;
 };
 
 }  // namespace display

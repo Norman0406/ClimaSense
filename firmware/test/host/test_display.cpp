@@ -524,6 +524,35 @@ TEST(DisplayRefresh, AfterAFailureTheNextRefreshIsFull)
     EXPECT_EQ(policy.decide(screen, 101).refresh, Refresh::Full);  // even for the same screen
 }
 
+TEST(DisplayRefresh, AFullRefreshAskedForComesAtOnceEvenForTheSameScreen)
+{
+    RefreshPolicy policy(kRefreshS);
+    const Screen screen = values_screen("a", usual_values(), Notice::None);
+    policy.done(screen, Refresh::Partial, 100);
+    policy.request_full();
+    // One second after a refresh, with the screen unchanged: neither waits.
+    auto decision = policy.decide(screen, 101);
+    EXPECT_EQ(decision.refresh, Refresh::Full);
+    EXPECT_EQ(decision.retry_in_s, 0u);
+    // A full refresh done ends the request: the same screen then needs nothing again.
+    policy.done(screen, Refresh::Full, 104);
+    EXPECT_EQ(policy.decide(screen, 105).refresh, Refresh::None);
+}
+
+TEST(DisplayRefresh, AFullRefreshAskedForOutlastsAPartialOne)
+{
+    RefreshPolicy policy(kRefreshS);
+    policy.done(values_screen("a", usual_values(), Notice::None), Refresh::Full, 100);
+    policy.request_full();
+    Values changed = usual_values();
+    changed.temperature_dc = 215;
+    const Screen wanted = values_screen("a", changed, Notice::None);
+    EXPECT_EQ(policy.decide(wanted, 101).refresh, Refresh::Full);
+    // Should a partial refresh be recorded meanwhile, the request still stands.
+    policy.done(wanted, Refresh::Partial, 101);
+    EXPECT_EQ(policy.decide(wanted, 102).refresh, Refresh::Full);
+}
+
 // --- The controller ---
 
 // Records what the driver does with the panel's lines, as text: "reset", "wait 1000", "delay 10",

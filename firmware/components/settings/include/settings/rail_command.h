@@ -1,0 +1,46 @@
+// The measuring command for the supply rails (decided 2026-12-08; revision 2.0 review, finding 17: no
+// rail can be isolated on the board). It switches the sensor rail and the Qwiic rail on and off and
+// starts a full refresh of the display, so that each one's current can be read as a difference on a
+// USB meter in the cable (firmware/README.md, "Measuring the rails"). Pure, tested on the PC.
+//
+// The command comes on <base>/<id>/set/rails, only with configuration over MQTT on
+// (DeviceSettings::mqtt_config), and the answer goes to <base>/<id>/rails. It is not a setting: nothing
+// is stored, and after a restart the sensor rail is on and the Qwiic rail off, as always.
+//
+// A command is one flat JSON object (parse_flat_object): {"sensors":false}, {"qwiic":true},
+// {"display_refresh":true}, or several of them at once. A field left out leaves its rail as it is, and
+// {} only asks for the rails' state. One wrong field and nothing is done.
+#pragma once
+
+#include <expected>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "settings/remote_config.h"
+
+namespace settings {
+
+struct RailCommand {
+    std::optional<bool> sensors;   // the sensor rail +3V3_SENS (SENS_EN)
+    std::optional<bool> qwiic;     // the Qwiic rail +3V3_QWIIC (QWIIC_EN)
+    bool display_refresh = false;  // a full refresh of the panel now
+};
+
+// What the board can do of it.
+struct RailFeatures {
+    bool rails = false;    // both rails switchable: a board this firmware knows (revision 1.0 and 2.0)
+    bool display = false;  // a working display (display::working())
+};
+
+// The command, or why it is refused: one error per wrong field, as in a configuration command's result.
+std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::string_view json, RailFeatures features);
+
+// The answer to a command that was carried out: the rails as they are switched now, and whether a
+// refresh of the display was started. {"result":"applied","sensors":false,"qwiic":true} or
+// {"result":"applied","sensors":true,"qwiic":false,"display_refresh":true}. A refused command is
+// answered with config_result_json("refused", {}, errors).
+std::string rails_json(bool sensors_on, bool qwiic_on, bool display_refresh);
+
+}  // namespace settings

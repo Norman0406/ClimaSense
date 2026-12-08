@@ -49,6 +49,7 @@
 #include "telemetry/payload.h"
 #include "telemetry/rate_limit.h"
 #include "settings/nvs_store.h"
+#include "settings/rail_command.h"
 #include "settings/remote_config.h"
 #include "settings/store.h"
 #include "sensors/sensor_task.h"
@@ -348,6 +349,54 @@ bool handle_config_request(const telemetry::ConfigRequest &request, const settin
     return true;
 }
 
+// The measuring command for the rails (settings/rail_command.h): switches the sensor rail (through the
+// sensor task) and the Qwiic rail, starts a full refresh of the display, and answers on <base>/<id>/rails
+// with the rails as they are now switched. Nothing is stored.
+void handle_rails_request(const telemetry::RailsRequest &request, bool board_known)
+{
+    // A retained command would switch the rails again at every connection, also after a restart.
+    if (request.retained) {
+        ESP_LOGW(kTag, "rail command over MQTT refused: retained");
+        telemetry::publish_rails(settings::config_result_json(
+            "refused", {}, {},
+            "retained commands are not taken: send it without the retain flag, and clear the retained one"));
+        return;
+    }
+    const auto command = settings::parse_rail_command(
+        request.payload, settings::RailFeatures{.rails = board_known, .display = display::working()});
+    if (!command) {
+        const settings::ConfigError &first = command.error().front();
+        ESP_LOGW(kTag, "rail command over MQTT refused: %s %s", first.field.c_str(), first.message.c_str());
+        telemetry::publish_rails(settings::config_result_json("refused", {}, command.error()));
+        return;
+    }
+    if (command->qwiic) {
+        if (const esp_err_t err = board::set_qwiic_rail(*command->qwiic); err != ESP_OK) {
+            ESP_LOGE(kTag, "Qwiic rail not switched: %s", esp_err_to_name(err));
+            telemetry::publish_rails(settings::config_result_json(
+                "failed", {}, {}, std::string("Qwiic rail not switched: ") + esp_err_to_name(err)));
+            return;
+        }
+    }
+    if (command->sensors) {
+        sensors::set_sensor_rail(*command->sensors);  // the sensor task switches it within a second
+    }
+    if (command->display_refresh) {
+        display::refresh_full();
+    }
+    const bool sensors_on = sensors::sensor_rail_wanted();
+    const bool qwiic_on = board::qwiic_rail_on();
+    if (command->sensors || command->qwiic) {
+        // A warning, so that it reaches the log on MQTT next to the values it explains.
+        ESP_LOGW(kTag, "rail command over MQTT: sensor rail %s, Qwiic rail %s (not stored)",
+                 sensors_on ? "on" : "off", qwiic_on ? "on" : "off");
+    }
+    if (command->display_refresh) {
+        ESP_LOGI(kTag, "rail command over MQTT: full refresh of the display");
+    }
+    telemetry::publish_rails(settings::rails_json(sensors_on, qwiic_on, command->display_refresh));
+}
+
 }  // namespace
 
 extern "C" void app_main()
@@ -559,6 +608,10 @@ extern "C" void app_main()
                 if (handle_config_request(*request, all_settings, store, features(display::working()))) {
                     config_restart_at = now + kConfigRestartWaitUs;
                 }
+            }
+            // The measuring command for the rails: also while a restart is waiting, it changes nothing stored.
+            if (const auto request = telemetry::take_rails_request()) {
+                handle_rails_request(*request, board_known);
             }
             const auto uptime_s = static_cast<uint32_t>(now / 1'000'000);
             const bool healthy = ota::trial_healthy(telemetry::mqtt_configured(mqtt.value), telemetry::connected(),

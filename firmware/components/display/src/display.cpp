@@ -42,6 +42,7 @@ bool g_has_wanted = false;
 
 TaskHandle_t g_task = nullptr;
 std::atomic<bool> g_working{false};
+std::atomic<bool> g_full_requested{false};  // refresh_full()
 
 uint32_t uptime_s() { return static_cast<uint32_t>(esp_timer_get_time() / 1'000'000); }
 
@@ -71,6 +72,9 @@ void task(void *)
                 continue;
             }
             wanted = g_wanted;
+        }
+        if (g_full_requested.exchange(false)) {
+            policy.request_full();
         }
         const RefreshPolicy::Decision decision = policy.decide(wanted, uptime_s());
         if (decision.refresh == Refresh::None) {
@@ -151,6 +155,15 @@ void show(const Screen &screen)
         g_wanted = screen;
         g_has_wanted = true;
     }
+    xTaskNotifyGive(g_task);
+}
+
+void refresh_full()
+{
+    if (!g_working) {
+        return;
+    }
+    g_full_requested = true;
     xTaskNotifyGive(g_task);
 }
 

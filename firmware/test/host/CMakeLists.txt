@@ -34,6 +34,7 @@ add_executable(host_tests
     test_net.cpp
     test_ota.cpp
     test_portal.cpp
+    test_rail_command.cpp
     test_recovery.cpp
     test_remote_config.cpp
     test_scd41.cpp
@@ -68,6 +69,7 @@ add_executable(host_tests
     ${FW}/components/sensors/src/bmp58x.cpp
     ${FW}/components/sensors/src/sound_level.cpp
     ${FW}/components/settings/src/device.cpp
+    ${FW}/components/settings/src/rail_command.cpp
     ${FW}/components/settings/src/remote_config.cpp
     ${FW}/components/settings/src/store.cpp
     ${FW}/components/telemetry/src/mqtt_settings.cpp

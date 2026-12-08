@@ -38,6 +38,9 @@ std::string update_status_topic(std::string_view base_topic, std::string_view de
 std::string config_topic(std::string_view base_topic, std::string_view device_id);         // <base>/<id>/config
 std::string config_set_topic(std::string_view base_topic, std::string_view device_id);     // <base>/<id>/set/config
 std::string config_result_topic(std::string_view base_topic, std::string_view device_id);  // <base>/<id>/config/result
+// The measuring command for the rails (settings/rail_command.h) and its answer.
+std::string rails_set_topic(std::string_view base_topic, std::string_view device_id);  // <base>/<id>/set/rails
+std::string rails_topic(std::string_view base_topic, std::string_view device_id);      // <base>/<id>/rails
 
 inline constexpr std::string_view kOnline = "online";
 inline constexpr std::string_view kOffline = "offline";

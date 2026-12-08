@@ -109,6 +109,12 @@ esp_err_t init()
 
     ESP_RETURN_ON_ERROR(config_output(g_pins->sens_en, true), kTag, "SENS_EN");
     ESP_RETURN_ON_ERROR(config_output(g_pins->qwiic_en, false), kTag, "QWIIC_EN");
+    // The Qwiic bus's pins as plain inputs, as set_qwiic_rail(false) leaves them. They are among IO18 to
+    // IO23, which come out of reset with the chip's pull-up (about 45 kOhm; ESP32-C6 datasheet, table
+    // 2-1, docs/hardware/schematic.md), and nothing else sets them: left so, they would feed the switched
+    // off Qwiic rail through its 4.7 kOhm bus pull-ups, and a rail current measured as a difference
+    // (settings/rail_command.h) would be off by that.
+    ESP_RETURN_ON_ERROR(release_pins(g_pins->i2c_qwiic_sda, g_pins->i2c_qwiic_scl), kTag, "Qwiic bus");
     g_sensor_rail_on = true;
     g_qwiic_rail_on = false;
 
@@ -133,8 +139,8 @@ esp_err_t init()
                  g_pins->mic_ws, g_pins->mic_sd);
     }
 
-    ESP_LOGI(kTag, "sensor rail on (SENS_EN IO%d), Qwiic rail off (QWIIC_EN IO%d)", g_pins->sens_en,
-             g_pins->qwiic_en);
+    ESP_LOGI(kTag, "sensor rail on (SENS_EN IO%d), Qwiic rail off (QWIIC_EN IO%d, bus IO%d/IO%d inputs)",
+             g_pins->sens_en, g_pins->qwiic_en, g_pins->i2c_qwiic_sda, g_pins->i2c_qwiic_scl);
     return ESP_OK;
 }
 

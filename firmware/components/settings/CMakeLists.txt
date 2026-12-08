@@ -2,6 +2,7 @@ idf_component_register(
     SRCS
         "src/device.cpp"
         "src/nvs_store.cpp"
+        "src/rail_command.cpp"
         "src/remote_config.cpp"
         "src/store.cpp"
     INCLUDE_DIRS "include"

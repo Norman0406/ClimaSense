@@ -158,6 +158,16 @@ std::string config_result_topic(std::string_view base_topic, std::string_view de
     return std::string(base_topic) + "/" + std::string(device_id) + "/config/result";
 }
 
+std::string rails_set_topic(std::string_view base_topic, std::string_view device_id)
+{
+    return std::string(base_topic) + "/" + std::string(device_id) + "/set/rails";
+}
+
+std::string rails_topic(std::string_view base_topic, std::string_view device_id)
+{
+    return std::string(base_topic) + "/" + std::string(device_id) + "/rails";
+}
+
 std::string sanitize_utf8(std::string_view text)
 {
     std::string out;

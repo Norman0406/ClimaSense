@@ -33,7 +33,8 @@ struct Identity {
 // broker replaces with "offline" (the last will) if the device disappears; with Home Assistant
 // discovery on, it also publishes the discovery messages, and again whenever Home Assistant
 // announces a restart. Does nothing when no broker is configured. Call once.
-// `subscribe_config`: take configuration commands (settings::DeviceSettings::mqtt_config).
+// `subscribe_config`: take configuration commands and the measuring command for the rails
+// (settings::DeviceSettings::mqtt_config).
 esp_err_t start(const MqttSettings &settings, const Identity &identity, bool subscribe_config = false);
 
 bool connected();
@@ -97,5 +98,18 @@ bool publish_config_result(const std::string &json);
 
 // True once the broker has acknowledged the last result queued (so a restart can wait for it).
 bool config_result_delivered();
+
+// --- The measuring command for the rails (settings/rail_command.h) ---------------------------------
+
+// A command received on <base>/<id>/set/rails: its payload, and whether the broker delivered it as a
+// retained message. Only subscribed when `subscribe_config` was set at start().
+struct RailsRequest {
+    std::string payload;
+    bool retained = false;
+};
+std::optional<RailsRequest> take_rails_request();
+
+// Queues the answer on <base>/<id>/rails (QoS 1, not retained); false if not connected.
+bool publish_rails(const std::string &json);
 
 }  // namespace telemetry

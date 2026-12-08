@@ -94,6 +94,9 @@ board::BoardParts g_parts;
 // own supply capacitors to discharge, so that every sensor starts from a power-on reset.
 constexpr uint32_t kRailOffMs = 1000;
 
+// The sensor rail as set_sensor_rail() wants it: off only for measuring its current.
+std::atomic<bool> g_rail_wanted{true};
+
 // The VOC algorithm's learned state (sensors/voc_baseline.h), in RTC memory, which keeps it
 // across a software reset.
 RTC_NOINIT_ATTR RtcVocBaseline g_rtc_voc;
@@ -610,6 +613,19 @@ struct Bus {
         }
         return s;
     }
+    // While the sensor rail is switched off for measuring: every sensor of the board "off".
+    SensorStatus all_off() const
+    {
+        SensorStatus s{SensorState::Off, SensorState::Off, SensorState::Off, SensorState::Off,
+                       std::nullopt, std::nullopt};
+        if (g_parts.light_sensor) {
+            s.veml6031 = SensorState::Off;
+        }
+        if (g_parts.microphone) {
+            s.ics43434 = SensorState::Off;
+        }
+        return s;
+    }
     bool all_working() const
     {
         const auto all = watched();
@@ -672,9 +688,9 @@ void init_sensors(Bus &b)
     }
 }
 
-// Recovery: releases the bus, switches the sensor rail off and on, and sets everything up again
-// (board.h: the bus driver must be gone before the rail goes off). Takes about 2.5 s.
-void cycle_rail(Bus &b)
+// Releases the bus and switches the sensor rail off (board.h: the bus driver must be gone before the
+// rail goes off).
+void switch_rail_off(Bus &b)
 {
     // The microphone's clocks first: stopped and held low before its supply goes (sensors/microphone.h).
     mic::before_rail_off();
@@ -682,8 +698,13 @@ void cycle_rail(Bus &b)
     if (const esp_err_t err = board::set_sensor_rail(false); err != ESP_OK) {
         ESP_LOGE(kTag, "sensor rail not switched off: %s", esp_err_to_name(err));
     }
-    wait_ms(kRailOffMs);
-    esp_task_wdt_reset();
+}
+
+// Switches the sensor rail on and, after the sensors' power-up time, sets everything up again. Every
+// sensor has had a power-on reset then: one that never answered has had its one recovery
+// (sensors/recovery.h). About 1.5 s.
+void switch_rail_on(Bus &b)
+{
     if (const esp_err_t err = board::set_sensor_rail(true); err != ESP_OK) {
         ESP_LOGE(kTag, "sensor rail not switched on: %s", esp_err_to_name(err));
     }
@@ -698,6 +719,15 @@ void cycle_rail(Bus &b)
         h->rail_cycled();
     }
     esp_task_wdt_reset();
+}
+
+// Recovery: switches the sensor rail off and on, and sets everything up again. Takes about 2.5 s.
+void cycle_rail(Bus &b)
+{
+    switch_rail_off(b);
+    wait_ms(kRailOffMs);
+    esp_task_wdt_reset();
+    switch_rail_on(b);
 }
 
 // Logs which sensors are stuck, then cycles the rail.
@@ -972,17 +1002,36 @@ void task(void *)
     g_chip_temperature.start();
 
     TickType_t last_wake = xTaskGetTickCount();
+    bool rail_on = true;  // switched off only by set_sensor_rail(); a recovery leaves it on
     for (uint32_t tick = 1;; ++tick) {
         vTaskDelayUntil(&last_wake, kTick);
         esp_task_wdt_reset();
 
-        const bool sampled = g_bus.bus.is_open() && measure(g_bus, tick);
+        if (const bool wanted = g_rail_wanted; wanted != rail_on) {
+            rail_on = wanted;
+            if (wanted) {
+                ESP_LOGI(kTag, "sensor rail on again (measuring command); setting the sensors up");
+                switch_rail_on(g_bus);
+            } else {
+                ESP_LOGI(kTag, "sensor rail off (measuring command); sensors paused until it is on again");
+                switch_rail_off(g_bus);
+            }
+            last_wake = xTaskGetTickCount();  // no burst of ticks to catch up afterwards
+        }
+
+        const bool sampled = rail_on && g_bus.bus.is_open() && measure(g_bus, tick);
         g_voc_keeper.tick(g_voc_index, sampled, uptime_s());
         if (const auto chip_mc = g_chip_temperature.read()) {
             std::lock_guard<std::mutex> lock(g_snapshot_lock);
             g_snapshot.add_chip_temperature(*chip_mc);
         }
 
+        if (!rail_on) {
+            // Nothing to watch: no sensor fault, no recovery.
+            g_working = true;
+            g_status = pack(g_bus.all_off());
+            continue;
+        }
         const bool stuck = g_bus.any_stuck();
         g_working = !stuck && !g_bus.any_missing();
         g_status = pack(g_bus.status());
@@ -996,6 +1045,10 @@ void task(void *)
 }  // namespace
 
 bool working() { return g_working; }
+
+void set_sensor_rail(bool on) { g_rail_wanted = on; }
+
+bool sensor_rail_wanted() { return g_rail_wanted; }
 
 SensorSnapshot take_snapshot()
 {

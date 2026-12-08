@@ -706,6 +706,12 @@ TEST(Topics, Configuration)
               "climasense/climasense-abc123/config/result");
 }
 
+TEST(Topics, RailCommand)
+{
+    EXPECT_EQ(telemetry::rails_set_topic("climasense", "climasense-abc123"), "climasense/climasense-abc123/set/rails");
+    EXPECT_EQ(telemetry::rails_topic("climasense", "climasense-abc123"), "climasense/climasense-abc123/rails");
+}
+
 TEST(Snapshot, Co2AgeLimitCanBeSet)
 {
     sensors::SnapshotBuilder b;

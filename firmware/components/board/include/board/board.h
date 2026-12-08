@@ -11,8 +11,9 @@ namespace board {
 // Call once at start-up, before any other pin is used (the LED, the button and the sensor bus
 // take their pins from pins()). Reads the board ID (board/revision.h) and then, on a known board,
 // drives SENS_EN high (sensor rail on, as its pull-up already holds it), QWIIC_EN low (Qwiic rail
-// off) and, on revision 1.0, puts the internal pull-down on the BMP580 interrupt line, which floats
-// until the BMP580 is set up; on revision 2.0 it holds the microphone's SCK and WS low and makes its
+// off, its bus pins plain inputs without the pull-ups they have from reset) and, on revision 1.0,
+// puts the internal pull-down on the BMP580 interrupt line, which floats until the BMP580 is set
+// up; on revision 2.0 it holds the microphone's SCK and WS low and makes its
 // SD a plain input, until the microphone driver (sensors/microphone.h) takes them. On a board it does not know it touches nothing but the board ID pin: the rails stay
 // as their pull resistors hold them, and pins() has only the LED and the button.
 esp_err_t init();
@@ -33,7 +34,8 @@ esp_err_t set_sensor_rail(bool on);
 bool sensor_rail_on();
 
 // Qwiic rail +3V3_QWIIC (connector and its bus pull-ups), off by default. Same rule as above
-// for the Qwiic bus driver.
+// for the Qwiic bus driver. Nothing uses the Qwiic bus yet: only the measuring command
+// (settings/rail_command.h) switches the rail, from the app task.
 esp_err_t set_qwiic_rail(bool on);
 bool qwiic_rail_on();
 

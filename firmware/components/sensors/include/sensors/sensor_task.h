@@ -25,4 +25,15 @@ bool working();
 // Called by the app task once per publish interval. Thread-safe.
 SensorSnapshot take_snapshot();
 
+// Switches the sensor rail off or on for measuring its current (settings/rail_command.h). The task does
+// it at its next tick, within a second. Off: it stops the microphone's clocks, closes the bus and
+// switches the rail off, then reads only the chip's own temperature, reports every sensor as "off",
+// counts no sensor fault and recovers nothing. On: it switches the rail on and, after the sensors'
+// power-up time, sets them up again as after a recovery (the SGP41 conditions for 10 s again, the SCD41
+// starts a new shot; the gas index algorithms keep what they learned). Not stored: the rail is on after
+// every start. Thread-safe.
+void set_sensor_rail(bool on);
+// What set_sensor_rail() asked for last; true until it is called. Thread-safe.
+bool sensor_rail_wanted();
+
 }  // namespace sensors
