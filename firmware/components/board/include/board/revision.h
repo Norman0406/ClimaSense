@@ -49,12 +49,19 @@ std::string_view to_string(Revision revision);
 // The first firmware that reads the board ID. Every older one drives the pins as revision 1.0's.
 inline constexpr std::string_view kFirstRevisionAwareFirmware = "0.9.0";
 
+// The first release with revision 2.0's pin map as the board is built: its pins were re-assigned on
+// 2026-12-07 (the lines to the sensor island) and 2026-12-08 (SENS_EN on IO8, IO1 reads CC).
+// Releases 0.9.0 to 0.14.0 read the board ID but carry the map from before: on a 2.0 board they
+// drive IO11 (the panel's BUSY output) as QWIIC_EN and clock display data onto IO3 (QWIIC_EN),
+// IO18 (the Qwiic bus's SCL), IO4 and IO5 (the microphone's clock and data output). If the release
+// that brings this map gets another number, change this first.
+inline constexpr std::string_view kFirstRevision2Firmware = "0.15.0";
+
 // The oldest release a board takes as an update, even a forced one (ota::set_version_floor):
-// nothing on revision 1.0; on every other board, and on one this firmware does not know, the first
-// firmware that reads the board ID. Revision 1.0 firmware on a 2.0 board drives IO11 (the panel's
-// BUSY output there) and IO18 (the Qwiic bus's SCL, whose pull-up sits on the switched-off Qwiic
-// rail) as outputs. (Until the pins were re-assigned on 2026-12-07 it held the sensor regulator's
-// enable, then on IO10, at its threshold.)
+// nothing on revision 1.0; on revision 2.0 the first release with its map (above); on a board this
+// firmware does not know, the first firmware that reads the board ID. Revision 1.0 firmware on a
+// 2.0 board drives IO11 (the panel's BUSY output there) and IO18 (the Qwiic bus's SCL, whose
+// pull-up sits on the switched-off Qwiic rail) as outputs.
 std::string_view min_firmware(Revision revision);
 
 }  // namespace board

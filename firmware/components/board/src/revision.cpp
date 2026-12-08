@@ -28,7 +28,15 @@ std::string_view to_string(Revision revision)
 
 std::string_view min_firmware(Revision revision)
 {
-    return revision == Revision::R1_0 ? std::string_view{} : kFirstRevisionAwareFirmware;
+    switch (revision) {
+    case Revision::R1_0:
+        return {};
+    case Revision::R2_0:
+        return kFirstRevision2Firmware;
+    case Revision::Unknown:
+        break;
+    }
+    return kFirstRevisionAwareFirmware;
 }
 
 }  // namespace board
