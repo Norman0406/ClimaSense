@@ -549,7 +549,7 @@ PREROUTED = (
     dict(net="USB_DP", pads=("J1.A6", "J1.B6", "U1.1"), vias=((33.0, 25.3), (34.0, 23.8), (30.8, 22.8)), tracks=(
         (0.2, ((32.8, 26.8), (32.8, 25.6), (33.0, 25.4), (33.0, 25.3))),
         (0.2, ((33.8, 26.8), (33.8, 26.0), (34.0, 25.8), (34.0, 23.8))),
-        (0.2, ((30.8, 22.8), (30.8, 22.7), (31.2, 22.3), (31.6, 22.3))),
+        (0.2, ((30.8, 22.8), (30.8, 22.7), (31.2, 22.3), (31.55, 22.3))),
         (0.2, ((33.0, 25.3), (33.0, 24.8), (34.0, 23.8)), "bottom"),
         (0.2, ((33.0, 24.8), (31.0, 22.8), (30.8, 22.8)), "bottom"),
     )),
@@ -1605,7 +1605,11 @@ CORNER = (
          tracks=((0.2, ((_LOW[14], _LOW_PAD), (_LOW[14], _LOW_VIA))),
                  (0.2, ((_LOW[14], _LOW_VIA), (27.7, 20.9), (30.4, 20.9), (30.8, 21.3)), "bottom"),
                  (0.2, ((30.8, 21.3), (31.55, 20.55))),
-                 (0.2, ((30.8, 21.3), (30.8, 22.8)), "bottom"))),      # on to the via of D+'s link to U1's other D+ pin
+                 # U1's two D+ pins joined on the top layer, as D-'s: the line from the connector
+                 # comes up at the via left of pin 1, crosses both of U1's lands and leaves at pin 6.
+                 # Until 2026-12-08 a bottom-layer piece joined the two vias directly and U1 sat on
+                 # 1 mm stubs beside the line (second pre-order check, B1; ST DS4260 figure 17).
+                 (0.2, ((31.55, 20.4), (31.55, 22.3))))),
     # EN: from a via inside the module by pin 3, under the module and up on the top layer to the
     # reset switch, crossing the band (the router joins pin 3 to R6 and C7 beside it)
     dict(net="EN", pads=("U4.3", "SW1.1"), vias=((_LOW[3], _LOW_VIA), (28.0, 14.5)),
