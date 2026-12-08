@@ -879,8 +879,8 @@ def build(lib: Library) -> Schematic:
     # Not covered: the switch failing shorted together with a short on the board (there is no
     # fuse behind it; the chip is recognised under UL 2367 as the protection by itself); a
     # cable plugged in live from a source that already delivers 20 V, which rings above the
-    # input's rating; and U1, whose supply pin is in front of the switch (see there). A USB
-    # source gives 5 V to a device that does not ask for more.
+    # input's rating. A USB source gives 5 V to a device that does not ask for more. (U1's supply
+    # pin is behind the switch since 2026-12-08; until then it was not covered either.)
     # An extended part at JLCPCB (C128401). Drawn last, like R22, so that no other reference changes.
     u_sw = sch.add("climasense:TPS25200", "U10", "TPS25200DRV", 121.92, 76.2,
                    fields={"LCSC": "C128401", "MPN": "TPS25200DRVR"},
