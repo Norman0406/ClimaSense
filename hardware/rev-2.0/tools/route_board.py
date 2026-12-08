@@ -43,6 +43,7 @@ WIDTH = {"sig": W_SIG, "pwr": W_PWR, "wide": W_WIDE}
 VIA_DIAMETER, VIA_DRILL = 0.6, 0.3
 EDGE_CLEARANCE = 0.31
 HOLE_CLEARANCE = 0.26
+MASK_TO_COPPER = 0.09    # JLCPCB: from a solder mask opening to other copper (a via's edge here)
 WIDE_NETS = {"GND", "VBUS", "+5V", "+3V3", "+3V3_SENS", "+3V3_QWIIC", "Net-(U2-SW)"}
 ISLAND_GND = "GND (island)"
 MAX_ATTEMPTS = 16
@@ -495,12 +496,21 @@ def run(board, origin, geo, log=print):
                 net = anonymous
             R.copper_rect(net, x0, y0, x1, y1, on)
             k = sum(1 for q in pads if q["ref"] == ref and q["num"] == pad.GetNumber())
+            mask_layer = pcbnew.F_Mask if TOP in on else pcbnew.B_Mask
+            mask = mm(pad.GetSolderMaskExpansion(mask_layer)) if pad.IsOnLayer(mask_layer) else None
             pads.append(dict(ref=ref, num=pad.GetNumber(), k=k, net=net, name=name, x=cx, y=cy,
                              rect=(x0, y0, x1, y1), layers=on, smd=len(on) == 1,
-                             narrow=min(x1 - x0, y1 - y0) < 0.5))
+                             narrow=min(x1 - x0, y1 - y0) < 0.5, mask=mask))
     for p in pads:
         if p["smd"]:
-            R.block_rect(*p["rect"], grow=0.05, classes=("via",))    # no via in or touching a pad
+            # No via in or touching a pad, and none nearer the pad's solder mask opening than JLCPCB
+            # allows between an opening and other copper (capabilities, solder mask: "at least 0.09 mm
+            # clearance between soldermask openings and neighboring traces"). Until 2026-12-08 the
+            # rule counted 0.05 mm from the copper, which left 14 vias 0.06 to 0.09 mm from a passive's
+            # opening (second pre-order check). A tented via's mask is whole, so the dam between it and
+            # the opening is what keeps solder on the land.
+            grow = 0.05 if p["mask"] is None else max(0.05, p["mask"] + MASK_TO_COPPER)
+            R.block_rect(*p["rect"], grow=grow, classes=("via",))
     # The USB connector's metal shell lies flat on the board, with only the solder mask
     # between it and the copper: no via and no track under it. That holds for the bottom
     # layer too (decided 2026-11-20): the ground under the connector stays whole.
