@@ -32,6 +32,9 @@ This script measures that, so the numbers in docs/hardware/layout.md can be repr
 7. Labels on the back (added 2026-12-05): every test pad's name with what lies in it or near it.
    Fails if a via or a pad lies in a label or two labels stand less than 0.4 mm apart: the
    router keeps its own vias out of labels, hand-drawn ones are only seen here.
+8. Silkscreen to pads (added 2026-12-08): every silkscreen item against the solder mask openings
+   on its side; fails if one is nearer than JLCPCB's 0.15 mm ("Pad to Silkscreen"). KiCad's
+   rule check does not measure this; gen_pcb.py's clear_silk keeps it.
 
 Needs KiCad's own Python:
     "C:\\Program Files\\KiCad\\10.0\\bin\\python.exe" hardware/rev-2.0/tools/audit_pcb.py
@@ -884,6 +887,79 @@ def back_labels(board):
     return out, defects
 
 
+SILK_TO_PAD = 0.15     # mm, JLCPCB's "Pad to Silkscreen" (gen_pcb.py's clear_silk keeps it)
+SILK_ERR = 0.001       # mm: round shapes are measured as straight pieces this far outside them
+SILK_LIST = 5          # the nearest items listed
+
+
+def silk_to_pads(board):
+    """Every silkscreen item (outlines, marks, rings, labels) against the solder mask openings on its
+    side: (lines, defects). An item nearer than SILK_TO_PAD to an opening is a defect. Both shapes
+    are measured as KiCad cuts them into straight pieces, SILK_ERR outside the true outline, so the
+    distance found is at most 2 * SILK_ERR short of the true one, never above it."""
+    err = pcbnew.FromMM(SILK_ERR)
+    sides = {pcbnew.F_SilkS: (pcbnew.F_Mask, pcbnew.F_Cu), pcbnew.B_SilkS: (pcbnew.B_Mask, pcbnew.B_Cu)}
+
+    def polygon(item, layer, grow=0):
+        ps = pcbnew.SHAPE_POLY_SET()
+        item.TransformShapeToPolygon(ps, layer, grow, err, pcbnew.ERROR_OUTSIDE)
+        return ps
+
+    def points(ps):
+        for o in range(ps.OutlineCount()):
+            for chain in [ps.Outline(o)] + [ps.Hole(o, h) for h in range(ps.HoleCount(o))]:
+                for i in range(chain.PointCount()):
+                    yield chain.CPoint(i)
+
+    def distance(a, b):
+        both = pcbnew.SHAPE_POLY_SET(a)
+        both.BooleanIntersection(b)
+        if both.OutlineCount():
+            return 0.0
+        return math.sqrt(min(min(b.SquaredDistance(p) for p in points(a)),
+                             min(a.SquaredDistance(p) for p in points(b)))) * MM
+
+    openings = {layer: [] for layer in sides}
+    for fp in board.GetFootprints():
+        for pad in fp.Pads():
+            for silk, (mask, cu) in sides.items():
+                if pad.IsOnLayer(mask):
+                    ps = polygon(pad, cu, pad.GetSolderMaskExpansion(mask))
+                    openings[silk].append((f"{fp.GetReference()}.{pad.GetNumber()}", ps, ps.BBox()))
+        for g in fp.GraphicalItems():
+            for silk, (mask, _) in sides.items():
+                if g.GetLayer() == mask:
+                    ps = polygon(g, mask)
+                    openings[silk].append((f"{fp.GetReference()} (mask)", ps, ps.BBox()))
+    items = []
+    for fp in board.GetFootprints():
+        for g in list(fp.GraphicalItems()) + [fp.Reference(), fp.Value()]:
+            if g.GetLayer() in sides and (g.GetClass() == "PCB_SHAPE" or g.IsVisible()):
+                items.append((fp.GetReference(), g))
+    items += [("board", g) for g in board.GetDrawings() if g.GetLayer() in sides]
+    found = []
+    for owner, g in items:
+        body = polygon(g, g.GetLayer())
+        box = body.BBox()
+        box.Inflate(pcbnew.FromMM(1.0))
+        near = [(d, name) for name, ps, pb in openings[g.GetLayer()] if box.Intersects(pb)
+                for d in [distance(body, ps)]]
+        if not near:
+            continue
+        d, name = min(near)
+        what = g.GetText() if g.GetClass() == "PCB_TEXT" or g.GetClass() == "PCB_FIELD" else g.GetShapeStr()
+        c = g.GetBoundingBox().GetCenter()
+        found.append((d, owner, what, c.x * MM - ORIGIN[0], c.y * MM - ORIGIN[1], name))
+    found.sort()
+    bad = [f for f in found if f[0] < SILK_TO_PAD]
+    out = [f"Silkscreen to the solder mask openings ({len(items)} items; JLCPCB: at least {SILK_TO_PAD} mm): "
+           + (f"{len(bad)} item(s) nearer" if bad else f"the {SILK_LIST} nearest")]
+    for d, owner, what, x, y, name in bad or found[:SILK_LIST]:
+        flag = "   TOO NEAR" if d < SILK_TO_PAD else ""
+        out.append(f"  {d:6.3f} mm  {owner:<6} {what:<12} at {x:6.2f} / {y:5.2f}   nearest {name}{flag}")
+    return out, len(bad)
+
+
 def side_by_side(tracks):
     """Length over which two different nets run within NEAR of each other on one layer."""
     points = defaultdict(list)
@@ -974,6 +1050,9 @@ def main() -> int:
     out.append("")
     lines, label_defects = back_labels(BOARD[0])
     out += lines
+    out.append("")
+    lines, silk_defects = silk_to_pads(BOARD[0])
+    out += lines
 
     text = "\n".join(out)
     print(text)
@@ -985,7 +1064,9 @@ def main() -> int:
         print(f"\n{edge_defects} defect(s): copper nearer to a long edge than a V-cut allows")
     if label_defects:
         print(f"\n{label_defects} defect(s): a via or a pad in a label on the back, or two labels too close")
-    return 1 if defects or edge_defects or label_defects else 0
+    if silk_defects:
+        print(f"\n{silk_defects} defect(s): silkscreen nearer than {SILK_TO_PAD} mm to a pad's solder mask opening")
+    return 1 if defects or edge_defects or label_defects or silk_defects else 0
 
 
 if __name__ == "__main__":

@@ -262,9 +262,16 @@ NAME_Y, NAME_SIZE = 32.2, 1.0
 # 0.15 mm wide. Labels are drawn at least that high, and the outlines that library footprints
 # bring along (0.12 mm) are widened when a part is placed.
 SILK_TEXT_MIN, SILK_LINE_MIN = 1.0, 0.15
-# C11 and the SGP41 beside it (U7) keep their 0.12 mm outlines: at 0.15 mm the two come within
-# 0.08 mm of each other, and KiCad wants 0.1 mm between silkscreen items.
-SILK_KEEP_THIN = {"C11", "U7"}
+# JLCPCB's least distance from silkscreen to a pad (capabilities page, "Pad to Silkscreen"): the
+# library outlines come to 0.08 mm of the pads once they are 0.15 mm wide, so every footprint's
+# outline is cut back where it comes nearer than this to a solder mask opening on its side, a test
+# pad's ring is drawn that much wider, and a pin-1 mark is moved off (clear_silk; 2026-12-08,
+# second pre-order check). A piece of outline shorter than its own width is left out: it would
+# print as a dot.
+SILK_TO_PAD = 0.15
+# C11's outline gives way to the SGP41's (U7) beside it, by KiCad's 0.1 mm between silkscreen
+# items (m_SilkClearance below); until 2026-12-08 both kept their library's 0.12 mm lines for it.
+SILK_YIELDS = {"C11": ("U7",)}
 # text, x, y, height - each button label sits directly below its button
 SILK_LABELS = (
     # numbering: see "Revision naming" in docs/decisions.md. In the strip below the module.
@@ -1359,7 +1366,9 @@ TP_LABELS = {
     # its pad had the ground via of C25 in it.
     # 2026-12-07 (TP8 and TP23 moved for the re-assigned pins): GND left of its pad and BSY below its
     # pad; GND below met USB's name, right and above it had a via in it, and BSY right of its pad met DC's.
-    "TP5": ("SCK", "right"), "TP6": ("SDI", "right"), "TP7": ("CS", "above"), "TP8": ("BSY", "below"),
+    # SDI 0.03 mm below its pad's centre since 2026-12-08: the rings grew by that much (clear_silk),
+    # and VDD's name above it came to 0.37 mm.
+    "TP5": ("SCK", "right"), "TP6": ("SDI", "right", (0.0, 0.03)), "TP7": ("CS", "above"), "TP8": ("BSY", "below"),
     # 2026-12-07, late (the five pads of the island's lines in a row in the centre): all names above.
     "TP9": ("SDA", "above"), "TP10": ("SCL", "above"), "TP11": ("DC", "below"),
     "TP12": ("BCK", "above"), "TP14": ("SD", "above"), "TP15": ("WS", "above"),
@@ -1835,6 +1844,215 @@ def pad_label_position(board, ref, label, side):
     else:
         dy = cy - reach - y1
     label.SetPosition(P(cx + dx, cy + dy))
+
+
+SILK_MASK = {pcbnew.F_SilkS: pcbnew.F_Mask, pcbnew.B_SilkS: pcbnew.B_Mask}
+_ARC_ERR = FromMM(0.001)      # how finely round shapes are cut into straight pieces for clear_silk
+
+
+def _mask_openings(board, mask):
+    """Every solder mask opening on one side: the pads' (with their mask margin) and anything drawn
+    on the mask layer, as (polygon set, bounding box)."""
+    cu = pcbnew.F_Cu if mask == pcbnew.F_Mask else pcbnew.B_Cu
+    out = []
+    for fp in board.GetFootprints():
+        for pad in fp.Pads():
+            if pad.IsOnLayer(mask):
+                ps = pcbnew.SHAPE_POLY_SET()
+                pad.TransformShapeToPolygon(ps, cu, pad.GetSolderMaskExpansion(mask), _ARC_ERR,
+                                            pcbnew.ERROR_OUTSIDE)
+                out.append((ps, ps.BBox()))
+        for g in fp.GraphicalItems():
+            if g.GetLayer() == mask:
+                ps = pcbnew.SHAPE_POLY_SET()
+                g.TransformShapeToPolygon(ps, mask, 0, _ARC_ERR, pcbnew.ERROR_OUTSIDE)
+                out.append((ps, ps.BBox()))
+    for g in board.GetDrawings():
+        if g.GetLayer() == mask:
+            ps = pcbnew.SHAPE_POLY_SET()
+            g.TransformShapeToPolygon(ps, mask, 0, _ARC_ERR, pcbnew.ERROR_OUTSIDE)
+            out.append((ps, ps.BBox()))
+    return out
+
+
+def _poly_points(ps):
+    for o in range(ps.OutlineCount()):
+        for chain in [ps.Outline(o)] + [ps.Hole(o, h) for h in range(ps.HoleCount(o))]:
+            pts = [chain.CPoint(i) for i in range(chain.PointCount())]
+            yield [(p.x, p.y) for p in pts]
+
+
+def _seg_point(p, a, b):
+    """Nearest point to p on segment a-b (all in nm)."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    n = dx * dx + dy * dy
+    t = 0.0 if n == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / n))
+    return a[0] + t * dx, a[1] + t * dy
+
+
+def _nearest_pair(pa, pb):
+    """(distance, point on a, point on b) between the outlines of two polygon sets that do not
+    overlap, in nm."""
+    best = (math.inf, None, None)
+    for src, dst, flip in ((pa, pb, False), (pb, pa, True)):
+        chains = list(_poly_points(dst))
+        for chain in _poly_points(src):
+            for p in chain:
+                for other in chains:
+                    for i in range(len(other)):
+                        q = _seg_point(p, other[i - 1], other[i])
+                        d = math.hypot(p[0] - q[0], p[1] - q[1])
+                        if d < best[0]:
+                            best = (d, q, p) if flip else (d, p, q)
+    return best
+
+
+def _overlaps(pa, pb):
+    both = pcbnew.SHAPE_POLY_SET(pa)
+    both.BooleanIntersection(pb)
+    return both.OutlineCount() > 0
+
+
+def _clip_segment(a, b, keepouts):
+    """The pieces (t0, t1) of segment a-b whose points all lie outside every keep-out polygon set."""
+    length = math.hypot(b[0] - a[0], b[1] - a[1])
+    n = max(2, int(length / FromMM(0.002)) + 2)
+
+    def bad(t):
+        p = VECTOR2I(int(round(a[0] + (b[0] - a[0]) * t)), int(round(a[1] + (b[1] - a[1]) * t)))
+        return any(k.Contains(p) for k in keepouts)
+
+    def edge(t_good, t_bad):          # the last good point between a good and a bad one
+        for _ in range(24):
+            mid = (t_good + t_bad) / 2
+            if bad(mid):
+                t_bad = mid
+            else:
+                t_good = mid
+        return t_good
+
+    ts = [i / (n - 1) for i in range(n)]
+    flags = [bad(t) for t in ts]
+    pieces, start = [], None
+    for i, (t, is_bad) in enumerate(zip(ts, flags)):
+        if not is_bad and start is None:
+            start = t if i == 0 else edge(t, ts[i - 1])
+        elif is_bad and start is not None:
+            pieces.append((start, edge(ts[i - 1], t)))
+            start = None
+    if start is not None:
+        pieces.append((start, 1.0))
+    return pieces
+
+
+def clear_silk(board):
+    """Keep every footprint's silkscreen SILK_TO_PAD from the solder mask openings on its side
+    (JLCPCB's "Pad to Silkscreen"): an outline's lines are cut back, a ring round a pad is drawn
+    wider, a mark (a filled polygon) is moved off; then the outlines in SILK_YIELDS give way to their
+    neighbours' by KiCad's silkscreen clearance. Returns what it changed, one line per item."""
+    report = []
+    margin = 2 * _ARC_ERR                     # the cut-up round shapes lie up to _ARC_ERR inside
+    openings = {silk: _mask_openings(board, mask) for silk, mask in SILK_MASK.items()}
+    gap = FromMM(SILK_TO_PAD)
+
+    def near(bbox, items, reach):
+        box = pcbnew.BOX2I(bbox.GetOrigin(), bbox.GetSize())
+        box.Inflate(reach)
+        return [ps for ps, pb in items if box.Intersects(pb)]
+
+    def keepouts(shape, polys, clearance):
+        out = []
+        for ps in polys:
+            k = pcbnew.SHAPE_POLY_SET(ps)
+            k.Inflate(clearance + shape.GetWidth() // 2 + margin, pcbnew.CORNER_STRATEGY_ROUND_ALL_CORNERS, _ARC_ERR)
+            out.append(k)
+        return out
+
+    def cut(fp, g, polys, clearance, why):
+        a, b = (g.GetStart().x, g.GetStart().y), (g.GetEnd().x, g.GetEnd().y)
+        pieces = _clip_segment(a, b, keepouts(g, polys, clearance))
+        length = math.hypot(b[0] - a[0], b[1] - a[1])
+        pieces = [(t0, t1) for t0, t1 in pieces if (t1 - t0) * length >= g.GetWidth()]
+        if pieces == [(0.0, 1.0)]:
+            return
+        at = lambda t: VECTOR2I(int(round(a[0] + (b[0] - a[0]) * t)), int(round(a[1] + (b[1] - a[1]) * t)))
+        mm = lambda p: f"({pcbnew.ToMM(p.x) - ORIGIN[0]:.2f}, {pcbnew.ToMM(p.y) - ORIGIN[1]:.2f})"
+        was = f"{mm(at(0))}-{mm(at(1))}"
+        if not pieces:
+            fp.Remove(g)
+            report.append(f"{fp.GetReference()}: line {was} left out ({why})")
+            return
+        for i, (t0, t1) in enumerate(pieces):
+            piece = g if i == 0 else g.Duplicate()
+            piece.SetStart(at(t0))
+            piece.SetEnd(at(t1))
+            if i:
+                fp.Add(piece)
+        report.append(f"{fp.GetReference()}: line {was} cut to "
+                      + ", ".join(f"{mm(at(t0))}-{mm(at(t1))}" for t0, t1 in pieces) + f" ({why})")
+
+    for fp in board.GetFootprints():
+        ref = fp.GetReference()
+        for g in list(fp.GraphicalItems()):
+            if g.GetClass() != "PCB_SHAPE" or g.GetLayer() not in SILK_MASK:
+                continue
+            polys = near(g.GetBoundingBox(), openings[g.GetLayer()], gap + g.GetWidth())
+            if not polys:
+                continue
+            shape = g.GetShape()
+            if shape == pcbnew.SHAPE_T_SEGMENT:
+                cut(fp, g, polys, gap, "pad")
+                continue
+            body = pcbnew.SHAPE_POLY_SET()
+            g.TransformShapeToPolygon(body, g.GetLayer(), 0, _ARC_ERR, pcbnew.ERROR_OUTSIDE)
+            if shape == pcbnew.SHAPE_T_CIRCLE:
+                centre = g.GetCenter()
+                inside = [ps for ps in polys if ps.Contains(centre)]
+                if len(inside) != 1:
+                    raise SystemExit(f"clear_silk: {ref}'s silkscreen circle is not round one pad")
+                reach = max(math.hypot(x - centre.x, y - centre.y) for chain in _poly_points(inside[0]) for x, y in chain)
+                need = int(math.ceil(reach + gap + g.GetWidth() / 2 + margin))
+                if g.GetRadius() < need:
+                    report.append(f"{ref}: ring radius {pcbnew.ToMM(g.GetRadius()):.3f} -> {pcbnew.ToMM(need):.3f} mm")
+                    g.SetEnd(centre + VECTOR2I(need, 0))
+                others = [ps for ps in polys if ps is not inside[0]]
+                ring = pcbnew.SHAPE_POLY_SET()
+                g.TransformShapeToPolygon(ring, g.GetLayer(), 0, _ARC_ERR, pcbnew.ERROR_OUTSIDE)
+                if any(_overlaps(ring, ps) or _nearest_pair(ring, ps)[0] < gap for ps in others):
+                    raise SystemExit(f"clear_silk: {ref}'s silkscreen ring comes too near another pad")
+                continue
+            if shape != pcbnew.SHAPE_T_POLY:
+                raise SystemExit(f"clear_silk: {ref} has a silkscreen {g.GetShapeStr()} near a pad; teach clear_silk to keep it off")
+            for _ in range(5):        # a mark: move it straight away from the nearest opening
+                worst = min((_nearest_pair(body, ps) for ps in polys), key=lambda r: r[0])
+                if any(_overlaps(body, ps) for ps in polys):
+                    raise SystemExit(f"clear_silk: {ref}'s silkscreen mark lies on a pad")
+                if worst[0] >= gap:
+                    break
+                d, p, q = worst
+                step = gap - d + margin
+                move = VECTOR2I(int(round((p[0] - q[0]) / d * step)), int(round((p[1] - q[1]) / d * step)))
+                g.Move(move)
+                body.Move(move)
+                report.append(f"{ref}: mark moved {pcbnew.ToMM(move.x):+.3f}, {pcbnew.ToMM(move.y):+.3f} mm")
+            else:
+                raise SystemExit(f"clear_silk: {ref}'s silkscreen mark could not be moved off its pads")
+
+    # an outline that gives way to a neighbour's: its lines keep KiCad's silkscreen clearance from those
+    for ref, others in SILK_YIELDS.items():
+        fp = board.FindFootprintByReference(ref)
+        theirs = []
+        for other in others:
+            for g in board.FindFootprintByReference(other).GraphicalItems():
+                if g.GetClass() == "PCB_SHAPE" and g.GetLayer() in SILK_MASK:
+                    ps = pcbnew.SHAPE_POLY_SET()
+                    g.TransformShapeToPolygon(ps, g.GetLayer(), 0, _ARC_ERR, pcbnew.ERROR_OUTSIDE)
+                    theirs.append((g.GetLayer(), ps))
+        for g in list(fp.GraphicalItems()):
+            if g.GetClass() == "PCB_SHAPE" and g.GetLayer() in SILK_MASK and g.GetShape() == pcbnew.SHAPE_T_SEGMENT:
+                cut(fp, g, [ps for layer, ps in theirs if layer == g.GetLayer()],
+                    board.GetDesignSettings().m_SilkClearance, "gives way to " + ", ".join(others))
+    return report
 
 
 def stitch_avoid(labels=None):
@@ -2341,7 +2559,7 @@ def main():
             fp.SetDuplicatePadNumbersAreJumpers(True)
         for g in fp.GraphicalItems():
             on_silk = g.GetClass() == "PCB_SHAPE" and g.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS)
-            if on_silk and ref not in SILK_KEEP_THIN and 0 < g.GetWidth() < FromMM(SILK_LINE_MIN):
+            if on_silk and 0 < g.GetWidth() < FromMM(SILK_LINE_MIN):
                 g.SetWidth(FromMM(SILK_LINE_MIN))
         if ref == "U6":
             # SCD41: lands, mask and paste as Sensirion draws them (SCD4x datasheet v1.7, figure 4;
@@ -2526,6 +2744,13 @@ def main():
     for x0, y0, x1, y1 in FRAME_FEET:
         box(pcbnew.Cmts_User, x0, y0, x1, y1)
 
+    # --- the footprints' silkscreen kept off the pads (SILK_TO_PAD) ----------------------------
+    silk_changes = clear_silk(board)
+    (HW / "build").mkdir(exist_ok=True)
+    (HW / "build" / "silk.txt").write_text("\n".join(silk_changes) + "\n", encoding="utf-8")
+    print(f"silkscreen: {len(silk_changes)} outline lines, rings and marks kept {SILK_TO_PAD} mm off the pads "
+          "(build/silk.txt)")
+
     # --- silkscreen labels ---------------------------------------------------
     # Reference designators are not printed (see above); these few labels are.
     for text, x, y, size, *angle in SILK_LABELS:
@@ -2702,10 +2927,16 @@ def main():
     t_save = time.time()
     pcbnew.SaveBoard(str(out_file), board)
     timing["save"] = time.time() - t_save
-    # One exception to the board's 0.25 mm hole clearance: the side switches' guide-boss holes keep
-    # 0.2 mm (JLCPCB's limit for an unplated hole to copper) from the switch's own pads.
+    # A plated hole of a pad keeps JLCPCB's 0.28 mm ("PTH to track", capabilities page) from other
+    # copper, more than the board's 0.25 mm, which stays for vias (JLCPCB: 0.2) and unplated holes
+    # (second pre-order check, 2026-12-08). One exception the other way: the side switches'
+    # guide-boss holes keep 0.2 mm (JLCPCB's limit for an unplated hole to copper) from the
+    # switch's own pads. (KiCad applies the last rule that matches.)
     (HW / "climasense.kicad_dru").write_text(
         '(version 1)\n'
+        '(rule "JLCPCB: plated pad hole to copper"\n'
+        '\t(condition "A.Type == \'Pad\' && A.isPlated()")\n'
+        '\t(constraint hole_clearance (min 0.28mm)))\n'
         '(rule "Side switch: boss holes to its own pads"\n'
         '\t(condition "A.memberOfFootprint(\'SW*\') && B.memberOfFootprint(\'SW*\')")\n'
         '\t(constraint hole_clearance (min 0.2mm)))\n', encoding="utf-8", newline="\n")
