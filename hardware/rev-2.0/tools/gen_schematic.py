@@ -56,8 +56,8 @@ RES = {  # value -> (LCSC, MPN)
     # a preferred extended part, 1.8 million in stock)
     "300k": ("C25774", "0402WGF3003TCE"),
     # the protection switch's current limit, R23 (checked at LCSC on 2026-12-08: an extended part,
-    # 87,800 in stock; +-1 %, +-100 ppm/K)
-    "80.6k": ("C25921", "0402WGF8062TCE"),
+    # 110,500 in stock; +-1 %, +-100 ppm/K)
+    "71.5k": ("C43534", "0402WGF7152TCE"),
 }
 C0603 = "Capacitor_SMD:C_0603_1608Metric"
 CAP = {  # value -> (footprint, LCSC, MPN)
@@ -869,12 +869,15 @@ def build(lib: Library) -> Schematic:
     #   12 uF at 5 V) charge with about 30 mA. What a USB source sees at the moment of plugging in
     #   is C29 alone, 1 uF against the 10 uF a device may have (USB 2.0, 7.2.4.1).
     # - Current limit, set by R23 from ILIM to ground, from the board's power budget (2026-12-08,
-    #   Norman: "budget based"; docs/hardware/rev-2.0.md, "Power budget"): the board's own worst
-    #   coincident load on +5V, 0.65 to 0.69 A, taken as 0.7 A, plus 0.2 A for the Qwiic connector
-    #   (what U9 holds continuously by its own heat at 40 degC) is 0.9 A, and the lowest limit is
-    #   to be 1.2 times that. 80.6 k gives 1.08 to 1.33 A by TI's equations (1) with the resistor's
-    #   1 % and 100 ppm/K over 0 to 85 degC, 1.20 A typical (82.5 k, the next value, falls short:
-    #   1.06 A). Until 2026-12-08 it was 100 k, 0.87 to 1.08 A. A short is limited within 3.5 us; if it lasts, the chip turns off at 135 degC and tries again when it
+    #   Norman; docs/hardware/rev-2.0.md, "Power budget"): the board's own worst case on +5V,
+    #   0.8 A (its datasheet sum is 0.65 to 0.69 A; the rest is headroom for later firmware, parts
+    #   above their typical values and ageing), plus 0.2 A for the Qwiic connector (what U9 holds
+    #   continuously by its own heat at 40 degC) is 1.0 A, and the lowest limit is to be at least
+    #   1.2 times that. 71.5 k gives 1.23 to 1.50 A by TI's equations (1) with the resistor's 1 %
+    #   and 100 ppm/K over 0 to 85 degC, 1.36 A typical (73.2 k, the next value, falls short:
+    #   1.198 A). Until 2026-12-08 it was 100 k, 0.87 to 1.08 A (and for a few hours of that day
+    #   80.6 k, 1.08 to 1.33 A, for a budget of 0.9 A). R23 alone can raise it up to 45.3 k (1.97
+    #   to 2.33 A): the copper behind the switch is drawn for that. A short is limited within 3.5 us; if it lasts, the chip turns off at 135 degC and tries again when it
     #   has cooled by 20 K, for as long as the short lasts. It gets hot in that state, by design.
     # - 60 mOhm (99 mOhm at most): 0.06 V at 0.6 A, where the fuse and the resistor took 0.7 V.
     # - EN is pulled to the input through R24, 300 k, as TI draws it (7.3.1, figure 8-2): the pin
@@ -898,13 +901,13 @@ def build(lib: Library) -> Schematic:
     sch.label(u_sw, "4", "USB_EN")
     sch.label(u_sw, "2", "USB_ILIM")
     sch.nc(u_sw, "3")
-    r_ilim = res("80.6k", 139.7, 90.17)                     # R23
+    r_ilim = res("71.5k", 139.7, 90.17)                     # R23
     sch.label_at(*r_ilim.pos(1), "USB_ILIM", 180)
     sch.power_at(*r_ilim.pos(2), "GND", (0, 1))
     pullup("300k", 78.74, 88.9, "VBUS", "USB_EN")            # R24
     cap_between("1uF/50V", 93.98, 86.36, "VBUS")             # C29
     sch.text(71.12, 104.14, "U10: output held at 5.4 V with up to 7.6 V at the input,\\n"
-                           "off above that (input rated 20 V); current limit 1.1 to 1.3 A (R23);\\n"
+                           "off above that (input rated 20 V); current limit 1.2 to 1.5 A (R23);\\n"
                            "soft start. No fuse (2026-12-06).", size=1.27)
 
     # ======================================================================
