@@ -1681,6 +1681,21 @@ PREROUTED = tuple(dict(g, tracks=tuple(t for t in g["tracks"] if t[1] not in _VB
     (0.3, ((43.5, 25.9), (43.5, 25.4))),                         # into the input pin, as wide as its land
     )) if g["net"] == "VBUS" else g for g in PREROUTED)
 assert sum(len(g["tracks"]) for g in PREROUTED if g["net"] == "VBUS") == 7
+# U1's supply pin (pin 5) on +5V behind the protection switch (2026-12-08, independent review C2,
+# Norman; gen_schematic.py says why). VBUS's left run now ends in a via at its corner at 31.3 / 18.4
+# and goes on along y 19.0 on the bottom layer as before (1.3 mm longer there); the pin takes a 0.4 mm
+# stub straight up and into the corner of the buck converter's feed at 32.9 / 18.4, which passes
+# 1 mm above it.
+_U1_VIA = (31.3, 18.4)
+_VBUS_U1 = {((30.6, 26.75), (30.6, 24.7), (30.1, 24.2), (30.1, 19.6), (31.3, 18.4), (32.0, 18.4), (32.5, 18.9),
+             (32.5, 20.05)): ((30.6, 26.75), (30.6, 24.7), (30.1, 24.2), (30.1, 19.6), _U1_VIA),
+            ((32.5, 19.0), (32.6, 19.0)): None,
+            ((32.6, 19.0), (37.0, 19.0), (39.6, 21.6), TP23_AT): (_U1_VIA, (31.9, 19.0), (37.0, 19.0), (39.6, 21.6), TP23_AT)}
+PREROUTED = tuple(dict(g, pads=tuple(p for p in g["pads"] if p != "U1.5"), vias=(_U1_VIA, TP23_AT), tracks=tuple(
+    (t[0], _VBUS_U1[t[1]], *t[2:]) if t[1] in _VBUS_U1 else t for t in g["tracks"]
+    if _VBUS_U1.get(t[1], 1) is not None)) if g["net"] == "VBUS" else g for g in PREROUTED) + (
+    dict(net="+5V", pads=("U1.5",), tracks=((0.4, ((32.5, 20.05), (32.5, 18.8), (32.9, 18.4))),)),)
+assert sum(len(g["tracks"]) for g in PREROUTED if g["net"] == "VBUS") == 6
 
 # The status LED 0.9 mm further left and R22 lying right of it below the frame foot (2026-12-07,
 # Norman): the three colour lines run on the top layer straight to their resistors, the LED's

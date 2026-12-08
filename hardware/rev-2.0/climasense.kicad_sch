@@ -22666,7 +22666,7 @@
 		)
 	)
 	(symbol
-		(lib_id "power:VBUS")
+		(lib_id "power:+5V")
 		(at 109.22 40.64 0)
 		(unit 1)
 		(body_style 1)
@@ -22687,7 +22687,7 @@
 				)
 			)
 		)
-		(property "Value" "VBUS"
+		(property "Value" "+5V"
 			(at 109.22 37.084 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22719,7 +22719,7 @@
 				)
 			)
 		)
-		(property "Description" "Power symbol creates a global label with name \"VBUS\""
+		(property "Description" "Power symbol creates a global label with name \"+5V\""
 			(at 109.22 40.64 0)
 			(hide yes)
 			(show_name no)

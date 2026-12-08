@@ -310,14 +310,17 @@ def build(lib: Library) -> Schematic:
     sch.label(u_esd, "6", "USB_DP")
     sch.label(u_esd, "3", "USB_DN")
     sch.label(u_esd, "4", "USB_DN")
-    # Its supply pin, where a discharge on a data line ends in the part's clamp diode, stays on
-    # VBUS in front of the protection switch, as on revision 1.0 and as ST draws it: there the
-    # clamp also cuts the ring of a cable plugged in live, before the switch's input. The other
-    # side of that: the part is made for a 5 V rail (stand-off 5.25 V, breakdown from 6 V), so
-    # a source that delivers more than about 6 V for long destroys it, while the switch keeps
-    # everything behind it safe. Considered and left (2026-12-06): on +5V the pin's via would
-    # have to leave its place between two display lines on the bottom layer.
-    sch.power(u_esd, "5", "VBUS")
+    # Its supply pin, where a discharge on a data line ends in the part's clamp diode, is on +5V
+    # behind the protection switch U10 (2026-12-08, independent review C2, Norman). The part is made
+    # for a 5 V rail (stand-off 5.25 V, breakdown from 6 V, ST DS4260 table 2): on raw VBUS a faulty
+    # source above about 6 V, which the switch survives (input 20 V) and keeps from everything
+    # behind it, would have overstressed it. ST asks for a short track from the supply to the pin
+    # (section 2.3) and draws a 100 nF capacitor at it (C_BUS, figure 17): here the nearest is C1
+    # (22 uF), about 6 mm of track away (C29, 19 mm, while the pin was on VBUS). With the switch off
+    # the part's own Transil between the pin and ground still takes a discharge, and nothing drives
+    # the data lines then (the board is unpowered, so the host sees no device).
+    # Until 2026-12-08 it sat on VBUS in front of the switch, as on revision 1.0.
+    sch.power(u_esd, "5", "+5V")
     sch.power(u_esd, "2", "GND")
 
     # power flags tell the rule check which nets are sources
