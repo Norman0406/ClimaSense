@@ -380,10 +380,10 @@ PREROUTED = (
     )),
     # switch pin, inductor and output capacitor stand in one line above the converter
     dict(net="Net-(U2-SW)", pads=("U2.2", "L1.1"), tracks=(
-        (0.3, ((36.0, 15.7), (36.0, 13.6))),                     # switch node, as wide as the pin allows
+        (0.3, ((36.0, 15.7), (36.0, 13.5))),                     # switch node, as wide as the pin allows
     )),
     dict(net="+3V3", pads=("L1.2", "C2.1"), tracks=(
-        (0.6, ((36.0, 11.4), (36.0, 9.0))),                      # inductor straight into the output capacitor
+        (0.6, ((36.0, 11.5), (36.0, 9.0))),                      # inductor straight into the output capacitor
     )),
     # SCD41: its datasheet wants the two supply pins joined close to the sensor. One track runs
     # from the supply pin (7, left side) under the package between the centre pad and the unused
@@ -573,7 +573,8 @@ BUCK_AREA = (33.0, 8.2, 38.6, 18.2)
 # signal through there (QWIIC_EN on the board of 2026-11-24, held only by its 100 k pull-down,
 # 0.45 mm from the pad of the switch node). Keeping the strip free had been tried on the board
 # of 2026-11-23 and no seed routed; see docs/hardware/rev-2.0.md for how it went this time.
-L1_UNDER = (34.9, 12.05, 37.1, 12.95)
+# Since 2026-12-08 the lands are Murata's (0.8 mm, 1.2 mm apart), and the strip is that gap.
+L1_UNDER = (34.9, 11.9, 37.1, 13.1)
 # The same behind the USB connector. The ground vias of the protection part U1 and of the
 # two configuration resistors sit in a pocket walled in by USB and supply tracks on the top
 # layer. On the bottom layer the strip from those vias down past the connector's pads to its
@@ -2384,6 +2385,48 @@ def main():
                 rel = pad.GetFPRelativePosition()
                 pad.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(1.8), FromMM(1.8)))
                 pad.SetFPRelativePosition(VECTOR2I(FromMM(1.25 if rel.x > 0 else -1.25), FromMM(1.25 if rel.y > 0 else -1.25)))
+        if ref == "U2":
+            # TPS62A01 (SOT-563, TI's DRL0006A): lands as TI's land pattern example draws them,
+            # 0.67 x 0.30 mm with R0.05 corners, rows 1.48 mm apart, pitch 0.5 (datasheet, DRL0006A
+            # "Example board layout"); TI's stencil example is the same 1:1 on a 0.1 mm stencil, and
+            # its non-solder-mask-defined opening is "0.05 max" round the land, which the board's
+            # 1:1 opening keeps (the dam between two lands stays 0.20 mm). KiCad's SOT-563 has
+            # 0.675 x 0.35 mm lands with rows 1.425 apart; revision 1.0 carries those. Second
+            # pre-order check, 2026-12-08: a maker's land pattern is followed.
+            for pad in fp.Pads():
+                rel = pad.GetFPRelativePosition()
+                x = pcbnew.ToMM(rel.x)
+                assert abs(abs(x) - 0.7125) < 0.01, "U2's footprint is not KiCad's SOT-563 any more"
+                pad.SetFPRelativePosition(VECTOR2I(FromMM(math.copysign(0.74, x)), rel.y))
+                pad.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(0.67), FromMM(0.30)))
+                pad.SetShape(pcbnew.F_Cu, pcbnew.PAD_SHAPE_ROUNDRECT)
+                pad.SetRoundRectRadiusRatio(pcbnew.F_Cu, 0.05 / 0.30)
+        if ref == "L1":
+            # DFE252012F: lands as Murata's "Recommended PCB pattern" draws them, 0.8 x 2.0 mm, 1.2 mm
+            # apart, 2.8 mm over both (specification J(E)TE243A-0017D-01, page 5). KiCad's footprint
+            # has 1.25 x 2.2 mm lands 0.9 mm apart. The strip between them stays free of copper on
+            # the top layer (L1_UNDER). Second pre-order check, 2026-12-08.
+            for pad in fp.Pads():
+                rel = pad.GetFPRelativePosition()
+                x = pcbnew.ToMM(rel.x)
+                assert abs(abs(x) - 1.075) < 0.01 and abs(pcbnew.ToMM(rel.y)) < 0.01, "L1's footprint changed"
+                pad.SetFPRelativePosition(VECTOR2I(FromMM(math.copysign(1.0, x)), 0))
+                pad.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(0.8), FromMM(2.0)))
+                pad.SetShape(pcbnew.F_Cu, pcbnew.PAD_SHAPE_RECT)
+        if ref == "Q1":
+            # Si1308EDL (SC-70-3): Vishay's "Recommended minimum pads for SC-70: 3-lead" (application
+            # note 826, printed in the Si1308EDL datasheet; its note AN813 there points to it for the
+            # pads): 0.648 x 0.559 mm, the two rows 1.143 mm apart, the two pads of the two-pin row
+            # 0.686 mm apart (2.438 x 1.803 mm over all). KiCad's SOT-323 has 0.925 x 0.45 mm lands.
+            # Second pre-order check, 2026-12-08.
+            for pad in fp.Pads():
+                rel = pad.GetFPRelativePosition()
+                x, y = pcbnew.ToMM(rel.x), pcbnew.ToMM(rel.y)
+                assert abs(abs(x) - 0.8875) < 0.01 and min(abs(y), abs(abs(y) - 0.65)) < 0.01, "Q1's footprint changed"
+                y = 0.0 if abs(y) < 0.01 else math.copysign((0.686 + 0.559) / 2, y)
+                pad.SetFPRelativePosition(VECTOR2I(FromMM(math.copysign((1.143 + 0.648) / 2, x)), FromMM(y)))
+                pad.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(0.648), FromMM(0.559)))
+                pad.SetShape(pcbnew.F_Cu, pcbnew.PAD_SHAPE_RECT)
         board.Add(fp)
         if ref in BACK_SIDE:
             fp.Flip(fp.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
