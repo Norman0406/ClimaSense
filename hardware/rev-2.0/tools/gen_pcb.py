@@ -1352,6 +1352,15 @@ BACK_UP_GAP = 0.4             # tail of the arrow to the top of "Up"
 BACK_NAME_GAP = 1.2           # "Up" to the start of the name
 NAME_LINES = ("ClimaSense", "Rev 2.0")
 NAME_LINE_GAP = 0.7           # from the foot of the upper line to the top of the lower one
+# Each board's serial number (2026-12-08, Norman), printed by JLCPCB: order option "2D barcode (serial
+# number)", serial number only, prefix "S/N ", no unique string, four digits from 0001
+# (docs/hardware/ordering.md). JLCPCB sets it in one line into a filled rectangle of 2 x 10 mm on the
+# silkscreen, the size its help page asks for ("How to remove order number from your PCB", 2025-05-28),
+# and replaces the rectangle; without the option on the order page the rectangle is printed as it is.
+# On the back behind the module, beside the board's name, on ground pour with no track (JLCPCB: reads
+# best over large copper, not over tracks, holes or other silkscreen); it keeps the vias out like a
+# label (on the board of 2026-12-08 the nearest stood 0.7 mm from it).
+SERIAL_FIELD = (8.2, 3.0, 18.2, 5.0)     # x0, y0, x1, y1, board frame
 SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] != "ClimaSense Rev 2.0")
 # Every test pad's label, and on which side of the pad it stands (a third entry moves it from there, in mm). Its position is worked out when the
 # board is drawn (pad_label_position): the gap between the outer edge of the pad's silkscreen circle
@@ -2160,6 +2169,7 @@ def tie_patches(board_file, report):
     drawn = pcbnew.LoadBoard(str(board_file))
     labels = [text_box(t) for t in drawn.GetDrawings()
               if t.GetClass() == "PCB_TEXT" and t.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS)]
+    labels.append(SERIAL_FIELD)      # the serial number's field is drawn as a shape, not a text
     avoid = stitch_avoid(labels) + [usb_body()]
     step = 0.1
     scratch = HW / "build" / (Path(board_file).stem + ".allpour.kicad_pcb")
@@ -2843,6 +2853,15 @@ def main():
     arrowhead.SetLayer(pcbnew.B_SilkS)
     arrowhead.SetWidth(FromMM(0.1))
     board.Add(arrowhead)
+    field = pcbnew.PCB_SHAPE(board)
+    field.SetShape(pcbnew.SHAPE_T_RECT)
+    field.SetStart(P(*SERIAL_FIELD[:2]))
+    field.SetEnd(P(*SERIAL_FIELD[2:]))
+    field.SetFilled(True)
+    field.SetWidth(0)
+    field.SetLayer(pcbnew.B_SilkS)
+    board.Add(field)
+    LABEL_BOXES.append(SERIAL_FIELD)
 
     failures = []
     if "--no-route" not in sys.argv[1:]:

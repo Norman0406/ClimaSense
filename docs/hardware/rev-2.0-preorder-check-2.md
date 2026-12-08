@@ -207,8 +207,11 @@ After reading this page, Norman asked for every finding that makes the board bet
 | Silkscreen 0.15 mm from every mask opening (`clear_silk`, checked by the audit); a pad's plated hole 0.28 mm from copper (rules file) | C (silk, rules) | `c64520d` |
 | FH1 and FH2: no screw (three lines pass FH1 1.4 mm away on the bottom), courtyard the hole and 0.25 mm; a designator map, `docs/images/rev-2.0/designators.png` | Norman's questions | `18eaf75` |
 | Closing run, `ROUTE_SEED` 4; the case's table for C7; order files, pictures, footprint notes | | `85fc19e`, `1bf09e7`, `e9e1ea2` |
+| A solid 2 × 10 mm field on the back silkscreen for JLCPCB's serial number (`SERIAL_FIELD`, x 8.2 to 18.2, y 3.0 to 5.0); it keeps vias out like a label, and the audit lists it with the back labels | Norman's question | the commit that adds it |
 
 **Closing run** (`gen_pcb.py --seeds=1-12`, no `--keep`): on all eight boards KiCad counted (seeds 1, 3, 4, 5, 6, 7, 9, 10) nothing is open and the audit passes; seed 4 kept, 215 router vias (217 holes), 2070.5 mm of track, 53.2 mm² of pour left unconnected; a single run gives the same 779 tracks and 217 vias. `check_pcb.py --require-routed`: 0 open, 0 differences, only the 100 library warnings. `audit_pcb.py` passes, its new silkscreen check included (least 0.151 mm). `gen_fab.py` and `check_fab.py --jlc`: the order files agree with the board, JLCPCB's footprint of every part number lands on ours (largest pad offset 0.168 mm, L1; ours lie inside JLCPCB's larger lands). `gen_case.py` passes as before (tightest 0.08 mm). [M]
+
+**Serial number's field** (after the closing run, same day): a full run (`--seeds=1-16`, no `--keep`) kept seed 4 again, and the copper is the closing run's, the same 779 tracks and 217 vias. A single run at seed 4 reported 4 open connections of its own; KiCad counted none on the same seed in the batch. `check_pcb.py --require-routed`: 0 open, 0 differences. `audit_pcb.py` passes; the field is clear (no via in it or within 0.3 mm). `gen_fab.py` and `check_fab.py --jlc` (39 part numbers): the order files agree with the board, parts list and placement file unchanged. [M]
 
 **Not done**, as agreed: J1's ring stays 0.20 mm; D2 to D4 keep their lands. B6, B8, B9 and B13 to B21 stand as above (report only, bring-up or order).
 
@@ -517,7 +520,7 @@ The second pass's fixes postdate the review. They were proven by their own runs 
 
 ## What Norman must look at during the order
 
-In the **order form**: the PCB remark and the assembly remark exactly as in [`ordering.md`](ordering.md#board-options-1) (tabs not V-cut and the no-tab stretches; do not modify the mask openings; U8's window; U11's unplated port; stencil apertures of U6, U7, U8, U10, U11 as the paste layer, 0.10 mm, X-ray of U6, U7, U8, U11; U11's handling limits; J5's lock open). Stock on the day (SCD41, J5, and U11, C5656610, which is being discontinued: 5118 on 2026-12-08).
+In the **order form**: the PCB remark and the assembly remark exactly as in [`ordering.md`](ordering.md#board-options-1) (tabs not V-cut and the no-tab stretches; do not modify the mask openings; U8's window; U11's unplated port; stencil apertures of U6, U7, U8, U10, U11 as the paste layer, 0.10 mm, X-ray of U6, U7, U8, U11; U11's handling limits; J5's lock open). Mark on PCB: serial number only, position specified, prefix `S/N `, no unique string, 4 digits from 0001 (without "Specify position" the field prints as a white bar). Stock on the day (SCD41, J5, and U11, C5656610, which is being discontinued: 5118 on 2026-12-08).
 
 In **JLCPCB's placement preview and the engineer's "Confirm Parts Placement" picture** (the table in [`ordering.md`](ordering.md#placement-preview-what-is-new)):
 - **U11**: the round land (sound port) at the lower end, over the 0.5 mm hole; pin 1 upper left. A quarter turn off means no microphone.
@@ -529,8 +532,8 @@ In **JLCPCB's placement preview and the engineer's "Confirm Parts Placement" pic
 - **J5**: opening towards the sensors, pin 1 at the lower end.
 - Test pads, holes: empty.
 
-In the **production file** before releasing it: rails joined by tabs, none in the no-tab stretches, no V-cut along the long edges; the mask at U8 one square opening, at U6, U7, U10 openings larger than the lands by our 0.05 or 0.1 mm and no more, at J5 and U2 a dam between every two pads; U11's port unplated. In JLCPCB's answer: the stencil's thickness, and that the apertures of U6, U7, U8, U10 and U11 were not reduced.
+In the **production file** before releasing it: rails joined by tabs, none in the no-tab stretches, no V-cut along the long edges; the mask at U8 one square opening, at U6, U7, U10 openings larger than the lands by our 0.05 or 0.1 mm and no more, at J5 and U2 a dam between every two pads; U11's port unplated; the serial number (layer "qrb") inside its field on the back. In JLCPCB's answer: the stencil's thickness, and that the apertures of U6, U7, U8, U10 and U11 were not reduced.
 
 ## Commits
 
-Start `e919e1e`. On `main`, in order: `3955173`, `787adba`, `756ef26`, `11e41b6` (Norman's), `a019155`, `01e6f1b`, `28a3017`, `97ae048`, `120518a`, `bdf50ba`, `7e94fce`, `a5d7e46`; the second pass `0e21ba9`, `4547e49`, `efbc24d`, `78ec625`, `064372b`, `2d4ee00`, `b1e1a64`; and the commit that adds this page, which is the end. Nothing pushed, nothing tagged, nothing ordered. After the check (B findings, 2026-12-08): `5e428ff`, `82f84ad`, `527653a`, `9c685a1`, `e9f1d1e`, `25308e7`, `c64520d`, `18eaf75`, `85fc19e`, `1bf09e7`, `e9e1ea2` and the commit that updates this page; nothing pushed by them.
+Start `e919e1e`. On `main`, in order: `3955173`, `787adba`, `756ef26`, `11e41b6` (Norman's), `a019155`, `01e6f1b`, `28a3017`, `97ae048`, `120518a`, `bdf50ba`, `7e94fce`, `a5d7e46`; the second pass `0e21ba9`, `4547e49`, `efbc24d`, `78ec625`, `064372b`, `2d4ee00`, `b1e1a64`; and the commit that adds this page, which is the end. Nothing pushed, nothing tagged, nothing ordered. After the check (B findings, 2026-12-08): `5e428ff`, `82f84ad`, `527653a`, `9c685a1`, `e9f1d1e`, `25308e7`, `c64520d`, `18eaf75`, `85fc19e`, `1bf09e7`, `e9e1ea2` and the commit that updates this page; then the serial number's field, one commit; nothing pushed by them.

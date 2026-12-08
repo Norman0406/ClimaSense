@@ -856,6 +856,10 @@ def back_labels(board):
 
     labels = [(t.GetText(), box(t.GetEffectiveTextShape().BBox())) for t in board.GetDrawings()
               if t.GetClass() == "PCB_TEXT" and t.GetLayer() == pcbnew.B_SilkS]
+    # the serial number's field (gen_pcb.py's SERIAL_FIELD), a filled rectangle JLCPCB prints the number into
+    labels += [("S/N", box(g.GetBoundingBox())) for g in board.GetDrawings()
+               if g.GetClass() == "PCB_SHAPE" and g.GetLayer() == pcbnew.B_SilkS
+               and g.GetShape() == pcbnew.SHAPE_T_RECT and g.IsSolidFill()]
     vias = [(v.GetPosition().x * MM - ORIGIN[0], v.GetPosition().y * MM - ORIGIN[1], v.GetWidth(pcbnew.B_Cu) * MM / 2,
              v.GetNetname()) for v in board.GetTracks() if v.GetClass() == "PCB_VIA"]
     pads = []
