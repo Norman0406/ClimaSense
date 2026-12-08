@@ -682,6 +682,8 @@ def run(board, origin, geo, log=print):
         for q in pads:
             if q is ep or q["ref"] != ep["ref"] or q["net"] != ep["net"] or not q["smd"] or (skip_pad(q) and skip_pad(ep)):
                 continue
+            if any(any(x is q for x in g["pads"]) and any(x is ep for x in g["pads"]) for g in prejoins):
+                continue                                             # joined by a hand-drawn group already
             inside_x = min(max(q["x"], ex0 + 0.2), ex1 - 0.2)
             inside_y = min(max(q["y"], ey0 + 0.2), ey1 - 0.2)
             # A straight tab from inside the small pad to inside the centre pad, centred on

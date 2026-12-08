@@ -405,8 +405,8 @@ PREROUTED = (
     dict(net="+3V3_SENS", pads=("C9.1", "U6.7", "U6.19", "C10.1"), vias=((63.0, 7.3),), tracks=(
         # from the 10 uF's lower pad round its right side, into the strip and up to pin 7
         (0.3, ((50.6, 16.1), (51.4, 16.1), (51.7, 15.8), (51.7, 13.5), (50.6, 12.4), (50.6, 6.6), (50.95, 6.25),
-               (52.85, 6.25))),
-        (0.4, ((52.85, 6.25), (54.0, 6.25), (54.2, 6.45), (54.2, 9.8))),
+               (53.0, 6.25))),
+        (0.4, ((53.0, 6.25), (54.0, 6.25), (54.2, 6.45), (54.2, 9.8))),
         (0.2, ((54.2, 9.8), (54.2, 9.9), (54.6, 10.3), (54.7, 10.3))),
         (0.4, ((54.7, 10.3), (59.6, 10.3), (59.8, 10.1), (59.8, 6.45), (60.0, 6.25), (61.0, 6.25))),
         (0.3, ((61.0, 6.2), (62.3, 6.2), (62.4, 6.1), (63.0, 6.1))),             # pin 19 into the 100 nF's lower pad
@@ -432,8 +432,12 @@ PREROUTED = (
     dict(net="SGP_VDD", pads=("C11.1", "U7.1"), tracks=(
         (0.3, ((65.6, 8.5), (67.1, 8.5))),
     )),
-    dict(net="GND", pads=("C11.2", "U7.2"), tracks=(
+    # and on from pin 2 into the centre land, 0.25 mm wide as the router's tab from pin 4 (2026-12-08, second
+    # pre-order check, B4: the router's tab took pin 2's whole 0.4 mm height, which with this link gave pin 2
+    # 0.7 mm of copper against 0.3 on the other pins; route_board.py draws no tab where one is drawn by hand)
+    dict(net="GND", pads=("C11.2", "U7.2", "U7.7"), tracks=(
         (0.3, ((65.6, 9.5), (66.2, 9.5), (66.4, 9.3), (67.1, 9.3))),
+        (0.25, ((67.1, 9.3), (67.9, 9.3))),
     )),
     # BMP580 (U8, centre 55.0 / 24.95, pads 0.30 x 0.325 mm on 0.5 mm pitch): a stub of
     # 0.2 mm, narrower than the pad, leaves every pad straight out from its centre. Pads of
@@ -1442,14 +1446,15 @@ BUNDLE = (
                (49.8, 31.0), (51.2, 32.4), (86.7, 32.4), (87.1, 32.0), (87.1, 27.2)), "bottom"),
         (0.2, ((87.1, 27.2), (87.9, 27.178))),)),
     dict(net="I2C_SDA", pads=("U4.6", "U6.10", "U12.2", "U7.3", "U8.4", "R12.2", "TP9.1"),
-         vias=(_BUNDLE_VIA[6], (80.8, 11.0), (96.85, 3.05), (94.35, 10.6), (90.3, 23.0), (83.0, 27.4)), tracks=(
+         vias=(_BUNDLE_VIA[6], (81.0, 11.0), (96.85, 3.05), (94.35, 10.6), (90.3, 23.0), (83.0, 27.4)), tracks=(
         _stub(6),
         (0.2, (_BUNDLE_VIA[6], (14.14, 28.2), (14.54, 28.6), (18.4, 28.6), (19.6, 29.8), (50.4, 29.8), (50.8, 30.2),
                (56.6, 30.2), (57.0, 29.8), (74.6, 29.8), (75.0, 29.4),
                (75.0, 17.7), (75.4, 17.3), (80.4, 17.3), (80.8, 16.9), (80.8, 2.0), (81.2, 1.6), (96.45, 1.6),
                (96.85, 2.0), (96.85, 10.2), (96.45, 10.6), (90.7, 10.6), (90.3, 11.0), (90.3, 23.0), (80.5, 23.0),
                (80.1, 23.4), (80.1, 27.0), (80.5, 27.4), (83.0, 27.4)), "bottom"),
-        (0.2, ((80.8, 11.0), (80.8, 10.0))),                       # SCD41 pin 10
+        (0.2, ((80.8, 11.0), (81.0, 11.0)), "bottom"),             # SCD41 pin 10, from a via on its centre line
+        (0.2, ((81.0, 11.0), (81.0, 10.0))),                       # (x 80.8, the lane's, until 2026-12-08)
         (0.2, ((96.85, 3.05), (95.945, 3.05))),                    # VEML6031 pin 2
         (0.2, ((94.35, 10.6), (94.65, 10.6), (95.15, 10.1))),       # SGP41 pin 3 (via 0.3 mm left since 2026-12-07: it stood 0.08 mm from the land, JLCPCB asks 0.09 from a mask opening)
         (0.2, ((90.3, 23.0), (91.6, 23.0))),                       # the SHT45's row through the tongue's neck
@@ -1465,7 +1470,7 @@ BUNDLE = (
                (74.6, 17.3), (75.0, 16.9), (78.95, 16.9), (79.35, 16.5), (79.35, 1.4), (79.75, 1.0), (97.05, 1.0),
                (97.45, 1.4), (97.45, 10.8), (97.05, 11.2), (91.3, 11.2), (90.9, 11.6), (90.9, 23.6), (81.4, 23.6),
                (81.0, 24.0), (81.0, 25.2)), "bottom"),
-        (0.2, ((79.35, 8.75), (80.85, 8.75))),                     # SCD41 pin 9
+        (0.2, ((79.35, 8.75), (81.0, 8.75))),                      # SCD41 pin 9
         (0.2, ((92.6, 1.0), (93.45, 1.85), (93.655, 1.85))),       # VEML6031 pin 5
         (0.2, ((97.45, 7.6), (97.45, 8.5))),                       # SGP41 pin 6
         (0.2, ((90.9, 23.6), (91.6, 23.6))),                       # the SHT45's row through the tongue's neck
@@ -1490,6 +1495,10 @@ BUNDLE = (
     dict(net="GND", pads=("U12.4", "U12.1"),
          tracks=((0.2, ((94.8, 1.415), (94.8, 0.8), (97.0, 0.8), (97.5, 1.3), (97.5, 3.9), (97.1, 4.3),
                         (95.2, 4.3), (94.8, 3.9), (94.8, 3.485))),)),
+    # The light sensor's supply pin 6 from its 100 nF C31, 0.2 mm as its other pins (2026-12-08, second
+    # pre-order check: the router had drawn it 0.4 mm, 0.75 mm of copper into pin 6 against 0.2 to 0.4)
+    dict(net="+3V3_SENS", pads=("C31.1", "U12.6"),
+         tracks=((0.2, ((92.4, 3.7), (93.6, 3.7), (93.6, 3.05))),)),
 )
 PLACEMENT["R12"] = (84.3, 27.4, 180)      # SDA pull-up, beside the BMP580's SDA via
 PLACEMENT["R13"] = (79.6, 25.2, 0)        # SCL pull-up, beside the BMP580's SCL via
@@ -1656,7 +1665,9 @@ PLACEMENT["R22"] = (11.0, 6.6, 0)
 LED_CORNER = (
     dict(net="+3V3", pads=("D1.6", "D1.5", "D1.4"), vias=((9.7, 5.7),), tracks=(
         (0.2, ((7.6, 6.3), (9.0, 6.3))),
-        (0.4, ((9.0, 6.3), (9.3, 6.3), (9.7, 5.9), (9.7, 5.7))))),
+        # 0.2 mm, as the row and the LED's other pins (0.4 until 2026-12-08: pad 4 took 0.7 mm of copper
+        # against 0.26 on the others, second pre-order check, B3)
+        (0.2, ((9.0, 6.3), (9.3, 6.3), (9.7, 5.9), (9.7, 5.7))))),
     dict(net="Net-(D1-BK)", pads=("D1.1", "R11.2"), tracks=((0.2, ((9.0, 4.9), (16.7, 4.9))),)),
     dict(net="Net-(D1-RK)", pads=("D1.2", "R9.2"), tracks=((0.2, ((8.3, 4.6), (8.7, 4.2), (17.3, 4.2), (17.9, 4.8))),)),
     dict(net="Net-(D1-GK)", pads=("D1.3", "R10.2"), tracks=(
