@@ -34,7 +34,7 @@ The sensor island of 2.0 is that of 1.0 moved 28 mm to the right, so everything 
 | Bracket | A 1.2 mm deck under the panel's back (rim 2.5 mm, two ribs across over the middle feet) on seven posts on the `FRAME_FEET` spots, at most 3.6 mm across and 0.3 mm inside each spot; 2.0 mm pins in FH1 and FH2. The room under the deck stays open from the bottom edge to the top edge. Ends 0.2 mm short of the glass's edge on the tail's side |
 | BOOT / USER | A 4.0 mm tab in the top wall, cut free by two 0.6 mm slits open at the seam; it ends 0.5 mm above the seam. Full wall (2.0 mm) up to 0.3 mm above the button, then a 45° step to 0.8 mm where it bends, below the plate. Pressed in, its lower end meets the board's edge after 0.3 mm, so the switch cannot be overpressed |
 | RESET | A 1.6 mm pinhole through the top wall on the button's axis (z 1.7), for a paperclip; as on the 1.0 case, not the concept's 1.2 mm |
-| LED | Left of the picture at 9.2 / 5.6 since 2026-12-04 (the board's LED moved there), 3.5 mm from the bezel's edge at the front face since the panel moved 1.7 mm right. As on the 1.0 case, no light pipe: a tube down to 0.45 mm above the LED, 0.4 mm of front to glow through, and a shroud round the LED's pads down to 0.2 mm above the board so its side light stays in the tube. The tube is 2.8 mm across with a 1.8 mm channel (4.0 and 2.0 on 1.0), merging with the skirt 0.2 mm from the glass |
+| LED | Left of the picture at 8.3 / 5.6, where the board's LED is (the script had 9.2 / 5.6, the LED's place of 2026-12-04, until the second pre-order check; there it stood 3.5 mm from the bezel's edge at the front face). As on the 1.0 case, no light pipe: a tube down to 0.45 mm above the LED, 0.4 mm of front to glow through, and a shroud round the LED's pads down to 0.2 mm above the board so its side light stays in the tube. The tube is 2.8 mm across with a 1.8 mm channel (4.0 and 2.0 on 1.0), merging with the skirt 0.2 mm from the glass |
 | Back posts | Six 3.0 mm posts behind the bracket's posts, 0.1 mm short of the board, at least 0.5 mm from every test pad, so that the panel's stack does not bend the board between H1 and the island |
 | Vents | Back shell (2026-12-04): slots all round on the 2.4 mm grid, x 4.8 to 100.8 in the top and bottom walls, y 2.4 to 31.2 in the left end wall, 7.2 to 26.4 in the right one (its hook pockets take the rest); none where the partition (x 76.8) or the cell wall (91.2) meets a wall. Behind the screw posts at H1 and H2 they are open only from outside. Front shell: slots only where the back has them. Top x 4.8 to 24.0 and 50.4 to 74.4 (the buttons and the Qwiic opening between; the concept left out x 70 to the partition without a reason, and the tail's fold lies 9 mm further in), bottom x 4.8 to 24.0 and 40.8 to 74.4 (the USB-C opening between), both end walls y 2.4 to 31.2 |
 
@@ -45,7 +45,7 @@ As the [1.0 case](rev-1.0-case.md#printing): 0.10 mm layers, first layer 0.20 mm
 - **Front shell:** outer face on the bed. The window is a large hole in the first layers; the skirt and the LED tube grow up from the plate.
 - **Back shell:** back plate on the bed.
 - **Bracket:** the panel's side on the bed, posts and pins upwards. Its height is the panel's height, 4.75 mm, which is not a multiple of 0.1 mm: the slicer makes it 4.7 or 4.8. If it is 4.8, the foam is pressed to 0.2 mm. Settle the frame height (open point 4) and set `FRAME_HEIGHT` here and in `gen_pcb.py` together.
-- Volumes: front shell 6.6 cm³, back shell 8.8 cm³, bracket 1.0 cm³. Not sliced yet.
+- Volumes: front shell 6.5 cm³, back shell 8.7 cm³, bracket 1.0 cm³ (2026-12-07). Not sliced yet.
 
 ## Putting it together
 
@@ -101,7 +101,7 @@ On a desk the SCD41 stands in the breath of whoever sits there and reads more CO
 | BOOT tab and top wall to the buttons' tips | 0.08 | the tip stands 0.12 to 0.32 mm past the edge; see below |
 | LED shroud beside the LED | 0.30 | |
 | Lip over the glass, skirt beside it | 0.25, 0.20 | |
-| Front shell to the tail's fold | 0.50 | the fold reaches about 5.35 mm, the glass's top 5.75 mm |
+| Front shell to the tail's fold | 0.35 | the fold reaches about 5.35 mm, the glass's top 5.75 mm; `gen_case.py` measures 0.35 on the board of 2026-12-07 (0.50 stood here before) |
 | Bracket over the switches, the module, USB-C | 0.25, 0.30, 0.29 | tallest parts under the panel |
 | Bracket's post beside C29, the protection switch's input capacitor | 0.32 | the post on the frame foot below the display lines. That foot begins at x 45.8 since 2026-12-05 (44.6 before), so its post is 2.0 mm wide instead of 3.2 mm. It was narrowed for the 2512 series resistor that stood here until 2026-12-06; C29's courtyard now ends just before the foot, its pads 0.35 mm before it |
 | Bracket to the fold, to the LED tube | 0.20 | |
@@ -116,6 +116,19 @@ Nothing was found that only a board change could solve; these are for the next v
 - **BOOT.** The same spread the other way: the tip can lie 0.29 mm inside the edge, where a tab that stops at the board's edge after 0.3 mm does not reach it. The nub may reach in over the board.
 - **Partition fins.** 0.35 mm of air on either side is used up by the slot's ±0.2 mm and the print's tolerance; 0.6 mm fins.
 - **The rails' stubs.** JLCPCB's rails leave stubs where their tabs were; the board has 0.3 mm of room all round.
+
+## From the second pre-order check (2026-12-07)
+
+The script's tables follow the board of 2026-12-07 (commit `3955173`): FH1 at 15.5 / 31.3, the LED at 8.3, the SGP41 at its place since 2026-12-06 (96.3 / 9.3) with the grille's shortened columns following it, the 24 back test pads, and the microphone U11, the light sensor U12, C30, C31 and R25 in its collision check. It passes: tightest clearances 0.08 mm (BOOT tab and RESET wall), 0.10 (back shell), 0.20 (front shell to glass, bracket to the fold), 0.35 (front shell to the fold). No point was found where only a board change could make board and case fit. For the next version of the script, none done ([`rev-2.0-preorder-check-2.md`](rev-2.0-preorder-check-2.md#board-against-the-case) has the numbers):
+
+- **Frame height.** A window of **3.65 to 4.1 mm** with the bracket's deck notched over the switches, J1 and the module (up to 4.5 mm if the case locates the glass's tail-side edge to ± 0.1 mm); at today's 4.75 mm the fold is tight. This replaces the first check's 3.55 mm lower bound. Good Display's bend 1.0 to 1.5 mm from the glass edge cannot be held at any height over the tail's and the stiffener's own tolerances (0.8 mm spread). J5 stays.
+- **The SGP41's hood:** its closed wall from x 91.6 (C10's courtyard reaches 91.5); the strips x 96.6 to 97.4 and 96.6 to 102.3 are free of parts and bare copper. Not drawn.
+- **Light path to U12:** 4.6 mm (y) by about 4 mm (x), 6.4 mm tall, free of parts and bare copper: room for a light guide up to 3.4 mm across or the placement study's wedge. Not drawn.
+- **Microphone funnel:** the port lies in the bottom wall's vent column at x 88.8; a corridor 2.0 mm wide free of any copper runs from the port to y 32.7, 4.0 mm free of bare copper to the edge; the path is about 7 mm (quarter wave about 12 kHz). Not drawn.
+- **FH1:** no metal screw head from the back: three of the lines to the island pass 1.4 mm from it under mask.
+- **Partition fins** 0.6 mm (0.8 leaves no air in the worst case), and the rails' stubs: the PCB remark asks JLCPCB for mouse bites reaching into the edge.
+- **SCD41 under the grille:** 6.3 ± 0.5 mm under a 7.0 mm grille leaves 0.15 mm in the worst case; a front 7.8 mm above the board if the real part is tall.
+- **USB-C:** the shell ends 0.40 ± 0.10 mm past the board edge; the largest USB-C grip fits the 13.0 × 7.2 mm opening with 0.33 mm each side.
 
 ## Not known until one is printed
 

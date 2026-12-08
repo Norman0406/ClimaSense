@@ -1,0 +1,156 @@
+# Evidence for the second pre-order check of revision 2.0
+
+The sources, measurements and calculations behind [`rev-2.0-preorder-check-2.md`](rev-2.0-preorder-check-2.md) (2026-12-07, and its second pass on 2026-12-08). Everything named here lies next to the repository in **`../climasense-preorder-2026-12-07/`** (S below), which is not versioned:
+
+| Folder | What |
+| --- | --- |
+| `S\START.txt` | the start commit, `e919e1e1ec83c96c038166461c956d51cbaa6aa0` |
+| `S\briefs\` | the briefs given to each workstream agent |
+| `S\docs\` | every downloaded document, one folder per workstream; **`S\docs\SHA256SUMS.txt`** hashes all 505 files |
+| `S\docs\jlc\` | JLCPCB's EasyEDA footprint of each of the 39 part numbers (`<LCSC>.json`), fetched 2026-12-07 |
+| `S\reports\` | the eleven workstream reports. They give each agent's ranking; the lead's decisions are in the check document |
+| `S\work\<workstream>\` | each workstream's scripts and their outputs |
+| `S\work\steps\` | the fixes: `step.py` builds `gen_pcb.py` with fixes 1..N, `run.sh N` runs schematic check, `gen_pcb.py --seeds=1-12`, `check_pcb.py`, `audit_pcb.py`; logs `gen-N.log`, `check-N.log`, `audit-N.txt`; boards `board-N.kicad_pcb` |
+| `S\work\jlcpcb-final\` | JLCPCB's capabilities probed again on the final board |
+| `S\work\repro\`, `S\work\repro-seed4\` | the start board and the final board reproduced from the generators |
+| `S\data\` | lists of pads (`pads-start.txt`, `pads-final.txt`, 1.0's `pads-1.0.txt`), audits, check logs, `check_fab-final.txt`, `gen_case.log`, `gen_images.log` |
+| `S\plots\` | plots of the parts and before/after pairs; `S\plots\final\` U5, U6, U7, U8, U10, U11, U12 on the final board |
+| `S\work\fix2\` | the second pass (2026-12-08): boards after each footprint fix (`u6`, `u10`, `u7`, `paste.kicad_pcb`, each with its `list_pads.py` JSON); `pastecheck.py` (paste against land and mask opening, per pad) → `paste-before.txt`, `paste-after.txt`; `audit-*.txt`, `check-*.txt`; the routing runs `seeds.txt`, `single.txt`; `plots\` |
+| `S\work\review\` | the independent review: `review-final.md`, its scripts, and its test copies of the order files `tests\t0` to `t9` (each but `t0` with one thing wrong; `check_fab_new.txt` in each is the run of the tightened check) |
+| `S\scripts\` | the lead's helpers: `zoom.py` (a board region plotted layer by layer), `pair.py` (before/after picture), `board_diff.py` (two boards compared by content), `tracks_near.py`, `mask_web.py` |
+
+Requests to outside services carried part numbers and document names only. Nothing was ordered or uploaded; no account was used. Documents from outside were kept in `S\docs\` and read with `python -I`.
+
+## Boards
+
+| Board | SHA-256 of `climasense.kicad_pcb` | Note |
+| --- | --- | --- |
+| start, `e919e1e` | `43f89d2424415348e359b0123797bd3671a55ba81ae146d14386e2251e08e071` | every workstream measured a copy of this; reproduced from the generators in `S\work\repro\` (772 tracks, 217 vias, none different: `S\data\repro-diff.txt`), so not edited by hand in KiCad. `check_pcb.py`: 0 open, 0 differences (`S\data\check_pcb-start.txt`); `check_schematic.py`: ERC 0, netlist as intended (`S\data\check_sch-start.txt`) |
+| after Norman's U9 ground, `11e41b6` | `S\work\steps\board-11e41b6.kicad_pcb` | rebuilt in a clean copy from the committed schematic |
+| fix 1 to 3 | `board-1`, `board-2`, `board-3c` (as committed at `28a3017`) | |
+| fix 4 masks / SCD41 | `board-3m` (`97ae048`), `board-4` (`120518a`) | |
+| final of the first pass (`120518a` to `a5d7e46`) | `2697b0fc7a3d3b02e4e80199e020cbd805041e8ac11ede4c39825cd2ecfdf199` | seed 4 of `--seeds=1-12`; a single run with `ROUTE_SEED` 4 gives it again (`S\work\repro-seed4\gen.log`: 771 tracks, 217 vias, none different) |
+| footprint fixes `0e21ba9`, `4547e49`, `efbc24d`, `78ec625` | `S\work\fix2\u6`, `u10`, `u7`, `paste.kicad_pcb` | regenerated with `--keep`: copper identical to the first pass's final (771 tracks, 217 vias); only lands, masks and apertures changed |
+| **final** (`064372b` and later) | `fa8fc93ae3f17df86e5f9a138dadc094208479a283db9bb675bfd596af473a7a` | seed 4 of `--seeds=1-12` (`S\data\gen_pcb-seeds-2.log`); a single run with `ROUTE_SEED` 4 gives the same tracks, vias and pads, and pours of the same area to 0.0001 mm² (`S\data\gen_pcb-single-2.log`) |
+
+## Documents
+
+Hashes in full in `S\docs\SHA256SUMS.txt`; the workstream reports give each file's URL. Where the first check's copy existed, its hash was compared: "same" means byte-identical, so the maker served no newer revision on 2026-12-07.
+
+| Part | Document | Revision | Origin | SHA-256 (start) | |
+| --- | --- | --- | --- | --- | --- |
+| U8 | Bosch BMP581 datasheet BST-BMP581-DS004-13 | 1.13, April 2025 | bosch-sensortec.com, product page link | `ddcf4202…b439` | same |
+| U8 | Bosch BMP5xy handling, soldering and mounting BST-BMP5xy-HS000-00 | 1.0, July 2021 | product page | `f551f322…1cb3` | same |
+| U8 | Bosch BMP5xy shuttle board BST-BMP5xy-SP000 (no land data) | — | | `b14ae96d…3123` | |
+| U11 | TDK ICS-43434 DS-000069 | 1.2 | LCSC's copy and the Wayback copy of TDK's URL (invensense.tdk.com answered 503 all day) | `6f87312b…b0c8` | both copies identical |
+| U11 | TDK AN-100-00 handling and assembly | 1.5 | Wayback copy of TDK's URL | `27b580b8…ece0` | |
+| U11 | TDK AN-1003, AN-1124 | 1.0 | Wayback | `5e64b5a0…cb90`, `58421f65…2c4f` | |
+| U12 | Vishay VEML6031X00 80007 | 1.4, 18-Dec-2025 | vishay.com/docs/80007 | `92425f2d…06a1` | |
+| U12 | Vishay 80201 (designing in), 80303 (sensor board), 80080 (assembly) | 08-Dec-2025; 1.1; 1.4 | vishay.com | `e1eef148…e98f`, `a3cd3144…6a06`, `a29ef5d4…8d87` | |
+| U5 | Sensirion SHT4x datasheet; handling SHTxx; humidity design guide | 7.3 June 2026; 9; 2 | sensirion.com | `8db4a43f…e3c2`, `80be25de…1060`, `b7db78c1…0662` | same |
+| U6 | Sensirion SCD4x datasheet; handling; design-in | 1.7 April 2025; 2.0; 1.1 | sensirion.com | `9bbb142d…3f86`, `700107ae…b190`, `3947abd6…d585` | same |
+| U7 | Sensirion SGP41 datasheet; SGPxx handling; SGP4x design-in | 1.0 Dec 2021; 1.2; 1.0 | sensirion.com | `331f35ed…5bec`, `518092b0…7259`, `05a9d521…bb00` | same |
+| U10 | TI TPS25200 SLVSCJ0F, DRV0006A 4222173/D | July 2025 | ti.com symlink | `a73f82cc…dd03` | |
+| U2 | TI TPS62A01 SLUSEG9E, DRL 4223266/F | June 2024 | ti.com | `cad0b23a…6518` | same |
+| U3, U9 | TI TLV755P SBVS320D, DBV 4214839/K | Sept 2024 | ti.com | `45404def…3438` | same |
+| U1 | ST USBLC6-2 DS4260 | rev 7, Dec 2021 | st.com | `bc30154f…9068` | same |
+| U4 | Espressif ESP32-C6-WROOM-1 datasheet; ESP32-C6 datasheet; hardware design guidelines; TRM | 1.4; 1.6; master of 2026-12-04; 1.2 | espressif.com | `16302076…2b73`, `c9bf7ece…c339`, `42185fa6…3b19`, `e08d5b61…1734` | first two same |
+| Q1 | Vishay Si1308EDL 63399 (with AN813, AN826); SC70 outline 71153 | rev C; rev C | vishay.com | `a86d6f76…5c9a`, `ba3aa75c…dc31` | same |
+| D2–D4 | onsemi MBR0530T1/D; SOLDERRM/D | rev 9 Oct 2024; rev 15 | onsemi.com | `eff854dc…36c5`, `0e4f1aad…ed9b` | rev same |
+| L1 | Murata J(E)TE243A-0017D-01 | | pim.murata.com | `3765c42a…80cc` | same |
+| L2 | Sunlord SWPA series | 2023-06-01 (scan), 2019-04-01 (text) | LCSC copies from the first check; currency could not be confirmed | `435da2e3…e2b0`, `ba3a26d8…c6e9` | |
+| D1 | Everlight 19-337 DSE-0002657 | rev 4 | everlight.com | `20990b41…ee8e` | |
+| J5 | Kinghelm 8.01A0-C | rev L, 2019-01-16 | LCSC | `2c3a327b…22f1` | same |
+| U11, lifecycle | TDK's product page (obsolete), Mouser (scheduled for obsolescence), Octopart (not for new designs; last-time buy 2026-06-15, last shipments 2027-01-15) | 2026-12-08 | read by the parent session and passed on; **secondary sources** (TDK's own pages answered 403 and 503) [R] | — | |
+| U11, successor | TDK T5848 (MMICT5848-00-012, LCSC C20344623) DS-000479 | 1.0 | LCSC's copy | `07381c027573391ee312bc5581cdd0a37ccbaa8c70f2602d60b1900a5724ed6b` | 2.1 and table 10: VDD 1.62 to 1.98 V, absolute maximum 1.98 V, eight pins: not a drop-in |
+| Panel | Good Display GDEY0213B74 specification | 2021-03-17 | repository `docs/datasheets/` | `be295bc1…f002` | |
+| SSD1680 | Solomon SSD1680 | 0.14, June 2019 | Adafruit's copy (Solomon publishes none) | `b28ec2b4…595f` | |
+| J1 | HRO TYPE-C-31-M-12 drawing | 2020-12-08 rev A | LCSC | `6ae33d50…1a9e` | same |
+| J2 | JST SH catalogue (LCSC; JST America eSH); SparkFun Qwiic page | | | `27aaa74d…3a6e`, `4ad9c1d0…3631`, `24177263…7bd1` | |
+| SW1, SW2 | Alps SKRT catalogue; SKRTLAE010 specification | Update 2510 | alpsalpine.com | `3ad21dbf…ffce`, `e7f14671…f20e` | same |
+| R, C | UNI-ROYAL 0402WGF V.3; Yageo AC V.11; Yageo mounting V.10; Samsung spec sheets (seven) and product pages (DC-bias curves) | | LCSC, samsungsem.com | see `S\docs\fp-power\`, `S\work\power\sha256.txt` | |
+| I2C | NXP UM10204 | rev 7.0 | nxp.com | `dc91f00f…36af` | |
+
+### JLCPCB
+
+| Key | Page | Date shown | SHA-256 of the saved copy |
+| --- | --- | --- | --- |
+| CAP | jlcpcb.com/capabilities/pcb-capabilities | none | `e322ca9b0079a6c28536a3d4e81f732c5e8deb1b65e7ad23d018d29fb38073e8` |
+| PCBA | jlcpcb.com/capabilities/pcb-assembly-capabilities | none | `b6654fc32ceb01926a72d89a594129641fc3e38fa4c7ce9efca23711ac21eff8` |
+| STCAP | jlcpcb.com/capabilities/pcb-stencil-manufacturing | none | `ad25a87d7425292619a15681d4caed4c9250c7e0c12bc1c33e035084ae4bc981` |
+| help | 31 help articles (ordering, stencil data, opening standard of stencil, assembly terms, panels, V-cut, mouse bites, X-ray, minimum SMD spacing, …) | Apr 2025 to Nov 2026 | `S\docs\jlcpcb\help\` |
+| blog | solder mask expansion, board outline, NPTH, V-cut, mouse bites, depaneling | Nov–Dec 2026 | `S\docs\jlcpcb\blog\` |
+| form | the PCBA order form's option list and message table | live | `S\docs\jlcpcb\quote\` |
+| parts | part pages and stock (2026-12-07 21:40 UTC) | live | `S\docs\jlcpcb\parts\`, `stock-table.md` |
+| parts, U11 | parts library search for C5656610 (2026-12-08, about 07:45 CET, built-in browser, not signed in): Extended, stock 5118, minimum 1, 1+ $4.2524 | live | `S\docs\jlcpcb\parts\C5656610-2026-12-08.txt`, `f52cb890a160fc0e6ce63398a2579e7b0dc15467ecada80429d2bdccd8fec9b1` |
+
+All three capability pages, the 31 help articles and the option list were diffed against the first check's copies of 2026-12-04: no line differs.
+
+**EasyEDA footprints** of all 39 part numbers: `https://easyeda.com/api/products/<LCSC>/components?version=6.4.19.5`, saved as `S\docs\jlc\<LCSC>.json`; each checked for `success`, its LCSC number, footprint name and pad count (`S\work\jlcpcb\easyeda-check.txt`). Two workstreams fetched twelve of them independently: byte-identical.
+
+## Measurements behind each section of the check
+
+| Section | Script → output (S\work\…) |
+| --- | --- |
+| Part types, sensors | `fp-sensors\near.py` → `near-out.txt`; `easyeda.py` → `easyeda-out.txt`; `S\data\pads-start.txt`, `pads-final.txt` (`list_pads.py`) |
+| Part types, power and passives | `fp-power\pads_all.txt`, `u10_ground.txt`, `via_fill.txt`, `holes_tp.txt`, `tp_vias.txt`, `u1_flow.txt`, `jlc_compare.txt`, `sch_fields.txt` |
+| Part types, connectors, switches, LED, module | `fp-conn\cmp_jlc.txt`, `easyeda_pads.txt`, `near_holes_J1.txt`, `near_holes_SW.txt`, `keepout_sw.txt`, `u4_check.txt` |
+| U8, U10, U11 blind | `blind-lands\measure.txt`, `ring.txt`, `near.txt`, `under-U8.txt`, `overlay.txt`, `fit11.txt` |
+| J5 and strapping blind | `blind-j5-strap\` (page renders, `board_pads.txt`) |
+| Pad balance, vias at lands, ground, current paths | `audit_pcb.py` (`787adba`) on each board: `S\data\audit-start.txt`, `S\work\steps\audit-4.txt` (final); `copper\copper_analysis.txt` sections A–D, `table.md`, `hand_check.txt`, `rev10_leadless.txt` (1.0's board read only) |
+| Power budget, plug-in, bounce, display stress | `power\calc.py` → `calc.txt`; `bounce.py` → `bounce.txt`; `curves.py` → `dcbias.json`; `u10_copper.txt`; `spokes.txt`; `bom.txt` |
+| Circuit, pin map, strapping, I2C, sensitive nodes, 1.0 → 2.0 | `circuit\net-2.0.txt`, `net-1.0.txt`, `netdiff.txt`; `xtalk2d.py` → `xtalk2d-5000.txt`; `neighbours.py` → `neigh-sensitive.txt`, `neigh-switch.txt`, `neigh-i2c-mic.txt` |
+| Hand-drawn copper, USB pair, spacing | `handdrawn\hd_match.txt`, `mask2-g0.txt`, `mask2-g009.txt`, `entries.txt`, `j1_bottom.txt`, `usb.txt`, `assembly.txt`, `drc-all.json`, plots `u10.png`, `u11.png`, `u7.png`, `u12.png`, `buck.png`, `j1.png` |
+| JLCPCB's rules, start board | `jlcpcb\drc_probe.py` → `probe\`; `measure.py` → `measure-out.txt`; `via_pad.py` → `via_pad-out.txt`; `body_edge.py` → `body_edge-out.txt` |
+| JLCPCB's rules, final board | the same scripts → `jlcpcb-final\probe\`, `measure-out.txt`, `via_pad-out.txt`, `drc_probe-out.txt` (only change against the start: U7's via at 0.225 mm drill-to-opening is gone) |
+| Case | `case\extract.py` → `board.json`; `compare.py` → `compare-start.txt`; `room.py` → `room.txt`; `island_room.py` → `island_room.txt`; `fold.py` → `fold.txt`; `gen_case.diff`; `gen_case-run1.txt`; final run `S\data\gen_case.log` |
+| Order files | `S\data\check_fab-final.txt` (`check_fab.py --jlc=S\docs\jlc` on the first pass's files); `S\data\check_fab-final-2.txt` (the tightened check, `2d4ee00`, on the final files, with `--offsets`) |
+| Second pass: paste | `S\work\fix2\pastecheck.py` → `paste-before.txt` (at `4547e49`), `paste-after.txt` (at `78ec625`): per pad its paste area against the maker's, paste outside the land or the opening (0 everywhere), area ratios at 0.12 and 0.10 mm |
+| Second pass: vias at openings | `S\work\recheck\viamask.py` → `S\data\viamask-final-2.txt` (every via against every land's mask opening; only U4's twelve thermal vias under 0.09 mm) |
+| Second pass: board, audit, pads, plots | `S\data\check_pcb-final-2.txt`, `audit-final-2.txt`, `pads-final-2.txt`; plots of U5, U8, U10, U11, U12 in `S\plots\final-2\` |
+| Second pass: case, pictures, order files | `S\data\gen_case-2.log`, `gen_images-2.log`, `gen_fab-2.log` |
+
+## The fixes
+
+Each fix was made in `gen_pcb.py`, `gen_schematic.py`, `gen_footprints.py`, `gen_fab.py` or the check scripts, never in a generated file, and proven by the run named:
+
+| Commit | Run | Result |
+| --- | --- | --- |
+| `a019155` U8 INT | `S\work\steps\sch-1.log`, `gen-1.log`, `check-1.log`, `audit-1.txt` | ERC 0, netlist as intended; seed kept clean; 0 open, 0 differences; audit passes, every U8 land "tr 0.2h, +0.03"; picture `docs/images/rev-2.0/preorder2-u8-int-gnd.png` (from `S\plots\u8-int-pair.png`) |
+| `01e6f1b` SCL | `gen-2.log`, `check-2.log`, `audit-2.txt` | as above; `preorder2-u8-scl-lane.png` |
+| `28a3017` U7 via | `gen-3.log`, `check-3.log`, `audit-3.txt` | U7.3's nearest via 0.30 mm; `preorder2-u7-sda-via.png` |
+| `97ae048` masks | `audit-3m.txt`, `S\work\steps\mask-list.txt` | `list_pads.py`: U7 pins 0.65 × 0.50, EP 1.35 × 1.80; U10 pins 0.55 × 0.40, EP 1.1 × 1.7 |
+| `120518a` SCD41 | `gen-4.log`, `check-4.log`, `audit-4.txt`; `S\scripts\mask_web.py` | lands 1.5 × 0.8, mask 1.7 × 1.0 (EP 4.9), paste 1.25 × 0.55; vent: paste 0.465, land 0.313 mm; least web 0.112 mm; `preorder2-u6-lands.png`; Sensirion's figure rendered in `S\plots\scd4x-fig4.png` |
+| `bdf50ba` check_fab | `S\data\check_fab-1.txt` (14 problems of the script's own) → `check_fab-final.txt` | "The order files agree with the board" |
+| `7e94fce` seed | `S\work\repro-seed4\gen.log` | single run = committed board |
+| `0e21ba9` SCD41 corners | `S\work\fix2\u6.json`, `check-u6.txt`, `audit-u6.txt` | twenty lands `rect`, pin 1 chamfered: 5 corners, legs 0.25 mm; mask 1.0 × 1.7 with legs 0.31; paste 1.25 × 0.55 with legs 0.17; 0 open, audit passes |
+| `4547e49` U10 corners | `u10.json`, `check-u10.txt`, `audit-u10.txt` | lands and both centre apertures R0.05 |
+| `efbc24d` SGP41 centre aperture | `u7.json`, `audit-u7.txt` | 1.05 × 1.5 with the chamfer parallel to the land's; before, 0.005 mm² of paste lay off the land and 0.0004 mm² past the opening |
+| `78ec625` apertures for 0.10 mm | `paste.json`, `paste-after.txt`, `audit-paste.txt` | U7 pins 125.0 %, centre 1.932 mm² (figure 18's 1.546); U10 pins 125.0 %; U11 1.522 against 2.029 mm² (75.0 %); no paste outside a land or an opening |
+| `064372b` vias | `S\data\gen_pcb-seeds-2.log`, `check_pcb-final-2.txt`, `audit-final-2.txt`, `viamask-final-2.txt` | seeds 3, 4, 9 clean, 4 kept (215 vias); 0 open, 0 differences; audit passes; no via under 0.09 mm from an opening but U4's twelve |
+| `2d4ee00` check_fab | `S\data\check_fab-review-tests.txt` | the review's unchanged copy passes; each of its ten wrong copies fails, the six it used to pass included |
+| `b1e1a64` order files | `S\data\check_fab-final-2.txt` | "The order files agree with the board"; outlines within 0.005 mm; a part's mean offset at most 0.033 mm |
+
+**Closing run** (the run of `120518a`, `S\work\steps\gen-4.log`): `gen_pcb.py --seeds=1-12`, no `--keep`. KiCad counted the eight best: seeds 3, 4 and 9 nothing open and the audit passed; 1, 7, 10, 11 and 12 one open connection. Kept: seed 4, 215 routed vias (217 with the pours' own), 2079 mm of track, 38.6 mm² of pour left unconnected (seeds 3 and 9: 62.8 and 62.4). `check_pcb.py --require-routed`: unrouted 0, board against schematic 0 differences (`check-4.log`). `audit_pcb.py` passed (`audit-4.txt`). Plots of U5, U6, U7, U8, U10, U11 and U12 on it were looked at (`S\plots\final\`). Then `gen_images.py` (`S\data\gen_images.log`), `gen_fab.py` and `check_fab.py` (`check_fab-final.txt`) and `gen_case.py` (`gen_case.log`: passes, front 6.5, back 8.7, bracket 1.0 cm³).
+
+**Closing run of the second pass** (2026-12-08, on `064372b`): `gen_pcb.py --seeds=1-12`, no `--keep` (`S\data\gen_pcb-seeds-2.log`). KiCad counted the eight best: seeds 3, 4 and 9 nothing open and the audit passed; 1, 7, 10, 11 and 12 one open connection. Kept: seed 4 again, 215 vias, 2080.6 mm of track, 38.6 mm² of pour left unconnected (seed 3 the same pour with 216 vias, seed 9 62.8 mm²). A single run with `ROUTE_SEED` 4 gave the same tracks, vias, pads and footprints and pours of the same area to 0.0001 mm² (one vertex more or less in six fill outlines: `S\data\gen_pcb-single-2.log`). `check_pcb.py --require-routed`: unrouted 0, board against schematic 0 differences (`check_pcb-final-2.txt`); `audit_pcb.py` passed (`audit-final-2.txt`); every via against every land's opening (`viamask-final-2.txt`): only U4's twelve under 0.09 mm. Plots of U5, U8, U10, U11 and U12 looked at (`S\plots\final-2\`). `gen_fab.py` (`gen_fab-2.log`, its board check again 0 open and 0 differences), the tightened `check_fab.py` (`check_fab-final-2.txt`), `gen_images.py` (`gen_images-2.log`), `gen_case.py` (`gen_case-2.log`: passes with the clearances of the first pass; its STEP files differed only in their time stamps and were not committed). SHA-256 of the order files written: Gerber archive `ef4d3751b0a93525e4ffbea55c0870ee55cc239b201fb6003757be7cd41de28f` (not versioned; written anew by every `gen_fab.py`), BOM `0a2e8cd7ba4f6f0cc1f08858c25e4c0930613f3a124623931bb2819adfa7bc8a`, CPL `58304b58c225fad509b1b3ccbde923ad1862955630ad5adc28e4a4f1ad0ab51a`.
+
+## Calculations
+
+The calculations are in the workstream scripts named above, with their inputs; the most used:
+
+- **Paste area ratio**: aperture area / (perimeter × stencil thickness), at 0.12 and 0.10 mm; `list_pads.py` gives it at 0.12.
+- **U8 stub**: land edge 0.925 mm from the centre, window edge 1.100: 0.175 mm bare × 0.2 mm = 0.035 mm² against a 0.0975 mm² land.
+- **I2C**: Cb = 12.0 (track, 2D field solve: 0.695 pF/cm) + 3.6 (vias) + 0.3 (pads) + 2 (module) + 50 (sensors) ≈ 68 pF; tr = 0.8473 × Rp × Cb.
+- **U10 current limit**: TI SLVSCJ0F equation 1 with R23 100 k ± 1 %: 870 / 970 / 1077 mA.
+- **Plug-in ring**: RK4, 1 ns step, cable R and L, C29 on Samsung's bias curve, U1 as 6 V + 1.25 Ω (`calc.py`).
+- **Fold**: the tail as a half circle between the panel's back and J5's entry over every corner of the tolerances (`fold.py`).
+
+## Independent passes
+
+| Pass | Input | Output |
+| --- | --- | --- |
+| `blind-lands` | the board, Bosch's, TI's and TDK's documents, JLCPCB's footprints; no other result | `S\reports\blind-lands.md` |
+| `blind-j5-strap` | the board, Kinghelm's drawing, the panel specification, Espressif's datasheets | `S\reports\blind-j5-strap.md` |
+| review of start → end | the diff `e919e1e..7e94fce` (every change to the board up to then; `a5d7e46` adds only outputs), the boards, the sources; not the check document or the reasoning. The second pass's fixes (`0e21ba9` and later) postdate it, two of them answering its findings | `S\work\review\review-final.md`; scripts and test copies beside it |
+| placement file | the CPL, the board's pads, JLCPCB's footprints; not `CORRECTIONS`' reasons or `check_fab.py`'s result | `S\work\cpl-blind\report.md` (saved by the lead from the agent's hand-back; the agent's own write was refused), scripts `check_cpl.py`, `special.py`, `table.py`, `jlc_lib.py` and `pads.json` beside it |

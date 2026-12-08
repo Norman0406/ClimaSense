@@ -1,5 +1,7 @@
 # Pre-order check of revision 2.0
 
+**Superseded on 2026-12-07 by the second pre-order check, [`rev-2.0-preorder-check-2.md`](rev-2.0-preorder-check-2.md)**, done on the board with microphone and light sensor; nothing on this page is evidence for that board.
+
 Done on 2026-12-04 and 2026-12-05, unattended, before the order of five boards with all five assembled by JLCPCB. Start: commit `ee77627`. The check changed the board; what it changed is listed [below](#what-changed-on-the-board). The evidence behind every part's row, with document numbers, URLs and hashes, is in [`rev-2.0-preorder-evidence.md`](rev-2.0-preorder-evidence.md); the checks' full reports, the downloaded documents and the scripts are next to the repository in `../climasense-preorder-2026-12-04/`.
 
 ## Verdict

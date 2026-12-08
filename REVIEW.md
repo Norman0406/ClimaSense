@@ -4,7 +4,7 @@ Reviewed on 2026-11-24, at commit `8b32dfd`. Subject: `hardware/rev-2.0/` (schem
 
 **Verdict in one line: conditional go. No error was found that makes the board non-functional. Two things should be fixed or decided before the order (findings 1 and 2), and the board should not be ordered before revision 1.0 has been powered up (finding 3).** Details in [section 6](#6-verdict).
 
-## Status since the review (last updated 2026-12-05)
+## Status since the review (last updated 2026-12-08)
 
 The review below describes the design as it was at commit `8b32dfd` and is left as written. This table says what has happened to each finding since. The board's current description is [`docs/hardware/rev-2.0.md`](docs/hardware/rev-2.0.md).
 
@@ -31,12 +31,16 @@ The review below describes the design as it was at commit `8b32dfd` and is left 
 | 7 (again), 9 (again) | 2026-12-04 | SCD41: the centre pad's paste is Sensirion's too (four apertures of 1.8 mm). Buttons: the outer terminal pads have Alps' width away from the boss holes. |
 | 19 (again) | 2026-12-04 | No solder mask under the BMP580: one window of 2.2 mm, Bosch's current landing pattern (BMP581 datasheet rev 1.13). This review ranked the land difference minor and called the footprint right twice; the pre-order check treats every deviation from a maker's land, mask or paste recommendation on a leadless part as a finding. |
 | 8, 14, 20 | Open | To be judged on a board. |
+| 7 (third time), 17 | 2026-12-07 | SCD41: lands, mask and paste are Sensirion's own pattern (lands 1.5 × 0.8 mm at 4.0 mm, paste 1.25 × 0.55 mm), second pre-order check, commit `120518a`. 17: VBUS and the Qwiic supply have pads since 2026-12-05 (TP23, TP25); no rail can be isolated. |
+| 19 (third time) | 2026-12-07 | BMP581 (in place of the BMP580 since 2026-12-07): pin 7 (INT) on ground, so that each of the ten lands takes the same copper in the mask-free window (`a019155`), and SCL's bottom run outside the package (`01e6f1b`); second pre-order check. |
 
 Board after these changes: a full run without `--keep` on 2026-11-30, `ROUTE_SEED` 2 (two of six seeds route it), 71 placed parts, 22 test pads, 224 vias; KiCad's check without violation, difference or open connection; the audit passed. `gen_fab.py` now exports with `--check-zones`.
 
 Of the five conditions in the verdict, 1 and 4 are met; 2 (the rails remark), 3 and 5 (frame height) remain. Of 3, revision 1.0 has been brought up (2026-11-30) and the firmware has the 2.0 pin map (0.9.0); the hot-plug peak is designed out instead of measured.
 
 **Pre-order check, 2026-12-04 to 06:** [`docs/hardware/rev-2.0-preorder-check.md`](docs/hardware/rev-2.0-preorder-check.md) re-derived every part type from the makers' documents, measured the board file and the order files, and changed four things (BMP580 mask, damper on `+5V`, SCD41 centre paste, switch pads). After it, on 2026-12-05 with Norman: the damper replaced by a series resistor, pours and capacitors back from the long edges (the assembly rails may be joined by a V-cut), three test pads more, the labels on the back cleared. R23 then got lands of its maker's size, R21 moved 2 mm away from it, the SCD41 was turned a quarter turn so that no wired pin faces the top edge, and SCL's run from the module is drawn by hand. On 2026-12-06 a protection switch (U10, TI TPS25200) took the place of the series resistor and the fuse, and C1 became 22 µF. The board is now 75 placed parts of 37 types, 25 test pads, 228 routed vias, seed 4.
+
+**Second pre-order check, 2026-12-07 and 08:** [`docs/hardware/rev-2.0-preorder-check-2.md`](docs/hardware/rev-2.0-preorder-check-2.md), on the board with the microphone (U11) and the light sensor (U12), routed completely: GO with the order's remarks and preview checks. It fixed thirteen findings, one commit each (U11's placement correction, U8's INT to ground, SCL past U8, the SGP41's SDA via, the SGP41's and U10's mask margins, the SCD41's lands, `check_fab.py`; in a second pass the SCD41's corners and pin-1 chamfer, U10's R0.05 corners, the SGP41's centre aperture, paste volumes for a 0.10 mm stencil, vias 0.09 mm from every land's opening, and `check_fab.py` comparing outlines and offsets); no part moved or added. The board is now 80 placed parts, 24 test pads, 215 vias, seed 4; the order files are of this board.
 
 How the review was done: the project was copied to a temporary folder outside the repository and all tools ran there; nothing in the repository was changed except this file. Six independent passes were made: five by scope (microcontroller, power and USB, sensors and small parts, display, manufacturing and parts), each reading the manufacturers' datasheets, and a sixth that re-checked every Major finding and every pinout marked "verified" from the primary sources without seeing the first passes' reasoning. Where the passes disagreed on severity, this report says so.
 
