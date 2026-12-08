@@ -124,10 +124,11 @@ LOW_HEIGHT = 1.45
 GAP = 0.3                    # board edge to wall: the routed edge is +-0.2 mm
 WALL = 2.0
 FRONT = 7.8                  # outer face of the front, above the board: 0.5 mm of air over the SCD41 at its largest
-                             # (6.8 mm), 0.2 mm after the 0.3 mm the island can lift (the third independent review's
-                             # B4, 2026-12-08: at 7.5 the grille's inside stood 0.2 mm over such a part, less than the
-                             # lift). 7.5 until then; 7.2 and 0.2 mm until 2026-12-04, when the 1.0 case's grille
-                             # touched the sensor
+                             # (6.8 mm), 0.4 mm after the ISLAND_LIFT the island's rests leave (the third independent
+                             # review's B4, 2026-12-08: at 7.5 the grille's inside stood 0.2 mm over such a part, less
+                             # than the 0.3 mm the island could lift then). 7.5 until then; 7.2 and 0.2 mm until
+                             # 2026-12-04, when the 1.0 case's grille touched the sensor. Kept at 7.8 when the rests
+                             # came (Norman: make sure there is actual room on top)
 PLATE = 1.2                  # front plate over the electronics and the panel
 GRILLE = 0.5                 # front plate over the sensor chamber
 AIR_BACK, BACK_PLATE = 3.5, 1.5
@@ -145,6 +146,17 @@ LIP_T, LIP_H, LIP_FIT = 0.9, 1.0, 0.1
 # sensor chamber, as on the 1.0 case moved back by DX
 PARTITION = (76.35, 77.15)                     # 0.8 mm, 0.35 mm of air to the slot's edges
 FINS_Y = tuple((a + 0.6, b - 0.6) for a, b in SLOTS_Y)   # the mill leaves round corners
+# The island rests against the front shell (2026-12-08, Norman). Until then every wall of the front stopped STANDOFF
+# above it, and the island, held only by the back shell's pins in H3 and H4, could rise that far: on the 1.0 case's
+# first print the grille touched the SCD41. Now a ledge on each of the partition's fins lies on the island's top along
+# the slot's edge, up to LEDGE_X1 (0.7 mm onto the island, 0.5 with the slot's +-0.2), 4 mm long at the slot's far ends,
+# beside the top and bottom bridges and clear of the parts (C9 5.7 mm away, R13 0.8 mm from ledge 2's corner; Norman:
+# smaller than the fins), and the hood's closed wall comes down to the board under H3 (HOOD_REST, a strip the pre-order
+# check found free of parts and bare copper). The island can then rise only by what the print leaves, ISLAND_LIFT
+# (about one of its 0.1 mm layers). Nothing changes behind it: it keeps its room down to the posts, held, not clamped.
+LEDGE_X1 = 78.2
+LEDGE_Y = ((FINS_Y[0][0], FINS_Y[0][0] + 4.0), (FINS_Y[1][1] - 4.0, FINS_Y[1][1]))   # y 3.6 to 7.6, 26.4 to 30.4
+ISLAND_LIFT = 0.1
 CELL_WALL = (91.6, 92.4)                       # x; from the shelf to the bottom wall
 SHELF = (12.7, 13.5)                           # y; from the cell wall to the end wall
 VENT, GRID = 1.2, 2.4
@@ -167,6 +179,7 @@ HOOD_CLOSED = ((91.6, 4.3, 97.4, 5.1), (96.6, 4.3, 97.4, 6.2), (96.6, 5.4, 102.3
 HOOD_SIDES = ((91.6, 5.1, 92.4, 12.7),)      # on the cell wall's line, from the closed wall to the shelf
 HOOD_SIDE_TOP = 5.0
 HOOD_X = (91.6, 102.3)
+HOOD_REST = (96.6, 5.4, 102.3, 6.2)          # the closed wall's part below H3, down to the board (see LEDGE_X1)
 # Labyrinth wall in the hood (the third independent review's B3, 2026-12-08): the hood is open towards the right
 # end wall, whose vents at y 7.2, 9.6 and 12.0 saw the SGP41's top straight (5251 rays). A wall across the hood
 # between the closed wall and the shelf, between C12/R14 (to x 100.88) and the end wall, from STANDOFF above the
@@ -383,7 +396,12 @@ def upper_slot_end(x):
 def hood():
     zg = FRONT - GRILLE
     baffle = xbox(BAFFLE_X, HOOD_CLOSED[2][3], SHELF[0], STANDOFF, BAFFLE_TOP)
-    return [box(*r, STANDOFF, zg) for r in HOOD_CLOSED] + [box(*r, STANDOFF, HOOD_SIDE_TOP) for r in HOOD_SIDES] + [baffle]
+    return [box(*r, STANDOFF, zg) for r in HOOD_CLOSED] + [box(*r, STANDOFF, HOOD_SIDE_TOP) for r in HOOD_SIDES] +         [baffle, box(*HOOD_REST, 0, STANDOFF + 0.01)]
+
+
+def island_rests():
+    """Where the island lies against the front shell, in plan on its top: the ledges beside the slot and the hood's wall."""
+    return [(SLOT_X[1], a, LEDGE_X1, b) for a, b in LEDGE_Y] + [HOOD_REST]
 
 
 def scd41(base_t=0.6, cap_h=5.2):
@@ -411,6 +429,10 @@ def front_shell():
             xbox(PARTITION, Y0, Y1, SEAM, STANDOFF)]
     # its fins through the milled slot, to 0.2 mm past the board's back; the back shell's wall is 0.1 below
     add += [xbox(PARTITION, a, b, SEAM - 0.2, STANDOFF) for a, b in FINS_Y]
+    # a ledge on each fin, on the island's top along the slot's edge (LEDGE_X1); its upper face at 45 degrees, so
+    # that it prints without support
+    x0 = PARTITION[1] - 0.01
+    add += [prism_xz([(x0, 0), (LEDGE_X1, 0), (LEDGE_X1, 0.25), (x0, 0.25 + LEDGE_X1 - x0)], a, b) for a, b in LEDGE_Y]
     # SHT45 cell
     add += [xbox(CELL_WALL, SHELF[1], Y1, STANDOFF, zg), box(CELL_WALL[0], SHELF[0], X1, SHELF[1], STANDOFF, zg)]
     # grille: slots with round ends on the 2.4 mm grid, in three rows parted by two cross ties as
@@ -645,6 +667,11 @@ def check(front, back, brk, pcb):
     assert abs((back & roof).volume - roof.volume) < 1e-6, "the microphone's channel is open past the board's edge"
     assert mx in BACK_X, "the microphone's channel needs the bottom wall's vent at its x"
     ways["sound through the bottom wall"] = (back, box(mx - 0.5, Y1 - 0.1, mx + 0.5, Y1 + WALL + 1, -4.0, -3.0))
+    # the island lies against the front shell where it should rest on it: the shell fills the 0.05 mm above each rest
+    for x0, y0, x1, y1 in island_rests():
+        probe = box(x0 + 0.25, y0 + 0.05, x1 - 0.05, y1 - 0.05, 0, 0.05)
+        hit = front & probe
+        assert hit is not None and abs(hit.volume - probe.volume) < 1e-6, f"the island's rest at x {x0} / y {y0} does not reach it"
     # the LED's light leaves only by its channel: the shroud and its cap closed round the 1.8 mm channel
     cap = box(LED[0] - 1.55, LED[1] - 1.75, LED[0] + 1.55, LED[1] + 1.75, 0.85, 1.15) - cyl(*LED, 1.9, 0, 2)
     assert abs((front & cap).volume - cap.volume) < 1e-6, "the LED's shroud is open beside the tube"
@@ -722,7 +749,7 @@ def check(front, back, brk, pcb):
         "bracket to the tail's fold": round(brk.distance_to(fold), 2),
         "back shell to the board": round((back - duct).distance_to(bare_board()), 2),
     }
-    want = {"grille over the SCD41": STANDOFF + 0.2, "BOOT tab to its button": 0.05 - NUB, "top wall to the RESET button": 0.05,
+    want = {"grille over the SCD41": ISLAND_LIFT + 0.4, "BOOT tab to its button": 0.05 - NUB, "top wall to the RESET button": 0.05,
             "LED shroud beside the LED": 0.25, "front shell to the glass": 0.2, "front shell to the bracket": 0.2,
             "bracket to the switches": 0.2, "bracket to the tail's fold": 0.2, "back shell to the board": 0.1,
             "front shell to the island's small parts": 0.1, "front shell to the light sensor": 0.1}
