@@ -147,7 +147,7 @@ Fixed: none beyond the A list (every B fix that was small needed hand-drawn copp
 | B3 | D1 pad 4 takes 0.70 mm of copper (hand-drawn 0.4 mm supply), median 0.26 | [M] audit | a 0.2 mm neck at the pad (hand-drawn). A skewed LED is reworkable and stops nothing; **after the check: fixed `9c685a1`**, 0.2 mm; on the closing board the router feeds the LED from the left along y 6.3, 0.2 mm into all three anode pads, and the hand-drawn via goes as a dead end |
 | B4 | U7 pad 2 takes 0.80 mm (router's 0.4 tab into the centre pad and the C11 link, widened by the tidy-up), median 0.30 | [M] audit | neck to 0.3 mm; revision 1.0's U7.2 took 0.70 mm and both boards' SGP41 work [P]; **after the check: fixed `9c685a1`**, the tab into the centre pad drawn by hand at 0.25 mm (as pad 4), C11's link 0.3; the router draws no tab where one is drawn |
 | B5 | Contact bounce at plug-in after U10 has turned on, with 1 to 3 m of thick cable from a 5.5 V source, can lift `+5V` to 6.0 to 6.3 V for microseconds against U3/U9's 6.0 V absolute maximum | [C] `bounce.py`; [R] SBVS320D | none for this order (USB does not specify bounce; U10's clamp speed unpublished [X]); measure TP1 single-shot at bring-up; **after the check: C3 and C15 10 µF (C96446), `25308e7`**: about 4.7 µF each at 5 V, the modelled peak 5.6 to 5.9 V, under the 6.0 V maximum |
-| B6 | Qwiic: the board's own worst coincident peak 0.65 to 0.69 A leaves about 0.18 A under U10's lowest limit (0.870 A) | [R] SLVSCJ0F eq. 1; [C] | budget of 0.15 A (0.2 A continuous) stated in `rev-2.0.md`; R23 80.6 k would raise the limit |
+| B6 | Qwiic: the board's own worst coincident peak 0.65 to 0.69 A leaves about 0.18 A under U10's lowest limit (0.870 A) | [R] SLVSCJ0F eq. 1; [C] | **fixed `8ef6909`**: a power budget in `rev-2.0.md` (board 0.7 A, Qwiic 0.2 A) and R23 80.6 kΩ: U10's lowest limit 1.08 A, 1.2 times the budget |
 | B7 | C24 (VCOM) keeps 0.173 µF at 18 V; Solomon's note asks > 0.25 µF (Good Display's reference is met) | [R] SSD1680 0.14 table 13-1; [C] Samsung curve | a second 1 µF 0603 on VCOM if bring-up shows ripple; **after the check: C24 2.2 µF 50 V (C913904), `25308e7`**: 0.372 µF at 18 V |
 | B8 | U3 at the coincident peak (SCD41 205 mA + SHT45 heater 100 mA) dissipates 0.54 to 0.71 W | [R][C] | firmware rule: no SHT45 heater during an SCD41 measurement (recorded in `rev-2.0.md`, firmware out of scope here) |
 | B9 | The display boost's peak current rests on the references' 0.5 A design point; the SSD1680's sense threshold is not published | [X] | scope R19 at bring-up: peak below 1.1 V |
@@ -240,11 +240,31 @@ An agent that had seen none of this work reviewed the board of `f504749` against
 **The review's other findings:**
 - **B3** (U10's centre land gets 80 % of TI's paste volume): this page's B20, no fix that keeps TI's 0.2 mm gap; stands.
 - **C1** (U3 and U9 placed by JLCPCB's other drawing): as [`ordering.md`](ordering.md) says; the engineer's picture decides ([below](#what-norman-must-look-at-during-the-order)).
-- **C2** (U1's supply pin on raw VBUS): Norman asked for a way to move it to `+5V` behind U10. A proposal is drawn and waits for his answer: VBUS's via from 32.6 / 19.0 to 31.3 / 18.4 and a 0.4 mm stub from pin 5 into the buck converter's feed.
+- **C2** (U1's supply pin on raw VBUS): moved to `+5V` behind U10 as drawn (Norman: "Yes"), `f679a30`: VBUS's via from 32.6 / 19.0 to 31.3 / 18.4 and a 0.4 mm stub from pin 5 into the buck converter's feed. ST's layout figure draws a 100 nF capacitor at that pin, which neither this page nor the review had noted: [open](#after-the-review-c2-and-the-power-budget-2026-12-08).
 - **C3** (U8's stubs cross 0.075 mm of the package outline inside the window), **C4** (U11's port at JLCPCB's least NPTH; the part being discontinued), **C5** (a Qwiic overload can trip U10 and reset the board): as above, no change.
 - **C6**: the rows for U2, Q1, L1 and U6 in [Part types](#part-types), the mask and via rows of the [cause table](#revision-10s-open-bmp580-each-candidate-cause-on-this-board), U12 in [Pad imbalances](#pad-imbalances-and-vias-near-lands) and four rows of [JLCPCB's rules](#jlcpcbs-rules-against-the-board) described the board before `82f84ad` or missed B2; corrected.
 
 **Where the review and this page differed** (its section 3): the U12 via (the review was right: B2) and U6's 4.9 against 5.0 (B1); the land tables (C6). On IO0 during reset (TDK's internal pull-down) and the worst-case 5 V load (0.65 to 0.69 A), the review agreed with this page.
+
+## After the review: C2 and the power budget (2026-12-08)
+
+Norman's answers to the review's C2, after a to-scale picture of its copper (`S\work\c2\pic\c2-u1.png`), and to this page's B6: "Yes" to C2; for R23 "budget based", which replaced his first yes to 45.3 kΩ.
+
+| Change | Finding | Commit |
+| --- | --- | --- |
+| U1's supply pin (pin 5) on `+5V` behind U10: VBUS's left run ends in a via at 31.3 / 18.4, the pin takes a 0.4 mm stub into the buck converter's feed | review C2 | `f679a30` |
+| U10's comment no longer counts U1 as left unprotected | review C2 | `820de50` |
+| R23 80.6 kΩ (C25921, extended) from a power budget: the board's own worst coincident load 0.7 A and the Qwiic connector's 0.2 A, 0.9 A; U10's lowest limit 1.2 times that, 1.08 to 1.33 A. The budget is a specification in [`rev-2.0.md`](rev-2.0.md#power-budget) | B6 | `8ef6909` |
+| Order files and pictures of that board | | `c6241b3` |
+| This section, the evidence and the notes | | this page's commit |
+
+**R23 at its highest limit, 1.33 A**: the router's 0.2 mm feed to U3 rises 29 K by IPC-2152 (figure 5-2 fit, still air, no planes; 38 K by IPC-2221B), under the 45 K that keeps it at 85 °C in 40 °C air, so it keeps its width. A heat model of this board's copper puts U10's junction at 58 to 65 °C and C29 at 51 to 60 °C in a fault that holds just under the limit, in 40 °C air, open or with the panel over the board: C29 stays X5R [C]. 45.3 kΩ (1.97 to 2.33 A), the value that covers everything on `+5V` at its own rating at once, was weighed and set aside ([`../decisions.md`](../decisions.md), "Current limit of the protection switch").
+
+**Closing run** (`gen_pcb.py --seeds=1-12`, no `--keep`, the board of `8ef6909`): on all eight boards KiCad counted (seeds 1, 3, 4, 6, 7, 9, 10, 12) nothing is open and the audit passes; seed 4 kept, 215 router vias (217 holes), 2071.2 mm of track. Its copper is `f679a30`'s, which differs from `10ff198`'s only in C2's pieces (seven out, five in). `check_schematic.py`, `check_pcb.py --require-routed` (0 open, 0 differences, only the 100 library warnings) and `audit_pcb.py` pass; so do `gen_fab.py`, `check_fab.py --jlc` ("The order files agree with the board"; C25921's footprint fetched for it), `gen_images.py` and `gen_case.py` (its STEP files differ only in their timestamps).
+
+**Open, for Norman:**
+- **A 100 nF capacitor at U1's supply pin.** ST's layout figure (DS4260 rev 7, figure 17) draws C_BUS = 100 nF beside the VBUS pin, and section 2.3 asks for a short track from the supply to the pin. On this board the nearest capacitor is C1, 22 µF, 6 mm of track away (C29, 19 mm, while the pin was on VBUS). A 0402 beside pin 5 (C1525, already in the parts list) would follow ST; it needs a place and a picture.
+- **The firmware has to keep the board within what the source offers**: a PC's USB 2.0 port gives 500 mA, below the budget and below the board's own worst moment. Reading the source's offer on CC1 / CC2 with IO1 is proposed and routed in a scratch copy, not on the board.
 
 ## Part types
 
@@ -340,7 +360,7 @@ Each load at its datasheet worst case, all at once ([C] S\work\power\calc.txt; s
 | +3V3 (U2 buck) | Wi-Fi TX 382 mA, LED 17 mA, pull-ups 1 mA, display 30 mA average (0.5 A pulses for about 6 µs from C25): **0.43 A** | 1 A; L1 peak 0.76 to 0.83 A against Isat 4.7 A; output 3.22 to 3.43 V | fine |
 | +3V3_SENS (U3) | SCD41 205 mA, SHT45 heater 100 mA, SGP41 7.2 mA, BMP581, ICS-43434, VEML6031, pull-ups: **315 mA** (215 without the heater) | 500 mA, limit 560 mA min; dropout needs VIN ≥ 3.52 V, VIN ≥ 4.28 V | fine; heat B8 |
 | +3V3_QWIIC (U9) | whatever J2 takes, up to U9's 560 to 865 mA limit | continuous about 0.22 A by U9's heat (JEDEC RthJA, 40 °C) | B6 |
-| +5V (U10 out) | buck input 334 to 379 mA, U3 315 mA: **0.65 to 0.69 A** at 5.0 to 4.40 V VBUS | U10 limit 0.870 A min (R23 100 k ± 1 %); USB default 500 mA | 0.18 A margin to the limit; peaks above 500 mA for milliseconds at a coincidence, average about 0.1 A (C) |
+| +5V (U10 out) | buck input 334 to 379 mA, U3 315 mA: **0.65 to 0.69 A** at 5.0 to 4.40 V VBUS | U10 limit 1.08 A min (R23 80.6 k ± 1 %, 100 ppm/K, since `8ef6909`; 0.870 A with 100 k before); USB default 500 mA | 0.39 A margin to the limit, 0.18 A over the budget with Qwiic's 0.2 A (`rev-2.0.md`, "Power budget"); peaks above 500 mA for milliseconds at a coincidence, average about 0.1 A (C) |
 
 | Path | mΩ | Narrowest / vias | Peak | Drop |
 | --- | --- | --- | --- | --- |
@@ -365,7 +385,7 @@ Every via carries at most 0.69 A; a 0.3 mm via has the copper of a 0.5 mm track 
 - **Fast rise while on** (not a USB case): about 8.0 to 8.4 V for microseconds by TI's figure 8-3 read with the rail's effective capacitance; U1 would not survive such a source either.
 - **Contact bounce** after turn-on: B5.
 - **Plug-in charge**: 4.7 µC into C29 against USB's 52.5 µC; after turn-on about 49 mA over 2 ms (TI gives no minimum rise time) [C].
-- **U1 on VBUS ahead of the switch**: does not conduct at any USB-allowed voltage (≤ 5.5 V < VBR 6 V min) [R DS4260].
+- **U1** (on VBUS ahead of the switch until `f679a30`, on `+5V` behind it since): does not conduct at any USB-allowed voltage (≤ 5.5 V < VBR 6 V min), and behind the switch it sees 5.55 V at most [R DS4260, SLVSCJ0F].
 No USB-allowed case passes a limit: no fix.
 
 ### Display supply stress
@@ -562,4 +582,4 @@ In the **production file** before releasing it: rails joined by tabs, none in th
 
 ## Commits
 
-Start `e919e1e`. On `main`, in order: `3955173`, `787adba`, `756ef26`, `11e41b6` (Norman's), `a019155`, `01e6f1b`, `28a3017`, `97ae048`, `120518a`, `bdf50ba`, `7e94fce`, `a5d7e46`; the second pass `0e21ba9`, `4547e49`, `efbc24d`, `78ec625`, `064372b`, `2d4ee00`, `b1e1a64`; and the commit that adds this page, which is the end. Nothing tagged, nothing ordered. After the check (B findings, 2026-12-08): `5e428ff`, `82f84ad`, `527653a`, `9c685a1`, `e9f1d1e`, `25308e7`, `c64520d`, `18eaf75`, `85fc19e`, `1bf09e7`, `e9e1ea2` and the commit that updates this page; then the serial number's field, `445368c`. Those up to `f504749` were pushed on Norman's word. After the independent review: `96c9984`, `3be134b`, `10ff198` and the commit that updates this page; not pushed.
+Start `e919e1e`. On `main`, in order: `3955173`, `787adba`, `756ef26`, `11e41b6` (Norman's), `a019155`, `01e6f1b`, `28a3017`, `97ae048`, `120518a`, `bdf50ba`, `7e94fce`, `a5d7e46`; the second pass `0e21ba9`, `4547e49`, `efbc24d`, `78ec625`, `064372b`, `2d4ee00`, `b1e1a64`; and the commit that adds this page, which is the end. Nothing tagged, nothing ordered. After the check (B findings, 2026-12-08): `5e428ff`, `82f84ad`, `527653a`, `9c685a1`, `e9f1d1e`, `25308e7`, `c64520d`, `18eaf75`, `85fc19e`, `1bf09e7`, `e9e1ea2` and the commit that updates this page; then the serial number's field, `445368c`. Those up to `f504749` were pushed on Norman's word. After the independent review: `96c9984`, `3be134b`, `10ff198` and the commit that updates this page. After the review's C2 and B6: `f679a30`, `820de50`, `8ef6909`, `c6241b3` and the commit that updates this page. None of those after `f504749` is pushed.

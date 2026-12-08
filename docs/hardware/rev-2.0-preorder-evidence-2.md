@@ -165,6 +165,19 @@ The runs behind [After the independent review](rev-2.0-preorder-check-2.md#after
 | `3be134b` U6 opening | `gen-b1.log`, `audit-b1.txt` (the `--keep` run: `+3V3_SENS` crossed itself, audit failed); `gen-full.log`, `check-full.txt`, `audit-full.txt` (the closing run); `mask-full.txt` | the eight counted seeds clean, 4 kept; the board equals the proposal's; least mask opening to other-net copper 0.150 mm (U6.21 to the link) |
 | `10ff198` order files | `gen_fab.txt`, `check_fab.txt` | "The order files agree with the board" |
 
+## After the review: C2 and the power budget (2026-12-08)
+
+The runs behind [After the review: C2 and the power budget](rev-2.0-preorder-check-2.md#after-the-review-c2-and-the-power-budget-2026-12-08). The proposals were routed first in scratch copies (`S\work\c2\`, `S\work\r23\`); the logs of the runs on `main` are in `S\work\c2r23\`.
+
+| Commit | Run | Result |
+| --- | --- | --- |
+| proposal C2 | `S\work\c2\`: `gen-c2.log`, `check-c2.txt`, `audit-c2.txt`, `diff-c2.txt`, `pic\c2-u1.png` | 0 open, 0 differences; audit passes; copper diff: C2's pieces only |
+| `f679a30` C2 | `check_sch_c2.log`, `gen_c2.log`, `check_pcb_c2.log`, `audit_c2.log` | ERC 0, netlist as intended; the eight counted seeds clean, 4 kept (215 vias, 2071.2 mm); 0 open, 0 differences; audit passes; the schematic equals the scratch copy's byte for byte; copper diff against `10ff198`: seven pieces out, five in, all C2's |
+| `8ef6909` R23 | `budget.py`, `ipc_budget.py`, `run-b-u2-h10.txt`, `run-b-u2-h38.txt`, `run-b-u3-h38.txt` (heat model `S\work\r23\thermal\model.py` at 1.333 A, U10 0.176 W); `check_sch_r23.log`, `gen_r23.log`, `check_pcb_r23.log`, `audit_r23.log` | 1.08 to 1.33 A; 0.2 mm track 29 K (IPC-2152), 38 K (IPC-2221B); board 1 mm from U10 +12.1 K open, +16.2 K under the panel, +18.6 K with the fault at U3; C29 +11 to +20 K; junction = 40 °C + that + 36.5 °C/W × 0.176 W; the eight counted seeds clean, 4 kept; copper identical to `f679a30`'s |
+| `c6241b3` order files | `gen_fab.log`, `check_fab_nojlc.log`, `check_fab_jlc.log` (JLCPCB footprints in `S\docs\jlc\`, C25921 fetched on 2026-12-08, `S\docs\jlcpcb\easyeda-2026-12-08\`, SHA-256 23f82390…dcef82), `gen_images.log`, `gen_case.log` | "The order files agree with the board"; 43 part types, 80 parts; 217 plated 0.3 mm holes |
+
+Sources added: ST DS4260 rev 7, figure 17 and section 2.3 (`S\work\power\st_usblc6-2.txt`); LCSC's part page for C25921 (UNI-ROYAL 0402WGF8062TCE, 80.6 kΩ, ±1 %, ±100 ppm/K, 87,800 in stock, "SMT Extended", 2026-12-08).
+
 ## Calculations
 
 The calculations are in the workstream scripts named above, with their inputs; the most used:
@@ -172,7 +185,7 @@ The calculations are in the workstream scripts named above, with their inputs; t
 - **Paste area ratio**: aperture area / (perimeter × stencil thickness), at 0.12 and 0.10 mm; `list_pads.py` gives it at 0.12.
 - **U8 stub**: land edge 0.925 mm from the centre, window edge 1.100: 0.175 mm bare × 0.2 mm = 0.035 mm² against a 0.0975 mm² land.
 - **I2C**: Cb = 12.0 (track, 2D field solve: 0.695 pF/cm) + 3.6 (vias) + 0.3 (pads) + 2 (module) + 50 (sensors) ≈ 68 pF; tr = 0.8473 × Rp × Cb.
-- **U10 current limit**: TI SLVSCJ0F equation 1 with R23 100 k ± 1 %: 870 / 970 / 1077 mA.
+- **U10 current limit**: TI SLVSCJ0F equation 1 with R23 100 k ± 1 %: 870 / 970 / 1077 mA; since `8ef6909` R23 80.6 k ± 1 % and ± 100 ppm/K over 0 to 85 °C: 1083 / 1204 / 1333 mA (`S\work\c2r23\budget.py`, every E96 value from 69.8 to 86.6 k; 82.5 k gives 1057 mA at the least).
 - **Plug-in ring**: RK4, 1 ns step, cable R and L, C29 on Samsung's bias curve, U1 as 6 V + 1.25 Ω (`calc.py`).
 - **Fold**: the tail as a half circle between the panel's back and J5's entry over every corner of the tolerances (`fold.py`).
 
