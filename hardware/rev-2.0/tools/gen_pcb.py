@@ -2717,9 +2717,12 @@ def main():
         if ref == "U2":
             # TPS62A01 (SOT-563, TI's DRL0006A): lands as TI's land pattern example draws them,
             # 0.67 x 0.30 mm with R0.05 corners, rows 1.48 mm apart, pitch 0.5 (datasheet, DRL0006A
-            # "Example board layout"); TI's stencil example is the same 1:1 on a 0.1 mm stencil, and
-            # its non-solder-mask-defined opening is "0.05 max" round the land, which the board's
-            # 1:1 opening keeps (the dam between two lands stays 0.20 mm). KiCad's SOT-563 has
+            # "Example board layout"); TI's stencil example is the same 1:1 on a 0.1 mm stencil. The
+            # mask opens 0.05 mm a side, TI's preferred non-solder-mask-defined land ("0.05 MAX
+            # AROUND", drawing 4223266/F): at 1:1, as until 2026-12-08, any registration error turns
+            # one edge of a 0.30 mm land into a mask-defined one, which is neither of TI's two
+            # options (the third independent review's B1, Norman). The dam between two lands is
+            # 0.10 mm, JLCPCB's least for green mask on 1 oz copper (0.20 at 1:1). KiCad's SOT-563 has
             # 0.675 x 0.35 mm lands with rows 1.425 apart; revision 1.0 carries those. Second
             # pre-order check, 2026-12-08: a maker's land pattern is followed.
             for pad in fp.Pads():
@@ -2730,6 +2733,7 @@ def main():
                 pad.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(0.67), FromMM(0.30)))
                 pad.SetShape(pcbnew.F_Cu, pcbnew.PAD_SHAPE_ROUNDRECT)
                 pad.SetRoundRectRadiusRatio(pcbnew.F_Cu, 0.05 / 0.30)
+                pad.SetLocalSolderMaskMargin(FromMM(0.05))
         if ref == "L1":
             # DFE252012F: lands as Murata's "Recommended PCB pattern" draws them, 0.8 x 2.0 mm, 1.2 mm
             # apart, 2.8 mm over both (specification J(E)TE243A-0017D-01, page 5). KiCad's footprint
