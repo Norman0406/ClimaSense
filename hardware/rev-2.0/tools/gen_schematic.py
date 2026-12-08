@@ -76,6 +76,19 @@ CAP = {  # value -> (footprint, LCSC, MPN)
     # TLV755P wants more than 0.47 uF at its pin. This one keeps 0.66 uF at 5 V.
     "1uF/50V": (C0603, "C15849", "CL10A105KB8NNNC"),
     "4.7uF/25V": (C0805, "C1779", "CL21A475KAQNNNE"),
+    # Since 2026-12-08 (second pre-order check, Norman: "all recommended"), same footprints:
+    # - the two linear regulators' input capacitors C3 and C15 are 10 uF, 25 V, X5R, 0603: in the
+    #   model of a cable's bounce at plug-in (the switch's input capacitor, the cable's inductance)
+    #   +5V then peaks at 5.6 to 5.9 V, under the TLV755P's 6.0 V maximum (with 1 uF up to 6.8 V);
+    #   the TPS25200's own soft start keeps the larger 5 V capacitance within USB's inrush rule;
+    # - VCOM's capacitor C24 is 2.2 uF, 50 V: it keeps 0.372 uF at 18 V, where the display controller's
+    #   guidance asks for more than 0.25 uF (the 1 uF kept 0.173). Samsung lists the part as not
+    #   recommended for new designs; JLCPCB held 362,240;
+    # - the charge pump's capacitor C26 is the 50 V version of the 4.7 uF: the same capacitance left at
+    #   20.5 V, at 41 % of its rating instead of 82 %.
+    "10uF/25V": (C0603, "C96446", "CL10A106MA8NRNC"),
+    "2.2uF/50V": (C0603, "C913904", "CL10A225KB8NNNC"),
+    "4.7uF/50V": (C0805, "C98192", "CL21A475KBQNNNE"),
 }
 
 
@@ -371,7 +384,7 @@ def build(lib: Library) -> Schematic:
     lin = u_ldo.pos(1)
     sch.wire(lin, (279.4, lin[1]))
     sch.power_at(279.4, lin[1], "+5V", (0, -1))
-    c_lin = cap("1uF/50V", 279.4, lin[1] + 3.81)
+    c_lin = cap("10uF/25V", 279.4, lin[1] + 3.81)
     sch.power_at(*c_lin.pos(2), "GND", (0, 1))
     sch.label(u_ldo, "3", "SENS_EN")
     sch.power(u_ldo, "2", "GND")
@@ -646,7 +659,7 @@ def build(lib: Library) -> Schematic:
     qin = u_q.pos(1)
     sch.wire(qin, (218.44, qin[1]))
     sch.power_at(218.44, qin[1], "+5V", (0, -1))
-    c_qin = cap("1uF/50V", 218.44, qin[1] + 3.81)
+    c_qin = cap("10uF/25V", 218.44, qin[1] + 3.81)
     sch.power_at(*c_qin.pos(2), "GND", (0, 1))
     sch.label(u_q, "3", "QWIIC_EN")
     sch.power(u_q, "2", "GND")
@@ -736,7 +749,7 @@ def build(lib: Library) -> Schematic:
         if net == "+3V3":
             cap_between("1uF/50V", x, 160.02, "+3V3")
         else:
-            cap_net("1uF/50V", x, 160.02, net)
+            cap_net("2.2uF/50V" if net == "EPD_VCOM" else "1uF/50V", x, 160.02, net)
 
     # boost converter
     l2 = sch.add("Device:L", "L2", "47uH", 457.2, 53.34, 90,
@@ -790,7 +803,7 @@ def build(lib: Library) -> Schematic:
         else:
             sch.label(d, "1", cathode)
         diodes.append(d)
-    c_pump = cap("4.7uF/25V", 515.62, 99.06)
+    c_pump = cap("4.7uF/50V", 515.62, 99.06)
     top = c_pump.pos(1)
     sch.wire(top, (top[0], top[1] - 2.54))
     sch.label_at(top[0], top[1] - 2.54, "EPD_SW", 90)
