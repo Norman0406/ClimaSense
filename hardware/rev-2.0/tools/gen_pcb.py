@@ -771,10 +771,21 @@ PLACEMENT.update({
     # ground pad and its via above.
     "R19": (59.9, 23.84, 90),
     # 1 Mohm gate pull-down, upright, on the gate line below R19: gate pad on the line, ground pad
-    # and its via below. It only holds the gate low while the panel does not drive it.
-    "R18": (59.9, 26.16, 270),
-    "D4": (51.2, 29.0, 180),      # VGL to the charge pump, under the inductor: pump node right, VGL left
-    "D3": (57.2, 29.2, 90),       # charge pump to ground, upright under the MOSFET: pump node up, ground down
+    # and its via below. It only holds the gate low while the panel does not drive it. At x 60.0, 0.1 mm
+    # right of R19, since 2026-12-08: D3's ground land stands below its via (see D3).
+    "R18": (60.0, 26.16, 270),
+    # VGL to the charge pump, under the inductor: pump node right, VGL left. At y 28.8 since 2026-12-08
+    # (Norman), with D3 and C28: their lands 0.4 mm from +5V's straight run at y 30.0 (0.2 at y 29.0);
+    # its courtyard stays 0.32 mm clear of L2's.
+    "D4": (51.2, 28.8, 180),
+    # Charge pump to ground, lying like D4 and level with it, above +5V's straight run at y 30.0:
+    # pump node left, ground right, straight up into R18's ground via
+    # (2026-12-08, Norman, open point 12 of the review). Upright under the MOSFET until then, it straddled
+    # +5V: its ground land lay below +5V on the top layer and its via below the six lines to the island
+    # on the bottom, and its ground reached the converter's input capacitor C25 only by 31 mm round +5V's
+    # corner (13.7 mm since). x 58.35 keeps its courtyard 0.03 mm clear of C26's; that puts the ground
+    # land at x 60.0, hence R18 there.
+    "D3": (58.35, 28.8, 180),
     # The seven 1 uF capacitors of J5's upper pins in a row along the top, 1.6 mm apart, the pad
     # that carries the voltage towards the pins. From the left in the order of their pins from the
     # bottom, so that their lines need not cross: +3V3 (pins 15, 16), VDD (18), VSH1 (20), VGH (21),
@@ -811,7 +822,7 @@ BACK_SIDE = {f"TP{n}" for n in range(1, 26)} - {"TP16"}   # (TP16 gone 2026-12-0
 FRAME_FEET = ((10.7, 0.6, 14.6, 5.6),      # top left, under the panel's corner (from x 8.8 until the LED moved there, 2026-12-03; 10.4 until it moved beside it, 2026-12-04)
               (12.6, 28.6, 18.2, 33.4),    # bottom left
               (63.8, 0.6, 69.6, 7.4),      # top right, above J5
-              (60.7, 26.4, 64.4, 31.4),    # bottom right, below J5 (the sensor regulator has the corner)
+              (60.8, 26.4, 64.4, 31.4),    # bottom right, below J5 (the sensor regulator has the corner; from x 60.7 until D3 lay down, 2026-12-08)
               (27.0, 9.0, 32.4, 17.0),     # middle, between the module and the buck converter
               (45.8, 21.2, 48.4, 27.4),    # below the display lines, left of the boost converter (from x 44.6 until 2026-12-05: R23's lands)
               (19.8, 0.6, 23.4, 3.9))      # top edge, between the LED resistors and the BOOT switch
@@ -1078,10 +1089,12 @@ PREROUTED = PREROUTED + EPD_LINES
 # side by side, 0.4 mm apart, between R19 and J5's pad row into pins 3 and 2: the sense line on
 # the left, since its pin is the upper one. Nothing crosses them. The gate pull-down R18 sits on
 # the gate line.
-# Charge pump: from C26's lower pad 2.3 mm to the right into D3 and 2.1 mm to the left into D4.
+# Charge pump: from C26's lower pad straight down onto one line at y 28.8 from D4's pump pad to D3's,
+# like the switch node's stub into its line (since 2026-12-08: D3 lies level with D4). D3's ground
+# land goes straight up into R18's ground via.
 # VGH (from D2's upper pad) and VGL (from D4's left pad) have their pins and capacitors at the top
-# of J5, beyond the display lines: the router takes them there on the bottom layer, as it did on
-# the board of 2026-11-23.
+# of J5, beyond the display lines: VGH goes there on the bottom layer, VGL round the converter by
+# hand (see VGL_ROUND, 2026-12-08).
 BOOST = (
     # with the 3V3 test pad on the back, on a via of this link
     # (Every point the router may attach to is on the 0.1 mm grid: it attaches on the grid, and its
@@ -1104,19 +1117,24 @@ BOOST = (
     )),
     dict(net="GND", pads=("R19.2",), vias=((59.9, 22.5),), tracks=((0.3, ((59.9, 23.33), (59.9, 22.5))),)),
     dict(net="EPD_GDR", pads=("Q1.1", "R18.1", "J5.2"), tracks=(
-        (0.2, ((58.69, 25.65), (59.9, 25.65))),
-        (0.2, ((59.9, 25.65), (60.6, 25.65), (60.9, 25.35), (60.9, 22.3), (61.2, 22.0), (_J5, 22.0))),
+        (0.2, ((58.69, 25.65), (60.0, 25.65))),
+        (0.2, ((60.0, 25.65), (60.6, 25.65), (60.9, 25.35), (60.9, 22.3), (61.2, 22.0), (_J5, 22.0))),
     )),
-    dict(net="GND", pads=("R18.2",), vias=((59.9, 27.6),), tracks=((0.3, ((59.9, 26.67), (59.9, 27.6))),)),
+    # R18's ground via, which D3's ground land joins from below (2026-12-08)
+    dict(net="GND", pads=("R18.2", "D3.1"), vias=((60.0, 27.6),), tracks=(
+        (0.3, ((60.0, 26.67), (60.0, 27.6))),
+        (0.4, ((60.0, 28.8), (60.0, 27.6))),
+    )),
     dict(net="EPD_PUMP", pads=("C26.2", "D3.2", "D4.1"), tracks=(
-        (0.3, ((54.9, 27.95), (56.2, 27.95), (56.6, 27.55), (57.2, 27.55))),
-        (0.3, ((54.9, 27.95), (54.5, 28.6), (54.1, 29.0), (52.85, 29.0))),
+        (0.3, ((54.9, 27.95), (54.9, 28.8))),
+        (0.3, ((52.85, 28.8), (54.9, 28.8))),
+        (0.3, ((54.9, 28.8), (56.7, 28.8))),
     )),
-    dict(net="GND", pads=("D3.1",), vias=((58.4, 30.85),), tracks=((0.4, ((57.2, 30.85), (58.4, 30.85))),)),
 )
 # +5V's run along the bottom of the converter, from the switch's side to the sensor regulator, drawn by
 # hand (2026-12-07, Norman's review: "straighten the trace around it perfectly"). Straight at y 30.0
-# from x 46.0 to 67.3: 0.2 mm from D4's pads above and from D3's ground land below, once D3 stands
+# from x 46.0 to 67.3: 0.4 mm from D4's and D3's pads above since 2026-12-08 (both lie at y 28.8);
+# 0.2 mm from D4's pads above and from D3's ground land below before that, once D3 stood
 # 0.3 mm lower than it did (it stood at y 28.9, and the router's run stepped up to y 29.7 beside its
 # land). The router joins both ends. Left to the router after D3 moved it went round D3 along y 31.7.
 PLUS5_FEED = (dict(net="+5V", tracks=(
@@ -1188,30 +1206,37 @@ PREROUTED = PREROUTED + tuple(
          tracks=((0.2, ((x, round(DRIVE_CAP_Y + 0.775, 3)), (x, y))),))
     for ref, (name, cap, x, y) in DRIVE_PADS.items())
 PLACEMENT.update({ref: (x, y, 0) for ref, (name, cap, x, y) in DRIVE_PADS.items()})
-# VGL's run on the bottom layer from TP20's via down to a via above D4's line (2026-12-07, Norman):
-# the router's own run took three steps of 0.1 to 0.2 mm on the way that nothing beside it asked
-# for. Straight at x 59.3: 0.2 mm from R19's ground via (x 59.4 came to 0.10 mm, under the 0.15 mm
-# rule); the router lays VGH to the right of it (x 59.9) and joins the via at the bottom to D4 on
-# the top layer. Proposal: docs/images/rev-2.0/vgl-straight-proposal.png. Since Norman's review of
-# 2026-12-07 ("This via is not centered") the line runs at x 59.1, straight into the via's centre; it ran
-# at x 59.3 with a diagonal step into the via. The via cannot move onto x 59.3 instead: R18's ground pad
-# on the top layer stands 0.3 mm from that line. At x 59.1 the line keeps 0.3 to 0.4 mm from the vias
-# beside it (R19's ground via, VGH's via, a stitching via).
-PREROUTED = PREROUTED + (
-    dict(net="EPD_VGL", pads=("TP20.1",), vias=((59.1, 26.4),), tracks=(
-        (0.2, ((58.4, 10.0), (58.4, 10.6), (59.1, 11.3), (59.1, 26.4)), "bottom"),)),
+# VGL from TP20's via to D4 and C28, drawn by hand round the boost converter (2026-12-08, Norman; review,
+# open point 12): on the bottom layer down x 59.1 as before, to above the converter, left at y 20.6 above
+# C25 (0.4 mm from BUSY's run at y 20.0 and from C25's ground via), down x 48.8 outside L2 (0.2 mm from
+# the 3V3 test pad TP2) to a via, and on the top layer straight down onto the link from D4 to C28.
+# Proposal: docs/images/rev-2.0/vgl-round-proposal.png. Until then VGL ran on down x 59.1 to a via at
+# y 26.4, inside the bottom area kept for ground under the switching loop (DISPLAY_GROUND_AREAS) and
+# between R19's ground via and the rest of that area, and on the top layer back between C26's pads
+# (0.25 mm from the switch node's pad) to D4: R19's ground via reached C25's on the bottom layer only
+# by 16 mm round VGL's end (7.3 mm now, the straight line is 7.0). (Straight at x 59.1 since Norman's
+# review of 2026-12-07, "This via is not centered"; at x 59.3 with a diagonal step before that.)
+VGL_ROUND = (
+    dict(net="EPD_VGL", pads=("TP20.1", "D4.2", "C28.1"), vias=((48.8, 27.7),), tracks=(
+        (0.2, ((58.4, 10.0), (58.4, 10.6), (59.1, 11.3), (59.1, 20.1), (58.6, 20.6), (49.3, 20.6), (48.8, 21.1),
+               (48.8, 27.7)), "bottom"),
+        (0.2, ((48.8, 27.7), (48.8, 28.8))),
+        (0.3, ((49.55, 28.8), (48.8, 28.8))),
+        (0.3, ((48.8, 28.8), (48.075, 28.8))),
+    )),
 )
+PREROUTED = PREROUTED + VGL_ROUND
 PLACEMENT["TP22"] = (*RST_PAD, 0)
 # A second capacitor on VGH and on VGL, at the diodes (2026-11-25, Norman), as the reference circuit
 # draws the one on VGH: C27 upright beside D2, its VGH pad level with D2's cathode, 2 mm away;
 # C28 left of D4's anode, 1.5 mm away. Each on a 0.3 mm link, each with its own ground via. The
 # first ones stay at J5.
 PLACEMENT["C27"] = (56.9, 21.525, 270)    # VGH pad at the top, level with D2's cathode; ground pad below
-PLACEMENT["C28"] = (47.3, 29.0, 180)      # VGL pad on the right, towards D4
+PLACEMENT["C28"] = (47.3, 28.8, 180)      # VGL pad on the right, towards D4 (level with D4: y 29.0 until 2026-12-08)
 PREROUTED = PREROUTED + (
     dict(net="EPD_VGH", pads=("D2.1", "C27.1"), tracks=((0.3, ((54.9, 20.75), (56.9, 20.75))),)),
     dict(net="GND", pads=("C27.2",), vias=((57.9, 22.3),), tracks=((0.3, ((56.9, 22.3), (57.9, 22.3))),)),
-    dict(net="EPD_VGL", pads=("D4.2", "C28.1"), tracks=((0.3, ((49.55, 29.0), (48.075, 29.0))),)),
+    # (the link from D4 to C28 is in VGL's own group since 2026-12-08: VGL_ROUND)
     dict(net="GND", pads=("C28.2",), vias=((45.6, 29.0),), tracks=((0.3, ((46.525, 29.0), (45.6, 29.0))),)),
 )
 # The top layer between the boost inductor's pads is kept for ground too (2026-11-25): the router
@@ -1531,8 +1556,8 @@ BUNDLE = (
     # (The pull-ups' supply, pad 1 of R12 and R13, the router takes from the island's 3.3 V.)
     # IO8's pull-up R8 straight below its pin
     dict(net="IO8", pads=("U4.10", "R8.2"), tracks=((0.2, ((_LOW[10], _LOW_PAD), (_LOW[10], 28.19))),)),
-    # C28's ground via moves up, off the bundle's lanes
-    dict(net="GND", pads=("C28.2",), vias=((46.5, 27.9),), tracks=((0.3, ((46.5, 27.9), (46.5, 28.6))),)),
+    # C28's ground via moves up, off the bundle's lanes (0.2 mm higher with C28 since 2026-12-08)
+    dict(net="GND", pads=("C28.2",), vias=((46.5, 27.7),), tracks=((0.3, ((46.5, 27.7), (46.5, 28.4))),)),
     # The light sensor's ground pin 4 at the top edge: the I2C pair's lanes run under it on the bottom
     # layer, so it has no via of its own, and the island has no pour. It goes round the part's right
     # side on the top layer to the other ground pin, 1: along the top edge (0.7 mm from it), down
@@ -1884,7 +1909,7 @@ PATCH_VIA_PAD = 0.5           # from the via's edge to any pad, as for the stitc
 # MIC_FEEDS, their bridge rows and the legs to the microphone; the tidy-up keeps them), and the open
 # connections run from the two pins to the hops.
 ROUTE_SKIP = ()          # (2026-12-07: the clocks have their way, BUNDLE)
-ROUTE_SEED = 2   # 2026-12-08, pad balance (Norman: the ground lands of C7, C18, C20 to C24, C32, R15 and R23 out of the pour; the +3V3 trunk past R8 and R6, wide tracks kept the mask margin plus 0.09 mm off a thin land; VBUS under R24; the Qwiic supply 0.2 mm past R16; C33 at 0.2 mm in the feed's group), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 5, 7, 9, 10, 11) nothing is open and the audit passes; 2 is the one the run kept (221 vias, 2088.8 mm of track). Before that, ROUTE_SEED = 2: 2026-12-08, U2's mask 0.05 mm a side (the third independent review's B1, Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 5, 7, 8, 9, 10) nothing is open and the audit passes; 2 is the one the run kept (221 vias, 2085.2 mm of track), its copper the same as the run before's. Before that, 2026-12-08, C33 at U1's supply pin and VBUS's via at 30.1 / 19.0 (Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 8, 10, 12) nothing is open and the audit passes; 2 is the one the run kept (221 vias, 2085.2 mm of track). Before that, ROUTE_SEED = 6: 2026-12-08, CC sensing (R26, R27 and C32 on IO1, SENS_EN on IO8, R5 gone; Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 6, 7, 8, 12) nothing is open and the audit passes; 6 is the one the run kept (222 vias, 2091.7 mm of track). Every seed has 0.4 mm of +3V3 in the display bundle: the router's way into a via at 41.4 / 17.2, west of the first display line, since R5's 3.3 V land is gone. Before that, ROUTE_SEED = 4: 2026-12-08, R23 71.5 k (Norman's power budget of 1.0 A), seeds 1-12: on all eight boards KiCad counted (1, 3, 4, 6, 7, 9, 10, 12) nothing is open and the audit passes; 4 is the one the run kept (214 vias, 2071.6 mm of track), with the copper of the run before. Before that, ROUTE_SEED = 4: 2026-12-08, the 0.4 mm feed to U3 (SWITCH_OUT_TRACKS, Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 7, 9, 10) nothing is open and the audit passes; 4 is the one the run kept (214 vias, 2071.6 mm of track). Before that, ROUTE_SEED = 4: 2026-12-08, U1's supply pin on +5V (review C2) and R23 80.6 k (power budget), seeds 1-12: on all eight boards KiCad counted (1, 3, 4, 6, 7, 9, 10, 12) nothing is open and the audit passes; 4 is the one the run kept (215 vias, 2071.2 mm of track). Before that, ROUTE_SEED = 4: 2026-12-08, second pre-order check, closing run after the review's B findings (silkscreen 0.15 mm off the pads, the test pads' rings wider, FH1 and FH2 without screws, C7 turned, the necks, the capacitor swaps), seeds 1-12: on all eight boards KiCad counted (1, 3, 4, 5, 6, 7, 9, 10) nothing is open and the audit passes; 4 is the one the run kept (215 vias, 2070.5 mm of track, 53.2 mm2 of pour left unconnected, as on 7). Before that, ROUTE_SEED = 7: 2026-12-08, second pre-order check, after the review's B findings (U2, L1 and Q1 on their makers' lands; small two-terminal parts' ground and resistor supply lands at 0.2 mm, B19), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 6, 7, 9, 10) nothing is open and the audit passes; 7 is the one the run kept (217 vias, 2070.0 mm of track). Before that, ROUTE_SEED = 4: 2026-12-08, second pre-order check (router vias kept 0.09 mm plus the land's mask margin from every land, MASK_TO_COPPER in route_board.py; SW1.2's via at y 4.1; SCD41, TPS25200, SGP41 and ICS-43434 apertures), seeds 1-12: on the eight boards KiCad counted (1, 3, 4, 7, 9, 10, 11, 12) nothing is open on 3, 4 and 9 and the audit passes on all three; 4 is the one the run kept again (215 vias against 216 on 3 and 218 on 9; 38.6 mm2 of pour left unconnected, as on 3, against 62.8 on 9). Before that, ROUTE_SEED = 4: 2026-12-07, second pre-order check, closing run (U8 INT to ground, SCL past U8 at y 23.6, U7's SDA via moved, U7/U10 mask margins, SCD41 lands as Sensirion's), seeds 1-12: on the eight boards KiCad counted (1, 3, 4, 7, 9, 10, 11, 12) nothing is open on 3, 4 and 9 and the audit passes on all three; 4 is the one the run kept (215 vias, 38.6 mm2 of pour left unconnected against 62.8 and 62.4). Before that, ROUTE_SEED = 1: 2026-12-07, night (the hand-drawn fixes from Norman's review: the protection switch's tracks on its pins' centre lines, D3 0.3 mm down with +5V drawn straight past it, EPD_DC straight, SCL's turn, the tongue's turns set and its supply drawn by hand, +5V one width on the bottom), seeds 1-12: on all eight boards KiCad counted (1, 2, 5, 6, 7, 8, 11, 12) nothing is open and the audit passes; 1 is the one the run kept (215 vias). Before that, ROUTE_SEED = 3: 2026-12-07, evening (the router's tidy-up rules from Norman's review: no copper over a pad of its own net off its centre lines, steps of up to 1 mm between parallel runs, thin necks, entries into off-grid pads, loops): seed 3 passed the board check and the audit (217 vias). Before that, 2026-12-07, late (test pads in the centre, sensor names, VBUS straightened), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 7, 8, 11, 12) nothing is open; the audit passes on 3 and 7 and fails on the others with a loop of +3V3_SENS by R14 (a via with two short stubs); 3 is the one the run kept (216 vias). Before that, ROUTE_SEED = 4: 2026-12-07, night, closing run (the two clocks left out at the module, ROUTE_SKIP; C30 redrawn), seeds 1-12: on all eight boards KiCad counted (1 to 7, 11) exactly the two left-out connections are open; 4 is the one the run kept (239 vias). Before that, the closing run of 2026-12-06 (protection switch U10 in place of the series resistor and the fuse; single vias at its output and at the buck converter's grounds), seeds 1-12: on four of the eight boards it was given (4, 7, 8, 10) KiCad counts no open connection and the audit passes; on the other four one connection is open; 4 is the one the run kept, and it passes the whole rule check (the run itself counts open connections only). Earlier that day, with doubled vias: four of eight as well (1, 4, 7, 12), seed 7; with R23 upright and 0.4 mm lower (its pad then touched U10's pin-1 mark) all eight were clean. (2026-12-05, before the switch: nine of twelve, seed 6.)
+ROUTE_SEED = 2   # 2026-12-08, the boost converter's ground (Norman: D3 flat with its ground straight up into R18's via, R18 at x 60.0, VGL round the converter, D3, D4 and C28 at y 28.8), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 7, 9, 10) nothing is open and the audit passes; 2 is the one the run kept (222 vias, 2089.6 mm of track). The router's own count says 4 open on every seed (+3V3_SENS in the island), as in every run since the C2 round. Before that, ROUTE_SEED = 2: 2026-12-08, pad balance (Norman: the ground lands of C7, C18, C20 to C24, C32, R15 and R23 out of the pour; the +3V3 trunk past R8 and R6, wide tracks kept the mask margin plus 0.09 mm off a thin land; VBUS under R24; the Qwiic supply 0.2 mm past R16; C33 at 0.2 mm in the feed's group), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 5, 7, 9, 10, 11) nothing is open and the audit passes; 2 is the one the run kept (221 vias, 2088.8 mm of track). Before that, ROUTE_SEED = 2: 2026-12-08, U2's mask 0.05 mm a side (the third independent review's B1, Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 5, 7, 8, 9, 10) nothing is open and the audit passes; 2 is the one the run kept (221 vias, 2085.2 mm of track), its copper the same as the run before's. Before that, 2026-12-08, C33 at U1's supply pin and VBUS's via at 30.1 / 19.0 (Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 8, 10, 12) nothing is open and the audit passes; 2 is the one the run kept (221 vias, 2085.2 mm of track). Before that, ROUTE_SEED = 6: 2026-12-08, CC sensing (R26, R27 and C32 on IO1, SENS_EN on IO8, R5 gone; Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 6, 7, 8, 12) nothing is open and the audit passes; 6 is the one the run kept (222 vias, 2091.7 mm of track). Every seed has 0.4 mm of +3V3 in the display bundle: the router's way into a via at 41.4 / 17.2, west of the first display line, since R5's 3.3 V land is gone. Before that, ROUTE_SEED = 4: 2026-12-08, R23 71.5 k (Norman's power budget of 1.0 A), seeds 1-12: on all eight boards KiCad counted (1, 3, 4, 6, 7, 9, 10, 12) nothing is open and the audit passes; 4 is the one the run kept (214 vias, 2071.6 mm of track), with the copper of the run before. Before that, ROUTE_SEED = 4: 2026-12-08, the 0.4 mm feed to U3 (SWITCH_OUT_TRACKS, Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 7, 9, 10) nothing is open and the audit passes; 4 is the one the run kept (214 vias, 2071.6 mm of track). Before that, ROUTE_SEED = 4: 2026-12-08, U1's supply pin on +5V (review C2) and R23 80.6 k (power budget), seeds 1-12: on all eight boards KiCad counted (1, 3, 4, 6, 7, 9, 10, 12) nothing is open and the audit passes; 4 is the one the run kept (215 vias, 2071.2 mm of track). Before that, ROUTE_SEED = 4: 2026-12-08, second pre-order check, closing run after the review's B findings (silkscreen 0.15 mm off the pads, the test pads' rings wider, FH1 and FH2 without screws, C7 turned, the necks, the capacitor swaps), seeds 1-12: on all eight boards KiCad counted (1, 3, 4, 5, 6, 7, 9, 10) nothing is open and the audit passes; 4 is the one the run kept (215 vias, 2070.5 mm of track, 53.2 mm2 of pour left unconnected, as on 7). Before that, ROUTE_SEED = 7: 2026-12-08, second pre-order check, after the review's B findings (U2, L1 and Q1 on their makers' lands; small two-terminal parts' ground and resistor supply lands at 0.2 mm, B19), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 6, 7, 9, 10) nothing is open and the audit passes; 7 is the one the run kept (217 vias, 2070.0 mm of track). Before that, ROUTE_SEED = 4: 2026-12-08, second pre-order check (router vias kept 0.09 mm plus the land's mask margin from every land, MASK_TO_COPPER in route_board.py; SW1.2's via at y 4.1; SCD41, TPS25200, SGP41 and ICS-43434 apertures), seeds 1-12: on the eight boards KiCad counted (1, 3, 4, 7, 9, 10, 11, 12) nothing is open on 3, 4 and 9 and the audit passes on all three; 4 is the one the run kept again (215 vias against 216 on 3 and 218 on 9; 38.6 mm2 of pour left unconnected, as on 3, against 62.8 on 9). Before that, ROUTE_SEED = 4: 2026-12-07, second pre-order check, closing run (U8 INT to ground, SCL past U8 at y 23.6, U7's SDA via moved, U7/U10 mask margins, SCD41 lands as Sensirion's), seeds 1-12: on the eight boards KiCad counted (1, 3, 4, 7, 9, 10, 11, 12) nothing is open on 3, 4 and 9 and the audit passes on all three; 4 is the one the run kept (215 vias, 38.6 mm2 of pour left unconnected against 62.8 and 62.4). Before that, ROUTE_SEED = 1: 2026-12-07, night (the hand-drawn fixes from Norman's review: the protection switch's tracks on its pins' centre lines, D3 0.3 mm down with +5V drawn straight past it, EPD_DC straight, SCL's turn, the tongue's turns set and its supply drawn by hand, +5V one width on the bottom), seeds 1-12: on all eight boards KiCad counted (1, 2, 5, 6, 7, 8, 11, 12) nothing is open and the audit passes; 1 is the one the run kept (215 vias). Before that, ROUTE_SEED = 3: 2026-12-07, evening (the router's tidy-up rules from Norman's review: no copper over a pad of its own net off its centre lines, steps of up to 1 mm between parallel runs, thin necks, entries into off-grid pads, loops): seed 3 passed the board check and the audit (217 vias). Before that, 2026-12-07, late (test pads in the centre, sensor names, VBUS straightened), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 7, 8, 11, 12) nothing is open; the audit passes on 3 and 7 and fails on the others with a loop of +3V3_SENS by R14 (a via with two short stubs); 3 is the one the run kept (216 vias). Before that, ROUTE_SEED = 4: 2026-12-07, night, closing run (the two clocks left out at the module, ROUTE_SKIP; C30 redrawn), seeds 1-12: on all eight boards KiCad counted (1 to 7, 11) exactly the two left-out connections are open; 4 is the one the run kept (239 vias). Before that, the closing run of 2026-12-06 (protection switch U10 in place of the series resistor and the fuse; single vias at its output and at the buck converter's grounds), seeds 1-12: on four of the eight boards it was given (4, 7, 8, 10) KiCad counts no open connection and the audit passes; on the other four one connection is open; 4 is the one the run kept, and it passes the whole rule check (the run itself counts open connections only). Earlier that day, with doubled vias: four of eight as well (1, 4, 7, 12), seed 7; with R23 upright and 0.4 mm lower (its pad then touched U10's pin-1 mark) all eight were clean. (2026-12-05, before the switch: nine of twelve, seed 6.)
 
 
 def P(x, y):
