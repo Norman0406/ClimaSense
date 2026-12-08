@@ -178,6 +178,22 @@ The runs behind [After the review: C2 and the power budget](rev-2.0-preorder-che
 
 Sources added: ST DS4260 rev 7, figure 17 and section 2.3 (`S\work\power\st_usblc6-2.txt`); LCSC's part page for C25921 (UNI-ROYAL 0402WGF8062TCE, 80.6 kΩ, ±1 %, ±100 ppm/K, 87,800 in stock, "SMT Extended", 2026-12-08).
 
+## After the decisions: a budget of 1.0 A, CC sensing and C33 (2026-12-08)
+
+The runs behind [After the decisions](rev-2.0-preorder-check-2.md#after-the-decisions-a-budget-of-10-a-cc-sensing-and-c33-2026-12-08). CC sensing and C33 were routed first in scratch copies (`S\work\cc\`, `S\work\cc4\`, `S\work\cbus\`, the changes as patch specs in their `patch\` folders, applied to `main` with `S\work\cc\patch\apply.py`); the logs of the runs on `main` are in `S\work\c2r23\` (`8e879ed`, `1cea827`), `S\work\cc4\main_*` (`ae90821`) and `S\work\cbus\main_*` (`601666b`, order files).
+
+| Commit | Run | Result |
+| --- | --- | --- |
+| `8e879ed` feed | `gen_feed.log`, `check_pcb_feed.log`, `audit_feed.log`, `diff_feed.txt` | the eight counted seeds clean, 4 kept (214 vias, 2071.6 mm); 0 open, 0 differences; audit passes |
+| `1cea827` R23 | `budget2.py` → `budget2.txt`, `ipc_budget2.py` → `ipc_budget2.txt`, heat model `S\work\r23\thermal\model.py` at 1.496 A, U10 0.222 W → `thermal715\run-*.txt`, `probe-*.txt`; `gen_sch_715.log`, `check_sch_715.log`, `gen_715.log`, `check_pcb_715.log`, `audit_715.log` | 1.23 / 1.36 / 1.50 A; 0.4 mm 15.8 K, 0.2 mm 37.8 K at 1.496 A, 0.4 mm 41.6 K at 2.33 A; ring 2 mm from U10's centre +15.2 K open, +20.4 K under the panel, +22.3 K with the fault at U3; C29 +14.1 to +23.2 K; junction = 40 °C + ring + 36.5 °C/W × 0.222 W; the eight counted seeds clean, 4 kept, the copper of `8e879ed` |
+| proposal CC | `S\work\cc\` (first copy), `S\work\cc4\`: `gen-cc4.log`, `check-cc4.txt`, `audit-cc4.txt`, `diff-cc4.txt`, `pic\` | 0 open, 0 differences; audit passes; 0.4 mm of `+3V3` in the display bundle on every seed |
+| `ae90821` CC | `main_gen_sch.log`, `main_check_sch.log`, `main_gen_pcb.log`, `main_check_pcb.log`, `main_audit.log`, `main_diff.txt` | ERC 0, netlist as intended; the eight counted seeds clean, 6 kept (222 vias, 2091.7 mm); 0 open, 0 differences; audit passes |
+| proposal C33 | `S\work\cbus\`: `crtyd.py`, `tracks_near.py`, `pairs_cbus.py`, `gen-cbus2.log`, `check-cbus2.txt`, `audit-cbus2.txt`, `diff-cbus2.txt`, `pic\cbus-u1.png`, `pic\cbus-epd.png` | courtyards 0.02 mm from U1's and C1's; 0 open, 0 differences; audit passes |
+| `601666b` C33 | `main_gen_sch.log`, `main_check_sch.log`, `main_gen_pcb.log`, `main_check_pcb.log`, `main_audit.log` | ERC 0, netlist as intended (107 parts, 51 nets); the eight counted seeds clean, 2 kept (221 vias, 2085.2 mm); 0 open, 0 differences; audit passes |
+| `24de7ab` order files | `gen_fab.log`, `check_fab_nojlc.log`, `check_fab_jlc.log` (JLCPCB footprints in `S\docs\jlc\`, C43534 fetched on 2026-12-08, `S\docs\jlcpcb\easyeda-2026-12-08c\`, SHA-256 0885db7a…c1ca), `gen_images.log`, `gen_case.log` | "The order files agree with the board"; 43 part types, 83 parts; 225 plated 0.3 mm holes; largest offset 0.168 mm, L1 |
+
+Sources added: USB Type-C Cable and Connector Specification R2.0, August 2019 (usb.org, `S\docs\typec-spec\typec-r2.0-2019-08.pdf`, SHA-256 87d15160…9981; tables 4-25, 4-29, 4-31 and 4-36, sections 4.5.2.3 and 4.6.2.1; page renders and text in `S\work\typec\`); LCSC's part page for C43534 (UNI-ROYAL 0402WGF7152TCE, 71.5 kΩ, ±1 %, ±100 ppm/K, 110,500 in stock, "SMT Extended", 2026-12-08).
+
 ## Calculations
 
 The calculations are in the workstream scripts named above, with their inputs; the most used:
@@ -185,7 +201,8 @@ The calculations are in the workstream scripts named above, with their inputs; t
 - **Paste area ratio**: aperture area / (perimeter × stencil thickness), at 0.12 and 0.10 mm; `list_pads.py` gives it at 0.12.
 - **U8 stub**: land edge 0.925 mm from the centre, window edge 1.100: 0.175 mm bare × 0.2 mm = 0.035 mm² against a 0.0975 mm² land.
 - **I2C**: Cb = 12.0 (track, 2D field solve: 0.695 pF/cm) + 3.6 (vias) + 0.3 (pads) + 2 (module) + 50 (sensors) ≈ 68 pF; tr = 0.8473 × Rp × Cb.
-- **U10 current limit**: TI SLVSCJ0F equation 1 with R23 100 k ± 1 %: 870 / 970 / 1077 mA; since `8ef6909` R23 80.6 k ± 1 % and ± 100 ppm/K over 0 to 85 °C: 1083 / 1204 / 1333 mA (`S\work\c2r23\budget.py`, every E96 value from 69.8 to 86.6 k; 82.5 k gives 1057 mA at the least).
+- **U10 current limit**: TI SLVSCJ0F equation 1 with R23 100 k ± 1 %: 870 / 970 / 1077 mA; since `8ef6909` R23 80.6 k ± 1 % and ± 100 ppm/K over 0 to 85 °C: 1083 / 1204 / 1333 mA (`S\work\c2r23\budget.py`, every E96 value from 69.8 to 86.6 k; 82.5 k gives 1057 mA at the least); since `1cea827` R23 71.5 k: 1227 / 1358 / 1496 mA (`S\work\c2r23\budget2.py` → `budget2.txt`; 73.2 k gives 1198 mA at the least, 45.3 k 1967 / 2330 at the least and most).
+- **CC sensing**: node = V(CC) × (R27 + Rd) / (R26 + R27 + Rd), the facing pin's voltage through R26 against the other branch, R27 and that pin's Rd to ground: 0.512, 0.507 to 0.517 with 1 % parts; the thresholds 0.66 and 1.23 V × 0.512 = 0.338 and 0.630 V; each class's range × the ratio's spread ± the ADC's 12 mV keeps 5 to 22 mV from them; time constant (R26 + the pin's Rp ∥ Rd) ∥ (R27 + Rd), about 52 kΩ, × C32's 100 nF, about 5 ms (by hand, from the specification's tables).
 - **Plug-in ring**: RK4, 1 ns step, cable R and L, C29 on Samsung's bias curve, U1 as 6 V + 1.25 Ω (`calc.py`).
 - **Fold**: the tail as a half circle between the panel's back and J5's entry over every corner of the tolerances (`fold.py`).
 

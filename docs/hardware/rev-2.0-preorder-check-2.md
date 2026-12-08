@@ -17,6 +17,7 @@ Evidence classes, on every claim: **[M]** measured on the files (script and outp
 - **What no file can show [X]:** the soldering, JLCPCB's stencil and rails, and which drawing JLCPCB places U3, U9, Q1 and U11 by. These are the order's remarks and the preview checks.
 - **After the check, Norman had the recommended B findings fixed** (2026-12-08, [After the check](#after-the-check-the-b-findings-2026-12-08)): the closing board passes every check again, the order files included. The verdict stands for that board.
 - **An independent review agreed with the GO** (2026-12-08, [After the independent review](#after-the-independent-review-2026-12-08)). Its two fixable B findings were fixed on Norman's word: no via drill nearer than 0.35 mm to a leadless land, and the SCD41's centre opening at Sensirion's 5.0 mm. The closing board passes every check again.
+- **After the review, Norman settled a power budget and had four changes made** (2026-12-08, [After the review: C2 and the power budget](#after-the-review-c2-and-the-power-budget-2026-12-08) and [After the decisions](#after-the-decisions-a-budget-of-10-a-cc-sensing-and-c33-2026-12-08)): U1's supply pin on `+5V` with C33 at it, R23 71.5 kΩ (U10's limit 1.23 to 1.50 A for a budget of 1.0 A), `+5V`'s feed to U3 at 0.4 mm, and the USB-C source's current read on IO1. The closing board passes every check again, the order files included.
 - **U11 is being discontinued.** The ICS-43434's sources are secondary [R]; JLCPCB stocks 5118 on 2026-12-08, and Norman keeps the part for this order.
 
 ## How it was done
@@ -147,7 +148,7 @@ Fixed: none beyond the A list (every B fix that was small needed hand-drawn copp
 | B3 | D1 pad 4 takes 0.70 mm of copper (hand-drawn 0.4 mm supply), median 0.26 | [M] audit | a 0.2 mm neck at the pad (hand-drawn). A skewed LED is reworkable and stops nothing; **after the check: fixed `9c685a1`**, 0.2 mm; on the closing board the router feeds the LED from the left along y 6.3, 0.2 mm into all three anode pads, and the hand-drawn via goes as a dead end |
 | B4 | U7 pad 2 takes 0.80 mm (router's 0.4 tab into the centre pad and the C11 link, widened by the tidy-up), median 0.30 | [M] audit | neck to 0.3 mm; revision 1.0's U7.2 took 0.70 mm and both boards' SGP41 work [P]; **after the check: fixed `9c685a1`**, the tab into the centre pad drawn by hand at 0.25 mm (as pad 4), C11's link 0.3; the router draws no tab where one is drawn |
 | B5 | Contact bounce at plug-in after U10 has turned on, with 1 to 3 m of thick cable from a 5.5 V source, can lift `+5V` to 6.0 to 6.3 V for microseconds against U3/U9's 6.0 V absolute maximum | [C] `bounce.py`; [R] SBVS320D | none for this order (USB does not specify bounce; U10's clamp speed unpublished [X]); measure TP1 single-shot at bring-up; **after the check: C3 and C15 10 µF (C96446), `25308e7`**: about 4.7 µF each at 5 V, the modelled peak 5.6 to 5.9 V, under the 6.0 V maximum |
-| B6 | Qwiic: the board's own worst coincident peak 0.65 to 0.69 A leaves about 0.18 A under U10's lowest limit (0.870 A) | [R] SLVSCJ0F eq. 1; [C] | **fixed `8ef6909`**: a power budget in `rev-2.0.md` (board 0.7 A, Qwiic 0.2 A) and R23 80.6 kΩ: U10's lowest limit 1.08 A, 1.2 times the budget |
+| B6 | Qwiic: the board's own worst coincident peak 0.65 to 0.69 A leaves about 0.18 A under U10's lowest limit (0.870 A) | [R] SLVSCJ0F eq. 1; [C] | **fixed `8ef6909`, settled `1cea827`**: a power budget in `rev-2.0.md` (board 0.8 A, Qwiic 0.2 A, 1.0 A) and R23 71.5 kΩ: U10's lowest limit 1.23 A, at least 1.2 times the budget (80.6 kΩ, 1.08 A, for a budget of 0.9 A at `8ef6909`) |
 | B7 | C24 (VCOM) keeps 0.173 µF at 18 V; Solomon's note asks > 0.25 µF (Good Display's reference is met) | [R] SSD1680 0.14 table 13-1; [C] Samsung curve | a second 1 µF 0603 on VCOM if bring-up shows ripple; **after the check: C24 2.2 µF 50 V (C913904), `25308e7`**: 0.372 µF at 18 V |
 | B8 | U3 at the coincident peak (SCD41 205 mA + SHT45 heater 100 mA) dissipates 0.54 to 0.71 W | [R][C] | firmware rule: no SHT45 heater during an SCD41 measurement (recorded in `rev-2.0.md`, firmware out of scope here) |
 | B9 | The display boost's peak current rests on the references' 0.5 A design point; the SSD1680's sense threshold is not published | [X] | scope R19 at bring-up: peak below 1.1 V |
@@ -262,9 +263,41 @@ Norman's answers to the review's C2, after a to-scale picture of its copper (`S\
 
 **Closing run** (`gen_pcb.py --seeds=1-12`, no `--keep`, the board of `8ef6909`): on all eight boards KiCad counted (seeds 1, 3, 4, 6, 7, 9, 10, 12) nothing is open and the audit passes; seed 4 kept, 215 router vias (217 holes), 2071.2 mm of track. Its copper is `f679a30`'s, which differs from `10ff198`'s only in C2's pieces (seven out, five in). `check_schematic.py`, `check_pcb.py --require-routed` (0 open, 0 differences, only the 100 library warnings) and `audit_pcb.py` pass; so do `gen_fab.py`, `check_fab.py --jlc` ("The order files agree with the board"; C25921's footprint fetched for it), `gen_images.py` and `gen_case.py` (its STEP files differ only in their timestamps).
 
-**Open, for Norman:**
+**Open, for Norman** (both done since, on his word: [After the decisions](#after-the-decisions-a-budget-of-10-a-cc-sensing-and-c33-2026-12-08)):
 - **A 100 nF capacitor at U1's supply pin.** ST's layout figure (DS4260 rev 7, figure 17) draws C_BUS = 100 nF beside the VBUS pin, and section 2.3 asks for a short track from the supply to the pin. On this board the nearest capacitor is C1, 22 µF, 6 mm of track away (C29, 19 mm, while the pin was on VBUS). A 0402 beside pin 5 (C1525, already in the parts list) would follow ST; it needs a place and a picture.
 - **The firmware has to keep the board within what the source offers**: a PC's USB 2.0 port gives 500 mA, below the budget and below the board's own worst moment. Reading the source's offer on CC1 / CC2 with IO1 is proposed and routed in a scratch copy, not on the board.
+
+## After the decisions: a budget of 1.0 A, CC sensing and C33 (2026-12-08)
+
+Norman's final word on the power budget, relayed by the session that started this check, replaced 80.6 kΩ: the board's own worst case 0.8 A (its datasheet sum 0.65 to 0.69 A, the rest headroom), the Qwiic connector 0.2 A, 1.0 A in all; U10's lowest limit at least 1.2 A, R23 from TI's bounds with the resistor's tolerance and temperature; the 0.4 mm feed to U3 as drawn (`S\work\r23\pic\u3-feed.png`); C29 to X7R only if it gets above 85 °C. To the two open points above he answered "Yes to both", after a to-scale picture of each (`S\work\cc4\pic\`, `S\work\cbus\pic\cbus-u1.png`).
+
+| Change | Finding | Commit |
+| --- | --- | --- |
+| `+5V` from U10's output round C29 to the start of U3's feed drawn by hand at 0.4 mm (`SWITCH_OUT_TRACKS`); the router had drawn it 0.2 mm | B6 | `8e879ed` |
+| R23 71.5 kΩ (C43534, extended, 110,500 in stock at LCSC): 1.23 / 1.36 / 1.50 A; 73.2 kΩ, the next E96 value, gives 1.198 A at the least. The budget of 1.0 A in [`rev-2.0.md`](rev-2.0.md#power-budget), the decision with 100, 80.6 and 45.3 kΩ weighed in [`../decisions.md`](../decisions.md) | B6 | `1cea827` |
+| CC1 and CC2 through R26 and R27 (100 kΩ) to IO1, ADC1 channel 1, with C32 (100 nF); `SENS_EN` to IO8, held high by R8; R5 gone. The firmware's pin map (`board::PinMap::cc_sense`) and its unit test | power budget | `ae90821` |
+| C33, 100 nF, at U1's supply pin as ST draws C_BUS: its `+5V` pad on the pin's stub 0.5 mm above the land, its ground pad in the top pour with a via at 31.42 / 17.8; VBUS's via from 31.3 / 18.4 to 30.1 / 19.0 | review C2 | `601666b` |
+| Order files and pictures of that board | | `24de7ab` |
+| This section, the evidence and the notes | | this page's commit |
+
+**R23 at its highest limit, 1.50 A** [C]: the 0.4 mm feed to U3 rises 16 K by IPC-2152 (figure 5-2 fit, still air, no planes; 0.2 mm would rise 38 K). The heat model of this board's copper puts U10's junction at 63 to 70 °C and C29 at 54 to 63 °C in a fault that holds just under the limit, in 40 °C air, open or with the panel over the board: C29 stays X5R. At 45.3 kΩ (2.33 A), the most R23 alone can give later, the feed rises 42 K, under the 45 K that keeps it at 85 °C.
+
+**The source's current on IO1** [R][C]: the node is 0.507 to 0.517 of the CC line that faces the source. The sink's thresholds of USB Type-C R2.0 (table 4-36: 0.66 and 1.23 V) become 0.338 and 0.630 V at IO1; with the ADC's ±12 mV the three classes keep 5 to 22 mV from them. The two branches load each 5.1 kΩ Rd with 205 kΩ: 4.98 kΩ, inside the ±10 % a sink needs (table 4-25). The node's time constant, about 5 ms, leaves the firmware some 35 ms of tSinkAdj (60 ms, table 4-29). IO8 is a strapping pin; R8 holds it high through reset as before, so the boot modes and the sensor rail are as in [Strapping pins at reset](#strapping-pins-at-reset). Nothing in the firmware reads IO1 yet, and the pin map's change has not been built or run (CI builds and tests it on the next push).
+
+**C33** [M]: its courtyard 0.02 mm from U1's and C1's (an overlap is a rule error on this board). The first place tried, upright at 32.3 / 18.09, would have joined the hand-drawn buck feed at x 32.5; lying at 31.9 / 18.58 with VBUS's via moved it does not.
+
+**A side effect** [M]: every seed of the runs since `ae90821` draws 0.4 mm of `+3V3` into the display bundle, the router's way into a via at 41.4 / 17.2 west of the first display line, since R5's 3.3 V land is gone. The audit passes with it.
+
+**Closing runs** (`gen_pcb.py --seeds=1-12`, no `--keep`, each on `main`), on all eight boards KiCad counted nothing open and the audit passing:
+
+| Commit | Seeds counted | Kept | Router vias | Track |
+| --- | --- | --- | --- | --- |
+| `8e879ed` | 1, 2, 3, 4, 5, 7, 9, 10 | 4 | 214 | 2071.6 mm |
+| `1cea827` | 1, 3, 4, 6, 7, 9, 10, 12 | 4, the copper of `8e879ed` | 214 | 2071.6 mm |
+| `ae90821` | 1, 2, 3, 4, 6, 7, 8, 12 | 6 | 222 | 2091.7 mm |
+| `601666b` | 1, 2, 3, 4, 5, 8, 10, 12 | 2 | 221 (225 holes) | 2085.2 mm |
+
+On each, `check_schematic.py` (ERC 0, netlist as intended; 107 parts, 51 nets at the end), `check_pcb.py --require-routed` (0 open, 0 differences, only library warnings) and `audit_pcb.py` pass. On `601666b`, `gen_fab.py` (43 part types, 83 parts), `check_fab.py --jlc` ("The order files agree with the board"; largest offset between pad centres 0.168 mm, L1; C43534's footprint fetched for it), `gen_images.py` and `gen_case.py` (its STEP files differ only in their timestamps) pass too. None of it has run on a board.
 
 ## Part types
 
@@ -360,7 +393,7 @@ Each load at its datasheet worst case, all at once ([C] S\work\power\calc.txt; s
 | +3V3 (U2 buck) | Wi-Fi TX 382 mA, LED 17 mA, pull-ups 1 mA, display 30 mA average (0.5 A pulses for about 6 µs from C25): **0.43 A** | 1 A; L1 peak 0.76 to 0.83 A against Isat 4.7 A; output 3.22 to 3.43 V | fine |
 | +3V3_SENS (U3) | SCD41 205 mA, SHT45 heater 100 mA, SGP41 7.2 mA, BMP581, ICS-43434, VEML6031, pull-ups: **315 mA** (215 without the heater) | 500 mA, limit 560 mA min; dropout needs VIN ≥ 3.52 V, VIN ≥ 4.28 V | fine; heat B8 |
 | +3V3_QWIIC (U9) | whatever J2 takes, up to U9's 560 to 865 mA limit | continuous about 0.22 A by U9's heat (JEDEC RthJA, 40 °C) | B6 |
-| +5V (U10 out) | buck input 334 to 379 mA, U3 315 mA: **0.65 to 0.69 A** at 5.0 to 4.40 V VBUS | U10 limit 1.08 A min (R23 80.6 k ± 1 %, 100 ppm/K, since `8ef6909`; 0.870 A with 100 k before); USB default 500 mA | 0.39 A margin to the limit, 0.18 A over the budget with Qwiic's 0.2 A (`rev-2.0.md`, "Power budget"); peaks above 500 mA for milliseconds at a coincidence, average about 0.1 A (C) |
+| +5V (U10 out) | buck input 334 to 379 mA, U3 315 mA: **0.65 to 0.69 A** at 5.0 to 4.40 V VBUS | U10 limit 1.23 A min (R23 71.5 k ± 1 %, 100 ppm/K, since `1cea827`; 0.870 A with 100 k before, 1.08 A with 80.6 k at `8ef6909`); USB default 500 mA | 0.54 A margin to the limit; the budget, 0.8 A and Qwiic's 0.2 A, 0.23 A under it (`rev-2.0.md`, "Power budget"); peaks above 500 mA for milliseconds at a coincidence, average about 0.1 A (C) |
 
 | Path | mΩ | Narrowest / vias | Peak | Drop |
 | --- | --- | --- | --- | --- |
@@ -405,7 +438,7 @@ Sources: SSD1680 rev 0.14 tables 11-1, 11-2, 13-1; GDEY0213B74 p. 29; makers' da
 
 Sources: ESP32-C6 datasheet v1.6 §3 (tables 3-1 to 3-7) and table 2-1; `sdkconfig.defaults` (no secure boot, no flash encryption: the JTAG and print eFuses stay 0) [R]. Derived twice, independently (circuit and `blind-j5-strap`), with the same result.
 
-- **Boot mode** (IO8, IO9): IO9 10 k up → SPI boot; SW2 pulls it low with IO8 10 k up → download. IO8 has only R8: the invalid 0/0 cannot occur.
+- **Boot mode** (IO8, IO9): IO9 10 k up → SPI boot; SW2 pulls it low with IO8 10 k up → download. IO8 has only R8 to hold it (since `ae90821` it is also `SENS_EN`, into the sensor regulator's enable input): the invalid 0/0 cannot occur.
 - **JTAG source** (IO15): ignored with EFUSE_JTAG_SEL_ENABLE 0; source USB Serial/JTAG. IO15 is `EPD_SCK` (panel input, floating): no effect.
 - **SDIO edge** (MTMS = IO4 `MIC_SCK` floating, MTDI = IO5 `MIC_SD` low by R25): used only in SDIO download boot.
 - **ROM log** on IO16 (`EPD_DC`) while `EPD_CS` (IO17) is high by R20: the panel ignores it.
@@ -413,13 +446,13 @@ Sources: ESP32-C6 datasheet v1.6 §3 (tables 3-1 to 3-7) and table 2-1; `sdkconf
 | GPIO | Net | What holds it during reset and boot | Effect |
 | --- | --- | --- | --- |
 | IO0 | MIC_WS | the microphone's internal pull-down | low |
-| IO1 | SENS_EN | R5 100 k up | sensor rail on (intended) |
+| IO1 | CC_SENSE (since `ae90821`; `SENS_EN` with R5 100 k up before) | R26, R27 100 k from CC1 and CC2, C32 100 nF to ground | an input: about 0 V without a source, at most 1.06 V with one; no strapping function |
 | IO2 | BOARD_ID | R22 4.7 k down | low = revision 2.0 |
 | IO3 | QWIIC_EN | R15 100 k down | Qwiic rail off |
 | IO4 | MIC_SCK | nothing | floats (C) |
 | IO5 | MIC_SD | R25 100 k down | low |
 | IO6, IO7 | I2C | R12, R13 4.7 k to +3V3_SENS | high |
-| IO8 | — | R8 10 k up | 1 |
+| IO8 | SENS_EN (since `ae90821`) | R8 10 k up | 1: sensor rail on |
 | IO9 | BOOT | R7 10 k up, SW2 | 1 unless pressed |
 | IO10 | EPD_RST | R21 100 k up | panel not in reset |
 | IO11 | EPD_BUSY | panel output | |
@@ -430,7 +463,7 @@ Sources: ESP32-C6 datasheet v1.6 §3 (tables 3-1 to 3-7) and table 2-1; `sdkconf
 | IO18, IO19 | Qwiic | 4.7 k to the switched-off rail | about 66 µA per pin into U9's discharge: harmless |
 | IO21–23 | LED cathodes | — | off |
 
-The sensor rail is on through reset (R5), so the island is never unpowered while the module's pins are undefined. **No wrong boot mode or JTAG source is possible.**
+The sensor rail is on through reset (R8 since `ae90821`, R5 before), so the island is never unpowered while the module's pins are undefined. **No wrong boot mode or JTAG source is possible.**
 
 ## I2C bus
 
