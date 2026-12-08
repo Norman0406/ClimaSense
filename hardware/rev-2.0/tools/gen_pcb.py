@@ -1909,7 +1909,7 @@ PATCH_VIA_PAD = 0.5           # from the via's edge to any pad, as for the stitc
 # MIC_FEEDS, their bridge rows and the legs to the microphone; the tidy-up keeps them), and the open
 # connections run from the two pins to the hops.
 ROUTE_SKIP = ()          # (2026-12-07: the clocks have their way, BUNDLE)
-ROUTE_SEED = 2   # 2026-12-08, the boost converter's ground (Norman: D3 flat with its ground straight up into R18's via, R18 at x 60.0, VGL round the converter, D3, D4 and C28 at y 28.8), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 7, 9, 10) nothing is open and the audit passes; 2 is the one the run kept (222 vias, 2089.6 mm of track). The router's own count says 4 open on every seed (+3V3_SENS in the island), as in every run since the C2 round. Before that, ROUTE_SEED = 2: 2026-12-08, pad balance (Norman: the ground lands of C7, C18, C20 to C24, C32, R15 and R23 out of the pour; the +3V3 trunk past R8 and R6, wide tracks kept the mask margin plus 0.09 mm off a thin land; VBUS under R24; the Qwiic supply 0.2 mm past R16; C33 at 0.2 mm in the feed's group), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 5, 7, 9, 10, 11) nothing is open and the audit passes; 2 is the one the run kept (221 vias, 2088.8 mm of track). Before that, ROUTE_SEED = 2: 2026-12-08, U2's mask 0.05 mm a side (the third independent review's B1, Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 5, 7, 8, 9, 10) nothing is open and the audit passes; 2 is the one the run kept (221 vias, 2085.2 mm of track), its copper the same as the run before's. Before that, 2026-12-08, C33 at U1's supply pin and VBUS's via at 30.1 / 19.0 (Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 8, 10, 12) nothing is open and the audit passes; 2 is the one the run kept (221 vias, 2085.2 mm of track). Before that, ROUTE_SEED = 6: 2026-12-08, CC sensing (R26, R27 and C32 on IO1, SENS_EN on IO8, R5 gone; Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 6, 7, 8, 12) nothing is open and the audit passes; 6 is the one the run kept (222 vias, 2091.7 mm of track). Every seed has 0.4 mm of +3V3 in the display bundle: the router's way into a via at 41.4 / 17.2, west of the first display line, since R5's 3.3 V land is gone. Before that, ROUTE_SEED = 4: 2026-12-08, R23 71.5 k (Norman's power budget of 1.0 A), seeds 1-12: on all eight boards KiCad counted (1, 3, 4, 6, 7, 9, 10, 12) nothing is open and the audit passes; 4 is the one the run kept (214 vias, 2071.6 mm of track), with the copper of the run before. Before that, ROUTE_SEED = 4: 2026-12-08, the 0.4 mm feed to U3 (SWITCH_OUT_TRACKS, Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 7, 9, 10) nothing is open and the audit passes; 4 is the one the run kept (214 vias, 2071.6 mm of track). Before that, ROUTE_SEED = 4: 2026-12-08, U1's supply pin on +5V (review C2) and R23 80.6 k (power budget), seeds 1-12: on all eight boards KiCad counted (1, 3, 4, 6, 7, 9, 10, 12) nothing is open and the audit passes; 4 is the one the run kept (215 vias, 2071.2 mm of track). Before that, ROUTE_SEED = 4: 2026-12-08, second pre-order check, closing run after the review's B findings (silkscreen 0.15 mm off the pads, the test pads' rings wider, FH1 and FH2 without screws, C7 turned, the necks, the capacitor swaps), seeds 1-12: on all eight boards KiCad counted (1, 3, 4, 5, 6, 7, 9, 10) nothing is open and the audit passes; 4 is the one the run kept (215 vias, 2070.5 mm of track, 53.2 mm2 of pour left unconnected, as on 7). Before that, ROUTE_SEED = 7: 2026-12-08, second pre-order check, after the review's B findings (U2, L1 and Q1 on their makers' lands; small two-terminal parts' ground and resistor supply lands at 0.2 mm, B19), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 6, 7, 9, 10) nothing is open and the audit passes; 7 is the one the run kept (217 vias, 2070.0 mm of track). Before that, ROUTE_SEED = 4: 2026-12-08, second pre-order check (router vias kept 0.09 mm plus the land's mask margin from every land, MASK_TO_COPPER in route_board.py; SW1.2's via at y 4.1; SCD41, TPS25200, SGP41 and ICS-43434 apertures), seeds 1-12: on the eight boards KiCad counted (1, 3, 4, 7, 9, 10, 11, 12) nothing is open on 3, 4 and 9 and the audit passes on all three; 4 is the one the run kept again (215 vias against 216 on 3 and 218 on 9; 38.6 mm2 of pour left unconnected, as on 3, against 62.8 on 9). Before that, ROUTE_SEED = 4: 2026-12-07, second pre-order check, closing run (U8 INT to ground, SCL past U8 at y 23.6, U7's SDA via moved, U7/U10 mask margins, SCD41 lands as Sensirion's), seeds 1-12: on the eight boards KiCad counted (1, 3, 4, 7, 9, 10, 11, 12) nothing is open on 3, 4 and 9 and the audit passes on all three; 4 is the one the run kept (215 vias, 38.6 mm2 of pour left unconnected against 62.8 and 62.4). Before that, ROUTE_SEED = 1: 2026-12-07, night (the hand-drawn fixes from Norman's review: the protection switch's tracks on its pins' centre lines, D3 0.3 mm down with +5V drawn straight past it, EPD_DC straight, SCL's turn, the tongue's turns set and its supply drawn by hand, +5V one width on the bottom), seeds 1-12: on all eight boards KiCad counted (1, 2, 5, 6, 7, 8, 11, 12) nothing is open and the audit passes; 1 is the one the run kept (215 vias). Before that, ROUTE_SEED = 3: 2026-12-07, evening (the router's tidy-up rules from Norman's review: no copper over a pad of its own net off its centre lines, steps of up to 1 mm between parallel runs, thin necks, entries into off-grid pads, loops): seed 3 passed the board check and the audit (217 vias). Before that, 2026-12-07, late (test pads in the centre, sensor names, VBUS straightened), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 7, 8, 11, 12) nothing is open; the audit passes on 3 and 7 and fails on the others with a loop of +3V3_SENS by R14 (a via with two short stubs); 3 is the one the run kept (216 vias). Before that, ROUTE_SEED = 4: 2026-12-07, night, closing run (the two clocks left out at the module, ROUTE_SKIP; C30 redrawn), seeds 1-12: on all eight boards KiCad counted (1 to 7, 11) exactly the two left-out connections are open; 4 is the one the run kept (239 vias). Before that, the closing run of 2026-12-06 (protection switch U10 in place of the series resistor and the fuse; single vias at its output and at the buck converter's grounds), seeds 1-12: on four of the eight boards it was given (4, 7, 8, 10) KiCad counts no open connection and the audit passes; on the other four one connection is open; 4 is the one the run kept, and it passes the whole rule check (the run itself counts open connections only). Earlier that day, with doubled vias: four of eight as well (1, 4, 7, 12), seed 7; with R23 upright and 0.4 mm lower (its pad then touched U10's pin-1 mark) all eight were clean. (2026-12-05, before the switch: nine of twelve, seed 6.)
+ROUTE_SEED = 2   # 2026-12-08, pad balance as a rule (balance_ground_lands, Norman: the audit's criterion), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 6, 8, 10, 12) nothing is open and the audit passes; 2 is the one the run kept (222 vias, 2089.6 mm of track), its tracks and vias those of the run before; the rule takes D3's ground land out of the pour (on 1, 4 and 12 also C19's, on 4 C17's). Before that, ROUTE_SEED = 2: 2026-12-08, the boost converter's ground (Norman: D3 flat with its ground straight up into R18's via, R18 at x 60.0, VGL round the converter, D3, D4 and C28 at y 28.8), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 7, 9, 10) nothing is open and the audit passes; 2 is the one the run kept (222 vias, 2089.6 mm of track). The router's own count says 4 open on every seed (+3V3_SENS in the island), as in every run since the C2 round. Before that, ROUTE_SEED = 2: 2026-12-08, pad balance (Norman: the ground lands of C7, C18, C20 to C24, C32, R15 and R23 out of the pour; the +3V3 trunk past R8 and R6, wide tracks kept the mask margin plus 0.09 mm off a thin land; VBUS under R24; the Qwiic supply 0.2 mm past R16; C33 at 0.2 mm in the feed's group), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 5, 7, 9, 10, 11) nothing is open and the audit passes; 2 is the one the run kept (221 vias, 2088.8 mm of track). Before that, ROUTE_SEED = 2: 2026-12-08, U2's mask 0.05 mm a side (the third independent review's B1, Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 5, 7, 8, 9, 10) nothing is open and the audit passes; 2 is the one the run kept (221 vias, 2085.2 mm of track), its copper the same as the run before's. Before that, 2026-12-08, C33 at U1's supply pin and VBUS's via at 30.1 / 19.0 (Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 8, 10, 12) nothing is open and the audit passes; 2 is the one the run kept (221 vias, 2085.2 mm of track). Before that, ROUTE_SEED = 6: 2026-12-08, CC sensing (R26, R27 and C32 on IO1, SENS_EN on IO8, R5 gone; Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 6, 7, 8, 12) nothing is open and the audit passes; 6 is the one the run kept (222 vias, 2091.7 mm of track). Every seed has 0.4 mm of +3V3 in the display bundle: the router's way into a via at 41.4 / 17.2, west of the first display line, since R5's 3.3 V land is gone. Before that, ROUTE_SEED = 4: 2026-12-08, R23 71.5 k (Norman's power budget of 1.0 A), seeds 1-12: on all eight boards KiCad counted (1, 3, 4, 6, 7, 9, 10, 12) nothing is open and the audit passes; 4 is the one the run kept (214 vias, 2071.6 mm of track), with the copper of the run before. Before that, ROUTE_SEED = 4: 2026-12-08, the 0.4 mm feed to U3 (SWITCH_OUT_TRACKS, Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 7, 9, 10) nothing is open and the audit passes; 4 is the one the run kept (214 vias, 2071.6 mm of track). Before that, ROUTE_SEED = 4: 2026-12-08, U1's supply pin on +5V (review C2) and R23 80.6 k (power budget), seeds 1-12: on all eight boards KiCad counted (1, 3, 4, 6, 7, 9, 10, 12) nothing is open and the audit passes; 4 is the one the run kept (215 vias, 2071.2 mm of track). Before that, ROUTE_SEED = 4: 2026-12-08, second pre-order check, closing run after the review's B findings (silkscreen 0.15 mm off the pads, the test pads' rings wider, FH1 and FH2 without screws, C7 turned, the necks, the capacitor swaps), seeds 1-12: on all eight boards KiCad counted (1, 3, 4, 5, 6, 7, 9, 10) nothing is open and the audit passes; 4 is the one the run kept (215 vias, 2070.5 mm of track, 53.2 mm2 of pour left unconnected, as on 7). Before that, ROUTE_SEED = 7: 2026-12-08, second pre-order check, after the review's B findings (U2, L1 and Q1 on their makers' lands; small two-terminal parts' ground and resistor supply lands at 0.2 mm, B19), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 6, 7, 9, 10) nothing is open and the audit passes; 7 is the one the run kept (217 vias, 2070.0 mm of track). Before that, ROUTE_SEED = 4: 2026-12-08, second pre-order check (router vias kept 0.09 mm plus the land's mask margin from every land, MASK_TO_COPPER in route_board.py; SW1.2's via at y 4.1; SCD41, TPS25200, SGP41 and ICS-43434 apertures), seeds 1-12: on the eight boards KiCad counted (1, 3, 4, 7, 9, 10, 11, 12) nothing is open on 3, 4 and 9 and the audit passes on all three; 4 is the one the run kept again (215 vias against 216 on 3 and 218 on 9; 38.6 mm2 of pour left unconnected, as on 3, against 62.8 on 9). Before that, ROUTE_SEED = 4: 2026-12-07, second pre-order check, closing run (U8 INT to ground, SCL past U8 at y 23.6, U7's SDA via moved, U7/U10 mask margins, SCD41 lands as Sensirion's), seeds 1-12: on the eight boards KiCad counted (1, 3, 4, 7, 9, 10, 11, 12) nothing is open on 3, 4 and 9 and the audit passes on all three; 4 is the one the run kept (215 vias, 38.6 mm2 of pour left unconnected against 62.8 and 62.4). Before that, ROUTE_SEED = 1: 2026-12-07, night (the hand-drawn fixes from Norman's review: the protection switch's tracks on its pins' centre lines, D3 0.3 mm down with +5V drawn straight past it, EPD_DC straight, SCL's turn, the tongue's turns set and its supply drawn by hand, +5V one width on the bottom), seeds 1-12: on all eight boards KiCad counted (1, 2, 5, 6, 7, 8, 11, 12) nothing is open and the audit passes; 1 is the one the run kept (215 vias). Before that, ROUTE_SEED = 3: 2026-12-07, evening (the router's tidy-up rules from Norman's review: no copper over a pad of its own net off its centre lines, steps of up to 1 mm between parallel runs, thin necks, entries into off-grid pads, loops): seed 3 passed the board check and the audit (217 vias). Before that, 2026-12-07, late (test pads in the centre, sensor names, VBUS straightened), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 7, 8, 11, 12) nothing is open; the audit passes on 3 and 7 and fails on the others with a loop of +3V3_SENS by R14 (a via with two short stubs); 3 is the one the run kept (216 vias). Before that, ROUTE_SEED = 4: 2026-12-07, night, closing run (the two clocks left out at the module, ROUTE_SKIP; C30 redrawn), seeds 1-12: on all eight boards KiCad counted (1 to 7, 11) exactly the two left-out connections are open; 4 is the one the run kept (239 vias). Before that, the closing run of 2026-12-06 (protection switch U10 in place of the series resistor and the fuse; single vias at its output and at the buck converter's grounds), seeds 1-12: on four of the eight boards it was given (4, 7, 8, 10) KiCad counts no open connection and the audit passes; on the other four one connection is open; 4 is the one the run kept, and it passes the whole rule check (the run itself counts open connections only). Earlier that day, with doubled vias: four of eight as well (1, 4, 7, 12), seed 7; with R23 upright and 0.4 mm lower (its pad then touched U10's pin-1 mark) all eight were clean. (2026-12-05, before the switch: nine of twelve, seed 6.)
 
 
 def P(x, y):
@@ -2411,6 +2411,97 @@ def tie_patches(board_file, report):
     return tied, further, len(left), sum(q["area"] for q, _ in left)
 
 
+# Pad balance as a rule (2026-12-08, Norman, after the boost converter's ground: "Can we add this into
+# the router as a general rule?", and on his choice the audit's own criterion). The parts of
+# GROUND_OFF_POUR were chosen by hand from the audit's list; the audit's judgement is made here for every
+# two-terminal part, on the first fill, with no threshold of its own: a ground land leaves the pour when
+# audit_pcb.py would list its part for unequal copper (one land takes BALANCE_RATIO times the other's and
+# BALANCE_MIN mm more, measured as the width of copper crossing a ring 0.05 to 0.15 mm round the land),
+# the ground land is the one taking more, and its own tracks alone no longer make that difference. JLCPCB's
+# note on tombstoning asks for thermal relief and the same width at both ends. A ground land whose tracks
+# reach no ground via without the pour keeps it, and so does every part the audit does not list: a
+# capacitor's ground stays joined to the pour unless its two lands clearly differ.
+
+
+def balance_ground_lands(board_file):
+    """Keep out of the pour the ground land of every two-terminal part that the rule above picks, on a
+    filled board, and save it (the caller fills again). Returns one line per land taken out."""
+    import audit_pcb
+    board = pcbnew.LoadBoard(str(board_file))
+    _, measures = audit_pcb.pad_balance(board, hand=None)
+    F, err, mm2 = pcbnew.F_Cu, 2000, 1e-12
+    r0, r1 = audit_pcb.BALANCE_RING
+    copper = pcbnew.SHAPE_POLY_SET()                      # the ground tracks on the top layer, without the pour
+    segs, vias = [], []
+    for t in board.GetTracks():
+        if t.GetNetname() != "GND":
+            continue
+        if t.GetClass() == "PCB_VIA":
+            vias.append(((t.GetPosition().x, t.GetPosition().y), t.GetWidth(F) / 2))
+        elif t.GetLayer() == F:
+            t.TransformShapeToPolygon(copper, F, 0, err, pcbnew.ERROR_INSIDE)
+            segs.append(((t.GetStart().x, t.GetStart().y), (t.GetEnd().x, t.GetEnd().y), t.GetWidth() / 2))
+    copper.Simplify()
+
+    def grown(shape, by):
+        out = pcbnew.SHAPE_POLY_SET(shape)
+        out.Inflate(pcbnew.FromMM(by), pcbnew.CORNER_STRATEGY_ROUND_ALL_CORNERS, err)
+        return out
+
+    def unequal(a, b):
+        """The audit's test for two lands whose copper differs clearly (audit_pcb.pad_balance)."""
+        lo, hi = sorted((a, b))
+        return hi > audit_pcb.BALANCE_RATIO * max(lo, 0.2) and hi - lo > audit_pcb.BALANCE_MIN
+
+    def near(p, q, by):
+        return math.hypot(p[0] - q[0], p[1] - q[1]) <= by
+
+    def reaches_via(shape):
+        """Whether the ground tracks that touch the land lead to a ground via along tracks alone."""
+        todo = [s for s in segs if math.sqrt(shape.SquaredDistanceToSeg(
+            pcbnew.SEG(pcbnew.VECTOR2I(*s[0]), pcbnew.VECTOR2I(*s[1])))) <= s[2] + 1000]
+        seen = set()
+        while todo:
+            a, b, w = s = todo.pop()
+            if s in seen:
+                continue
+            seen.add(s)
+            if any(near(a, v, w + r) or near(b, v, w + r) for v, r in vias):
+                return True
+            todo += [t for t in segs if t not in seen and any(near(p, q, max(w, t[2])) for p in (a, b) for q in (t[0], t[1]))]
+        return False
+
+    taken = []
+    for fp in board.GetFootprints():
+        pads = list(fp.Pads())
+        if len(pads) != 2 or not str(fp.GetFPID().GetLibItemName()).startswith(audit_pcb.BALANCE_TWO_PAD):
+            continue
+        ground = [p for p in pads if p.GetNetname() == "GND"]
+        if len(ground) != 1 or ground[0].GetLocalZoneConnection() in (pcbnew.ZONE_CONNECTION_NONE, pcbnew.ZONE_CONNECTION_FULL):
+            continue
+        g, o = ground[0], next(p for p in pads if p.GetNetname() != "GND")
+        ref = fp.GetReference()
+        mg, mo = measures[f"{ref}.{g.GetNumber()}"], measures[f"{ref}.{o.GetNumber()}"]
+        if not (mg["pour_entries"] or mg["solid"]):
+            continue
+        shape = pcbnew.SHAPE_POLY_SET()
+        g.TransformShapeToPolygon(shape, F, 0, err, pcbnew.ERROR_INSIDE)
+        ring = grown(shape, r1)
+        ring.BooleanSubtract(grown(shape, r0))
+        alone = pcbnew.SHAPE_POLY_SET(copper)
+        alone.BooleanIntersection(ring)
+        off = alone.Area() * mm2 / (r1 - r0)
+        if off < 0.05 or not (unequal(mg["width"], mo["width"]) and mg["width"] > mo["width"]) or unequal(off, mo["width"]):
+            continue
+        if not reaches_via(shape):
+            continue
+        g.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_NONE)
+        taken.append(f"{ref}.{g.GetNumber()} {mg['width']:.2f} -> {off:.2f} mm (the other land {mo['width']:.2f})")
+    if taken:
+        pcbnew.SaveBoard(str(board_file), board)
+    return taken
+
+
 def fill_pours(board_file):
     """Fill the ground pours with KiCad's own filler and store the result in the board, then tie
     the patches of pour that nothing connects to ground (tie_patches). The stitching vias are
@@ -2454,6 +2545,11 @@ def fill_pours(board_file):
 
     fill()
     removed = prune()
+    taken = balance_ground_lands(board_file)
+    if taken:
+        fill()
+        removed += prune()
+        print(f"{len(taken)} ground land(s) kept out of the pour for pad balance: " + "; ".join(taken))
     if PATCH_MIN_AREA:
         tied, further, left, left_area = tie_patches(board_file, report)
         removed += prune()
