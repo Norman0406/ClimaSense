@@ -9,9 +9,14 @@ stale file cannot go unnoticed. Written for the pre-order check of 2026-12-04.
 
 1. Paste (F_Paste): one aperture per pad that carries paste, at the pad's place and of the pad's
    paste size; none anywhere else; nothing on the back.
-2. Solder mask: an opening on every pad and hole, at least as large as the pad; no opening that
-   belongs to no pad (a via must stay covered), on either side.
+2. Solder mask: an opening on every pad and hole, of the size the pad's mask margin gives (since
+   2026-12-08 exactly: the openings are designed, and one larger than designed takes the dam
+   between two lands or uncovers copper beside them); no opening that belongs to no pad (a via
+   must stay covered), on either side.
 3. Copper: a flash of the pad's size on every pad.
+   In 1 to 3 each aperture's outline is also compared with the pad's on that layer (list_pads.py
+   draws it, as KiCad plots it), not only its bounding box: a chamfer on the wrong corner or a
+   mirrored ring segment has the right box (added 2026-12-08, second pre-order check).
 4. Drill files: one plated 0.3 mm hole per via, the USB connector's four plated slots, the
    unplated holes of the board, nothing else.
 5. Outline: the board's size.
@@ -19,7 +24,11 @@ stale file cannot go unnoticed. Written for the pre-order check of 2026-12-04.
 7. Placement file: every part of the parts list once, on the top side. With --jlc, JLCPCB's own
    footprint of each part number (EasyEDA data, one <LCSC>.json per number, fetched from
    https://easyeda.com/api/products/<LCSC>/components?version=6.4.19.5) is laid at the file's
-   position and rotation and every one of its pads must land on our pad of the same number.
+   position and rotation and every one of its pads must land on our pad of the same number, its
+   centre within PLACE_TOL of our pad's, and the mean of a part's offsets within SHIFT_TOL (a part
+   placed off its place moves all its pads one way; a drawing with other pad spacing does not).
+   Custom-shaped pads (the microphone's ring, four pieces on JLCPCB's drawing) only need to land
+   on ours: their anchors are not their centres.
 
 It fails on any difference. Needs KiCad's Python for the board data (called by itself).
 """
@@ -40,6 +49,18 @@ FAB = HW / "fab"
 NAME = "climasense-2.0"
 ORIGIN = (100.0, 60.0)
 TOL = 0.002                      # mm; Gerber coordinates have six decimals, the board file's are nanometres
+# An aperture's outline against the pad's (largest distance from a corner of one to the outline of
+# the other): arcs are drawn as chords, by KiCad in the Gerbers and by list_pads.py (0.001 mm), so
+# outlines of one shape differ by a few micrometres; a chamfer on the wrong corner, a mirrored ring
+# segment or a rounded corner where a sharp one is drawn (0.05 mm radius: 0.02 mm) differ by more.
+SHAPE_TOL = 0.01
+# Placement: JLCPCB's pad centres against ours (added 2026-12-08, second pre-order check: the check
+# passed U11 shifted by 0.25 mm). Measured on right files: one pad up to 0.163 mm off (U3 and U9,
+# placed by JLCPCB's second drawing; 0402 parts 0.077, their pads spaced otherwise), a part's mean
+# up to 0.033 mm (U3, U9; Q1 0.029, J1 0.027, all others 0.011 or less). The limits lie above those;
+# 0.05 mm is the review's limit for a change of a part's offset.
+PLACE_TOL = 0.2
+SHIFT_TOL = 0.05
 
 # JLCPCB's footprints number some pads differently from ours: (LCSC, their number) -> our number
 JLC_PAD_NAMES = {
@@ -102,56 +123,119 @@ def board_data():
 
 
 # --- Gerber -------------------------------------------------------------------------------
+def arc(cx, cy, r, a0, a1, step=0.005):
+    """Points on a circle from angle a0 to a1 (radians), chords at most `step` mm off the arc."""
+    if r <= 0:
+        return [(cx, cy)]
+    n = max(2, math.ceil(abs(a1 - a0) / (2 * math.acos(max(-1.0, 1 - step / r)))) + 1)
+    return [(cx + r * math.cos(a0 + (a1 - a0) * k / (n - 1)), cy + r * math.sin(a0 + (a1 - a0) * k / (n - 1))) for k in range(n)]
+
+
+def circle(cx, cy, d):
+    """A circle as a polygon whose corners include its four extreme points (the box stays exact)."""
+    return [q for k in range(4) for q in arc(cx, cy, d / 2, k * math.pi / 2, (k + 1) * math.pi / 2)[:-1]]
+
+
+def rounded(pts, r):
+    """A convex polygon grown by r on every side, its corners round (KiCad's RoundRect macro:
+    the corner polygon, a circle on each corner and a line of width 2r along each side)."""
+    if r <= 0:
+        return pts
+    pts = [q for k, q in enumerate(pts) if math.dist(q, pts[k - 1]) > 1e-9] or pts[:1]
+    if len(pts) == 1:                          # all corners on one point: a circle
+        return circle(pts[0][0], pts[0][1], 2 * r)
+    if len(pts) == 2:                          # two: a slot (an oval)
+        (ax, ay), (bx, by) = pts
+        th = math.atan2(by - ay, bx - ax)
+        return arc(bx, by, r, th - math.pi / 2, th + math.pi / 2) + arc(ax, ay, r, th + math.pi / 2, th + 3 * math.pi / 2)
+    n, out = len(pts), []
+    area = sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))
+    sign = 1 if area > 0 else -1              # outward normal of a counter-clockwise polygon is (dy, -dx)
+    for i in range(n):
+        a, b, c = pts[i - 1], pts[i], pts[(i + 1) % n]
+        n1 = math.atan2(-(b[0] - a[0]) * sign, (b[1] - a[1]) * sign)
+        n2 = math.atan2(-(c[0] - b[0]) * sign, (c[1] - b[1]) * sign)
+        while sign > 0 and n2 < n1:
+            n2 += 2 * math.pi
+        while sign < 0 and n2 > n1:
+            n2 -= 2 * math.pi
+        out += arc(b[0], b[1], r, n1, n2)
+    return out
+
+
+def turned(pts, deg):
+    a = math.radians(deg)
+    return [(x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)) for x, y in pts]
+
+
+def evaluate(expr, params):
+    """A macro parameter: a number, $n, or simple arithmetic of those (KiCad writes $1+$1)."""
+    expr = re.sub(r"\$(\d+)", lambda m: repr(params[int(m.group(1)) - 1]), expr).replace("x", "*").replace("X", "*")
+    if not re.fullmatch(r"[0-9.eE+\-*/() ]+", expr):
+        raise ValueError(expr)
+    return float(eval(expr, {"__builtins__": {}}))
+
+
+def macro_rings(name, body, params):
+    """The outline(s) of a flashed aperture macro, relative to the flash point (Gerber frame, y up)."""
+    prims = []
+    for prim in body.split("*"):
+        prim = "".join(prim.split())
+        if prim and prim[0].isdigit() and not prim.startswith("0"):
+            prims.append([evaluate(v, params) for v in prim.split(",")])
+    outlines = [v for v in prims if v[0] == 4]
+    if name == "RoundRect":                     # one 4-corner outline, rounded by the circles' radius
+        o, r = outlines[0], params[0]
+        return [rounded([(o[3 + 2 * k], o[4 + 2 * k]) for k in range(4)], r)]
+    rings = []
+    for v in prims:
+        if v[1] != 1:
+            return None                          # a clear (negative) primitive: not drawn by KiCad here
+        if v[0] == 4:                            # outline: exposure, n, n + 1 points, rotation
+            n = int(v[2])
+            rings.append(turned([(v[3 + 2 * k], v[4 + 2 * k]) for k in range(n)], v[5 + 2 * n]))
+        elif v[0] == 1:                          # circle: exposure, diameter, centre
+            rings.append(circle(v[3], v[4], v[2]))
+        elif v[0] == 21:                         # centre line: exposure, width, height, centre, rotation
+            w, h, cx, cy = v[2] / 2, v[3] / 2, v[4], v[5]
+            rings.append(turned([(cx - w, cy - h), (cx + w, cy - h), (cx + w, cy + h), (cx - w, cy + h)], v[6]))
+        else:
+            return None
+    return rings
+
+
+def aperture_rings(shape, v, macros):
+    if shape == "C":
+        return [circle(0, 0, v[0])]
+    if shape == "R":
+        w, h = v[0] / 2, v[1] / 2
+        return [[(-w, -h), (w, -h), (w, h), (-w, h)]]
+    if shape == "O":
+        w, h = v[0] / 2, v[1] / 2
+        r = min(w, h)
+        return [rounded([(-w + r, -h + r), (w - r, -h + r), (w - r, h - r), (-w + r, h - r)], r)
+                if w != h else circle(0, 0, v[0])]
+    if shape in macros:
+        return macro_rings(shape, macros[shape], v)
+    return None
+
+
 def gerber_flashes(path):
     """Flashed apertures of a Gerber file: (x, y, width, height) of each one's bounding box, in mm,
-    and the number of region (G36) outlines."""
+    and its outline(s) in the board frame (mm from the board origin, y down); and the number of
+    region (G36) outlines."""
     text = path.read_text(encoding="utf-8")
     scale = 1e-6
     apertures, flashes, regions = {}, [], 0
-    # aperture macros KiCad writes for custom and chamfered pads ("FreePoly<n>"): outline primitives
-    # (code 4: exposure, vertex count, the vertices, rotation) and circles (code 1: exposure, diameter,
-    # centre); the macro's bounding box, relative to the flash point, is what is compared
-    macros = {}
-    for mname, body in re.findall(r"%AM([A-Za-z0-9_]+)\*(.*?)%", text, re.S):
-        xs, ys = [], []
-        for prim in body.split("*"):
-            prim = prim.strip()
-            # code 0 is a comment; KiCad's FreePoly outlines end in $1, the rotation, which every flash
-            # here gives as 0; a macro with other variables takes its size from the flash (RoundRect)
-            prim = prim.replace("$1", "0") if prim.startswith("4,") and prim.endswith("$1") else prim
-            if not prim or prim.startswith("0") or "$" in prim or not prim[0].isdigit():
-                continue
-            v = [float(t) for t in "".join(prim.split()).split(",") if t]
-            if v[0] == 4:
-                n = int(v[2])
-                xs += v[3:5 + 2 * n:2][:n + 1]; ys += v[4:5 + 2 * n:2][:n + 1]
-            elif v[0] == 1:
-                xs += [v[3] - v[2] / 2, v[3] + v[2] / 2]; ys += [v[4] - v[2] / 2, v[4] + v[2] / 2]
-        if xs:
-            macros[mname] = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, max(xs) - min(xs), max(ys) - min(ys))
-    offsets = {}
+    # aperture macros KiCad writes: RoundRect (rounded rectangles), Outline<n>P (chamfered pads),
+    # RotRect, FreePoly<n> (custom shapes and grown chamfered ones)
+    macros = dict(re.findall(r"%AM([A-Za-z0-9_]+)\*(.*?)%", text, re.S))
     for name, shape, params in re.findall(r"%ADD(\d+)([A-Za-z0-9_]+),?([^*]*)\*%", text):
         v = [float(p) for p in params.split("X") if p]
-        if shape == "C":
-            size = (v[0], v[0])
-        elif shape in ("R", "O"):
-            size = (v[0], v[1])
-        elif shape == "RoundRect":                  # radius, then four corners
-            xs, ys = v[1:9:2], v[2:9:2]
-            size = (max(xs) - min(xs) + 2 * v[0], max(ys) - min(ys) + 2 * v[0])
-        elif shape.startswith("Outline"):            # a polygon: corner pairs, then the rotation
-            xs, ys = v[0:-1:2], v[1:-1:2]
-            size = (max(xs) - min(xs), max(ys) - min(ys))
-        elif shape == "RotRect":                     # width, height, rotation
-            a = math.radians(v[2])
-            size = (abs(v[0] * math.cos(a)) + abs(v[1] * math.sin(a)), abs(v[0] * math.sin(a)) + abs(v[1] * math.cos(a)))
-        elif shape in macros and not any(v):         # an aperture macro, not rotated by the flash
-            cx, cy, w, h = macros[shape]
-            size, offsets[name] = (w, h), (cx, cy)
-        else:
-            size = None
+        rings = aperture_rings(shape, v, macros)
+        if not rings:
             problem(f"{path.name}: aperture shape {shape} is not known to this script")
-        apertures[name] = size
+        apertures[name] = rings
     current, x, y, in_region = None, 0.0, 0.0, False
     for line in text.splitlines():
         if line.startswith("G36"):
@@ -169,9 +253,32 @@ def gerber_flashes(path):
             if m.group(2) is not None:
                 y = int(m.group(2)) * scale
             if m.group(3) == "3" and not in_region and apertures.get(current):
-                ox, oy = offsets.get(current, (0.0, 0.0))   # a macro's box need not be centred on its flash
-                flashes.append((x + ox, y + oy, *apertures[current]))
+                # into the board frame: y down, from the board's origin
+                rings = [[(x + px - ORIGIN[0], -(y + py) - ORIGIN[1]) for px, py in ring] for ring in apertures[current]]
+                xs = [q[0] for ring in rings for q in ring]
+                ys = [q[1] for ring in rings for q in ring]
+                # the bounding box in the Gerber frame, as the size comparisons below expect it
+                flashes.append(((min(xs) + max(xs)) / 2 + ORIGIN[0], -((min(ys) + max(ys)) / 2 + ORIGIN[1]),
+                                max(xs) - min(xs), max(ys) - min(ys), rings))
     return flashes, regions
+
+
+def deviation(rings_a, rings_b):
+    """Largest distance from a corner of one outline to the other outline, both ways (mm)."""
+    def edges(rings):
+        return [(r[k], r[(k + 1) % len(r)]) for r in rings for k in range(len(r))]
+
+    def to_edges(q, es):
+        best = float("inf")
+        for (ax, ay), (bx, by) in es:
+            dx, dy = bx - ax, by - ay
+            L = dx * dx + dy * dy
+            s = 0.0 if L == 0 else max(0.0, min(1.0, ((q[0] - ax) * dx + (q[1] - ay) * dy) / L))
+            best = min(best, math.hypot(q[0] - ax - s * dx, q[1] - ay - s * dy))
+        return best
+
+    ea, eb = edges(rings_a), edges(rings_b)
+    return max(max(to_edges(q, eb) for r in rings_a for q in r), max(to_edges(q, ea) for r in rings_b for q in r))
 
 
 def pad_frame(pad, key_x, key_y):
@@ -186,9 +293,11 @@ def pad_frame(pad, key_x, key_y):
 
 
 def match(flashes, pads, key_x, key_y, what, larger_ok=False):
-    """Every pad needs a flash at its place of its size; returns the flashes no pad accounts for."""
-    used = set()
+    """Every pad needs a flash at its place of its size and of its outline; returns the flashes no
+    pad accounts for and the largest outline deviation found on a matched pad."""
+    used, worst = set(), (0.0, "")
     box = {"paste_x": "paste_bbox", "mask_x": "mask_bbox", "size_x": "copper_bbox"}[key_x]
+    poly = {"paste_x": "paste_poly", "mask_x": "mask_poly", "size_x": "copper_poly"}[key_x]
     for p in pads:
         gx, gy = p["x"] + ORIGIN[0], -(p["y"] + ORIGIN[1])
         w, h = pad_frame(p, key_x, key_y)
@@ -201,10 +310,19 @@ def match(flashes, pads, key_x, key_y, what, larger_ok=False):
         if not fit:
             have = ", ".join(f"{flashes[i][2]:.3f} x {flashes[i][3]:.3f}" for i in near) or "nothing"
             problem(f"{what}: {p['ref']}.{p['pad'] or '-'} wants {w:.3f} x {h:.3f} mm at {p['x']:.3f} / {p['y']:.3f}, the file has {have}")
+        # the outline: a flash of the right box may still be of another shape
+        dev = {i: deviation(flashes[i][4], p[poly]) for i in fit} if p.get(poly) else {i: 0.0 for i in fit}
+        if fit and min(dev.values()) > SHAPE_TOL:
+            i = min(dev, key=dev.get)
+            problem(f"{what}: {p['ref']}.{p['pad'] or '-'} at {p['x']:.3f} / {p['y']:.3f}: the file's outline is up to "
+                    f"{dev[i]:.3f} mm off the pad's (box {flashes[i][2]:.3f} x {flashes[i][3]:.3f} mm)")
+        fit = sorted(fit, key=dev.get)
+        if fit and dev[fit[0]] > worst[0]:
+            worst = (dev[fit[0]], f"{p['ref']}.{p['pad'] or '-'}")
         # two pads at one place (the USB connector's A and B rows) are two flashes: each takes its own
         free = [i for i in fit if i not in used]
         used.update(fit if larger_ok else (free or fit)[:1])
-    return [f for i, f in enumerate(flashes) if i not in used]
+    return [f for i, f in enumerate(flashes) if i not in used], worst
 
 
 def check_gerbers(pads, rest):
@@ -213,13 +331,13 @@ def check_gerbers(pads, rest):
     # 1. paste
     flashes, regions = gerber_flashes(g / "climasense-F_Paste.gtp")
     want = [p for p in pads if "F.Paste" in p["layers"]]
-    left = match(flashes, want, "paste_x", "paste_y", "paste")
+    left, worst = match(flashes, want, "paste_x", "paste_y", "paste")
     for f in left:
         problem(f"paste: an aperture of {f[2]:.3f} x {f[3]:.3f} mm at {f[0] - ORIGIN[0]:.3f} / {-f[1] - ORIGIN[1]:.3f} belongs to no pad")
     if regions:
         problem(f"paste: {regions} drawn region(s), not checked")
     u8 = [f for f in flashes if any(p["ref"] == "U8" and abs(f[0] - p["x"] - ORIGIN[0]) < TOL and abs(f[1] + p["y"] + ORIGIN[1]) < TOL for p in pads)]
-    print(f"  paste: {len(flashes)} apertures for {len(want)} pads; the BMP580's: "
+    print(f"  paste: {len(flashes)} apertures for {len(want)} pads, outlines within {worst[0]:.4f} mm of the pads' ({worst[1]}); the BMP581's: "
           + ", ".join(f"{n} of {s}" for s, n in Counter(f"{f[2]:.3f} x {f[3]:.3f}" for f in u8).items()))
     back, regions = gerber_flashes(g / "climasense-B_Paste.gbp")
     if back or regions:
@@ -228,26 +346,29 @@ def check_gerbers(pads, rest):
     for side, suffix, layer in (("front", "F_Mask.gts", "F.Mask"), ("back", "B_Mask.gbs", "B.Mask")):
         flashes, regions = gerber_flashes(g / f"climasense-{suffix}")
         want = [p for p in pads if layer in p["layers"]]
-        left = match(flashes, want, "mask_x", "mask_y", f"mask, {side}", larger_ok=True)
+        left, worst = match(flashes, want, "mask_x", "mask_y", f"mask, {side}")
         for f in left:
             via = any(abs(f[0] - v[0]) < TOL and abs(f[1] + v[1]) < TOL for v in rest["vias"])
             problem(f"mask, {side}: an opening of {f[2]:.3f} x {f[3]:.3f} mm at {f[0] - ORIGIN[0]:.3f} / {-f[1] - ORIGIN[1]:.3f} "
                     + ("on a via, which must stay covered" if via else "belongs to no pad"))
         if regions:
             problem(f"mask, {side}: {regions} drawn region(s), not checked")
-        print(f"  mask, {side}: {len(flashes)} openings for {len(want)} pads and holes"
+        print(f"  mask, {side}: {len(flashes)} openings for {len(want)} pads and holes, each of its designed size, "
+              f"outlines within {worst[0]:.4f} mm ({worst[1]})"
               + (f", {sum(1 for p in want if p['ref'].startswith('TP'))} of them test pads" if side == "back" else ""))
     untented = [v for v in rest["vias"] if not (v[4] and v[5])]
     if untented:
         problem(f"{len(untented)} via(s) not covered by solder mask on both sides")
     # 3. copper
+    before = len(problems)
     flashes, _ = gerber_flashes(g / "climasense-F_Cu.gtl")
-    match(flashes, [p for p in pads if "F.Cu" in p["layers"] and p["shape"] != "custom" and p["type"] != "npth"],
-          "size_x", "size_y", "top copper")
+    _, top = match(flashes, [p for p in pads if "F.Cu" in p["layers"] and p["type"] != "npth"],
+                   "size_x", "size_y", "top copper")
     flashes, _ = gerber_flashes(g / "climasense-B_Cu.gbl")
-    match(flashes, [p for p in pads if "B.Cu" in p["layers"] and p["shape"] != "custom" and p["type"] != "npth"],
-          "size_x", "size_y", "bottom copper")
-    print(f"  copper: every pad has its flash on both layers" if not problems else "  copper: see above")
+    _, bottom = match(flashes, [p for p in pads if "B.Cu" in p["layers"] and p["type"] != "npth"],
+                      "size_x", "size_y", "bottom copper")
+    print(f"  copper: every pad has its flash on both layers, outlines within {max(top, bottom)[0]:.4f} mm ({max(top, bottom)[1]})"
+          if len(problems) == before else "  copper: see above")
     # 5. outline
     x0, y0, x1, y1 = rest["edge"]
     print(f"  outline: {x1 - x0:.2f} x {y1 - y0:.2f} mm (with the line's width)")
@@ -369,7 +490,7 @@ def check_parts(pads, rest, jlc):
     if not jlc:
         print(f"  placement: {len(cpl)} parts, all on top (JLCPCB's footprints not laid over them: no --jlc folder given)")
         return
-    worst, worst_ref, two = 0.0, "", []
+    worst, worst_ref, two, offsets, shifts = 0.0, "", [], {}, {}
     for row in cpl:
         ref, number = row["Designator"], lcsc[row["Designator"]]
         x, y = float(row["Mid X"].rstrip("m")) - ORIGIN[0], -float(row["Mid Y"].rstrip("m")) - ORIGIN[1]
@@ -400,8 +521,12 @@ def check_parts(pads, rest, jlc):
                 problem(f"placement: {ref} ({number}): JLCPCB's pad {num} lands on our pad {near['pad']}")
             elif near["pad"] not in names:
                 problem(f"placement: {ref} ({number}) is turned by 180 degrees (harmless for a part without polarity; check)")
-            if near["shape"] != "custom" and d > worst:   # a ring's pieces lie off its anchor on purpose
-                worst, worst_ref = d, ref
+            # a ring's pieces lie off its anchor on purpose, on JLCPCB's drawing as on ours
+            if near["shape"] != "custom":
+                offsets[ref] = max(offsets.get(ref, 0.0), d)
+                shifts.setdefault(ref, []).append((bx - near["x"], by - near["y"]))
+                if d > worst:
+                    worst, worst_ref = d, ref
             # pads of ours that lie on one another (the USB connector's A and B rows) are one pad of theirs
             seen.update(id(q) for q in by_ref[ref] if math.hypot(q["x"] - near["x"], q["y"] - near["y"]) < 0.01)
             # so is a pad of ours made of two overlapping rectangles with one number (the switches' outer pads)
@@ -410,9 +535,25 @@ def check_parts(pads, rest, jlc):
         missing = [q["pad"] for q in by_ref[ref] if id(q) not in seen]
         if missing:
             problem(f"placement: {ref} ({number}): our pads {missing} have no pad of JLCPCB's on them")
+        # the part as a whole: the mean of its pads' offsets (a footprint drawn with other pad spacing
+        # has its offsets cancel; a part placed off its place has all of them point one way)
+        sx = sum(v[0] for v in shifts.get(ref, [])) / max(1, len(shifts.get(ref, [])))
+        sy = sum(v[1] for v in shifts.get(ref, [])) / max(1, len(shifts.get(ref, [])))
+        shift = math.hypot(sx, sy)
+        if shift > SHIFT_TOL:
+            problem(f"placement: {ref} ({number}): JLCPCB's pads lie {shift:.3f} mm off ours on average "
+                    f"({sx:+.3f} / {sy:+.3f}; limit {SHIFT_TOL} mm)")
+        if offsets.get(ref, 0.0) > PLACE_TOL:
+            problem(f"placement: {ref} ({number}): a pad of JLCPCB's lies {offsets[ref]:.3f} mm off ours (limit {PLACE_TOL} mm)")
+        shifts[ref] = shift
+    if "--offsets" in sys.argv:
+        print("  largest pad offset: " + ", ".join(f"{r} {d:.3f}" for r, d in sorted(offsets.items(), key=lambda kv: -kv[1]) if d > 0.01))
+        print("  part offset: " + ", ".join(f"{r} {d:.3f}" for r, d in sorted(shifts.items(), key=lambda kv: -kv[1]) if d > 0.001))
+    most = max(shifts, key=shifts.get) if shifts else ""
     print(f"  placement: {len(cpl)} parts, all on top; JLCPCB's footprint of every part number lands pad for pad on ours "
-          f"(largest offset between pad centres {worst:.3f} mm, {worst_ref}; custom-shaped pads not counted)" if not any(p.startswith("placement") for p in problems)
-          else "  placement: see above")
+          f"(largest offset between pad centres {worst:.3f} mm, {worst_ref}; of a part's mean {shifts.get(most, 0.0):.3f} mm, {most}; "
+          f"custom-shaped pads not counted)"
+          if not any(p.startswith("placement") for p in problems) else "  placement: see above")
     if two:
         print(f"  placement: {', '.join(two)} are judged by JLCPCB's second drawing of the part "
               f"(rotation = KiCad's + {JLC_TWO_DRAWINGS[lcsc[two[0]]]}); the order page's first preview may show them a quarter turn off")

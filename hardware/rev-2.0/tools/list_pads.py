@@ -72,6 +72,28 @@ def layer_shape(pad, copper, layer, grow_xy):
     return poly
 
 
+def outlines(poly):
+    """The rings of a SHAPE_POLY_SET (outlines and holes) as point lists in the board frame (mm),
+    for check_fab.py, which compares them with the Gerber apertures."""
+    rings = []
+    for i in range(poly.OutlineCount()):
+        for k in range(-1, poly.HoleCount(i)):
+            ring = poly.Outline(i) if k < 0 else poly.Hole(i, k)
+            rings.append([[round(ring.CPoint(j).x * MM - ORIGIN[0], 4), round(ring.CPoint(j).y * MM - ORIGIN[1], 4)]
+                          for j in range(ring.PointCount())])
+    return rings
+
+
+def mask_shape(pad, copper, margin):
+    """The pad's solder mask opening as KiCad plots it: the copper shape grown by the margin on
+    every side, its corners rounded by the margin (a rectangle becomes a RoundRect aperture of that
+    radius, a chamfered or custom shape a polygon with arcs at its corners; seen in KiCad 10's
+    Gerbers of this board, 2026-12-08)."""
+    poly = pcbnew.SHAPE_POLY_SET()
+    pad.TransformShapeToPolygon(poly, copper, margin, 1000, pcbnew.ERROR_INSIDE)
+    return poly
+
+
 def main() -> int:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     opts = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "") for a in sys.argv[1:] if a.startswith("--"))
@@ -110,13 +132,16 @@ def main() -> int:
                                               ("B.Mask", pcbnew.B_Mask), ("F.Paste", pcbnew.F_Paste), ("B.Paste", pcbnew.B_Paste))
                                if pad.IsOnLayer(l)])
             if pad.IsOnCopperLayer():
-                area, _, bb = poly_area_bbox(layer_shape(pad, copper, copper, (0, 0)))
+                shape = layer_shape(pad, copper, copper, (0, 0))
+                area, _, bb = poly_area_bbox(shape)
                 row["copper_area"] = round(area, 5)
+                row["copper_poly"] = outlines(shape)
                 row["copper_bbox"] = [round(bb[0] - ORIGIN[0], 4), round(bb[1] - ORIGIN[1], 4), round(bb[2] - ORIGIN[0], 4), round(bb[3] - ORIGIN[1], 4)]
             if pad.IsOnLayer(mask_layer):
                 m = pad.GetSolderMaskExpansion(mask_layer)
                 row["mask_margin"] = round(m * MM, 4)
                 row["mask_x"], row["mask_y"] = round(size.x * MM + 2 * m * MM, 4), round(size.y * MM + 2 * m * MM, 4)
+                row["mask_poly"] = outlines(mask_shape(pad, copper, m))
                 # the opening's bounding box: for a custom shape (a ring) its size is not the anchor's
                 if row.get("copper_bbox"):
                     cb = row["copper_bbox"]
@@ -126,8 +151,10 @@ def main() -> int:
                 sx, sy = size.x * MM + 2 * pm.x * MM, size.y * MM + 2 * pm.y * MM
                 row["paste_margin"] = (round(pm.x * MM, 4), round(pm.y * MM, 4))
                 row["paste_x"], row["paste_y"] = round(sx, 4), round(sy, 4)
-                area, perimeter, pb = poly_area_bbox(layer_shape(pad, copper, paste_layer, (pm.x, pm.y)))
+                shape = layer_shape(pad, copper, paste_layer, (pm.x, pm.y))
+                area, perimeter, pb = poly_area_bbox(shape)
                 row["paste_area"] = round(area, 5)
+                row["paste_poly"] = outlines(shape)
                 if pb:
                     row["paste_bbox"] = [round(pb[0] - ORIGIN[0], 4), round(pb[1] - ORIGIN[1], 4), round(pb[2] - ORIGIN[0], 4), round(pb[3] - ORIGIN[1], 4)]
                 # area ratio: aperture area over the area of its walls
