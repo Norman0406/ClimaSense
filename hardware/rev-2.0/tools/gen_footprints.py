@@ -104,10 +104,11 @@ class Footprint:
         self.rect(-x, -y, x, y, "F.CrtYd", CRTYD_W)
 
     # -- pads -------------------------------------------------------------
-    def pad(self, number, x, y, w, h, paste=True, chamfer_top_left=0.0, heatsink=False, mask=True, mask_margin=0.0):
+    def pad(self, number, x, y, w, h, paste=True, chamfer_top_left=0.0, heatsink=False, mask=True, mask_margin=0.0,
+            corner_r=0.0):
         self.pad_numbers.append(str(number))
         layers = ["F.Cu"] + (["F.Mask"] if mask else []) + (["F.Paste"] if paste else [])
-        shape = "roundrect" if chamfer_top_left else "rect"
+        shape = "roundrect" if chamfer_top_left or corner_r else "rect"
         p = S("pad", str(number), Sym("smd"), Sym(shape), S("at", x, y), S("size", w, h))
         if heatsink:
             p.append(S("property", Sym("pad_prop_heatsink")))
@@ -115,8 +116,10 @@ class Footprint:
         if mask_margin:
             p.append(S("solder_mask_margin", mask_margin))
         if chamfer_top_left:
-            p += [S("roundrect_rratio", 0), S("chamfer_ratio", round(chamfer_top_left / min(w, h), 6)),
-                  S("chamfer", Sym("top_left"))]
+            p += [S("roundrect_rratio", round(corner_r / min(w, h), 6)),
+                  S("chamfer_ratio", round(chamfer_top_left / min(w, h), 6)), S("chamfer", Sym("top_left"))]
+        elif corner_r:
+            p.append(S("roundrect_rratio", round(corner_r / min(w, h), 6)))
         p.append(S("uuid", self._uid()))
         self.items.append(p)
 
@@ -138,10 +141,16 @@ class Footprint:
         self.items.append(S("pad", str(number), Sym("smd"), Sym("circle"), S("at", x, y), S("size", d, d),
                             S("layers", "F.Cu", "F.Mask"), S("uuid", self._uid())))
 
-    def paste(self, x, y, w, h):
+    def paste(self, x, y, w, h, corner_r=0.0, chamfer_top_left=0.0):
         """Stencil aperture without copper (used under exposed pads)."""
-        self.items.append(S("pad", "", Sym("smd"), Sym("rect"), S("at", x, y), S("size", w, h),
-                            S("layers", "F.Paste"), S("uuid", self._uid())))
+        p = S("pad", "", Sym("smd"), Sym("roundrect" if corner_r or chamfer_top_left else "rect"), S("at", x, y),
+              S("size", w, h), S("layers", "F.Paste"))
+        if corner_r or chamfer_top_left:
+            p.append(S("roundrect_rratio", round(corner_r / min(w, h), 6)))
+        if chamfer_top_left:
+            p += [S("chamfer_ratio", round(chamfer_top_left / min(w, h), 6)), S("chamfer", Sym("top_left"))]
+        p.append(S("uuid", self._uid()))
+        self.items.append(p)
 
     def mask(self, x, y, w, h):
         """Solder mask opening without copper (one window over several lands)."""
@@ -533,9 +542,10 @@ def alps_skrtlae010() -> Footprint:
 #   0.07 mm at most round a land. Until 2026-12-07 the board opened the mask to the land's own size, as
 #   for every other part, where any offset of the mask lays it on the land; since then 0.05 mm round
 #   each land (second pre-order check), with the order's remark that JLCPCB leaves the openings as drawn
-#   (otherwise it adds 0.05 mm itself on two-layer boards, 0.10 in all, past TI's 0.07).
+#   (otherwise it adds 0.05 mm itself on two-layer boards, 0.10 in all, past TI's 0.07). Every land's
+#   corners are rounded, "(R0.05) TYP" (sharp until 2026-12-08: 0.002 mm2 a land; second pre-order check).
 # - Solder paste example (for a 0.125 mm stencil): the six lands in full; the exposed pad in two
-#   apertures of 1.0 x 0.7 mm, 0.2 mm apart, 88 % of the pad.
+#   apertures of 1.0 x 0.7 mm, 0.2 mm apart, 88 % of the pad; R0.05 corners on all of them.
 # The two vias TI draws in the exposed pad's land are optional ("depending on application") and
 # are left out: an open via under a part draws the solder away (JLCPCB's standard process does
 # not plug them), and the part turns 36 mW into heat at the board's peak current. The pad is
@@ -549,6 +559,7 @@ def ti_drv_wson6() -> Footprint:
     EP_W, EP_H = 1.0, 1.6
     PASTE_H, PASTE_Y = 0.7, 0.45      # the exposed pad's two paste apertures and their centres
     MASK = 0.05                       # solder mask opening round each land (TI: 0.07 at most)
+    R = 0.05                          # every land's and aperture's corners (TI: "(R0.05) TYP")
     # TI's land reaches 0.2 mm past the package's edge and begins 0.75 mm from the middle, where
     # the shortest terminal ends (a terminal at its longest reaches 0.1 mm further in).
     assert X + PAD_L / 2 >= BODY / 2 + 0.1
@@ -561,13 +572,13 @@ def ti_drv_wson6() -> Footprint:
         "TI DRV WSON NoLead TPS25200",
         ref_at=(0, -2.1), value_at=(0, 2.1))
     for i in range(3):                # 1-3 down the left side, 4-6 up the right side
-        fp.pad(1 + i, -X, (i - 1) * PITCH, PAD_L, PAD_W, mask_margin=MASK)
-        fp.pad(6 - i, X, (i - 1) * PITCH, PAD_L, PAD_W, mask_margin=MASK)
-    fp.pad(7, 0, 0, EP_W, EP_H, paste=False, mask_margin=MASK)
+        fp.pad(1 + i, -X, (i - 1) * PITCH, PAD_L, PAD_W, mask_margin=MASK, corner_r=R)
+        fp.pad(6 - i, X, (i - 1) * PITCH, PAD_L, PAD_W, mask_margin=MASK, corner_r=R)
+    fp.pad(7, 0, 0, EP_W, EP_H, paste=False, mask_margin=MASK, corner_r=R)
     assert (X - PAD_L / 2) - EP_W / 2 - 2 * MASK >= 0.1       # JLCPCB's smallest mask dam (green, 1 oz)
     assert PITCH - PAD_W - 2 * MASK >= 0.1
     for side in (-1, 1):
-        fp.paste(0, side * PASTE_Y, EP_W, PASTE_H)
+        fp.paste(0, side * PASTE_Y, EP_W, PASTE_H, corner_r=R)
 
     fp.body(BODY, BODY, chamfer=0.5)
     y = BODY / 2 + 0.11
