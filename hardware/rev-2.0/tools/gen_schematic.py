@@ -318,8 +318,9 @@ def build(lib: Library) -> Schematic:
     # for a 5 V rail (stand-off 5.25 V, breakdown from 6 V, ST DS4260 table 2): on raw VBUS a faulty
     # source above about 6 V, which the switch survives (input 20 V) and keeps from everything
     # behind it, would have overstressed it. ST asks for a short track from the supply to the pin
-    # (section 2.3) and draws a 100 nF capacitor at it (C_BUS, figure 17): here the nearest is C1
-    # (22 uF), about 6 mm of track away (C29, 19 mm, while the pin was on VBUS). With the switch off
+    # (section 2.3) and draws a 100 nF capacitor at it (C_BUS, figure 17): C33 since 2026-12-08
+    # (drawn last, below; until then the nearest was C1, 22 uF, about 6 mm of track away, and C29,
+    # 19 mm, while the pin was on VBUS). With the switch off
     # the part's own Transil between the pin and ground still takes a discharge, and nothing drives
     # the data lines then (the board is unpowered, so the host sees no device).
     # Until 2026-12-08 it sat on VBUS in front of the switch, as on revision 1.0.
@@ -976,6 +977,11 @@ def build(lib: Library) -> Schematic:
     sch.wire(b, (b[0], c[1]))
     sch.junction(b[0], c[1])
     sch.label_at(a[0], c[1], "CC_SENSE", 180)
+    # C33 (2026-12-08, Norman): 100 nF at U1's supply pin, as ST draws it (DS4260 rev 7, figure 17,
+    # C_BUS; section 2.3 asks for a short track from the supply to the pin). Until then the nearest
+    # capacitor was C1 (22 uF), about 6 mm of track away. Drawn last, so that no other reference
+    # changes.
+    cap_between("100nF", 124.46, 48.26, "+5V")                # C33
     return sch
 
 
