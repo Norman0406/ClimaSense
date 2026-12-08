@@ -19,6 +19,7 @@ Evidence classes, on every claim: **[M]** measured on the files (script and outp
 - **An independent review agreed with the GO** (2026-12-08, [After the independent review](#after-the-independent-review-2026-12-08)). Its two fixable B findings were fixed on Norman's word: no via drill nearer than 0.35 mm to a leadless land, and the SCD41's centre opening at Sensirion's 5.0 mm. The closing board passes every check again.
 - **After the review, Norman settled a power budget and had four changes made** (2026-12-08, [After the review: C2 and the power budget](#after-the-review-c2-and-the-power-budget-2026-12-08) and [After the decisions](#after-the-decisions-a-budget-of-10-a-cc-sensing-and-c33-2026-12-08)): U1's supply pin on `+5V` with C33 at it, R23 71.5 kΩ (U10's limit 1.23 to 1.50 A for a budget of 1.0 A), `+5V`'s feed to U3 at 0.4 mm, and the USB-C source's current read on IO1. The closing board passes every check again, the order files included.
 - **A third independent review, at extra effort, found no A finding** (2026-12-08, [After the third independent review](#after-the-third-independent-review-2026-12-08)): its board and circuit reviewers would order the board as it is. U2's mask is opened 0.05 mm a side as TI prefers, and U11's ring paste stays as it is, the option with less risk of a failed part (Norman); revision 2.0 boards take no firmware older than 0.15.0, the first release with their map, which is yet to be made (Norman); the case's six points are changed in its script, not printed.
+- **After the third review, Norman had the pad balance reworked** (2026-12-08, [Pad balance](#after-the-third-review-pad-balance-2026-12-08)): ten small parts' ground lands out of the pour, the +3V3 trunk past R6 and R8, VBUS under R24, the Qwiic supply past R16 and the copper at C33. The audit's list of clearly unequal pads went from 27 to 15. No part moved; the closing board passes every check again, the order files included.
 - **U11 is being discontinued.** The ICS-43434's sources are secondary [R]; JLCPCB stocks 5118 on 2026-12-08, and Norman keeps the part for this order.
 
 ## How it was done
@@ -162,7 +163,7 @@ Fixed: none beyond the A list (every B fix that was small needed hand-drawn copp
 | B16 | U8's window 2.2 mm (Bosch fig. 32) against Bosch's text "20 µm each side" (2.04 mm): stubs bare 0.175 instead of 0.095 mm | [R] DS004-13 §8.2 | ambiguous in Bosch's documents [X]; the board follows the figure, all ten stubs equal |
 | B17 | Stock and lifecycle: SCD41 251 (need 5), J5 971; MBR0530 "Last Shipments" at onsemi, JLCPCB holds 125,721. **U11, ICS-43434: being discontinued** (TDK obsolete, Mouser scheduled for obsolescence, Octopart not for new designs; last-time buy 2026-06-15, last shipments 2027-01-15; secondary sources), JLCPCB holds C5656610 as an extended part, **5118 on 2026-12-08**, minimum 1. TDK's T5848 is no drop-in (1.62–1.98 V, eight pins) | [R] JLCPCB, onsemi, 2026-12-07 21:40 UTC and 2026-12-08; DS-000479 | check on the day. **Norman: "keep the ICS-43434 for this order"** ([`../decisions.md`](../decisions.md)); a successor is a question for a later revision |
 | B18 | Qwiic pin order verified on paper only (never used on 1.0) | [R][M] | plug a Qwiic device in at bring-up |
-| B19 | 34 two-terminal parts with clearly unequal pads (largest group C17 to C24: one pad on a 1.3 mm-wide join, the other on a 0.2 mm track) | [M] audit | reworkable; 1.0 had 22 flagged and no tombstone on board 1 [P]; **after the check: `527653a`**: ground spokes and router ground tracks 0.2 mm at small two-terminal parts, resistor supply entries 0.2; 29 parts listed on the closing board, C18 to C24 among them (four 0.2 mm spokes against one 0.2 mm track) |
+| B19 | 34 two-terminal parts with clearly unequal pads (largest group C17 to C24: one pad on a 1.3 mm-wide join, the other on a 0.2 mm track) | [M] audit | reworkable; 1.0 had 22 flagged and no tombstone on board 1 [P]; **after the check: `527653a`**: ground spokes and router ground tracks 0.2 mm at small two-terminal parts, resistor supply entries 0.2; 29 parts listed on the closing board, C18 to C24 among them (four 0.2 mm spokes against one 0.2 mm track); **after the third review** (Norman) the remaining ground lands, R6, R8, R24, R16 and C33 reworked: 15 listed, none for the copper at a small part's ground or resistor supply land ([Pad balance](#after-the-third-review-pad-balance-2026-12-08)) |
 | B20 | U10's centre land gets 80 % of TI's paste volume on the 0.10 mm stencil (TI's two 1.0 × 0.7 apertures are drawn for 0.125 mm and already fill the land up to TI's 0.2 mm gap) | [R] SLVSCJ0F DRV0006A; [M] `pastecheck.py` | none that keeps TI's gap. 80 % of 88 % coverage is about 70 % of the land at 0.125 mm, the top of the 50–70 % TI's package note names for exposed pads [R SLUA271C]; X-ray is in the remark |
 | B21 | The 0.05 mm mask margins of U6, U7 and U10 hold only if JLCPCB adds none of its own (its 0.05 mm a side would take the dams to 0.05 mm) | [R] JLCPCB blog; [C] review B4 | the remark "do not modify the solder mask openings", committed with the order files; look at the production file's mask before release; fallback 0.025 mm margins if JLCPCB refuses (review) |
 
@@ -324,6 +325,40 @@ Three agents that had seen none of this work reviewed `4039c67` at extra effort,
 
 **Closing run** (`gen_pcb.py --seeds=1-12`, no `--keep`, on `08c58b2`): on all eight boards KiCad counted (1, 2, 3, 5, 7, 8, 9, 10) nothing is open and the audit passes; seed 2 kept, 221 router vias (225 holes), 2085.2 mm of track. Its tracks and vias are those of `4039c67`, the board the reviews saw; only U2's mask openings differ [M]. `check_pcb.py --require-routed` (0 open, 0 differences, only the 103 library warnings), `audit_pcb.py`, `gen_fab.py` (43 part types, 83 parts; parts list and placement file unchanged), `check_fab.py --jlc` ("The order files agree with the board") and `gen_images.py` pass: `cb1e368`. None of it has run on a board.
 
+## After the third review: pad balance (2026-12-08)
+
+Norman asked for the parts in `audit_pcb.py`'s pad balance list to be reworked and, after a to-scale picture of each change, had all of them done ("All of them"). The audit lists a part whose pads differ clearly: one takes 2.5 times the copper of the other and 0.35 mm more. JLCPCB's note on tombstoning asks for thermal relief and the same track width at both ends [R]. On `cb1e368` the list had 27 parts; it has 15 now [M `audit_pcb.py`]. No part moved, and no part, net or via was added by hand: only copper changed.
+
+| Parts | Before: copper into pad 1 / pad 2 (mm) | Change | After |
+| --- | --- | --- | --- |
+| C7, C18, C20 to C24, R15, R23 | 0.20 / 0.60 to 0.80: the ground land in the pour, three or four 0.2 mm spokes and its track | The ground land kept out of the pour (`GROUND_OFF_POUR` in `gen_pcb.py`, passed to `no_pour_pads`): only its 0.2 mm track to its via, as U10's lands | 0.20 / 0.20; C7 and C20 stay listed only because their ground via is 0.11 and 0.12 mm from the ground land |
+| C32 | 0.20 / 0.50, under the mark | Once the trunk below it moved, the pour reached its ground land with a third spoke (0.70). Kept out of the pour as well, with its hand-drawn 0.3 mm track. Not in the pictures Norman saw: the same change as the nine above | 0.20 / 0.30 |
+| R6, R8 | 1.28 / 0.25 and 1.28 / 0.20: the 0.6 mm +3V3 trunk ran through the centres of their supply lands (way points in `TRUNKS`) | The trunk runs from L1 to C5 in one piece and passes below both; each land takes a 0.2 mm tap. A wider track now keeps the land's mask margin plus JLCPCB's 0.09 mm from such a land (`route_board.py`): allowed to touch the land's edge, the first run laid the trunk 0.02 mm under R8's land (0.76 / 0.20) | 0.20 / 0.25 and 0.30 / 0.20 |
+| R24 | 1.02 / 0.20: VBUS, 0.5 mm, through its VBUS land | VBUS dips to y 27.2 under the land, which takes a 0.2 mm tap, as it ran until 2026-12-07 | 0.20 / 0.20 |
+| R16 | 0.80 / 0.20: the Qwiic supply, 0.4 mm, through its supply land | From C16 on the line is 0.2 mm wide; there is no room to pass the land in J2's pin column | 0.40 / 0.20, under the mark |
+| C33 | 1.35 / 0.40: U1's 0.4 mm stub and the feed's corner on its 5 V land | The buck converter's feed turns up at x 33.3 and passes the land 0.22 mm off (0.20 from C1's ground land). U1's pin and the feed reach the land with 0.2 mm each, drawn in the feed's group: as a group of their own, which meets the feed off the 0.1 mm grid, the router had added a 0.4 mm track | 0.41 / 0.40 |
+
+**What it costs** [M `audit_pcb.py`, C]:
+- VBUS from the USB connector to U10 is 0.6 mm longer (+0.6 mΩ).
+- The feed to the buck converter is 0.3 mΩ less.
+- The trunk from the buck converter's output capacitor to the ESP32's supply pin is 47.5 mm and 39.4 mΩ (45.6 mm and 37.4 mΩ before); 0.7 mV more at 350 mA. Past R6 it cannot reach C5's land on the land's centre line, so it joins the hand-drawn track between C5 and C6, 1.1 mm below C5's land. The path's narrowest piece is now that track's 0.4 mm, for 1.1 mm (0.6 before). Between the resistors it rises 0.3 mm to clear the frame hole FH1.
+- The Qwiic supply from U9 to J2 is 9.5 mΩ (6.2 before); 0.7 mV at 0.2 A.
+
+**Still listed (15):**
+- a via 0.10 to 0.15 mm from one land only: C2, C5, C7, C20, C25, R2, R4;
+- R1, beside J1's courtyard;
+- the copper of three power parts, unchanged: C3, C29 and L1;
+- the mask findings: U2, U6, U7, U10.
+
+**Closing run** (`gen_pcb.py --seeds=1-12`, no `--keep`):
+- On all eight boards KiCad counted (1, 2, 3, 5, 7, 9, 10, 11), nothing is open and the audit passes. Seed 2 is kept: 221 router vias (225 holes), 2088.8 mm of track.
+- `check_pcb.py --require-routed` passes: 0 open, 0 differences, only the library warnings. `audit_pcb.py` passes.
+- `gen_fab.py`: 43 part types, 83 parts. The parts list and placement file are unchanged; the paste and mask Gerbers hold the same flashes.
+- `check_fab.py --jlc`: "The order files agree with the board".
+- `gen_images.py` passes.
+
+The case is unaffected (no part moved). Pictures, before and as routed: [`pad-balance-ground.png`](../images/rev-2.0/pad-balance-ground.png), [`pad-balance-trunk.png`](../images/rev-2.0/pad-balance-trunk.png), [`pad-balance-r24-c33-r16.png`](../images/rev-2.0/pad-balance-r24-c33-r16.png). None of it has run on a board.
+
 ## Part types
 
 One row per soldered part type, counted from the BOM (39 lines, 80 parts). "Maker" is the maker's recommended land pattern; "Board" is measured on the board file with `list_pads.py`; "JLCPCB" is the EasyEDA footprint of the LCSC number laid on ours. Documents, revisions and hashes: [evidence file](rev-2.0-preorder-evidence-2.md#documents). All maker drawings named are top views unless said; no footprint is mirrored.
@@ -405,7 +440,7 @@ From `audit_pcb.py`'s pad balance on the first pass's final board ([M] S\work\st
 | U12 | 1 | router ground via 0.12 mm from the land, drill 0.27 (from `9c685a1`; the independent review's B2) | **fixed** `96c9984`: 0.22 mm, drill 0.37; the router keeps every via's drill 0.35 mm from a leadless part's land, and `audit_pcb.py` fails below it |
 | U6 | 9, 10 | 0.02 mm² bare copper against the part's 0.064 median | C (the 0.1 mm mask margin bares each track's first 0.1 mm) |
 | 14 passives | one pad each | router via 0.06–0.09 mm from the opening | **fixed** `064372b` (A12): no via under 0.09 mm from any land's opening but U4's twelve |
-| 34 passives | | clearly unequal pads | B19, report |
+| 34 passives | | clearly unequal pads | B19, report; after the third review 15 parts listed, none for the copper at a small part's ground or resistor supply land ([Pad balance](#after-the-third-review-pad-balance-2026-12-08)) |
 
 Pour settings confirmed on the filled board: `solid_pour_pads` (J1, J2, U1, U2, U3, U9, TP4, TP13) joined solidly; `no_pour_pads` U10 pins 5 and 7 not touched by the pour, copper-defined, reached by hand tracks [M].
 
@@ -640,4 +675,4 @@ In the **production file** before releasing it: rails joined by tabs, none in th
 
 ## Commits
 
-Start `e919e1e`. On `main`, in order: `3955173`, `787adba`, `756ef26`, `11e41b6` (Norman's), `a019155`, `01e6f1b`, `28a3017`, `97ae048`, `120518a`, `bdf50ba`, `7e94fce`, `a5d7e46`; the second pass `0e21ba9`, `4547e49`, `efbc24d`, `78ec625`, `064372b`, `2d4ee00`, `b1e1a64`; and the commit that adds this page, which is the end. Nothing tagged, nothing ordered. After the check (B findings, 2026-12-08): `5e428ff`, `82f84ad`, `527653a`, `9c685a1`, `e9f1d1e`, `25308e7`, `c64520d`, `18eaf75`, `85fc19e`, `1bf09e7`, `e9e1ea2` and the commit that updates this page; then the serial number's field, `445368c`. Those up to `f504749` were pushed on Norman's word. After the independent review: `96c9984`, `3be134b`, `10ff198` and the commit that updates this page. After the review's C2 and B6: `f679a30`, `820de50`, `8ef6909`, `c6241b3` and the commit that updates this page. After the decisions: `8e879ed`, `1cea827`, `ae90821`, `601666b`, `24de7ab` and the commit that updates this page, `b1522a7`; everything up to `86885e5` was pushed on Norman's word. After the third independent review: `7b61121`, `08c58b2`, `cb1e368` and the commit that updates this page; not pushed.
+Start `e919e1e`. On `main`, in order: `3955173`, `787adba`, `756ef26`, `11e41b6` (Norman's), `a019155`, `01e6f1b`, `28a3017`, `97ae048`, `120518a`, `bdf50ba`, `7e94fce`, `a5d7e46`; the second pass `0e21ba9`, `4547e49`, `efbc24d`, `78ec625`, `064372b`, `2d4ee00`, `b1e1a64`; and the commit that adds this page, which is the end. Nothing tagged, nothing ordered. After the check (B findings, 2026-12-08): `5e428ff`, `82f84ad`, `527653a`, `9c685a1`, `e9f1d1e`, `25308e7`, `c64520d`, `18eaf75`, `85fc19e`, `1bf09e7`, `e9e1ea2` and the commit that updates this page; then the serial number's field, `445368c`. Those up to `f504749` were pushed on Norman's word. After the independent review: `96c9984`, `3be134b`, `10ff198` and the commit that updates this page. After the review's C2 and B6: `f679a30`, `820de50`, `8ef6909`, `c6241b3` and the commit that updates this page. After the decisions: `8e879ed`, `1cea827`, `ae90821`, `601666b`, `24de7ab` and the commit that updates this page, `b1522a7`; everything up to `86885e5` was pushed on Norman's word. After the third independent review: `7b61121`, `08c58b2`, `cb1e368` and the commit that updates this page, `33f5cd3`; everything up to `931a05f` was pushed on Norman's word. Pad balance: `7caced7` and the commit that updates this page; not pushed.

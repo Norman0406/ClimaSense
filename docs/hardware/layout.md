@@ -117,7 +117,7 @@ Three right-angle corners remain, each with a short leg. Right angles at T-junct
 **After the second check's B findings (2026-12-08).** Each finding is in [After the check](rev-2.0-preorder-check-2.md#after-the-check-the-b-findings-2026-12-08), each with its commit; for the layout:
 - USB D+ runs through both of U1's lands on its way to the module, as D- does (ST DS4260, figure 17): the bottom piece that joined the vias beside U1 is gone, so no stub stands between the line and the clamp.
 - U2, L1 and Q1 sit on their makers' land patterns (TI DRL0006A; Murata's pattern for the DFE252012F; Vishay's application note 826). `L1_UNDER` is the gap of Murata's pattern, x 11.9 to 13.1.
-- **Thin entries at the small parts.** On the main part a small two-terminal part's ground land (two SMD lands of at most 1.0 mm) joins the pour with 0.2 mm spokes and takes a 0.2 mm track to its via, and a resistor's supply land takes only 0.2 mm tracks; R6 and R8, which the +3V3 trunk runs through, are left as they are. Before, up to 1.3 mm of copper stood against a 0.2 mm signal track on the other land (JLCPCB's note on tombstoning asks for thermal relief and the same width at both ends). The audit's list of clearly unequal parts went from 33 to 29; C18 to C24 stay on it (four 0.2 mm spokes and the track against 0.2).
+- **Thin entries at the small parts.** On the main part a small two-terminal part's ground land (two SMD lands of at most 1.0 mm) joins the pour with 0.2 mm spokes and takes a 0.2 mm track to its via, and a resistor's supply land takes only 0.2 mm tracks; R6 and R8, which the +3V3 trunk ran through, were left as they were (until the pad balance round below). Before, up to 1.3 mm of copper stood against a 0.2 mm signal track on the other land (JLCPCB's note on tombstoning asks for thermal relief and the same width at both ends). The audit's list of clearly unequal parts went from 33 to 29; C18 to C24 stayed on it (four 0.2 mm spokes and the track against 0.2) until the round below.
 - Even necks into D1's pad 4, U7's pin 2 (its tab into the centre land, 0.25 mm, drawn by hand), U12's pin 6 (0.2 mm from C31, by hand) and the SCD41's pins 7, 9 and 10 (on the lands' centre lines).
 - C7 lies along the bottom edge (Norman), so that the depaneling bend does not run along its length; its ground via is right of the ground pad, 0.11 mm from the land.
 - **Silkscreen 0.15 mm off every mask opening** (JLCPCB's pad-to-silkscreen distance): `clear_silk` in `gen_pcb.py` cuts each footprint's silkscreen lines there and leaves out a piece shorter than its own width, grows the ring round a test pad and moves a polygon mark; `SILK_YIELDS` lets C11's outline give way to U7's. It writes what it changed to `build/silk.txt` (114 items on this board: the short lines of the 0402 parts and the SOT-23 ticks drop out). The audit fails on silkscreen nearer than 0.15 mm; the board before had 102 such items.
@@ -131,6 +131,17 @@ The closing run `--seeds=1-12` was clean on all eight boards KiCad counted and k
 - **The SCD41's supply link 0.3 mm wide** round the centre land, 0.15 mm for 0.6 mm at the corner by the vent, so that the centre land's mask opening is Sensirion's 5.0 mm. The mask beside it is 0.150 mm (0.178 at the corner), and the link keeps 0.335 mm from the vent's centre. The path from the regulator to the sensor is 83.5 mΩ (76.6 before), 17 mV at its 205 mA peak.
 
 The closing run was clean on all eight boards KiCad counted and kept seed 4 (215 router vias, 2070.4 mm of track). A `--keep` run for the link had `+3V3_SENS` cross itself at 84.7 / 28.1 and failed the audit; the full run, which an order needs anyway, did not.
+
+**Pad balance (2026-12-08, Norman).** The rest of the audit's list of clearly unequal pads, after a to-scale picture of each change ([Pad balance](rev-2.0-preorder-check-2.md#after-the-third-review-pad-balance-2026-12-08), with the figures):
+- **Ten small parts' ground lands out of the pour:** C7, C18, C20 to C24, C32, R15 and R23 (`GROUND_OFF_POUR` in `gen_pcb.py`, passed to `no_pour_pads`). Each takes only its track to its via, 0.2 mm (C32: its hand-drawn 0.3), against 0.2 on its other land.
+- **The +3V3 trunk** runs from L1 to C5 in one piece (`TRUNKS`), no longer through R8's and R6's supply lands. It passes below them, and each land takes a 0.2 mm tap.
+  - A wider track keeps the land's mask margin plus JLCPCB's 0.09 mm from a thin land of its own net (`route_board.py`). Until then it could touch the land's edge: the first run laid the trunk 0.02 mm under R8's land, inside its 1:1 mask opening.
+  - Past R6 the trunk joins the hand-drawn track between C5 and C6, 1.1 mm below C5's land. Between the resistors it rises 0.3 mm to clear FH1.
+- **VBUS** dips to y 27.2 under R24's lower land, which takes a 0.2 mm tap.
+- **The Qwiic supply** is 0.2 mm wide from C16 on, through R16's land to J2.
+- **The buck converter's feed** turns up at x 33.3, between C1's ground land (0.20 mm) and C33's 5 V land (0.22 mm). U1's pin and the feed reach C33 with 0.2 mm each. They are drawn in the feed's group: a group of their own meets the feed off the 0.1 mm grid, so the router does not count it joined.
+
+The list went from 27 parts to 15. The closing run was clean on all eight boards KiCad counted and kept seed 2 (221 router vias, 2088.8 mm of track).
 
 ## Decided
 
