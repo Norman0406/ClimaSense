@@ -267,6 +267,7 @@ def main():
     check(st, front, back)
     export_step(st, str(OUT / "stand.step"))
     export_stl(st, str(OUT / "stand.stl"), tolerance=0.01, angular_tolerance=0.1)
+    case.write_plate(OUT / "stand-plate.3mf", (("stand", st),))
     shells = [SEAT * front, SEAT * back]
     export_step(Compound(children=[st, *shells]), str(OUT / "stand-assembly.step"))
 

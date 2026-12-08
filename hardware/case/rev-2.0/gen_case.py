@@ -11,8 +11,8 @@ docs/hardware/rev-2.0-case.md.
 
     uv run --python 3.12 --with build123d --with matplotlib hardware/case/rev-2.0/gen_case.py
 
-Writes front-shell / back-shell / bracket as STEP and STL, each lying as it is printed,
-assembly.step with a dummy board and panel, and preview-*.png. Fails if a part touches the board,
+Writes front-shell / back-shell / bracket as STEP and STL, each lying as it is printed, case-plate.3mf with
+the three side by side on the bed for the slicer, assembly.step with a dummy board and panel, and preview-*.png. Fails if a part touches the board,
 a component, the panel or its tail, or if a clearance is not what the notes promise.
 
 Coordinates as on the board: x from the antenna end, y down from the top edge, z up from the
@@ -22,7 +22,7 @@ Every z of the shells is a multiple of 0.1 mm: print with 0.1 mm layers (first l
 import math
 from pathlib import Path
 
-from build123d import (Axis, Box, Compound, Cone, Cylinder, Plane, Polygon, Pos, Rot, Rectangle,
+from build123d import (Axis, Box, Compound, Cone, Cylinder, Edge, Mesher, Plane, Polygon, Pos, Rot, Rectangle,
                        RectangleRounded, chamfer, export_step, export_stl, extrude, loft)
 
 OUT = Path(__file__).resolve().parent
@@ -79,7 +79,7 @@ for name, (x, y) in (("SW2 BOOT", SW_BOOT), ("SW1 RESET", SW_RESET)):
     PARTS[f"{name} body"] = (x - 2.25, y - 1.21, x + 2.25, y + 1.35, 3.3)
     PARTS[f"{name} button"] = (x - 1.0, y - 2.05, x + 1.0, y - 1.21, (0.7, 2.7))
 # everything else is 1.45 mm high at most (SOT-23 parts): courtyards from the board file
-# (C7 lies parallel to the bottom edge since 2026-12-08)
+# (C7 lies parallel to the bottom edge since 2026-12-08; compared with the board of 2026-12-08, commit 7a3b2bc)
 LOW_PARTS = {
     "C1": (32.88, 14.66, 34.93, 18.14), "C2": (33.31, 7.97, 36.79, 10.03), "C3": (68.95, 24.72, 72.0, 26.28),
     "C4": (69.22, 30.5, 71.13, 31.5), "C5": (7.2, 28.17, 10.69, 30.22), "C6": (8.47, 31.09, 10.38, 32.11),
@@ -92,8 +92,8 @@ LOW_PARTS = {
     "C25": (49.35, 20.38, 52.84, 22.42), "C26": (53.88, 25.25, 55.93, 28.75), "C27": (56.12, 20.0, 57.68, 23.05),
     "C28": (45.78, 28.22, 48.82, 29.78), "D2": (53.71, 20.0, 56.09, 24.8), "D3": (56.0, 26.8, 58.4, 31.6),
     "D4": (48.81, 27.81, 53.59, 30.19), "L1": (34.6, 10.5, 37.4, 14.5),
-    "Q1": (56.31, 23.86, 59.29, 26.14), "R1": (31.28, 23.53, 32.31, 25.47), "R2": (34.28, 23.53, 35.31, 25.47),
-    "R3": (37.49, 13.92, 38.51, 15.88), "R4": (37.49, 16.33, 38.51, 18.28), "R5": (66.48, 27.42, 67.51, 29.38),
+    "Q1": (56.31, 23.86, 59.29, 26.14), "R1": (31.28, 23.53, 32.31, 25.47), "R2": (34.28, 21.62, 35.31, 23.58),
+    "R3": (37.49, 13.92, 38.51, 15.88), "R4": (37.49, 16.33, 38.51, 18.28),
     "R6": (11.02, 27.72, 12.05, 29.67), "R7": (23.78, 4.42, 24.81, 6.38), "R8": (18.7, 27.72, 19.73, 29.67),
     "R9": (17.44, 4.42, 18.47, 6.38), "R10": (18.7, 4.42, 19.73, 6.38), "R11": (16.17, 4.42, 17.19, 6.38),
     "R14": (98.92, 8.78, 100.88, 9.82),
@@ -111,6 +111,10 @@ LOW_PARTS = {
     "R12": (83.32, 26.88, 85.28, 27.92), "R13": (78.62, 24.68, 80.58, 25.72),
     "U11": (87.18, 26.49, 90.42, 30.59), "C30": (88.32, 30.59, 90.24, 31.61), "R25": (88.33, 25.18, 90.29, 26.22),
     "U12": (92.96, 0.72, 96.64, 4.18), "C31": (91.89, 2.24, 92.91, 4.16),
+    # 2026-12-08: the CC lines' resistors R26, R27 and C32 (USB-C source current on IO1), C33 at U1's supply
+    # pin; R2 1.9 mm up for CC2's way out, R5 gone (SENS_EN on IO8)
+    "R26": (27.93, 23.02, 28.96, 24.97), "R27": (27.93, 21.14, 28.96, 23.08), "C32": (19.75, 27.44, 21.66, 28.45),
+    "C33": (30.94, 18.08, 32.85, 19.08),
 }
 LOW_HEIGHT = 1.45
 
@@ -140,12 +144,27 @@ CELL_WALL = (91.6, 92.4)                       # x; from the shelf to the bottom
 SHELF = (12.7, 13.5)                           # y; from the cell wall to the end wall
 VENT, GRID = 1.2, 2.4
 SENSOR_X = tuple(round(x + DX, 1) for x in (51.2, 53.6, 56.0, 58.4, 60.8, 65.6, 68.0, 70.4, 72.8))
-# grille columns that stop short above the shelf, over the SGP41: those within this x range (the part's courtyard
-# 2.2 mm wider at its left and 1.8 mm at its right, as the range x 90 to 97 was round the part at x 92.78 to 95.22
-# until it moved on 2026-12-06). Its hood is not drawn yet.
-SGP_X = (PARTS["U7 SGP41"][0] - 2.2, PARTS["U7 SGP41"][2] + 1.8)
-# and where they end: the slot's round end 1.0 mm short of the part, as at 7.2 before it moved (6.5 now)
-SGP_SLOT_END = math.floor(round((PARTS["U7 SGP41"][1] - VENT / 2 - 1.0) * 10, 6)) / 10
+
+# SGP41 hood (2026-12-08; variant F of docs/research/microphone-and-light-sensor.md, the strips the second
+# pre-order check found free of parts and bare copper): the grille is solid over x 91.6 to 102.3 above the shelf,
+# and walls hang from it. Towards the top wall closed, down to STANDOFF above the board, from x 91.6 (C10's
+# courtyard ends at 91.5); round H3 it steps down to y 5.4 (the back shell's pin ends at 5.0). Below, the shelf of
+# the SHT45's cell closes it. Open towards the end wall; on the chamber's side a wall that ends HOOD_GAP above the
+# board (Norman, 2026-12-08: 1.5 mm gaps on both sides closed it in too much). Without that wall the grille's
+# slots at x 86.4 and 88.8 below the SCD41 see the part; it may end up to 4.0 mm above the board before they do
+# (4.0 and 3.0 tried with no straight ray, 5.0 with four). check() traces the rays from every top-wall vent and
+# grille slot to the part.
+HOOD_CLOSED = ((91.6, 4.3, 97.4, 5.1), (96.6, 4.3, 97.4, 6.2), (96.6, 5.4, 102.3, 6.2))
+HOOD_SIDES = ((91.6, 5.1, 92.4, 12.7),)      # on the cell wall's line, from the closed wall to the shelf
+HOOD_GAP = 4.0
+HOOD_X = (91.6, 102.3)
+# Light sensor U12 (variant F): ceiling light falls through the top-wall vents at x 93.6 and 96.0, parallel to the
+# board and past the sensor's face; a matte 45 degree wedge in the corner between the top wall, the front plate and
+# the hood's closed wall turns it towards the board. Its face runs from the hood wall at WEDGE_LOW up to the top
+# wall at WEDGE_LOW + 4.6, above the vents' top (5.6) so that they stay open; a ray through a vent at mid height
+# meets it right above the sensor (y 2.45). The grille slots over it go. Print it in a light colour.
+WEDGE_X = (92.8, 96.8)
+WEDGE_LOW = 1.5              # as the hood's side gaps: 0.1 mm over the courtyards of C31 and U12 (as 1.45 mm boxes)
 
 
 def grid(x0, x1):
@@ -197,6 +216,18 @@ PIN_D, PIN_LEN = 2.0, 1.2                      # in the 2.2 mm holes, ending 0.4
 # posts of the back shell under the board, behind the bracket's posts where no test pad is in the way
 SUPPORTS = FRAME_HOLES + ((29.7, 13.0), (47.2, 25.0), (62.5, 28.9), (21.6, 2.4))
 SUPPORT_D = 3.0
+
+# Microphone U11 (2026-12-08): its port (the board's 0.5 mm hole, 88.8 / 29.25) opens into a channel in the back
+# shell that runs straight down to the bottom wall's vent at x 88.8, as wide as that vent (FUNNEL_W at the port and
+# at the wall), from the vents' lower edge up to the board; the board's back closes it from above (its walls stop
+# 0.1 mm short, like the posts; no foam, Norman). Widened for a while to 1.4 mm at the port and 2.0 mm at the wall
+# through a 2.0 mm square opening; back to the vent's width the same day, so that the opening looks like the other
+# vents (Norman). The
+# second pre-order check found a corridor 2.0 mm wide free of any copper from the port to y 32.7 and 4.0 mm free of
+# bare copper to the edge. Port to the wall's outer face about 7 mm: a quarter wave rings at about 12 kHz, above
+# the 8 kHz the firmware's 16 kHz sampling uses. No gasket is drawn (TDK's AN-1003 asks for the smallest path).
+MIC_PORT = (88.8, 29.25)
+FUNNEL_W, DUCT_WALL = (VENT, VENT), 0.8
 
 
 def box(x0, y0, x1, y1, z0, z1):
@@ -305,6 +336,28 @@ def vents(top_x, bottom_x, left_y, right_y, z):
     return cuts
 
 
+def upper_slot_end(x):
+    """Where a grille slot of the row above the shelf ends: None over the wedge, short of the hood's closed
+    wall beside it, 12.0 elsewhere."""
+    if x + VENT / 2 <= HOOD_X[0]:
+        return 12.0
+    if WEDGE_X[0] <= x - VENT / 2 and x + VENT / 2 <= WEDGE_X[1]:
+        return None
+    wall = min(y0 for x0, y0, x1, y1 in HOOD_CLOSED if x0 < x + VENT / 2 and x - VENT / 2 < x1)
+    return round(wall - 0.2 - VENT / 2, 1)
+
+
+def hood():
+    zg = FRONT - GRILLE
+    return [box(*r, STANDOFF, zg) for r in HOOD_CLOSED] + [box(*r, HOOD_GAP, zg) for r in HOOD_SIDES]
+
+
+def wedge():
+    zg = FRONT - GRILLE
+    wall = HOOD_CLOSED[0][1]
+    return prism_yz([(wall, WEDGE_LOW), (wall, zg), (Y0, zg), (Y0, WEDGE_LOW + wall - Y0)], *WEDGE_X)
+
+
 def front_shell():
     zi, zg = FRONT - PLATE, FRONT - GRILLE         # inner faces: 6.3 and 7.0
     assert LIP_Z <= zi, "the panel stands too high for the front plate"
@@ -318,11 +371,13 @@ def front_shell():
     add += [xbox(CELL_WALL, SHELF[1], Y1, STANDOFF, zg), box(CELL_WALL[0], SHELF[0], X1, SHELF[1], STANDOFF, zg)]
     # grille: slots with round ends on the 2.4 mm grid, in three rows parted by two cross ties as
     # wide as the bars, so that no bar is free for more than 10.8 mm (as on the 1.0 case since its
-    # first print). Above the shelf the two slots near the SGP41 stop early (it must not see bright light)
+    # first print). Above the shelf it is solid over the SGP41's hood: the slots over the wedge go, those
+    # beside it end 0.2 mm short of the hood's closed wall
     for x in SENSOR_X:
-        top = 12.0 if x < SGP_X[0] or x > SGP_X[1] else SGP_SLOT_END
-        for y0, y1 in ((2.4, top), (14.4, 19.2), (21.6, 31.2)):
-            cut += plate_slot(x, y0, y1, zg, FRONT)
+        for y0, y1 in ((2.4, upper_slot_end(x)), (14.4, 19.2), (21.6, 31.2)):
+            if y1 is not None:
+                cut += plate_slot(x, y0, y1, zg, FRONT)
+    add += hood() + [wedge()]
     cut += vents(TOP_X, BOTTOM_X, END_Y, END_Y, FRONT_VENT_Z)
     # display: the plate is the lip over the glass, 0.25 mm of foam above it on three sides. If the
     # panel stands lower, the lip comes down to it. Over the glass's ledge on the tail's side, where
@@ -359,6 +414,9 @@ def front_shell():
     # top wall's vents beside the LED)
     add.append(box(LED[0] - 1.6, LED[1] - 1.8, LED[0] + 1.6, LED[1] + 1.8, 0.2, 0.8)
                - box(LED[0] - 1.1, LED[1] - 1.3, LED[0] + 1.1, LED[1] + 1.3, 0, 1))
+    # and a cap on it up to 1.2 mm (2026-12-08, Norman): the frame's inner corners lie 1.70 mm from the LED's axis,
+    # outside the 2.8 mm tube, so its side light came out of four corner windows at z 0.8. The channel goes through
+    add.append(box(LED[0] - 1.6, LED[1] - 1.8, LED[0] + 1.6, LED[1] + 1.8, 0.8, 1.2))
     # BOOT: a tab in the top wall, cut free by two slits open at the seam; it ends 0.5 mm above the
     # seam, clear of the back shell's wall. It is 0.8 mm thick where it bends (above the button) and the
     # wall's 2.0 mm below, so that its lower end meets the board's edge after 0.3 mm and the switch
@@ -391,6 +449,15 @@ def front_shell():
     return shell_block(SEAM, FRONT, True) - cut + add - holes
 
 
+def funnel(w0, w1, y0, z0, z1):
+    """Trapezoid in plan, centred on the microphone's port: w0 wide at y0, w1 at the wall's inner face."""
+    mx = MIC_PORT[0]
+    face = Plane.XY.offset(z0) * Polygon((mx - w0 / 2, -y0), (mx + w0 / 2, -y0), (mx + w1 / 2, -Y1), (mx - w1 / 2, -Y1),
+                                         align=None)
+    solid = extrude(face, z1 - z0)
+    return Pos(0, 0, z0 - solid.bounding_box().min.Z) * solid     # the face may point either way
+
+
 def island_pin(x, y):
     """Pin of the back shell in H3 or H4: 3.0 mm, through the board to 1.0 mm above its top face (2026-12-04:
     1.0 mm into the board before), so the board is set straight down onto them and cannot come off; a 0.5 mm
@@ -421,6 +488,11 @@ def back_shell():
     # posts behind the bracket's posts, so that the panel's stack does not bend the board
     for x, y in SUPPORTS:
         add.append(cyl(x, y, SUPPORT_D, zi, SEAM - 0.1))
+    # the microphone's funnel from its port to the bottom wall
+    mx, my = MIC_PORT
+    w0, w1 = FUNNEL_W
+    add.append(funnel(w0 + 2 * DUCT_WALL, w1 + 2 * DUCT_WALL, my - w0 / 2 - DUCT_WALL, zi, SEAM - 0.1))
+    holes.append(funnel(w0, w1, my - w0 / 2, BACK_VENT_Z[0], SEAM))      # the wall's own vent at x 88.8 lets it out
     # keyholes: 8 mm for the screw's head, a 4 mm slot above it, a pocket the head slides up into,
     # closed towards the inside so that no air comes in from behind the case. Its lid is a bridge
     # nobody can reach to clean: 45 degree corners shorten it to 8 mm and give it 1.3 mm to hold on to
@@ -510,9 +582,45 @@ def check(front, back, brk, pcb):
     bx = SW_BOOT[0]
     for sx in (bx - TAB_W / 2 - SLIT + 0.05, bx + TAB_W / 2 + 0.05):
         ways[f"BOOT slit at x {sx:.2f}"] = (front, box(sx, Y0 - WALL, sx + SLIT - 0.1, Y0, SEAM, FRONT - PLATE - 0.05))
+    # the microphone's way out: the duct from the port to the bottom wall, and through the wall's vent
+    mx, my = MIC_PORT
+    w0, w1 = FUNNEL_W
+    ways["sound in the funnel"] = (back, box(mx - w0 / 2 + 0.05, my - w0 / 2 + 0.05, mx + w0 / 2 - 0.05, Y1,
+                                             BACK_VENT_Z[0] + 0.05, SEAM))
+    assert mx in BACK_X, "the microphone's channel needs the bottom wall's vent at its x"
+    ways["sound through the bottom wall"] = (back, box(mx - 0.5, Y1 - 0.1, mx + 0.5, Y1 + WALL + 1, -4.0, -3.0))
+    # the LED's light leaves only by its channel: the shroud and its cap closed round the 1.8 mm channel
+    cap = box(LED[0] - 1.55, LED[1] - 1.75, LED[0] + 1.55, LED[1] + 1.75, 0.85, 1.15) - cyl(*LED, 1.9, 0, 2)
+    assert abs((front & cap).volume - cap.volume) < 1e-6, "the LED's shroud is open beside the tube"
     for name, (shell, probe) in ways.items():
         hit = shell & probe
         assert hit is None or abs(hit.volume) < 1e-6, f"the way for the {name} is blocked"
+    zi = Z_BACK + BACK_PLATE
+    ring = funnel(w0 + 2 * DUCT_WALL - 0.1, w1 + 2 * DUCT_WALL - 0.1, my - w0 / 2 - DUCT_WALL + 0.05, zi + 0.05, SEAM - 0.15) \
+        - funnel(w0 + 0.1, w1 + 0.1, my - w0 / 2 - 0.05, zi, SEAM)
+    assert abs((back & ring).volume - ring.volume) < 1e-6, "the microphone's funnel is open at a wall"
+
+    # light: none straight from a top-wall vent or a grille slot onto the SGP41; the light sensor's way from the
+    # vents to the wedge, and its view of the wedge's face, open
+    def seen(shell, a, b):
+        hit = shell & Edge.make_line((a[0], -a[1], a[2]), (b[0], -b[1], b[2]))
+        return hit is None or sum(e.length for e in hit.edges()) < 1e-4
+    sx0, sy0, sx1, sy1, sz = PARTS["U7 SGP41"]
+    targets = [(x, y, sz) for x in (sx0, sx1) for y in (sy0, sy1)] + [((sx0 + sx1) / 2, (sy0 + sy1) / 2, sz)]
+    zg = FRONT - GRILLE
+    sources = [(x + dx, Y0, z) for x in SENSOR_X for dx in (-0.5, 0.5) for z in (0.6, 3.0, 5.4)]
+    for x in SENSOR_X:
+        end = upper_slot_end(x)
+        sources += [(x, 13.8, zg)] + ([] if end is None else [(x + dx, y, zg) for dx in (-0.5, 0.5) for y in (1.9, end + 0.5)])
+    # the parts on the board are opaque too (the SCD41 stands between the chamber's vents and the hood's left side)
+    parts = Compound(children=[part_box(v) for k, v in PARTS.items() if k != "U7 SGP41"])
+    rays = [(a, b) for a in sources for b in targets if seen(front, a, b) and seen(parts, a, b)]
+    assert not rays, f"light falls straight onto the SGP41: {len(rays)} rays, {rays[:6]}"
+    wall = HOOD_CLOSED[0][1]
+    for x in (93.6, 96.0):
+        assert seen(front, (x, Y0 - WALL - 0.1, 3.0), (x, 2.5, 3.0)), f"the vent at x {x} does not reach the wedge"
+    ux, uy = 94.8, 2.45
+    assert seen(front, (ux, uy, 0.7), (ux, uy, WEDGE_LOW + wall - uy - 0.05)), "the light sensor does not see the wedge"
 
     for x, y in SUPPORTS:
         near = min(math.dist((x, y), p) for p in BACK_PADS) - SUPPORT_D / 2 - 0.5
@@ -522,6 +630,7 @@ def check(front, back, brk, pcb):
         return round(shell.distance_to(part_box(PARTS[part])), 2)
 
     low = Compound(children=[box(*r, 0, LOW_HEIGHT) for r in LOW_PARTS.values()])
+    island_low = Compound(children=[box(*r, 0, LOW_HEIGHT) for r in LOW_PARTS.values() if r[0] > SLOT_X[1]])
     found = {
         "grille over the SCD41": gap(front, "U6 SCD41"),
         "BOOT tab to its button": gap(front, "SW2 BOOT button"),
@@ -531,6 +640,9 @@ def check(front, back, brk, pcb):
         "front shell to the USB-C shell": gap(front, "J1 USB-C"),
         "front shell to the Qwiic header": gap(front, "J2 Qwiic"),
         "front shell to the SHT45": gap(front, "U5 SHT45"),
+        "hood to the SGP41": gap(front, "U7 SGP41"),
+        "front shell to the light sensor": round(front.distance_to(box(*LOW_PARTS["U12"], 0, 0.6)), 2),   # 0.6 mm high
+        "front shell to the island's small parts": round(front.distance_to(island_low), 2),
         "front shell to the glass": round(front.distance_to(glass), 2),
         "front shell to the tail's fold": round(front.distance_to(fold), 2),
         "front shell to the bracket": round(front.distance_to(brk), 2),
@@ -546,10 +658,22 @@ def check(front, back, brk, pcb):
     }
     want = {"grille over the SCD41": STANDOFF + 0.2, "BOOT tab to its button": 0.05 - NUB, "top wall to the RESET button": 0.05,
             "LED shroud beside the LED": 0.25, "front shell to the glass": 0.2, "front shell to the bracket": 0.2,
-            "bracket to the switches": 0.2, "bracket to the tail's fold": 0.2, "back shell to the board": 0.1}
+            "bracket to the switches": 0.2, "bracket to the tail's fold": 0.2, "back shell to the board": 0.1,
+            "front shell to the island's small parts": 0.1, "front shell to the light sensor": 0.1}
     for k, v in found.items():
         print(f"  {k:34s}{v:5.2f} mm")
         assert v >= want.get(k, 0.25) - 1e-6, f"{k}: {v} mm, wanted {want.get(k, 0.25)}"
+
+
+def write_plate(path, parts, gap=10.0):
+    """A 3MF with the parts as printed, side by side on the bed (one object each, named), for the slicer."""
+    mesher, y = Mesher(), 0.0
+    for name, s in parts:
+        bb = s.bounding_box()
+        placed = Pos(-bb.min.X - bb.size.X / 2, y - bb.min.Y, -bb.min.Z) * s
+        mesher.add_shape(placed, linear_deflection=0.01, angular_deflection=0.1, part_number=name)
+        y += bb.size.Y + gap
+    mesher.write(str(path))
 
 
 def preview(name, shape, view):
@@ -580,6 +704,8 @@ def main():
         bb = s.bounding_box()
         print(f"  {name}: {bb.size.X:.1f} x {bb.size.Y:.1f} x {bb.size.Z:.1f} mm, {s.volume / 1000:.1f} cm3")
     export_step(Compound(children=[front, back, brk, pcb, *panel()[:1]]), str(OUT / "assembly.step"))
+    # the three parts on one plate, as printed (the easel's plate is written by gen_stand.py)
+    write_plate(OUT / "case-plate.3mf", (("front-shell", front_print), ("back-shell", back_print), ("bracket", bracket_print)))
     view = (W / 2 + 40, -120, 140)
     preview("front-inside", front_print, view)
     preview("front-outside", front, view)
