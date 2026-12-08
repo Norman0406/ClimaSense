@@ -501,6 +501,29 @@ def run(board, origin, geo, log=print):
             pads.append(dict(ref=ref, num=pad.GetNumber(), k=k, net=net, name=name, x=cx, y=cy,
                              rect=(x0, y0, x1, y1), layers=on, smd=len(on) == 1,
                              narrow=min(x1 - x0, y1 - y0) < 0.5, mask=mask))
+    # Small two-terminal parts (0402 and 0603: two SMD lands of at most 1.0 mm) take no track
+    # wider than 0.2 mm into a ground land on the main part (its short track to a via; the pour's
+    # spokes there are 0.2 mm too, at the end of this file) nor into a resistor's supply land,
+    # which carries no current; and no wider track of the same net runs through such a land.
+    # Until 2026-12-08 those lands took 0.4 mm tracks and 0.3 mm spokes against a 0.2 mm signal
+    # track on the other land, up to 1.3 mm of copper against 0.2: the side that stays liquid
+    # longer can pull the part up (second pre-order check, B19; JLCPCB's note on tombstoning asks
+    # for thermal relief and the same track width at both ends). Not the lands the supply trunks
+    # run through (geo["trunks"]).
+    by_ref = {}
+    for p in pads:
+        by_ref.setdefault(p["ref"], []).append(p)
+    trunk_pads = {name for pair in geo.get("trunks", ()) for name in pair}
+    for ref, ps in by_ref.items():
+        if len(ps) != 2 or not all(q["smd"] and max(q["rect"][2] - q["rect"][0], q["rect"][3] - q["rect"][1]) <= 1.0 + 1e-6
+                                   for q in ps):
+            continue
+        for p in ps:
+            if f"{ref}.{p['num']}" in trunk_pads:
+                continue
+            if (p["name"] == "GND" and p["x"] <= bx1) or (ref.startswith("R") and p["name"] in WIDE_NETS - {"GND"}):
+                p["thin"] = True
+                R.block_rect(*p["rect"], layers=p["layers"], classes=("pwr", "wide"))
     for p in pads:
         if p["smd"]:
             # No via in or touching a pad, and none nearer the pad's solder mask opening than JLCPCB
@@ -638,15 +661,16 @@ def run(board, origin, geo, log=print):
     # A narrow pad takes no track wider than itself, whichever end of the track it is: not
     # only its stub but the pad itself bounds the width. (On 2026-11-30 a 0.4 mm ground
     # track ended on the BMP580's 0.3 mm pad: only the stub was guarded.)
-    pad_width_at = {}      # node on a narrow pad -> the pad's smaller side
+    pad_width_at = {}      # node on a narrow pad -> the pad's smaller side (a thin land's: 0.2)
     for p in pads:
-        if not (p["smd"] and p["narrow"]):
+        if not (p["smd"] and (p["narrow"] or p.get("thin"))):
             continue
         x0, y0, x1, y1 = p["rect"]
+        width = W_SIG if p.get("thin") else min(x1 - x0, y1 - y0)
         for layer in p["layers"]:
             for idx in R.cells_in_rect(x0, y0, x1, y1):
                 node = layer * n + idx
-                pad_width_at[node] = min(pad_width_at.get(node, 9.0), x1 - x0, y1 - y0)
+                pad_width_at[node] = min(pad_width_at.get(node, 9.0), width)
 
     # --- centre pads --------------------------------------------------------
     # A sensor's large centre ground pad sits inside its ring of pads and is easily
@@ -816,7 +840,7 @@ def run(board, origin, geo, log=print):
         net, name = p["net"], p["name"]
         if classes is None:
             classes = ["sig"]
-            if name in WIDE_NETS and not p["narrow"]:
+            if name in WIDE_NETS and not p["narrow"] and not p.get("thin"):
                 classes.insert(0, "pwr")
         kw.setdefault("limit", SEARCH_LIMIT)
         for cls in classes:
@@ -2277,6 +2301,15 @@ def run(board, origin, geo, log=print):
             for pad in fp.Pads():
                 if pad.GetNetname() == "GND":
                     pad.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_NONE)
+        # A small two-terminal part's ground land (0402, 0603) joins the pour with 0.2 mm spokes, as
+        # wide as its track to a via and as the signal track on its other land (B19, see "thin" above).
+        small = fp.Pads()
+        if len(small) == 2 and all(pad.GetAttribute() == pcbnew.PAD_ATTRIB_SMD
+                                   and max(mm(pad.GetSize(pcbnew.F_Cu).x), mm(pad.GetSize(pcbnew.F_Cu).y)) <= 1.0 + 1e-6
+                                   for pad in small):
+            for pad in small:
+                if pad.GetNetname() == "GND":
+                    pad.SetLocalThermalSpokeWidthOverride(FromMM(W_SIG))
     # The pours are filled afterwards by kicad-cli (see gen_pcb.py): its fill respects the
     # board edge and unplated holes, which the fill available to scripts here does not.
 
