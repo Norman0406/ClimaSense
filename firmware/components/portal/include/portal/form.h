@@ -55,7 +55,7 @@ inline constexpr std::string_view kScd41Mode = "scd41";
 inline constexpr std::string_view kScd41Interval = "scd41_interval";  // seconds between single shots
 inline constexpr std::string_view kSht45 = "sht45";
 inline constexpr std::string_view kSgp41 = "sgp41";
-inline constexpr std::string_view kBmp580 = "bmp580";
+inline constexpr std::string_view kBmp58x = "bmp58x";
 inline constexpr std::string_view kSensorSection = "sensor_form";
 // Revision 2.0's light sensor and microphone: only on the page of a board with them, each with its own
 // hidden marker, so that the missing checkbox on another board's page does not switch them off.
@@ -117,7 +117,7 @@ struct FormResult {
 // user's input again (never the password).
 // MQTT: an empty password field keeps the stored password, "no password" clears it; clearing
 // the user name clears the password too (MQTT only sends one with the other).
-// Sensors: the SCD41's mode from its selector; the SHT45, SGP41 and BMP580 checkboxes count only with the
+// Sensors: the SCD41's mode from its selector; the SHT45, SGP41 and BMP58x checkboxes count only with the
 // section's marker, like the LED. Wi-Fi power save "off" with the Bluetooth scan on is an error
 // (settings::radio_conflict). The display's refresh interval is taken like the other intervals; the
 // page of a board without a display does not send it, so it keeps its value there. The same for the

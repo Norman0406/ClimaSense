@@ -4650,7 +4650,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "climasense:BMP580"
+		(symbol "climasense:BMP581"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
@@ -4667,7 +4667,7 @@
 					(justify left)
 				)
 			)
-			(property "Value" "BMP580"
+			(property "Value" "BMP581"
 				(at 13.97 11.43 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -4678,7 +4678,7 @@
 					(justify left)
 				)
 			)
-			(property "Footprint" "climasense:Bosch_LGA-10_2x2mm_P0.5mm_BMP580"
+			(property "Footprint" "climasense:Bosch_LGA-10_2x2mm_P0.5mm_BMP581"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -4722,7 +4722,7 @@
 					)
 				)
 			)
-			(symbol "BMP580_1_1"
+			(symbol "BMP581_1_1"
 				(rectangle
 					(start -12.7 10.16)
 					(end 12.7 -10.16)
@@ -23798,7 +23798,7 @@
 		)
 	)
 	(symbol
-		(lib_id "climasense:BMP580")
+		(lib_id "climasense:BMP581")
 		(at 335.28 167.64 0)
 		(unit 1)
 		(body_style 1)
@@ -23830,7 +23830,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "climasense:Bosch_LGA-10_2x2mm_P0.5mm_BMP580"
+		(property "Footprint" "climasense:Bosch_LGA-10_2x2mm_P0.5mm_BMP581"
 			(at 335.28 167.64 0)
 			(hide yes)
 			(show_name no)

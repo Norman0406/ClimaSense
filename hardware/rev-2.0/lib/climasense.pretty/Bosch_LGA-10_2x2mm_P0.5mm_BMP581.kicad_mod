@@ -1,15 +1,15 @@
-(footprint "Bosch_LGA-10_2x2mm_P0.5mm_BMP580"
+(footprint "Bosch_LGA-10_2x2mm_P0.5mm_BMP581"
 	(version 20260206)
 	(generator "pcbnew")
 	(generator_version "10.0")
 	(layer "F.Cu")
-	(descr "Bosch BMP580 / BMP581, LGA, 10 pin, 2x2 mm, 0.5 mm pitch, no solder mask under the part (https://www.bosch-sensortec.com/products/environmental-sensors/pressure-sensors/bmp580/, BST-BMP580-DS004 figure 25, BST-BMP581-DS004-13 figure 32)")
-	(tags "Bosch BMP580 BMP581 LGA pressure sensor")
+	(descr "Bosch BMP581, LGA, 10 pin, 2x2 mm, 0.5 mm pitch, no solder mask under the part (https://www.bosch-sensortec.com/products/environmental-sensors/pressure-sensors/bmp581/, BST-BMP581-DS004-13 figure 32, BST-BMP580-DS004 figure 25)")
+	(tags "Bosch BMP581 LGA pressure sensor")
 	(property "Reference" "REF**"
 		(at 0 -2.1 0)
 		(unlocked yes)
 		(layer "F.SilkS")
-		(uuid "1f0bf3d9-c670-5141-82fb-ef29ae3c45ab")
+		(uuid "718d75c9-731c-512c-86b5-2446e0908af4")
 		(effects
 			(font
 				(size 1 1)
@@ -17,11 +17,11 @@
 			)
 		)
 	)
-	(property "Value" "Bosch_LGA-10_2x2mm_P0.5mm_BMP580"
+	(property "Value" "Bosch_LGA-10_2x2mm_P0.5mm_BMP581"
 		(at 0 2.1 0)
 		(unlocked yes)
 		(layer "F.Fab")
-		(uuid "42f57d3c-8358-5048-bbfa-61a336877264")
+		(uuid "ecf629cf-1aac-56d0-98c2-7fd01f1b3820")
 		(effects
 			(font
 				(size 1 1)
@@ -34,7 +34,7 @@
 		(unlocked yes)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "3504c473-b1df-5896-9864-c4076d1f964a")
+		(uuid "3b7dd474-1904-5da4-a96b-a32186b82225")
 		(effects
 			(font
 				(size 1 1)
@@ -47,7 +47,7 @@
 		(unlocked yes)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "4e8e9c01-172e-500d-8785-01be0fc8b3ef")
+		(uuid "f3dc7ede-7601-5c98-9584-cbc5ddde1b4d")
 		(effects
 			(font
 				(size 1 1)
@@ -65,7 +65,7 @@
 			(type solid)
 		)
 		(layer "F.SilkS")
-		(uuid "eaff6e7f-7d1e-55ab-8178-6f9f13b2c854")
+		(uuid "3290aa69-1f06-5221-96ec-a1f0b69de6dd")
 	)
 	(fp_line
 		(start -0.9 1.35)
@@ -75,7 +75,7 @@
 			(type solid)
 		)
 		(layer "F.SilkS")
-		(uuid "245168b2-0676-5a66-b2cd-af471b6825c2")
+		(uuid "0a8e9e31-a12b-57a8-af39-0459bc79fbd2")
 	)
 	(fp_line
 		(start 0.9 -1.35)
@@ -85,7 +85,7 @@
 			(type solid)
 		)
 		(layer "F.SilkS")
-		(uuid "5bc71695-59fa-5fd8-b727-34d4c790ba19")
+		(uuid "1157adec-49a2-5299-859c-a6861cdd934b")
 	)
 	(fp_line
 		(start 0.9 1.35)
@@ -95,7 +95,7 @@
 			(type solid)
 		)
 		(layer "F.SilkS")
-		(uuid "62f58a7e-b443-5019-bbca-d6d0f0ecd392")
+		(uuid "21102f69-cfb3-5ec3-8baf-460b49f57802")
 	)
 	(fp_line
 		(start 1.35 -1.35)
@@ -105,7 +105,7 @@
 			(type solid)
 		)
 		(layer "F.SilkS")
-		(uuid "ba15084e-4a10-5407-b4d0-b72dc037074f")
+		(uuid "f4d32578-0380-5e18-ad11-1b3ba0ddce25")
 	)
 	(fp_line
 		(start 1.35 1.35)
@@ -115,7 +115,7 @@
 			(type solid)
 		)
 		(layer "F.SilkS")
-		(uuid "30f6a97c-04db-52fe-8edb-4a4bcbb1a854")
+		(uuid "aa98c8bd-ac75-5653-9d9e-f3de27da7b74")
 	)
 	(fp_poly
 		(pts
@@ -127,7 +127,7 @@
 		)
 		(fill yes)
 		(layer "F.SilkS")
-		(uuid "08b40321-5755-5052-aafc-5d43c8327474")
+		(uuid "12997237-588e-5dd2-9c77-48279ddbf8e9")
 	)
 	(fp_line
 		(start -1.45 -1.45)
@@ -137,7 +137,7 @@
 			(type solid)
 		)
 		(layer "F.CrtYd")
-		(uuid "28c6bc63-5323-573f-85c7-62d2e04c7e75")
+		(uuid "6ae1bc9e-2693-57df-a18e-7dbdb296e91a")
 	)
 	(fp_line
 		(start -1.45 1.45)
@@ -147,7 +147,7 @@
 			(type solid)
 		)
 		(layer "F.CrtYd")
-		(uuid "b513b613-5439-55fd-8a5f-3a4d66f57440")
+		(uuid "95063a5a-1c4b-5d63-8334-db85c9400682")
 	)
 	(fp_line
 		(start 1.45 -1.45)
@@ -157,7 +157,7 @@
 			(type solid)
 		)
 		(layer "F.CrtYd")
-		(uuid "5e63f6b2-83c3-5d8b-aaf5-00612fda858a")
+		(uuid "2e96446b-8f60-5ec1-9ef2-1870fcc2b7bf")
 	)
 	(fp_line
 		(start 1.45 1.45)
@@ -167,7 +167,7 @@
 			(type solid)
 		)
 		(layer "F.CrtYd")
-		(uuid "458373df-9720-544c-abd9-b77ea84bb599")
+		(uuid "741230e4-d6a7-5d94-ba8a-75d3b3692341")
 	)
 	(fp_line
 		(start -1 -0.5)
@@ -177,7 +177,7 @@
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "a344a245-dec5-5f7e-8439-cf34d9775df7")
+		(uuid "b346bf99-2116-5f65-b934-f38c534fe1d8")
 	)
 	(fp_line
 		(start -1 1)
@@ -187,7 +187,7 @@
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "fef40a9e-bbdf-593d-9d8f-25da756b52ef")
+		(uuid "52817178-78c9-5c56-9cd4-d3b4da8fe831")
 	)
 	(fp_line
 		(start -0.5 -1)
@@ -197,7 +197,7 @@
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "98b7e51c-95c2-57ac-aa6e-082fd8162399")
+		(uuid "aa141d49-de12-5ff8-9735-b73c535d21a4")
 	)
 	(fp_line
 		(start 1 -1)
@@ -207,7 +207,7 @@
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "d7db49ba-f9cb-5706-8c27-b08d84b6592c")
+		(uuid "146c3e9d-339f-5a6e-b8e1-7bd210779f34")
 	)
 	(fp_line
 		(start 1 1)
@@ -217,13 +217,13 @@
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "01182414-75bb-5dcd-bbdb-5f89d803f093")
+		(uuid "8746dfcd-4ef3-5c60-a50f-9947668870ae")
 	)
 	(fp_text user "${REFERENCE}"
 		(at 0 0 0)
 		(unlocked yes)
 		(layer "F.Fab")
-		(uuid "5aff482f-0423-5ca6-8fe5-051fad7a2ce5")
+		(uuid "f0f2c4e4-36dd-546a-96b3-23d7f76f49cd")
 		(effects
 			(font
 				(size 0.5 0.5)
@@ -235,67 +235,67 @@
 		(at 0 0)
 		(size 2.2 2.2)
 		(layers "F.Mask")
-		(uuid "cf75151a-b2a0-50db-a88a-c4af2401ea9e")
+		(uuid "4aa9cb3f-3dac-575c-970a-8f4455b7226b")
 	)
 	(pad "1" smd rect
 		(at -0.7625 -0.25)
 		(size 0.325 0.3)
 		(layers "F.Cu" "F.Paste")
-		(uuid "82782b23-2609-5b84-a92b-d57aa6ccfb7f")
+		(uuid "4ad9c757-a15a-5108-920e-9419cca2840d")
 	)
 	(pad "2" smd rect
 		(at -0.7625 0.25)
 		(size 0.325 0.3)
 		(layers "F.Cu" "F.Paste")
-		(uuid "926257f0-1304-5e54-bc99-1eb0127214c2")
+		(uuid "d70a9fde-662f-5ad5-87ba-ceba0dd9eac6")
 	)
 	(pad "3" smd rect
 		(at -0.5 0.7625)
 		(size 0.3 0.325)
 		(layers "F.Cu" "F.Paste")
-		(uuid "006d0d48-7502-5fcb-ba82-d50647df4bf9")
+		(uuid "bec22f53-13c0-5e08-a346-d68f2557af01")
 	)
 	(pad "4" smd rect
 		(at 0 0.7625)
 		(size 0.3 0.325)
 		(layers "F.Cu" "F.Paste")
-		(uuid "ea985636-3b29-58fd-9b12-e802081b663f")
+		(uuid "c96b908d-3bba-5b2b-8de4-c144db5b7344")
 	)
 	(pad "5" smd rect
 		(at 0.5 0.7625)
 		(size 0.3 0.325)
 		(layers "F.Cu" "F.Paste")
-		(uuid "11b4f963-7460-5db1-8c7b-610def381a11")
+		(uuid "e81cf196-ffc4-5a19-9aa2-0f73d25f1f0c")
 	)
 	(pad "6" smd rect
 		(at 0.7625 0.25)
 		(size 0.325 0.3)
 		(layers "F.Cu" "F.Paste")
-		(uuid "0f5d4186-3bd1-5c55-9392-96575b238f37")
+		(uuid "41eaca55-5b00-5568-a224-71f684cea9d4")
 	)
 	(pad "7" smd rect
 		(at 0.7625 -0.25)
 		(size 0.325 0.3)
 		(layers "F.Cu" "F.Paste")
-		(uuid "2f0ee562-c6a6-5d8e-a6ca-326fafc98acb")
+		(uuid "50544285-2136-5ca1-a88d-5f0cf56c3174")
 	)
 	(pad "8" smd rect
 		(at 0.5 -0.7625)
 		(size 0.3 0.325)
 		(layers "F.Cu" "F.Paste")
-		(uuid "f38afa30-ab30-5ffc-8aca-e441432691ce")
+		(uuid "14171632-385e-53f6-b5a0-35aa6532b79c")
 	)
 	(pad "9" smd rect
 		(at 0 -0.7625)
 		(size 0.3 0.325)
 		(layers "F.Cu" "F.Paste")
-		(uuid "cea6c512-6828-554a-85b4-2b669a32ca6b")
+		(uuid "06d05868-d977-5cd9-8682-596bc612442e")
 	)
 	(pad "10" smd rect
 		(at -0.5 -0.7625)
 		(size 0.3 0.325)
 		(layers "F.Cu" "F.Paste")
-		(uuid "50aef66e-5b61-57f4-b78e-384c220ec870")
+		(uuid "c0f9c5a2-f08a-5fe2-84db-7834e325fefe")
 	)
 	(zone
 		(layers "F.Cu" "B.Cu" "In1.Cu" "In2.Cu" "In3.Cu" "In4.Cu" "In5.Cu" "In6.Cu"
@@ -304,7 +304,7 @@
 			"In22.Cu" "In23.Cu" "In24.Cu" "In25.Cu" "In26.Cu" "In27.Cu" "In28.Cu"
 			"In29.Cu" "In30.Cu"
 		)
-		(uuid "0ded5adb-b7ae-518b-a81e-5e3d643d8c7b")
+		(uuid "f39efc5d-d2fc-53b1-a2eb-12f45b0c2dff")
 		(name "No tracks under the pressure sensor")
 		(hatch full 0.5)
 		(connect_pads
@@ -334,7 +334,7 @@
 		)
 	)
 	(embedded_fonts no)
-	(model "${KIPRJMOD}/lib/climasense.3dshapes/Bosch_BMP580.wrl"
+	(model "${KIPRJMOD}/lib/climasense.3dshapes/Bosch_BMP581.wrl"
 		(offset
 			(xyz 0 0 0)
 		)

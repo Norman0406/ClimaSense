@@ -208,7 +208,7 @@ FormResult apply_form(std::string_view body, const net::NetSettings &current_net
     if (form_value(body, field::kSensorSection).status == FieldStatus::Present) {
         r.sensors.sht45 = form_value(body, field::kSht45).status == FieldStatus::Present;
         r.sensors.sgp41 = form_value(body, field::kSgp41).status == FieldStatus::Present;
-        r.sensors.bmp580 = form_value(body, field::kBmp580).status == FieldStatus::Present;
+        r.sensors.bmp58x = form_value(body, field::kBmp58x).status == FieldStatus::Present;
     }
 
     // Light sensor (revision 2.0).

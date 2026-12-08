@@ -39,7 +39,7 @@ The panel covers everything from the module to the display connector. The button
 
 ![Revision 2.0 from above, without the display panel](docs/images/rev-2.0/board-top.png)
 
-The sensor island close up: the SCD41 and SGP41 at the top, the light sensor at the top edge (top right), the SHT45 on its tongue, the BMP580 and the microphone at the bottom:
+The sensor island close up: the SCD41 and SGP41 at the top, the light sensor at the top edge (top right), the SHT45 on its tongue, the BMP581 and the microphone at the bottom:
 
 ![Revision 2.0's sensor island from above](docs/images/rev-2.0/board-island.png)
 

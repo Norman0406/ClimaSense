@@ -471,6 +471,7 @@ extern "C" void app_main()
     portal_context.board_revision = board::to_string(board::revision()).data();  // a string literal
     portal_context.light_sensor = parts.light_sensor;
     portal_context.microphone = parts.microphone;
+    portal_context.pressure_sensor = parts.pressure_sensor.data();  // a string literal
     const auto open_portal = [] {
         if (const esp_err_t err = portal::open(portal_context); err != ESP_OK) {
             ESP_LOGE(kTag, "setup portal not opened: %s", esp_err_to_name(err));

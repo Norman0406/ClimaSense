@@ -689,14 +689,14 @@ TEST(ApplyForm, MqttConfigCheckboxLikeTheLed)
 TEST(ApplyForm, SensorSections)
 {
     sensors::SensorSettings current;
-    auto r = portal::apply_form("sensor_form=1&scd41=periodic&scd41_interval=60&bmp580=1", current_net(), {}, {},
+    auto r = portal::apply_form("sensor_form=1&scd41=periodic&scd41_interval=60&bmp58x=1", current_net(), {}, {},
                                 current);
     ASSERT_TRUE(r.ok());
     EXPECT_EQ(r.sensors.scd41, sensors::Scd41Mode::Periodic);
     EXPECT_EQ(r.sensors.scd41_interval_s, 60);
     EXPECT_FALSE(r.sensors.sht45);  // unticked
     EXPECT_FALSE(r.sensors.sgp41);
-    EXPECT_TRUE(r.sensors.bmp580);
+    EXPECT_TRUE(r.sensors.bmp58x);
     r = portal::apply_form("name=x", current_net(), {}, {}, current);  // no marker: kept
     EXPECT_TRUE(r.sensors.sgp41);
     EXPECT_TRUE(has_error(portal::apply_form("scd41=fast", current_net(), {}), portal::field::kScd41Mode));
@@ -728,11 +728,13 @@ TEST(SettingsPage, OneSectionPerSensor)
     EXPECT_THAT(page, HasSubstr("<h2>Temperature and humidity (SHT45)</h2>"));
     EXPECT_THAT(page, HasSubstr("<h2>CO2 (SCD41)</h2>"));
     EXPECT_THAT(page, HasSubstr("<h2>VOC and NOx (SGP41)</h2>"));
-    EXPECT_THAT(page, HasSubstr("<h2>Pressure (BMP580)</h2>"));
+    EXPECT_THAT(page, HasSubstr("<h2>Pressure (BMP58x)</h2>"));  // no board given
+    m.pressure_sensor = "BMP581";
+    EXPECT_THAT(portal::render_settings_page(m), HasSubstr("<h2>Pressure (BMP581)</h2>"));
     EXPECT_THAT(page, HasSubstr("<option value=\"low_power\" selected>"));
     EXPECT_THAT(page, HasSubstr("name=\"scd41_interval\" id=\"scd41_interval\" value=\"15\""));
     EXPECT_THAT(page, HasSubstr("name=\"sgp41\" value=\"1\"><span>"));  // not checked
-    EXPECT_THAT(page, HasSubstr("name=\"bmp580\" value=\"1\" checked>"));
+    EXPECT_THAT(page, HasSubstr("name=\"bmp58x\" value=\"1\" checked>"));
     EXPECT_THAT(page, HasSubstr("name=\"sht45\" value=\"1\" checked>"));
     EXPECT_THAT(page, HasSubstr("name=\"sensor_form\""));
     EXPECT_THAT(page, HasSubstr("name=\"mqtt_cfg\" value=\"1\" checked>"));

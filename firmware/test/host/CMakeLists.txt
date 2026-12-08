@@ -23,7 +23,7 @@ set(FW ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 add_executable(host_tests
     test_ble.cpp
     test_board.cpp
-    test_bmp580.cpp
+    test_bmp58x.cpp
     test_bus_scan.cpp
     test_button_logic.cpp
     test_crash_cause.cpp
@@ -65,7 +65,7 @@ add_executable(host_tests
     ${FW}/components/portal/src/form.cpp
     ${FW}/components/portal/src/page.cpp
     ${FW}/components/sensors/src/a_weighting.cpp
-    ${FW}/components/sensors/src/bmp580.cpp
+    ${FW}/components/sensors/src/bmp58x.cpp
     ${FW}/components/sensors/src/sound_level.cpp
     ${FW}/components/settings/src/device.cpp
     ${FW}/components/settings/src/remote_config.cpp

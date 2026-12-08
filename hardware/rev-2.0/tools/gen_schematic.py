@@ -2,7 +2,7 @@
 """Generate the ClimaSense revision 2.0 schematic.
 
 Writes, relative to hardware/:
-    lib/climasense.kicad_sym   project symbols (ESP32-C6-WROOM-1, SGP41, BMP580, ...)
+    lib/climasense.kicad_sym   project symbols (ESP32-C6-WROOM-1, SGP41, BMP581, ...)
     climasense.kicad_sch       the schematic
     climasense.kicad_pro       minimal project file (only if missing)
     sym-lib-table              project library table
@@ -133,14 +133,14 @@ def project_symbols(lib: Library) -> list[list]:
         keywords="Sensirion gas VOC NOx air quality",
     )
 
-    bmp580 = box_symbol(
-        "BMP580", "U", width=25.4, vpad=1,
+    bmp581 = box_symbol(
+        "BMP581", "U", width=25.4, vpad=1,
         left=[("4", "SDI/SDA", io), ("2", "SCK/SCL", "input"), None, None, None],
         # INT is "passive", not "output": tied to ground since 2026-12-07, and ERC refuses an output on a power net
         right=[("7", "INT", "passive"), None, None, ("6", "CSB", "input"), ("5", "SDO/ADDR", "input")],
         top=[("10", "VDD", pwr), None, ("1", "VDDIO", pwr)],
         bottom=[("3", "VSS", pwr), ("8", "VSS", pwr), ("9", "VSS", pwr)],
-        footprint="climasense:Bosch_LGA-10_2x2mm_P0.5mm_BMP580",
+        footprint="climasense:Bosch_LGA-10_2x2mm_P0.5mm_BMP581",
         datasheet="https://www.bosch-sensortec.com/products/environmental-sensors/pressure-sensors/bmp581/",
         description="Barometric pressure sensor, I2C (0x46/0x47), 1.71-3.6 V, LGA-10 2x2 mm",
         keywords="Bosch pressure barometer",
@@ -225,7 +225,7 @@ def project_symbols(lib: Library) -> list[list]:
                 p[2] = f'Power symbol creates a global label with name \\"{name}\\" ({what})'
         rails.append(rail)
 
-    return [esp, sgp41, bmp580, efuse, mic, als, led, *rails]
+    return [esp, sgp41, bmp581, efuse, mic, als, led, *rails]
 
 
 # --------------------------------------------------------------------------
@@ -624,7 +624,7 @@ def build(lib: Library) -> Schematic:
     sch.label_at(n_sgp[0] + 7.62, n_sgp[1], "SGP_VDD", 0)
     cap_between("1uF", 297.18, 167.64, "+3V3_SENS")
 
-    u_bmp = sch.add("climasense:BMP580", "U8", "BMP581", 335.28, 167.64,
+    u_bmp = sch.add("climasense:BMP581", "U8", "BMP581", 335.28, 167.64,
                     fields={"LCSC": "C5362283", "MPN": "BMP581"})
     sch.label(u_bmp, "4", "I2C_SDA")
     sch.label(u_bmp, "2", "I2C_SCL")

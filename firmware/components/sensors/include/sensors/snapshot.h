@@ -44,7 +44,7 @@ struct SensorStatus {
     SensorState sht45 = SensorState::Unknown;
     SensorState scd41 = SensorState::Unknown;
     SensorState sgp41 = SensorState::Unknown;
-    SensorState bmp580 = SensorState::Unknown;
+    SensorState bmp58x = SensorState::Unknown;
     std::optional<SensorState> veml6031;
     std::optional<SensorState> ics43434;
     friend constexpr bool operator==(const SensorStatus &, const SensorStatus &) = default;
@@ -57,7 +57,7 @@ struct SensorStatus {
 struct SensorSnapshot {
     std::optional<int32_t> temperature_mc;     // mean, SHT45
     std::optional<int32_t> humidity_mpercent;  // mean, SHT45
-    std::optional<int32_t> pressure_milli_pa;  // mean, BMP580
+    std::optional<int32_t> pressure_milli_pa;  // mean, BMP58x
     std::optional<uint16_t> co2_ppm;           // latest SCD41 single shot
     std::optional<uint32_t> co2_age_s;         // its age: the only value older than the window
     std::optional<int32_t> voc_index;          // latest in the window
@@ -65,12 +65,12 @@ struct SensorSnapshot {
 
     std::optional<int32_t> scd41_temperature_mc;     // with the CO2 value, same age
     std::optional<int32_t> scd41_humidity_mpercent;  // with the CO2 value, same age
-    std::optional<int32_t> bmp580_temperature_mc;    // mean, the BMP580's die
+    std::optional<int32_t> bmp58x_temperature_mc;    // mean, the BMP58x's die
     std::optional<int32_t> chip_temperature_mc;      // mean, the ESP32-C6's own sensor
     std::optional<uint16_t> voc_raw;                 // latest SGP41 raw signal in the window
     std::optional<uint16_t> nox_raw;                 // also during the index start-up
     uint32_t sht45_samples = 0;                      // readings averaged in the window
-    uint32_t bmp580_samples = 0;
+    uint32_t bmp58x_samples = 0;
 
     // Revision 2.0 (written, not run on a board): the light sensor's mean over the window
     // (sensors/veml6031.h, LightMean) and the microphone's levels over the window (sensors/sound_level.h).
@@ -100,7 +100,7 @@ public:
     void add_pressure(int32_t pressure_milli_pa, int32_t temperature_mc)
     {
         pressure_.add(pressure_milli_pa);
-        bmp580_temperature_.add(temperature_mc);
+        bmp58x_temperature_.add(temperature_mc);
     }
     void add_chip_temperature(int32_t temperature_mc) { chip_temperature_.add(temperature_mc); }
     // One light sensor reading (a saturated channel is empty and left out).
@@ -134,10 +134,10 @@ public:
         s.temperature_mc = temperature_.value();
         s.humidity_mpercent = humidity_.value();
         s.pressure_milli_pa = pressure_.value();
-        s.bmp580_temperature_mc = bmp580_temperature_.value();
+        s.bmp58x_temperature_mc = bmp58x_temperature_.value();
         s.chip_temperature_mc = chip_temperature_.value();
         s.sht45_samples = temperature_.count();
-        s.bmp580_samples = pressure_.count();
+        s.bmp58x_samples = pressure_.count();
         if (co2_ && now_s - co2_time_s_ <= co2_max_age_s_) {
             s.co2_ppm = co2_;
             s.co2_age_s = now_s - co2_time_s_;
@@ -156,7 +156,7 @@ public:
         temperature_ = {};
         humidity_ = {};
         pressure_ = {};
-        bmp580_temperature_ = {};
+        bmp58x_temperature_ = {};
         chip_temperature_ = {};
         light_ = {};
         voc_.reset();
@@ -171,7 +171,7 @@ private:
     Mean temperature_;
     Mean humidity_;
     Mean pressure_;
-    Mean bmp580_temperature_;
+    Mean bmp58x_temperature_;
     Mean chip_temperature_;
     LightMean light_;
     std::optional<uint16_t> co2_;

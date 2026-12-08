@@ -37,7 +37,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ota_rollout import MqttClient, MqttError, broker_from  # noqa: E402
 
-# The settings the experiment changes. BMP580 and everything else stay as they are.
+# The settings the experiment changes. BMP58x and everything else stay as they are.
 KEYS = ("sgp41", "scd41", "scd41_interval_s", "tag_scan", "wifi_power_save")
 BASE = {"sgp41": False, "scd41": "off", "scd41_interval_s": 300, "tag_scan": False, "wifi_power_save": "max"}
 TESTS = {
@@ -231,7 +231,10 @@ def load(d: Path):
     for line in (d / "log.jsonl").open(encoding="utf-8"):
         m = json.loads(line)
         if m["topic"].endswith("/state") and isinstance(m["payload"], dict):
-            states.append((m["rx"], m["payload"]))
+            p = m["payload"]
+            if "bmp580_temperature_c" in p:  # the field's name until 2026-12-08 (the logs of 2026-12)
+                p.setdefault("bmp58x_temperature_c", p["bmp580_temperature_c"])
+            states.append((m["rx"], p))
     exclude = []
     if (d / "exclude.txt").exists():
         for line in (d / "exclude.txt").open(encoding="utf-8"):
@@ -242,7 +245,7 @@ def load(d: Path):
 
 
 FIELDS = {"sht": "temperature_c", "rh": "humidity_pct", "scd": "scd41_temperature_c",
-          "bmp": "bmp580_temperature_c", "chip": "chip_temperature_c"}
+          "bmp": "bmp58x_temperature_c", "chip": "chip_temperature_c"}
 
 
 def analyse(args) -> int:
@@ -312,7 +315,7 @@ def plot(args) -> int:
     fig, ax = plt.subplots(3, 1, figsize=(18, 11), sharex=True)
     ax[0].plot(T, col("temperature_c"), ".", ms=2, label="SHT45")
     ax[0].plot(T, col("scd41_temperature_c"), ".", ms=2, label="SCD41")
-    ax[0].plot(T, col("bmp580_temperature_c"), ".", ms=2, label="BMP580")
+    ax[0].plot(T, col("bmp58x_temperature_c"), ".", ms=2, label="BMP58x")
     ax[1].plot(T, col("chip_temperature_c"), ".", ms=2, label="chip", color="g")
     ax[2].plot(T, col("humidity_pct"), ".", ms=2, label="RH SHT45")
     for i, e in enumerate(events):

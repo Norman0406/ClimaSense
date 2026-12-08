@@ -122,6 +122,9 @@ TEST(BoardParts, OnlyRevision2HasTheMicrophoneAndTheLightSensor)
     EXPECT_TRUE(board::parts(Revision::R2_0).light_sensor);
     EXPECT_FALSE(board::parts(Revision::Unknown).microphone);
     EXPECT_FALSE(board::parts(Revision::Unknown).light_sensor);
+    EXPECT_EQ(board::parts(Revision::R1_0).pressure_sensor, "BMP580");
+    EXPECT_EQ(board::parts(Revision::R2_0).pressure_sensor, "BMP581");
+    EXPECT_EQ(board::parts(Revision::Unknown).pressure_sensor, "BMP58x");
     // The microphone's pins are where the board says it has one.
     for (const Revision r : {Revision::R1_0, Revision::R2_0, Revision::Unknown}) {
         EXPECT_EQ(board::pin_map(r).mic_sd != board::kNoPin, board::parts(r).microphone) << board::to_string(r);

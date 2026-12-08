@@ -178,7 +178,11 @@ Loaded<sensors::SensorSettings> load_sensors(KvStore &store, const sensors::Sens
     }
     load_bool(store, key::kSht45, result.value.sht45, result.stored_fields, bad, result.store_failed);
     load_bool(store, key::kSgp41, result.value.sgp41, result.stored_fields, bad, result.store_failed);
-    load_bool(store, key::kBmp580, result.value.bmp580, result.stored_fields, bad, result.store_failed);
+    const uint8_t stored_before_bmp = result.stored_fields;
+    load_bool(store, key::kBmp58x, result.value.bmp58x, result.stored_fields, bad, result.store_failed);
+    if (result.stored_fields == stored_before_bmp) {
+        load_bool(store, key::kBmp580Legacy, result.value.bmp58x, result.stored_fields, bad, result.store_failed);
+    }
     load_bool(store, key::kVeml6031, result.value.veml6031, result.stored_fields, bad, result.store_failed);
     if (const auto raw = load_raw(store, key::kVeml6031Interval, result.stored_fields, bad, result.store_failed)) {
         if (const auto parsed = parse_seconds(*raw)) {
@@ -238,7 +242,7 @@ std::optional<SaveError> save_sensors(KvStore &store, const sensors::SensorSetti
                     store.set(key::kScd41Interval, interval).has_value() &&
                     store.set(key::kSht45, settings.sht45 ? "1" : "0").has_value() &&
                     store.set(key::kSgp41, settings.sgp41 ? "1" : "0").has_value() &&
-                    store.set(key::kBmp580, settings.bmp580 ? "1" : "0").has_value() &&
+                    store.set(key::kBmp58x, settings.bmp58x ? "1" : "0").has_value() &&
                     store.set(key::kVeml6031, settings.veml6031 ? "1" : "0").has_value() &&
                     store.set(key::kVeml6031Interval, light_interval).has_value() &&
                     store.set(key::kVeml6031Gain, sensors::light_gain_name(settings.veml6031_gain)).has_value() &&

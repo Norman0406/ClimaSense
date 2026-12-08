@@ -439,7 +439,7 @@ def run(board, origin, geo, log=print):
         R.block_rect(*rect, layers=(TOP,))
 
     # areas the router keeps its own tracks and vias out of, on both layers, with vias a
-    # further distance off; hand-drawn copper may enter them (the BMP580's body: its stubs
+    # further distance off; hand-drawn copper may enter them (the BMP581's body: its stubs
     # cross the rim, nothing else goes under it). Unlike copper_free_top, no rule area in
     # the board: the hand-drawn stubs are legal there.
     for rect, via_grow in geo.get("router_free", ()):
@@ -669,7 +669,7 @@ def run(board, origin, geo, log=print):
 
     # A narrow pad takes no track wider than itself, whichever end of the track it is: not
     # only its stub but the pad itself bounds the width. (On 2026-11-30 a 0.4 mm ground
-    # track ended on the BMP580's 0.3 mm pad: only the stub was guarded.)
+    # track ended on the BMP581's 0.3 mm pad: only the stub was guarded.)
     pad_width_at = {}      # node on a narrow pad -> the pad's smaller side (a thin land's: 0.2)
     for p in pads:
         if not (p["smd"] and (p["narrow"] or p.get("thin"))):

@@ -42,10 +42,10 @@ constexpr std::array<ValueInfo, 23> kValues{{
     {"nox_raw", "NOx raw signal", nullptr, nullptr, true, false},
     {"scd41_temperature_c", "SCD41 temperature", "°C", "temperature", true, false},
     {"scd41_humidity_pct", "SCD41 humidity", "%", "humidity", true, false},
-    {"bmp580_temperature_c", "BMP580 temperature", "°C", "temperature", true, false},
+    {"bmp58x_temperature_c", "BMP58x temperature", "°C", "temperature", true, false},
     {"chip_temperature_c", "ESP32 temperature", "°C", "temperature", true, false},
     {"sht45_samples", "SHT45 samples", nullptr, nullptr, true, false},
-    {"bmp580_samples", "BMP580 samples", nullptr, nullptr, true, false},
+    {"bmp58x_samples", "BMP58x samples", nullptr, nullptr, true, false},
     {"veml6031_samples", "VEML6031X00 samples", nullptr, nullptr, true, false, Part::Light},
     {"rssi_dbm", "Wi-Fi signal", "dBm", "signal_strength", true},
     {"uptime_s", "Uptime", "s", "duration", true},
@@ -62,10 +62,14 @@ constexpr std::array<SensorCheck, 6> kSensorChecks{{
     {"sht45_state", "SHT45"},
     {"scd41_state", "SCD41"},
     {"sgp41_state", "SGP41"},
-    {"bmp580_state", "BMP580"},
+    {"bmp58x_state", "BMP58x"},
     {"veml6031_state", "VEML6031X00", Part::Light},
     {"ics43434_state", "ICS-43434", Part::Mic},
 }};
+
+// Fields announced under another name before: their old discovery topics are cleared, so Home
+// Assistant drops the old entities (the BMP58x's were named bmp580_* until 2026-12-08).
+constexpr std::array<const char *, 3> kRenamedFields{"bmp580_temperature_c", "bmp580_samples", "bmp580_state"};
 
 bool on_board(Part part, const DiscoveryInfo &info)
 {
@@ -284,16 +288,16 @@ std::string state_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     if (s.nox_raw) add_number(out, "nox_raw", std::to_string(*s.nox_raw));
     if (s.scd41_temperature_mc) add_number(out, "scd41_temperature_c", fixed(*s.scd41_temperature_mc, 1000, 3));
     if (s.scd41_humidity_mpercent) add_number(out, "scd41_humidity_pct", fixed(*s.scd41_humidity_mpercent, 1000, 3));
-    if (s.bmp580_temperature_mc) add_number(out, "bmp580_temperature_c", fixed(*s.bmp580_temperature_mc, 1000, 3));
+    if (s.bmp58x_temperature_mc) add_number(out, "bmp58x_temperature_c", fixed(*s.bmp58x_temperature_mc, 1000, 3));
     if (s.chip_temperature_mc) add_number(out, "chip_temperature_c", fixed(*s.chip_temperature_mc, 1000, 3));
     // Always sent: 0 is the news here.
     add_number(out, "sht45_samples", std::to_string(s.sht45_samples));
-    add_number(out, "bmp580_samples", std::to_string(s.bmp580_samples));
+    add_number(out, "bmp58x_samples", std::to_string(s.bmp58x_samples));
     if (s.status.veml6031) add_number(out, "veml6031_samples", std::to_string(s.veml6031_samples));
     add_string(out, "sht45_state", sensors::state_name(s.status.sht45));
     add_string(out, "scd41_state", sensors::state_name(s.status.scd41));
     add_string(out, "sgp41_state", sensors::state_name(s.status.sgp41));
-    add_string(out, "bmp580_state", sensors::state_name(s.status.bmp580));
+    add_string(out, "bmp58x_state", sensors::state_name(s.status.bmp58x));
     // Only on a board with the part (an empty status).
     if (s.status.veml6031) add_string(out, "veml6031_state", sensors::state_name(*s.status.veml6031));
     if (s.status.ics43434) add_string(out, "ics43434_state", sensors::state_name(*s.status.ics43434));
@@ -490,6 +494,9 @@ std::vector<Message> discovery_messages(const DiscoveryInfo &info)
         p += ",\"payload_available\":\"online\",\"payload_not_available\":\"offline\"";
         p += "," + device + "}";
         messages.push_back({std::string(info.prefix) + "/sensor/" + id + "/" + c.field + "/config", std::move(p)});
+    }
+    for (const char *field : kRenamedFields) {
+        messages.push_back({std::string(info.prefix) + "/sensor/" + id + "/" + field + "/config", std::string()});
     }
     return messages;
 }

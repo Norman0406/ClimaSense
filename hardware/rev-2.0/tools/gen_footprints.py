@@ -331,7 +331,7 @@ def sgp41() -> Footprint:
 
 
 # --------------------------------------------------------------------------
-# Bosch BMP580, LGA-10 2 x 2 mm
+# Bosch BMP581, LGA-10 2 x 2 mm (revision 1.0's BMP580 has the same package, pad drawing and pin table)
 # Bosch "BST-BMP580-DS004-02", Figure 25 (bottom view): positions and the package's
 # pads (0.25 x 0.275). The figure is a BOTTOM view; positions below are mirrored into
 # the top view. Land size: Bosch "BST-BMP5xy-HS000-00" (handling, soldering and
@@ -340,7 +340,7 @@ def sgp41() -> Footprint:
 # package pads as lands, as the datasheet's section 8.2 says; on board 2 its BMP580 did
 # not answer at all (2026-11-30). JLCPCB's own footprint has 0.30 x 0.30.
 # --------------------------------------------------------------------------
-def bmp580() -> Footprint:
+def bmp581() -> Footprint:
     BODY = 2.0
     PITCH = 0.5
     R = 1.525 / 2                     # pad rows / columns are 1.525 mm apart centre to centre
@@ -365,11 +365,11 @@ def bmp580() -> Footprint:
     assert WINDOW / 2 - (R + LONG / 2) >= 0.15       # the window clears every land's outer end
 
     fp = Footprint(
-        "Bosch_LGA-10_2x2mm_P0.5mm_BMP580",
-        "Bosch BMP580 / BMP581, LGA, 10 pin, 2x2 mm, 0.5 mm pitch, no solder mask under the part "
-        "(https://www.bosch-sensortec.com/products/environmental-sensors/pressure-sensors/bmp580/, BST-BMP580-DS004 figure 25, "
-        "BST-BMP581-DS004-13 figure 32)",
-        "Bosch BMP580 BMP581 LGA pressure sensor",
+        "Bosch_LGA-10_2x2mm_P0.5mm_BMP581",
+        "Bosch BMP581, LGA, 10 pin, 2x2 mm, 0.5 mm pitch, no solder mask under the part "
+        "(https://www.bosch-sensortec.com/products/environmental-sensors/pressure-sensors/bmp581/, BST-BMP581-DS004-13 figure 32, "
+        "BST-BMP580-DS004 figure 25)",
+        "Bosch BMP581 LGA pressure sensor",
         ref_at=(0, -2.1), value_at=(0, 2.1),
         # the window bares lands of different nets side by side, on purpose
         attr=("smd", "allow_soldermask_bridges"))
@@ -401,7 +401,7 @@ def bmp580() -> Footprint:
     # pads is closed on both layers; tracks reach the pads from outside.
     k = R - LONG / 2 - 0.05
     fp.keepout("No tracks under the pressure sensor", [(-k, -k), (k, -k), (k, k), (-k, k)])
-    fp.model(f"{MODELS}/Bosch_BMP580.wrl")
+    fp.model(f"{MODELS}/Bosch_BMP581.wrl")
     return fp
 
 
@@ -853,7 +853,7 @@ def header(pins: int) -> Footprint:
     return fp
 
 
-FOOTPRINTS = (esp32_c6_wroom_1, sgp41, bmp580, led_19_337, kinghelm_fpc_24, alps_skrtlae010, ti_drv_wson6,
+FOOTPRINTS = (esp32_c6_wroom_1, sgp41, bmp581, led_19_337, kinghelm_fpc_24, alps_skrtlae010, ti_drv_wson6,
               vishay_veml6031x00, tdk_ics43434)
 
 

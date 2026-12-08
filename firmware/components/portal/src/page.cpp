@@ -437,8 +437,8 @@ std::string render_settings_page(const PageModel &m)
     checkbox(out, field::kSgp41, se.sgp41, "On <span class=\"hint\">(off: its heater off, about 10 mW less)</span>");
     out += "</section>";
 
-    section(out, "Pressure (BMP580)", "Read every second and averaged like the temperature.");
-    checkbox(out, field::kBmp580, se.bmp580, "On");
+    section(out, "Pressure (" + html_escape(m.pressure_sensor) + ")", "Read every second and averaged like the temperature.");
+    checkbox(out, field::kBmp58x, se.bmp58x, "On");
     out += "</section>";
 
     // --- Light and sound: only on a board with them (revision 2.0) ---

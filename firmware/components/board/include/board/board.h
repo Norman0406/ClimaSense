@@ -22,7 +22,7 @@ Revision revision();
 // The pin map of that revision (kPinsUnknown before init() and on an unknown board).
 const PinMap &pins();
 
-// Sensor rail +3V3_SENS (SHT45, SCD41, SGP41, BMP580 and their bus pull-ups; on revision 2.0 also
+// Sensor rail +3V3_SENS (SHT45, SCD41, SGP41, BMP58x and their bus pull-ups; on revision 2.0 also
 // the light sensor and the microphone). Before switching it off, the microphone's clocks must be
 // stopped and held low too: the sensor task calls sensors::mic::before_rail_off() first.
 // Before switching it off, delete the sensor I2C bus driver: switching off also turns SDA/SCL

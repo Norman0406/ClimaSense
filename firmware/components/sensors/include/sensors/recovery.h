@@ -72,7 +72,7 @@ public:
     bool missing() const { return !ever_worked_ && recovery_tried_; }
     // Its state for the state message. One that has given a reading is Ok until it is stuck: a
     // single failed reading does not matter. One that never has is Retrying from its first failure,
-    // not only once stuck: a BMP580 that never answers is retried every 10 s, so it is stuck only
+    // not only once stuck: a BMP58x that never answers is retried every 10 s, so it is stuck only
     // after about 100 s (board 2, 2026-12-02).
     SensorState state() const
     {
@@ -94,7 +94,7 @@ private:
 
 class RailRecovery {
 public:
-    static constexpr uint32_t kStuckReadings = 10;  // SHT45, BMP580, SGP41: 10 s at 1 Hz
+    static constexpr uint32_t kStuckReadings = 10;  // SHT45, BMP58x, SGP41: 10 s at 1 Hz
     static constexpr uint32_t kStuckShots = 2;      // SCD41: two shots, up to 10 minutes
     // VEML6031X00: three readings, 15 s at its default interval of 5 s; less than the SHT45's 10 because
     // it is read less often, more than one because a single reading can miss its data-ready flag.

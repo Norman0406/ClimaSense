@@ -84,7 +84,7 @@ SUPPLY_PATHS = (
     ("GND", "U6.21", "U3.2", "SCD41 ground back to sensor regulator"),
     ("+3V3_SENS", "U3.5", "U7.5", "sensor regulator to SGP41 heater supply"),
     ("GND", "U7.2", "U3.2", "SGP41 ground back to sensor regulator"),
-    ("+3V3_SENS", "U3.5", "U8.10", "sensor regulator to BMP580"),
+    ("+3V3_SENS", "U3.5", "U8.10", "sensor regulator to BMP581"),
     ("+3V3_SENS", "U3.5", "U5.3", "sensor regulator to SHT45"),
     ("GND", "U5.4", "U3.2", "SHT45 ground back to sensor regulator"),
     # added for the pre-order check of 2026-12-04: the display supply and what was missing

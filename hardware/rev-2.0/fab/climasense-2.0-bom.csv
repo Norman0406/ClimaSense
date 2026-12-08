@@ -38,7 +38,7 @@
 "SHT45-AD1B-R2","U5","Sensor_Humidity:Sensirion_DFN-4_1.5x1.5mm_P0.8mm_SHT4x_NoCentralPad","C5221601"
 "SCD41-D-R2","U6","Sensor:Sensirion_SCD4x-1EP_10.1x10.1mm_P1.25mm_EP4.8x4.8mm","C3659294"
 "SGP41-D-R4","U7","climasense:Sensirion_DFN-6-1EP_2.44x2.44mm_P0.8mm_EP1.25x1.7mm","C3659325"
-"BMP581","U8","climasense:Bosch_LGA-10_2x2mm_P0.5mm_BMP580","C5362283"
+"BMP581","U8","climasense:Bosch_LGA-10_2x2mm_P0.5mm_BMP581","C5362283"
 "TPS25200DRVR","U10","climasense:TI_WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm_DRV","C128401"
 "ICS-43434","U11","climasense:TDK_InvenSense_LGA-6_3.5x2.65mm_ICS-43434","C5656610"
 "VEML6031X00","U12","climasense:Vishay_VEML6031X00_2.67x2.45mm","C3678616"

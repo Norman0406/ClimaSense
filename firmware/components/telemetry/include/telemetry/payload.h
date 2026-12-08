@@ -6,7 +6,7 @@
 // interval, except CO2 (measured on its own schedule, every 15 s by default), which repeats its
 // latest value and comes with its age, co2_age_s (decided 2026-11-20). The SCD41's own temperature and humidity come with
 // it and share that age. Besides the room's values it carries diagnostics (added 2026-11-30): the
-// SGP41's raw signals, the SCD41's, BMP580's and ESP32-C6's own temperatures and the SHT45 and BMP580 sample
+// SGP41's raw signals, the SCD41's, BMP58x's and ESP32-C6's own temperatures and the SHT45 and BMP58x sample
 // counts of the interval; Home Assistant gets those as diagnostic entities, switched off.
 // Revision 2.0 adds (written, not run on a board): illuminance_lx (mean of the interval), ir_ratio
 // (IR / visible, a ratio of the interval's sums), ir_counts (IR at x1 / 100 ms, diagnostic),
@@ -151,7 +151,8 @@ struct Message {
 
 // One retained message per value, to <prefix>/sensor/<id>/<field>/config, then one per sensor
 // state (<field> sht45_state ...) as an enum sensor, to the same kind of topic. The light sensor's
-// and the microphone's only with `light_sensor` and `microphone`.
+// and the microphone's only with `light_sensor` and `microphone`. Last, an empty retained message to
+// each topic of a field that was renamed (bmp580_* until 2026-12-08), which removes its old entity.
 std::vector<Message> discovery_messages(const DiscoveryInfo &info);
 
 // The topic Home Assistant announces itself on ("online" after it restarts).

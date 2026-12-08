@@ -227,15 +227,15 @@ TEST(Snapshot, AveragesTheWindowAndStartsANewOne)
     EXPECT_EQ(s.temperature_mc, 22'500);
     EXPECT_EQ(s.humidity_mpercent, 41'000);
     EXPECT_EQ(s.pressure_milli_pa, 96'300'050);
-    EXPECT_EQ(s.bmp580_temperature_mc, 24'250);
+    EXPECT_EQ(s.bmp58x_temperature_mc, 24'250);
     EXPECT_EQ(s.chip_temperature_mc, 31'650);
     EXPECT_EQ(s.sht45_samples, 2u);
-    EXPECT_EQ(s.bmp580_samples, 2u);
+    EXPECT_EQ(s.bmp58x_samples, 2u);
 
     const auto next = b.take(120);  // nothing new
     EXPECT_FALSE(next.temperature_mc);
     EXPECT_FALSE(next.pressure_milli_pa);
-    EXPECT_FALSE(next.bmp580_temperature_mc);
+    EXPECT_FALSE(next.bmp58x_temperature_mc);
     EXPECT_FALSE(next.chip_temperature_mc);
     EXPECT_EQ(next.sht45_samples, 0u);
 }
@@ -335,10 +335,10 @@ TEST(Payload, StateJsonHasAllValues)
     s.nox_raw = 15'212;
     s.scd41_temperature_mc = 23'184;
     s.scd41_humidity_mpercent = 39'615;
-    s.bmp580_temperature_mc = 22'709;
+    s.bmp58x_temperature_mc = 22'709;
     s.chip_temperature_mc = 31'652;
     s.sht45_samples = 60;
-    s.bmp580_samples = 59;
+    s.bmp58x_samples = 59;
     s.status = {sensors::SensorState::Ok, sensors::SensorState::Unknown, sensors::SensorState::Retrying,
                 sensors::SensorState::Failed, std::nullopt, std::nullopt};
     const std::string json = telemetry::state_json(
@@ -349,9 +349,9 @@ TEST(Payload, StateJsonHasAllValues)
               "\"co2_age_s\":140,"
               "\"voc_index\":104,\"nox_index\":1,"
               "\"voc_raw\":29874,\"nox_raw\":15212,\"scd41_temperature_c\":23.184,\"scd41_humidity_pct\":39.615,"
-              "\"bmp580_temperature_c\":22.709,\"chip_temperature_c\":31.652,\"sht45_samples\":60,\"bmp580_samples\":59,"
+              "\"bmp58x_temperature_c\":22.709,\"chip_temperature_c\":31.652,\"sht45_samples\":60,\"bmp58x_samples\":59,"
               "\"sht45_state\":\"ok\",\"scd41_state\":\"unknown\",\"sgp41_state\":\"retrying\","
-              "\"bmp580_state\":\"failed\","
+              "\"bmp58x_state\":\"failed\","
               "\"rssi_dbm\":-58,\"uptime_s\":3600}");
 }
 
@@ -404,12 +404,12 @@ TEST(Payload, MissingValuesAreLeftOutNotZero)
     EXPECT_THAT(json, Not(HasSubstr("rssi_dbm")));
     EXPECT_THAT(json, Not(HasSubstr("voc_raw")));
     EXPECT_THAT(json, Not(HasSubstr("scd41_temperature_c")));
-    EXPECT_THAT(json, Not(HasSubstr("bmp580_temperature_c")));
+    EXPECT_THAT(json, Not(HasSubstr("bmp58x_temperature_c")));
     EXPECT_THAT(json, Not(HasSubstr("chip_temperature_c")));
     EXPECT_THAT(json, HasSubstr("\"sht45_samples\":0"));  // counts are always sent: 0 is the news
-    EXPECT_THAT(json, HasSubstr("\"bmp580_samples\":0"));
+    EXPECT_THAT(json, HasSubstr("\"bmp58x_samples\":0"));
     EXPECT_THAT(json, HasSubstr("\"sht45_state\":\"unknown\""));  // so are the states: no sensor task
-    EXPECT_THAT(json, HasSubstr("\"bmp580_state\":\"unknown\""));
+    EXPECT_THAT(json, HasSubstr("\"bmp58x_state\":\"unknown\""));
     EXPECT_THAT(json, HasSubstr("\"name\":\"Na\\\"me\""));
     EXPECT_THAT(json, HasSubstr("\"temperature_c\":21.000"));
 }
@@ -427,7 +427,7 @@ TEST(Discovery, OneRetainedConfigPerValue)
 {
     const auto messages = telemetry::discovery_messages(
         {"homeassistant", "climasense", "climasense-a1b2c3", "Living \"room\"", "v1.0", "", false, false});
-    ASSERT_EQ(messages.size(), 21u);  // 17 values, 4 sensor states
+    ASSERT_EQ(messages.size(), 24u);  // 17 values, 4 sensor states, 3 renamed fields cleared
     EXPECT_EQ(messages[0].topic, "homeassistant/sensor/climasense-a1b2c3/temperature_c/config");
 
     const std::string &t = messages[0].payload;
@@ -472,7 +472,7 @@ TEST(Discovery, BoardDiagnosticsAreSwitchedOff)
                              [&](const telemetry::Message &m) { return m.topic.find(field) != std::string::npos; });
     };
     for (const std::string_view field : {"voc_raw", "nox_raw", "scd41_temperature_c", "scd41_humidity_pct",
-                                         "bmp580_temperature_c", "chip_temperature_c", "sht45_samples", "bmp580_samples"}) {
+                                         "bmp58x_temperature_c", "chip_temperature_c", "sht45_samples", "bmp58x_samples"}) {
         const std::string &p = find(field).payload;
         EXPECT_THAT(p, HasSubstr("\"entity_category\":\"diagnostic\"")) << field;
         EXPECT_THAT(p, HasSubstr("\"enabled_by_default\":false")) << field;
@@ -494,7 +494,20 @@ TEST(Discovery, SensorStatesAreEnumSensors)
     EXPECT_THAT(m.payload, HasSubstr("\"entity_category\":\"diagnostic\""));
     EXPECT_THAT(m.payload, Not(HasSubstr("enabled_by_default")));  // on: they are the reason to look
     EXPECT_THAT(m.payload, Not(HasSubstr("state_class")));          // not allowed for an enum sensor
-    EXPECT_EQ(messages[20].topic, "homeassistant/sensor/id/bmp580_state/config");
+    EXPECT_EQ(messages[20].topic, "homeassistant/sensor/id/bmp58x_state/config");
+}
+
+TEST(Discovery, RenamedFieldsOldEntitiesAreRemoved)
+{
+    const auto messages = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v", "", false, false});
+    ASSERT_GE(messages.size(), 3u);
+    const auto *last = &messages[messages.size() - 3];
+    EXPECT_EQ(last[0].topic, "homeassistant/sensor/id/bmp580_temperature_c/config");
+    EXPECT_EQ(last[1].topic, "homeassistant/sensor/id/bmp580_samples/config");
+    EXPECT_EQ(last[2].topic, "homeassistant/sensor/id/bmp580_state/config");
+    for (int i = 0; i < 3; ++i) {
+        EXPECT_TRUE(last[i].payload.empty()) << last[i].topic;  // empty and retained: the entity goes
+    }
 }
 
 TEST(Discovery, LightSensorAndMicrophoneOnlyOnABoardWithThem)
@@ -513,7 +526,7 @@ TEST(Discovery, LightSensorAndMicrophoneOnlyOnABoardWithThem)
     }
 
     const auto both = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v", "2.0", true, true});
-    ASSERT_EQ(both.size(), 29u);  // 23 values, 6 sensor states
+    ASSERT_EQ(both.size(), 32u);  // 23 values, 6 sensor states, 3 renamed fields cleared
     const auto find = [&](std::string_view field) {
         return *std::find_if(both.begin(), both.end(), [&](const telemetry::Message &m) {
             return m.topic == "homeassistant/sensor/id/" + std::string(field) + "/config";

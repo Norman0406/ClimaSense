@@ -53,7 +53,7 @@ struct SensorSettings {
     uint16_t scd41_interval_s = 15;  // single shot only; the periodic modes keep the sensor's own pace
     bool sht45 = true;   // off: not read, no temperature and humidity
     bool sgp41 = true;   // off: its heater off, no VOC and NOx index
-    bool bmp580 = true;  // off: not read, no pressure
+    bool bmp58x = true;  // off: not read, no pressure
     // Revision 2.0 only (board::parts()); kept, but without effect, on other boards.
     bool veml6031 = true;  // light sensor; off: shut down, no illuminance
     uint16_t veml6031_interval_s = kDefaultLightIntervalS;

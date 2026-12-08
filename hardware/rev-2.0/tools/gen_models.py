@@ -156,12 +156,12 @@ def sgp41():
 
 
 # --------------------------------------------------------------------------
-# BMP580 - Bosch BST-BMP580-DS004-02, figure 24 and table on page 10: 2.0 x 2.0 x 0.75 mm,
+# BMP581 (the BMP580's package) - Bosch BST-BMP580-DS004-02, figure 24 and table on page 10: 2.0 x 2.0 x 0.75 mm,
 # metal lid 1.85 mm square, port hole of 0.25 mm diameter 0.6 mm in from the top and the
 # right edge (pin 1 is the top left corner).
 # --------------------------------------------------------------------------
-def bmp580():
-    m = Model("Bosch_BMP580")
+def bmp581():
+    m = Model("Bosch_BMP581")
     m.prism("substrate", square(2.0), 0, 0.2)
     m.prism("metal", rounded(1.85, 1.85, 0.15), 0.2, 0.75)
     m.prism("hole", circle(0.125, 0.4, -0.4, steps=16), 0.75, 0.755)
@@ -391,7 +391,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for old in OUT.glob("*.wrl"):
         old.unlink()
-    models = [sht4x(), sgp41(), bmp580(), scd4x(), led_19_337(), ts_1187a(), usb_c_hro(), kinghelm_fpc_24(), gdey0213b74(), alps_skrt(), fpc_tail(), ics_43434(), veml6031x00()]
+    models = [sht4x(), sgp41(), bmp581(), scd4x(), led_19_337(), ts_1187a(), usb_c_hro(), kinghelm_fpc_24(), gdey0213b74(), alps_skrt(), fpc_tail(), ics_43434(), veml6031x00()]
     for m in models:
         m.write()
     print(f"{len(models)} models written to {OUT}: {', '.join(m.name for m in models)}")

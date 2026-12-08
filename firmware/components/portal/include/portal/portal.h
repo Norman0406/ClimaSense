@@ -32,6 +32,7 @@ struct Context {
                                          // each page; nullptr: none, the display's section is left out
     bool light_sensor = false;           // board::parts(): show the light sensor's section
     bool microphone = false;             // board::parts(): show the microphone's section
+    const char *pressure_sensor = "BMP58x";  // board::parts(): the name in the pressure section's heading
 };
 
 // Opens setup mode, or, if it is open already, starts its 10 minutes again. Needs Wi-Fi started

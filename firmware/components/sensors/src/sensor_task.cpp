@@ -23,7 +23,7 @@
 #include "driver/temperature_sensor.h"
 
 #include "board/board.h"
-#include "sensors/bmp580.h"
+#include "sensors/bmp58x.h"
 #include "sensors/bus_scan.h"
 #include "sensors/devices.h"
 #include "sensors/esp_i2c_bus.h"
@@ -55,7 +55,7 @@ SnapshotBuilder g_snapshot;
 // False while a sensor or the bus counts as stuck, or a sensor as missing (sensors/recovery.h);
 // for the status LED.
 std::atomic<bool> g_working{true};
-// The sensors' states (SensorStatus), four bits each in the order SHT45, SCD41, SGP41, BMP580,
+// The sensors' states (SensorStatus), four bits each in the order SHT45, SCD41, SGP41, BMP58x,
 // VEML6031X00, ICS-43434 (0xF: not on this board), updated every tick; for the state message. Until
 // the first tick: all Unknown, the two parts of revision 2.0 absent.
 constexpr uint32_t kAbsent = 0xF;
@@ -67,7 +67,7 @@ constexpr uint32_t pack(const SensorStatus &s)
         return state ? static_cast<uint32_t>(*state) : kAbsent;
     };
     return static_cast<uint32_t>(s.sht45) | static_cast<uint32_t>(s.scd41) << 4 | static_cast<uint32_t>(s.sgp41) << 8 |
-           static_cast<uint32_t>(s.bmp580) << 12 | opt(s.veml6031) << 16 | opt(s.ics43434) << 20;
+           static_cast<uint32_t>(s.bmp58x) << 12 | opt(s.veml6031) << 16 | opt(s.ics43434) << 20;
 }
 
 constexpr SensorStatus unpack(uint32_t bits)
@@ -236,25 +236,25 @@ void init_sht45(Sht45 &sht)
     }
 }
 
-// `quiet`: no warning if it fails (a BMP580 given up as missing is tried again in silence).
-bool init_bmp580(Bmp580 &bmp, bool quiet = false)
+// `quiet`: no warning if it fails (a BMP58x given up as missing is tried again in silence).
+bool init_bmp58x(Bmp58x &bmp, bool quiet = false)
 {
     const esp_log_level_t level = quiet ? ESP_LOG_DEBUG : ESP_LOG_WARN;
     if (auto r = bmp.soft_reset(); !r) {
-        ESP_LOG_LEVEL_LOCAL(level, kTag, "BMP580: reset failed: %s", to_string(r.error()));
+        ESP_LOG_LEVEL_LOCAL(level, kTag, "BMP58x: reset failed: %s", to_string(r.error()));
         return false;
     }
-    wait_ms(Bmp580::kResetMs);
+    wait_ms(Bmp58x::kResetMs);
     const auto chip_id = bmp.check_after_reset();
     if (!chip_id) {
-        ESP_LOG_LEVEL_LOCAL(level, kTag, "BMP580: start-up check failed: %s", to_string(chip_id.error()));
+        ESP_LOG_LEVEL_LOCAL(level, kTag, "BMP58x: start-up check failed: %s", to_string(chip_id.error()));
         return false;
     }
     if (auto r = bmp.configure(); !r) {
-        ESP_LOG_LEVEL_LOCAL(level, kTag, "BMP580: configuration failed: %s", to_string(r.error()));
+        ESP_LOG_LEVEL_LOCAL(level, kTag, "BMP58x: configuration failed: %s", to_string(r.error()));
         return false;
     }
-    ESP_LOGI(kTag, "BMP580: chip ID 0x%02x, configured", *chip_id);
+    ESP_LOGI(kTag, "BMP58x: chip ID 0x%02x, configured", *chip_id);
     return true;
 }
 
@@ -319,9 +319,9 @@ void init_scd41(Scd41 &scd, Scd41AscPeriods asc_periods)
     }
 }
 
-// One tick of the SCD41's single-shot cycle. Runs at the end of the tick, after the BMP580;
+// One tick of the SCD41's single-shot cycle. Runs at the end of the tick, after the BMP58x;
 // the schedule's first poll comes 6 ticks after the start, which covers the 5 s measurement
-// even though the start is late in its tick. `pressure_milli_pa` is 0 if there is no BMP580
+// even though the start is late in its tick. `pressure_milli_pa` is 0 if there is no BMP58x
 // reading yet.
 void step_scd41(Scd41 &scd, SingleShotSchedule &schedule, Health &health, uint32_t tick,
                 int32_t pressure_milli_pa)
@@ -537,9 +537,9 @@ struct Bus {
     Sht45 sht45{bus};
     Health sht45_health{"SHT45", RailRecovery::kStuckReadings};
 
-    Bmp580 bmp580{bus};
-    Health bmp580_health{"BMP580", RailRecovery::kStuckReadings};
-    bool bmp580_ready = false;
+    Bmp58x bmp58x{bus};
+    Health bmp58x_health{"BMP58x", RailRecovery::kStuckReadings};
+    bool bmp58x_ready = false;
     int32_t last_pressure_milli_pa = 0;  // for the SCD41's pressure compensation
 
     Scd41 scd41{bus, wait_ms};
@@ -560,11 +560,11 @@ struct Bus {
 
     std::array<const Health *, 5> watched() const
     {
-        return {&sht45_health, &bmp580_health, &scd41_health, &sgp41_health, &veml6031_health};
+        return {&sht45_health, &bmp58x_health, &scd41_health, &sgp41_health, &veml6031_health};
     }
     std::array<Health *, 5> watched()
     {
-        return {&sht45_health, &bmp580_health, &scd41_health, &sgp41_health, &veml6031_health};
+        return {&sht45_health, &bmp58x_health, &scd41_health, &sgp41_health, &veml6031_health};
     }
     bool mic_wanted() const { return g_parts.microphone && g_settings.ics43434; }
     bool mic_watched() const { return mic_wanted() && mic::running(); }
@@ -599,7 +599,7 @@ struct Bus {
         const bool open = bus.is_open();
         const auto on_bus = [open](const Health &h) { return open ? h.state() : SensorState::Retrying; };
         SensorStatus s{or_off(g_settings.sht45, on_bus(sht45_health)), or_off(scd41_on, on_bus(scd41_health)),
-                       or_off(g_settings.sgp41, on_bus(sgp41_health)), or_off(g_settings.bmp580, on_bus(bmp580_health)),
+                       or_off(g_settings.sgp41, on_bus(sgp41_health)), or_off(g_settings.bmp58x, on_bus(bmp58x_health)),
                        std::nullopt, std::nullopt};
         if (g_parts.light_sensor) {
             s.veml6031 = or_off(g_settings.veml6031, on_bus(veml6031_health));
@@ -638,13 +638,13 @@ void open_bus(EspI2cBus &bus)
 // Sets up the sensors after power-up, as far as they are switched on (sensors/settings.h). The SGP41
 // starts with its conditioning again and the SCD41 with a new shot, or its periodic measurement
 // again; the gas index algorithms keep what they learned. A sensor switched off is left idle: the
-// SCD41 stopped (init_scd41), the SGP41's heater switched off, the SHT45 and BMP580 not touched.
+// SCD41 stopped (init_scd41), the SGP41's heater switched off, the SHT45 and BMP58x not touched.
 void init_sensors(Bus &b)
 {
     if (g_settings.sht45) {
         init_sht45(b.sht45);
     }
-    b.bmp580_ready = g_settings.bmp580 && init_bmp580(b.bmp580);
+    b.bmp58x_ready = g_settings.bmp58x && init_bmp58x(b.bmp58x);
     init_scd41(b.scd41, scd41_asc_periods(g_settings));
     b.scd41_schedule = SingleShotSchedule(g_settings.scd41_interval_s);
     b.scd41_watch = PeriodicWatch(g_settings.scd41 == Scd41Mode::LowPower ? PeriodicWatch::kLowPowerGiveUpTicks
@@ -766,7 +766,7 @@ private:
 };
 
 // The ESP32-C6's own temperature sensor: how warm the main heat source on the board runs, next to
-// the SCD41's and BMP580's own temperatures. Range -10..80 C, the one Espressif gives the smallest
+// the SCD41's and BMP58x's own temperatures. Range -10..80 C, the one Espressif gives the smallest
 // error for (under 1 C). A failure only costs this value; it is logged once.
 class ChipTemperature {
 public:
@@ -867,22 +867,22 @@ ChipTemperature g_chip_temperature;
 // One tick's measurements. True if the gas index algorithms got a sample.
 bool measure(Bus &b, uint32_t tick)
 {
-    const bool bmp580_missing = b.bmp580_health.missing();
-    if (g_settings.bmp580 && !b.bmp580_ready &&
-        tick % (bmp580_missing ? kRetryMissingTicks : kRetryInitTicks) == 0) {
-        b.bmp580_ready = init_bmp580(b.bmp580, bmp580_missing);
-        if (!b.bmp580_ready) {
-            b.bmp580_health.failed(SensorError::NotReady);
+    const bool bmp58x_missing = b.bmp58x_health.missing();
+    if (g_settings.bmp58x && !b.bmp58x_ready &&
+        tick % (bmp58x_missing ? kRetryMissingTicks : kRetryInitTicks) == 0) {
+        b.bmp58x_ready = init_bmp58x(b.bmp58x, bmp58x_missing);
+        if (!b.bmp58x_ready) {
+            b.bmp58x_health.failed(SensorError::NotReady);
         }
     }
 
     // Start both measurements, wait once for the slower one, then read both.
     const SensorResult<void> sht45_started =
         g_settings.sht45 ? b.sht45.start_measurement() : SensorResult<void>{std::unexpected(SensorError::NotReady)};
-    const SensorResult<void> bmp580_started =
-        b.bmp580_ready ? b.bmp580.start_measurement() : SensorResult<void>{std::unexpected(SensorError::NotReady)};
-    if (g_settings.sht45 || b.bmp580_ready) {
-        wait_ms(std::max(Sht45::kMeasureMs, Bmp580::kMeasureMs));
+    const SensorResult<void> bmp58x_started =
+        b.bmp58x_ready ? b.bmp58x.start_measurement() : SensorResult<void>{std::unexpected(SensorError::NotReady)};
+    if (g_settings.sht45 || b.bmp58x_ready) {
+        wait_ms(std::max(Sht45::kMeasureMs, Bmp58x::kMeasureMs));
     }
 
     const bool info = tick % kLogEveryTicks == 0;
@@ -904,20 +904,20 @@ bool measure(Bus &b, uint32_t tick)
         b.sht45_health.failed(sht.error());
     }
 
-    if (b.bmp580_ready) {
-        const SensorResult<Bmp580Reading> bmp = bmp580_started
-            ? b.bmp580.read_measurement() : SensorResult<Bmp580Reading>{std::unexpected(bmp580_started.error())};
+    if (b.bmp58x_ready) {
+        const SensorResult<Bmp58xReading> bmp = bmp58x_started
+            ? b.bmp58x.read_measurement() : SensorResult<Bmp58xReading>{std::unexpected(bmp58x_started.error())};
         if (bmp) {
-            b.bmp580_health.ok();
+            b.bmp58x_health.ok();
             b.last_pressure_milli_pa = bmp->pressure_milli_pa;
             {
                 std::lock_guard<std::mutex> lock(g_snapshot_lock);
                 g_snapshot.add_pressure(bmp->pressure_milli_pa, bmp->temperature_mc);
             }
-            ESP_LOG_LEVEL_LOCAL(level, kTag, "BMP580: %s hPa (die %s C)",
+            ESP_LOG_LEVEL_LOCAL(level, kTag, "BMP58x: %s hPa (die %s C)",
                                 Milli(bmp->pressure_milli_pa / 100).text, Milli(bmp->temperature_mc).text);
         } else {
-            b.bmp580_health.failed(bmp.error());
+            b.bmp58x_health.failed(bmp.error());
         }
     }
 
@@ -948,9 +948,9 @@ void task(void *)
     ESP_ERROR_CHECK(esp_task_wdt_add(nullptr));
     wait_for_power_up();
     const std::string_view scd41_mode = scd41_mode_name(g_settings.scd41);
-    ESP_LOGI(kTag, "settings: SHT45 %s, SCD41 %.*s (a value every %" PRIu32 " s), SGP41 %s, BMP580 %s",
+    ESP_LOGI(kTag, "settings: SHT45 %s, SCD41 %.*s (a value every %" PRIu32 " s), SGP41 %s, BMP58x %s",
              g_settings.sht45 ? "on" : "off", static_cast<int>(scd41_mode.size()), scd41_mode.data(),
-             scd41_period_s(g_settings), g_settings.sgp41 ? "on" : "off", g_settings.bmp580 ? "on" : "off");
+             scd41_period_s(g_settings), g_settings.sgp41 ? "on" : "off", g_settings.bmp58x ? "on" : "off");
     if (g_parts.light_sensor) {
         const std::string_view gain = light_gain_name(g_settings.veml6031_gain);
         const std::string_view time = light_integration_name(g_settings.veml6031_integration);

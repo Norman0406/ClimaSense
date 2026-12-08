@@ -16,7 +16,7 @@ inline constexpr int kNoPin = -1;  // not on this board
 inline constexpr int kBoardIdPin = 2;
 
 struct PinMap {
-    // Sensor bus: SHT45, SCD41, SGP41, BMP580 (and on revision 2.0 the light sensor VEML6031X00) and
+    // Sensor bus: SHT45, SCD41, SGP41, BMP58x (and on revision 2.0 the light sensor VEML6031X00) and
     // nothing else. IO6/IO7 are the C6's low-power I2C pins. Pull-ups (4.7 kOhm) go to the switchable
     // sensor rail +3V3_SENS.
     int i2c_sens_sda = kNoPin;

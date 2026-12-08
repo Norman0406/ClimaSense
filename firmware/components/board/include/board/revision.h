@@ -24,15 +24,23 @@ Revision classify_board_id(bool high_with_pull_up, bool high_with_pull_down);
 
 // The parts a revision carries beyond revision 1.0's four sensors, known from the board ID alone
 // (like the display's lines: whether a part answers is found out later, by its driver). Revision 2.0
-// has the microphone ICS-43434 and the light sensor VEML6031X00 (decided 2026-12-06).
+// has the microphone ICS-43434 and the light sensor VEML6031X00 (decided 2026-12-06). The pressure
+// sensor is a BMP580 on revision 1.0 and a BMP581 on revision 2.0 (decided 2026-12-07); one driver
+// serves both (sensors/bmp58x.h), the name is only shown.
 struct BoardParts {
     bool microphone = false;
     bool light_sensor = false;
+    std::string_view pressure_sensor = "BMP58x";  // a board this firmware does not know
 };
 
 constexpr BoardParts parts(Revision revision)
 {
-    return revision == Revision::R2_0 ? BoardParts{.microphone = true, .light_sensor = true} : BoardParts{};
+    switch (revision) {
+    case Revision::R1_0: return BoardParts{.pressure_sensor = "BMP580"};
+    case Revision::R2_0: return BoardParts{.microphone = true, .light_sensor = true, .pressure_sensor = "BMP581"};
+    case Revision::Unknown: break;
+    }
+    return BoardParts{};
 }
 
 // "1.0", "2.0" or "unknown".

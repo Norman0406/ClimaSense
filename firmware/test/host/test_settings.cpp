@@ -143,7 +143,7 @@ TEST(SettingsStore, KeysFitNvs)
     for (const char *k : {key::kWifiSsid, key::kWifiPassword, key::kWifiCountry, key::kSntpServer,
                           key::kTimezone, key::kDeviceName, key::kStatusLed, key::kTagScan, key::kMqttConfig,
                           key::kWifiPowerSave, key::kScd41Mode, key::kScd41Interval, key::kSht45, key::kSgp41,
-                          key::kBmp580}) {
+                          key::kBmp58x}) {
         EXPECT_LE(std::string_view(k).size(), 15u) << k;  // NVS: 15 characters plus NUL
     }
 }
@@ -289,7 +289,7 @@ TEST(SensorSettings, DefaultsWhenNothingIsStored)
     EXPECT_EQ(loaded.value.scd41_interval_s, 15);
     EXPECT_TRUE(loaded.value.sht45);
     EXPECT_TRUE(loaded.value.sgp41);
-    EXPECT_TRUE(loaded.value.bmp580);
+    EXPECT_TRUE(loaded.value.bmp58x);
     // Revision 2.0's light sensor and microphone.
     EXPECT_TRUE(loaded.value.veml6031);
     EXPECT_EQ(loaded.value.veml6031_interval_s, 5);
@@ -392,7 +392,7 @@ TEST(SensorSettings, RoundTrip)
     s.scd41_interval_s = 60;
     s.sht45 = false;
     s.sgp41 = false;
-    s.bmp580 = false;
+    s.bmp58x = false;
     EXPECT_FALSE(settings::save_sensors(store, s));
     EXPECT_EQ(store.committed[key::kSht45], "0");
     EXPECT_EQ(store.committed[key::kScd41Mode], "low_power");
@@ -403,7 +403,23 @@ TEST(SensorSettings, RoundTrip)
     EXPECT_EQ(loaded.value.scd41, sensors::Scd41Mode::LowPower);
     EXPECT_EQ(loaded.value.scd41_interval_s, 60);
     EXPECT_FALSE(loaded.value.sgp41);
-    EXPECT_FALSE(loaded.value.bmp580);
+    EXPECT_FALSE(loaded.value.bmp58x);
+}
+
+TEST(SensorSettings, ThePressureSensorsOldKeyIsStillRead)
+{
+    FakeStore store;
+    ASSERT_TRUE(store.set(key::kBmp580Legacy, "0").has_value());  // stored before 2026-12-08
+    ASSERT_TRUE(store.commit().has_value());
+    auto loaded = settings::load_sensors(store, sensors::SensorSettings{});
+    EXPECT_EQ(loaded.stored_fields, 1);
+    EXPECT_FALSE(loaded.value.bmp58x);
+
+    ASSERT_TRUE(store.set(key::kBmp58x, "1").has_value());  // the new key wins once it is stored
+    ASSERT_TRUE(store.commit().has_value());
+    loaded = settings::load_sensors(store, sensors::SensorSettings{});
+    EXPECT_EQ(loaded.stored_fields, 1);
+    EXPECT_TRUE(loaded.value.bmp58x);
 }
 
 TEST(SensorSettings, InvalidValuesAreRejected)

@@ -44,7 +44,8 @@ inline constexpr const char *kScd41Mode = "scd41_mode";
 inline constexpr const char *kScd41Interval = "scd41_interval";
 inline constexpr const char *kSht45 = "sht45_on";
 inline constexpr const char *kSgp41 = "sgp41_on";
-inline constexpr const char *kBmp580 = "bmp580_on";
+inline constexpr const char *kBmp58x = "bmp58x_on";
+inline constexpr const char *kBmp580Legacy = "bmp580_on";  // its key until 2026-12-08: read if kBmp58x is not stored
 // Revision 2.0's light sensor and microphone (stored on every board, used where they are).
 inline constexpr const char *kVeml6031 = "veml_on";
 inline constexpr const char *kVeml6031Interval = "veml_interval";

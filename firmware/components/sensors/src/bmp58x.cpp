@@ -1,4 +1,4 @@
-#include "sensors/bmp580.h"
+#include "sensors/bmp58x.h"
 
 #include <array>
 
@@ -13,7 +13,7 @@ uint32_t le24(const uint8_t *p)
 
 }  // namespace
 
-int32_t Bmp580::temperature_mc(uint32_t raw24)
+int32_t Bmp58x::temperature_mc(uint32_t raw24)
 {
     // Sign-extend the 24-bit value, then raw * 1000 / 65536, rounded half away from zero.
     const int32_t raw = (raw24 & 0x800000u) ? static_cast<int32_t>(raw24 | 0xFF000000u)
@@ -22,20 +22,20 @@ int32_t Bmp580::temperature_mc(uint32_t raw24)
     return static_cast<int32_t>((scaled + (scaled >= 0 ? 32768 : -32768)) / 65536);
 }
 
-int32_t Bmp580::pressure_milli_pa(uint32_t raw24)
+int32_t Bmp58x::pressure_milli_pa(uint32_t raw24)
 {
     // raw / 64 Pa = raw * 1000 / 64 mPa = raw * 125 / 8 mPa, rounded.
     const int64_t scaled = static_cast<int64_t>(raw24 & 0x00FFFFFFu) * 125;
     return static_cast<int32_t>((scaled + 4) / 8);
 }
 
-SensorResult<void> Bmp580::write_reg(uint8_t reg, uint8_t value)
+SensorResult<void> Bmp58x::write_reg(uint8_t reg, uint8_t value)
 {
     const std::array<uint8_t, 2> tx{reg, value};
     return check(bus_.write(kAddress, tx));
 }
 
-SensorResult<uint8_t> Bmp580::read_reg(uint8_t reg)
+SensorResult<uint8_t> Bmp58x::read_reg(uint8_t reg)
 {
     const std::array<uint8_t, 1> tx{reg};
     std::array<uint8_t, 1> rx{};
@@ -45,9 +45,9 @@ SensorResult<uint8_t> Bmp580::read_reg(uint8_t reg)
     return rx[0];
 }
 
-SensorResult<void> Bmp580::soft_reset() { return write_reg(kRegCmd, kCmdSoftReset); }
+SensorResult<void> Bmp58x::soft_reset() { return write_reg(kRegCmd, kCmdSoftReset); }
 
-SensorResult<uint8_t> Bmp580::check_after_reset()
+SensorResult<uint8_t> Bmp58x::check_after_reset()
 {
     const auto chip_id = read_reg(kRegChipId);
     if (!chip_id) {
@@ -74,7 +74,7 @@ SensorResult<uint8_t> Bmp580::check_after_reset()
     return *chip_id;
 }
 
-SensorResult<void> Bmp580::configure()
+SensorResult<void> Bmp58x::configure()
 {
     if (auto r = write_reg(kRegOsrConfig, kOsrConfig); !r) {
         return r;
@@ -89,13 +89,13 @@ SensorResult<void> Bmp580::configure()
     return write_reg(kRegOdrConfig, odr_config_);
 }
 
-SensorResult<void> Bmp580::start_measurement()
+SensorResult<void> Bmp58x::start_measurement()
 {
     // From standby (where the sensor returns after every forced measurement) to forced.
     return write_reg(kRegOdrConfig, static_cast<uint8_t>(odr_config_ | kOdrForced));
 }
 
-SensorResult<Bmp580Reading> Bmp580::read_measurement()
+SensorResult<Bmp58xReading> Bmp58x::read_measurement()
 {
     const auto odr = read_reg(kRegOdrConfig);
     if (!odr) {
@@ -109,7 +109,7 @@ SensorResult<Bmp580Reading> Bmp580::read_measurement()
     if (auto r = check(bus_.write_read(kAddress, tx, rx)); !r) {
         return std::unexpected(r.error());
     }
-    return Bmp580Reading{temperature_mc(le24(&rx[0])), pressure_milli_pa(le24(&rx[3]))};
+    return Bmp58xReading{temperature_mc(le24(&rx[0])), pressure_milli_pa(le24(&rx[3]))};
 }
 
 }  // namespace sensors

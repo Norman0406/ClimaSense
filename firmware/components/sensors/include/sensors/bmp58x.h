@@ -1,4 +1,5 @@
-// Bosch BMP580 pressure sensor. Pure logic on top of I2cBus, tested on the PC.
+// Bosch BMP58x pressure sensor: the BMP580 of revision 1.0 and the BMP581 of revision 2.0, which share
+// registers, chip ID and sequences. Pure logic on top of I2cBus, tested on the PC.
 //
 // Register-based (write the register address, repeated start, read), no checksums. Used in
 // forced mode: one measurement per start_measurement(), after which the sensor returns to
@@ -14,12 +15,12 @@
 
 namespace sensors {
 
-struct Bmp580Reading {
+struct Bmp58xReading {
     int32_t temperature_mc;     // milli-degrees Celsius (die temperature, not the room's)
     int32_t pressure_milli_pa;  // milli-pascal (101325000 = 1013.25 hPa)
 };
 
-class Bmp580 {
+class Bmp58x {
 public:
     static constexpr uint8_t kAddress = 0x47;  // SDO tied high on the board
 
@@ -50,7 +51,7 @@ public:
     static constexpr uint32_t kResetMs = 3;     // 2 ms in Bosch's API
     static constexpr uint32_t kMeasureMs = 40;  // generous; read_measurement() checks completion
 
-    explicit Bmp580(I2cBus &bus) : bus_(bus) {}
+    explicit Bmp58x(I2cBus &bus) : bus_(bus) {}
 
     // Start-up: soft_reset(), wait kResetMs, check_after_reset(), configure().
     SensorResult<void> soft_reset();
@@ -63,7 +64,7 @@ public:
     // Measurement: start_measurement(), wait kMeasureMs, read_measurement().
     // read_measurement() gives SensorError::NotReady while the sensor is still measuring.
     SensorResult<void> start_measurement();
-    SensorResult<Bmp580Reading> read_measurement();
+    SensorResult<Bmp58xReading> read_measurement();
 
     // Conversions (Bosch's API: temperature raw / 2^16 degrees C, pressure raw / 2^6 Pa).
     static int32_t temperature_mc(uint32_t raw24);       // raw24 is 24-bit two's complement

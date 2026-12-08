@@ -63,7 +63,7 @@ TEST_F(BusScanTest, FindsAllFourSensors)
 
     EXPECT_EQ(result.responding.count(), 4u);
     EXPECT_TRUE(result.found(0x44));  // SHT45
-    EXPECT_TRUE(result.found(0x47));  // BMP580
+    EXPECT_TRUE(result.found(0x47));  // BMP58x
     EXPECT_TRUE(result.found(0x59));  // SGP41
     EXPECT_TRUE(result.found(0x62));  // SCD41
     EXPECT_FALSE(result.fault);
@@ -77,7 +77,7 @@ TEST_F(BusScanTest, FindsAllFourSensors)
 TEST_F(BusScanTest, ReportsAMissingSensor)
 {
     answer(sensors::kSht45.address);
-    answer(sensors::kBmp580.address);
+    answer(sensors::kBmp58x.address);
     answer(sensors::kSgp41.address);  // no SCD41
 
     const auto result = sensors::scan_bus(bus);

@@ -111,7 +111,7 @@ Sources: Vishay datasheet 84366, revision 1.8 (28 November 2024); application no
 - The mic on `+3V3_SENS`: when the firmware switches that rail off, it must first stop I²S and hold SCK and WS low.
 
 **Placement: variant F** (decided 2026-12-06, Norman; how it was reached in the placement study below, details and picture under [variant F](#variant-f-light-sensor-above-the-sgp41-the-sgp41-under-a-hood-chosen)):
-- **SCD41, BMP580 and their parts stay as they are**, with their hand-drawn copper.
+- **SCD41, BMP581 and their parts stay as they are**, with their hand-drawn copper.
 - **SGP41 at about 96.3 / 9.3**, in the middle of the free area above the shelf, 5.0 mm from the SCD41; C11, C12 and R14 at today's distances from it. Still at the top, above the SHT45's shelf: the sensor arrangement of [`../decisions.md`](../decisions.md) holds.
 - **Light sensor (VEML6031X00) at about 94.8 / 2.45**, its copper 1.0 mm from the top edge, between the top-wall vents at x 93.6 and 96.0; its 100 nF at 92.6 / 3.2, beside VDD.
 - **A hood in the front shell over the SGP41**, closed towards the vents, open at its sides 1.5 mm above the board: the SGP41 gets air but no direct light.
@@ -119,7 +119,7 @@ Sources: Vishay datasheet 84366, revision 1.8 (28 November 2024); application no
   - **Why the top:** a test with a revision 1.0 board in its case (Norman, 2026-12-06) showed that at the bottom the ceiling light is too weak, and that the case blocks much of it. A board hanging on a wall faces the room, and light from a ceiling lamp reaches the front only at a grazing angle.
 - **Microphone at the bottom right, 88.8 / 28.5, port down at y 29.2**, over the vent at x 88.8, below the keyhole pocket; its 100 nF and 100 kΩ above it at y 25.7 (on the board since 2026-12-07: the 100 kΩ R25 there, the 100 nF C30 crosswise at its lower right, 90.7 / 29.3, where supply and ground can reach it before the microphone; `rev-2.0.md`). A funnel in the 3.5 mm behind the board runs about 5 mm straight down to the bottom wall's vent. A path that short rings far above the audio band (about 17 kHz for a quarter wave of 5 mm). From the middle of the island it would be about 16 mm, ringing at about 5 kHz, and the keyhole pocket fills the back of the board there anyway.
 - **The middle and the top left stay free of parts**, room for the router to bring the microphone's three lines down from the middle bridge. Lines may use the back there: the keyhole pocket stands 0.1 mm behind the board, which copper does not mind, but each track cuts the island's bottom ground.
-- **The "Up" arrow and the board name go onto the back** (Norman, 2026-12-06), with any other front label that is in the way. That frees the island's bottom strip (`NAME_AREA`, x 78 to 96, y 28.4 to 33.7) for the microphone, its two parts and the lines coming down to it. On the back a label needs a spot without vias or pads: `audit_pcb.py` fails otherwise. On the front a label only keeps ground stitching vias out. The old fallback, the bottom left below the BMP580 (about 82.6 / 29.6), stays if the back has no such spot.
+- **The "Up" arrow and the board name go onto the back** (Norman, 2026-12-06), with any other front label that is in the way. That frees the island's bottom strip (`NAME_AREA`, x 78 to 96, y 28.4 to 33.7) for the microphone, its two parts and the lines coming down to it. On the back a label needs a spot without vias or pads: `audit_pcb.py` fails otherwise. On the front a label only keeps ground stitching vias out. The old fallback, the bottom left below the BMP581 (about 82.6 / 29.6), stays if the back has no such spot.
 - **The order remark gets a fourth stretch without tabs:** the island's top edge at x 92 to 98, beside the SCD41's.
 - Heat: the microphone takes about 0.5 mA, the light sensor 0.3 mA while it measures; neither matters to the SHT45.
 
@@ -140,7 +140,7 @@ Variants A to E were weighed and left; **variant F is the one chosen** (see "Pla
 
 **What stays:**
 - The SHT45 on its tongue, with C8.
-- The BMP580 with C13 and C14, and their hand-drawn stubs and ground loop.
+- The BMP581 with C13 and C14, and their hand-drawn stubs and ground loop.
 - C9 at the bridge.
 
 **Proposal:**
@@ -153,7 +153,7 @@ Variants A to E were weighed and left; **variant F is the one chosen** (see "Pla
 | C11, C12, R14 | | +2.0 mm in x | with the SGP41 |
 | VEML6030 (new) | | **79.6 / 4.5**, turned 90°, its 100 nF below it at 79.6 / 8.4 | the tube of a 2 mm rod (about Ø3) keeps about 0.9 mm from the partition and from the SCD41. On the bus through the SCD41's pins |
 | ICS-43434 (new) | | **88.8 / 28.5**, port down, port at y 29.2; 100 nF and 100 kΩ above it at y 25.7 | over the vent at x 88.8, below the keyhole pocket. A funnel in the 3.5 mm behind the board runs 4.8 mm straight down to the bottom wall's vent. 3.75 mm from the bottom edge, where the assembly rail is snapped off; a MEMS microphone should not sit where the board is bent |
-| "Up" arrow and board name | below the BMP580 | to the free area left of the BMP580, or onto the back | the microphone takes their place |
+| "Up" arrow and board name | below the BMP581 | to the free area left of the BMP581, or onto the back | the microphone takes their place |
 
 **Lines:**
 - I2C and the supply come over the middle bridge as now. The light sensor takes them at the SCD41's pins 9 and 10.
@@ -166,7 +166,7 @@ Variants A to E were weighed and left; **variant F is the one chosen** (see "Pla
 ![Placement study, variant B](../images/research/rev-2.0-island-study-b.png)
 
 - **SCD41, SGP41 and their parts stay where they are.** Their hand-drawn copper stays, and the SHT45 keeps today's measured distance to them.
-- **VEML6030 at about 84.5 / 18.3,** in the middle of the chamber, between the SCD41 (to y 12.55) and the BMP580 (from y 23.95). Its 100 nF beside it at 86.7 / 18.3. The light pipe's tube (about Ø3) is clear of everything; it stands in the front shell's grille, which loses a slot or two there.
+- **VEML6030 at about 84.5 / 18.3,** in the middle of the chamber, between the SCD41 (to y 12.55) and the BMP581 (from y 23.95). Its 100 nF beside it at 86.7 / 18.3. The light pipe's tube (about Ø3) is clear of everything; it stands in the front shell's grille, which loses a slot or two there.
 - On today's board only a few tracks pass there on the top layer (I2C_SDA, ground, a stretch of +3V3_SENS; +3V3_SENS and BMP_INT also run on the bottom), and the board is routed anew anyway. The router can take the lines to the sensor on the bottom layer. Under that spot the keyhole pocket stands 0.1 mm behind the board, which tracks do not mind, but every track there cuts the island's bottom ground.
 - 12 mm from the SGP41: its light-tightness matters less than at the top right.
 - **Ceiling lights:** the pipe ends in the front face, as it would at the top left. Only the top left could also have taken a pipe bent up through the top wall, which sees the ceiling directly; from the middle the top wall is 18 mm away.
@@ -224,7 +224,7 @@ Chosen first on 2026-12-06: the light sensor at the spot measured first (top lef
 Proposed on 2026-12-06 after the headtorch test above (Norman: "light sensor close to the SGP"; then the light sensor to the top edge and the SGP41 into the middle of the free area, "the more free space we have around it, the more flexible we are with case and airflow design"). Chosen the same day, with the VEML6031X00 as the light sensor. It is variant E with the light sensor moved from the top left to the top right, the SGP41 moved away from the SCD41, and a printed hood keeping direct light off the SGP41. The hood works like a smoke detector's chamber: light travels in straight lines, gas diffuses round a bend.
 
 **Board:**
-- **SCD41, BMP580, the microphone and their parts as in variant E.** The top left beside the slot stays free.
+- **SCD41, BMP581, the microphone and their parts as in variant E.** The top left beside the slot stays free.
 - **SGP41 (U7) at about 96.3 / 9.3**, in the middle of the free area between the SCD41 (to x 90.05), the shelf (from y 12.7), the board's right edge and the light sensor. Today 94.0 / 10.0.
   - 5.0 mm from the SCD41's body instead of 2.7 mm; 2.2 mm above the shelf.
   - Its parts at today's distances, so that their hand-drawn links (`SGP_VDD` and `GND` from C11 into pins 1 and 2, in `PREROUTED`) move with it unchanged: C11 at 93.6 / 9.0 (left), C12 and R14 at 99.9 / 7.9 and 99.9 / 9.3 (right). C12 is 4.1 mm from H3's hole.
@@ -246,7 +246,7 @@ Proposed on 2026-12-06 after the headtorch test above (Norman: "light sensor clo
   - **Bottom side: the shelf** of the SHT45's cell, which already comes down to 0.3 mm above the board.
   - If the gaps let in too much light, a second wall offset inside them makes a labyrinth.
 - **The wedge over the light sensor** (Norman, 2026-12-06: "a good idea"): a white, matte, 45° wedge on the inside of the front plate, x 92.8 to 96.8, filling the corner between the top wall, the front plate and the hood's closed wall. Ceiling light falls through the top-wall vents at x 93.6 and 96.0 parallel to the board, past the sensor's face (90° off its axis, outside its ±55°); the wedge's face, pointing up and towards the board, is lit by it and seen by the sensor. A matte surface scatters rather than mirrors: the sensor sees a lit white patch, which is fine for readings calibrated once against a lux meter. Section through it, drawn on 2026-12-06: top wall, vent, wedge from the front plate down to the hood wall, the sensor 0.6 mm high on the board below the wedge's face.
-  - **Air:** the corner is a dead end already, closed below by the hood's wall; air coming down those two vents turns sideways there with or without the wedge. Those two vents now serve the light more than the air. The SGP41 breathes through the hood's side gaps, which the wedge does not touch; the SHT45's cell, the SCD41, the BMP580 and the microphone are elsewhere.
+  - **Air:** the corner is a dead end already, closed below by the hood's wall; air coming down those two vents turns sideways there with or without the wedge. Those two vents now serve the light more than the air. The SGP41 breathes through the hood's side gaps, which the wedge does not touch; the SHT45's cell, the SCD41, the BMP581 and the microphone are elsewhere.
   - **The other sensors:** it gives off no heat. The light it turns towards the board stays above the hood's wall; only scattered light can reach the hood's gaps at board level. It is part of the printed front shell, so the outgassing rule below covers it.
   - **Prices:** the grille slots over the sensor go, so the sensor sees the room in front only indirectly (a narrower wedge or slots beside it would give some front light back). Its face points up under a vent and gathers dust, and white PETG or ASA can yellow: both lower the readings slowly. They matter for absolute lux only; a check against a lux meter now and then covers them.
 - **Material:** the SGP41 measures what the plastic gives off. PETG or ASA, no glue, no silicone. Let a freshly printed shell air for some days before it goes on: a part still outgassing makes the baseline drift until the gas index algorithm has learnt it.
@@ -291,7 +291,7 @@ Worked out on 2026-12-06 before the board was routed (step 4 of the night's work
 
 **Load on SD.** The microphone drives at most 85 pF. About 140 mm of 0.2 mm track over ground (142 mm with four vias on the board of 2026-12-07, `audit_pcb.py`; roughly 1 pF per cm, so about 14 pF), R25, IO0's input and the vias stay well below that.
 
-**Light sensor.** VEML6031X00 at the fixed address 0x29 on the sensor bus; the other addresses there are 0x44 (SHT45), 0x47 (BMP580), 0x59 (SGP41) and 0x62 (SCD41), so nothing clashes. The bus's pull-ups (R12, R13, 4.7 kΩ on +3V3_SENS) are inside Vishay's range of 2.2 to 4.7 kΩ. INT stays open: the firmware polls. Supply 2.5 to 3.6 V (datasheet 80007, pages 1 and 6; the 1.7 to 3.6 V is the I²C level), from +3V3_SENS like the microphone; after the rail comes back the firmware writes the configuration again (both registers together and ALS_CAL, as the datasheet asks after power-on).
+**Light sensor.** VEML6031X00 at the fixed address 0x29 on the sensor bus; the other addresses there are 0x44 (SHT45), 0x47 (BMP581), 0x59 (SGP41) and 0x62 (SCD41), so nothing clashes. The bus's pull-ups (R12, R13, 4.7 kΩ on +3V3_SENS) are inside Vishay's range of 2.2 to 4.7 kΩ. INT stays open: the firmware polls. Supply 2.5 to 3.6 V (datasheet 80007, pages 1 and 6; the 1.7 to 3.6 V is the I²C level), from +3V3_SENS like the microphone; after the rail comes back the firmware writes the configuration again (both registers together and ALS_CAL, as the datasheet asks after power-on).
 
 **Both parts on +3V3_SENS.** The microphone takes 230 µA in low-power mode, the light sensor 280 µA while it measures (datasheet 80007); the sensor regulator (U3, TLV75533) gives 500 mA.
 

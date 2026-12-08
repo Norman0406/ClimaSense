@@ -1,7 +1,7 @@
 idf_component_register(
     SRCS
         "src/a_weighting.cpp"
-        "src/bmp580.cpp"
+        "src/bmp58x.cpp"
         "src/bus_scan.cpp"
         "src/esp_i2c_bus.cpp"
         "src/microphone.cpp"

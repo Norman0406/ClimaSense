@@ -39,7 +39,7 @@ public:
     virtual I2cResult write(uint8_t address, std::span<const uint8_t> data) = 0;
     virtual I2cResult read(uint8_t address, std::span<uint8_t> data) = 0;
 
-    // Write, repeated start, read: register access (BMP580).
+    // Write, repeated start, read: register access (BMP58x).
     virtual I2cResult write_read(uint8_t address, std::span<const uint8_t> tx, std::span<uint8_t> rx) = 0;
 
 protected:

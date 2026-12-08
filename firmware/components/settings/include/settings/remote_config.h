@@ -100,7 +100,7 @@ ConfigChange apply_config(std::string_view json, const AllSettings &current, std
 // {"id":...,"name":...,"status_led":true,"tag_scan":true,"mqtt_config":true,
 //  "display_refresh_s":60 (only with a display),"interval_s":15,
 //  "ha_discovery":false,"ha_prefix":"homeassistant","sntp_server":...,"timezone":...,
-//  "wifi_power_save":"min","sht45":true,"scd41":"single_shot","scd41_interval_s":15,"sgp41":true,"bmp580":true,
+//  "wifi_power_save":"min","sht45":true,"scd41":"single_shot","scd41_interval_s":15,"sgp41":true,"bmp58x":true,
 //  "veml6031":true,"veml6031_interval_s":5,"veml6031_gain":"auto","veml6031_integration":"auto" (only with
 //  the light sensor),"ics43434":true,"ics43434_rate_hz":16000,"ics43434_offset_db":0.0 (only with the
 //  microphone),

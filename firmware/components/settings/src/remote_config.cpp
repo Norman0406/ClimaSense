@@ -352,8 +352,8 @@ public:
             boolean(m, s.sensors.sht45);
         } else if (k == "sgp41") {
             boolean(m, s.sensors.sgp41);
-        } else if (k == "bmp580") {
-            boolean(m, s.sensors.bmp580);
+        } else if (k == "bmp58x" || k == "bmp580") {  // bmp580: its name until 2026-12-08
+            boolean(m, s.sensors.bmp58x);
         } else if (is_light_key(k) && !features_.light_sensor) {
             error(k, "this board has no light sensor");
         } else if (k == "veml6031") {
@@ -628,7 +628,7 @@ ConfigChange apply_config(std::string_view json, const AllSettings &current, std
     note(a.sensors.scd41 != b.sensors.scd41, "scd41", r.sensors_changed);
     note(a.sensors.scd41_interval_s != b.sensors.scd41_interval_s, "scd41_interval_s", r.sensors_changed);
     note(a.sensors.sgp41 != b.sensors.sgp41, "sgp41", r.sensors_changed);
-    note(a.sensors.bmp580 != b.sensors.bmp580, "bmp580", r.sensors_changed);
+    note(a.sensors.bmp58x != b.sensors.bmp58x, "bmp58x", r.sensors_changed);
     note(a.sensors.veml6031 != b.sensors.veml6031, "veml6031", r.sensors_changed);
     note(a.sensors.veml6031_interval_s != b.sensors.veml6031_interval_s, "veml6031_interval_s", r.sensors_changed);
     note(a.sensors.veml6031_gain != b.sensors.veml6031_gain, "veml6031_gain", r.sensors_changed);
@@ -664,7 +664,7 @@ std::string config_json(const AllSettings &s, std::string_view device_id, BoardF
     add_text(out, "scd41", sensors::scd41_mode_name(s.sensors.scd41));
     add_number(out, "scd41_interval_s", s.sensors.scd41_interval_s);
     add_bool(out, "sgp41", s.sensors.sgp41);
-    add_bool(out, "bmp580", s.sensors.bmp580);
+    add_bool(out, "bmp58x", s.sensors.bmp58x);
     if (features.light_sensor) {
         add_bool(out, "veml6031", s.sensors.veml6031);
         add_number(out, "veml6031_interval_s", s.sensors.veml6031_interval_s);

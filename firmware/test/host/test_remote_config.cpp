@@ -109,7 +109,7 @@ TEST(ApplyConfig, ChangesOnlyTheFieldsSentAndListsThem)
     ASSERT_TRUE(c.ok());
     EXPECT_EQ(c.value.sensors.scd41, sensors::Scd41Mode::Periodic);
     EXPECT_FALSE(c.value.sensors.sgp41);
-    EXPECT_TRUE(c.value.sensors.bmp580);
+    EXPECT_TRUE(c.value.sensors.bmp58x);
     EXPECT_THAT(c.changed, ElementsAre("scd41", "sgp41"));  // the LED was on already
     EXPECT_TRUE(c.sensors_changed);
     EXPECT_FALSE(c.device_changed);
@@ -117,12 +117,20 @@ TEST(ApplyConfig, ChangesOnlyTheFieldsSentAndListsThem)
     EXPECT_FALSE(c.mqtt_changed);
 }
 
+TEST(ApplyConfig, ThePressureSensorsOldNameIsAccepted)
+{
+    const auto c = settings::apply_config(R"({"bmp580":false})", current(), kId);  // its name until 2026-12-08
+    ASSERT_TRUE(c.ok());
+    EXPECT_FALSE(c.value.sensors.bmp58x);
+    EXPECT_THAT(c.changed, ElementsAre("bmp58x"));
+}
+
 TEST(ApplyConfig, EveryFieldACommandMaySet)
 {
     const auto c = settings::apply_config(
         R"({"name":"Office","status_led":false,"tag_scan":false,"mqtt_config":false,"interval_s":60,)"
         R"("ha_discovery":true,"ha_prefix":"ha","sntp_server":"time.lan","timezone":"UTC0",)"
-        R"("wifi_power_save":"off","sht45":false,"scd41":"low_power","sgp41":false,"bmp580":false})",
+        R"("wifi_power_save":"off","sht45":false,"scd41":"low_power","sgp41":false,"bmp58x":false})",
         current(), kId);
     ASSERT_TRUE(c.ok()) << c.errors.front().field << " " << c.errors.front().message;
     EXPECT_EQ(c.value.device.name.view(), "Office");
@@ -203,7 +211,7 @@ TEST(ConfigReport, CarriesTheSettingsButNoPassword)
 {
     const std::string json = settings::config_json(current(), kId);
     EXPECT_THAT(json, HasSubstr(R"({"id":"climasense-2d5f44","name":"Büro","status_led":true,)"));
-    EXPECT_THAT(json, HasSubstr(R"("sht45":true,"scd41":"single_shot","scd41_interval_s":15,"sgp41":true,"bmp580":true,)"));
+    EXPECT_THAT(json, HasSubstr(R"("sht45":true,"scd41":"single_shot","scd41_interval_s":15,"sgp41":true,"bmp58x":true,)"));
     EXPECT_THAT(json, HasSubstr(R"("wifi_power_save":"min")"));
     EXPECT_THAT(json, HasSubstr(R"("wifi_ssid":"home","wifi_password_set":true,)"));
     EXPECT_THAT(json, HasSubstr(R"("mqtt_host":"mqtt.lan","mqtt_port":1883,"mqtt_user":"","mqtt_password_set":false,)"));
@@ -352,7 +360,7 @@ TEST(ConfigReport, LightAndMicrophoneOnlyOnABoardWithThem)
     AllSettings s = current();
     s.sensors.ics43434_offset_tenths_db = -35;
     const std::string with = settings::config_json(s, kId, kRev2);
-    EXPECT_THAT(with, HasSubstr(R"("bmp580":true,"veml6031":true,"veml6031_interval_s":5,"veml6031_gain":"auto",)"
+    EXPECT_THAT(with, HasSubstr(R"("bmp58x":true,"veml6031":true,"veml6031_interval_s":5,"veml6031_gain":"auto",)"
                                 R"("veml6031_integration":"auto","ics43434":true,"ics43434_rate_hz":16000,)"
                                 R"("ics43434_offset_db":-3.5,"wifi_ssid")"));
     // The report goes back to its board unchanged.

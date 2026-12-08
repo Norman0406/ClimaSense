@@ -83,7 +83,7 @@ W, H = 75.0, 34.0             # board size, landscape
 #   48.0 - 49.5  milled slot (three bridges)
 #   49.5 - 75.0  sensor island. The two warm sensors (SCD41, SGP41) sit at the top, so
 #                 their heat rises away; the SHT45 sits below them, on a tongue at the right
-#                 edge, with nothing underneath it. The BMP580 is lower still, but far to
+#                 edge, with nothing underneath it. The BMP581 is lower still, but far to
 #                 the left, and gives off practically no heat
 SLOT_X = (48.0, 49.5)
 SLOTS_Y = ((3.0, 14.5), (19.5, 31.0))            # bridges remain at 0-3, 14.5-19.5 and 31-34
@@ -223,7 +223,7 @@ PLACEMENT = {
     # The filter capacitor stands on the other side, in the gap towards the SCD41, right
     # beside the supply pin (1) and the ground pin (2) it works for.
     "C11": (65.6, 8.98, 270),
-    # BMP580: placed so that every pad's centre line is on the 0.1 mm grid (its pads sit
+    # BMP581: placed so that every pad's centre line is on the 0.1 mm grid (its pads sit
     # 0.5 mm apart along the rows, 0.25 mm off the centre on the sides), and its stubs
     # (drawn by hand in PREROUTED) leave them straight and centred. At 55.05 / 25.0, as on 1.0, every track
     # met its pad 0.05 mm off centre.
@@ -459,7 +459,7 @@ PREROUTED = (
         (0.3, ((65.6, 9.5), (66.2, 9.5), (66.4, 9.3), (67.1, 9.3))),
         (0.25, ((67.1, 9.3), (67.9, 9.3))),
     )),
-    # BMP580 (U8, centre 55.0 / 24.95, pads 0.30 x 0.325 mm on 0.5 mm pitch): a stub of
+    # BMP581 (U8, centre 55.0 / 24.95, pads 0.30 x 0.325 mm on 0.5 mm pitch): a stub of
     # 0.2 mm, narrower than the pad, leaves every pad straight out from its centre. Pads of
     # one net side by side are joined out there: the two ground pads at the top, the two
     # supply pads in each corner round the corner. Bosch (BST-BMP5xy-HS000-00, section 3.2):
@@ -730,7 +730,7 @@ J5_X = round(PANEL[2] - J5_FRONT_INSIDE_GLASS - 4.90 / 2, 3)        # 64.55
 # pads beside their middle). Its pads are 0.5 mm apart with the connector's middle between two of
 # them, so on the centre line (y 16.8) they lie on quarter millimetres, 0.05 mm off the 0.1 mm grid
 # all tracks are on; at y 16.75 pin p lies on y = 23.0 - 0.5 p, on the grid. The tail has more play
-# in the connector than that. (The USB connector and the BMP580 are placed like this too.)
+# in the connector than that. (The USB connector and the BMP581 are placed like this too.)
 J5_Y = round(PANEL_TAIL_Y - 0.05, 2)
 DRIVE_CAP_Y = 6.6      # the row of 1 uF capacitors of J5's upper pins (4.1 until 2026-12-05)
 PLACEMENT.update({
@@ -1349,7 +1349,7 @@ PLACEMENT.update({
 })
 # the "Up" arrow and its text make room for them, further right on the same line
 UP_ARROW = (47.6, UP_ARROW[1], UP_ARROW[2], UP_ARROW[3])
-# The board name and the "Up" arrow stood on the sensor island, below the BMP580, from 2026-11-22 to
+# The board name and the "Up" arrow stood on the sensor island, below the BMP581, from 2026-11-22 to
 # 2026-12-06 (NAME_AREA, x 78-96, y 28.4-33.7). The microphone took that strip, and they went onto the
 # back (Norman, 2026-12-06; docs/research/microphone-and-light-sensor.md): into the antenna's strip
 # left of the module, between its two mounting holes, where no copper is, so no via or pad can come
@@ -1445,7 +1445,7 @@ _LOW_VIA, _UP_VIA = 24.3, 9.7            # the vias inside the module, 0.7 mm in
 # run on along the bottom edge and across the island's bottom bridge, SCK lowest (below the USB
 # connector's front shield legs, the other five between its legs); the I2C pair turns up the strip in
 # front of J5 and crosses the middle bridge, then runs from part to part: SCD41, VEML6031, SGP41, the
-# SHT45's rows through the tongue's neck, BMP580. The bus's pull-ups R12 / R13 sit at the BMP580's two
+# SHT45's rows through the tongue's neck, BMP581. The bus's pull-ups R12 / R13 sit at the BMP581's two
 # vias (where they stood, each would have needed a via in the bundle).
 # Test pads (2026-12-07, late, Norman: SDA and SCL in the centre, outside the island, and pads for the
 # microphone's lines; docs/images/rev-2.0/testpads-labels-vbus-proposal.png): five pads on the back, each
@@ -1491,9 +1491,9 @@ BUNDLE = (
         (0.2, ((96.85, 3.05), (95.945, 3.05))),                    # VEML6031 pin 2
         (0.2, ((94.35, 10.6), (94.65, 10.6), (95.15, 10.1))),       # SGP41 pin 3 (via 0.3 mm left since 2026-12-07: it stood 0.08 mm from the land, JLCPCB asks 0.09 from a mask opening)
         (0.2, ((90.3, 23.0), (91.6, 23.0))),                       # the SHT45's row through the tongue's neck
-        (0.2, ((83.0, 27.4), (83.0, 25.7125))),                    # BMP580 pin 4
+        (0.2, ((83.0, 27.4), (83.0, 25.7125))),                    # BMP581 pin 4
         (0.2, ((83.0, 27.4), (83.79, 27.4))),)),                   # pull-up R12
-    # SCL's run past the BMP580 lies at y 23.6, not 23.9 (2026-12-07, second pre-order check): at 23.9 its
+    # SCL's run past the BMP581 lies at y 23.6, not 23.9 (2026-12-07, second pre-order check): at 23.9 its
     # copper reached 0.05 mm under the package's top edge (y 23.95), and Bosch asks for no traces under the
     # part (BST-BMP581-DS004-13 section 8.2, BST-BMP5xy-HS000-00 section 3.2); now 0.25 mm outside it.
     dict(net="I2C_SCL", pads=("U4.7", "U6.9", "U12.5", "U7.6", "U8.2", "R13.2", "TP10.1"),
@@ -1507,7 +1507,7 @@ BUNDLE = (
         (0.2, ((92.6, 1.0), (93.45, 1.85), (93.655, 1.85))),       # VEML6031 pin 5
         (0.2, ((97.45, 7.6), (97.45, 8.5))),                       # SGP41 pin 6
         (0.2, ((90.9, 23.6), (91.6, 23.6))),                       # the SHT45's row through the tongue's neck
-        (0.2, ((81.0, 25.2), (82.237, 25.2))),                     # BMP580 pin 2
+        (0.2, ((81.0, 25.2), (82.237, 25.2))),                     # BMP581 pin 2
         (0.2, ((81.0, 25.2), (80.11, 25.2))),)),                   # pull-up R13
     # SENS_EN leaves the bundle through a via left of R5; the router takes it on to R5 and U3
     dict(net="SENS_EN", pads=("U4.9",), vias=(_BUNDLE_VIA[9], (65.8, 28.6)), tracks=(
@@ -1533,8 +1533,8 @@ BUNDLE = (
     dict(net="+3V3_SENS", pads=("C31.1", "U12.6"),
          tracks=((0.2, ((92.4, 3.7), (93.6, 3.7), (93.6, 3.05))),)),
 )
-PLACEMENT["R12"] = (84.3, 27.4, 180)      # SDA pull-up, beside the BMP580's SDA via
-PLACEMENT["R13"] = (79.6, 25.2, 0)        # SCL pull-up, beside the BMP580's SCL via
+PLACEMENT["R12"] = (84.3, 27.4, 180)      # SDA pull-up, beside the BMP581's SDA via
+PLACEMENT["R13"] = (79.6, 25.2, 0)        # SCL pull-up, beside the BMP581's SCL via
 PLACEMENT.update({"TP12": (41.6, 32.6, 0),   # MIC_SCK ("BCK": the display's clock pad is SCK)
                   "TP14": (45.0, 31.8, 0),   # MIC_SD
                   "TP15": (48.4, 31.0, 0),   # MIC_WS
@@ -1548,7 +1548,7 @@ SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] not in ("QWIIC", "SGP41
     ("SGP41", 96.3, 12.0, 0.8),           # below its part, above the cut-out
     ("ICS-43434", 82.6, 29.8, 0.8))       # left of the microphone (2026-12-07, Norman; below it,
                                           # C30's ground via lay under the letters)
-# The island's earlier hand-drawn I2C stubs (SCD41, BMP580) are replaced by the lines above; the
+# The island's earlier hand-drawn I2C stubs (SCD41, BMP581) are replaced by the lines above; the
 # microphone's own copper (R25 to pin 6, pin 4 to its via) stays.
 PREROUTED = tuple(g for g in PREROUTED if not (
     g["net"].lstrip("/") in ("I2C_SDA", "I2C_SCL", "MIC_SD", "MIC_WS", "MIC_SCK", "SENS_EN")
@@ -2995,7 +2995,7 @@ def main():
             reserve_top=[("GND", area) for area in (*EPD_POCKETS, *BOOST_KEEP_TOP, *STRIP_TOP_GROUND)],
             copper_free_top=[L1_UNDER],
             router_free_top=list(MIC_ROUTER_FREE_TOP),
-            # the BMP580's body and its mask window (2.2 mm, no solder mask under the part): none of
+            # the BMP581's body and its mask window (2.2 mm, no solder mask under the part): none of
             # the router's tracks under it on either layer (Bosch, BST-BMP5xy-HS000-00, 3.2) nor
             # within 0.2 mm of the window, its vias 0.35 mm further off; the stubs drawn by hand
             # are laid regardless
