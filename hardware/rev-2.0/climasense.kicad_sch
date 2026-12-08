@@ -7593,7 +7593,7 @@
 		)
 		(uuid "46abb98f-dc5a-5905-8393-d307fa18e8d8")
 	)
-	(text "U10: output held at 5.4 V with up to 7.6 V at the input,\noff above that (input rated 20 V); current limit about 1 A (R23);\nsoft start. No fuse (2026-12-06)."
+	(text "U10: output held at 5.4 V with up to 7.6 V at the input,\noff above that (input rated 20 V); current limit 1.1 to 1.3 A (R23);\nsoft start. No fuse (2026-12-06)."
 		(exclude_from_sim no)
 		(at 71.12 104.14 0)
 		(effects
@@ -11993,7 +11993,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100k"
+		(property "Value" "80.6k"
 			(at 142.24 90.17 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12037,7 +12037,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C25741"
+		(property "LCSC" "C25921"
 			(at 139.7 90.17 0)
 			(hide yes)
 			(show_name no)
@@ -12048,7 +12048,7 @@
 				)
 			)
 		)
-		(property "MPN" "0402WGF1003TCE"
+		(property "MPN" "0402WGF8062TCE"
 			(at 139.7 90.17 0)
 			(hide yes)
 			(show_name no)
