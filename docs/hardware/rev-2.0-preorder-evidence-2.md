@@ -194,6 +194,21 @@ The runs behind [After the decisions](rev-2.0-preorder-check-2.md#after-the-deci
 
 Sources added: USB Type-C Cable and Connector Specification R2.0, August 2019 (usb.org, `S\docs\typec-spec\typec-r2.0-2019-08.pdf`, SHA-256 87d15160…9981; tables 4-25, 4-29, 4-31 and 4-36, sections 4.5.2.3 and 4.6.2.1; page renders and text in `S\work\typec\`); LCSC's part page for C43534 (UNI-ROYAL 0402WGF7152TCE, 71.5 kΩ, ±1 %, ±100 ppm/K, 110,500 in stock, "SMT Extended", 2026-12-08).
 
+## After the third independent review (2026-12-08)
+
+| What | Where |
+| --- | --- |
+| The brief, the same for the three reviewers | `../climasense-preorder-review-3-2026-12-08/BRIEF-common.md` |
+| Board and order files: report, own derivation, scripts, logs | `board\review.md`, `board\notes\derivation.md`, `board\scratch\`, `board\logs\` there |
+| Circuit, power and pins | `circuit\review.md`, `circuit\notes\derivation.md`, `circuit\scratch\` |
+| Case against the board | `case\review.md`, `case\notes\derivation.md`, `case\scratch\` |
+| The releases' pin maps | `git show v0.9.0:firmware/components/board/include/board/pins.h` (and v0.14.0) |
+| U11's ring both ways: area, area ratio at 0.10 and 0.12 mm | `ar.py` in this session's scratchpad: gaps 0.341 mm, 0.93 / 0.77; gaps 0.10 mm with inner diameter 1.271, 0.76 / 0.63 |
+| U2's mask in TI's drawing | SLUSEG9 (TPS62A01), DRL0006A, 4223266/F: "NON SOLDER MASK DEFINED (PREFERRED)", "0.05 MAX AROUND"; "SOLDER MASK DEFINED", "0.05 MIN AROUND" |
+| The SCD41's height for the case | Sensirion SCD4x datasheet 1.7, page 24, figure 3: base 0.8 ± 0.2, cap 5.5 ± 0.3 (8.5 ± 0.2 at its foot, 7.8 ± 0.2 at its top) |
+| Step stencils at JLCPCB | `S\docs\fp-sensors\jlc-pcb-stencil-manufacturing.html`: "Step Stencil: Only available for stencils with framework" |
+| Closing run after U2's mask | `gen_pcb.py --seeds=1-12` on `08c58b2`: seeds 1, 2, 3, 5, 7, 8, 9, 10 counted, 0 open each, the audit passing; seed 2 kept; its tracks and vias compared with `4039c67`'s by a script reading both boards: 799 tracks and 225 vias each, none only in one |
+
 ## Calculations
 
 The calculations are in the workstream scripts named above, with their inputs; the most used:
