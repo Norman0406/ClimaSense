@@ -793,7 +793,9 @@ FRAME_FEET = ((10.7, 0.6, 14.6, 5.6),      # top left, under the panel's corner 
               (45.8, 21.2, 48.4, 27.4),    # below the display lines, left of the boost converter (from x 44.6 until 2026-12-05: R23's lands)
               (19.8, 0.6, 23.4, 3.9))      # top edge, between the LED resistors and the BOOT switch
 # Two 2.2 mm holes locate the frame, one in the bottom left foot and one in the top right one,
-# far apart and on a diagonal; an M2 screw from the back can also hold the frame down there.
+# far apart and on a diagonal: the bracket's 2.0 mm pins go into them (docs/hardware/rev-2.0-case.md).
+# No screw: at FH1 three of the lines to the island pass 1.4 mm from the hole on the bottom layer,
+# and a screw head from the back would press on them (second pre-order check, 2026-12-08).
 FRAME_HOLES = ((15.5, 30.8), (66.5, 4.0))
 POWER_NETS = POWER_NETS + ("/EPD_SW", "/EPD_RESE")
 # Bottom-layer ground that no signal may cut. The sensor island's ground reaches the main pours
@@ -2695,6 +2697,15 @@ def main():
         fp.SetPosition(P(x, y))
         fp.SetAttributes(pcbnew.FP_BOARD_ONLY | pcbnew.FP_EXCLUDE_FROM_BOM | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
         fp.Reference().SetVisible(False)
+        # a pin, not a screw (FRAME_HOLES): the library's M2 screw head goes from the comments layer,
+        # and its courtyard (2.45 mm radius) shrinks to the hole and KiCad's usual 0.25 mm, as for the
+        # island's pin holes; where the bracket's post stands, FRAME_FEET keeps the parts off
+        for item in list(fp.GraphicalItems()):
+            if item.GetClass() == "PCB_SHAPE" and item.GetShape() == pcbnew.SHAPE_T_CIRCLE:
+                if item.GetLayer() == pcbnew.Cmts_User:
+                    fp.Remove(item)
+                elif item.GetLayer() in (pcbnew.F_CrtYd, pcbnew.B_CrtYd):
+                    item.SetEnd(item.GetCenter() + VECTOR2I(FromMM(2.2 / 2 + 0.25), 0))
         board.Add(fp)
 
     # --- the panel itself, for the 3D view only (board only: no BOM, no placement) ---------
