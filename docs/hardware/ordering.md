@@ -196,4 +196,4 @@ The placement file corrects J1, J2, U1, U3, U4, U9 as before and Q1, J5, SW1, SW
 - On the back silkscreen, top right of the back view beside "Up" and the board's name: the solid 2 × 10 mm field for the serial number.
 - The four USB shell slots plated; pegs, switch bosses, 2.2 mm and 3.2 mm holes not plated, and the microphone's 0.5 mm sound port under U11 not plated, with no paste in it.
 - At U8 (BMP581, on the sensor island): one square solder mask opening of 2.2 mm with ten pads in it, each with one thin track leaving it, and ten paste apertures of 0.30 × 0.325 mm.
-- At U6 (SCD41): openings 1.7 × 1.0 mm round the 20 small lands and 4.9 mm round the centre; at U7 and U10 a thin rim of bare laminate round every land.
+- At U6 (SCD41): openings 1.7 × 1.0 mm round the 20 small lands and 5.0 mm round the centre; at U7 and U10 a thin rim of bare laminate round every land.

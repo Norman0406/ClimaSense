@@ -153,6 +153,18 @@ The runs behind [After the check](rev-2.0-preorder-check-2.md#after-the-check-th
 | `1bf09e7` case | `casebox.py` (67 of 68 boxes as on the board, C7 not), `case.log` | passes; the STL files unchanged |
 | `e9e1ea2` order files | `gen_fab.txt`, `check_fab.txt`; JLCPCB's footprints of C913904, C98192 and C96446 fetched on 2026-12-08 into `S\docs\jlc\` (EasyEDA's API, as `check_fab.py` names); the parts' pages on jlcpcb.com read the same day: C96446 basic, 5,423,817 in stock; C913904 extended, 362,346; C98192 extended, 298,421 | "The order files agree with the board" |
 
+## After the independent review (2026-12-08)
+
+The runs behind [After the independent review](rev-2.0-preorder-check-2.md#after-the-independent-review-2026-12-08), in `S\work\fix4\` (its `rev-2.0\` is the copy they ran in, `built\` the boards: `head` = `f504749`'s copper, `prop` the proposal, `full` the closing board, each with an unfilled `-nofill` copy for the pictures). The before/after pictures Norman approved are in `prop\` (`pairs.py`). The review itself, its scripts and notes: `../climasense-preorder-review-2026-12-08/`.
+
+| Commit | Run | Result |
+| --- | --- | --- |
+| (measured first) | `drill_to_land.py` → `drill-head.txt`, `drill-prop.txt` (every via within 0.5 mm of a land of D1, U2, U4 to U8, U10 to U12: drill and copper to land and to its opening); `padgap.py` → `padgap-head.txt`; `mask_to_copper.py` → `mask-head.txt`; `u6corner.py` → `u6corner.txt`; `audit-head-newcheck.txt` (the new drill check on the old board: U12.1 found) | U12.1's via 0.12 / 0.27 mm, as the review measured; U6's centre opening 0.132 mm from the link |
+| proposal | `gen-prop.log`, `check-prop.txt`, `audit-prop.txt`, `diff-prop.txt`, `prop\*.png` | 0 open, 0 differences; audit passes |
+| `96c9984` drill rule | `gen-b2.log`, `check-b2.txt`, `audit-b2.txt` | as above; U12.1 0.22 / 0.37 mm; every leadless land ≥ 0.35 mm from a drill (U11's hand-drawn vias 0.350) |
+| `3be134b` U6 opening | `gen-b1.log`, `audit-b1.txt` (the `--keep` run: `+3V3_SENS` crossed itself, audit failed); `gen-full.log`, `check-full.txt`, `audit-full.txt` (the closing run); `mask-full.txt` | the eight counted seeds clean, 4 kept; the board equals the proposal's; least mask opening to other-net copper 0.150 mm (U6.21 to the link) |
+| `10ff198` order files | `gen_fab.txt`, `check_fab.txt` | "The order files agree with the board" |
+
 ## Calculations
 
 The calculations are in the workstream scripts named above, with their inputs; the most used:

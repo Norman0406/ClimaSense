@@ -48,6 +48,7 @@ Set for JLCPCB's standard 2-layer process, with margin.
 | Slot width | 1.5 mm |
 | Plated pad hole to other copper (revision 2.0) | 0.28 mm (JLCPCB's "PTH to track"; a rule in `climasense.kicad_dru`) |
 | Silkscreen to a mask opening (revision 2.0) | 0.15 mm (`clear_silk` in `gen_pcb.py`; the audit fails below it) |
+| Via drill to a leadless part's land (revision 2.0) | 0.35 mm (`DRILL_TO_LEADLESS` in `route_board.py`, for D1, U2, U5 to U8, U10 to U12; the audit fails below it) |
 
 ## How it is routed
 
@@ -124,6 +125,12 @@ Three right-angle corners remain, each with a short leg. Right angles at T-junct
 - FH1 and FH2 take the frame's bracket pins, no screw: the comment and drawing note that said "screw" are gone, and their courtyard is the hole plus 0.25 mm.
 
 The closing run `--seeds=1-12` was clean on all eight boards KiCad counted and kept seed 4 again (215 router vias, 217 holes, 2070.5 mm of track), so `ROUTE_SEED` stays 4; a single run gives the same 779 tracks and 217 vias. Every via keeps the 0.09 mm from the SMD lands' openings except U4's twelve thermal vias and U10's hand-drawn ground via at 45.0 / 23.5, 0.006 mm from the ground test pad TP4's opening on the back (both ground, no solder on the test pad; older than this round).
+
+**After the independent review (2026-12-08).** Its findings are in [After the independent review](rev-2.0-preorder-check-2.md#after-the-independent-review-2026-12-08); for the layout:
+- **No via drill nearer than 0.35 mm to a leadless land** (D1, U2, U5 to U8, U10 to U12): JLCPCB's figure for a drill beside a BGA pad on two layers and for tented vias beside pads. The router keeps the drill there on top of the mask rule above, and the audit lists and fails any via nearer. A router via had stood 0.12 mm from U12's ground land since the necks were drawn (drill 0.27); it moved to 95.10 / 4.40 (0.22 mm, drill 0.37), and two island vias with the ground between them moved 0.2 mm down. U11's hand-drawn vias are at 0.350.
+- **The SCD41's supply link 0.3 mm wide** round the centre land, 0.15 mm for 0.6 mm at the corner by the vent, so that the centre land's mask opening is Sensirion's 5.0 mm. The mask beside it is 0.150 mm (0.178 at the corner), and the link keeps 0.335 mm from the vent's centre. The path from the regulator to the sensor is 83.5 mΩ (76.6 before), 17 mV at its 205 mA peak.
+
+The closing run was clean on all eight boards KiCad counted and kept seed 4 (215 router vias, 2070.4 mm of track). A `--keep` run for the link had `+3V3_SENS` cross itself at 84.7 / 28.1 and failed the audit; the full run, which an order needs anyway, did not.
 
 ## Decided
 
