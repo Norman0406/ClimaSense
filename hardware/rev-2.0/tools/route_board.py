@@ -516,7 +516,10 @@ def run(board, origin, geo, log=print):
     # track on the other land, up to 1.3 mm of copper against 0.2: the side that stays liquid
     # longer can pull the part up (second pre-order check, B19; JLCPCB's note on tombstoning asks
     # for thermal relief and the same track width at both ends). Not the lands the supply trunks
-    # run through (geo["trunks"]).
+    # run through (geo["trunks"]). A wider track of the net also keeps off such a land by the land's
+    # mask margin plus JLCPCB's 0.09 mm from an opening to a trace, as the vias do below: allowed to
+    # touch the land's edge, the +3V3 trunk ran 0.02 mm under R8's supply land, inside its 1:1 mask
+    # opening once the mask is off by that much, and the land took 0.76 mm against 0.20 (2026-12-08).
     by_ref = {}
     for p in pads:
         by_ref.setdefault(p["ref"], []).append(p)
@@ -530,7 +533,8 @@ def run(board, origin, geo, log=print):
                 continue
             if (p["name"] == "GND" and p["x"] <= bx1) or (ref.startswith("R") and p["name"] in WIDE_NETS - {"GND"}):
                 p["thin"] = True
-                R.block_rect(*p["rect"], layers=p["layers"], classes=("pwr", "wide"))
+                grow = 0.0 if p["mask"] is None else p["mask"] + MASK_TO_COPPER
+                R.block_rect(*p["rect"], layers=p["layers"], grow=grow, classes=("pwr", "wide"))
     for p in pads:
         if p["smd"]:
             # No via in or touching a pad, and none nearer the pad's solder mask opening than JLCPCB
@@ -2306,8 +2310,9 @@ def run(board, origin, geo, log=print):
                     pad.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
         # geo["no_pour_pads"]: parts whose ground pads are not joined to the pours at all. The pour
         # keeps its clearance from them as from any other net's pad, so each stays an island of
-        # copper whose own edge sets what is solderable (a copper-defined land); ground has to
-        # reach them by hand-drawn tracks.
+        # copper whose own edge sets what is solderable (a copper-defined land); ground reaches
+        # them by tracks only: hand-drawn ones (U10) or the router's track to a via (the small
+        # parts of GROUND_OFF_POUR in gen_pcb.py).
         if fp.GetReference() in geo.get("no_pour_pads", ()):
             for pad in fp.Pads():
                 if pad.GetNetname() == "GND":
