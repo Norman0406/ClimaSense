@@ -124,7 +124,10 @@ PLACEMENT = {
     "C5": (8.95, 29.2, 180),                 # 10 uF at the 3V3 pin
     "C6": (9.42, 31.6, 180),                 # 100 nF
     "R6": (pin_x(3) + 1.2, 28.7, 90),        # EN pull-up
-    "C7": (pin_x(3) + 1.2, 31.1, 90),        # EN capacitor
+    # EN capacitor, its long side along the bottom edge, 2.9 mm from it: EN pad left, ground pad right
+    # (2026-12-08, Norman; second pre-order check, B12: across the edge, a chip capacitor this close to the
+    # rail takes the board's bending at depaneling along its length, which is how they crack)
+    "C7": (pin_x(3) + 1.2, 31.1, 0),
     "R8": (pin_x(10), 28.7, 90),             # IO8 pull-up
     # The three LED resistors stand in the order of the LED's cathode pads above them
     # (blue, red, green), each between its pad and its module pin.
