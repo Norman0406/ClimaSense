@@ -401,9 +401,13 @@ PREROUTED = (
     # centre lines, which are off the grid. The points are those of revision 1.0's link, turned a
     # quarter turn clockwise with the sensor about its centre (57.0 / 7.5): (x, y) -> (64.5 - y, x - 49.5).
     # At a corner of the centre pad it passes the sensor's vent ("thermal relief hole", 0.25 mm,
-    # now at 54.06 / 10.44). The datasheet keeps a circle of 0.6 mm round that hole free (SCD4x
-    # datasheet v1.7, figure 4). The track is therefore thin there and cuts the corner: its copper
-    # stays 0.38 mm from the centre of the hole.
+    # now at 54.06 / 10.44). The datasheet keeps a circle of 0.6 mm round that hole free of solder and
+    # flux (SCD4x datasheet v1.7, figure 4b). The track is therefore thin there and cuts the corner.
+    # Since 2026-12-08 (the independent review's B1) the link is 0.3 mm wide, 0.4 before, so that the
+    # centre land's solder mask opening can be Sensirion's 5.0 mm: 0.15 mm of mask between the link and
+    # that opening, 0.2 to the pins' openings. The corner is 0.15 mm wide (0.2 before) and its diagonal
+    # 0.07 mm nearer the hole: 0.18 mm from the opening's rounded corner (0.14 from a sharp one), its
+    # copper 0.335 mm from the centre of the hole (0.38 before).
     # The strip left of the sensor, between the slot and the sensor's lands, carries four tracks
     # side by side in the order they have on the bridge, so that none crosses another: ground
     # outermost into pin 6 (the top one), the supply into pin 7, SCL into pin 9; SDA enters pin 10
@@ -416,9 +420,9 @@ PREROUTED = (
         # from the 10 uF's lower pad round its right side, into the strip and up to pin 7
         (0.3, ((50.6, 16.1), (51.4, 16.1), (51.7, 15.8), (51.7, 13.5), (50.6, 12.4), (50.6, 6.6), (50.95, 6.25),
                (53.0, 6.25))),
-        (0.4, ((53.0, 6.25), (54.0, 6.25), (54.2, 6.45), (54.2, 9.8))),
-        (0.2, ((54.2, 9.8), (54.2, 9.9), (54.6, 10.3), (54.7, 10.3))),
-        (0.4, ((54.7, 10.3), (59.6, 10.3), (59.8, 10.1), (59.8, 6.45), (60.0, 6.25), (61.0, 6.25))),
+        (0.3, ((53.0, 6.25), (54.0, 6.25), (54.2, 6.45), (54.2, 9.8))),
+        (0.15, ((54.2, 9.8), (54.2, 10.0), (54.5, 10.3), (54.7, 10.3))),
+        (0.3, ((54.7, 10.3), (59.6, 10.3), (59.8, 10.1), (59.8, 6.45), (60.0, 6.25), (61.0, 6.25))),
         (0.3, ((61.0, 6.2), (62.3, 6.2), (62.4, 6.1), (63.0, 6.1))),             # pin 19 into the 100 nF's lower pad
         # and on down to a via 0.9 mm below that pad: the SGP41's supply leaves from here on the bottom
         # layer, because the island's ground runs between the two parts on the top (left to the router,
@@ -2612,13 +2616,12 @@ def main():
                     pad.SetLocalSolderMaskMargin(FromMM(0.1))
                     pad.SetLocalSolderPasteMargin(FromMM(-0.125))
                 elif pad.GetNumber() and pad.IsOnLayer(pcbnew.F_Cu):
-                    # The centre land: 0.05 mm a side (4.9 mm square), not Sensirion's 0.1 (5.0): the
-                    # supply link runs round it under the package, 0.4 mm wide, 0.3 mm from its land
-                    # (thinner where it cuts the corner at the vent); at 0.1 the mask between that track
-                    # and the ground opening would be 0.08 mm with KiCad's rounded corner, 0.04 with a
-                    # sharp one (JLCPCB asks 0.09 from an opening to other copper), at 0.05 it is 0.13. Sensirion: "The exact mask geometries, distances and
-                    # stencil thicknesses must be adapted to the customer soldering processes" (4.2).
-                    pad.SetLocalSolderMaskMargin(FromMM(0.05))
+                    # The centre land: 0.1 mm a side (5.0 mm square), as figure 4c (since 2026-12-08, the
+                    # independent review's B1; 0.05 before, because the supply link round it was 0.4 mm
+                    # wide and came 0.08 mm from a 5.0 opening). The link is 0.3 mm wide now: 0.15 mm of
+                    # mask between it and this opening, 0.18 at the corner by the vent (JLCPCB asks 0.09
+                    # from an opening to other copper).
+                    pad.SetLocalSolderMaskMargin(FromMM(0.1))
             # The centre pad's paste as Sensirion draws it (2026-12-04, pre-order check): four
             # apertures of 1.8 x 1.8 mm centred 1.25 mm from the middle (figure 4b), instead of
             # KiCad's four of 1.93 x 1.93 mm at 1.2 mm. Since the pads' apertures shrank, the centre
