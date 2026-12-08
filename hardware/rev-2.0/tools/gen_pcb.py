@@ -2342,14 +2342,28 @@ def main():
                     pad.SetFPRelativePosition(VECTOR2I(FromMM(x), FromMM(y)))
                     long_x = size.x > size.y
                     pad.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(1.5 if long_x else 0.8), FromMM(0.8 if long_x else 1.5)))
+                    # Sharp rectangles, as figure 4a draws them (KiCad's are rounded, r 0.2 mm: 2.9 % of
+                    # each land's area). Pin 1's land has its inner top corner cut at 45 degrees: 0.25 mm
+                    # legs on the land, 0.18 on the paste (4b) and 0.31 on the mask (4c), the three of one
+                    # chamfer line offset by the paste's 0.125 inset and the mask's 0.1 margin
+                    # (0.25 + 0.1 x (2 - sqrt 2) = 0.31; 2026-12-08, second pre-order check). KiCad keeps
+                    # the ratio, so the paste's leg is 0.3125 x 0.55 = 0.17 and the mask's 0.31.
+                    if pad.GetNumber() == "1":
+                        assert abs(x + 4.0) < 0.01 and abs(y + 2.5) < 0.01 and long_x, "SCD41 pin 1 moved"
+                        pad.SetShape(pcbnew.F_Cu, pcbnew.PAD_SHAPE_CHAMFERED_RECT)
+                        pad.SetRoundRectRadiusRatio(pcbnew.F_Cu, 0.0)   # the other three corners sharp
+                        pad.SetChamferRectRatio(pcbnew.F_Cu, 0.25 / 0.8)
+                        pad.SetChamferPositions(pcbnew.F_Cu, 2)     # RECT_CHAMFER_TOP_RIGHT: towards the middle, up
+                    else:
+                        pad.SetShape(pcbnew.F_Cu, pcbnew.PAD_SHAPE_RECT)
                     pad.SetLocalSolderMaskMargin(FromMM(0.1))
                     pad.SetLocalSolderPasteMargin(FromMM(-0.125))
                 elif pad.GetNumber() and pad.IsOnLayer(pcbnew.F_Cu):
                     # The centre land: 0.05 mm a side (4.9 mm square), not Sensirion's 0.1 (5.0): the
                     # supply link runs round it under the package, 0.4 mm wide, 0.3 mm from its land
                     # (thinner where it cuts the corner at the vent); at 0.1 the mask between that track
-                    # and the ground opening would be 0.06 to 0.1 mm, at 0.05 it is 0.11 at the corner and
-                    # 0.15 along the sides (JLCPCB: 0.1 mm dam). Sensirion: "The exact mask geometries, distances and
+                    # and the ground opening would be 0.08 mm with KiCad's rounded corner, 0.04 with a
+                    # sharp one (JLCPCB asks 0.09 from an opening to other copper), at 0.05 it is 0.13. Sensirion: "The exact mask geometries, distances and
                     # stencil thicknesses must be adapted to the customer soldering processes" (4.2).
                     pad.SetLocalSolderMaskMargin(FromMM(0.05))
             # The centre pad's paste as Sensirion draws it (2026-12-04, pre-order check): four
