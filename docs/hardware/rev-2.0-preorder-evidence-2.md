@@ -135,6 +135,24 @@ Each fix was made in `gen_pcb.py`, `gen_schematic.py`, `gen_footprints.py`, `gen
 
 **Closing run of the second pass** (2026-12-08, on `064372b`): `gen_pcb.py --seeds=1-12`, no `--keep` (`S\data\gen_pcb-seeds-2.log`). KiCad counted the eight best: seeds 3, 4 and 9 nothing open and the audit passed; 1, 7, 10, 11 and 12 one open connection. Kept: seed 4 again, 215 vias, 2080.6 mm of track, 38.6 mm² of pour left unconnected (seed 3 the same pour with 216 vias, seed 9 62.8 mm²). A single run with `ROUTE_SEED` 4 gave the same tracks, vias, pads and footprints and pours of the same area to 0.0001 mm² (one vertex more or less in six fill outlines: `S\data\gen_pcb-single-2.log`). `check_pcb.py --require-routed`: unrouted 0, board against schematic 0 differences (`check_pcb-final-2.txt`); `audit_pcb.py` passed (`audit-final-2.txt`); every via against every land's opening (`viamask-final-2.txt`): only U4's twelve under 0.09 mm. Plots of U5, U8, U10, U11 and U12 looked at (`S\plots\final-2\`). `gen_fab.py` (`gen_fab-2.log`, its board check again 0 open and 0 differences), the tightened `check_fab.py` (`check_fab-final-2.txt`), `gen_images.py` (`gen_images-2.log`), `gen_case.py` (`gen_case-2.log`: passes with the clearances of the first pass; its STEP files differed only in their time stamps and were not committed). SHA-256 of the order files written: Gerber archive `ef4d3751b0a93525e4ffbea55c0870ee55cc239b201fb6003757be7cd41de28f` (not versioned; written anew by every `gen_fab.py`), BOM `0a2e8cd7ba4f6f0cc1f08858c25e4c0930613f3a124623931bb2819adfa7bc8a`, CPL `58304b58c225fad509b1b3ccbde923ad1862955630ad5adc28e4a4f1ad0ab51a`.
 
+## After the check: the B findings (2026-12-08)
+
+The runs behind [After the check](rev-2.0-preorder-check-2.md#after-the-check-the-b-findings-2026-12-08), in `S\work\fix3\`. The before/after pictures Norman approved are in `prop\` and `pics*\` (`pairs.py`).
+
+| Commit | Run | Result |
+| --- | --- | --- |
+| `5e428ff` USB D+ | `check-b1.txt`, `audit-b1.txt` | 0 open, 0 differences; audit passes |
+| `82f84ad` U2, L1, Q1 lands | `gen-lands.log`, `check-lands.txt`, `audit-lands.txt` | as above; TI DRL0006A, Murata's DFE252012F pattern and Vishay AN826 read for it |
+| `527653a` thin ground and supply entries | `gen-b19.log`, `check-b19.txt`, `audit-b19.txt` | as above; 29 parts listed in the pad balance (33 before) |
+| `9c685a1` necks | `gen-necks.log`, `check-necks.txt`, `audit-necks.txt`, `pics-necks\` | as above |
+| `e9f1d1e` C7 | `gen-c7.log`, `check-c7.txt`, `audit-c7.txt` | as above |
+| `25308e7` capacitors | `gen-sch.log`, `check-sch.txt`, `gen-swaps.log`, `check-swaps.txt`, `audit-swaps.txt`; `bounce2.py`, `bounce2.txt`; Samsung's product pages and land table in `S\docs\fix3-samsung\`, `pages\samsung-land.png` | ERC 0, netlist as intended; `gen_schematic.py` reproduced the schematic byte for byte before the change |
+| `c64520d` silkscreen, plated holes | `gen-silk.log` (114 items changed, `hardware\rev-2.0\build\silk.txt`), `check-silk.txt`, `audit-silk.txt`; `audit-before-silk.txt` (102 items under 0.15 mm on the board before); `silkprobe.py`; `rules2\` (the plated-hole rule at 1.5 mm flags 21 items, so it applies; at 0.28 none); `pics-silk\` | 0 open, 0 differences; audit passes, least 0.151 mm |
+| `18eaf75` FH1, FH2, designator map | `gen-fh.log`, `check-fh.txt`, `audit-fh.txt` | as above |
+| `85fc19e` closing run | `gen-full.log`, `check-full.txt`, `audit-full.txt` (`audit-full-seed4.txt`), `viamask.py` → `viamask-final.txt`, `gen-single4.log` and `single4-diff.txt` (`S\scripts\board_diff.py`), `pics-full\`, `pics-final\` | the eight counted seeds clean, 4 kept; a single run the same 779 tracks and 217 vias; every via 0.09 mm or more from an SMD land's opening except U4's twelve thermal vias and U10's ground via at TP4 (0.006 mm) |
+| `1bf09e7` case | `casebox.py` (67 of 68 boxes as on the board, C7 not), `case.log` | passes; the STL files unchanged |
+| `e9e1ea2` order files | `gen_fab.txt`, `check_fab.txt`; JLCPCB's footprints of C913904, C98192 and C96446 fetched on 2026-12-08 into `S\docs\jlc\` (EasyEDA's API, as `check_fab.py` names); the parts' pages on jlcpcb.com read the same day: C96446 basic, 5,423,817 in stock; C913904 extended, 362,346; C98192 extended, 298,421 | "The order files agree with the board" |
+
 ## Calculations
 
 The calculations are in the workstream scripts named above, with their inputs; the most used:

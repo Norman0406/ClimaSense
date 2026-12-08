@@ -95,6 +95,15 @@ Under Norman's brief for that check: every finding that could stop a board or it
 | Microphone for this order (2026-12-08) | **Keep the ICS-43434** (Norman: "keep the ICS-43434 for this order") | It is being discontinued: TDK lists it obsolete, Mouser scheduled for obsolescence, Octopart not for new designs, last-time buy 2026-06-15, last shipments 2027-01-15 (secondary sources; TDK's pages answered 403 and 503). JLCPCB stocks C5656610 (5118 on 2026-12-08), enough for five boards. TDK's T5848 is not a drop-in: 1.62 to 1.98 V supply (absolute maximum 1.98 V) and eight pins (DS-000479 1.0). A successor is a question for a later revision. |
 | U3 and U9 in the placement file | **Kept at KiCad's rotation + 270**, the value JLCPCB's engineer set in revision 1.0's order | JLCPCB's published drawing of C404027 asks for KiCad + 180; the blind re-derivation of the placement file found exactly that difference and nothing else. The engineer's value placed both regulators correctly on both revision 1.0 boards. JLCPCB's "Confirm Parts Placement" picture counts ([`hardware/ordering.md`](hardware/ordering.md)). |
 
+After that check, on Norman's "Go ahead with all your proposed changes" (2026-12-08; the commits are in the check's section "After the check"):
+
+| Topic | Decision | Notes |
+| --- | --- | --- |
+| Capacitors (2026-12-08) | **C3 and C15 10 µF (C96446); C24 2.2 µF 50 V (C913904); C26 4.7 µF 50 V (C98192)**, on the same footprints | C3 and C15 keep about 4.7 µF each at 5 V, so the modelled peak of a contact bounce after the switch has turned on is 5.6 to 5.9 V, under U3's and U9's 6.0 V absolute maximum (finding B5). C24 (VCOM) keeps 0.372 µF at 18 V, more than Solomon's 0.25 µF (B7). C26 runs at 41 % of its rating instead of 82 %. |
+| C7's orientation (2026-12-08) | **Along the bottom edge** (Norman) | Lying across the edge, 2.9 mm from it, it was bent along its length when the rails were snapped off (JLCPCB's depaneling guide). C31 cannot be turned; the PCB remark asks for no tab from 90 to 98 mm on the bottom edge. |
+| Silkscreen and plated holes (2026-12-08) | **Silkscreen 0.15 mm from every solder mask opening; a pad's plated hole 0.28 mm from other copper** | JLCPCB's figures (pad to silkscreen, "PTH to track"); KiCad's were 0.10 and 0.25. `clear_silk` in `gen_pcb.py` trims the silkscreen and the audit fails below 0.15 mm; the hole rule is in the rules file that the script writes. |
+| FH1 and FH2 (2026-12-08) | **The bracket's pins only, no screw** (Norman) | Three of the island's lines pass FH1 1.4 mm away on the bottom layer, under the mask, where a screw head from the back would sit. Their courtyard is the hole plus 0.25 mm. |
+
 Ideas for later revisions — a different microcontroller, deep sleep, separate power control for the SCD41 — are collected in [`hardware/next-revision.md`](hardware/next-revision.md). None of them is decided.
 
 ## Firmware (decided 2026-11-19)

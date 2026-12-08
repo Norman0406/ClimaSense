@@ -46,6 +46,8 @@ Set for JLCPCB's standard 2-layer process, with margin.
 | Vias | 0.6 mm pad, 0.3 mm drill, covered by solder mask |
 | Copper to board edge | 0.3 mm |
 | Slot width | 1.5 mm |
+| Plated pad hole to other copper (revision 2.0) | 0.28 mm (JLCPCB's "PTH to track"; a rule in `climasense.kicad_dru`) |
+| Silkscreen to a mask opening (revision 2.0) | 0.15 mm (`clear_silk` in `gen_pcb.py`; the audit fails below it) |
 
 ## How it is routed
 
@@ -110,6 +112,18 @@ Three right-angle corners remain, each with a short leg. Right angles at T-junct
 **Since the second pre-order check (2026-12-07)** `ROUTE_SEED` is 4: on the eight boards KiCad counted of the closing run `--seeds=1-12`, nothing is open on seeds 3, 4 and 9 and the audit passes on all three; 4 is the one the run kept (215 vias, 38.6 mm² of pour left unconnected against 62.8 and 62.4). A single run with `ROUTE_SEED` 4 gives the same board, no track or via different. The check's fixes in the hand-drawn copper: U8's pin 7 joins the ground run with a 0.2 mm stub like the other nine lands; SCL's bottom run passes U8 at y 23.6 (23.9 before, under the package edge); U7's SDA via stands at 94.35 / 10.6 on SDA's own bottom lane, 0.30 mm from pad 3's opening ([`rev-2.0-preorder-check-2.md`](rev-2.0-preorder-check-2.md)).
 
 **Vias beside lands (2026-12-08, the check's second pass).** The router keeps every via 0.09 mm plus the land's mask margin from each SMD land (`MASK_TO_COPPER` in `route_board.py`): JLCPCB's capabilities ask for "at least 0.09 mm clearance between soldermask openings and neighboring traces", and a tented via's mask dam is what keeps the land's solder on the land. Until then the rule counted 0.05 mm from the copper, which left 14 vias 0.06 to 0.09 mm from a passive's opening. The reset switch's ground via (`SW1.2`, hand-drawn) moved from y 4.0 to 4.1 for the same rule: 0.17 mm from its pad's opening, 0.2 mm from the band's top lane. The closing run kept seed 4 again (215 vias), and a single run gives the same tracks, vias and pads. Only U4's twelve thermal vias stand nearer, in the gaps of its centre land, as Espressif draws them.
+
+**After the second check's B findings (2026-12-08).** Each finding is in [After the check](rev-2.0-preorder-check-2.md#after-the-check-the-b-findings-2026-12-08), each with its commit; for the layout:
+- USB D+ runs through both of U1's lands on its way to the module, as D- does (ST DS4260, figure 17): the bottom piece that joined the vias beside U1 is gone, so no stub stands between the line and the clamp.
+- U2, L1 and Q1 sit on their makers' land patterns (TI DRL0006A; Murata's pattern for the DFE252012F; Vishay's application note 826). `L1_UNDER` is the gap of Murata's pattern, x 11.9 to 13.1.
+- **Thin entries at the small parts.** On the main part a small two-terminal part's ground land (two SMD lands of at most 1.0 mm) joins the pour with 0.2 mm spokes and takes a 0.2 mm track to its via, and a resistor's supply land takes only 0.2 mm tracks; R6 and R8, which the +3V3 trunk runs through, are left as they are. Before, up to 1.3 mm of copper stood against a 0.2 mm signal track on the other land (JLCPCB's note on tombstoning asks for thermal relief and the same width at both ends). The audit's list of clearly unequal parts went from 33 to 29; C18 to C24 stay on it (four 0.2 mm spokes and the track against 0.2).
+- Even necks into D1's pad 4, U7's pin 2 (its tab into the centre land, 0.25 mm, drawn by hand), U12's pin 6 (0.2 mm from C31, by hand) and the SCD41's pins 7, 9 and 10 (on the lands' centre lines).
+- C7 lies along the bottom edge (Norman), so that the depaneling bend does not run along its length; its ground via is right of the ground pad, 0.11 mm from the land.
+- **Silkscreen 0.15 mm off every mask opening** (JLCPCB's pad-to-silkscreen distance): `clear_silk` in `gen_pcb.py` cuts each footprint's silkscreen lines there and leaves out a piece shorter than its own width, grows the ring round a test pad and moves a polygon mark; `SILK_YIELDS` lets C11's outline give way to U7's. It writes what it changed to `build/silk.txt` (114 items on this board: the short lines of the 0402 parts and the SOT-23 ticks drop out). The audit fails on silkscreen nearer than 0.15 mm; the board before had 102 such items.
+- **A plated pad hole keeps 0.28 mm** from other copper (JLCPCB's "PTH to track"), a rule of its own in the `.kicad_dru` the script writes; vias and unplated holes keep the board's 0.25 mm.
+- FH1 and FH2 take the frame's bracket pins, no screw: the comment and drawing note that said "screw" are gone, and their courtyard is the hole plus 0.25 mm.
+
+The closing run `--seeds=1-12` was clean on all eight boards KiCad counted and kept seed 4 again (215 router vias, 217 holes, 2070.5 mm of track), so `ROUTE_SEED` stays 4; a single run gives the same 779 tracks and 217 vias. Every via keeps the 0.09 mm from the SMD lands' openings except U4's twelve thermal vias and U10's hand-drawn ground via at 45.0 / 23.5, 0.006 mm from the ground test pad TP4's opening on the back (both ground, no solder on the test pad; older than this round).
 
 ## Decided
 

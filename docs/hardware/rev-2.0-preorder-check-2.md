@@ -15,6 +15,7 @@ Evidence classes, on every claim: **[M]** measured on the files (script and outp
 - **Every leadless part follows its maker.** Its lands, mask and paste follow every drawing its maker has, and the paste carries the maker's volume on the 0.10 mm stencil that the remark asks for. One shortfall remains: U10's centre land gets 80 % of TI's paste volume (B20).
 - **Six calls were revised at the second pass.** They were raised to A and fixed ([Calls revised](#calls-revised-at-the-second-pass)).
 - **What no file can show [X]:** the soldering, JLCPCB's stencil and rails, and which drawing JLCPCB places U3, U9, Q1 and U11 by. These are the order's remarks and the preview checks.
+- **After the check, Norman had the recommended B findings fixed** (2026-12-08, [After the check](#after-the-check-the-b-findings-2026-12-08)): the closing board passes every check again, the order files included. The verdict stands for that board.
 - **U11 is being discontinued.** The ICS-43434's sources are secondary [R]; JLCPCB stocks 5118 on 2026-12-08, and Norman keeps the part for this order.
 
 ## How it was done
@@ -136,36 +137,36 @@ Held, with the reason:
 
 ### Priority B: margin
 
-Fixed: none beyond the A list (every B fix that was small needed hand-drawn copper or the router changed, which is Norman's to approve, or put an A item at risk). B2 and B15 became A12 and A11 at the second pass. Report only:
+Fixed: none beyond the A list (every B fix that was small needed hand-drawn copper or the router changed, which is Norman's to approve, or put an A item at risk). B2 and B15 became A12 and A11 at the second pass. Report only at the check; after it, on 2026-12-08, Norman had the recommended ones done (the last column says which, [After the check](#after-the-check-the-b-findings-2026-12-08) how):
 
 | # | Finding | Evidence | What would fix it |
 | --- | --- | --- | --- |
-| B1 | **USB D+ bypasses the ESD part U1**: it runs J1 → vias → bottom → module, with U1's pins 1 and 6 on 1 mm stubs off it (D− is flow-through, as ST draws). Some 25 to 50 V more at the module's pin in an 8 kV contact discharge, D+ only; function unaffected | [M] `usb.txt`; [R] ST DS4260 rev 7 fig. 17; [C] estimate | a top track between U1's pins 1 and 6 instead of the bottom piece (`CORNER` in `gen_pcb.py`): hand-drawn change, Norman's picture and yes |
+| B1 | **USB D+ bypasses the ESD part U1**: it runs J1 → vias → bottom → module, with U1's pins 1 and 6 on 1 mm stubs off it (D− is flow-through, as ST draws). Some 25 to 50 V more at the module's pin in an 8 kV contact discharge, D+ only; function unaffected | [M] `usb.txt`; [R] ST DS4260 rev 7 fig. 17; [C] estimate | a top track between U1's pins 1 and 6 instead of the bottom piece (`CORNER` in `gen_pcb.py`): hand-drawn change, Norman's picture and yes; **after the check: fixed `5e428ff`**, the top track between pins 1 and 6; D+ runs through U1 as D− does |
 | B2 | 14 router vias 0.06 to 0.09 mm from a passive's land opening (C6, C16, C17 to C24, R1, R7, R16, R23) | [M] audit, `viawin.py` | **moved to A12, fixed `064372b`** |
-| B3 | D1 pad 4 takes 0.70 mm of copper (hand-drawn 0.4 mm supply), median 0.26 | [M] audit | a 0.2 mm neck at the pad (hand-drawn). A skewed LED is reworkable and stops nothing |
-| B4 | U7 pad 2 takes 0.80 mm (router's 0.4 tab into the centre pad and the C11 link, widened by the tidy-up), median 0.30 | [M] audit | neck to 0.3 mm; revision 1.0's U7.2 took 0.70 mm and both boards' SGP41 work [P] |
-| B5 | Contact bounce at plug-in after U10 has turned on, with 1 to 3 m of thick cable from a 5.5 V source, can lift `+5V` to 6.0 to 6.3 V for microseconds against U3/U9's 6.0 V absolute maximum | [C] `bounce.py`; [R] SBVS320D | none for this order (USB does not specify bounce; U10's clamp speed unpublished [X]); measure TP1 single-shot at bring-up |
+| B3 | D1 pad 4 takes 0.70 mm of copper (hand-drawn 0.4 mm supply), median 0.26 | [M] audit | a 0.2 mm neck at the pad (hand-drawn). A skewed LED is reworkable and stops nothing; **after the check: fixed `9c685a1`**, 0.2 mm; on the closing board the router feeds the LED from the left along y 6.3, 0.2 mm into all three anode pads, and the hand-drawn via goes as a dead end |
+| B4 | U7 pad 2 takes 0.80 mm (router's 0.4 tab into the centre pad and the C11 link, widened by the tidy-up), median 0.30 | [M] audit | neck to 0.3 mm; revision 1.0's U7.2 took 0.70 mm and both boards' SGP41 work [P]; **after the check: fixed `9c685a1`**, the tab into the centre pad drawn by hand at 0.25 mm (as pad 4), C11's link 0.3; the router draws no tab where one is drawn |
+| B5 | Contact bounce at plug-in after U10 has turned on, with 1 to 3 m of thick cable from a 5.5 V source, can lift `+5V` to 6.0 to 6.3 V for microseconds against U3/U9's 6.0 V absolute maximum | [C] `bounce.py`; [R] SBVS320D | none for this order (USB does not specify bounce; U10's clamp speed unpublished [X]); measure TP1 single-shot at bring-up; **after the check: C3 and C15 10 µF (C96446), `25308e7`**: about 4.7 µF each at 5 V, the modelled peak 5.6 to 5.9 V, under the 6.0 V maximum |
 | B6 | Qwiic: the board's own worst coincident peak 0.65 to 0.69 A leaves about 0.18 A under U10's lowest limit (0.870 A) | [R] SLVSCJ0F eq. 1; [C] | budget of 0.15 A (0.2 A continuous) stated in `rev-2.0.md`; R23 80.6 k would raise the limit |
-| B7 | C24 (VCOM) keeps 0.173 µF at 18 V; Solomon's note asks > 0.25 µF (Good Display's reference is met) | [R] SSD1680 0.14 table 13-1; [C] Samsung curve | a second 1 µF 0603 on VCOM if bring-up shows ripple |
+| B7 | C24 (VCOM) keeps 0.173 µF at 18 V; Solomon's note asks > 0.25 µF (Good Display's reference is met) | [R] SSD1680 0.14 table 13-1; [C] Samsung curve | a second 1 µF 0603 on VCOM if bring-up shows ripple; **after the check: C24 2.2 µF 50 V (C913904), `25308e7`**: 0.372 µF at 18 V |
 | B8 | U3 at the coincident peak (SCD41 205 mA + SHT45 heater 100 mA) dissipates 0.54 to 0.71 W | [R][C] | firmware rule: no SHT45 heater during an SCD41 measurement (recorded in `rev-2.0.md`, firmware out of scope here) |
 | B9 | The display boost's peak current rests on the references' 0.5 A design point; the SSD1680's sense threshold is not published | [X] | scope R19 at bring-up: peak below 1.1 V |
-| B10 | Q1's lands 0.45 mm wide, Vishay's minimum 0.559 | [R] AN826; [M] | a project SOT-323 with 0.56 mm lands (new copper) |
-| B11 | L1 on KiCad's generic 1008 lands (1.25 × 2.20), Murata's 0.8 × 2.0 | [R] Murata; [M]; [P] both 1.0 boards make 3.3 V | Murata's lands (loses the proof) or paste cut to them |
-| B12 | Ceramic capacitors near the rails' edges, three across the edge (C7, C31, C10) | [M] `assembly.txt`; [R] JLCPCB depaneling guide | no-tab stretches added to the PCB remark (7–13, 68–72, 85–93 bottom); turning C7 and C31 is a placement change |
-| B13 | U12's lands 1.02 mm from the top edge, at JLCPCB's V-cut minimum | [M]; [R] | remark keeps tabs off x 92–98; check the production file for a V-cut |
+| B10 | Q1's lands 0.45 mm wide, Vishay's minimum 0.559 | [R] AN826; [M] | a project SOT-323 with 0.56 mm lands (new copper); **after the check: fixed `82f84ad`**, Vishay's AN826 pads 0.648 × 0.559 on KiCad's footprint |
+| B11 | L1 on KiCad's generic 1008 lands (1.25 × 2.20), Murata's 0.8 × 2.0 | [R] Murata; [M]; [P] both 1.0 boards make 3.3 V | Murata's lands (loses the proof) or paste cut to them; **after the check: fixed `82f84ad`**, Murata's lands; `L1_UNDER` is their 1.2 mm gap |
+| B12 | Ceramic capacitors near the rails' edges, three across the edge (C7, C31, C10) | [M] `assembly.txt`; [R] JLCPCB depaneling guide | no-tab stretches added to the PCB remark (7–13, 68–72, 85–93 bottom); turning C7 and C31 is a placement change; **after the check: C7 turned parallel to the bottom edge, `e9f1d1e`**; C31 cannot be turned, the remark's stretch is 90–98 |
+| B13 | U12's lands 1.02 mm from the top edge, at JLCPCB's V-cut minimum | [M]; [R] | remark keeps tabs off x 90–98; check the production file for a V-cut |
 | B14 | Antenna against Espressif's 15 mm clearance: the panel's glass 5.6 mm from the keep-out, H1/H2 3.0 mm | [R] ESP32-C6 hardware design guidelines §1.4.7; [M] | no board change within the outline; nylon screws, copper tape only right of the module; RSSI on the first board (open point 14) |
 | B15 | Stencil: the makers disagree (Bosch ≥ 60 µm and no excess, TDK 75 µm, Sensirion SGP41 125–150 µm, TI 0.125 mm); JLCPCB publishes no thickness | [R] | **moved to A11, fixed `78ec625`** (and A15 for the order) |
 | B16 | U8's window 2.2 mm (Bosch fig. 32) against Bosch's text "20 µm each side" (2.04 mm): stubs bare 0.175 instead of 0.095 mm | [R] DS004-13 §8.2 | ambiguous in Bosch's documents [X]; the board follows the figure, all ten stubs equal |
 | B17 | Stock and lifecycle: SCD41 251 (need 5), J5 971; MBR0530 "Last Shipments" at onsemi, JLCPCB holds 125,721. **U11, ICS-43434: being discontinued** (TDK obsolete, Mouser scheduled for obsolescence, Octopart not for new designs; last-time buy 2026-06-15, last shipments 2027-01-15; secondary sources), JLCPCB holds C5656610 as an extended part, **5118 on 2026-12-08**, minimum 1. TDK's T5848 is no drop-in (1.62–1.98 V, eight pins) | [R] JLCPCB, onsemi, 2026-12-07 21:40 UTC and 2026-12-08; DS-000479 | check on the day. **Norman: "keep the ICS-43434 for this order"** ([`../decisions.md`](../decisions.md)); a successor is a question for a later revision |
 | B18 | Qwiic pin order verified on paper only (never used on 1.0) | [R][M] | plug a Qwiic device in at bring-up |
-| B19 | 34 two-terminal parts with clearly unequal pads (largest group C17 to C24: one pad on a 1.3 mm-wide join, the other on a 0.2 mm track) | [M] audit | reworkable; 1.0 had 22 flagged and no tombstone on board 1 [P] |
+| B19 | 34 two-terminal parts with clearly unequal pads (largest group C17 to C24: one pad on a 1.3 mm-wide join, the other on a 0.2 mm track) | [M] audit | reworkable; 1.0 had 22 flagged and no tombstone on board 1 [P]; **after the check: `527653a`**: ground spokes and router ground tracks 0.2 mm at small two-terminal parts, resistor supply entries 0.2; 29 parts listed on the closing board, C18 to C24 among them (four 0.2 mm spokes against one 0.2 mm track) |
 | B20 | U10's centre land gets 80 % of TI's paste volume on the 0.10 mm stencil (TI's two 1.0 × 0.7 apertures are drawn for 0.125 mm and already fill the land up to TI's 0.2 mm gap) | [R] SLVSCJ0F DRV0006A; [M] `pastecheck.py` | none that keeps TI's gap. 80 % of 88 % coverage is about 70 % of the land at 0.125 mm, the top of the 50–70 % TI's package note names for exposed pads [R SLUA271C]; X-ray is in the remark |
 | B21 | The 0.05 mm mask margins of U6, U7 and U10 hold only if JLCPCB adds none of its own (its 0.05 mm a side would take the dams to 0.05 mm) | [R] JLCPCB blog; [C] review B4 | the remark "do not modify the solder mask openings", committed with the order files; look at the production file's mask before release; fallback 0.025 mm margins if JLCPCB refuses (review) |
 
 ### Priority C: less than optimal, fully functional (no change)
 
 - U10: no EP vias (TI: optional); FAULT open (open drain, allowed). (Its square corners, C here at the first pass, are A9.)
-- U2: lands 0.35 wide against TI's 0.30, 0.15 mm between them (TI 0.20); identical on 1.0 [P].
+- U2: lands 0.35 wide against TI's 0.30, 0.15 mm between them (TI 0.20); identical on 1.0 [P]. After the check: TI's DRL0006A lands (`82f84ad`).
 - U3/U9 lands 1.325 long against TI's 1.1; U1 lands 1.325 against ST's 1.20 [P].
 - D2–D4 lands within 0.01–0.03 mm of onsemi's.
 - 0402 resistors 0.54 × 0.64 against UNI-ROYAL's 0.45 × 0.50 (Yageo's 0.5 × 0.6 for R19); 0402 capacitors 0.62 wide against Samsung's 0.59/0.61 max; 0603 capacitors (new in 2.0) longer and wider than Samsung's; 0805 0.05 wider for C45783 and C1779 [R][M].
@@ -175,21 +176,47 @@ Fixed: none beyond the A list (every B fix that was small needed hand-drawn copp
 - U4: the twelve ground vias in the exposed pad's gaps are 0.075 mm from the squares' openings, as Espressif draws them; identical on 1.0 [P].
 - D1: JLCPCB's corner pads 0.025 mm further out than Everlight's (ours follow Everlight).
 - U11: port hole at TDK's and JLCPCB's minimum (Ø0.50, NPTH; the PCB remark says it is unplated on purpose).
-- U12 pad 6 takes 0.75 mm of copper against the part's median 0.31, under the audit's flag ratio of 2.5; its lands are 0.79 × 0.85 under 1:1 mask, so the track is covered. Pads 3 of U12 and U10 (INT, FAULT) carry no copper; with per-land mask openings that adds no bare copper to the others.
+- U12 pad 6 takes 0.75 mm of copper against the part's median 0.31, under the audit's flag ratio of 2.5; its lands are 0.79 × 0.85 under 1:1 mask, so the track is covered. Pads 3 of U12 and U10 (INT, FAULT) carry no copper; with per-land mask openings that adds no bare copper to the others. After the check: C31's link into pad 6 is 0.2 mm (`9c685a1`).
 - U6's pins: the 0.1 mm mask margin bares 0.02 to 0.07 mm² of each entering track (2 to 6 % of a 1.2 mm² land).
 - `MIC_WS` beside SDA at 0.2 mm for 24.8 mm: coupled peak ≤ 0.22 V (≤ 0.44 V with a reflection) for 1 to 2 ns against noise margins of 0.83 V and more; SDA beside SCL: ≤ 0.6 V dips; SCL and `SENS_EN` under D4/VGL for about 5 mm: ≤ 15 mV; `QWIIC_EN` beside `EPD_DC` (ROM log at boot): ≤ 0.31 V against U9's 0.3/1.0 V thresholds with 550 µs start-up [C].
 - `MIC_SCK` (IO4) floats from reset until the firmware drives it, with the microphone powered; it cannot start the microphone.
 - TLV75533P output above its input for a moment when VBUS is removed (≤ 71 µJ; same on 1.0).
 - U1's leakage specified at 5.25 V only; USB-C allows 5.5 V (below its 6 V VBR min).
-- C26 at 82 % of its 25 V rating, as in Good Display's reference.
+- C26 at 82 % of its 25 V rating, as in Good Display's reference. After the check: 50 V (C98192, `25308e7`), 41 %.
 - USB pair: D+ and D− differ by about 6 mm (40 ps) and have 2 to 4 mm stubs to the receptacle's second row: irrelevant at 12 Mbit/s [C].
 - Leadless parts and their small neighbours under JLCPCB's recommended 1.0 mm (U11–C30 0.45 mm and nine more): the makers want them close; no courtyard overlaps.
 - C9 at the root of the island's middle bridge, parallel to the slot (the favourable way).
 - C2 stands 2.4 mm above L1, its ground through a via: the buck's output loop closes through the pours, not as TI's example.
-- Five silkscreen lines 0.12 mm (U7, C11) under JLCPCB's 0.15; silk 0.085 mm from pads on KiCad's 0402/0603 footprints (JLCPCB clips it).
+- Five silkscreen lines 0.12 mm (U7, C11) under JLCPCB's 0.15; silk 0.085 mm from pads on KiCad's 0402/0603 footprints (JLCPCB clips it). After the check: all lines 0.15 mm and every silkscreen item 0.15 mm from the mask openings (`c64520d`; `audit_pcb.py` checks it).
 - `MIC_LOCAL`'s two vias below C30 were removed by the tidy-up (a via with copper on one layer only); the router reached C30 on the top layer, still no via between C30 and the pins. Docs corrected.
-- KiCad's design rules are looser than JLCPCB in places (plated-hole clearance 0.25 against 0.28, silk 0.10 against 0.15): the board meets JLCPCB's figures anyway [M].
+- KiCad's design rules are looser than JLCPCB in places (plated-hole clearance 0.25 against 0.28, silk 0.10 against 0.15): the board meets JLCPCB's figures anyway [M]. After the check: a rule for a pad's plated hole, 0.28 mm, in the rules file (`c64520d`).
 - Docs said BMP580 for U8 in places; corrected where they describe this board.
+
+## After the check: the B findings (2026-12-08)
+
+After reading this page, Norman asked for every finding that makes the board better, less error-prone or less likely to fail to be fixed before the order. He saw a to-scale picture of each copper and placement change and answered "Yes, all recommended" and "Go ahead with all your proposed changes". One commit per change, each with the board check and the audit; then a closing run of twelve seeds on the whole.
+
+| Change | Finding | Commit |
+| --- | --- | --- |
+| USB D+ through U1: a top track joins U1's pins 1 and 6, and the bottom piece between the vias at x 30.8 goes | B1 | `5e428ff` |
+| U2 on TI's DRL0006A lands, L1 on Murata's (`L1_UNDER` is their gap), Q1 on Vishay's AN826 pads | B10, B11, C (U2) | `82f84ad` |
+| At the small two-terminal parts, the ground spokes and the router's ground tracks are 0.2 mm, and so are the router's supply tracks into resistor pads | B19 | `527653a` |
+| Necks: D1 pad 4 0.2 mm, U7 pad 2's tab 0.25, U12 pad 6's link 0.2, the SCD41's pins 7, 9 and 10 entered on their centre lines | B3, B4, C (U12), review C2 | `9c685a1` |
+| C7 turned parallel to the bottom edge | B12 | `e9f1d1e` |
+| C3 and C15 10 µF (C96446), C24 2.2 µF 50 V (C913904), C26 4.7 µF 50 V (C98192), same footprints | B5, B7, C (C26) | `25308e7` |
+| Silkscreen 0.15 mm from every mask opening (`clear_silk`, checked by the audit); a pad's plated hole 0.28 mm from copper (rules file) | C (silk, rules) | `c64520d` |
+| FH1 and FH2: no screw (three lines pass FH1 1.4 mm away on the bottom), courtyard the hole and 0.25 mm; a designator map, `docs/images/rev-2.0/designators.png` | Norman's questions | `18eaf75` |
+| Closing run, `ROUTE_SEED` 4; the case's table for C7; order files, pictures, footprint notes | | `85fc19e`, `1bf09e7`, `e9e1ea2` |
+
+**Closing run** (`gen_pcb.py --seeds=1-12`, no `--keep`): on all eight boards KiCad counted (seeds 1, 3, 4, 5, 6, 7, 9, 10) nothing is open and the audit passes; seed 4 kept, 215 router vias (217 holes), 2070.5 mm of track, 53.2 mm² of pour left unconnected; a single run gives the same 779 tracks and 217 vias. `check_pcb.py --require-routed`: 0 open, 0 differences, only the 100 library warnings. `audit_pcb.py` passes, its new silkscreen check included (least 0.151 mm). `gen_fab.py` and `check_fab.py --jlc`: the order files agree with the board, JLCPCB's footprint of every part number lands on ours (largest pad offset 0.168 mm, L1; ours lie inside JLCPCB's larger lands). `gen_case.py` passes as before (tightest 0.08 mm). [M]
+
+**Not done**, as agreed: J1's ring stays 0.20 mm; D2 to D4 keep their lands. B6, B8, B9 and B13 to B21 stand as above (report only, bring-up or order).
+
+**Seen on the way, not changed:**
+- **`L1_UNDER`.** It is the whole gap between L1's new lands, x 11.9 to 13.1. The proposal's picture showed 12.1 to 12.9; the gap is what Murata leaves free of copper.
+- **C7's ground via.** The router put it right of C7's right pad, not above it as the proposal sketched.
+- **C18 to C24.** They are still in the audit's list of unequal pads: four 0.2 mm spokes against one 0.2 mm track. That is as told before the change.
+- **U10's hand-drawn ground via at 45.0 / 23.5.** It is 0.006 mm from the ground test pad TP4's opening on the back. Both are ground, the test pad gets no solder, and it was there before this round. Moving it is a hand-drawn change, so it is listed for Norman.
 
 ## Part types
 
@@ -458,10 +485,10 @@ Its four B findings and nine remarks, and what became of each:
 
 | Review | Finding | Became |
 | --- | --- | --- |
-| B1 | `check_fab.py` passes six kinds of wrong order files | **A13, fixed `2d4ee00`**: outlines, exact mask openings, placement offsets; all ten of its test copies now fail |
+| B1 | `check_fab.py` passes six kinds of wrong order files | **A13, fixed `2d4ee00`**: outlines, exact mask openings, placement offsets; all ten of its test copies now fail; **after the check: fixed `5e428ff`**, the top track between pins 1 and 6; D+ runs through U1 as D− does |
 | B2 | SCD41: KiCad's rounded corners and no pin-1 chamfer; the notes' "0.06 mm" is 0.082 | **A8, fixed `0e21ba9`**; the 0.06 corrected here, in `footprints.md` and `decisions.md` |
-| B3 | TPS25200: no R0.05 corners | **A9, fixed `4547e49`** |
-| B4 | The "do not modify the mask" remark and the order files were not committed | the remark and the files are committed (`b1e1a64` and this page's commit); the mask point is in the production-file check (B21) |
+| B3 | TPS25200: no R0.05 corners | **A9, fixed `4547e49`**; **after the check: fixed `9c685a1`**, 0.2 mm; on the closing board the router feeds the LED from the left along y 6.3, 0.2 mm into all three anode pads, and the hand-drawn via goes as a dead end |
+| B4 | The "do not modify the mask" remark and the order files were not committed | the remark and the files are committed (`b1e1a64` and this page's commit); the mask point is in the production-file check (B21); **after the check: fixed `9c685a1`**, the tab into the centre pad drawn by hand at 0.25 mm (as pad 4), C11's link 0.3; the router draws no tab where one is drawn |
 | C1 | No firmware guard against enabling U8's INT | the rule stands in `rev-2.0.md` and `decisions.md`; a guard in `bmp580.h` and a host test are firmware work outside this check's brief (follow-up) |
 | C2 | U6's track ends 0.15 to 0.25 mm off the lands' centre lines | cosmetic, inside the lands; unchanged (hand-drawn copper, Norman's) |
 | C3 | Two new audit items at U8's pin-7 stub and a +3V3_SENS jog | informational; the audit passes |
@@ -506,4 +533,4 @@ In the **production file** before releasing it: rails joined by tabs, none in th
 
 ## Commits
 
-Start `e919e1e`. On `main`, in order: `3955173`, `787adba`, `756ef26`, `11e41b6` (Norman's), `a019155`, `01e6f1b`, `28a3017`, `97ae048`, `120518a`, `bdf50ba`, `7e94fce`, `a5d7e46`; the second pass `0e21ba9`, `4547e49`, `efbc24d`, `78ec625`, `064372b`, `2d4ee00`, `b1e1a64`; and the commit that adds this page, which is the end. Nothing pushed, nothing tagged, nothing ordered.
+Start `e919e1e`. On `main`, in order: `3955173`, `787adba`, `756ef26`, `11e41b6` (Norman's), `a019155`, `01e6f1b`, `28a3017`, `97ae048`, `120518a`, `bdf50ba`, `7e94fce`, `a5d7e46`; the second pass `0e21ba9`, `4547e49`, `efbc24d`, `78ec625`, `064372b`, `2d4ee00`, `b1e1a64`; and the commit that adds this page, which is the end. Nothing pushed, nothing tagged, nothing ordered. After the check (B findings, 2026-12-08): `5e428ff`, `82f84ad`, `527653a`, `9c685a1`, `e9f1d1e`, `25308e7`, `c64520d`, `18eaf75`, `85fc19e`, `1bf09e7`, `e9e1ea2` and the commit that updates this page; nothing pushed by them.
