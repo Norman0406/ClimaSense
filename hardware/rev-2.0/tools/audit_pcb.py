@@ -35,6 +35,9 @@ This script measures that, so the numbers in docs/hardware/layout.md can be repr
 8. Silkscreen to pads (added 2026-12-08): every silkscreen item against the solder mask openings
    on its side; fails if one is nearer than JLCPCB's 0.15 mm ("Pad to Silkscreen"). KiCad's
    rule check does not measure this; gen_pcb.py's clear_silk keeps it.
+9. Vias at the leadless parts (added 2026-12-08): fails if a via's drill is nearer than 0.35 mm
+   to a land of one of them (JLCPCB's BGA design guide; route_board.py keeps its own vias there,
+   hand-drawn ones are only seen here).
 
 Needs KiCad's own Python:
     "C:\\Program Files\\KiCad\\10.0\\bin\\python.exe" hardware/rev-2.0/tools/audit_pcb.py
@@ -162,6 +165,7 @@ BALANCE_EXPOSED = 0.01      # mm2 of a pad's net exposed beyond its land in a ma
 BALANCE_LARGE = 20.0        # mm2 of courtyard: a part this large (module, connectors, SCD41, L2, switches) can shade a pad in reflow
 BALANCE_SHADE = 0.5         # a pad nearer than this to a large part's courtyard is listed, mm
 BALANCE_VIA_LIST = 0.5      # every via nearer than this to a land of a leadless part is listed, mm
+DRILL_TO_LEADLESS = 0.35    # mm, a via's drill to a land of those parts, at least (route_board.py, JLCPCB)
 
 
 def load():
@@ -786,6 +790,36 @@ EDGE_LIST, EDGE_MIN, EDGE_PARTS = 1.0, 0.4, 6.0     # mm from a long edge: liste
 LABEL_NEAR, LABEL_APART = 0.3, 0.4                  # mm: a via this near a label is listed; labels at least this far apart
 
 
+def leadless_drill(board):
+    """Vias whose drill is nearer than DRILL_TO_LEADLESS to a land of the leadless parts:
+    (lines, defects). JLCPCB's BGA design guide: "Drill to BGA pad spacing 0.35: solder mask may
+    expand over via if subceeded"; route_board.py keeps its vias there (2026-12-08)."""
+    err = pcbnew.FromMM(0.001)
+    lands = []
+    for fp in board.GetFootprints():
+        if fp.GetReference() not in BALANCE_LEADLESS:
+            continue
+        for p in fp.Pads():
+            for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+                if p.IsOnLayer(layer) and p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD:
+                    shape = pcbnew.SHAPE_POLY_SET()
+                    p.TransformShapeToPolygon(shape, layer, 0, err, pcbnew.ERROR_INSIDE)
+                    lands.append((f"{fp.GetReference()}.{p.GetNumber()}", shape))
+    found = []
+    for t in board.GetTracks():
+        if t.GetClass() != "PCB_VIA":
+            continue
+        pos = t.GetPosition()
+        for name, shape in lands:
+            d = math.sqrt(shape.SquaredDistance(pos)) * MM - t.GetDrillValue() * MM / 2
+            if d < DRILL_TO_LEADLESS - 0.0005:
+                found.append((d, name, pos.x * MM - ORIGIN[0], pos.y * MM - ORIGIN[1], t.GetNetname()))
+    out = [f"Via drills nearer than {DRILL_TO_LEADLESS} mm to a land of the leadless parts: {len(found) or 'none'}"]
+    out += [f"   {name:<8} via {net[-16:]:<16} at {x:6.2f}, {y:5.2f}: drill {d:.3f} mm from the land"
+            for d, name, x, y, net in sorted(found)]
+    return out, len(found)
+
+
 def long_edges(board):
     """What stands near the two long edges: (lines, defects)."""
     box = board.GetBoardEdgesBoundingBox()
@@ -1057,6 +1091,9 @@ def main() -> int:
     out.append("")
     lines, silk_defects = silk_to_pads(BOARD[0])
     out += lines
+    out.append("")
+    lines, drill_defects = leadless_drill(BOARD[0])
+    out += lines
 
     text = "\n".join(out)
     print(text)
@@ -1070,7 +1107,9 @@ def main() -> int:
         print(f"\n{label_defects} defect(s): a via or a pad in a label on the back, or two labels too close")
     if silk_defects:
         print(f"\n{silk_defects} defect(s): silkscreen nearer than {SILK_TO_PAD} mm to a pad's solder mask opening")
-    return 1 if defects or edge_defects or label_defects or silk_defects else 0
+    if drill_defects:
+        print(f"\n{drill_defects} defect(s): a via's drill nearer than {DRILL_TO_LEADLESS} mm to a land of a leadless part")
+    return 1 if defects or edge_defects or label_defects or silk_defects or drill_defects else 0
 
 
 if __name__ == "__main__":

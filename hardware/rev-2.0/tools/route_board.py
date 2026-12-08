@@ -44,6 +44,13 @@ VIA_DIAMETER, VIA_DRILL = 0.6, 0.3
 EDGE_CLEARANCE = 0.31
 HOLE_CLEARANCE = 0.26
 MASK_TO_COPPER = 0.09    # JLCPCB: from a solder mask opening to other copper (a via's edge here)
+# A via's drill keeps 0.35 mm from every land of a leadless part (2026-12-08, the independent review's
+# B2: a router via had come 0.12 mm, drill 0.27, from U12's ground land). JLCPCB's BGA design guide
+# (2-layer table, "Drill to BGA pad spacing 0.35: solder mask may expand over via if subceeded") and
+# its solder mask guide (tented vias "0.35 mm to pads"). The parts are audit_pcb.py's BALANCE_LEADLESS;
+# the module's lands are not among them.
+DRILL_TO_LEADLESS = 0.35
+LEADLESS = ("D1", "U2", "U5", "U6", "U7", "U8", "U10", "U11", "U12")
 WIDE_NETS = {"GND", "VBUS", "+5V", "+3V3", "+3V3_SENS", "+3V3_QWIIC", "Net-(U2-SW)"}
 ISLAND_GND = "GND (island)"
 MAX_ATTEMPTS = 16
@@ -533,6 +540,8 @@ def run(board, origin, geo, log=print):
             # opening (second pre-order check). A tented via's mask is whole, so the dam between it and
             # the opening is what keeps solder on the land.
             grow = 0.05 if p["mask"] is None else max(0.05, p["mask"] + MASK_TO_COPPER)
+            if p["ref"] in LEADLESS:      # the drill 0.35 mm from the land: its copper (0.6 - 0.3) / 2 less
+                grow = max(grow, DRILL_TO_LEADLESS - (VIA_DIAMETER - VIA_DRILL) / 2)
             R.block_rect(*p["rect"], grow=grow, classes=("via",))
     # The USB connector's metal shell lies flat on the board, with only the solder mask
     # between it and the copper: no via and no track under it. That holds for the bottom
