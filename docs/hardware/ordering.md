@@ -113,6 +113,12 @@ python hardware/rev-2.0/tools/check_fab.py --jlc=<folder with JLCPCB's footprint
 
 **On the day, check the stock** (2026-12-07, 21:40 UTC): SCD41 C3659294 251 (the lowest; 281 on 2026-12-04), display connector C3249999 971 (one maker), SGP41 2,007, light sensor C3678616 3,133, protection switch C128401, module and buck converter. The Schottky diode MBR0530T1G (C82046, D2 to D4) is marked "Last Shipments" by onsemi; JLCPCB holds 125,721.
 
+**The SCD41 on 2026-12-09.** All 43 lines were in stock at JLCPCB (the table is in [`../../REVIEW-2026-12-09.md`](../../REVIEW-2026-12-09.md)). The SCD41's page (C3659294) showed 257 in stock but a "Pre-order" button instead of an orderable quantity; every other part offered "Add to My Part Lib for Assembly".
+
+- **If the order cannot take C3659294 from stock,** either pre-order five, or switch U6 to **C3659362** (SCD41-D-R1).
+- **C3659362** is the same sensor on a 60-piece reel: 74 orderable on 2026-12-09, 21.21 USD instead of 19.45. Its JLCPCB footprint matches C3659294's (21 pads, the same numbers and rotations).
+- **To switch:** put the number in U6's `LCSC` field in the schematic and in `gen_schematic.py`, then run `gen_fab.py` and `check_fab.py`. JLCPCB's footprint `C3659362.json` is in the folder with the others.
+
 **What the files hold:** 103 × 34 mm; 225 plated holes of 0.3 mm (one per via; the count changes with every routing run), 4 plated slots (USB shell), 13 unplated holes (1 × 0.5 mm, the microphone's sound port; 2 × 0.65, 4 × 0.9, 2 × 2.2, 4 × 3.2 mm); 43 part types, 83 parts, all on the top (16 basic, 27 extended parts; since 2026-12-08 with C96446 for C3 and C15, a basic part, and C913904 for C24 and C98192 for C26, extended: 5,423,817, 362,346 and 298,421 in stock on JLCPCB's part pages that day; and C43534 for R23, 71.5 kΩ, extended, 110,500 in stock at LCSC that day; R26, R27 (C25741) and C32, C33 (C1525) are part numbers the board had already). The 24 test pads on the back, the mounting and frame holes and the panel are in neither the parts list nor the placement file.
 
 ### Board options
