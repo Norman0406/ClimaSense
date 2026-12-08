@@ -191,10 +191,13 @@
 			)
 		)
 	)
-	(pad "" smd rect
+	(pad "" smd roundrect
 		(at 0 0)
 		(size 1.05 1.5)
 		(layers "F.Paste")
+		(roundrect_rratio 0)
+		(chamfer_ratio 0.2299)
+		(chamfer top_left)
 		(uuid "2216e79d-e874-5670-bf96-0a0be77cbe52")
 	)
 	(pad "1" smd rect

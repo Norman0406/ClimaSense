@@ -247,7 +247,13 @@ def sgp41() -> Footprint:
     PAD_W, PAD_H, PITCH = 0.55, 0.4, 0.8
     X = 2.3 / 2                       # pad CENTRES are 2.3 mm apart (figure 18); pads reach 0.2 mm past the package
     EP_W, EP_H, EP_CHAMFER = 1.25, 1.7, 0.3
-    PASTE_W, PASTE_H = 1.05, 1.5
+    # The centre land's aperture: 0.1 mm inside the land all round (1.05 x 1.5), its top left corner cut
+    # parallel to the land's chamfer, as figure 18 hatches it (a plain rectangle until 2026-12-08, whose
+    # corner lay 0.07 mm outside the land's chamfer; second pre-order check). The chamfer's leg shrinks
+    # with the inset: 0.3 - 0.1 x (2 - sqrt 2) = 0.24 (the figure, read at 436 px/mm: 0.26 to 0.27).
+    PASTE_INSET = 0.1
+    PASTE_W, PASTE_H = EP_W - 2 * PASTE_INSET, EP_H - 2 * PASTE_INSET
+    PASTE_CHAMFER = EP_CHAMFER - PASTE_INSET * (2 - 2 ** 0.5)
     # Solder mask: Sensirion recommends lands not defined by the mask (SGP41 datasheet 1.0, figure 18;
     # SGPxx handling and assembly instructions 1.2). The board's own openings are the land's size, where any
     # offset of the mask lays it on the land; 0.05 mm round each land since 2026-12-07 (second pre-order
@@ -268,7 +274,7 @@ def sgp41() -> Footprint:
     fp.pad(7, 0, 0, EP_W, EP_H, paste=False, chamfer_top_left=EP_CHAMFER, mask_margin=MASK)
     assert (X - PAD_W / 2) - EP_W / 2 - 2 * MASK >= 0.1   # JLCPCB's smallest mask dam (green, 1 oz)
     assert (X - PAD_W / 2) - EP_W / 2 >= 0.2   # side pads must clear the centre pad
-    fp.paste(0, 0, PASTE_W, PASTE_H)
+    fp.paste(0, 0, round(PASTE_W, 4), round(PASTE_H, 4), chamfer_top_left=PASTE_CHAMFER)
 
     fp.body(BODY, BODY, chamfer=0.6)
     y = BODY / 2 + 0.11
