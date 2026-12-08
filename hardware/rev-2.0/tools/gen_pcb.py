@@ -1744,7 +1744,7 @@ U9_GND = (dict(net="GND", pads=("U9.2", "C15.2"), vias=((44.4, 15.9),), tracks=(
     (0.4, ((44.95, 12.638), (44.95, 13.4), (45.55, 14.0), (45.55, 14.45), (45.55, 15.3), (44.95, 15.9), (44.4, 15.9))),)),)
 PREROUTED = PREROUTED + U9_GND
 
-# USB-C source current (2026-12-08, Norman; proposal, picture docs/images/rev-2.0/cc-sense-proposal.png).
+# USB-C source current (2026-12-08, Norman; docs/decisions.md, "Reading the USB-C source's current").
 # IO1 (pin 9, ADC1 channel 1) reads CC1 and CC2 through 100 kOhm each (R26, R27) with 100 nF (C32) at
 # the pin; SENS_EN moves to IO8 (pin 10), whose 10 k R8 is its pull-up now (R5 goes).
 # - CC1 is walled in on the top layer by VBUS, the D- loop, U1 and D+'s via. It leaves R1's land
