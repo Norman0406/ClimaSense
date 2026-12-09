@@ -43,6 +43,7 @@ add_executable(host_tests
     test_sht45.cpp
     test_single_shot.cpp
     test_sound.cpp
+    test_source_current.cpp
     test_status_pattern.cpp
     test_telemetry.cpp
     test_veml6031.cpp
@@ -52,6 +53,7 @@ add_executable(host_tests
     ${FW}/components/board/src/button_logic.cpp
     ${FW}/components/board/src/led_logic.cpp
     ${FW}/components/board/src/revision.cpp
+    ${FW}/components/board/src/source_current.cpp
     ${FW}/components/board/src/status_pattern.cpp
     ${FW}/components/diagnostics/src/crash_cause.cpp
     ${FW}/components/diagnostics/src/log_line.cpp

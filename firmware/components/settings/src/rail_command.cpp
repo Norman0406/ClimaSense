@@ -28,7 +28,10 @@ std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::str
                 errors.push_back({m.key, "this board has no Qwiic rail"});
             } else if (m.key == "radar" && !features.radar) {
                 errors.push_back({m.key, "this board has no radar supply"});
-            } else if (const auto on = boolean(m)) {
+            } else if (const auto on = boolean(m); on && m.key == "radar" && *on && !features.radar_power) {
+                errors.push_back({m.key, "the USB-C source offers " + std::string(features.source) +
+                                             "; the radar needs 1.5 A or more"});
+            } else if (on) {
                 (m.key == "sensors" ? command.sensors : m.key == "qwiic" ? command.qwiic : command.radar) = *on;
             }
         } else if (m.key == "display_refresh") {
@@ -48,7 +51,7 @@ std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::str
 }
 
 std::string rails_json(bool sensors_on, std::optional<bool> qwiic_on, std::optional<bool> radar_on,
-                       bool display_refresh)
+                       bool display_refresh, std::string_view source)
 {
     std::string out = "{\"result\":\"applied\",\"sensors\":";
     out += sensors_on ? "true" : "false";
@@ -59,6 +62,11 @@ std::string rails_json(bool sensors_on, std::optional<bool> qwiic_on, std::optio
     if (radar_on) {
         out += ",\"radar\":";
         out += *radar_on ? "true" : "false";
+    }
+    if (!source.empty()) {
+        out += ",\"source\":\"";
+        out += source;
+        out += "\"";
     }
     if (display_refresh) {
         out += ",\"display_refresh\":true";

@@ -7,6 +7,7 @@
 
 #include "board/pins.h"
 #include "board/revision.h"
+#include "board/source_current.h"
 
 namespace board {
 
@@ -54,5 +55,12 @@ bool qwiic_rail_on();
 // ESP_ERR_NOT_SUPPORTED on a board without it.
 esp_err_t set_radar_supply(bool on);
 bool radar_supply_on();
+
+// What the USB-C source offers (board/source_current.h), on a board with CC_SENSE (revision 2.0);
+// Unknown elsewhere. init() reads it before it switches any rail on and then watches it every 10 ms
+// in a task of its own; when it drops below 1.5 A that task switches the radar's 5 V off at once
+// (within the 60 ms USB Type-C gives a sink), and set_radar_supply(true) is refused with
+// ESP_ERR_INVALID_STATE while it is below. Thread-safe.
+SourceCurrent source_current();
 
 }  // namespace board

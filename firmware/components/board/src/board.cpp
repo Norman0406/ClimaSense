@@ -1,10 +1,18 @@
 #include "board/board.h"
 
+#include <atomic>
+#include <mutex>
+
 #include "driver/gpio.h"
+#include "esp_adc/adc_cali.h"
+#include "esp_adc/adc_cali_scheme.h"
+#include "esp_adc/adc_oneshot.h"
 #include "esp_check.h"
 #include "esp_log.h"
 #include "esp_rom_sys.h"
 #include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 
 namespace board {
 
@@ -21,7 +29,12 @@ const PinMap *g_pins = &kPinsUnknown;
 bool g_sensor_rail_on = true;
 int64_t g_sensor_rail_on_since_us = 0;
 bool g_qwiic_rail_on = false;
-bool g_radar_supply_on = false;
+std::atomic<bool> g_radar_supply_on{false};
+std::mutex g_radar_mutex;  // set_radar_supply() runs in the app task and in the source watch
+std::atomic<SourceCurrent> g_source{SourceCurrent::Unknown};
+adc_oneshot_unit_handle_t g_adc = nullptr;
+adc_cali_handle_t g_adc_cali = nullptr;
+adc_channel_t g_cc_channel{};
 
 constexpr gpio_num_t gpio(int pin) { return static_cast<gpio_num_t>(pin); }
 constexpr uint64_t bit(int pin) { return 1ULL << pin; }
@@ -62,6 +75,108 @@ esp_err_t release_pins(int sda, int scl)
     cfg.pull_down_en = GPIO_PULLDOWN_DISABLE;
     cfg.intr_type = GPIO_INTR_DISABLE;
     return gpio_config(&cfg);
+}
+
+// CC_SENSE: ADC1 with 6 dB of attenuation (about 0 to 1.3 V, the node reaches 1.05 V at most), its
+// readings in mV through the chip's curve-fitting calibration.
+esp_err_t setup_cc_adc()
+{
+    adc_unit_t unit{};
+    ESP_RETURN_ON_ERROR(adc_oneshot_io_to_channel(g_pins->cc_sense, &unit, &g_cc_channel), kTag, "CC_SENSE channel");
+    adc_oneshot_unit_init_cfg_t unit_cfg{};
+    unit_cfg.unit_id = unit;
+    ESP_RETURN_ON_ERROR(adc_oneshot_new_unit(&unit_cfg, &g_adc), kTag, "ADC unit");
+    adc_oneshot_chan_cfg_t chan_cfg{};
+    chan_cfg.atten = ADC_ATTEN_DB_6;
+    chan_cfg.bitwidth = ADC_BITWIDTH_DEFAULT;
+    ESP_RETURN_ON_ERROR(adc_oneshot_config_channel(g_adc, g_cc_channel, &chan_cfg), kTag, "ADC channel");
+    adc_cali_curve_fitting_config_t cali_cfg{};
+    cali_cfg.unit_id = unit;
+    cali_cfg.chan = g_cc_channel;
+    cali_cfg.atten = ADC_ATTEN_DB_6;
+    cali_cfg.bitwidth = ADC_BITWIDTH_DEFAULT;
+    return adc_cali_create_scheme_curve_fitting(&cali_cfg, &g_adc_cali);
+}
+
+// One reading of the CC node in mV, the mean of four conversions (C32 and the 100 kOhm resistors
+// already filter it; the mean takes the ADC's own noise down).
+esp_err_t read_cc_mv(int &mv)
+{
+    int sum = 0;
+    for (int i = 0; i < 4; ++i) {
+        int raw = 0;
+        int v = 0;
+        ESP_RETURN_ON_ERROR(adc_oneshot_read(g_adc, g_cc_channel, &raw), kTag, "CC_SENSE read");
+        ESP_RETURN_ON_ERROR(adc_cali_raw_to_voltage(g_adc_cali, raw, &v), kTag, "CC_SENSE calibration");
+        sum += v;
+    }
+    mv = sum / 4;
+    return ESP_OK;
+}
+
+SourceTracker g_tracker;  // the first reading in init(), then only the watch task
+constexpr TickType_t kSourcePeriod = pdMS_TO_TICKS(10) > 0 ? pdMS_TO_TICKS(10) : 1;
+
+esp_err_t set_radar_supply_locked(bool on);
+
+// Takes one reading into the tracker; on a new class, logs it and, below 1.5 A, takes the radar's
+// 5 V off.
+void watch_source_once()
+{
+    int mv = 0;
+    if (read_cc_mv(mv) != ESP_OK) {
+        return;
+    }
+    const SourceCurrent before = g_source.load();
+    const SourceCurrent now = g_tracker.feed(classify_cc_mv(mv));
+    if (now == before) {
+        return;
+    }
+    g_source.store(now);
+    ESP_LOGW(kTag, "USB-C source now offers %.*s (CC node %d mV)", static_cast<int>(to_string(now).size()),
+             to_string(now).data(), mv);
+    if (!radar_allowed(now)) {
+        std::lock_guard lock(g_radar_mutex);
+        if (g_radar_supply_on) {
+            ESP_LOGW(kTag, "radar 5 V off: the source offers less than 1.5 A");
+            set_radar_supply_locked(false);
+        }
+    }
+}
+
+void source_task(void *)
+{
+    TickType_t last = xTaskGetTickCount();
+    for (;;) {
+        vTaskDelayUntil(&last, kSourcePeriod);
+        watch_source_once();
+    }
+}
+
+// Reads what the source offers before any rail is switched on (at most 200 ms), then leaves the
+// watching to a task. A failure leaves the source Unknown: the board runs, the radar stays off.
+void start_source_watch()
+{
+    if (const esp_err_t err = setup_cc_adc(); err != ESP_OK) {
+        ESP_LOGE(kTag, "CC_SENSE (IO%d) not set up: %s; the radar stays off", g_pins->cc_sense, esp_err_to_name(err));
+        return;
+    }
+    int mv = 0;
+    for (int i = 0; i < 20 && g_tracker.settled() == SourceCurrent::Unknown; ++i) {
+        if (read_cc_mv(mv) == ESP_OK) {
+            g_tracker.feed(classify_cc_mv(mv));
+        }
+        if (g_tracker.settled() == SourceCurrent::Unknown) {
+            vTaskDelay(kSourcePeriod);
+        }
+    }
+    g_source.store(g_tracker.settled());
+    ESP_LOGI(kTag, "USB-C source offers %.*s (CC_SENSE IO%d, node %d mV)",
+             static_cast<int>(to_string(g_tracker.settled()).size()), to_string(g_tracker.settled()).data(),
+             g_pins->cc_sense, mv);
+    if (xTaskCreate(source_task, "usb_source", 3072, nullptr, 5, nullptr) != pdPASS) {
+        ESP_LOGE(kTag, "USB-C source watch not started: the class read at start stays");
+    }
 }
 
 // The board ID pin as an input with one of the internal pulls, read once it has settled.
@@ -110,7 +225,12 @@ esp_err_t init()
         return ESP_OK;
     }
 
-    // The sensor rail on. On revision 2.0 it is off until here (R21 holds SENS_EN low in reset and
+    // What the USB-C source offers, read before any rail is switched on (revision 2.0).
+    if (g_pins->cc_sense != kNoPin) {
+        start_source_watch();
+    }
+    // The sensor rail on, whatever the source offers: it fits USB's default (docs/hardware/rev-2.0.md,
+    // "Power budget"). On revision 2.0 it is off until here (R21 holds SENS_EN low in reset and
     // until the pin is set up, 2026-12-09); on 1.0 R5 holds it on from power-up.
     ESP_RETURN_ON_ERROR(config_output(g_pins->sens_en, true), kTag, "SENS_EN");
     g_sensor_rail_on_since_us = esp_timer_get_time();
@@ -202,11 +322,26 @@ esp_err_t set_qwiic_rail(bool on)
 
 bool qwiic_rail_on() { return g_qwiic_rail_on; }
 
+SourceCurrent source_current() { return g_source.load(); }
+
 esp_err_t set_radar_supply(bool on)
 {
     if (g_pins->radar_en == kNoPin) {
         return ESP_ERR_NOT_SUPPORTED;
     }
+    std::lock_guard lock(g_radar_mutex);
+    if (on && !radar_allowed(g_source.load())) {
+        ESP_LOGW(kTag, "radar 5 V not switched on: the USB-C source offers %.*s, the radar needs 1.5 A",
+                 static_cast<int>(to_string(g_source.load()).size()), to_string(g_source.load()).data());
+        return ESP_ERR_INVALID_STATE;
+    }
+    return set_radar_supply_locked(on);
+}
+
+namespace {
+
+esp_err_t set_radar_supply_locked(bool on)
+{
     if (!on) {
         ESP_RETURN_ON_ERROR(release_pins(g_pins->radar_tx, g_pins->radar_rx), kTag, "release radar serial");
     }
@@ -215,6 +350,8 @@ esp_err_t set_radar_supply(bool on)
     ESP_LOGI(kTag, "radar 5 V %s", on ? "on" : "off");
     return ESP_OK;
 }
+
+}  // namespace
 
 bool radar_supply_on() { return g_radar_supply_on; }
 

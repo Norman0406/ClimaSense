@@ -1,0 +1,70 @@
+#include "board/source_current.h"
+
+namespace board {
+
+namespace {
+
+// What each class lets the board draw, for comparing them: no pull-up counts as USB's default.
+int rank(SourceCurrent c)
+{
+    switch (c) {
+    case SourceCurrent::Unknown: return 0;
+    case SourceCurrent::None:
+    case SourceCurrent::Default: return 1;
+    case SourceCurrent::A1_5: return 2;
+    case SourceCurrent::A3_0: return 3;
+    }
+    return 0;
+}
+
+}  // namespace
+
+SourceCurrent classify_cc_mv(int node_mv)
+{
+    if (node_mv < kSourceNoneBelowMv) {
+        return SourceCurrent::None;
+    }
+    if (node_mv < kSource1A5FromMv) {
+        return SourceCurrent::Default;
+    }
+    if (node_mv < kSource3A0FromMv) {
+        return SourceCurrent::A1_5;
+    }
+    return SourceCurrent::A3_0;
+}
+
+std::string_view to_string(SourceCurrent current)
+{
+    switch (current) {
+    case SourceCurrent::Unknown: return "unknown";
+    case SourceCurrent::None: return "none";
+    case SourceCurrent::Default: return "default";
+    case SourceCurrent::A1_5: return "1.5A";
+    case SourceCurrent::A3_0: return "3.0A";
+    }
+    return "unknown";
+}
+
+SourceCurrent SourceTracker::feed(SourceCurrent reading)
+{
+    if (reading == SourceCurrent::Unknown || reading == settled_) {
+        count_ = 0;
+        candidate_ = SourceCurrent::Unknown;
+        return settled_;
+    }
+    if (reading == candidate_) {
+        ++count_;
+    } else {
+        candidate_ = reading;
+        count_ = 1;
+    }
+    const bool raises = settled_ != SourceCurrent::Unknown && rank(reading) > rank(settled_);
+    if (count_ >= (raises ? kReadingsToRaise : kReadingsToLower)) {
+        settled_ = reading;
+        candidate_ = SourceCurrent::Unknown;
+        count_ = 0;
+    }
+    return settled_;
+}
+
+}  // namespace board

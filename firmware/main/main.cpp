@@ -369,7 +369,9 @@ void handle_rails_request(const telemetry::RailsRequest &request, bool board_kno
         settings::RailFeatures{.rails = board_known,
                                .qwiic = board::pins().qwiic_en != board::kNoPin,
                                .radar = board::pins().radar_en != board::kNoPin,
-                               .display = display::working()});
+                               .display = display::working(),
+                               .radar_power = board::radar_allowed(board::source_current()),
+                               .source = board::to_string(board::source_current())});
     if (!command) {
         const settings::ConfigError &first = command.error().front();
         ESP_LOGW(kTag, "rail command over MQTT refused: %s %s", first.field.c_str(), first.message.c_str());
@@ -412,7 +414,9 @@ void handle_rails_request(const telemetry::RailsRequest &request, bool board_kno
     if (command->display_refresh) {
         ESP_LOGI(kTag, "rail command over MQTT: full refresh of the display");
     }
-    telemetry::publish_rails(settings::rails_json(sensors_on, qwiic_on, radar_on, command->display_refresh));
+    const std::string_view source =
+        board::pins().cc_sense != board::kNoPin ? board::to_string(board::source_current()) : std::string_view{};
+    telemetry::publish_rails(settings::rails_json(sensors_on, qwiic_on, radar_on, command->display_refresh, source));
 }
 
 }  // namespace

@@ -6,8 +6,9 @@ idf_component_register(
         "src/led.cpp"
         "src/led_logic.cpp"
         "src/revision.cpp"
+        "src/source_current.cpp"
         "src/status_pattern.cpp"
     INCLUDE_DIRS "include"
     REQUIRES esp_driver_gpio
-    PRIV_REQUIRES esp_driver_ledc esp_timer
+    PRIV_REQUIRES esp_adc esp_driver_ledc esp_timer freertos
 )

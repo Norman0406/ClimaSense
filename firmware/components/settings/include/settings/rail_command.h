@@ -37,6 +37,11 @@ struct RailFeatures {
     bool qwiic = false;    // a Qwiic rail (revision 1.0)
     bool radar = false;    // a switched radar supply (revision 2.0)
     bool display = false;  // a working display (display::working())
+    // Whether the USB-C source offers enough for the radar (board::radar_allowed(), 1.5 A or more), and
+    // what it offers, for the refusal's message (board::to_string(SourceCurrent)). "radar":true is
+    // refused below it; "radar":false always passes.
+    bool radar_power = true;
+    std::string_view source;
 };
 
 // The command, or why it is refused: one error per wrong field, as in a configuration command's result.
@@ -44,10 +49,11 @@ std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::str
 
 // The answer to a command that was carried out: the rails as they are switched now, and whether a
 // refresh of the display was started; the Qwiic rail and the radar's 5 V only on a board that has
-// them (nullopt otherwise). {"result":"applied","sensors":false,"qwiic":true} or
-// {"result":"applied","sensors":true,"radar":false,"display_refresh":true}. A refused command is
+// them (nullopt otherwise), and what the USB-C source offers on a board that reads it ("source":
+// "none", "default", "1.5A", "3.0A" or "unknown"; left out when empty). {"result":"applied","sensors":false,"qwiic":true} or
+// {"result":"applied","sensors":true,"radar":false,"source":"default","display_refresh":true}. A refused command is
 // answered with config_result_json("refused", {}, errors).
 std::string rails_json(bool sensors_on, std::optional<bool> qwiic_on, std::optional<bool> radar_on,
-                       bool display_refresh);
+                       bool display_refresh, std::string_view source = {});
 
 }  // namespace settings

@@ -133,3 +133,24 @@ TEST(RailCommand, Answer)
     EXPECT_EQ(settings::config_result_json("refused", {}, c.error()),
               R"({"result":"refused","errors":[{"field":"radar","message":"must be true or false"}]})");
 }
+
+TEST(RailCommand, RadarOnlyWhenTheSourceOffersEnough)  // board/source_current.h
+{
+    RailFeatures weak = kRev2;
+    weak.radar_power = false;
+    weak.source = "default";
+    const auto on = parse_rail_command(R"({"radar":true})", weak);
+    ASSERT_FALSE(on.has_value());
+    EXPECT_EQ(on.error().front().field, "radar");
+    EXPECT_EQ(on.error().front().message, "the USB-C source offers default; the radar needs 1.5 A or more");
+    const auto off = parse_rail_command(R"({"radar":false})", weak);
+    ASSERT_TRUE(off.has_value());
+    EXPECT_EQ(off->radar, false);
+    EXPECT_TRUE(parse_rail_command(R"({"sensors":true})", weak).has_value());
+}
+
+TEST(RailCommand, AnswerWithTheSource)
+{
+    EXPECT_EQ(settings::rails_json(true, std::nullopt, false, true, "1.5A"),
+              R"({"result":"applied","sensors":true,"radar":false,"source":"1.5A","display_refresh":true})");
+}
