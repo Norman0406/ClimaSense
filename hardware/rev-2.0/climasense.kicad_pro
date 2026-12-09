@@ -348,6 +348,10 @@
       {
         "netclass": "Power",
         "pattern": "/EPD_RESE"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/RADAR_5V"
       }
     ]
   },

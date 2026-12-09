@@ -110,11 +110,11 @@ class Footprint:
                             S("stroke", S("width", SILK_W), S("type", Sym("solid"))),
                             S("fill", Sym("yes")), S("layer", layer), S("uuid", self._uid())))
 
-    def text(self, s, at, layer, size=1.0, thickness=0.15, justify=None):
+    def text(self, s, at, layer, size=1.0, thickness=0.15, justify=None, angle=0):
         font = self._font(size, thickness)
         if justify:
             font.append(S("justify", Sym(justify)))
-        self.items.append(S("fp_text", Sym("user"), s, S("at", at[0], at[1], 0), S("unlocked", Sym("yes")),
+        self.items.append(S("fp_text", Sym("user"), s, S("at", at[0], at[1], angle), S("unlocked", Sym("yes")),
                             S("layer", layer), S("uuid", self._uid()), font))
 
     def pin1_triangle(self, x, y):
@@ -907,6 +907,15 @@ def hilink_ld2412_ld2410s() -> Footprint:
     fp.text("LD2412", (0, -H / 2 + 3.6), "F.Fab", size=0.8, thickness=0.12)
     fp.text("LD2410S", (-S2 + 3.0, S2 - 1.0), "F.Fab", size=0.8, thickness=0.12)
     fp.text("${REFERENCE}", (0, 0), "F.Fab", size=1.0, thickness=0.15)
+    # Both modules' outlines and names on the silkscreen as well (Norman, 2026-12-09), to place the
+    # one fitted by hand; gen_pcb's clear_silk cuts the lines back from the pads.
+    # the LD2412's right side gives way to the LD2410S's pin names
+    gap = (round(-S2 + 1.62 - 0.75, 3), round(-S2 + 1.62 + 4 * P + 0.75, 3))
+    fp.polyline([(W / 2, gap[0]), (W / 2, -H / 2), (-W / 2, -H / 2), (-W / 2, H / 2), (W / 2, H / 2),
+                 (W / 2, gap[1])], "F.SilkS", SILK_W)
+    fp.rect(-S2, -S2, S2, S2, "F.SilkS", SILK_W)
+    fp.text("LD2412", (0, -S2 + 1.2), "F.SilkS", size=0.8, thickness=0.15)
+    fp.text("LD2410S", (-(S2 + W / 2) / 2, 0), "F.SilkS", size=0.8, thickness=0.15, angle=90)
     c, a, b = 0.25, W / 2 + 0.25, H / 2 + 0.25
     s = S2 + c
     fp.polyline([(-a, -b), (a, -b), (a, -s), (s, -s), (s, s), (a, s), (a, b), (-a, b), (-a, s), (-s, s),

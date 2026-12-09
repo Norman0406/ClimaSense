@@ -1053,6 +1053,8 @@ def run(board, origin, geo, log=print):
     def describe(e):
         p = e["a"]["pad"] or e["b"]["pad"]
         q = e["b"]["pad"] if e.get("b") and e["b"]["pad"] is not p else None
+        if p is None:                       # a connection between two pieces of copper with no pad on either end
+            return f"{e['label']} (no pad)"
         return f"{e['label']} {p['ref']}.{p['num']}" + (f"-{q['ref']}.{q['num']}" if q else "")
 
     # --- route, and route again with the failed connections earlier -------------

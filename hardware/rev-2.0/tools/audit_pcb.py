@@ -59,7 +59,7 @@ HW = Path(__file__).resolve().parent.parent
 # the board to audit: the project's, or another one given on the command line (gen_pcb.py --seeds)
 PCB = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else HW / "climasense.kicad_pcb"
 ORIGIN = (100.0, 60.0)       # board origin on the sheet, as in gen_pcb.py
-SLOT_X = 76.0                # the ground pours end here (the sensor slot); right of it ground is tracks
+SLOT_X = 100.0               # the ground pours end here (the sensor slot; 76.0 until the radar stretched the board, 2026-12-09); right of it ground is tracks
 MM = 1e-6
 RHO, COPPER = 1.72e-8, 35e-6  # ohm metre; 1 oz copper thickness in metres
 VIA_OHMS = 1.2e-3            # one via: 0.3 mm hole, 1.6 mm long, 25 um of plating
@@ -75,8 +75,9 @@ SUPPLY_PATHS = (
     ("+5V", "U10.1", "U3.1", "protection switch to sensor regulator input"),
     ("+3V3", "C2.1", "U4.2", "buck output capacitor to ESP32 supply pin"),
     ("+3V3", "C5.1", "U4.2", "ESP32 decoupling capacitor to its supply pin"),
-    ("+5V", "U10.1", "U9.1", "protection switch to Qwiic regulator input"),
-    ("+3V3_QWIIC", "U9.5", "J2.2", "Qwiic regulator to connector"),
+    ("+5V", "U10.1", "U13.6", "protection switch to radar switch input"),
+    ("/RADAR_5V", "U13.1", "J6.7", "radar switch to LD2412 supply pin"),
+    ("+3V3_SENS", "U3.5", "J6.8", "sensor regulator to LD2410S supply pin"),
     ("+3V3_SENS", "U3.5", "U6.7", "sensor regulator to SCD41 supply"),
     ("+3V3_SENS", "U3.5", "U6.19", "sensor regulator to SCD41 emitter supply"),
     ("+3V3_SENS", "U6.7", "U6.19", "SCD41 supply pin to its emitter supply pin"),
@@ -108,8 +109,7 @@ SUPPLY_PATHS = (
     ("+3V3", "C2.1", "D1.5", "buck output capacitor to LED anodes"),
     ("+3V3_SENS", "U3.5", "C4.1", "sensor regulator to its output capacitor"),
     ("+5V", "C3.1", "U3.1", "sensor regulator input capacitor to its input"),
-    ("+5V", "C15.1", "U9.1", "Qwiic regulator input capacitor to its input"),
-    ("+3V3_QWIIC", "U9.5", "C16.1", "Qwiic regulator to its output capacitor"),
+    ("+5V", "C34.1", "U13.6", "radar switch input capacitor to its input"),
     ("Net-(U2-SW)", "U2.2", "L1.1", "buck switch pin to inductor"),
     ("+3V3", "L1.2", "C2.1", "buck inductor to output capacitor"),
     # added for the second pre-order check (2026-12-07): the protection switch's hand-drawn input,
@@ -119,7 +119,7 @@ SUPPLY_PATHS = (
     ("VBUS", "J1.B4", "U10.6", "USB connector to protection switch, pad B4"),
     ("VBUS", "J1.B9", "U10.6", "USB connector to protection switch, pad B9"),
     ("+5V", "U10.1", "C1.1", "protection switch to buck input capacitor"),
-    ("+5V", "U10.1", "C15.1", "protection switch to Qwiic regulator input cap."),
+    ("+5V", "U10.1", "C34.1", "protection switch to radar switch input cap."),
     ("+5V", "U10.1", "C3.1", "protection switch to sensor regulator input cap."),
     ("GND", "J1.A1", "pour", "USB connector ground pin A1 into the pours"),
     ("GND", "J1.B1", "pour", "USB connector ground pin B1 into the pours"),
@@ -136,7 +136,12 @@ SUPPLY_PATHS = (
     ("GND", "U3.2", "pour", "sensor regulator ground into the pours"),
     ("GND", "C3.2", "pour", "sensor regulator input cap. ground into the pours"),
     ("GND", "C4.2", "pour", "sensor regulator output cap. ground into the pours"),
-    ("GND", "U9.2", "pour", "Qwiic regulator ground into the pours"),
+    ("GND", "U13.5", "U13.7", "radar switch ground pin to its centre land"),
+    ("GND", "U13.7", "C34.2", "radar switch centre land to input capacitor ground"),
+    ("GND", "U13.7", "pour", "radar switch centre land into the pours"),
+    ("GND", "C34.2", "pour", "radar switch input capacitor ground into the pours"),
+    ("GND", "J6.6", "pour", "LD2412 ground pin into the pours"),
+    ("GND", "J6.9", "pour", "LD2410S ground pin into the pours"),
     ("GND", "C15.2", "pour", "Qwiic regulator input cap. ground into the pours"),
     ("GND", "C16.2", "pour", "Qwiic regulator output cap. ground into the pours"),
     ("GND", "R19.2", "pour", "boost sense resistor ground into the pours"),
