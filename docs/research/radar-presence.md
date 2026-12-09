@@ -152,11 +152,11 @@ Which of IO18 and IO19 sends and which receives can still be swapped; the UART g
   - The LD2412's 5 V switch: **proposed, a second TPS25200** (U10's part, C128401, already on the BOM, its footprint already drawn and checked), with its limit resistor and the capacitors its datasheet's typical circuit asks for ("Power" below).
 - **Why the LD2412 is switched:** the firmware must be able to take its share off a source that offers only USB's default ([`../hardware/rev-2.0.md`](../hardware/rev-2.0.md#pin-map), "Read what the source offers"), and to switch its heat off. 5 V rather than 3.3 V keeps its 90 mA off the 3.3 V regulators.
 - **Why the LD2410S is not:** at about 0.12 mA it needs no switch for power or heat. On `+3V3_SENS` the firmware can still restart a hung module by cycling the sensor rail (it restarts the island's sensors too), and the rail comes from a linear regulator, which suits Hi-Link's request for little ripple below 100 kHz.
-- **Back-feed:** while the LD2412's 5 V is off, the transmit line must not drive its RX pin high; the same holds for the LD2410S while `+3V3_SENS` is off. In reset, the chip's weak pull-ups on IO18 and IO19 feed a small current into the module's pins. Whether that matters has to be checked.
+- **Back-feed:** while the LD2412's 5 V is off, the transmit line must not drive its RX pin high; the same holds for the LD2410S while `+3V3_SENS` is off. In reset, the chip's weak pull-ups on IO18 and IO19 feed a small current into the module's pins. **Checked on 2026-12-10** ([`../../REVIEW-2026-12-10.md`](../../REVIEW-2026-12-10.md)): 3.3 V through the pull-up (about 45 kΩ, Espressif's datasheet) and the module's input diode (0.3 to 0.6 V) gives 60 to 66 µA a line at most. With the LD2412 off, U13 pulls `RADAR_5V` down through 480 to 625 Ω (TI SLVSCJ0F, 5.5), so two lines lift it by about 80 mV at most; with the LD2410S, U3 holds `+3V3_SENS` down through its output discharge, 120 Ω while disabled with its input supplied (TI SBVS320D), about 16 mV. Once the firmware runs, both lines are plain inputs until a radar driver takes them (`board` component, 2026-12-09), so nothing drives an unpowered module's RX pin. No part needed.
 
 ### Power
 
-- **The row it takes:** the power budget's Qwiic row is 0.2 A ([`../hardware/rev-2.0.md`](../hardware/rev-2.0.md#power-budget); set by U9's heat).
+- **The row it takes:** the power budget's Qwiic row was 0.2 A (the radar's branch is 0.32 A since 2026-12-09, below) ([`../hardware/rev-2.0.md`](../hardware/rev-2.0.md#power-budget); set by U9's heat).
 - **What it draws:** the LD2412 90 mA on average (Hi-Link's manual, section 5; figure 9 plots it); the manual asks for a supply that can give more than 200 mA. (The LD2410C of the first decision: 79 mA on average, 130 mA at most in its figure 11.) The LD2410S draws its 0.12 mA from `+3V3_SENS` and is not in this branch.
 - **Not known:** the surge when the switch turns the module on, and the LD2412's peak current.
 
@@ -164,7 +164,7 @@ Which of IO18 and IO19 sends and which receives can still be swapped; the UART g
 - **Enable:** turns on above 1.9 V and off below 0.6 V (section 5.5), so IO3 drives it directly; R15 holds it off in reset. Leakage ±2 µA.
 - **Soft start:** the output rises in 2.05 to 3.2 ms (section 5.6, with 1 µF and 100 Ω), so the module's own input capacitors charge slowly. Whether the surge then stays under the limit below is to be measured on a module.
 - **Off:** while disabled it blocks reverse current and pulls its output down through 480 to 625 Ω. The radar's supply is then really off (the LD2410C's Bluetooth rule depended on that).
-- **Limit:** from TI's equation 1 with a 1 % resistor, **374 kΩ gives 206 to 316 mA** (258 typical). The lowest limit stays above Hi-Link's "more than 200 mA", and the highest is what the radar's branch can take in any fault. 383 kΩ would give 200 to 309 mA, exactly on Hi-Link's figure. Both are within TI's 33 to 1100 kΩ.
+- **Limit:** from TI's equation 1 with a 1 % resistor, **374 kΩ gives 206 to 316 mA** (258 typical; 204 to 317 mA with the resistor's 100 ppm/K over 0 to 85 °C as well, 2026-12-10). The lowest limit stays above Hi-Link's "more than 200 mA", and the highest is what the radar's branch can take in any fault. 383 kΩ would give 200 to 309 mA, exactly on Hi-Link's figure. Both are within TI's 33 to 1100 kΩ.
 - **Why this part:** it is already on the BOM (no new part type at JLCPCB), and its footprint follows TI's land pattern and passed both pre-order checks. It limits the current as well as switching. A plain load switch would give the radar's branch no limit of its own.
 
 **The budget: 1.2 A** (Norman, 2026-12-09: "we also likely need to raise our power budget", then "Let's pick 1.2 A" over the 1.12 A worked out here):
@@ -175,11 +175,11 @@ Which of IO18 and IO19 sends and which receives can still be swapped; the UART g
 | The radar's branch: its switch's highest limit (374 kΩ) | **0.32 A** (was the Qwiic port's 0.2 A) |
 | Headroom, not given to any load | 0.08 A |
 | **Total** | **1.2 A** (was 1.0 A) |
-| U10's lowest limit: at least 1.2 times the total, the rule of 2026-12-08 | 1.44 A: **R23 = 60.4 kΩ gives 1.47 to 1.75 A** (TI's equation 1, 1 % resistor; 61.9 kΩ, the next value up, would give 1.43 A at the least, under it) |
+| U10's lowest limit: at least 1.2 times the total, the rule of 2026-12-08 | 1.44 A: **R23 = 60.4 kΩ gives 1.47 to 1.75 A** (TI's equation 1, 1 % resistor; 1.46 to 1.76 A with its 100 ppm/K over 0 to 85 °C as well, 2026-12-10; 61.9 kΩ, the next value up, would give 1.43 A at the least, under it) |
 
 - **The radar's row is set like the Qwiic port's:** by what the branch can take at most, not by its average. The Qwiic row was set by its regulator's heat; this one is the switch's limit.
 - **The copper:** 60.4 kΩ is above the 45.3 kΩ the copper behind U10 is drawn for (rev-2.0.md, "Raising the limit later"). At 1.75 A the 0.4 mm feed to U3 warms less than the 42 K worked out for 2.33 A.
-- **To be redone:** U10's and C29's heat in a fault at the new limit (the second pre-order check's heat model, done for 1.50 A).
+- **U10's and C29's heat in a fault at the new limit, done 2026-12-10** (the second pre-order check's heat model on the radar board, at 1.761 A, the highest limit: 0.307 W in U10, 0.167 W in the copper): U10's junction 72 °C open, 78 °C under the panel, 81 °C with the fault at U3; C29 59 to 71 °C; all in 40 °C air, against the chip's 125 °C and X5R's 85 °C ([`../../REVIEW-2026-12-10.md`](../../REVIEW-2026-12-10.md)).
 - **What a source must offer:**
   - A charger of at least 1.2 A instead of 1 A, so one sold as "1 A" no longer covers the worst case.
   - A USB-C source that offers 1.5 A or 3.0 A on its CC lines covers it, as before.
@@ -191,6 +191,7 @@ Which of IO18 and IO19 sends and which receives can still be swapped; the UART g
 - **Where:** beside the slot, across it from the SCD41 at the island's top left. The SHT45 sits lower, at the island's right end. Heat rises to the top wall, and the case's partition separates the two chambers.
 - **Vents:** the case has top- and bottom-wall vents over x 76.8 to 98.4 since 2026-12-09 ([`../hardware/rev-2.0-case.md`](../hardware/rev-2.0-case.md), "Vents").
 - **Estimate first:** with the board's heat model used for U10 in the second pre-order check.
+- **Estimated on 2026-12-10** ([`../../REVIEW-2026-12-10.md`](../../REVIEW-2026-12-10.md)): 0.45 W put into the board at J6's LD2412 pins, or spread over its outline, raise the SHT45 by 1.1 K with both faces open (10 W/m²K) and by 3.6 K with the top face under the panel (3 and 8 W/m²K); the SCD41 by 3.3 and 7.2 K. The same 0.45 W at the ESP32 module raise the SHT45 by 0.15 K. The model puts all the heat into the board; the module's own faces would take about a tenth of it (its pins conduct far better than its 3 cm² of surface), so the figures are an upper bound by about that much. Ten times the SHT45's ±0.1 K: measurable, as expected.
 - **Then measure:** on a board with the LD2412 the firmware can switch it off (IO3), so its effect on the SHT45 shows as a difference; a board with the LD2410S is the comparison.
 
 ## The front over the radar
@@ -268,16 +269,17 @@ Ours:
 
 | What | When |
 | --- | --- |
-| The LD2412's 5 V switch: a second TPS25200 with 374 kΩ is proposed ("Power") | Norman's yes, before the schematic |
-| The power budget: 1.2 A, R23 60.4 kΩ (decided); U10's and C29's fault heat at 1.75 A to be redone | before the schematic |
-| The island's lines and the 5 V tracks drawn as decided in "Second round" | a to-scale picture and Norman's yes, before routing |
+| The LD2412's 5 V switch: a second TPS25200 with 374 kΩ ("Power") | drawn 2026-12-09 (U13, R28, C34); its limit 0.20 to 0.32 A checked 2026-12-10 |
+| The power budget: 1.2 A, R23 60.4 kΩ (decided); U10's and C29's fault heat at 1.76 A | done 2026-12-10 ("Power") |
+| The island's lines and the 5 V tracks drawn as decided in "Second round" | drawn 2026-12-09 |
+| J6 against Hi-Link's drawings (both manuals' dimension figures and pin tables) | checked 2026-12-10: holes, pitch, rows and pin order agree |
 | Which side the LD2410S's pins leave (its antennas must face the room) | on a module or sellers' photos; before the footprint |
 | The LD2412's switch-on surge and peak current; the LD2410S's peak current on `+3V3_SENS` | on modules; before the first board's bring-up |
 | Hi-Link's LD2410S serial protocol V1.00 (the standard mode, 0x007A) | before its parser is final |
 | The modules' heights (the antennas' heights) and their pins' length | on modules; the case keeps 5.0 mm above the board and 3.5 mm behind it (2026-12-09) |
 | The front over the radar: **flat, thinned from inside to 0.9 mm over both modules** (Norman, 2026-12-09; drawn in `gen_case.py`); the range through it to be tested with both modules | before the case is printed |
-| The LD2412's heat at the island: estimated with the heat model, then measured against a board with the LD2410S | before ordering; on the first boards |
-| Back-feed into an unpowered module's RX pin | before the schematic |
+| The LD2412's heat at the island: estimated with the heat model (2026-12-10: SHT45 +1.1 to +3.6 K, "Heat"), then measured against a board with the LD2410S | on the first boards |
+| Back-feed into an unpowered module's RX pin | checked 2026-12-10: 66 µA a line at most, no part needed ("Circuit") |
 
 ## Sources
 
