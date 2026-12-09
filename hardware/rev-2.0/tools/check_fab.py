@@ -17,9 +17,10 @@ stale file cannot go unnoticed. Written for the pre-order check of 2026-12-04.
    In 1 to 3 each aperture's outline is also compared with the pad's on that layer (list_pads.py
    draws it, as KiCad plots it), not only its bounding box: a chamfer on the wrong corner or a
    mirrored ring segment has the right box (added 2026-12-08, second pre-order check).
-4. Drill files: one plated 0.3 mm hole per via, the USB connector's four plated slots, the
-   unplated holes of the board, nothing else.
-5. Outline: the board's size.
+4. Drill files: one plated 0.3 mm hole per via, one plated round hole per plated pad with a round
+   hole (the radar's J6, twelve of 1.0 mm, since 2026-12-09), the USB connector's four plated
+   slots, the unplated holes of the board, nothing else.
+5. Outline: the board's size, BOARD_SIZE.
 6. Parts list: every placed part once, each line with its JLCPCB number; no test pad, no hole.
 7. Placement file: every part of the parts list once, on the top side. With --jlc, JLCPCB's own
    footprint of each part number (EasyEDA data, one <LCSC>.json per number, fetched from
@@ -372,10 +373,15 @@ def check_gerbers(pads, rest):
     # 5. outline
     x0, y0, x1, y1 = rest["edge"]
     print(f"  outline: {x1 - x0:.2f} x {y1 - y0:.2f} mm (with the line's width)")
-    if abs((x1 - x0) - 103) > 0.2 or abs((y1 - y0) - 34) > 0.2:
-        problem("the outline is not 103 x 34 mm")
+    if abs((x1 - x0) - BOARD_SIZE[0]) > 0.2 or abs((y1 - y0) - BOARD_SIZE[1]) > 0.2:
+        problem(f"the outline is not {BOARD_SIZE[0]} x {BOARD_SIZE[1]} mm")
     if not (g / "climasense-Edge_Cuts.gm1").exists():
         problem("no outline file")
+
+
+# 103 x 34 mm until 2026-12-09, when the board grew by 24 mm for the radar module (docs/decisions.md,
+# "Revision 2.0: radar presence sensor")
+BOARD_SIZE = (127, 34)
 
 
 # --- drill files ----------------------------------------------------------------------------
@@ -412,9 +418,18 @@ def check_drills(pads, rest):
             problem(f"drill: no plated hole for the via at {v[0] - ORIGIN[0]:.2f} / {v[1] - ORIGIN[1]:.2f}")
         else:
             left.remove(hit)
-    if left:
-        problem(f"drill: {len(left)} plated hole(s) that are no via: {left[:5]}")
     pth = [p for p in pads if p["type"] == "pth"]
+    round_pth = [p for p in pth if abs(p["drill"][0] - p["drill"][1]) < TOL]
+    for p in round_pth:
+        hit = next((h for h in left if abs(h[0] - p["x"] - ORIGIN[0]) < TOL and abs(h[1] + p["y"] + ORIGIN[1]) < TOL
+                    and abs(h[2] - p["drill"][0]) < TOL), None)
+        if hit is None:
+            problem(f"drill: no plated hole for {p['ref']}.{p['pad']} ({p['drill'][0]} mm)")
+        else:
+            left.remove(hit)
+    if left:
+        problem(f"drill: {len(left)} plated hole(s) that are no via and no pad: {left[:5]}")
+    pth = [p for p in pth if p not in round_pth]
     for p in pth:
         long_side = max(p["drill"])
         if not any(abs(s[0] - p["x"] - ORIGIN[0]) < TOL and abs(s[1] + p["y"] + ORIGIN[1]) < TOL
@@ -422,7 +437,7 @@ def check_drills(pads, rest):
             problem(f"drill: no plated slot for {p['ref']}.{p['pad']} ({p['drill'][0]} x {p['drill'][1]} mm)")
     if len(slots) != len(pth):
         problem(f"drill: {len(slots)} plated slots for {len(pth)} plated pads")
-    print(f"  plated: {len(holes)} holes for {len(vias)} vias ({', '.join(f'{n} of {d} mm' for d, n in sorted(Counter(h[2] for h in holes).items()))}), "
+    print(f"  plated: {len(holes)} holes for {len(vias)} vias and {len(round_pth)} round pad holes ({', '.join(f'{n} of {d} mm' for d, n in sorted(Counter(h[2] for h in holes).items()))}), "
           f"{len(slots)} slots ({', '.join(sorted({f'{s[2]} x {s[3]:.1f}' for s in slots}))})")
     holes, slots = drill_file(g / "climasense-NPTH.drl")
     npth = [p for p in pads if p["type"] == "npth"]
