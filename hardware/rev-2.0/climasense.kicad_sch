@@ -7581,6 +7581,17 @@
 		)
 		(uuid "9b62812e-08ee-516b-b4e4-2fdacbe2f17d")
 	)
+	(text "J6: fit ONE module by hand, the LD2412 (pins 1-7) or the LD2410S (pins 8-12).\nU13 limits the LD2412's 5 V to 206-316 mA (R28); off while RADAR_EN is low (R15).\nNever drive RADAR_RX high while the fitted module's supply is off."
+		(exclude_from_sim no)
+		(at 213.36 254 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "9ea03251-3f84-5a40-92a5-168e9c679dee")
+	)
 	(text "MCU"
 		(exclude_from_sim no)
 		(at 20.32 96.52 0)
@@ -7604,17 +7615,6 @@
 			(justify left bottom)
 		)
 		(uuid "ba18e52b-350a-58c7-a411-1f047cec459b")
-	)
-	(text "J6: fit ONE module by hand, the LD2412 (pins 1-7) or the LD2410S (pins 8-12).\nU13 limits the LD2412's 5 V to 206-316 mA (R28); off while RADAR_EN is low (R15).\nNever drive RADAR_RX high while the fitted module's supply is off."
-		(exclude_from_sim no)
-		(at 213.36 254 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "ba78eea4-7758-511f-aec7-623310621625")
 	)
 	(text "U11: SD is high impedance outside its half frame: R25 pulls it low. L/R low = left channel.\nNever run SCK and WS while +3V3_SENS is off. Sound levels only, never audio, leave the board.\nU12: address 0x29, fixed. INT open (polled)."
 		(exclude_from_sim no)
@@ -9358,6 +9358,16 @@
 			(type default)
 		)
 		(uuid "ae3c2702-3a93-5da3-bd75-356c4cea5bd5")
+	)
+	(wire
+		(pts
+			(xy 307.34 232.41) (xy 307.34 229.87)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ae871301-93e0-54f3-99be-748f780345b4")
 	)
 	(wire
 		(pts
@@ -11178,6 +11188,16 @@
 			(justify right bottom)
 		)
 		(uuid "be29c36a-7ef0-500a-8a90-2a6105a25ace")
+	)
+	(label "RADAR_5V"
+		(at 307.34 229.87 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "c0e2c812-14ba-5258-bf53-c722b2f8a426")
 	)
 	(label "USB_DN"
 		(at 101.6 50.8 180)
@@ -13412,6 +13432,109 @@
 			(project "climasense"
 				(path "/dfa4d276-a517-5717-a14c-b60cc1522291"
 					(reference "TP1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 307.34 236.22 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "1b7e6dc1-2284-59e8-a824-7d9d81cdd6a6")
+		(property "Reference" "C35"
+			(at 311.15 234.95 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "22uF"
+			(at 311.15 237.49 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+			(at 307.34 236.22 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 307.34 236.22 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor"
+			(at 307.34 236.22 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C45783"
+			(at 307.34 236.22 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "CL21A226MAQNNNE"
+			(at 307.34 236.22 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "e9cef66b-f227-50f2-9d49-3be8c4d0f68b")
+		)
+		(pin "2"
+			(uuid "1fbe23bf-1f8a-5fb4-8071-72b831154910")
+		)
+		(instances
+			(project "climasense"
+				(path "/dfa4d276-a517-5717-a14c-b60cc1522291"
+					(reference "C35")
 					(unit 1)
 				)
 			)
@@ -29550,6 +29673,83 @@
 			(project "climasense"
 				(path "/dfa4d276-a517-5717-a14c-b60cc1522291"
 					(reference "#PWR090")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 307.34 240.03 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "dd5206d3-2bb3-50aa-9960-e9dd1e22ce41")
+		(property "Reference" "#PWR123"
+			(at 307.34 240.03 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 307.34 243.84 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 307.34 240.03 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 307.34 240.03 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 307.34 240.03 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "4cfd4915-a636-5211-86c0-152de106e7a2")
+		)
+		(instances
+			(project "climasense"
+				(path "/dfa4d276-a517-5717-a14c-b60cc1522291"
+					(reference "#PWR123")
 					(unit 1)
 				)
 			)

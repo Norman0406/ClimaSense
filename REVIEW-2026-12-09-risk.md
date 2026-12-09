@@ -21,9 +21,9 @@ Each pass was run by its own agent against the makers' documents. The agents onl
 
 | | |
 | --- | --- |
-| Fixed and committed | seven commits (table below); the board and the order files are unchanged |
-| Proposed, waiting for Norman's yes | three board changes on one sheet ([below](#proposed-board-changes)): C34 turned along the edge, a new C35 (22 µF) on the radar's 5 V, C9 moved off the end of the slot |
-| For Norman | five questions ([below](#questions-for-norman)) |
+| Fixed and committed | seven commits (table below), documents, remarks, comments and checking tools |
+| Changed on the board, after Norman's yes to one sheet | three changes ([below](#proposed-board-changes)): C34 turned along the edge, a new C35 (22 µF) on the radar's 5 V, C9 moved off the end of the slot; routed by a full run, all checks pass, order files written again |
+| For Norman | five questions ([below](#questions-for-norman)): the sheet accepted, the USB-A override added; the bridge's ground, the heater and release 0.15.0 open |
 | Open before the order, as before | the SCD41's part number on the order day; revision 1.0's day-5 CO2 check, which decides the SCD41's reflow option; release 0.15.0 before the boards arrive (Norman's call); JLCPCB's placement preview and production file |
 
 ## The passes
@@ -218,7 +218,7 @@ All 42 lines resolve to the schematic's part, value, rating, case and variant. 8
 
 ## Proposed board changes
 
-To scale, the board as it is above or left, the proposal below or right; green is new copper on the top layer. **Waiting for Norman's yes; nothing is routed yet.**
+To scale, the board as it was above or left, the proposal below or right; green is new copper on the top layer. **Accepted by Norman on 2026-12-09 ("Yes, all three"); routed and checked, see [Result](#result-of-the-board-changes).**
 
 ![Proposal sheet](docs/images/rev-2.0/risk-review-proposal.png)
 
@@ -245,17 +245,28 @@ This reverses the comment in `gen_schematic.py` ("No capacitor at OUT"). That re
 
 Its land is 1.88 mm from the end of the slot (was 0.38); its courtyard clears the SCD41's by 0.47 mm. Source: Murata, keep MLCCs away from where stress concentrates. The island's one ground link (0.2 mm at y 15.0) is unchanged.
 
-After a yes:
-- `gen_pcb.py` and `gen_schematic.py` change;
-- `check_schematic.py`, a full `gen_pcb.py` (not `--keep`), `check_pcb.py --require-routed`, `audit_pcb.py`, `gen_fab.py`, `check_fab.py --jlc` and `gen_images.py` run;
-- the remark gets the new stretch, and the BOM gets C35.
+### Result of the board changes
+
+Drawn as on the sheet, with two changes the first routing run showed were needed for pad balance (the audit's "Pad balance" table, copper entering each land):
+- **C34's ground land is out of the pour** (`GROUND_OFF_POUR`): in the pour it took three 0.2 mm spokes beside its 0.3 mm track, 0.70 mm against 0.30 on its `+5V` land. Now 0.30 against 0.30.
+- **The bridge's supply row runs 2.6 mm into the island, into C9's lower land** (was 1.1 mm), and the hand-drawn supply lane starts at that land with its corner 0.18 mm clear of it. With the row ending short of the pad, the router joined the two with a second piece beside the hand-drawn track, and the land took 0.94 mm against 0.51 on its ground land. Now 0.66 against 0.51; on the old board the two were 0.58 and 0.59.
+- C35's ground land: `balance_ground_lands` keeps it out of the pour by itself, 0.40 against 0.40 mm.
+
+Checks, all on the board of the full run (no `--keep`):
+- `check_schematic.py`: ERC clean, the netlist as intended;
+- `check_pcb.py --require-routed`: 0 rule errors (102 library warnings, as always), 0 differences to the schematic, 0 unrouted connections;
+- `audit_pcb.py`: passes; the new paths `RADAR_5V` from U13 to C35 (0.3 mm narrowest) and C35's ground into the pours are in its supply list;
+- `gen_fab.py` and `check_fab.py --jlc`: 42 BOM lines, 81 placed parts; JLCPCB's footprint of every part number lands on ours (C45783 for C35 included);
+- `gen_images.py`: the pictures in `docs/images/rev-2.0/` renewed.
+
+The remark has the new bottom stretch 92–99 (`ordering.md`; the remark is now about 1,660 characters), the BOM's 22 µF line is C1, C2, C35.
 
 ## Questions for Norman
 
-1. **The sheet:** yes to A, B and C as drawn?
-2. **Ground over the bottom bridge** (crosstalk pass): leave the island's ground at one point, as `layout.md` decided, and judge on the first board (the bring-up page scopes the bus)? Recommended. The alternative is a second ground link, which means redrawing the microphone's copper on the island; it would conduct about 20 % more heat into the island than the bridges' tracks do now.
-3. **A USB-A charger and the LD2412:** keep "USB-C source offering 1.5 A" as documented (recommended; no radar driver exists yet), or add a portal and MQTT setting "supply rated 1.2 A or more" that overrides USB's default, at the user's risk?
-4. **SHT45 heater during an SCD41 measurement:** the decision of 2026-12-08 allows the overlap on heat grounds. The supply step is an estimated 10–25 mV against the SCD41's 30 mV. Keep it, or add "heater only outside SCD41 measurements" to the heater's rules for when the firmware uses it?
+1. **The sheet:** yes to A, B and C as drawn? **Yes, all three** (Norman, 2026-12-09). Done, [above](#result-of-the-board-changes).
+2. **Ground over the bottom bridge** (crosstalk pass): leave the island's ground at one point, as `layout.md` decided, and judge on the first board (the bring-up page scopes the bus)? Recommended. The alternative is a second ground link, which means redrawing the microphone's copper on the island; it would conduct about 20 % more heat into the island than the bridges' tracks do now. **Open:** Norman asked what leaving it risks: the estimated ground shift at the microphone is about 0.16 V against a 1.0 V margin at its clock input; if the estimate is far off, the microphone's samples come out wrong (noise, never damage, and nothing else on the board depends on them). The bring-up page scopes it on the first board; a second ground link would then be a change for a later revision.
+3. **A USB-A charger and the LD2412:** keep "USB-C source offering 1.5 A" as documented (recommended; no radar driver exists yet), or add a portal and MQTT setting "supply rated 1.2 A or more" that overrides USB's default, at the user's risk? **Add the override** (Norman, 2026-12-09): the device setting `radar_any_source`, off by default, in the firmware commit after this review's board commit.
+4. **SHT45 heater during an SCD41 measurement:** the decision of 2026-12-08 allows the overlap on heat grounds. The supply step is an estimated 10–25 mV against the SCD41's 30 mV. Keep it, or add "heater only outside SCD41 measurements" to the heater's rules for when the firmware uses it? **Open:** Norman asked whether the budget could be raised instead. The budget is not the limit: the 30 mV is Sensirion's ripple rule for the SCD41's supply, and the step comes from the heater's current through the regulator and the copper, whatever the budget. A weaker heater setting or the scheduling rule are the two ways.
 5. **Release 0.15.0** before the boards arrive. It is the first image a 2.0 board needs. Tagging is your call.
 
 R28 stays at 374 kΩ if C35 is accepted. The power pass's alternative, 340 kΩ (230–344 mA), would spend the budget's last 0.02 A of margin and is not needed with the capacitor.

@@ -1010,9 +1010,13 @@ def build(lib: Library) -> Schematic:
     # below 0.6 V (5.5), so IO3 drives it; R15 holds it low in reset. R28 sets its limit to 206 to
     # 316 mA (TI's equation (1), 1 % resistor; 258 mA typical): the lowest above Hi-Link's "more than
     # 200 mA" for the LD2412, the highest the radar's row in the power budget. C34, 100 nF at IN, as
-    # TI asks "for all applications" (8.2.2.2, 8.4.1). No capacitor at OUT: TI's output capacitor
-    # (figure 8-2, 22 uF) lowers the peak when the input jumps above 7.6 V (figure 8-3), and this
-    # input is +5V, already clamped by U10; the module has its own. FAULT stays open, as on U10.
+    # TI asks "for all applications" (8.2.2.2, 8.4.1). C35, 22 uF at OUT, as TI draws it (figure 8-2),
+    # since the risk review of 2026-12-09 (Norman): Hi-Link measured the LD2412's peak at 191.7 mA
+    # (manual V1.01, figure 9, with a sampling meter), 7 % under U13's lowest limit; a spike above the
+    # limit is carried by the capacitor (about 10.7 uF left at 5 V) while U13 regulates, instead of
+    # browning the module out. Until then no capacitor was drawn at OUT, because the jump in the
+    # input that TI's figure 8-3 shows it for cannot happen behind U10's clamp. Charging it when U13
+    # switches on (2.05 ms or more) takes about 54 mA. FAULT stays open, as on U10.
     u_rsw = sch.add("climasense:TPS25200", "U13", "TPS25200DRV", 256.54, 223.52,
                     fields={"LCSC": "C128401", "MPN": "TPS25200DRVR"},
                     ref_at=(-10.16, -8.89, "left"), value_at=(0, -8.89, "left"))
@@ -1045,6 +1049,7 @@ def build(lib: Library) -> Schematic:
     sch.wire((299.72, 213.36), (299.72, 210.82))
     sch.label_at(299.72, 213.36, "RADAR_5V", 0)
     sch.flag_at(299.72, 210.82)
+    cap_net("22uF", 307.34, 236.22, "RADAR_5V")              # C35, drawn last
     sch.text(213.36, 254.0,
              "J6: fit ONE module by hand, the LD2412 (pins 1-7) or the LD2410S (pins 8-12).\\n"
              "U13 limits the LD2412's 5 V to 206-316 mA (R28); off while RADAR_EN is low (R15).\\n"

@@ -206,7 +206,12 @@ PLACEMENT = {
     # and ground tracks drop about 19 mV, 15 mV before.
     # Upright it lies along the slot, so the island flexing on its bridges does not bend it along
     # its length.
-    "C9": (50.6, 15.1, 90),
+    # 1.5 mm right of where the bridge's supply row ends since the risk review of 2026-12-09
+    # (Norman, after a to-scale picture): its ground land stood 0.38 mm from the end of the upper
+    # slot, where the middle bridge leaves the island and the stress concentrates when the island
+    # bends (Murata: keep MLCCs away from such places); now 1.88 mm. Its courtyard clears the
+    # SCD41's by 0.47 mm. The bridge's rows and the lanes up the strip are drawn on to it.
+    "C9": (52.1, 15.1, 90),
     # 100 nF of the emitter supply: right of the sensor beside pins 20 and 19, upright, each pad level
     # with its pin, 4.8 mm from the top edge (2026-12-05, with the sensor's turn; it stood above the
     # pins 1.1 mm from the top edge, then for some hours left of the sensor with two tracks of
@@ -427,8 +432,11 @@ PREROUTED = (
     # connection). Only the link under the package and the track ends inside the pins' lands are
     # off it; the pins lie on quarter millimetres.
     dict(net="+3V3_SENS", pads=("C9.1", "U6.7", "U6.19", "C10.1"), vias=((63.0, 7.3),), tracks=(
-        # from the 10 uF's lower pad round its right side, into the strip and up to pin 7
-        (0.3, ((50.6, 16.1), (51.4, 16.1), (51.7, 15.8), (51.7, 13.5), (50.6, 12.4), (50.6, 6.6), (50.95, 6.25),
+        # from the 10 uF's lower pad, where the bridge's row ends, round its right side, into the strip
+        # and up to pin 7 (since 2026-12-09 with C9 1.5 mm right: the same shape, the diagonal 1.5 mm
+        # longer, the bridge's row 1.5 mm longer; its corner 0.18 mm clear of the pad, so that only the
+        # row and this track touch the pad, as many as its ground pad has)
+        (0.3, ((52.1, 16.1), (53.0, 16.1), (53.2, 15.9), (53.2, 13.5), (50.6, 10.9), (50.6, 6.6), (50.95, 6.25),
                (53.0, 6.25))),
         (0.3, ((53.0, 6.25), (54.0, 6.25), (54.2, 6.45), (54.2, 9.8))),
         (0.15, ((54.2, 9.8), (54.2, 10.0), (54.5, 10.3), (54.7, 10.3))),
@@ -440,8 +448,9 @@ PREROUTED = (
         (0.3, ((63.0, 6.1), (63.0, 7.3))),
     )),
     dict(net="GND", pads=("C9.2", "U6.6"), tracks=(
-        (0.2, ((50.0, 15.0), (50.3, 14.7), (50.6, 14.4))),                # from the bridge into the 10 uF's upper pad
-        (0.3, ((50.1, 14.2), (50.1, 5.3), (50.4, 5.0), (53.0, 5.0))),     # up the strip into pin 6
+        (0.2, ((50.0, 15.0), (50.3, 14.7), (50.6, 14.4), (51.6, 14.4))),  # from the bridge into the 10 uF's upper pad
+        # from that pad up the strip into pin 6, on the diagonal where the supply's lies, 1.06 mm from it
+        (0.3, ((51.6, 13.9), (51.6, 13.4), (50.1, 11.9), (50.1, 5.3), (50.4, 5.0), (53.0, 5.0))),
     )),
     # pin 20 into the 100 nF's upper pad; the router takes the island's ground on from that pad on the top layer
     dict(net="GND", pads=("U6.20", "C10.2"), tracks=(
@@ -2127,25 +2136,41 @@ PLACEMENT.update({
     "J6": (88.0, 17.0, 0),
     "U13": (*RADAR_SWITCH, 270),
     "R28": (77.44, 27.9, 180),     # limit, lying above the limit pin, as R23 at U10
-    "C34": (80.1, 31.92, 90),      # input, 0402 (C29 at U10 is 0603): pad 1 (+5V) on the +5V track at y 32.4, pad 2 (ground) at y 31.44
+    # input, 0402 (C29 at U10 is 0603), along the bottom edge right of the input pin since the risk
+    # review of 2026-12-09 (Norman, after a to-scale picture): its land stood 1.32 mm from the edge
+    # with its axis across it, under JLCPCB's 2.0 mm for stress-sensitive parts (V-cut FAQ), and
+    # Murata and Vishay put a capacitor's axis parallel to the break line; now 2.29 mm, parallel.
+    "C34": (80.3, 31.4, 0),
+    # 22 uF at OUT, as TI draws it (SLVSCJ0F figure 8-2), at the end of RADAR_5V past J6's pin 7, along
+    # the bottom edge 4.8 mm from it and outside both modules' outlines (risk review of 2026-12-09,
+    # Norman): the LD2412's measured peak is 7 % under U13's lowest limit (gen_schematic.py)
+    "C35": (95.75, 28.5, 0),
 })
-GROUND_OFF_POUR = GROUND_OFF_POUR + ("R28", "R21")
+# C34 since the risk review of 2026-12-09: turned along the edge, its ground land is fed by its own
+# 0.3 mm track from U13's ground, like its +5V land; in the pour it took three spokes as well (0.70
+# against 0.30 mm), and its track leads to the via through the 0.5 mm one, not straight, so
+# balance_ground_lands does not take it out by itself.
+GROUND_OFF_POUR = GROUND_OFF_POUR + ("R28", "R21", "C34")
 RADAR_GROUPS = (
     dict(net="RADAR_ILIM", pads=("U13.2", "R28.1"), tracks=((0.2, ((77.95, 29.425), (77.95, 27.9))),)),
     dict(net="GND", pads=("U13.5", "U13.7", "C34.2"), vias=((80.1, 29.5), (81.2, 30.4)), tracks=(
         (0.2, ((77.95, 31.375), (77.95, 30.6))),
-        (0.5, ((78.3, 30.4), (79.2, 30.4), (79.7, 30.9), (80.1, 30.9), (80.1, 31.44))),   # into C34's ground pad from above
-        (0.4, ((80.1, 29.5), (80.1, 30.9))),
-        (0.4, ((80.1, 30.9), (80.7, 30.9), (81.2, 30.4))),
+        (0.5, ((78.3, 30.4), (81.2, 30.4))),             # the centre land straight to its via
+        (0.4, ((80.1, 29.5), (80.1, 30.4))),
+        (0.3, ((80.8, 30.4), (80.8, 31.4))),             # into C34's ground pad from above
     )),
     dict(net="+5V", pads=("U13.6", "C34.1"), tracks=(
-        (0.4, ((67.3, 30.0), (69.7, 32.4), (80.1, 32.4))),
+        (0.4, ((67.3, 30.0), (69.7, 32.4), (78.6, 32.4))),
         (0.3, ((78.6, 32.4), (78.6, 31.4))),             # into the input pin, as wide as its land
+        (0.3, ((78.6, 31.4), (79.8, 31.4))),             # and on into C34
     )),
-    dict(net="RADAR_5V", pads=("U13.1", "J6.7"), tracks=(
+    dict(net="RADAR_5V", pads=("U13.1", "J6.7", "C35.1"), tracks=(
         (0.3, ((78.6, 29.4), (78.6, 29.0))),
         (0.4, ((78.6, 29.0), (79.1, 28.5), (90.14, 28.5), (90.54, 28.9), (90.54, 30.1))),   # J6.7, the lower row's right pin
+        (0.4, ((90.14, 28.5), (94.8, 28.5))),            # on into C35
     )),
+    # C35's ground land to its own via, clear of SCL and SDA on the bottom layer at x 98.6 and 99.0
+    dict(net="GND", pads=("C35.2",), vias=((97.8, 28.5),), tracks=((0.4, ((96.7, 28.5), (97.8, 28.5))),)),
     dict(net="+3V3_SENS", pads=("J6.8",), tracks=((0.4, ((96.46, 21.0), (96.46, 18.78))),)),
     # The light sensor's capacitor C31 from the SCD41's C10, where the router had it on every board
     # before the stretch: on the stretched board it laid a ground track between the two on the top
@@ -3359,7 +3384,10 @@ def main():
         # still turn down at 45 degrees.)
         # (2026-12-07, evening: the I2C pair and the microphone's lines cross on the bottom layer,
         # drawn by hand in BUNDLE; only ground and 3.3 V keep their rows on the top layer.)
-        bridge = (("GND", 15.0, 0.5), ("+3V3_SENS", 16.1, 1.1))
+        # (2026-12-09, risk review: the supply's row 2.6 mm in, into C9's lower pad, which moved 1.5 mm
+        # right; a row ending short of the pad had the router join the two with a second piece beside
+        # the hand-drawn one, and the pad took twice the copper of its ground pad.)
+        bridge = (("GND", 15.0, 0.5), ("+3V3_SENS", 16.1, 2.6))
         # Revision 2.0: the bus reaches the bridge from below, up the strip between the FPC
         # slot and the sensor slot, so each fixed track starts where its feed comes up.
         start_x = {name: x for name, _, x, _ in SENSOR_BUS}

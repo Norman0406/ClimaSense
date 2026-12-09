@@ -140,6 +140,8 @@ SUPPLY_PATHS = (
     ("GND", "U13.7", "C34.2", "radar switch centre land to input capacitor ground"),
     ("GND", "U13.7", "pour", "radar switch centre land into the pours"),
     ("GND", "C34.2", "pour", "radar switch input capacitor ground into the pours"),
+    ("/RADAR_5V", "U13.1", "C35.1", "radar switch output to its capacitor"),
+    ("GND", "C35.2", "pour", "radar output capacitor ground into the pours"),
     ("GND", "J6.6", "pour", "LD2412 ground pin into the pours"),
     ("GND", "J6.9", "pour", "LD2410S ground pin into the pours"),
     ("GND", "R19.2", "pour", "boost sense resistor ground into the pours"),
