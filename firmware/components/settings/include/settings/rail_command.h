@@ -42,7 +42,7 @@ struct RailFeatures {
     // what it offers, for the refusal's message (board::to_string(SourceCurrent)). "radar":true is
     // refused below it; "radar":false always passes.
     bool radar_power = true;
-    std::string_view source;
+    std::string_view source = {};
 };
 
 // The command, or why it is refused: one error per wrong field, as in a configuration command's result.
