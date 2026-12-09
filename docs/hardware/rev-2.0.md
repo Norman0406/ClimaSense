@@ -375,7 +375,7 @@ Only real parts can show: the soldering of the BMP581 on its new lands, of the S
 
 ## Next steps
 
-0. The radar ([`../research/radar-presence.md`](../research/radar-presence.md), "Open points"): settle the LD2412's 5 V switch, which side the LD2410S's pins leave, and the placement of both footprints; then the schematic, the stretched board (a to-scale picture and Norman's yes before anything is routed), a full run with every check, the order files, the case and the firmware's pin map.
+0. The radar ([`../research/radar-presence.md`](../research/radar-presence.md), "Open points"): settle the LD2412's 5 V switch and which side the LD2410S's pins leave (the placement is decided: both centred); then the schematic, the stretched board (a to-scale picture and Norman's yes before anything is routed), a full run with every check, the order files, the case and the firmware's pin map.
 1. Bring up a revision 1.0 board and make the measurements above.
 2. Firmware: the display driver is written (2026-12-05), not run. With the first board: check which way round the picture is, look at SCK on its pad, and watch how much ghosting an hour of partial refreshes leaves ([`../firmware/architecture.md`](../firmware/architecture.md#display)).
 3. Decide the frame height; print the case ([`rev-2.0-case.md`](rev-2.0-case.md)) once a board exists.

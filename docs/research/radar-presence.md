@@ -67,13 +67,16 @@ Read in its datasheet v1.2 and Acconeer's integration and I2C guides. It is the 
 
 ### The strip with both footprints
 
-![Proposal: the LD2412 and the LD2410S in the same strip](../images/rev-2.0/radar-ld2412-ld2410s.png)
+![Both modules centred on the board](../images/rev-2.0/radar-ld2412-ld2410s-centred.png)
 
-**Proposed**, to be confirmed with the placement before anything is routed:
-- **LD2412** upright at the strip's right side, x 88 to 99, y 0.8 to 28.8: its four-pin end (TX, RX, GND, 3V3) at the top, its three-pin end (OUT, GND, 5V) at the bottom, near its 5 V switch.
-- **LD2410S** at x 78 to 98, y 1 to 21, its pin row at x 79.3. Its body covers the LD2412's top row, which is empty when the S is fitted; the S's row lies outside the LD2412.
-- The two sets of holes never share a hole: the pin orders differ completely, and one shared row would put 5 V on the S's ground.
-- Open: which side of the LD2410S its pins leave (Hi-Link's photo shows the antennas on the front, the processor on the back), and where the island's six lines on the bottom layer run once the board is stretched; the LD2412's bottom row reaches y 28.75.
+**Decided** (Norman, after five drawn proposals: the LD2412 at the strip's right, at its left, 2 mm from the fold room, centred on the LD2410S, then "Center both"):
+- **Both centred on the board:** on x 88, the middle between the fold room (ends at x 76) and the slot (x 100), and on y 17, the board's middle.
+- **LD2412** upright at x 82.5 to 93.5, y 3 to 31: its four-pin end (TX, RX, GND, 3V3) at y 3.9, its three-pin end (OUT, GND, 5V) at y 30.1. Its edge is 6.5 mm from the slot.
+- **LD2410S** at x 78 to 98, y 7 to 27, turned half a turn, its pin row at x 96.7 (y 8.6 to 18.8). Its body misses both of the LD2412's rows, so whichever module is fitted, the other's holes stay open.
+- **The LD2412's 5 V switch** left of the module's bottom end, x 76.8 to 81.8, y 27.3 to 32.3, below the fold room and outside both modules: its input from U3's and C3's +5V about 5 mm, its output on the top layer to the 5V pin about 10 mm, under the module's body above its bottom row.
+- **The island's lines** (the microphone's three and the I2C pair) pass under the LD2412 on the bottom layer at y 31.4 to 33.0, 0.2 mm tracks with 0.2 mm gaps, clear of its bottom row's rings (to y 30.95).
+- **Why centred:** one window in the case serves both antennas; both rows are about 3 mm from the long edges, where JLCPCB attaches its rails. Weighed: the LD2412 higher (y 0.8 to 28.8), which left the lines untouched but put its top ring 0.85 mm from the edge; the LD2412 at the strip's left, farther from the island. Lowering the LD2412 by 2.2 mm is not expected to change its heat at the SHT45 measurably, with the slot and the case's partition between them.
+- Open: which side of the LD2410S its pins leave (Hi-Link's photo shows the antennas on the front, the processor on the back).
 
 ## The LD2410C (the first choice)
 
@@ -266,7 +269,7 @@ Ours:
 | --- | --- |
 | The LD2412's 5 V switch: a second TPS25200 with 374 kΩ is proposed ("Power") | Norman's yes, before the schematic |
 | The power budget: 1.2 A, R23 60.4 kΩ (decided); U10's and C29's fault heat at 1.75 A to be redone | before the schematic |
-| The placement of both footprints in the strip (proposed, picture in "Second round") and where the island's six lines run on the stretched board | a to-scale picture and Norman's yes, before routing |
+| The island's lines and the 5 V tracks drawn as decided in "Second round" | a to-scale picture and Norman's yes, before routing |
 | Which side the LD2410S's pins leave (its antennas must face the room) | on a module or sellers' photos; before the footprint |
 | The LD2412's switch-on surge and peak current; the LD2410S's peak current on `+3V3_SENS` | on modules; before the first board's bring-up |
 | Hi-Link's LD2410S serial protocol V1.00 (the standard mode, 0x007A) | before its parser is final |
