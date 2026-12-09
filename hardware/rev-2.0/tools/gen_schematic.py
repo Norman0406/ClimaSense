@@ -43,6 +43,9 @@ RES = {  # value -> (LCSC, MPN)
     "4.7R": ("C25121", "0402WGF470KTCE"),
     "100R": ("C25076", "0402WGF1000TCE"),
     "330R": ("C25104", "0402WGF3300TCE"),
+    # the microphone's clock and word select, R29 / R30 at the module (2026-12-09, Norman): a basic
+    # part at JLCPCB
+    "33R": ("C25105", "0402WGF330JTCE"),
     "4.7k": ("C25900", "0402WGF4701TCE"),
     "5.1k": ("C25905", "0402WGF5101TCE"),
     "10k": ("C25744", "0402WGF1002TCE"),
@@ -465,7 +468,7 @@ def build(lib: Library) -> Schematic:
         # current advertisement on CC1 / CC2 through R26 / R27 (CC_SENSE, drawn at the end).
         # (2026-12-08 to 09: SENS_EN on IO8 with R8 as its pull-up, the panel's reset on IO10 with R21
         # as its pull-up; swapped so that the sensor rail is off by default.)
-        "4": "MIC_SCK", "5": "MIC_SD", "8": "MIC_WS", "9": "CC_SENSE", "10": "EPD_RST",
+        "4": "MIC_SCK_MCU", "5": "MIC_SD", "8": "MIC_WS_MCU", "9": "CC_SENSE", "10": "EPD_RST",
         "11": "SENS_EN", "12": "EPD_BUSY",
         # Upper row: MOSI on IO20 and the radar's serial port on IO18 / IO19 (pulled up in reset: harmless
         # on an idle data line with CS high; into an unpowered radar module's pin about 60 uA through the
@@ -492,7 +495,11 @@ def build(lib: Library) -> Schematic:
     sch.wire(g[1], g[2])
     sch.junction(*g[1])
     sch.power_at(*g[1], "GND", (0, 1))
-    cap_between("10uF", 129.54, 116.84, "+3V3")
+    # C5 is 22 uF since 2026-12-09 (Norman; 10 uF before, C9's part): Espressif's peripheral
+    # schematic draws 22 uF and 0.1 uF at the module's 3V3 pin (ESP32-C6-WROOM-1 datasheet v1.4,
+    # figure 9-1). With C2 at the buck converter's output the rail has 2 x 22 uF, a combination TI
+    # lists as tested for stability at 1.8 V and more with 1 uH (SLUSEG9E, table 8-3; 10 to 47 uF).
+    cap_between("22uF", 129.54, 116.84, "+3V3")
     cap_between("100nF", 144.78, 116.84, "+3V3")
 
     # reset: RC on EN plus button
@@ -504,10 +511,16 @@ def build(lib: Library) -> Schematic:
     sw_rst = sch.add("Switch:SW_Push_Shielded", "SW1", "RESET", 48.26, n_en[1],
                      footprint="climasense:Alps_SKRTLAE010_SidePush",
                      fields={"LCSC": "C110293", "MPN": "SKRTLAE010"})
+    # The signal is on the switch's middle terminal (pad 2) and the two outer ones (pad 1) are on
+    # ground, beside the frame's ground pads, since 2026-12-09 (REVIEW.md, finding 9, and Norman). On
+    # 2026-11-25 this was tried and left: one line from the module's lower row stayed open in every
+    # seed; the board has been laid out anew since.
     sch.wire(n_en, (n_en[0] + 7.62, n_en[1]))
-    sch.wire((n_en[0] + 7.62, n_en[1]), sw_rst.pos(1))
     sch.label_at(n_en[0] + 7.62, n_en[1], "EN", 0)
-    sch.power(sw_rst, "2", "GND")
+    sch.label(sw_rst, "2", "EN")
+    g1 = sw_rst.pos(1)
+    sch.wire(g1, (g1[0], g1[1] + 3.81))
+    sch.power_at(g1[0], g1[1] + 3.81, "GND", (0, 1))
     # The switch's metal frame is on ground (2026-11-25): a discharge from a finger or a plunger
     # lands on the frame.
     sch.power(sw_rst, "SH", "GND")
@@ -519,11 +532,17 @@ def build(lib: Library) -> Schematic:
     sw_boot = sch.add("Switch:SW_Push_Shielded", "SW2", "BOOT / USER", 48.26, n_boot[1],
                       footprint="climasense:Alps_SKRTLAE010_SidePush",
                       fields={"LCSC": "C110293", "MPN": "SKRTLAE010"})
+    # signal on the middle terminal, as SW1's. No capacitor on BOOT: Espressif warns against a large
+    # one on GPIO9 (it can start the chip in download mode; ESP32-C6 hardware design guidelines,
+    # schematic checklist, strapping pins) and leaves the 100 nF place on GPIO9 of its own
+    # ESP32-C6-DevKitC-1 empty (C13, "NC", schematic v1.4); the firmware debounces the button.
     sch.wire(n_boot, (n_boot[0] + 7.62, n_boot[1]))
-    sch.wire((n_boot[0] + 7.62, n_boot[1]), sw_boot.pos(1))
     sch.label_at(n_boot[0] + 7.62, n_boot[1], "BOOT", 0)
+    sch.label(sw_boot, "2", "BOOT")
     sch.power(sw_boot, "SH", "GND")
-    sch.power(sw_boot, "2", "GND")
+    g1 = sw_boot.pos(1)
+    sch.wire(g1, (g1[0], g1[1] + 3.81))
+    sch.power_at(g1[0], g1[1] + 3.81, "GND", (0, 1))
 
     # (Revision 2.0 until 2026-12-06: a fallback serial port on three test pads, TP14 to TP16; its
     # pins IO16 and IO17 now carry the microphone's clock and word select. Flashing and the console
@@ -1049,11 +1068,22 @@ def build(lib: Library) -> Schematic:
     sch.wire((299.72, 213.36), (299.72, 210.82))
     sch.label_at(299.72, 213.36, "RADAR_5V", 0)
     sch.flag_at(299.72, 210.82)
-    cap_net("22uF", 307.34, 236.22, "RADAR_5V")              # C35, drawn last
+    cap_net("22uF", 307.34, 236.22, "RADAR_5V")              # C35
     sch.text(213.36, 254.0,
              "J6: fit ONE module by hand, the LD2412 (pins 1-7) or the LD2410S (pins 8-12).\\n"
              "U13 limits the LD2412's 5 V to 206-316 mA (R28); off while RADAR_EN is low (R15).\\n"
              "Never drive RADAR_RX high while the fitted module's supply is off.", size=1.27)
+    # Series resistors in the microphone's clock and word select (2026-12-09, Norman), drawn last
+    # so that no other reference changes: R29 in SCK, R30 in WS. Both lines run some 115 mm to the
+    # microphone; TDK calls 20 to 100 ohm at the driver "often useful" on lines of a few inches or
+    # more (docs/research/microphone-and-light-sensor.md, "Series resistors"). 33 ohm with the pins'
+    # drive strength 1 (roughly 60 ohm) makes about the bundle's 85 to 100 ohm, so an edge arrives at
+    # the microphone once, without ringing, whatever its rise time. R30 sits 2 mm from pin 8, R29 on
+    # the top layer 12 mm along SCK's line, where the bundle has room.
+    for net, y in (("MIC_SCK", 306.07), ("MIC_WS", 313.69)):
+        r = res("33R", 210.82, y, horizontal=True)
+        sch.label_at(*r.pos(1), net + "_MCU", 180)
+        sch.label_at(*r.pos(2), net, 0)
     return sch
 
 

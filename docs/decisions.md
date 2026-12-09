@@ -143,6 +143,18 @@ The radar was first decided as the HLK-LD2410C-P; later the same day Norman chan
 | --- | --- | --- |
 | The island's ground | **Two links to the main ground:** the 0.2 mm track over the middle bridge as before, and since 2026-12-09 a 0.2 mm run for the microphone's ground over the bottom bridge, beside the three I2S lines (`MIC_GND_LINK`; Norman: "Okay, do the proper fix", then "Yes" to the second to-scale sheet) | Until then the island joined at one point only (`hardware/layout.md`, "Sensor side"), and the lines' return current went round the island, 73 mm: about 0.16 V of estimated ground shift at the microphone against the 1.0 V its clock input allows. Now 20 mm and about 0.015 V. The loop the two links close holds no cable or outside current; heat into the island rises by about 1.8 mW/K (+8 %). The first sheet (over the lines on the top layer, two vias) was turned down as untidy. [`../REVIEW-2026-12-09-risk.md`](../REVIEW-2026-12-09-risk.md), question 2 |
 
+### Revision 2.0, minor points (decided 2026-12-09)
+
+Norman asked for the open minor points and earlier decisions to be looked at again, chose four ("Let's do 1, 2, 3, 4") and said yes to the to-scale picture of the copper.
+
+| Topic | Decision | Notes |
+| --- | --- | --- |
+| The module's 3.3 V capacitor | **C5 22 µF** (C45783, C1's part, same 0805 footprint) instead of 10 µF | Espressif's module datasheet draws 22 µF and 0.1 µF at 3V3 (ESP32-C6-WROOM-1 v1.4, figure 9-1). C5 is also the buck converter's output capacitor: TI tests 10, 22 (standard) and 2 × 22 µF with 1 µH and allows 10 to 47 µF (TPS62A01, SLUSEG9E, table 8-3) |
+| The microphone's clocks | **33 Ω in series in `MIC_SCK` and `MIC_WS`** (R29, R30, UniRoyal 0402WGF330JTCE, C25105, basic) at the module; the firmware keeps drive strength 1 | The C6's pin at strength 1 (about 60 to 66 Ω) plus 33 Ω matches the lines' 85 to 100 Ω over 110 mm; TDK's white paper calls 20 to 100 Ω "often useful" on such lines. Replaces "none, drive strength 1 instead" of 2026-12-06 (`research/microphone-and-light-sensor.md`). Placement and calculation: `hardware/rev-2.0.md`, "Microphone and light sensor" |
+| Buttons | **Signal on the middle terminal, ground on the outer ones and the frame** (REVIEW.md, finding 9, now done) | `EN` and `BOOT` reach the middle pad from below on the top layer, drawn by hand; the outer pads join the top pour without vias of their own (`pour_ground`). On 2026-11-25 the signal left on the bottom layer and one module line stayed open in every seed |
+| A capacitor on `BOOT` | **None** | Espressif's design guidelines: no high-value capacitor on GPIO9, or the chip may enter download mode; their DevKitC-1 v1.4 leaves its 0.1 µF on GPIO9 not fitted. The firmware debounces |
+| The audit's tidy-up list | **Fixed:** C10 0.1 mm lower, U12's ground ring at 45°, J5's ground pin by hand. **Accepted:** the BMP581's six corners (deliberate) and two 0.14 mm steps forced by nearby copper (`USB_DN` past R1, `+3V3` between C27's lands and `EPD_VGH`'s via) | `hardware/layout.md`, "Tidiness" |
+
 ## Revision 2.0: sensor rail off by default
 
 Decided 2026-12-09 (Norman: "Let's do off by default on all"), after asking what a hardware team would choose from a clean slate: every supply the firmware can switch stays off until it decides otherwise. The radar's 5 V already did (R15 on `RADAR_EN`).

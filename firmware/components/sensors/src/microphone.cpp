@@ -105,9 +105,10 @@ void stop_clocks()
 
 // Attaches the pins to the I2S peripheral again and starts the clock.
 //
-// SCK and WS at drive strength 1 (about 10 mA instead of the default 20 mA): the lines are some 90 mm
-// long and have no series resistors (docs/hardware/rev-2.0.md, "lower their drive strength"), as the
-// display's lines. Never stronger: on the bottom layer WS runs 67 mm beside the sensor bus's SDA and
+// SCK and WS at drive strength 1 (about 10 mA instead of the default 20 mA): the lines are some 110 mm
+// long, with 33 ohm in series at the module on revision 2.0 (R29, R30, since 2026-12-09), sized for
+// this strength: about 60 to 66 ohm of pin plus 33 ohm matches the lines' 85 to 100 ohm
+// (docs/hardware/rev-2.0.md, "Microphone and light sensor"). Never stronger: on the bottom layer WS runs 67 mm beside the sensor bus's SDA and
 // SCK 72 mm beside SD, 0.2 mm apart, and the slower edges keep the crosstalk at about 0.2 V (0.4 V at
 // an open end) against the C6's 0.83 V margin; at the default strength it would be about 0.6 V (1.2 V)
 // (risk review of 2026-12-09). Not weaker without a scope on the pad: the ICS-43434 allows at most 25 ns rise and

@@ -893,8 +893,12 @@ def run(board, origin, geo, log=print):
     gnd_pads = by_net.pop("GND", [])
     # A ground pad on the bottom layer alone (the test pads on the back) lies in the bottom pour
     # and needs no track and no via: KiCad's fill joins it, and its check finds it if not.
+    # Ground pads named in geo["pour_ground"] ("SW1.1") get no track and via of their own either: the
+    # top pour joins them (the buttons' outer terminals, 2026-12-09: their own via would have to cross
+    # the switch's signal line), and KiCad's check finds it if not.
+    pour_ground = set(geo.get("pour_ground", ()))
     main_gnd = [p for p in gnd_pads if p["x"] <= island_x and p["smd"] and not any(p is q for q in epads)
-                and not gnd_kept_pad(p) and TOP in p["layers"]]
+                and not gnd_kept_pad(p) and TOP in p["layers"] and f"{p['ref']}.{p['num']}" not in pour_ground]
     groups = {name: plist for name, plist in by_net.items() if name not in kept_nets}
     if not kept_island:
         groups[ISLAND_GND] = [p for p in gnd_pads if p["x"] > island_x]

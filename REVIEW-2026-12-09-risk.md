@@ -119,7 +119,7 @@ A: would make every board fail, or leave a failed one unrecoverable. B: a real r
   Question 4.
 - **C, notes with no action:**
   - The board's own datasheet peaks coincide at 0.67–0.72 A on USB's default with the radar off. Known; "keep peaks apart" is open in the firmware.
-  - C5's 10 µF sits at the ESP32's pin where Espressif draws 22 µF; the drop to the 22 µF at the buck is 15 mV.
+  - C5's 10 µF sits at the ESP32's pin where Espressif draws 22 µF; the drop to the 22 µF at the buck is 15 mV. (Changed afterwards, 2026-12-09, Norman: C5 is 22 µF, C45783; `docs/decisions.md`, "Revision 2.0, minor points".)
   - Both FAULT pins are unconnected (no free pin).
   - VBUS has no TVS: C29 absorbs an IEC ±8 kV contact discharge (+1.4 V), and the plug-in ring of 11–15 V stays under U10's 20 V.
   - A partial short on `+3V3_SENS` can brown the board out until U3's thermal shutdown: a fault case only.
