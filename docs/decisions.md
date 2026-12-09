@@ -119,6 +119,17 @@ The two points the review of 2026-12-09 left for Norman ([`../REVIEW-2026-12-09.
 | Pad balance at R22, C14 and R25 | **Evened by hand** (Norman: "Let's fix those three", after a to-scale picture): R22's ground land out of the pour, 0.2 mm to its via; the BMP581's ground line past C14 and into C13's ground land from the right, C14's land on a stub; the microphone's ground feed through R25's land drawn at 0.2 mm | The kicad-happy review flags every 0402 with a ground land (23 parts) from the nets alone; measured, these three were the only ones near twofold (0.60 / 0.28, 0.40 / 0.20, 0.80 / 0.40 mm), all under the audit's criterion (2.5 times and 0.35 mm more). JLCPCB's note on tombstoning asks for the same width at both ends. Now 0.20 / 0.28, 0.20 / 0.20, 0.40 / 0.40; C13 stays 0.40 / 0.40. The microphone's ground feed gains about 20 mΩ at 0.5 mA. Full run, all eight counted seeds clean. Not run on a board. |
 | ESD at the Qwiic connector | **None, as on revision 1.0:** J2's lines go straight to IO19 and IO18 | The module's pins are rated 2 kV HBM and 1 kV CDM; a discharge at the connector can exceed that. The port is for a module plugged in with care, and its supply is off by default (`QWIIC_EN`). Set aside: a USBLC6-2SC6 (C7519, already on the BOM for U1) at J2, which needs room on the crowded top edge, a schematic change and a full run. |
 
+### Revision 2.0: radar presence sensor (decided 2026-12-09)
+
+Norman: "I want to build it", on revision 2.0 before it is ordered; the order waits for it. Research, placement study and what the firmware needs: [`research/radar-presence.md`](research/radar-presence.md). **Not drawn yet.**
+
+| Topic | Decision | Notes |
+| --- | --- | --- |
+| Radar | **Hi-Link HLK-LD2410C-P** (LCSC C19723500), a 24 GHz module with its pins fitted, on revision 2.0 | It detects people moving and keeping still, and reports over a serial port; 5 V, 79 mA on average. Weighed: Acconeer's XM125 (60 GHz, I2C, about 17 to 26 USD, not at LCSC) and its bare A121 chip (needs a host running the detection), the LD2410B (35 mm long, longer than the board is tall). |
+| Placement | **The board stretched by 24 mm right of J5, to 127 × 34 mm; the radar between the tail's fold room and the slot** (x 77 to 99, top half; Norman's idea) | The slot, the island, H3, H4 and the case's partition move 24 mm right; the case grows to 131.6 mm. Weighed: a tab above the top edge in the Qwiic port's place (the island stays, but the board needs a tab and the case a step). |
+| Pins | **The Qwiic port's three: IO18 and IO19 as the radar's serial port, IO3 switching its 5 V; J2, U9 and their parts go** | The ESP32-C6 has no pin free. Weighed: the RGB LED's three (IO21 to IO23), which keep the Qwiic port but raise the budget by 0.2 A, are pulled high in reset and cost the status LED. The decision of the same day on J2's ESD protection lapses with J2. |
+| Power | **The radar takes the Qwiic port's 0.2 A row; switched, so the firmware can take it off a source that offers only USB's default** | Hi-Link: more than 200 mA of supply capacity; 79 mA on average, 130 mA at most in its plot. Whether to raise the 1.0 A total and U10's limit (R23) is open (Norman: "we also likely need to raise our power budget"); the switch-on surge is not known yet. |
+
 Ideas for later revisions — a different microcontroller, deep sleep, separate power control for the SCD41 — are collected in [`hardware/next-revision.md`](hardware/next-revision.md). None of them is decided.
 
 ## Firmware (decided 2026-11-19)

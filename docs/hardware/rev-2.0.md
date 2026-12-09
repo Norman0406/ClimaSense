@@ -8,6 +8,8 @@ Revision 1.0's documents ([`schematic.md`](schematic.md), [`layout.md`](layout.m
 
 As of 2026-12-09:
 
+- **Reopened on 2026-12-09 for a radar presence sensor** (Norman; [`../decisions.md`](../decisions.md), "Revision 2.0: radar presence sensor"; research and placement study in [`../research/radar-presence.md`](../research/radar-presence.md)). An HLK-LD2410C goes on a board stretched by 24 mm right of J5 (127 × 34 mm), on the Qwiic port's pins: the Qwiic port goes. **Not drawn yet:** until it is, this page, the board, the order files and the case describe revision 2.0 without the radar, and the checks below are of that board. The order waits for it.
+
 - **Overnight review and fix pass (2026-12-09, unattended): [`../../REVIEW-2026-12-09.md`](../../REVIEW-2026-12-09.md). Nothing in the design changed.**
   - **Tools:** the kicad-happy analyzers (schematic, board, cross-check, EMC, thermal, Gerbers), a blind pin-to-net check of 19 parts against their datasheets, and JLCPCB's stock and part type for all 43 BOM lines.
   - **Result:** no finding needed a change to the schematic, the board, the footprints or the order files. The final gate passes as committed: a full run reproduces the copper, with 0 rule errors, 0 open connections and 0 differences to the schematic; the audit and `check_fab.py --jlc` pass; all 43 lines are in stock (16 basic, 27 extended).
@@ -373,6 +375,7 @@ Only real parts can show: the soldering of the BMP581 on its new lands, of the S
 
 ## Next steps
 
+0. The radar ([`../research/radar-presence.md`](../research/radar-presence.md), "Open points"): settle the 5 V switch, the power budget and the module's dimensions; then the schematic, the stretched board (a to-scale picture and Norman's yes before anything is routed), a full run with every check, the order files, the case and the firmware's pin map.
 1. Bring up a revision 1.0 board and make the measurements above.
 2. Firmware: the display driver is written (2026-12-05), not run. With the first board: check which way round the picture is, look at SCK on its pad, and watch how much ghosting an hour of partial refreshes leaves ([`../firmware/architecture.md`](../firmware/architecture.md#display)).
 3. Decide the frame height; print the case ([`rev-2.0-case.md`](rev-2.0-case.md)) once a board exists.
