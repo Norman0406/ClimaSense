@@ -426,8 +426,8 @@ def build(lib: Library) -> Schematic:
     # high now. Its number stays free, so that no other reference changes.
     counters["R"] += 1
     sch.text(266.7, 68.58,
-             "SENS_EN (IO8) is pulled high by R8: sensors are on by default.\\n"
-             "The MCU can pull it low to power-cycle the sensor rail.", size=1.27)
+             "SENS_EN (IO10) is pulled low by R21: sensors are off until the MCU\\n"
+             "switches them on; it can switch them off to power-cycle the rail.", size=1.27)
 
     # ======================================================================
     # MCU
@@ -447,8 +447,9 @@ def build(lib: Library) -> Schematic:
         # to the top of the board and on to J5 leave the upper row, as do the radar's lines (the Qwiic port's until 2026-12-09), and RST
         # and BUSY take the lower row's pins 11 and 12 beside the USB pair.
         # Lower row: the microphone on IO4 (SCK), IO5 (SD) and IO0 (WS), the source's current reading
-        # on IO1 and SENS_EN on IO8 (below), the panel's reset on IO10 (floats in reset, so R21 holds
-        # it high) and BUSY, driven by the panel, on IO11. The microphone's three take the pins in the
+        # on IO1, the panel's reset on IO8 (R8 holds it high, as the start-up configuration needs),
+        # SENS_EN on IO10 (floats in reset, so R21 holds it low: the sensor rail is off until the
+        # firmware switches it on, since 2026-12-09, Norman) and BUSY, driven by the panel, on IO11. The microphone's three take the pins in the
         # order their lanes to the island need (2026-12-07, evening, Norman: all six lines to the
         # island on the bottom layer; the leftmost pin takes the lowest lane, and the microphone's
         # lines run below the I2C pair): SCK pin 4, SD pin 5, WS pin 8. IO4 and IO5 are start-up
@@ -459,8 +460,10 @@ def build(lib: Library) -> Schematic:
         # Since 2026-12-08 (Norman) SENS_EN is on IO8 (pin 10), whose 10 k R8 already held it high for
         # the start-up configuration, and IO1 (pin 9, ADC1 channel 1) reads the USB-C source's
         # current advertisement on CC1 / CC2 through R26 / R27 (CC_SENSE, drawn at the end).
-        "4": "MIC_SCK", "5": "MIC_SD", "8": "MIC_WS", "9": "CC_SENSE", "10": "SENS_EN",
-        "11": "EPD_RST", "12": "EPD_BUSY",
+        # (2026-12-08 to 09: SENS_EN on IO8 with R8 as its pull-up, the panel's reset on IO10 with R21
+        # as its pull-up; swapped so that the sensor rail is off by default.)
+        "4": "MIC_SCK", "5": "MIC_SD", "8": "MIC_WS", "9": "CC_SENSE", "10": "EPD_RST",
+        "11": "SENS_EN", "12": "EPD_BUSY",
         # Upper row: MOSI on IO20 and the radar's serial port on IO18 / IO19 (pulled up in reset: harmless
         # on an idle data line with CS high; into an unpowered radar module's pin about 60 uA through the
         # chip's weak pull-up), SCK on IO15 (a start-up configuration pin,
@@ -570,9 +573,9 @@ def build(lib: Library) -> Schematic:
         else:
             sch.power(tp, "1", net)
 
-    # strapping: GPIO8 must be high to enter download mode (GPIO9 low); since 2026-12-08 it is SENS_EN
-    # as well, and this is that line's only pull-up (sensors on in reset)
-    pullup("10k", 27.94, 172.72, "+3V3", "SENS_EN")
+    # strapping: GPIO8 must be high to enter download mode (GPIO9 low); since 2026-12-09 it is the
+    # panel's reset (inactive high), and this is that line's only pull-up (SENS_EN 2026-12-08 to 09)
+    pullup("10k", 27.94, 172.72, "+3V3", "EPD_RST")
 
     # status LED, active low
     led = sch.add("climasense:LED_RGB_19-337", "D1", "19-337/R6GHBHC-A01/2T", 182.88, 187.96,
@@ -791,9 +794,12 @@ def build(lib: Library) -> Schematic:
     # Panel chip select held high (inactive) while the ESP32 is in reset or IO17 is not yet
     # configured (revision 2.0, R20; CS on IO15 until 2026-12-07).
     pullup("100k", 482.6, 96.52, "+3V3", "EPD_CS")
-    # Panel reset held high (not in reset) while the ESP32 is in reset: IO10 floats then
-    # (2026-11-24, R21, then on IO5; RST sat on IO18 before, which the chip pulls up itself).
-    pullup("100k", 482.6, 116.84, "+3V3", "EPD_RST")
+    # R21: SENS_EN held low (sensor rail off) while the ESP32 is in reset or IO10 is not yet
+    # configured (2026-12-09, Norman: every switched supply off by default). From 2026-11-24 it held
+    # the panel's reset high (on IO10 until now); R8 does that on IO8.
+    r_sens = res("100k", 482.6, 116.84)
+    sch.label_at(*r_sens.pos(1), "SENS_EN", 0)
+    sch.power_at(*r_sens.pos(2), "GND", (0, 1))
 
     diodes = []
     for i, (anode, cathode) in enumerate((("EPD_SW", "EPD_VGH"),      # boost to PREVGH
