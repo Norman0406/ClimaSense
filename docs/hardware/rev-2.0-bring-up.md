@@ -15,6 +15,12 @@ What is different from revision 1.0:
 - Spare parts from LCSC for the parts most likely to need a rework service, the leadless ones (revision 1.0's fault was a leadless joint): BMP581, SHT45, SGP41, TPS25200 (U10 and U13), TPS62A01, USBLC6-2SC6Y, and the ICS-43434, which is being discontinued.
 - A lab supply with a current limit, a multimeter, and a 3.3 V USB-serial adapter for the fallback below.
 
+## When they arrive
+
+- Out of their bags at once and let them air for a day: the remark asks for metallised shielding bags, but pink polyethylene bags, bubble foil and foam outgas and offset the SHT45 and the SGP41 (Sensirion's handling instructions for both; [`ordering.md`](ordering.md), assembly remark). Hold the boards by the edges, nothing on the sensors' openings or the SCD41's vent.
+- A humidity reading 1 to 2 %RH low in the first days after reflow is normal and fades. If the SHT45 still reads off after a week against the other boards, Sensirion's reconditioning: 10 h at 100 to 105 °C below 5 %RH, then 12 h at 20 to 30 °C and about 75 %RH (over saturated salt water) (SHTxx handling instructions, 9, section 4). Not with the panel or the radar fitted; whether every other part on the board stands 10 h at 105 °C has not been checked.
+- JLCPCB's X-ray pictures (the remark asks for U6, U7, U8 and U11 on every board) belong in the results table below.
+
 ## Board 1, step by step
 
 Measure against TP4 (GND, middle of the board) or TP13. All test pads are on the back.
