@@ -132,6 +132,7 @@ python hardware/rev-2.0/tools/check_fab.py --jlc=<folder with JLCPCB's footprint
   - "Specify position" must be selected. Without it the field is printed as a plain white bar and the number goes wherever JLCPCB finds room, or nowhere.
   - The page gives no font size: everything goes on one line in the field, and more characters print smaller. If the order page drops the trailing space or refuses the "/", take `S/N` or `SN`.
   - The numbers may have gaps: JLCPCB makes spare boards and does not ship them all.
+  - **One sequence across all orders and revisions** (2026-12-09, Norman): no revision in the prefix. A reorder starts again at its original value (JLCPCB's help page "How to mark on PCB"): set the starting value of every later order, or of a reorder in "Edit Order" in the cart, above the highest number of the boards received before, with room for the gaps.
   - "Remove Mark" (no marking at all) would also be free on two layers; with neither option, the order number goes on the rails or anywhere on the board.
 - **PCB remark** (replaces revision 1.0's):
 
