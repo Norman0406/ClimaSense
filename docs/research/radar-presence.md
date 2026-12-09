@@ -189,7 +189,7 @@ Which of IO18 and IO19 sends and which receives can still be swapped; the UART g
 
 - **How much:** the LD2412 about 0.45 W (90 mA at 5 V) whenever it is on; the LD2410S about 0.4 mW.
 - **Where:** beside the slot, across it from the SCD41 at the island's top left. The SHT45 sits lower, at the island's right end. Heat rises to the top wall, and the case's partition separates the two chambers.
-- **Vents:** the case needs top-wall vents over x 76 to 100. Today it has them only up to x 74.4 ([`../hardware/rev-2.0-case.md`](../hardware/rev-2.0-case.md), "Vents").
+- **Vents:** the case has top- and bottom-wall vents over x 76.8 to 98.4 since 2026-12-09 ([`../hardware/rev-2.0-case.md`](../hardware/rev-2.0-case.md), "Vents").
 - **Estimate first:** with the board's heat model used for U10 in the second pre-order check.
 - **Then measure:** on a board with the LD2412 the firmware can switch it off (IO3), so its effect on the SHT45 shows as a difference; a board with the LD2410S is the comparison.
 
@@ -207,6 +207,7 @@ Ours:
 - **The problem:** H ≈ 3.1 mm, half the 6.2 mm Hi-Link asks for.
 - **Way 1:** raise the front over the radar by 3.1 mm (H 6.2 mm). Make the plate there about 0.9 mm thin, or 3.6 to 3.9 mm thick, the material's value once its εr is known.
 - **Way 2:** keep the flat front and test the range through it with a loose module before the case is printed.
+- **Chosen (Norman, 2026-12-09):** the flat front, thinned from inside to 0.9 mm over both modules' outlines ([`../hardware/rev-2.0-case.md`](../hardware/rev-2.0-case.md), "Radar"); the distance stays about 3 mm, and the range through it is tested before printing. Way 1 stays the fallback.
 - **The back lobe:** the board's ground pour under the module is the backplate Hi-Link recommends.
 
 ## Assembly
@@ -273,8 +274,8 @@ Ours:
 | Which side the LD2410S's pins leave (its antennas must face the room) | on a module or sellers' photos; before the footprint |
 | The LD2412's switch-on surge and peak current; the LD2410S's peak current on `+3V3_SENS` | on modules; before the first board's bring-up |
 | Hi-Link's LD2410S serial protocol V1.00 (the standard mode, 0x007A) | before its parser is final |
-| The modules' heights (the antennas' heights) and their pins' length | on modules; before the case |
-| The front over the radar: raised window, thickness, or a test of the flat front with both modules | before the case is printed |
+| The modules' heights (the antennas' heights) and their pins' length | on modules; the case keeps 5.0 mm above the board and 3.5 mm behind it (2026-12-09) |
+| The front over the radar: **flat, thinned from inside to 0.9 mm over both modules** (Norman, 2026-12-09; drawn in `gen_case.py`); the range through it to be tested with both modules | before the case is printed |
 | The LD2412's heat at the island: estimated with the heat model, then measured against a board with the LD2410S | before ordering; on the first boards |
 | Back-feed into an unpowered module's RX pin | before the schematic |
 

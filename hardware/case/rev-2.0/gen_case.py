@@ -6,7 +6,8 @@ to the 2.0 board: its sensor chamber moved back to where the concept has it (28 
 with what the first print taught (three rows of grille slots, 3.0 mm island pins, the keyhole
 pocket's 45 degree lid). What the 2.0 board adds - the panel, the side-push buttons on the top
 edge, the LED in the top left corner - is built as the revision 2.0 case concept describes it
-(docs/hardware/rev-2.0.md, "Case concept"). Notes, print settings and assembly:
+(docs/hardware/rev-2.0.md, "Case concept"). Since 2026-12-09 the board is 24 mm longer for the radar module
+J6 (an HLK-LD2412 or HLK-LD2410S) between the panel and the sensor chamber, and the case with it. Notes, print settings and assembly:
 docs/hardware/rev-2.0-case.md.
 
     uv run --python 3.12 --with build123d --with matplotlib hardware/case/rev-2.0/gen_case.py
@@ -28,24 +29,28 @@ from build123d import (Axis, Box, Compound, Cone, Cylinder, Edge, Mesher, Plane,
 OUT = Path(__file__).resolve().parent
 
 # --- board (hardware/rev-2.0/tools/gen_pcb.py and the board file) --------------------------
-W, H, T = 103.0, 34.0, 1.6
-DX = 28.0                    # the sensor island lies this much further right than on revision 1.0
-SLOT_X = (76.0, 77.5)
+# 2026-12-09: the board stretched by 24 mm right of J5 for the radar (docs/research/radar-presence.md): 127 mm
+# long instead of 103; the slot, the island, H3 and H4 and everything on them 24 mm further right. Every island x
+# in this script is the board's of 2026-12-09, the comments' numbers too
+W, H, T = 127.0, 34.0, 1.6
+DX = 52.0                    # the sensor island lies this much further right than on revision 1.0 (28 until the stretch)
+SLOT_X = (100.0, 101.5)
 SLOTS_Y = ((3.0, 14.5), (19.5, 31.0))
-TONGUE_CUTOUTS = ((92.5, 14.0, W + 1, 15.5), (92.5, 14.0, 94.0, 21.5), (94.0, 25.5, W + 1, 27.0))
-HOLES = ((3.5, 3.5), (3.5, 30.5), (99.5, 3.5), (99.5, 30.5))      # H1..H4, 3.2 mm
+TONGUE_CUTOUTS = ((116.5, 14.0, W + 1, 15.5), (116.5, 14.0, 118.0, 21.5), (118.0, 25.5, W + 1, 27.0))
+HOLES = ((3.5, 3.5), (3.5, 30.5), (123.5, 3.5), (123.5, 30.5))    # H1..H4, 3.2 mm
 FRAME_HOLES = ((15.5, 31.3), (66.5, 4.0))                          # FH1, FH2, 2.2 mm (FH1 at y 30.8 until 2026-12-07)
 # spots kept free of parts for the bracket's posts (FRAME_FEET)
 FRAME_FEET = ((10.7, 0.6, 14.6, 5.6), (12.6, 28.6, 18.2, 33.4), (63.8, 0.6, 69.6, 7.4), (60.8, 26.4, 64.4, 31.4),
               (27.0, 9.0, 32.4, 17.0), (45.8, 21.2, 48.4, 27.4), (19.8, 0.6, 23.4, 3.9))   # the sixth from x 44.6 until 2026-12-05 (the 2512 resistor's lands; C29 stands there since 2026-12-06)
 SW_BOOT, SW_RESET = (28.0, 1.83), (36.0, 1.83)   # Alps SKRTLAE010, guide bosses on y 1.83, button up
 LED = (8.3, 5.6)             # beside the panel's left edge: 8.3 since 2026-12-07 (9.2 from 2026-12-04, 8.9 / 2.0 before)
-USB_X, QWIIC_X = 33.05, 43.5
+USB_X = 33.05                # the Qwiic connector J2 at x 43.5 is gone (2026-12-09: the radar has its pins)
 # test pads on the back (1.0 mm bare copper): the back shell's posts keep off them
 # (TP3 and TP8 stood at 70.6 and 62.9 here until 2026-12-04: they had moved 1.7 mm right with the panel)
+# (TP25 at 44.9 / 10.4, the Qwiic supply's, went with the Qwiic port on 2026-12-09)
 BACK_PADS = ((40.0, 19.6), (49.6, 22.6), (72.3, 30.6), (44.6, 24.2), (47.6, 15.5), (50.2, 13.3), (45.4, 16.5),
              (45.6, 19.6), (49.8, 17.5), (60.0, 2.4), (53.6, 8.4), (55.2, 10.0), (56.8, 8.4), (58.4, 10.0), (60.0, 8.4),
-             (52.5, 18.9), (39.6, 26.4), (52.0, 10.0), (44.9, 10.4),
+             (52.5, 18.9), (39.6, 26.4), (52.0, 10.0),
              # 2026-12-07: TP12, TP14, TP15 (the microphone's lines) back, with TP9 and TP10 (I2C) in a diagonal
              # row right of the USB connector; TP8 and TP23 moved, the serial pads and the old TP9/TP10/TP12 gone
              (41.6, 32.6), (45.0, 31.8), (48.4, 31.0), (51.8, 30.2), (55.2, 29.4))
@@ -67,14 +72,29 @@ PARTS = {
     # does, a base and a tapered cap, at its smallest (scd41() below). 6.5 until 2026-12-08
     "U6 SCD41": (51.95 + DX, 2.45, 62.05 + DX, 12.55, 6.8),
     "J1 USB-C": (28.58, 27.1, 37.52, 34.45, 3.26),
-    "J2 Qwiic": (40.5, 0.67, 46.5, 5.0, 2.95),
     "D1 LED": (LED[0] - 0.8, LED[1] - 0.8, LED[0] + 0.8, LED[1] + 0.8, 0.35),
-    "U7 SGP41": (95.08, 8.08, 97.52, 10.52, 0.9),   # 2.3 mm right and 0.7 mm up since 2026-12-06 (the light sensor)
+    "U7 SGP41": (119.08, 8.08, 121.52, 10.52, 0.9),   # 2.3 mm right and 0.7 mm up since 2026-12-06 (the light sensor)
     "U5 SHT45": (71.05 + DX, 18.25, 72.55 + DX, 19.75, 0.5),
-    "U8 BMP581": (82.0, 23.95, 84.0, 25.95, 0.75),
+    "U8 BMP581": (106.0, 23.95, 108.0, 25.95, 0.75),
     "J5 panel connector": (62.9, 8.2, 68.7, 25.3, 2.0),
     "L2 boost inductor": (49.1, 23.0, 53.1, 27.0, 3.0),
 }
+# Radar J6 (2026-12-09): an HLK-LD2412 or an HLK-LD2410S, one fitted by hand, both centred on 88 / 17
+# (hardware/rev-2.0/tools/gen_footprints.py). Their outlines from Hi-Link's figures; their heights are not measured:
+# both sit on a pin spacer of about 2.5 mm, the LD2410S's board 1.2 mm on it with parts up to about 0.85 mm
+# (gen_models.py: 4.55 mm), the LD2412's not drawn. RADAR_H is the room kept for either, up to its parts' tops
+RADAR_H = 5.0
+RADAR = {"J6 LD2412": (82.5, 3.0, 93.5, 31.0), "J6 LD2410S": (78.0, 7.0, 98.0, 27.0)}
+for name, r in RADAR.items():
+    PARTS[name] = r + (RADAR_H,)
+# their pins leave the board's back (LD2412 pins 1 to 7, LD2410S 8 to 12): the back shell keeps clear of them
+RADAR_PINS = tuple((84.19 + 2.54 * i, 3.9) for i in range(4)) + tuple((85.46 + 2.54 * i, 30.1) for i in range(3)) + \
+    tuple((96.46, 8.62 + 2.54 * i) for i in range(5))
+# The front over the radar (Norman, 2026-12-09): flat outside, thinned from inside to RADAR_PLATE over both modules'
+# outlines. Hi-Link wants the cover half a wavelength thick, or at most an eighth of one in a low-permittivity
+# material (0.98 mm for ABS, 0.89 for PC at 24.125 GHz, LD2410C manual table 3); PETG and ASA are not in its
+# table. The antenna-to-cover distance stays about 3 mm, not the 6.2 mm Hi-Link asks for: test the range.
+RADAR_PLATE = 0.9
 # the side-push switches, turned by 180 degrees: body, and the button that stands about 0.2 mm past
 # the top edge (Alps drawing: 2.05 mm from the boss line to the button's tip)
 for name, (x, y) in (("SW2 BOOT", SW_BOOT), ("SW1 RESET", SW_RESET)):
@@ -86,10 +106,10 @@ for name, (x, y) in (("SW2 BOOT", SW_BOOT), ("SW1 RESET", SW_RESET)):
 LOW_PARTS = {
     "C1": (32.88, 14.66, 34.93, 18.14), "C2": (33.31, 7.97, 36.79, 10.03), "C3": (68.95, 24.72, 72.0, 26.28),
     "C4": (69.22, 30.5, 71.13, 31.5), "C5": (7.2, 28.17, 10.69, 30.22), "C6": (8.47, 31.09, 10.38, 32.11),
-    "C7": (10.58, 30.59, 12.48, 31.61), "C8": (101.5, 18.05, 102.5, 19.95), "C9": (77.57, 13.35, 79.62, 16.84),
-    "C10": (90.5, 4.67, 91.5, 6.58), "C11": (93.1, 8.03, 94.11, 9.94), "C12": (98.95, 7.4, 100.86, 8.41),
-    "C13": (85.04, 25.19, 86.96, 26.2), "C14": (85.04, 23.8, 86.96, 24.81), "C15": (43.25, 13.67, 46.3, 15.22),
-    "C16": (43.53, 8.09, 45.44, 9.11), "C17": (49.62, 5.07, 51.18, 8.12), "C18": (51.22, 5.07, 52.78, 8.12),
+    "C7": (10.58, 30.59, 12.48, 31.61), "C8": (125.5, 18.05, 126.5, 19.95), "C9": (101.57, 13.36, 103.62, 16.84),
+    "C10": (114.5, 4.67, 115.5, 6.58), "C11": (117.09, 8.03, 118.1, 9.94), "C12": (122.94, 7.39, 124.85, 8.41),
+    "C13": (109.04, 25.19, 110.96, 26.2), "C14": (109.04, 23.8, 110.96, 24.81),
+    "C17": (49.62, 5.07, 51.18, 8.12), "C18": (51.22, 5.07, 52.78, 8.12),
     "C19": (52.82, 5.07, 54.38, 8.12), "C20": (57.68, 19.22, 60.72, 20.78), "C21": (56.03, 5.07, 57.57, 8.12),
     "C22": (54.43, 5.07, 55.97, 8.12), "C23": (57.62, 5.07, 59.18, 8.12), "C24": (59.22, 5.07, 60.78, 8.12),
     "C25": (49.35, 20.38, 52.84, 22.42), "C26": (53.88, 25.25, 55.93, 28.75), "C27": (56.12, 20.0, 57.68, 23.05),
@@ -99,11 +119,11 @@ LOW_PARTS = {
     "R3": (37.49, 13.92, 38.51, 15.88), "R4": (37.49, 16.33, 38.51, 18.28),
     "R6": (11.02, 27.72, 12.05, 29.67), "R7": (23.78, 4.42, 24.81, 6.38), "R8": (18.7, 27.72, 19.73, 29.67),
     "R9": (17.44, 4.42, 18.47, 6.38), "R10": (18.7, 4.42, 19.73, 6.38), "R11": (16.17, 4.42, 17.19, 6.38),
-    "R14": (98.92, 8.78, 100.88, 9.82),
-    "R15": (47.09, 12.42, 48.12, 14.38), "R16": (42.53, 6.78, 44.47, 7.81), "R17": (40.51, 6.78, 42.47, 7.81),
+    "R14": (122.93, 8.78, 124.88, 9.81),
+    "R15": (75.38, 28.53, 76.41, 30.47),
     "R18": (59.49, 25.18, 60.51, 27.14), "R19": (59.38, 22.86, 60.41, 24.81), "R20": (38.51, 14.48, 40.47, 15.52),
     "R21": (47.49, 18.44, 48.51, 20.39), "R22": (10.02, 6.08, 11.98, 7.12), "U1": (30.75, 19.11, 34.25, 23.3),
-    "U2": (35.0, 15.16, 37.0, 17.64), "U3": (67.95, 26.31, 71.45, 30.5), "U9": (43.21, 9.41, 46.69, 13.59),
+    "U2": (35.0, 15.16, 37.0, 17.64), "U3": (67.95, 26.31, 71.45, 30.5),
     # the protection switch in the supply (2026-12-06; a WSON part 0.8 mm high) with its three small
     # parts, where the 2512 series resistor of 2026-12-05 stood; the fuse F1 is gone. C29's courtyard
     # ends just before the frame foot, which stays as narrow as it was made for the resistor (from x 45.8)
@@ -111,13 +131,16 @@ LOW_PARTS = {
     "C29": (44.22, 24.1, 45.78, 27.15),
     # on the sensor island since 2026-12-06/07: the bus's pull-ups at the BMP581's vias, the microphone (LGA,
     # 0.98 mm) with C30 and R25, the light sensor (0.6 mm) with C31
-    "R12": (83.32, 26.88, 85.28, 27.92), "R13": (78.62, 24.68, 80.58, 25.72),
-    "U11": (87.18, 26.49, 90.42, 30.59), "C30": (88.32, 30.59, 90.24, 31.61), "R25": (88.33, 25.18, 90.29, 26.22),
-    "U12": (92.96, 0.72, 96.64, 4.18), "C31": (91.89, 2.24, 92.91, 4.16),
+    "R12": (107.32, 26.89, 109.28, 27.92), "R13": (102.62, 24.69, 104.57, 25.72),
+    "U11": (111.18, 26.5, 114.42, 30.59), "C30": (112.32, 30.59, 114.24, 31.61), "R25": (112.34, 25.19, 114.28, 26.22),
+    "U12": (116.97, 0.73, 120.63, 4.17), "C31": (115.9, 2.24, 116.91, 4.16),
     # 2026-12-08: the CC lines' resistors R26, R27 and C32 (USB-C source current on IO1), C33 at U1's supply
     # pin; R2 1.9 mm up for CC2's way out, R5 gone (SENS_EN on IO8)
     "R26": (27.93, 23.02, 28.96, 24.97), "R27": (27.93, 21.14, 28.96, 23.08), "C32": (19.75, 27.44, 21.66, 28.45),
     "C33": (30.94, 18.08, 32.85, 19.08),
+    # 2026-12-09: the radar's 5 V switch U13 (TPS25200, as U10) with its limit R28 and C34, and R15 (its enable's
+    # pull-down) beside it; the Qwiic port's U9, C15, C16, R16 and R17 are gone
+    "U13": (76.66, 28.91, 79.25, 31.89), "R28": (76.47, 27.39, 78.41, 28.42), "C34": (79.59, 30.97, 80.6, 32.88),
 }
 LOW_HEIGHT = 1.45
 
@@ -145,7 +168,7 @@ STANDOFF = 0.3               # walls and posts stop this far from the board, so 
 LIP_T, LIP_H, LIP_FIT = 0.9, 1.0, 0.1
 
 # sensor chamber, as on the 1.0 case moved back by DX
-PARTITION = (76.35, 77.15)                     # 0.8 mm, 0.35 mm of air to the slot's edges
+PARTITION = (100.35, 101.15)                     # 0.8 mm, 0.35 mm of air to the slot's edges
 FINS_Y = tuple((a + 0.6, b - 0.6) for a, b in SLOTS_Y)   # the mill leaves round corners
 # The island rests against the front shell (2026-12-08, Norman). Until then every wall of the front stopped STANDOFF
 # above it, and the island, held only by the back shell's pins in H3 and H4, could rise that far: on the 1.0 case's
@@ -155,45 +178,45 @@ FINS_Y = tuple((a + 0.6, b - 0.6) for a, b in SLOTS_Y)   # the mill leaves round
 # smaller than the fins), and the hood's closed wall comes down to the board under H3 (HOOD_REST, a strip the pre-order
 # check found free of parts and bare copper). The island can then rise only by what the print leaves, ISLAND_LIFT
 # (about one of its 0.1 mm layers). Nothing changes behind it: it keeps its room down to the posts, held, not clamped.
-LEDGE_X1 = 78.2
+LEDGE_X1 = 102.2
 LEDGE_Y = ((FINS_Y[0][0], FINS_Y[0][0] + 4.0), (FINS_Y[1][1] - 4.0, FINS_Y[1][1]))   # y 3.6 to 7.6, 26.4 to 30.4
 ISLAND_LIFT = 0.1
-CELL_WALL = (91.6, 92.4)                       # x; from the shelf to the bottom wall
+CELL_WALL = (115.6, 116.4)                       # x; from the shelf to the bottom wall
 SHELF = (12.7, 13.5)                           # y; from the cell wall to the end wall
 VENT, GRID = 1.2, 2.4
 SENSOR_X = tuple(round(x + DX, 1) for x in (51.2, 53.6, 56.0, 58.4, 60.8, 65.6, 68.0, 70.4, 72.8))
 
 # SGP41 hood (2026-12-08; variant F of docs/research/microphone-and-light-sensor.md, the strips the second
-# pre-order check found free of parts and bare copper): the grille is solid over x 91.6 to 102.3 above the shelf,
-# and walls hang from it. Towards the top wall closed, down to STANDOFF above the board, from x 91.6 (C10's
-# courtyard ends at 91.5); round H3 it steps down to y 5.4 (the back shell's pin ends at 5.0). Below, the shelf of
+# pre-order check found free of parts and bare copper): the grille is solid over x 115.6 to 126.3 above the shelf,
+# and walls hang from it. Towards the top wall closed, down to STANDOFF above the board, from x 115.6 (C10's
+# courtyard ends at 115.5); round H3 it steps down to y 5.4 (the back shell's pin ends at 5.0). Below, the shelf of
 # the SHT45's cell closes it. Open towards the end wall. On the chamber's side a wall on the cell wall's line: it
 # ended 4.0 mm above the board until the third independent review (Norman, 2026-12-08: 1.5 mm gaps on both sides
-# closed it in too much; without that wall the grille's slots at x 86.4 and 88.8 saw the part, with the SCD41 drawn
+# closed it in too much; without that wall the grille's slots at x 110.4 and 112.8 saw the part, with the SCD41 drawn
 # as a box). With the SCD41 drawn as Sensirion draws it, a base and a tapered cap, that gap let straight light from
-# the top wall's vents at x 84 to 87 and from the grille's slots at x 79 to 87 onto the SGP41, crossing the wall's
+# the top wall's vents at x 108 to 111 and from the grille's slots at x 103 to 111 onto the SGP41, crossing the wall's
 # line from 0.8 to 3.9 mm above the board (the review's B2 had found two of them); a lower gap does not help. Since
 # then the wall closes the hood from STANDOFF up to HOOD_SIDE_TOP and the hood is open above it, up to the grille:
-# any ray from the chamber's vents or slots (z 7.3 at most, x 89.4 at most) to the SGP41's top crosses x 92.4 at
+# any ray from the chamber's vents or slots (z 7.3 at most, x 113.4 at most) to the SGP41's top crosses x 116.4 at
 # 4.94 mm at most. check() traces the rays from every top-wall vent, grille slot and right end wall vent to the part.
-HOOD_CLOSED = ((91.6, 4.3, 97.4, 5.1), (96.6, 4.3, 97.4, 6.2), (96.6, 5.4, 102.3, 6.2))
-HOOD_SIDES = ((91.6, 5.1, 92.4, 12.7),)      # on the cell wall's line, from the closed wall to the shelf
+HOOD_CLOSED = ((115.6, 4.3, 121.4, 5.1), (120.6, 4.3, 121.4, 6.2), (120.6, 5.4, 126.3, 6.2))
+HOOD_SIDES = ((115.6, 5.1, 116.4, 12.7),)      # on the cell wall's line, from the closed wall to the shelf
 HOOD_SIDE_TOP = 5.0
-HOOD_X = (91.6, 102.3)
-HOOD_REST = (96.6, 5.4, 102.3, 6.2)          # the closed wall's part below H3, down to the board (see LEDGE_X1)
+HOOD_X = (115.6, 126.3)
+HOOD_REST = (120.6, 5.4, 126.3, 6.2)          # the closed wall's part below H3, down to the board (see LEDGE_X1)
 # Labyrinth wall in the hood (the third independent review's B3, 2026-12-08): the hood is open towards the right
 # end wall, whose vents at y 7.2, 9.6 and 12.0 saw the SGP41's top straight (5251 rays). A wall across the hood
-# between the closed wall and the shelf, between C12/R14 (to x 100.88) and the end wall, from STANDOFF above the
+# between the closed wall and the shelf, between C12/R14 (to x 124.88) and the end wall, from STANDOFF above the
 # board up to BAFFLE_TOP: a ray from the vents' top (z 5.6 at the wall's inner face) to the SGP41's far edge
-# (x 95.08, z 0.9) crosses x 101.1 at 4.34. Air comes over it: 2.9 mm up to the grille. Bridges between the closed
+# (x 119.08, z 0.9) crosses x 125.1 at 4.34. Air comes over it: 2.9 mm up to the grille. Bridges between the closed
 # wall and the shelf when printed.
-BAFFLE_X, BAFFLE_TOP = (101.1, 101.9), 4.4
-# Light sensor U12 (variant F): ceiling light falls through the top-wall vents at x 93.6 and 96.0, parallel to the
+BAFFLE_X, BAFFLE_TOP = (125.1, 125.9), 4.4
+# Light sensor U12 (variant F): ceiling light falls through the top-wall vents at x 117.6 and 120.0, parallel to the
 # board and past the sensor's face; a matte 45 degree wedge in the corner between the top wall, the front plate and
 # the hood's closed wall turns it towards the board. Its face runs from the hood wall at WEDGE_LOW up to the top
 # wall at WEDGE_LOW + 4.6, above the vents' top (5.6) so that they stay open; a ray through a vent at mid height
 # meets it right above the sensor (y 2.45). The grille slots over it go. Print it in a light colour.
-WEDGE_X = (92.8, 96.8)
+WEDGE_X = (116.8, 120.8)
 WEDGE_LOW = 1.5              # as the hood's side gaps: 0.1 mm over the courtyards of C31 and U12 (as 1.45 mm boxes)
 
 
@@ -201,10 +224,11 @@ def grid(x0, x1):
     return tuple(round(x0 + GRID * i, 1) for i in range(round((x1 - x0) / GRID) + 1))
 
 
-# electronics vents as the concept has them: the top wall leaves the buttons and the Qwiic opening
-# free and has none between x 70 and the partition; the bottom wall leaves the USB opening free
-TOP_X = grid(4.8, 24.0) + grid(50.4, 74.4) + SENSOR_X        # to 74.4 since 2026-12-04 (69.6, as the concept)
-BOTTOM_X = grid(4.8, 24.0) + grid(40.8, 74.4) + SENSOR_X      # 72.0 and 74.4, below the fold, since 2026-12-04
+# electronics vents as the concept has them: the top wall leaves the buttons free, the bottom wall the USB opening.
+# Since 2026-12-09 both run on over the radar's strip up to the partition (the LD2412 gives about 0.45 W there), and
+# the top wall has them from x 40.8, where the Qwiic opening was (it left out x 26.4 to 48.0 until then)
+TOP_X = grid(4.8, 24.0) + grid(40.8, 98.4) + SENSOR_X
+BOTTOM_X = grid(4.8, 24.0) + grid(40.8, 98.4) + SENSOR_X
 END_Y = grid(2.4, 31.2)
 FRONT_VENT_Z = (0.4, 5.6)
 BACK_VENT_Z = (-4.7, -2.3)
@@ -216,14 +240,14 @@ HOOK_PLAY = 0.2              # between the nose and the bar it catches: the nose
                              # not printed); 0.2 before, with the 45 degree face
 # The back shell's right end wall has no vents beside the hooks: its hook pockets take those places.
 END_Y_RIGHT = tuple(y for y in END_Y if not any(a - 1.5 < y < b + 1.5 for a, b in HOOKS_Y))
-# The back shell has slots all round on the 2.4 mm grid (2026-12-04), x 4.8 to 100.8; none where the partition
-# (76.8) or the cell wall (91.2, and the same in the top wall) meets a wall, none beside the hooks. The front
-# shell has slots only where the back has them, and leaves some out: the buttons, the Qwiic and USB-C
-# openings. At the right end it has them beside the hooks
+# The back shell has slots all round on the 2.4 mm grid (2026-12-04), x 4.8 to 124.8; none where the partition
+# (100.8) or the cell wall (115.2, and the same in the top wall) meets a wall, none beside the hooks. The front
+# shell has slots only where the back has them, and leaves some out: the buttons and the USB-C opening. At the right end it has them beside the hooks
 # too, which hang below its wall.
-BACK_X = tuple(x for x in grid(4.8, 100.8) if x not in (76.8, 91.2))
+BACK_X = tuple(x for x in grid(4.8, 124.8) if x not in (100.8, 115.2))
 assert set(TOP_X) <= set(BACK_X) and set(BOTTOM_X) <= set(BACK_X)
-KEYHOLES_X = (18.0, 57.0 + DX)                 # 67 mm apart
+KEYHOLES_X = (18.0, 57.0 + DX)  # 91 mm apart since the stretch (67 before), centred on the case (2026-12-09, Norman):
+                                # the right one behind the island, where it was on the 103 mm board, its pocket closed
 
 # display: window, lip and skirt
 WINDOW = (VISIBLE[0] - 0.15, VISIBLE[1] - 0.15, VISIBLE[2] + 0.15, VISIBLE[3] + 0.15)
@@ -259,8 +283,8 @@ PIN_D, PIN_LEN = 2.0, 1.2                      # in the 2.2 mm holes, ending 0.4
 SUPPORTS = FRAME_HOLES + ((29.7, 13.0), (47.2, 25.0), (62.5, 28.9), (21.6, 2.4))
 SUPPORT_D = 3.0
 
-# Microphone U11 (2026-12-08): its port (the board's 0.5 mm hole, 88.8 / 29.25) opens into a channel in the back
-# shell that runs straight down to the bottom wall's vent at x 88.8, as wide as that vent (FUNNEL_W at the port and
+# Microphone U11 (2026-12-08): its port (the board's 0.5 mm hole, 112.8 / 29.25) opens into a channel in the back
+# shell that runs straight down to the bottom wall's vent at x 112.8, as wide as that vent (FUNNEL_W at the port and
 # at the wall), from the vents' lower edge up to the board; the board's back closes it from above. Its walls reach
 # the board's back (no foam, Norman): until the third independent review (B5, 2026-12-08) they stopped 0.1 mm short
 # like the posts, a slit of about 1.2 mm2 into the island's back room, and TDK asks for a good seal between the
@@ -272,7 +296,7 @@ SUPPORT_D = 3.0
 # second pre-order check found a corridor 2.0 mm wide free of any copper from the port to y 32.7 and 4.0 mm free of
 # bare copper to the edge. Port to the wall's outer face about 7 mm: a quarter wave rings at about 12 kHz, above
 # the 8 kHz the firmware's 16 kHz sampling uses. No gasket is drawn (TDK's AN-1003 asks for the smallest path).
-MIC_PORT = (88.8, 29.25)
+MIC_PORT = (112.8, 29.25)
 FUNNEL_W, DUCT_WALL = (VENT, VENT), 0.8
 DUCT_ROOF = (H - 0.3, 0.5)      # from y 33.7 (the routed edge's -0.2 and 0.1 more) to the wall, 0.5 mm thick
 
@@ -461,6 +485,9 @@ def front_shell():
             box(px1 + g, py0 - g, px1 + g + SKIRT, FOLD_ROOM[1] - 0.5, SKIRT_Z0, zi),
             box(px1 + g, FOLD_ROOM[3] + 0.5, px1 + g + SKIRT, py1 + g, SKIRT_Z0, zi)]
     holes.append(box(*WINDOW, zi - 1, FRONT + 1))
+    # radar: the plate thinned to RADAR_PLATE from inside over both modules' outlines (flat outside); printed face
+    # down, the pocket's floor is a top face
+    cut += [box(*r, zi - 0.01, FRONT - RADAR_PLATE) for r in RADAR.values()]
     # bezel: the window's edge chamfered, BEZEL deep, so it opens 2 x BEZEL_W wider at the front face; prints
     # face down without support (each layer steps 0.06 mm in). A straight edge of 0.5 mm stays above the glass.
     w, h = WINDOW[2] - WINDOW[0], WINDOW[3] - WINDOW[1]
@@ -505,8 +532,6 @@ def front_shell():
     holes.append(ycyl(SW_RESET[0], BUTTON_Z, 1.6, yo - 1, yi))
     # USB-C: 13 x 7.2 mm for the plug's grip, open at the seam
     cut.append(box(USB_X - 6.5, Y1, USB_X + 6.5, Y1 + WALL + 1, SEAM, 5.6))
-    # Qwiic: 8.0 x 4.4 mm in the top wall, a plug with its cable passes through
-    cut.append(box(QWIIC_X - 4.0, Y0 - WALL - 1, QWIIC_X + 4.0, Y0, -0.2, 4.2))
     # hooks at the right end: rigid, inside the back shell's end wall, a nose behind a bar of that wall.
     # Its holding face is flat, HOOK_PLAY under the bar: a 45 degree face (until 2026-12-04) slid along the
     # bar under a pull and pushed the hook inwards, and the first print's halves opened at this end. Printed,
@@ -561,7 +586,7 @@ def back_shell():
     mx, my = MIC_PORT
     w0, w1 = FUNNEL_W
     add.append(funnel(w0 + 2 * DUCT_WALL, w1 + 2 * DUCT_WALL, my - w0 / 2 - DUCT_WALL, zi, SEAM))
-    holes.append(funnel(w0, w1, my - w0 / 2, BACK_VENT_Z[0], SEAM))      # the wall's own vent at x 88.8 lets it out
+    holes.append(funnel(w0, w1, my - w0 / 2, BACK_VENT_Z[0], SEAM))      # the wall's own vent at x 112.8 lets it out
     # its roof where it runs past the board's edge, so that it does not open into the gap round the board
     roof = (box(mx - w1 / 2 - 0.05, DUCT_ROOF[0], mx + w1 / 2 + 0.05, Y1, SEAM - DUCT_ROOF[1], SEAM),)
     # keyholes: 8 mm for the screw's head, a 4 mm slot above it, a pocket the head slides up into,
@@ -711,11 +736,21 @@ def check(front, back, brk, pcb):
     rays = [(a, b) for a in sources for b in targets if seen(front, a, b) and seen(parts, a, b)]
     assert not rays, f"light falls straight onto the SGP41: {len(rays)} rays, {rays[:6]}"
     wall = HOOD_CLOSED[0][1]
-    for x in (93.6, 96.0):
+    for x in (117.6, 120.0):
         assert seen(front, (x, Y0 - WALL - 0.1, 3.0), (x, 2.5, 3.0)), f"the vent at x {x} does not reach the wedge"
-    ux, uy = 94.8, 2.45
+    ux, uy = 118.8, 2.45
     assert seen(front, (ux, uy, 0.7), (ux, uy, WEDGE_LOW + wall - uy - 0.05)), "the light sensor does not see the wedge"
 
+    # the radar's pins below the board: nothing of the back shell within 1.0 mm of one, down to its back plate
+    for x, y in RADAR_PINS:
+        hit = back & cyl(x, y, 2.0, Z_BACK + BACK_PLATE + 0.01, SEAM)
+        assert hit is None or abs(hit.volume) < 1e-6, f"the back shell stands under the radar's pin at {x:.2f} / {y}"
+    # the front plate over the radar is RADAR_PLATE thick, and flat outside
+    for r in RADAR.values():
+        cx, cy = (r[0] + r[2]) / 2, (r[1] + r[3]) / 2
+        probe = box(cx - 1, cy - 1, cx + 1, cy + 1, FRONT - RADAR_PLATE - 0.05, FRONT - RADAR_PLATE + 0.05)
+        hit = front & probe
+        assert hit is not None and abs(hit.volume - probe.volume / 2) < 1e-4, "the front over the radar is not RADAR_PLATE thick"
     for x, y in SUPPORTS:
         near = min(math.dist((x, y), p) for p in BACK_PADS) - SUPPORT_D / 2 - 0.5
         assert near >= 0.5, f"the back shell's post at {x} / {y} comes {near:.2f} mm near a test pad"
@@ -732,7 +767,8 @@ def check(front, back, brk, pcb):
         "LED shroud beside the LED": gap(front, "D1 LED"),
         "front shell to the module": gap(front, "U4 module"),
         "front shell to the USB-C shell": gap(front, "J1 USB-C"),
-        "front shell to the Qwiic header": gap(front, "J2 Qwiic"),
+        "front shell to the LD2412": gap(front, "J6 LD2412"),
+        "front shell to the LD2410S": gap(front, "J6 LD2410S"),
         "front shell to the SHT45": gap(front, "U5 SHT45"),
         "hood to the SGP41": gap(front, "U7 SGP41"),
         "front shell to the light sensor": round(front.distance_to(box(*LOW_PARTS["U12"], 0, 0.6)), 2),   # 0.6 mm high
