@@ -212,8 +212,9 @@ void log_scan(const ScanResult &result)
 
 void wait_for_power_up()
 {
-    // The sensor rail is on from power-up (pull-up on SENS_EN), so the time since boot counts.
-    const int64_t ready_us = static_cast<int64_t>(kPowerUpMs) * 1000;
+    // From when board::init() switched the rail on (revision 2.0's is off until then, 1.0's is on
+    // from power-up).
+    const int64_t ready_us = board::sensor_rail_on_since_us() + static_cast<int64_t>(kPowerUpMs) * 1000;
     const int64_t now_us = esp_timer_get_time();
     if (now_us < ready_us) {
         vTaskDelay(pdMS_TO_TICKS((ready_us - now_us) / 1000) + 1);

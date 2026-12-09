@@ -1,6 +1,8 @@
 // Board bring-up: which board this is, and the switchable supply rails.
 #pragma once
 
+#include <cstdint>
+
 #include "esp_err.h"
 
 #include "board/pins.h"
@@ -10,7 +12,8 @@ namespace board {
 
 // Call once at start-up, before any other pin is used (the LED, the button and the sensor bus
 // take their pins from pins()). Reads the board ID (board/revision.h) and then, on a known board,
-// drives SENS_EN high (sensor rail on, as its pull-up already holds it), on revision 1.0 QWIIC_EN low
+// drives SENS_EN high (sensor rail on: on revision 1.0 its pull-up already holds it on, on 2.0 it
+// is off until here, held low by its pull-down since 2026-12-09), on revision 1.0 QWIIC_EN low
 // (Qwiic rail off, its bus pins plain inputs without the pull-ups they have from reset), on revision
 // 2.0 RADAR_EN low (the LD2412's 5 V off, the radar's serial lines plain inputs likewise) and, on revision 1.0,
 // puts the internal pull-down on the BMP580 interrupt line, which floats until the BMP580 is set
@@ -33,6 +36,10 @@ const PinMap &pins();
 // ESP_ERR_NOT_SUPPORTED on a board whose ID is not known.
 esp_err_t set_sensor_rail(bool on);
 bool sensor_rail_on();
+// When the sensor rail was last switched on, in esp_timer microseconds since boot: the sensors'
+// start-up time counts from there. Revision 2.0's rail is off until init() switches it on (R21);
+// on 1.0 it is on from power-up (R5), and init()'s time is a safe, slightly late value for it.
+int64_t sensor_rail_on_since_us();
 
 // Qwiic rail +3V3_QWIIC (revision 1.0: connector and its bus pull-ups), off by default. Same rule as
 // above for the Qwiic bus driver. Nothing uses the Qwiic bus yet: only the measuring command

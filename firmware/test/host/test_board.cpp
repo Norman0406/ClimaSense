@@ -102,7 +102,7 @@ TEST(PinMap, Revision1AsOnTheBoard)  // docs/hardware/schematic.md
 TEST(PinMap, Revision2AsOnTheBoard)  // docs/hardware/rev-2.0.md, "Pin map"
 {
     const PinMap &m = board::pin_map(Revision::R2_0);
-    EXPECT_EQ(m.sens_en, 8);   // IO1 until 2026-12-08
+    EXPECT_EQ(m.sens_en, 10);  // IO1 until 2026-12-08, IO8 until 2026-12-09
     EXPECT_EQ(m.cc_sense, 1);  // the USB-C source's current, on an ADC1 pin
     EXPECT_EQ(m.bmp_int, board::kNoPin);  // dropped for the microphone (2026-12-06)
     EXPECT_EQ(m.mic_sck, 4);
@@ -119,7 +119,7 @@ TEST(PinMap, Revision2AsOnTheBoard)  // docs/hardware/rev-2.0.md, "Pin map"
     EXPECT_EQ(m.epd_sck, 15);
     EXPECT_EQ(m.epd_cs, 17);
     EXPECT_EQ(m.epd_dc, 16);
-    EXPECT_EQ(m.epd_rst, 10);
+    EXPECT_EQ(m.epd_rst, 8);   // IO10 until 2026-12-09
     EXPECT_EQ(m.epd_busy, 11);
     // the rest as on 1.0
     const PinMap &r1 = board::pin_map(Revision::R1_0);

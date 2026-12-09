@@ -4,6 +4,7 @@
 #include "esp_check.h"
 #include "esp_log.h"
 #include "esp_rom_sys.h"
+#include "esp_timer.h"
 
 namespace board {
 
@@ -18,6 +19,7 @@ constexpr uint32_t kIdSettleUs = 100;
 Revision g_revision = Revision::Unknown;
 const PinMap *g_pins = &kPinsUnknown;
 bool g_sensor_rail_on = true;
+int64_t g_sensor_rail_on_since_us = 0;
 bool g_qwiic_rail_on = false;
 bool g_radar_supply_on = false;
 
@@ -108,7 +110,10 @@ esp_err_t init()
         return ESP_OK;
     }
 
+    // The sensor rail on. On revision 2.0 it is off until here (R21 holds SENS_EN low in reset and
+    // until the pin is set up, 2026-12-09); on 1.0 R5 holds it on from power-up.
     ESP_RETURN_ON_ERROR(config_output(g_pins->sens_en, true), kTag, "SENS_EN");
+    g_sensor_rail_on_since_us = esp_timer_get_time();
     // The Qwiic bus's pins (revision 1.0) and the radar's serial lines (2.0) as plain inputs, as
     // set_qwiic_rail(false) and set_radar_supply(false) leave them. They are among IO18 to IO23, which
     // come out of reset with the chip's pull-up (about 45 kOhm; ESP32-C6 datasheet, table 2-1,
@@ -169,12 +174,17 @@ esp_err_t set_sensor_rail(bool on)
         ESP_RETURN_ON_ERROR(release_pins(g_pins->i2c_sens_sda, g_pins->i2c_sens_scl), kTag, "release sensor bus");
     }
     ESP_RETURN_ON_ERROR(gpio_set_level(gpio(g_pins->sens_en), on ? 1 : 0), kTag, "SENS_EN");
+    if (on && !g_sensor_rail_on) {
+        g_sensor_rail_on_since_us = esp_timer_get_time();
+    }
     g_sensor_rail_on = on;
     ESP_LOGI(kTag, "sensor rail %s", on ? "on" : "off");
     return ESP_OK;
 }
 
 bool sensor_rail_on() { return g_sensor_rail_on; }
+
+int64_t sensor_rail_on_since_us() { return g_sensor_rail_on_since_us; }
 
 esp_err_t set_qwiic_rail(bool on)
 {
