@@ -1,18 +1,20 @@
 # Radar presence sensor for revision 2.0
 
-Date: 2026-12-09 · Status: **research for the decision of 2026-12-09** (Norman: "I want to build it". An HLK-LD2410C goes onto revision 2.0 before it is ordered, on a board stretched by 24 mm right of the display connector J5, on the Qwiic port's pins; the order waits for it; [`../decisions.md`](../decisions.md), "Revision 2.0: radar presence sensor"). **Nothing is drawn yet.** Background: [`../hardware/next-revision.md`](../hardware/next-revision.md) section 4, [`hardware-options.md`](hardware-options.md). Presence from Bluetooth tags, a different approach that is already in the firmware, is in [`presence-sensing.md`](presence-sensing.md).
+Date: 2026-12-09 · Status: **research for the decisions of 2026-12-09** (Norman: "I want to build it". A radar goes onto revision 2.0 before it is ordered, on a board stretched by 24 mm right of the display connector J5, on the Qwiic port's pins; the order waits for it. First decided as an HLK-LD2410C; later the same day changed to **two footprints, HLK-LD2412 or HLK-LD2410S, one fitted per board by Norman**: "Then let's fix it. We go with LD2412 and LD2410S"; [`../decisions.md`](../decisions.md), "Revision 2.0: radar presence sensor"). **Nothing is drawn yet.** Background: [`../hardware/next-revision.md`](../hardware/next-revision.md) section 4, [`hardware-options.md`](hardware-options.md). Presence from Bluetooth tags, a different approach that is already in the firmware, is in [`presence-sensing.md`](presence-sensing.md).
 
 ## Summary
 
-- **What it detects:** people, whether they move or keep still. Hi-Link lists people "static, micro-moving, sitting and lying" (manual, section 2). It cannot report still objects; they are background. It cannot tell a person from other things that move: animals, swaying curtains, plants in a draft and fans count as presence (section 5.5).
-- **The part:** Hi-Link HLK-LD2410C-P, LCSC C19723500. This is a 24 GHz FMCW module that runs its own detection and reports over a serial port. It measures 16 × 22 mm, and the -P version has its five pins fitted.
+- **What it detects:** people, whether they move or keep still. It cannot report still objects; they are background. It cannot tell a person from other things that move: animals, swaying curtains, plants in a draft and fans count as presence.
+- **The parts:** two Hi-Link 24 GHz modules, each running its own detection and reporting over a serial port at 115200 baud. The board carries holes for both; **one is fitted per board, bought separately and soldered by Norman** (the one exception to the rule that the fab assembles everything). The aim is to compare them on real boards ("Second round" below).
+  - **HLK-LD2412:** the best detector of Hi-Link's family for people keeping still, to 9 m, ±75°, with an energy per 0.75 m step. 3.3 or 5 V, **90 mA on average**, more than 200 mA available. 11 × 28 mm, pins at both short ends.
+  - **HLK-LD2410S:** low power. Presence and one distance, still people to about 4 m. 3.3 V, **about 0.12 mA**. 20 × 20 mm, five pins along one edge. No Bluetooth.
 - **Where:** the board grows from 103 × 34 to 127 × 34 mm. The radar sits in the new strip, between the tail's fold room and the slot, with the island moved 24 mm right. The case grows to 131.6 mm.
-- **Pins:** the ESP32-C6 has none free. The radar takes the Qwiic port's three: IO18 and IO19 as the serial port, IO3 to switch the radar's 5 V. The Qwiic port (J2, U9) goes.
-- **Power:** 5 V, 79 mA on average, 130 mA at most in Hi-Link's plot. The manual asks for a supply that can give more than 200 mA. **The budget's total goes from 1.0 to 1.2 A** (Norman, 2026-12-09), so R23 goes from 71.5 to 60.4 kΩ (U10's limit 1.47 to 1.75 A). **Proposed** ("Power" below, not decided): a second TPS25200 as the radar's switch, limited to 206 to 316 mA (374 kΩ).
-- **Heat:** about 0.4 W whenever the radar is on, 1 mm from the slot and across it from the SCD41. How much it warms the island must be estimated and then measured.
-- **The front over it:** Hi-Link asks for the antenna-to-cover distance to be a multiple of 6.2 mm. Ours would be about 3.1 mm, so the case's front needs a raised, thinner window over the radar, or a test.
-- **Bluetooth:** on by default, with the default password "HiLink", and it can change the radar's settings and firmware. The firmware turns it off.
-- **Assembly:** a through-hole module. JLCPCB's library lists it with no stock (LCSC has 576). Its pins look long enough to reach past the 3.5 mm of air behind the board.
+- **Pins:** the ESP32-C6 has none free. The radar takes the Qwiic port's three: IO18 and IO19 as the serial port, shared by both footprints, and IO3 to switch the LD2412's 5 V. The Qwiic port (J2, U9) goes.
+- **Power:** the LD2412 runs from a switched 5 V (proposed: a second TPS25200, limited to 206 to 316 mA). **The budget's total goes from 1.0 to 1.2 A** (Norman, 2026-12-09), so R23 goes from 71.5 to 60.4 kΩ (U10's limit 1.47 to 1.75 A). The LD2410S runs from `+3V3_SENS` (Norman: "Option 2"), which `SENS_EN` already switches.
+- **Heat:** the LD2412 gives about 0.45 W while it is on, beside the slot; the LD2410S about 0.4 mW. Whether the LD2412 warms the SHT45 measurably is one of the things the comparison is for.
+- **The front over it:** Hi-Link asks for the antenna-to-cover distance to be a multiple of 6.2 mm. Ours would be about 3 mm, so the case's front needs a raised, thinner window over the radar, or a test with both modules.
+- **Bluetooth:** the LD2412 has it (its protocol has Bluetooth settings); the firmware turns it off. The LD2410S has none.
+- **Assembly:** both through-hole modules, soldered by hand. Their pins must not reach past the 3.5 mm of air behind the board; to be measured on the modules.
 
 ## Parts considered
 
@@ -20,14 +22,62 @@ Prices and stock read on 2026-12-09.
 
 | Part | What it is | For this board |
 | --- | --- | --- |
-| **Hi-Link HLK-LD2410C-P** (LCSC C19723500) | 24 GHz FMCW module with its own processor, 16 × 22 mm, serial port, 5 V, Bluetooth | **Chosen.** LCSC: 576 in stock, 5.10 USD each, 3.09 USD at the top price break. JLCPCB's library: listed ("SMD,22x16mm"), stock 0 |
+| Hi-Link HLK-LD2410C-P (LCSC C19723500) | 24 GHz FMCW module with its own processor, 16 × 22 mm, serial port, 5 V, Bluetooth | **First choice, replaced the same day by the LD2412 and LD2410S** ("Second round"). LCSC: 576 in stock, 5.10 USD each, 3.09 USD at the top price break. JLCPCB's library: listed ("SMD,22x16mm"), stock 0 |
 | Hi-Link HLK-LD2410B-P (LCSC C5183132) | The same family, 35 mm long and 7 mm wide, 70 mA | JLCPCB: 723 in stock, 5.51 USD each. At 35 mm it is longer than the board is tall (34 mm); not pursued |
 | Acconeer A121 | 60 GHz radar chip with its antennas in the package (fcCSP50, 5.2 × 5.5 × 0.88 mm, 0.5 mm ball pitch) | A chip, not a module: 1.8 V core, SPI and two more lines, and the host runs the detection. No pins free for it |
-| Acconeer XM125 | A121 plus an STM32L431 running a presence detector, I2C at 0x52, 18.6 × 15 mm | About 17 to 26 USD; not at LCSC. Its wake-up line can be tied high, so it needs I2C only. SparkFun's SEN-24540 carries it on Qwiic boards (49.95 USD), a way to try 60 GHz on the Qwiic port without designing it in |
+| Acconeer XM125 | A121 plus an STM32L431 running a presence detector, I2C at 0x52, 18.6 × 15 mm | **In JLCPCB's library after all** (C5837899: 104 in stock, 32.80 USD; corrected in the second round). Needs a 1.8 V rail besides 3.3 V. Its wake-up line can be tied high, so it needs I2C only. SparkFun's SEN-24540 carries it on Qwiic boards (49.95 USD), a way to try 60 GHz on the Qwiic port without designing it in |
 
-The LD2410C was chosen (Norman, 2026-12-09) because it does its own detection, LCSC stocks it, it costs a few dollars, and the module comes with its pins fitted.
+The LD2410C was chosen first (Norman, 2026-12-09) because it does its own detection, LCSC stocks it, it costs a few dollars, and the module comes with its pins fitted. Once Norman said the modules can be bought separately and soldered by hand, stock stopped counting, and the second round below replaced it.
 
-## The module
+## Second round: the LD2412 and the LD2410S
+
+Later on 2026-12-09, Norman asked for the LD2410S to be compared, then for other options; once he said the modules can be bought separately (for example from AliExpress) and soldered by hand, stock stopped counting. The deciding quantity for a temperature and humidity sensor turned out to be **heat**: every Hi-Link module except the LD2410S runs its radar continuously at 50 to 90 mA.
+
+### The two chosen
+
+| | HLK-LD2412 | HLK-LD2410S |
+| --- | --- | --- |
+| Detects | moving and still people, sitting and lying; 0.75 to 9 m in 0.75 m steps (0.5 m by command), ±75° | someone or no one, and one distance; still people to about 4 m, moving to 8 to 10 m (the manual gives both), ±0.35 m |
+| Report | state and distances; in engineering mode an energy for each step | in its minimal mode a state byte (0 or 1 no one, 2 or 3 someone) and one distance in cm. Hi-Link's protocol document describes a standard mode (command 0x007A) that adds a strength per step; not read (the copy found is behind a bot check) |
+| Settings | nearest and farthest step, a sensitivity for each step (0 to 100), no-one duration, OUT's level; a built-in light sensor can gate the output | nearest and farthest step (up to 16), no-one delay 10 to 120 s, report rates 0.5 to 8 Hz, response speed, trigger and hold thresholds per step |
+| Supply | 3.3 or 5 V, more than 200 mA available, **90 mA on average** | 3.0 to 3.6 V, **0.12 mA typical** (0.04 to 0.6 mA); asks for no strong ripple below 100 kHz; peak current not given |
+| Size, pins | 11 × 28 mm; at one short end TX, RX, GND, 3V3, at the other OUT, GND, 5V, each row 0.9 mm in from its end, 2.54 mm pitch (manual, figure 5) | 20 × 20 mm, board 1.2 mm; five pins along one edge, 2.54 mm: 3V3, GND, OT1 (TX), RX, OT2 (presence) |
+| Serial | 115200 baud, protocol V1.05 | 115200 baud, its own protocol (manual section 5) |
+| Bluetooth | yes (protocol: Bluetooth settings) | none in the manual |
+| Low power | none: no sleep or standby command in its manual or protocol; Hi-Link makes no low-power LD2412 | built for batteries |
+
+The LD2412 replaces the LD2410C: it is rated better for people keeping still, reaches farther, and can run at 3.3 V; community comparisons name it the step up from the LD2410. The LD2410S is the only low-power module of the family. Which of the two serves the board is what the comparison on real boards decides: if the LD2412 warms the SHT45 measurably, the LD2410S is the answer; if the LD2410S misses people keeping still, the LD2412 is.
+
+### Hi-Link's other modules
+
+| Module | Why not |
+| --- | --- |
+| LD2410C | the first choice; the LD2412 detects still people better and also runs at 3.3 V |
+| LD2410B | as the C plus a phone app; 35 mm long, longer than the strip |
+| LD2402 | 3.3 V, 50 mA (0.17 W), 20 × 20 mm, 115200 baud; described as an older presence part, thinly documented |
+| LD2401 | 3.3 V, 79 mA, UART, Bluetooth on by default; JLCPCB's library lists it as I2C, which its datasheet listing contradicts |
+| LD2420 | batches ship different firmware with different report formats |
+| LD2450 | tracks up to three people with X/Y positions; 5 V, 44 × 15 mm; loses people keeping still beyond about 2 m |
+| LD2411S | distance (Doppler) module, weak at still people |
+| LD6002, LD6002B, LD6002C | 60 GHz: breathing and heart rate, 3D presence, falls; 12 to 16 USD; more than a wall sensor needs |
+
+### Acconeer XM125
+
+Read in its datasheet v1.2 and Acconeer's integration and I2C guides. It is the only option found that is low power, detects still people (a slow-motion score down to breathing, besides a fast-motion score, and a distance in mm), sits on the island's I2C bus at 0x52 (no pins; the Qwiic port could stay), and is placed by the fab. Against it: about 33 USD each, a 28-pad LGA that cannot be soldered by hand (one reflow only), and a separate 1.8 V rail for the radar chip, whose regulator must take a step from about 3 to 75 mA. It needs `WAKE_UP` high to answer on I2C. 0.33 mW at 2.75 m and one update a second. Set aside for the two Hi-Link modules.
+
+### The strip with both footprints
+
+![Proposal: the LD2412 and the LD2410S in the same strip](../images/rev-2.0/radar-ld2412-ld2410s.png)
+
+**Proposed**, to be confirmed with the placement before anything is routed:
+- **LD2412** upright at the strip's right side, x 88 to 99, y 0.8 to 28.8: its four-pin end (TX, RX, GND, 3V3) at the top, its three-pin end (OUT, GND, 5V) at the bottom, near its 5 V switch.
+- **LD2410S** at x 78 to 98, y 1 to 21, its pin row at x 79.3. Its body covers the LD2412's top row, which is empty when the S is fitted; the S's row lies outside the LD2412.
+- The two sets of holes never share a hole: the pin orders differ completely, and one shared row would put 5 V on the S's ground.
+- Open: which side of the LD2410S its pins leave (Hi-Link's photo shows the antennas on the front, the processor on the back), and where the island's six lines on the bottom layer run once the board is stretched; the LD2412's bottom row reaches y 28.75.
+
+## The LD2410C (the first choice)
+
+Kept for reference: the module first decided on 2026-12-09. Its protocol and its cover rules are close to the LD2412's.
 
 From Hi-Link's manual v1.00 (2022-11-07), section 7 and figures 6, 7 and 11, and LCSC's photos:
 
@@ -69,7 +119,7 @@ No free area of the board as routed fits the module: the panel covers x 12.5 to 
 
 **Chosen: the board stretched by 24 mm right of J5** (Norman's idea).
 - **The strip:** everything right of x 76 moves 24 mm right: the slot, the island, its holes H3 and H4, and the case's partition. That opens x 76.0 to 100.0, between the end of the tail's fold room (`FOLD_ROOM` in `gen_pcb.py`, x 71.7 to 76.0, y 8.65 to 25.93) and the slot, which moves to x 100.0 to 101.5.
-- **The module:** at x 77 to 99, y 1 to 17, in the top half. Its 22 mm side runs along the board, as in Hi-Link's wall-mount plot. Its pin row is at its lower edge, towards the 5 V feed near U3.
+- **The module:** drawn here is the LD2410C of the first decision, at x 77 to 99, y 1 to 17. The two modules now chosen and their proposed places in the strip are in "Second round" above.
 - **Sizes:** board 127 × 34 mm, case 131.6 × 38.6 mm.
 - **In the generator:** `gen_pcb.py` places the island with one offset, `DX = 28.0` (its shift from revision 1.0). The hand-drawn copper that reaches the island has to be checked and redrawn: the six lines to the island (`BUNDLE`), and whatever else crosses the slot.
 - **Its gains:** the board and the case stay rectangles, and the radar sits behind the flat front, beside the panel.
@@ -82,34 +132,35 @@ No free area of the board as routed fits the module: the panel covers x 12.5 to 
 
 ## Circuit
 
-| Module pin | Goes to | Notes |
-| --- | --- | --- |
-| VCC | a switched 5 V from `+5V`, behind U10 | the switch is enabled by IO3 |
-| GND | ground | |
-| TX | IO19 (`QWIIC_SDA` until now) | the ESP32-C6's receive line |
-| RX | IO18 (`QWIIC_SCL` until now) | the ESP32-C6's transmit line |
-| OUT | open | no pin left; the serial reports carry the same state |
+| Signal | LD2412 pin | LD2410S pin | Goes to | Notes |
+| --- | --- | --- | --- | --- |
+| Supply | 5V | 3V3 | LD2412: a switched 5 V from `+5V`, behind U10, enabled by IO3. LD2410S: `+3V3_SENS` | the LD2412's 3V3 pin stays open (it takes either) |
+| Ground | GND, G | GND | ground | |
+| Module's TX | TX | OT1 | IO19 (`QWIIC_SDA` until now) | the ESP32-C6's receive line, shared by both footprints |
+| Module's RX | RX | RX | IO18 (`QWIIC_SCL` until now) | the ESP32-C6's transmit line, shared |
+| Presence | OUT | OT2 | open | no pin left; the serial reports carry the same state |
 
 Which of IO18 and IO19 sends and which receives can still be swapped; the UART goes through the GPIO matrix.
 
-- **Goes:** the Qwiic connector J2, its regulator U9 with its capacitors, the port's two pull-ups, its test pad TP25 (`+3V3_QWIIC`), and its opening in the case's top wall. Today's decision to give J2 no ESD protection (`decisions.md`, overnight review) lapses with it.
-- **Stays:** R15 on IO3, which holds the enable low while the chip is in reset, so the radar stays off until the firmware switches it on.
+- **Goes:** the Qwiic connector J2, its regulator U9 with its capacitors, the port's two pull-ups, its test pad TP25 (`+3V3_QWIIC`), and its opening in the case's top wall. Today's decision to give J2 no ESD protection (`decisions.md`, overnight review) lapses with J2.
+- **Stays:** R15 on IO3, which holds the enable low while the chip is in reset, so the LD2412 stays off until the firmware switches it on.
 - **New:**
-  - The module, with a footprint drawn from Hi-Link's figure 7 (0.9 mm holes, 2.54 mm pitch).
-  - A 5 V switch: **proposed, a second TPS25200** (U10's part, C128401, already on the BOM, its footprint already drawn and checked), with its limit resistor and the capacitors its datasheet's typical circuit asks for ("Power" below).
-- **Why switched:** the firmware must be able to take the Qwiic port's share off a source that offers only USB's default ([`../hardware/rev-2.0.md`](../hardware/rev-2.0.md#pin-map), "Read what the source offers"). The same rule now applies to the radar.
-- **Back-feed:** while the radar's 5 V is off, the transmit line must not drive its RX pin high. That current would flow into the unpowered module through its input. In reset, the chip's weak pull-ups on IO18 and IO19 feed a small current into the module's pins. Whether that matters has to be checked.
+  - Both footprints, drawn from Hi-Link's figures (0.9 mm holes, 2.54 mm pitch).
+  - The LD2412's 5 V switch: **proposed, a second TPS25200** (U10's part, C128401, already on the BOM, its footprint already drawn and checked), with its limit resistor and the capacitors its datasheet's typical circuit asks for ("Power" below).
+- **Why the LD2412 is switched:** the firmware must be able to take its share off a source that offers only USB's default ([`../hardware/rev-2.0.md`](../hardware/rev-2.0.md#pin-map), "Read what the source offers"), and to switch its heat off. 5 V rather than 3.3 V keeps its 90 mA off the 3.3 V regulators.
+- **Why the LD2410S is not:** at about 0.12 mA it needs no switch for power or heat. On `+3V3_SENS` the firmware can still restart a hung module by cycling the sensor rail (it restarts the island's sensors too), and the rail comes from a linear regulator, which suits Hi-Link's request for little ripple below 100 kHz.
+- **Back-feed:** while the LD2412's 5 V is off, the transmit line must not drive its RX pin high; the same holds for the LD2410S while `+3V3_SENS` is off. In reset, the chip's weak pull-ups on IO18 and IO19 feed a small current into the module's pins. Whether that matters has to be checked.
 
 ### Power
 
 - **The row it takes:** the power budget's Qwiic row is 0.2 A ([`../hardware/rev-2.0.md`](../hardware/rev-2.0.md#power-budget); set by U9's heat).
-- **What it draws:** 79 mA on average and 130 mA at most in Hi-Link's figure 11. The manual asks for a supply that can give more than 200 mA.
-- **Not known:** the surge when the switch turns the module on. Figure 11 starts with the module running.
+- **What it draws:** the LD2412 90 mA on average (Hi-Link's manual, section 5; figure 9 plots it); the manual asks for a supply that can give more than 200 mA. (The LD2410C of the first decision: 79 mA on average, 130 mA at most in its figure 11.) The LD2410S draws its 0.12 mA from `+3V3_SENS` and is not in this branch.
+- **Not known:** the surge when the switch turns the module on, and the LD2412's peak current.
 
 **Proposed switch: a second TPS25200** (TI SLVSCJ0F, July 2025; not decided):
 - **Enable:** turns on above 1.9 V and off below 0.6 V (section 5.5), so IO3 drives it directly; R15 holds it off in reset. Leakage ±2 µA.
 - **Soft start:** the output rises in 2.05 to 3.2 ms (section 5.6, with 1 µF and 100 Ω), so the module's own input capacitors charge slowly. Whether the surge then stays under the limit below is to be measured on a module.
-- **Off:** while disabled it blocks reverse current and pulls its output down through 480 to 625 Ω. The radar's supply is then really off, which Hi-Link's Bluetooth rule depends on.
+- **Off:** while disabled it blocks reverse current and pulls its output down through 480 to 625 Ω. The radar's supply is then really off (the LD2410C's Bluetooth rule depended on that).
 - **Limit:** from TI's equation 1 with a 1 % resistor, **374 kΩ gives 206 to 316 mA** (258 typical). The lowest limit stays above Hi-Link's "more than 200 mA", and the highest is what the radar's branch can take in any fault. 383 kΩ would give 200 to 309 mA, exactly on Hi-Link's figure. Both are within TI's 33 to 1100 kΩ.
 - **Why this part:** it is already on the BOM (no new part type at JLCPCB), and its footprint follows TI's land pattern and passed both pre-order checks. It limits the current as well as switching. A plain load switch would give the radar's branch no limit of its own.
 
@@ -133,15 +184,15 @@ Which of IO18 and IO19 sends and which receives can still be swapped; the UART g
 
 ## Heat
 
-- **How much:** about 0.4 W (79 mA at 5 V) whenever the radar is on.
-- **Where:** 1 mm from the slot, across it from the SCD41 at the island's top left. The SHT45 sits lower, at the island's right end. Heat rises to the top wall, and the case's partition separates the two chambers.
+- **How much:** the LD2412 about 0.45 W (90 mA at 5 V) whenever it is on; the LD2410S about 0.4 mW.
+- **Where:** beside the slot, across it from the SCD41 at the island's top left. The SHT45 sits lower, at the island's right end. Heat rises to the top wall, and the case's partition separates the two chambers.
 - **Vents:** the case needs top-wall vents over x 76 to 100. Today it has them only up to x 74.4 ([`../hardware/rev-2.0-case.md`](../hardware/rev-2.0-case.md), "Vents").
 - **Estimate first:** with the board's heat model used for U10 in the second pre-order check.
-- **Then measure:** on the first board the firmware can switch the radar off (IO3), so its effect on the SHT45 shows as a difference.
+- **Then measure:** on a board with the LD2412 the firmware can switch it off (IO3), so its effect on the SHT45 shows as a difference; a board with the LD2410S is the comparison.
 
 ## The front over the radar
 
-Hi-Link's rules for the cover (section 8):
+Hi-Link's rules for the cover (LD2410C manual section 8; the LD2412's manual section 6 gives the same: H one or one and a half wavelengths, 12.4 or 18.6 mm, ±1.2 mm; D half a wavelength ±20 %, or an eighth or less):
 - The distance H from the antenna to the cover's inner face should be a multiple of half a wavelength in air, 6.2 mm. 12.4 or 18.6 mm (±1.2) are preferred where there is room.
 - The cover's thickness D should be half a wavelength in its material (±20 %), or failing that at most an eighth of one in a low-εr material.
 - Table 3 at 24.125 GHz gives: ABS (εr 2.5) 3.92 mm and 0.98 mm; PC (3.0) 3.58 mm and 0.89 mm.
@@ -149,7 +200,7 @@ Hi-Link's rules for the cover (section 8):
 - No metal in front of it.
 
 Ours:
-- **Where the antenna sits:** the front's inner face is 6.6 mm above the board (front 7.8 mm, plate 1.2 mm). The antenna is about 3.5 mm above the board: the spacer's 2.5 mm plus about 1.0 mm of module, an assumption to measure on a module.
+- **Where the antenna sits:** the front's inner face is 6.6 mm above the board (front 7.8 mm, plate 1.2 mm). The antenna is about 3.5 mm above the board: the pins' spacer of about 2.5 mm plus the module, an assumption to measure on each module. The LD2412's and the LD2410S's antennas will not sit at the same height (the S's board is 1.2 mm thick), so a window must suit both, or be tested with both.
 - **The problem:** H ≈ 3.1 mm, half the 6.2 mm Hi-Link asks for.
 - **Way 1:** raise the front over the radar by 3.1 mm (H 6.2 mm). Make the plate there about 0.9 mm thin, or 3.6 to 3.9 mm thick, the material's value once its εr is known.
 - **Way 2:** keep the flat front and test the range through it with a loose module before the case is printed.
@@ -157,15 +208,19 @@ Ours:
 
 ## Assembly
 
-- **The -P module** comes with its pins fitted (LCSC's photos). JLCPCB solders through-hole parts as an option; whether it takes this one is to be checked at ordering.
-- **Getting it into JLCPCB's stock:** JLCPCB's library lists C19723500 with no stock. It has to be pre-ordered from LCSC into JLCPCB's stock, or sent in.
-- **The pins' length:** below the spacer they look about 6 mm long. Through a 1.6 mm board that leaves about 4.4 mm on the back, against 3.5 mm of air behind the board in the case. They must be trimmed after soldering, or the back shell needs a pocket. Measure a module.
-- **The footprint check:** `check_fab.py` compares placements with JLCPCB's own footprints. This part's EasyEDA data must be fetched like the others.
+- **By hand:** Norman buys the modules separately (for example from AliExpress) and solders one per board. The fab places everything else, the LD2412's switch included, on every board.
+- **The pins:** the LD2412 shown in Hi-Link's photos has pins at both ends; the LD2410S comes with five pins fitted at the factory. Which side the LD2410S's pins leave decides whether its antennas face the room; to be checked on a module or in sellers' photos.
+- **The pins' length:** they must not reach past the 3.5 mm of air behind the board in the case. Trim after soldering, or the back shell needs a pocket. Measure the modules.
+- **The footprints:** not in `check_fab.py`'s comparison, since the fab does not place them; they go into the board but not into the BOM or the placement file.
 
 ## Firmware
 
-- **The serial link:** UART1 through the GPIO matrix, 256000 baud, 8N1.
-- **The parser:** free of ESP-IDF code and covered by GoogleTest, written from Hi-Link's *LD2410C Serial communication protocol* v1.00 (2022-11-07). Read 2026-12-09:
+- **The serial link:** UART1 through the GPIO matrix, 115200 baud, 8N1, for both modules.
+- **Which module is fitted:** found at start, with no setting. Listen for the LD2410S's frames (always powered on `+3V3_SENS`); if none come within a couple of seconds, switch the LD2412's 5 V on with IO3 and listen for its frames. With neither, the radar is reported missing and IO3 stays low.
+- **Two parsers,** each free of ESP-IDF code and covered by GoogleTest:
+  - **LD2412,** from Hi-Link's *LD2412 Serial Communication Protocol* V1.05 (2024-08-08). Its frames are the LD2410C's (below): reports `F4 F3 F2 F1` … `F8 F7 F6 F5` with data type 0x02 basic or 0x01 engineering, commands `FD FC FB FA` … `04 03 02 01`. The basic report is the state (0x00 none, 0x01 moving, 0x02 still, 0x03 both; 0x04 to 0x06 during its background-noise calibration), the moving target's distance in cm and energy, the still target's distance and energy; engineering mode adds an energy per step. Its own command words (step size 0.75 or 0.5 m, nearest and farthest step, no-one duration, OUT's level, sensitivities, light-sensor gating, Bluetooth) are read from that document when the parser is written.
+  - **LD2410S,** from its manual V1.2, section 5 (and Hi-Link's *LD2410S serial communication protocol* V1.00 once a readable copy is found): minimal reports of a state and one distance; settings through the "generic parameters" commands 0x7000/0x7100 and the per-step thresholds 0x7200 to 0x7500. ESPHome's `ld2410s` component uses the minimal mode and is a second reference.
+- **The LD2410C's protocol,** read for the first decision, *LD2410C Serial communication protocol* v1.00 (2022-11-07), kept for reference:
   - **Reports** (section 2.3), sent unasked:
     - The frame: `F4 F3 F2 F1`, a 2-byte length, the data type (0x02 basic, 0x01 engineering mode), `0xAA`, the target data, `0x55`, `0x00`, then `F8 F7 F6 F5`.
     - The basic data: the state (0x00 none, 0x01 moving, 0x02 still, 0x03 both), the moving target's distance in cm (2 bytes) and strength (1 byte), the still target's distance and strength, and a detection distance in cm (2 bytes).
@@ -189,18 +244,18 @@ Ours:
 
     - Settings survive a power cut.
   - **Newer versions:** an ESP-IDF component in Espressif's registry (`jef-sure/ld2410c`) cites protocol v1.09, which was not found. Read it, if Hi-Link publishes it, before the parser is final.
-- **Bluetooth off** at the first start, and checked at every start: command 0x00A4 with value 0x0000, then a restart (0x00A3); the setting takes effect only after it (section 2.2.12). Left on, anyone within about 4 m who knows the default password can change the radar's settings and firmware.
+- **Bluetooth off** (LD2412) at the first start, and checked at every start, with its Bluetooth command and a restart, as for the LD2410C (command 0x00A4 with value 0x0000, then 0x00A3; section 2.2.12 there). Left on, anyone within reach who knows the default password could change the radar's settings and firmware. The LD2410S has no Bluetooth.
 - **The radar's supply:**
-  - Never switch it more than 5 times within 3 s; that would turn Bluetooth back on.
-  - Keep the transmit line low or an input while the radar is off.
-  - Switch it off when the source offers only USB's default current.
+  - LD2412: switch its 5 V (IO3) off when the source offers only USB's default current, and to measure its heat.
+  - Keep the transmit line low or an input while the module's supply is off (IO3 low, or `SENS_EN` off for the LD2410S).
+  - LD2410S: cycle `+3V3_SENS` only to restart a hung module; it restarts the island's sensors too.
 - **Published:**
-  - In the state message: presence, whether moving or still, and the distance.
+  - In the state message: presence and the distance; with the LD2412 also whether moving or still.
   - For Home Assistant: an occupancy entity.
-- **Settings** (in the portal and over MQTT, in a radar section, offered only on a board with a radar, like the display's `has_display`):
+- **Settings** (in the portal and over MQTT, in a radar section, offered only on a board with a radar, like the display's `has_display`, and only those the fitted module has):
   - on or off;
-  - the farthest step for moving and for still targets;
-  - the sensitivity of each 0.75 m step;
+  - the nearest and farthest step;
+  - the sensitivity or threshold of each step;
   - the no-one duration.
   The module keeps them itself, so the firmware writes them only when they differ.
 - **The pin map:** revision 2.0's map in `board/pins.h` changes, since IO18, IO19 and IO3 stop being the Qwiic port. No revision 2.0 board is built yet, so its board ID stays.
@@ -209,15 +264,16 @@ Ours:
 
 | What | When |
 | --- | --- |
-| The 5 V switch: a second TPS25200 with 374 kΩ is proposed ("Power") | Norman's yes, before the schematic |
+| The LD2412's 5 V switch: a second TPS25200 with 374 kΩ is proposed ("Power") | Norman's yes, before the schematic |
 | The power budget: 1.2 A, R23 60.4 kΩ (decided); U10's and C29's fault heat at 1.75 A to be redone | before the schematic |
-| The radar's switch-on surge, measured on a module | before the first board's bring-up |
-| Hi-Link's serial protocol: v1.00 read; v1.09, cited elsewhere, not found | before the parser is final |
-| The module's thickness and the spacer's height (the antenna's height), the pins' length | on a module; before the case |
-| The front over the radar: raised window, thickness, or a test of the flat front | before the case is printed |
-| The heat at the island: estimated with the heat model, then measured | before ordering; on the first board |
-| Back-feed into the unpowered module's RX pin | before the schematic |
-| JLCPCB: stock of C19723500, through-hole soldering, trimming the pins | at ordering |
+| The placement of both footprints in the strip (proposed, picture in "Second round") and where the island's six lines run on the stretched board | a to-scale picture and Norman's yes, before routing |
+| Which side the LD2410S's pins leave (its antennas must face the room) | on a module or sellers' photos; before the footprint |
+| The LD2412's switch-on surge and peak current; the LD2410S's peak current on `+3V3_SENS` | on modules; before the first board's bring-up |
+| Hi-Link's LD2410S serial protocol V1.00 (the standard mode, 0x007A) | before its parser is final |
+| The modules' heights (the antennas' heights) and their pins' length | on modules; before the case |
+| The front over the radar: raised window, thickness, or a test of the flat front with both modules | before the case is printed |
+| The LD2412's heat at the island: estimated with the heat model, then measured against a board with the LD2410S | before ordering; on the first boards |
+| Back-feed into an unpowered module's RX pin | before the schematic |
 
 ## Sources
 
@@ -227,3 +283,10 @@ Ours:
 - LCSC, HI-LINK HLK-LD2410C-P, <https://www.lcsc.com/product-detail/C19723500.html>: stock, prices and the front and back photos, read 2026-12-09.
 - JLCPCB's parts library through the jlcsearch service, 2026-12-09: C19723500 (stock 0, "SMD,22x16mm"), C5183132 (HLK-LD2410B-P, 723).
 - The board: courtyards dumped from `hardware/rev-2.0/climasense.kicad_pcb` on 2026-12-09; `FOLD_ROOM` and `DX` in `hardware/rev-2.0/tools/gen_pcb.py`; [`../hardware/rev-2.0.md`](../hardware/rev-2.0.md) (pin map, power budget) and [`../hardware/rev-2.0-case.md`](../hardware/rev-2.0-case.md) (front height, plate, vents, air behind the board).
+- Hi-Link, *HLK-LD2412 Human presence sensor module user manual* V1.01: sections 4.1 (figure 5, dimensions), 4.2 (pins), 4.3, 5 (electrical parameters), 6 (radome). <https://d.hlktech.net/download/HLK-LD2412/1/HLK-LD2412%20Human%20presence%20sensor%20module%20user%20manual%20V1.01%20(1).pdf>.
+- Hi-Link, *HLK-LD2412 Serial Communication Protocol* V1.05 (2024-08-08): sections 2.3.1 and 2.3.2 (reports). <https://assets.super.so/79c0d2a8-d37a-438f-8fbe-c44778f3b0dd/files/6b5abbe3-d359-4ef3-a125-61b32b1620b1/HLK-LD2412_Serial_Communication_Protocol_V1.05_240808.pdf>.
+- Hi-Link, *HLK-LD2410S User manual* V1.2 (2023-10-31): sections 2, 3.1 (pins), 4.3, 5 (protocol), 7 to 9. <https://www.elemon.com.ar/images/industry_news/11-HLK-LD2410S-User-manual-V1.2.pdf>. Its protocol document V1.00 (<https://www.tinytronics.nl/product_files/006002_HLK-LD2410S%20serial%20communication%20protocol-V1.00.pdf>) was behind a bot check and not read.
+- ESPHome, `ld2410s` component: <https://esphome.io/components/sensor/ld2410s/>.
+- Acconeer, *Entry+ Module XM125 datasheet* v1.2 (2023-10-04), *Hardware integration guideline*, *I2C Presence Detector user guide*: copies on SparkFun's documentation site, <https://docs.sparkfun.com/SparkFun_Qwiic_Pulsed_Radar_Sensor_XM125/>.
+- Community comparisons of Hi-Link's family: <https://www.atomic14.com/esp32/sensors/hlk-radar-decoder/>, <https://community.home-assistant.io/t/ld2410c-vs-2410b-vs-ld2410s-vs-2411-vs-hlk-ld2420-vs-ld2450/652599>.
+- JLCPCB's parts library through the jlcsearch service, 2026-12-09, second round: C5837899 (XM125, 104), C48935080 (LD2401, 79), C48935081 (LD2402, 158), C37750238, C38354605, C37897213 (LD6002 family, 3 to 9).

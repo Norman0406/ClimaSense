@@ -8,7 +8,7 @@ Revision 1.0's documents ([`schematic.md`](schematic.md), [`layout.md`](layout.m
 
 As of 2026-12-09:
 
-- **Reopened on 2026-12-09 for a radar presence sensor** (Norman; [`../decisions.md`](../decisions.md), "Revision 2.0: radar presence sensor"; research and placement study in [`../research/radar-presence.md`](../research/radar-presence.md)). An HLK-LD2410C goes on a board stretched by 24 mm right of J5 (127 × 34 mm), on the Qwiic port's pins: the Qwiic port goes. **Not drawn yet:** until it is, this page, the board, the order files and the case describe revision 2.0 without the radar, and the checks below are of that board. The order waits for it.
+- **Reopened on 2026-12-09 for a radar presence sensor** (Norman; [`../decisions.md`](../decisions.md), "Revision 2.0: radar presence sensor"; research and placement study in [`../research/radar-presence.md`](../research/radar-presence.md)). Two footprints, a Hi-Link HLK-LD2412 or HLK-LD2410S, one module fitted per board by Norman (changed the same day from an HLK-LD2410C), go on a board stretched by 24 mm right of J5 (127 × 34 mm), on the Qwiic port's pins: the Qwiic port goes. The LD2412 runs from a switched 5 V (IO3), the LD2410S from `+3V3_SENS`. **Not drawn yet:** until it is, this page, the board, the order files and the case describe revision 2.0 without the radar, and the checks below are of that board. The order waits for it.
 
 - **Overnight review and fix pass (2026-12-09, unattended): [`../../REVIEW-2026-12-09.md`](../../REVIEW-2026-12-09.md). Nothing in the design changed.**
   - **Tools:** the kicad-happy analyzers (schematic, board, cross-check, EMC, thermal, Gerbers), a blind pin-to-net check of 19 parts against their datasheets, and JLCPCB's stock and part type for all 43 BOM lines.
@@ -375,7 +375,7 @@ Only real parts can show: the soldering of the BMP581 on its new lands, of the S
 
 ## Next steps
 
-0. The radar ([`../research/radar-presence.md`](../research/radar-presence.md), "Open points"): settle the 5 V switch, the power budget and the module's dimensions; then the schematic, the stretched board (a to-scale picture and Norman's yes before anything is routed), a full run with every check, the order files, the case and the firmware's pin map.
+0. The radar ([`../research/radar-presence.md`](../research/radar-presence.md), "Open points"): settle the LD2412's 5 V switch, which side the LD2410S's pins leave, and the placement of both footprints; then the schematic, the stretched board (a to-scale picture and Norman's yes before anything is routed), a full run with every check, the order files, the case and the firmware's pin map.
 1. Bring up a revision 1.0 board and make the measurements above.
 2. Firmware: the display driver is written (2026-12-05), not run. With the first board: check which way round the picture is, look at SCK on its pad, and watch how much ghosting an hour of partial refreshes leaves ([`../firmware/architecture.md`](../firmware/architecture.md#display)).
 3. Decide the frame height; print the case ([`rev-2.0-case.md`](rev-2.0-case.md)) once a board exists.
