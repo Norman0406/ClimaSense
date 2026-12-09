@@ -13,7 +13,8 @@
 // on a board with a display; the light sensor's settings (veml6031...) only on a board with the light
 // sensor, the microphone's (ics43434...) only on a board with the microphone (BoardFeatures, from
 // board::parts(): the parts the board was built with, not whether they answer, so that a broken part
-// can still be switched off). Elsewhere a command that carries them is refused.
+// can still be switched off), radar_any_source only on a board with the radar's switch. Elsewhere a
+// command that carries them is refused.
 #pragma once
 
 #include <cstdint>
@@ -87,6 +88,7 @@ struct BoardFeatures {
     bool display = false;       // takes display_refresh_s (a display driver started)
     bool light_sensor = false;  // takes veml6031, veml6031_interval_s, veml6031_gain, veml6031_integration
     bool microphone = false;    // takes ics43434, ics43434_rate_hz, ics43434_offset_db
+    bool radar = false;         // takes radar_any_source (the radar's switched 5 V, revision 2.0)
 };
 
 // Applies a command to the current settings. `device_id` is checked against an "id" in the command
@@ -98,7 +100,8 @@ ConfigChange apply_config(std::string_view json, const AllSettings &current, std
 // The configuration report (retained): every field a command can set, and the ones only the portal
 // can, without the passwords (only whether one is set).
 // {"id":...,"name":...,"status_led":true,"tag_scan":true,"mqtt_config":true,
-//  "display_refresh_s":60 (only with a display),"interval_s":15,
+//  "display_refresh_s":60 (only with a display),"radar_any_source":false (only with the radar's
+//  switch),"interval_s":15,
 //  "ha_discovery":false,"ha_prefix":"homeassistant","sntp_server":...,"timezone":...,
 //  "wifi_power_save":"min","sht45":true,"scd41":"single_shot","scd41_interval_s":15,"sgp41":true,"bmp58x":true,
 //  "veml6031":true,"veml6031_interval_s":5,"veml6031_gain":"auto","veml6031_integration":"auto" (only with

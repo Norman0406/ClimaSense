@@ -142,7 +142,7 @@ TEST(RailCommand, RadarOnlyWhenTheSourceOffersEnough)  // board/source_current.h
     const auto on = parse_rail_command(R"({"radar":true})", weak);
     ASSERT_FALSE(on.has_value());
     EXPECT_EQ(on.error().front().field, "radar");
-    EXPECT_EQ(on.error().front().message, "the USB-C source offers default; the radar needs 1.5 A or more");
+    EXPECT_EQ(on.error().front().message, "the USB-C source offers default; the radar needs 1.5 A or more, or the setting radar_any_source");
     const auto off = parse_rail_command(R"({"radar":false})", weak);
     ASSERT_TRUE(off.has_value());
     EXPECT_EQ(off->radar, false);

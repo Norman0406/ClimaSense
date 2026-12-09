@@ -63,4 +63,11 @@ bool radar_supply_on();
 // ESP_ERR_INVALID_STATE while it is below. Thread-safe.
 SourceCurrent source_current();
 
+// The device setting radar_any_source (settings/device.h): with it, the radar's 5 V is also allowed on
+// USB's default and on a supply without CC lines (board::radar_allowed). Set once from the stored
+// settings at start (a change restarts the board); off until then. Thread-safe.
+void set_radar_any_source(bool on);
+// Whether the radar's 5 V may be on now: what the source offers, with the setting above.
+bool radar_power_allowed();
+
 }  // namespace board

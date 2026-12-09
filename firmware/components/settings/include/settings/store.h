@@ -32,6 +32,7 @@ inline constexpr const char *kStatusLed = "status_led";
 inline constexpr const char *kTagScan = "tag_scan";
 inline constexpr const char *kMqttConfig = "mqtt_config";
 inline constexpr const char *kDisplayRefresh = "disp_refresh";
+inline constexpr const char *kRadarAnySource = "radar_any";
 inline constexpr const char *kMqttHost = "mqtt_host";
 inline constexpr const char *kMqttPort = "mqtt_port";
 inline constexpr const char *kMqttUser = "mqtt_user";

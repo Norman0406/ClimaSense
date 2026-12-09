@@ -32,9 +32,15 @@ std::string_view to_string(SourceCurrent current);
 
 // The LD2412's 5 V (up to 0.3 A at its switch's limit) only from 1.5 A on: on USB's default the board
 // keeps within 500 mA (docs/hardware/rev-2.0.md, "Firmware"). Not while the source is unknown.
-constexpr bool radar_allowed(SourceCurrent current)
+// `any_source` (the device setting radar_any_source, off by default; Norman, 2026-12-09, risk review):
+// also on USB's default and on a supply without CC lines, for a USB-A charger rated 1.2 A or more,
+// which the CC lines cannot tell from a PC's port. At the user's risk; still not while unknown.
+constexpr bool radar_allowed(SourceCurrent current, bool any_source = false)
 {
-    return current == SourceCurrent::A1_5 || current == SourceCurrent::A3_0;
+    if (current == SourceCurrent::A1_5 || current == SourceCurrent::A3_0) {
+        return true;
+    }
+    return any_source && (current == SourceCurrent::Default || current == SourceCurrent::None);
 }
 
 // One reading every 10 ms or so. A lower class (or the first one) is taken after two equal readings:

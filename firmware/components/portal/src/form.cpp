@@ -163,6 +163,9 @@ FormResult apply_form(std::string_view body, const net::NetSettings &current_net
         r.device.tag_scan = form_value(body, field::kTagScan).status == FieldStatus::Present;
         r.device.mqtt_config = form_value(body, field::kMqttConfig).status == FieldStatus::Present;
     }
+    if (form_value(body, field::kRadarSection).status == FieldStatus::Present) {
+        r.device.radar_any_source = form_value(body, field::kRadarAnySource).status == FieldStatus::Present;
+    }
     FormValue refresh = form_value(body, field::kDisplayRefresh);
     if (refresh.status == FieldStatus::Malformed) {
         r.errors.push_back({field::kDisplayRefresh, "could not be read; please enter it again"});

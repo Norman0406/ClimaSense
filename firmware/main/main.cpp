@@ -370,7 +370,7 @@ void handle_rails_request(const telemetry::RailsRequest &request, bool board_kno
                                .qwiic = board::pins().qwiic_en != board::kNoPin,
                                .radar = board::pins().radar_en != board::kNoPin,
                                .display = display::working(),
-                               .radar_power = board::radar_allowed(board::source_current()),
+                               .radar_power = board::radar_power_allowed(),
                                .source = board::to_string(board::source_current())});
     if (!command) {
         const settings::ConfigError &first = command.error().front();
@@ -444,6 +444,10 @@ extern "C" void app_main()
     }
     const auto device = settings::load_device(store, settings::DeviceSettings{});
     log_loaded("device", device);
+    // The radar on any USB supply (revision 2.0; a change restarts the board, so once is enough).
+    if (board::pins().radar_en != board::kNoPin) {
+        board::set_radar_any_source(device.value.radar_any_source);
+    }
     ESP_LOGI(kTag, "device %s, name \"%.*s\"", net::device_id(),
              static_cast<int>(settings::display_name(device.value, net::device_id()).size()),
              settings::display_name(device.value, net::device_id()).data());
@@ -483,9 +487,10 @@ extern "C" void app_main()
     // The light sensor's and the microphone's settings by the board's revision, not by whether the
     // parts answer: a broken part can still be switched off (board::parts()).
     const board::BoardParts parts = board::parts(board::revision());
-    const auto features = [parts](bool display) {
+    const bool has_radar_switch = board::pins().radar_en != board::kNoPin;
+    const auto features = [parts, has_radar_switch](bool display) {
         return settings::BoardFeatures{.display = display, .light_sensor = parts.light_sensor,
-                                       .microphone = parts.microphone};
+                                       .microphone = parts.microphone, .radar = has_radar_switch};
     };
     telemetry::set_config_report(settings::config_json(all_settings, net::device_id(), features(has_display)));
     bool dump_erased = false;
@@ -542,6 +547,7 @@ extern "C" void app_main()
     portal_context.board_revision = board::to_string(board::revision()).data();  // a string literal
     portal_context.light_sensor = parts.light_sensor;
     portal_context.microphone = parts.microphone;
+    portal_context.radar = has_radar_switch;
     portal_context.pressure_sensor = parts.pressure_sensor.data();  // a string literal
     const auto open_portal = [] {
         if (const esp_err_t err = portal::open(portal_context); err != ESP_OK) {

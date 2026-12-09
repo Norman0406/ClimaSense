@@ -33,6 +33,10 @@ inline constexpr std::string_view kMqttConfig = "mqtt_cfg";  // checkbox: config
 inline constexpr std::string_view kDeviceSection = "device_form";
 // Seconds between two refreshes of the e-paper display; only on the page of a board with a display.
 inline constexpr std::string_view kDisplayRefresh = "disp_refresh";
+// The radar on any USB supply (settings::DeviceSettings::radar_any_source): only on the page of a board
+// with the radar's switch, with its own hidden marker, so that another board's page leaves it as it is.
+inline constexpr std::string_view kRadarAnySource = "radar_any";   // checkbox
+inline constexpr std::string_view kRadarSection = "radar_form";
 inline constexpr std::string_view kCountry = "country";
 inline constexpr std::string_view kSntpServer = "sntp";
 inline constexpr std::string_view kTimezone = "tz";
@@ -121,7 +125,8 @@ struct FormResult {
 // section's marker, like the LED. Wi-Fi power save "off" with the Bluetooth scan on is an error
 // (settings::radio_conflict). The display's refresh interval is taken like the other intervals; the
 // page of a board without a display does not send it, so it keeps its value there. The same for the
-// light sensor's and the microphone's fields, whose checkboxes count only with their own markers.
+// light sensor's and the microphone's fields, whose checkboxes count only with their own markers, and
+// for the radar's checkbox (field::kRadarSection).
 FormResult apply_form(std::string_view body, const net::NetSettings &current_net,
                       const settings::DeviceSettings &current_device,
                       const telemetry::MqttSettings &current_mqtt = {},

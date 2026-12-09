@@ -143,7 +143,7 @@ TEST(SettingsStore, KeysFitNvs)
     for (const char *k : {key::kWifiSsid, key::kWifiPassword, key::kWifiCountry, key::kSntpServer,
                           key::kTimezone, key::kDeviceName, key::kStatusLed, key::kTagScan, key::kMqttConfig,
                           key::kWifiPowerSave, key::kScd41Mode, key::kScd41Interval, key::kSht45, key::kSgp41,
-                          key::kBmp58x}) {
+                          key::kBmp58x, key::kDisplayRefresh, key::kRadarAnySource}) {
         EXPECT_LE(std::string_view(k).size(), 15u) << k;  // NVS: 15 characters plus NUL
     }
 }
@@ -536,4 +536,33 @@ TEST(DeviceSettings, SettingsStoredBeforeTheDisplayExistedStillLoad)
     EXPECT_FALSE(loaded.rejected);
     EXPECT_EQ(loaded.value.name.view(), "Bedroom");
     EXPECT_EQ(loaded.value.display_refresh_s, 60);  // not stored: the default
+    EXPECT_FALSE(loaded.value.radar_any_source);    // nor this
+}
+
+// --- The radar on any USB supply (risk review, 2026-12-09) ----------------------------------------
+
+TEST(DeviceSettings, RadarAnySourceIsOffByDefaultAndRoundTrips)
+{
+    FakeStore store;
+    EXPECT_FALSE(settings::load_device(store, DeviceSettings{}).value.radar_any_source);
+    DeviceSettings d;
+    d.radar_any_source = true;
+    EXPECT_FALSE(settings::save_device(store, d));
+    EXPECT_EQ(store.committed[key::kRadarAnySource], "1");
+    EXPECT_TRUE(settings::load_device(store, DeviceSettings{}).value.radar_any_source);
+    d.radar_any_source = false;
+    EXPECT_FALSE(settings::save_device(store, d));
+    EXPECT_EQ(store.committed[key::kRadarAnySource], "0");
+    EXPECT_FALSE(settings::load_device(store, DeviceSettings{}).value.radar_any_source);
+}
+
+TEST(DeviceSettings, ABadStoredRadarAnySourceRejectsTheRecord)
+{
+    FakeStore store;
+    store.committed["device_name"] = "Bedroom";
+    store.committed[key::kRadarAnySource] = "yes";
+    const auto loaded = settings::load_device(store, DeviceSettings{});
+    EXPECT_TRUE(loaded.rejected);
+    EXPECT_FALSE(loaded.value.radar_any_source);
+    EXPECT_TRUE(loaded.value.name.empty());
 }

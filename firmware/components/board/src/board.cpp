@@ -32,6 +32,7 @@ bool g_qwiic_rail_on = false;
 std::atomic<bool> g_radar_supply_on{false};
 std::mutex g_radar_mutex;  // set_radar_supply() runs in the app task and in the source watch
 std::atomic<SourceCurrent> g_source{SourceCurrent::Unknown};
+std::atomic<bool> g_radar_any_source{false};  // the device setting radar_any_source
 adc_oneshot_unit_handle_t g_adc = nullptr;
 adc_cali_handle_t g_adc_cali = nullptr;
 adc_channel_t g_cc_channel{};
@@ -135,7 +136,7 @@ void watch_source_once()
     g_source.store(now);
     ESP_LOGW(kTag, "USB-C source now offers %.*s (CC node %d mV)", static_cast<int>(to_string(now).size()),
              to_string(now).data(), mv);
-    if (!radar_allowed(now)) {
+    if (!radar_allowed(now, g_radar_any_source.load())) {
         std::lock_guard lock(g_radar_mutex);
         if (g_radar_supply_on) {
             ESP_LOGW(kTag, "radar 5 V off: the source offers less than 1.5 A");
@@ -325,14 +326,26 @@ bool qwiic_rail_on() { return g_qwiic_rail_on; }
 
 SourceCurrent source_current() { return g_source.load(); }
 
+void set_radar_any_source(bool on)
+{
+    g_radar_any_source.store(on);
+    if (on) {
+        ESP_LOGW(kTag, "radar 5 V allowed on any USB source (setting radar_any_source): the supply must "
+                       "be rated 1.2 A or more");
+    }
+}
+
+bool radar_power_allowed() { return radar_allowed(g_source.load(), g_radar_any_source.load()); }
+
 esp_err_t set_radar_supply(bool on)
 {
     if (g_pins->radar_en == kNoPin) {
         return ESP_ERR_NOT_SUPPORTED;
     }
     std::lock_guard lock(g_radar_mutex);
-    if (on && !radar_allowed(g_source.load())) {
-        ESP_LOGW(kTag, "radar 5 V not switched on: the USB-C source offers %.*s, the radar needs 1.5 A",
+    if (on && !radar_allowed(g_source.load(), g_radar_any_source.load())) {
+        ESP_LOGW(kTag, "radar 5 V not switched on: the USB-C source offers %.*s, the radar needs 1.5 A "
+                       "(or the setting radar_any_source)",
                  static_cast<int>(to_string(g_source.load()).size()), to_string(g_source.load()).data());
         return ESP_ERR_INVALID_STATE;
     }

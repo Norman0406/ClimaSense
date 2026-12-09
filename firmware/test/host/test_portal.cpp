@@ -859,3 +859,44 @@ TEST(SettingsPage, DisplaySectionOnlyOnABoardWithADisplay)
     EXPECT_LT(page.find("name=\"disp_refresh\""), page.find("id=\"save\""));
     EXPECT_GT(page.find("name=\"disp_refresh\""), page.find("name=\"device_form\""));
 }
+
+// --- The radar on any USB supply (risk review, 2026-12-09) -----------------------------------------
+
+TEST(ApplyForm, RadarAnySourceCountsOnlyWithItsMarker)
+{
+    settings::DeviceSettings device;
+    auto r = portal::apply_form("device_form=1&led=1&radar_form=1&radar_any=1", current_net(), device);
+    ASSERT_TRUE(r.ok());
+    EXPECT_TRUE(r.device.radar_any_source);
+    // Unticked on a page with the checkbox: off.
+    r = portal::apply_form("device_form=1&led=1&radar_form=1", current_net(), r.device);
+    ASSERT_TRUE(r.ok());
+    EXPECT_FALSE(r.device.radar_any_source);
+    // The page of a board without the radar's switch sends neither: the stored value stays.
+    device.radar_any_source = true;
+    r = portal::apply_form("device_form=1&led=1", current_net(), device);
+    ASSERT_TRUE(r.ok());
+    EXPECT_TRUE(r.device.radar_any_source);
+}
+
+TEST(SettingsPage, RadarCheckboxOnlyOnABoardWithTheRadarSwitch)
+{
+    portal::PageModel m;
+    m.device_id = "climasense-abc123";
+    settings::DeviceSettings device;
+    m.device = &device;
+    std::string page = portal::render_settings_page(m);
+    EXPECT_THAT(page, Not(HasSubstr("radar_form")));
+    EXPECT_THAT(page, Not(HasSubstr("radar_any")));
+
+    m.radar = true;
+    page = portal::render_settings_page(m);
+    EXPECT_THAT(page, HasSubstr("name=\"radar_form\""));
+    EXPECT_THAT(page, HasSubstr("name=\"radar_any\" value=\"1\">"));  // off by default: not ticked
+    device.radar_any_source = true;
+    page = portal::render_settings_page(m);
+    EXPECT_THAT(page, HasSubstr("name=\"radar_any\" value=\"1\" checked>"));
+    // In the device section, inside the settings form.
+    EXPECT_GT(page.find("name=\"radar_any\""), page.find("name=\"device_form\""));
+    EXPECT_LT(page.find("name=\"radar_any\""), page.find("id=\"save\""));
+}

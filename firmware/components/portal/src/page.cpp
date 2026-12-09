@@ -389,6 +389,13 @@ std::string render_settings_page(const PageModel &m)
     checkbox(out, field::kMqttConfig, m.device == nullptr || m.device->mqtt_config,
              "Configuration over MQTT <span class=\"hint\">(anyone who can reach the broker can change these "
              "settings, except Wi-Fi and broker)</span>");
+    if (m.radar) {
+        out += "<input type=\"hidden\" name=\"radar_form\" value=\"1\">";
+        checkbox(out, field::kRadarAnySource, m.device != nullptr && m.device->radar_any_source,
+                 "Radar on any USB supply <span class=\"hint\">(also on a USB-A charger, which the board "
+                 "reads as 0.5 A: only with one rated 1.2 A or more; a PC's port or a weaker charger can cut "
+                 "the board off)</span>");
+    }
     out += "</section>";
 
     // --- Display: only on a board that has one ---

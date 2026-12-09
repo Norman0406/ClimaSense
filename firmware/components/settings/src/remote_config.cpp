@@ -298,6 +298,12 @@ public:
             boolean(m, s.device.tag_scan);
         } else if (k == "mqtt_config") {
             boolean(m, s.device.mqtt_config);
+        } else if (k == "radar_any_source") {
+            if (!features_.radar) {
+                error(k, "this board has no switched radar supply");
+            } else {
+                boolean(m, s.device.radar_any_source);
+            }
         } else if (k == "display_refresh_s") {
             if (!features_.display) {
                 error(k, "this board has no display");
@@ -618,6 +624,7 @@ ConfigChange apply_config(std::string_view json, const AllSettings &current, std
     note(a.device.tag_scan != b.device.tag_scan, "tag_scan", r.device_changed);
     note(a.device.mqtt_config != b.device.mqtt_config, "mqtt_config", r.device_changed);
     note(a.device.display_refresh_s != b.device.display_refresh_s, "display_refresh_s", r.device_changed);
+    note(a.device.radar_any_source != b.device.radar_any_source, "radar_any_source", r.device_changed);
     note(a.mqtt.publish_interval_s != b.mqtt.publish_interval_s, "interval_s", r.mqtt_changed);
     note(a.mqtt.ha_discovery != b.mqtt.ha_discovery, "ha_discovery", r.mqtt_changed);
     note(a.mqtt.ha_prefix.view() != b.mqtt.ha_prefix.view(), "ha_prefix", r.mqtt_changed);
@@ -653,6 +660,9 @@ std::string config_json(const AllSettings &s, std::string_view device_id, BoardF
     add_bool(out, "mqtt_config", s.device.mqtt_config);
     if (features.display) {
         add_number(out, "display_refresh_s", s.device.display_refresh_s);
+    }
+    if (features.radar) {
+        add_bool(out, "radar_any_source", s.device.radar_any_source);
     }
     add_number(out, "interval_s", s.mqtt.publish_interval_s);
     add_bool(out, "ha_discovery", s.mqtt.ha_discovery);

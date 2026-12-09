@@ -30,7 +30,7 @@ std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::str
                 errors.push_back({m.key, "this board has no radar supply"});
             } else if (const auto on = boolean(m); on && m.key == "radar" && *on && !features.radar_power) {
                 errors.push_back({m.key, "the USB-C source offers " + std::string(features.source) +
-                                             "; the radar needs 1.5 A or more"});
+                                             "; the radar needs 1.5 A or more, or the setting radar_any_source"});
             } else if (on) {
                 (m.key == "sensors" ? command.sensors : m.key == "qwiic" ? command.qwiic : command.radar) = *on;
             }

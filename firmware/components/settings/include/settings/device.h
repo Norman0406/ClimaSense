@@ -1,6 +1,7 @@
 // Device settings: the name shown for this board, whether the status LED is on, whether the
-// board scans for Bluetooth tags, whether it takes configuration over MQTT, and how often the
-// e-paper display may refresh. Pure, tested on the PC.
+// board scans for Bluetooth tags, whether it takes configuration over MQTT, how often the
+// e-paper display may refresh, and whether the radar may run on any USB supply. Pure, tested on
+// the PC.
 //
 // The device ID (the host name, from the MAC address) is fixed and goes into the MQTT topics;
 // the name is set in the portal and only travels as information, so renaming never breaks a
@@ -38,6 +39,13 @@ struct DeviceSettings {
     // wears the panel faster (it is rated for 1 000 000 refreshes), long shows older values. Stored
     // on every board, used and offered in the portal and over MQTT only on one with a display.
     uint16_t display_refresh_s = kDefaultDisplayRefreshS;
+    // The LD2412's 5 V also on a source that offers only USB's default or has no CC lines (revision
+    // 2.0, board::radar_allowed): for a USB-A charger rated 1.2 A or more, which the CC lines cannot
+    // tell from a PC's 500 mA port (an A-to-C cable carries the default's 56 kOhm). At the user's risk:
+    // on a weaker supply the board can draw more than it offers and be cut off. Off by default (Norman,
+    // 2026-12-09, risk review). Stored on every board, used and offered in the portal and over MQTT
+    // only on one with the radar's switch.
+    bool radar_any_source = false;
 };
 
 enum class DeviceProblem : uint8_t {

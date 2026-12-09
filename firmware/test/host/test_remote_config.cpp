@@ -16,7 +16,7 @@ namespace {
 
 constexpr std::string_view kId = "climasense-2d5f44";
 constexpr settings::BoardFeatures kDisplay{.display = true, .light_sensor = false, .microphone = false};
-constexpr settings::BoardFeatures kRev2{.display = true, .light_sensor = true, .microphone = true};
+constexpr settings::BoardFeatures kRev2{.display = true, .light_sensor = true, .microphone = true, .radar = true};
 
 AllSettings current()
 {
@@ -261,6 +261,42 @@ TEST(ApplyConfig, DisplayRefreshOnlyOnABoardWithADisplay)
     const auto none = settings::apply_config(R"({"display_refresh_s":60,"sgp41":false})", current(), kId);
     EXPECT_TRUE(has_error(none, "display_refresh_s"));
     EXPECT_TRUE(none.value.sensors.sgp41);
+}
+
+TEST(ApplyConfig, RadarAnySourceOnlyOnABoardWithTheRadarSwitch)
+{
+    // With the switch: taken both ways, a device change (the board restarts with it).
+    const auto on = settings::apply_config(R"({"radar_any_source":true})", current(), kId, kRev2);
+    ASSERT_TRUE(on.ok());
+    EXPECT_TRUE(on.value.device.radar_any_source);
+    EXPECT_THAT(on.changed, ElementsAre("radar_any_source"));
+    EXPECT_TRUE(on.device_changed);
+    AllSettings was_on = current();
+    was_on.device.radar_any_source = true;
+    const auto off = settings::apply_config(R"({"radar_any_source":false})", was_on, kId, kRev2);
+    ASSERT_TRUE(off.ok());
+    EXPECT_FALSE(off.value.device.radar_any_source);
+    EXPECT_THAT(off.changed, ElementsAre("radar_any_source"));
+    EXPECT_TRUE(has_error(settings::apply_config(R"({"radar_any_source":"yes"})", current(), kId, kRev2),
+                          "radar_any_source"));
+
+    // Without (revision 1.0, or a board with a display but no radar switch): refused, and nothing else
+    // of the command is applied.
+    for (const settings::BoardFeatures f : {settings::BoardFeatures{}, kDisplay}) {
+        const auto none = settings::apply_config(R"({"radar_any_source":false,"sgp41":false})", current(), kId, f);
+        EXPECT_TRUE(has_error(none, "radar_any_source"));
+        EXPECT_TRUE(none.value.sensors.sgp41);
+    }
+}
+
+TEST(ConfigReport, RadarAnySourceOnlyOnABoardWithTheRadarSwitch)
+{
+    EXPECT_THAT(settings::config_json(current(), kId), Not(HasSubstr("radar_any_source")));
+    EXPECT_THAT(settings::config_json(current(), kId, kDisplay), Not(HasSubstr("radar_any_source")));
+    const std::string with = settings::config_json(current(), kId, kRev2);
+    EXPECT_THAT(with, HasSubstr(R"("display_refresh_s":60,"radar_any_source":false,"interval_s":)"));
+    EXPECT_TRUE(settings::apply_config(with, current(), kId, kRev2).ok());
+    EXPECT_TRUE(settings::apply_config(with, current(), kId, kRev2).changed.empty());
 }
 
 TEST(ConfigReport, DisplayRefreshOnlyOnABoardWithADisplay)

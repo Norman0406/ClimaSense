@@ -39,6 +39,16 @@ TEST(SourceCurrent, RadarOnlyFromOnePointFiveAmps)
     EXPECT_TRUE(board::radar_allowed(SourceCurrent::A3_0));
 }
 
+TEST(SourceCurrent, RadarOnAnyReadableSourceWithTheSetting)  // radar_any_source, settings/device.h
+{
+    EXPECT_FALSE(board::radar_allowed(SourceCurrent::Unknown, true));  // never while not read
+    EXPECT_TRUE(board::radar_allowed(SourceCurrent::None, true));
+    EXPECT_TRUE(board::radar_allowed(SourceCurrent::Default, true));
+    EXPECT_TRUE(board::radar_allowed(SourceCurrent::A1_5, true));
+    EXPECT_TRUE(board::radar_allowed(SourceCurrent::A3_0, true));
+    EXPECT_FALSE(board::radar_allowed(SourceCurrent::Default, false));
+}
+
 TEST(SourceTracker, FirstClassAfterTwoEqualReadings)
 {
     SourceTracker t;
