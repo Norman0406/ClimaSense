@@ -6,7 +6,9 @@ CONFIG_IDF_TARGET="esp32c6"
 # ESP32-C6-WROOM-1-N8: 8 MB flash.
 CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
 
-# Console and logs on the chip's native USB (USB Serial/JTAG). UART0 is not brought out on the board.
+# Console and logs on the chip's native USB (USB Serial/JTAG). UART0 has no header of its own (revision 1.0's J3
+# is not fitted; on revision 2.0 its pins are the display's DC and CS, test pads TP11 and TP7): the ROM's boot
+# messages appear there, the application's log does not.
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
 CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
 

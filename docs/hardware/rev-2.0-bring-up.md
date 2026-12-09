@@ -1,0 +1,101 @@
+# Bringing up revision 2.0
+
+How the first revision 2.0 boards are tested, and what to do when something does not work. Written on 2026-12-09, before the boards were ordered, from the risk review ([`../../REVIEW-2026-12-09-risk.md`](../../REVIEW-2026-12-09-risk.md), bring-up pass) and from how revision 1.0 went ([`rev-1.0-bring-up.md`](rev-1.0-bring-up.md), whose steps for the COM port, `flash-id` and the signed release apply here too). **Not run on a board yet.** Pins, nets and test pads: [`rev-2.0.md`](rev-2.0.md).
+
+What is different from revision 1.0:
+
+- **The sensor rail is off at power-up** (R21 holds `SENS_EN` low since 2026-12-09): TP3 reads 0 V until the firmware switches it on. On 1.0 a missing TP3 was a fault; here it is expected.
+- **The first firmware must be 0.15.0 or newer.** Older releases drive revision 2.0's pins as the old map has them, against the panel's BUSY output, into the radar's serial line and into U13's enable ([`rev-2.0.md`](rev-2.0.md), "Firmware"). Over the air a 2.0 board refuses them; over USB nothing stops them. **On 2026-12-09 no such release exists** (the newest is v0.14.0): making one is Norman's call.
+- **No J3 header.** UART0 is still reachable for recovery, on two test pads of the display's lines ("If USB does not work" below).
+- The panel and the radar module are added only after the board runs.
+
+## Before the boards arrive
+
+- A release 0.15.0 or newer, built and signed by the Release workflow, run once on a revision 1.0 board over the air.
+- Spare parts from LCSC for the parts most likely to need a rework service, the leadless ones (revision 1.0's fault was a leadless joint): BMP581, SHT45, SGP41, TPS25200 (U10 and U13), TPS62A01, USBLC6-2SC6Y, and the ICS-43434, which is being discontinued.
+- A lab supply with a current limit, a multimeter, and a 3.3 V USB-serial adapter for the fallback below.
+
+## Board 1, step by step
+
+Measure against TP4 (GND, middle of the board) or TP13. All test pads are on the back.
+
+1. **Look,** with a magnifier and JLCPCB's X-ray pictures:
+   - pin 1 of U1, U2, U3, U8, U10, U11, U13 and D1 (the placement preview's list in [`ordering.md`](ordering.md));
+   - R3 and R4 (the buck converter's divider) and R22 (the board ID) present and flat on both lands;
+   - no bridge between U2's pins 2 and 3 (0.5 mm pitch) or on U1.
+2. **Resistance, unpowered,** from TP4 to TP23 (USB), TP1 (5V), TP2 (3V3), TP3 (3VS), J6 pin 7 (the LD2412's 5 V), TP18 (VGH) and TP20 (VGL): none below about 100 Ω once it has settled (the capacitors charge from the meter). TP1 to TP2: not near 0 Ω (a bridge at U2's pins 2 and 3 would show here).
+3. **First power at 3.5 V, not 5 V:** the lab supply on TP23 and TP4, 3.5 V, limit 100 mA. Why: an open R3 (a tombstoned 0402) or a bridge at U2 puts the buck converter's input straight onto `+3V3`, and neither shows in step 2. At 5 V that destroys the module (VDD33 at most 3.6 V, ESP32-C6-WROOM-1 datasheet 1.4, table 6-1); at 3.5 V the module is within its 3.0 to 3.6 V, U10 is on (it switches on from 2.45 V at the most, TPS25200 datasheet, UVLO), and U2 regulates from 2.5 V (TPS62A01 datasheet). Expect a few tens of mA; the empty chip restarts about once a second, as on 1.0.
+
+   | Point | Good | Fault |
+   | --- | --- | --- |
+   | TP1 | 3.5 V | 0 V: U10 off (R24, U10 turned, a short behind it) |
+   | TP2 | 3.32 V (3.25 to 3.40) | about 3.5 V: the converter does not regulate. Switch off; look at R3, R4 and U2. Do not go to 5 V |
+   | TP3 | 0 V | 3.3 V: `SENS_EN` held high (R21) |
+   | J6 pin 7, TP26 | 0 V | |
+   | EN (C7), BOOT (R7), TP22 (`EPD_RST`), TP7 (`EPD_CS`) | as TP2 | |
+
+4. **Power from USB:** the PC's USB-C port, with a USB meter in the cable.
+
+   | Point | Expected |
+   | --- | --- |
+   | TP23 | the source's voltage, 4.75 to 5.25 V |
+   | TP1 | TP23 less about 6 mV per 100 mA |
+   | TP2 | 3.32 V (3.25 to 3.40) |
+   | TP3 | 0 V |
+   | C32 (`CC_SENSE`, top side; with a USB-C source) | 0.10 to 0.338 V: USB's default; 0.338 to 0.630 V: 1.5 A; above 0.630 V: 3.0 A |
+
+5. **USB:** a COM port ("USB Serial Device") and "USB JTAG/serial debug unit" in Windows' Device Manager, then `python -m esptool --chip esp32c6 -p COMx flash-id`: 8 MB and the MAC ([`rev-1.0-bring-up.md`](rev-1.0-bring-up.md), step 4). No port: another cable and port, then hold BOOT, press and release RESET, release BOOT. Still none: "If USB does not work" below.
+6. **Flash the release** (0.15.0 or newer, as in [`rev-1.0-bring-up.md`](rev-1.0-bring-up.md), step 5), then **press RESET once**: esptool's reset over USB leaves the C6 in download mode.
+7. **Read the log** on the COM port:
+
+   | Line | Means |
+   | --- | --- |
+   | `board ID (IO2): low with pull-up, low with pull-down: revision 2.0` | R22 is there. Read as 1.0: see "Workarounds" |
+   | `USB-C source offers ...` | what C32 showed in step 4 |
+   | `radar 5 V off (RADAR_EN IO3, ...)` | U13 off |
+   | `microphone: SCK IO4 and WS IO0 held low, SD IO5 an input` | |
+   | `sensor rail on (SENS_EN IO10)` | TP3 now reads 3.3 V |
+   | the five sensors found (SHT45 0x44, SCD41 0x62, SGP41 0x59, BMP581 0x47, VEML6031 0x29) | the island is soldered |
+   | `panel: ... no panel plugged in? Display left alone until restart` | expected without a panel |
+
+   The LED shows its colours, the buttons work as on 1.0 (step 5 of its results table).
+8. **Wi-Fi, MQTT and one update over the air** (the portal as on 1.0): from then on the board does not depend on USB.
+9. **The panel:** USB off, the tail into J5 and the lock closed, USB on. A refresh on start; VGH (TP18) about +20 V and VGL (TP20) about −20 V, VCOM (TP21) only while it refreshes; BUSY (TP8) toggling. Check the picture's orientation (`display::kOrientation` is an assumption until here). **VGH and VGL carry about ±20 V:** a fine probe.
+10. **The radar,** only on a board that reads as 2.0 and runs 0.15.0 or newer, and on a USB-C source that offers 1.5 A or more (the firmware refuses the LD2412's 5 V otherwise; a USB-A charger never qualifies). Fit the module (keep the iron off C34 and U13 below J6's lower left pins), send `{"radar":true}` on `<base>/<id>/set/rails` (with "Configuration over MQTT" on; [`../../firmware/README.md`](../../firmware/README.md#measuring-the-rails)), check J6 pin 7 at `+5V` and the current's difference on the USB meter. The LD2410S runs from the sensor rail and needs no command.
+11. **Boards 2 to 5:** steps 1 to 8, then 9 and 10 for each.
+
+## If USB does not work
+
+UART0's pins are on test pads of the display's lines: **TP11 (`EPD_DC`) is the C6's TXD0** (IO16, module pin 25) and **TP7 (`EPD_CS`) its RXD0** (IO17, module pin 24) (ESP32-C6-WROOM-1 datasheet 1.4, table 3-1). With the panel unplugged nothing else drives them; R20 (100 kΩ) pulls TP7 up. A 3.3 V USB-serial adapter: its RX to TP11, its TX to TP7, ground to TP4. Hold BOOT, press RESET: the ROM prints its boot messages on UART0 at 115200 baud (`rst:... boot:0x...` proves the chip runs), and esptool flashes over it with `--before no-reset` (the ROM's joint download mode takes UART and USB, datasheet, table 4-3). Take the adapter's TX off TP7 before the firmware runs: the display driver then drives that line. The firmware's own log goes to USB only (`CONFIG_ESP_CONSOLE_SECONDARY_NONE`), and over MQTT once Wi-Fi runs; one signed release flashed this way is enough, updates then come over the air.
+
+## Workarounds
+
+- **U10 off, turned, or at the wrong limit:** a wire from TP23 (USB) to TP1 (5V) on the back, 6.8 mm apart, bypasses it. The board then has no protection against over-voltage or a short: a known 5 V supply only. A wrong R23 is a swap of one 0402.
+- **U1 turned half a turn** shorts `+5V` through its diode (U10 holds the current at its limit): remove U1. USB keeps working: both data lines run from J1 to the module through U1's lands without needing the part (checked on the board file, 2026-12-09).
+- **The buck converter dead** (no output at TP2 in step 3): 3.3 V from the lab supply into TP2, with TP23 open. A converter that gives the wrong voltage: remove L1 first.
+- **R22 missing:** the board reads as revision 1.0, and the firmware drives IO18 high (1.0's `SENS_EN`) into `RADAR_RX`, IO11 low against the panel's BUSY, and keeps the sensors off. The first log line shows it. Bridge R22's lands: IO2 is only read, with its pull-down left on, so no current flows.
+- **A short on `+3V3_SENS`:** step 2 shows it at TP3. The firmware switches the rail on at every start, and U3 then holds it at its limit; remove the part that shorts it.
+- **A sensor that holds the bus low** stops only the sensors: the rest runs. Cut the bus track behind it or remove the part; 1.0's firmware already ran on with a dead BMP580.
+- **The display or the radar misbehaving:** leave J5 or J6 empty. With J5 empty R18 holds Q1 off, so the boost converter does not run, and the display task gives up after three tries. J6 is empty as delivered and `RADAR_EN` is held low by R15.
+- **Rework room:** a service can lift any of the leadless parts; their neighbours are passives that reflow along (U11 0.05 mm from C30's courtyard, U10 0.08 mm from R24's, U2 0.12 mm from C1's, the sensors 0.5 mm or more). The SCD41 is not reworked at all: its datasheet allows one reflow pass and no added flux, and hot air on a neighbour counts against that pass ([`ordering.md`](ordering.md); [`rev-2.0-preorder-evidence.md`](rev-2.0-preorder-evidence.md)); tell the rework service.
+
+## What cannot be measured on the board
+
+- **The rails' currents:** only as differences on a USB meter in the cable, with the firmware's rail command ([`../../firmware/README.md`](../../firmware/README.md#measuring-the-rails)).
+- **U10's and U13's fault state:** their FAULT pins are not connected. U10 in its limit shows as TP23 against TP1; U13 as J6 pin 7 against TP1.
+- **VSH2** has no pad: C20's land.
+- Reachable on the top side with the panel off, without a test pad: EN (SW1, R6, C7), BOOT (SW2, R7), `SENS_EN` (R21, U3 pin 3), the board ID (R22), CC1 and CC2 (R1, R2), `CC_SENSE` (C32), USB D+ and D− (U1's lands).
+
+## Results
+
+| Step | Board 1 | Board 2 | Board 3 | Board 4 | Board 5 |
+| --- | --- | --- | --- | --- | --- |
+| 1 Look | | | | | |
+| 2 Resistance | | | | | |
+| 3 At 3.5 V: TP1, TP2, TP3 | | | | | |
+| 4 From USB: TP23, TP1, TP2, C32 | | | | | |
+| 5 COM port, `flash-id` | | | | | |
+| 6, 7 Release, log | | | | | |
+| 8 Wi-Fi, MQTT, update | | | | | |
+| 9 Panel, orientation | | | | | |
+| 10 Radar (which module) | | | | | |

@@ -44,7 +44,7 @@ docs/       Design notes, research, decisions
 
 ## Working on the schematic
 
-The notes in `docs/hardware/schematic.md`, `layout.md`, `footprints.md` and `ordering.md` describe revision 1.0, `rev-1.0-bring-up.md` how its first boards are tested (arrived 2026-11-30); revision 2.0's differences, its complete pin table and its test pads are in `docs/hardware/rev-2.0.md`, its ordering steps in the last section of `ordering.md`.
+The notes in `docs/hardware/schematic.md`, `layout.md`, `footprints.md` and `ordering.md` describe revision 1.0, `rev-1.0-bring-up.md` how its first boards are tested (arrived 2026-11-30), `rev-2.0-bring-up.md` how revision 2.0's will be (first power at 3.5 V, the UART0 fallback on TP11/TP7, workarounds); revision 2.0's differences, its complete pin table and its test pads are in `docs/hardware/rev-2.0.md`, its ordering steps in the last section of `ordering.md`.
 
 - KiCad 10 is installed at `C:\Program Files\KiCad\10.0` (`bin\kicad-cli.exe` for rule checks, netlist and PDF export).
 - `python hardware/rev-<N>/tools/check_schematic.py` — runs ERC, compares KiCad's netlist with the intended one, plots `hardware/rev-<N>/build/climasense.pdf`. Run it after any schematic change.
