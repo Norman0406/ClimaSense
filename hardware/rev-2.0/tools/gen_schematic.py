@@ -55,9 +55,13 @@ RES = {  # value -> (LCSC, MPN)
     # the protection switch's enable pull-up, the value TI draws (checked at JLCPCB on 2026-12-06:
     # a preferred extended part, 1.8 million in stock)
     "300k": ("C25774", "0402WGF3003TCE"),
-    # the protection switch's current limit, R23 (checked at LCSC on 2026-12-08: an extended part,
-    # 110,500 in stock; +-1 %, +-100 ppm/K)
-    "71.5k": ("C43534", "0402WGF7152TCE"),
+    # the protection switch's current limit, R23, for the budget of 1.2 A (2026-12-09, the radar;
+    # checked at LCSC on 2026-12-09: an extended part, 260,800 in stock; +-1 %, +-100 ppm/K).
+    # Until 2026-12-09 71.5k, C43534.
+    "60.4k": ("C25911", "0402WGF6042TCE"),
+    # the radar's 5 V switch's current limit, R28 (checked at LCSC on 2026-12-09: an extended part,
+    # 6,700 in stock; +-1 %, +-100 ppm/K)
+    "374k": ("C25781", "0402WGF3743TCE"),
 }
 C0603 = "Capacitor_SMD:C_0603_1608Metric"
 CAP = {  # value -> (footprint, LCSC, MPN)
@@ -211,9 +215,26 @@ def project_symbols(lib: Library) -> list[list]:
         if p[1] == "Description":
             p[2] = "RGB LED, six pins, separate anodes and cathodes, Everlight 19-337 pinout"
 
-    # Power symbols for the two switched 3.3 V rails
+    # Hi-Link HLK-LD2412 or HLK-LD2410S (2026-12-09, Norman: one of the two fitted per board, by hand;
+    # docs/research/radar-presence.md). One symbol and one footprint for both, since the two modules
+    # lie on the same centre and their outlines overlap. Pins 1 to 7 the LD2412's (Hi-Link's manual
+    # V1.01, figure 6 and table 1; Hi-Link numbers none: TX, RX, GND, 3V3 at one end, OUT, G, 5V at the
+    # other), 8 to 12 the LD2410S's J2 (its manual V1.2, table 3-2: 3V3, GND, OT1 = TX, RX, OT2).
+    radar = box_symbol(
+        "HLK-LD2412_LD2410S", "J", width=25.4, vpad=0,
+        left=[("1", "TX", "tri_state"), ("2", "RX", "input"), ("3", "GND", pwr), ("6", "G", pwr),
+              ("4", "3V3", pas), ("7", "5V", pwr), ("5", "OUT", "output")],
+        right=[("10", "S_OT1/TX", "tri_state"), ("11", "S_RX", "input"), ("9", "S_GND", pwr),
+               ("8", "S_3V3", pwr), ("12", "S_OT2", "output"), None, None],
+        footprint="climasense:HiLink_LD2412_LD2410S",
+        datasheet="https://www.hlktech.net/index.php?id=1340",
+        description="Radar presence module, one of two fitted by hand: HLK-LD2412 (pins 1-7) or HLK-LD2410S (pins 8-12)",
+        keywords="Hi-Link radar presence 24 GHz",
+    )
+
+    # Power symbol for the switched sensor rail (until 2026-12-09 also +3V3_QWIIC, the Qwiic port's)
     rails = []
-    for name, what in (("+3V3_SENS", "sensor rail"), ("+3V3_QWIIC", "Qwiic rail")):
+    for name, what in (("+3V3_SENS", "sensor rail"),):
         rail = copy.deepcopy(lib.raw("power", "+3V3"))
         rail[1] = name
         for unit in find(rail, "symbol"):
@@ -225,7 +246,7 @@ def project_symbols(lib: Library) -> list[list]:
                 p[2] = f'Power symbol creates a global label with name \\"{name}\\" ({what})'
         rails.append(rail)
 
-    return [esp, sgp41, bmp581, efuse, mic, als, led, *rails]
+    return [esp, sgp41, bmp581, efuse, mic, als, radar, led, *rails]
 
 
 # --------------------------------------------------------------------------
@@ -234,7 +255,6 @@ def project_symbols(lib: Library) -> list[list]:
 def build(lib: Library) -> Schematic:
     sch = Schematic(lib, PROJECT, "ClimaSense", "2.0", "2026-11-22", paper="A2")
     sch.power_libs["+3V3_SENS"] = "climasense:+3V3_SENS"
-    sch.power_libs["+3V3_QWIIC"] = "climasense:+3V3_QWIIC"
     sch.power_libs["+5V"] = "power:+5V"
     counters = {"R": 0, "C": 0}
 
@@ -418,13 +438,13 @@ def build(lib: Library) -> Schematic:
     mcu_nets = {
         "3": "EN", "15": "BOOT", "13": "USB_DN", "14": "USB_DP",
         # The sensor bus stays on IO6 / IO7: the firmware runs it on the low-power I2C controller,
-        # which only these two pins reach (the normal one is the Qwiic bus's).
+        # which only these two pins reach (the normal one is free: no other I2C bus since 2026-12-09).
         "6": "I2C_SDA", "7": "I2C_SCL",
         "19": "LED_G", "20": "LED_R", "21": "LED_B",
         # Re-assigned on 2026-12-07 (Norman), so that the board can be routed with the microphone's
         # clocks (docs/hardware/rev-2.0-mic-light-check.md): every line to the sensor island leaves
         # the module's lower pin row next to the bus (pins 4 to 9), the four display lines that run
-        # to the top of the board and on to J5 leave the upper row, as do the Qwiic lines, and RST
+        # to the top of the board and on to J5 leave the upper row, as do the radar's lines (the Qwiic port's until 2026-12-09), and RST
         # and BUSY take the lower row's pins 11 and 12 beside the USB pair.
         # Lower row: the microphone on IO4 (SCK), IO5 (SD) and IO0 (WS), the source's current reading
         # on IO1 and SENS_EN on IO8 (below), the panel's reset on IO10 (floats in reset, so R21 holds
@@ -441,13 +461,17 @@ def build(lib: Library) -> Schematic:
         # current advertisement on CC1 / CC2 through R26 / R27 (CC_SENSE, drawn at the end).
         "4": "MIC_SCK", "5": "MIC_SD", "8": "MIC_WS", "9": "CC_SENSE", "10": "SENS_EN",
         "11": "EPD_RST", "12": "EPD_BUSY",
-        # Upper row: MOSI on IO20 and the Qwiic bus on IO18 / IO19 (pulled up in reset: harmless on an
-        # idle data line with CS high and on an I2C bus), SCK on IO15 (a start-up configuration pin,
+        # Upper row: MOSI on IO20 and the radar's serial port on IO18 / IO19 (pulled up in reset: harmless
+        # on an idle data line with CS high; into an unpowered radar module's pin about 60 uA through the
+        # chip's weak pull-up), SCK on IO15 (a start-up configuration pin,
         # read only if an eFuse says so), CS on IO17 (pull-up R20), DC on IO16, UART0's TX: the
         # start-up code's boot messages toggle it while CS is high, which the panel ignores.
-        # QWIIC_EN on IO3, which floats in reset: R15's 100 k pull-down keeps the Qwiic supply off.
+        # RADAR_EN on IO3, which floats in reset: R15's 100 k pull-down keeps the radar's 5 V off.
+        # Since 2026-12-09 (Norman, the radar replaces the Qwiic port): IO19 receives the module's TX
+        # (RADAR_TX), IO18 sends to its RX (RADAR_RX); the UART goes through the GPIO matrix, so the
+        # two may be swapped in firmware. Until then QWIIC_SDA (IO19), QWIIC_SCL (IO18), QWIIC_EN (IO3).
         "18": "EPD_MOSI", "23": "EPD_SCK", "24": "EPD_CS", "25": "EPD_DC",
-        "16": "QWIIC_SCL", "17": "QWIIC_SDA", "26": "QWIIC_EN",
+        "16": "RADAR_RX", "17": "RADAR_TX", "26": "RADAR_EN",
         # (Until 2026-12-07: MIC_SD IO0, MIC_SCK IO16, MIC_WS IO17; MOSI IO3, SCK IO18, DC IO4, RST IO5,
         # CS IO15, BUSY IO1; QWIIC_EN IO11, SENS_EN IO10, QWIIC_SDA IO19, QWIIC_SCL IO20.)
     }
@@ -534,10 +558,11 @@ def build(lib: Library) -> Schematic:
         tp = sch.add("Connector:TestPoint", f"TP{17 + i}", net, 157.48 + i * 7.62, 106.68,
                      footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
         sch.label(tp, "1", net)
-    # Three more (2026-12-05, Norman): the connector's supply before the series resistor and the
-    # fuse (with the 5V pad it shows the board's current), the panel's 1.8 V (is its controller
-    # powered, does the tail sit in J5) and the Qwiic supply, whose connector is under the panel.
-    for i, (net, name) in enumerate((("VBUS", "USB"), ("EPD_VDD", "EPD_VDD"), ("+3V3_QWIIC", "3V3_QWIIC"))):
+    # Two more (2026-12-05, Norman): the connector's supply before the series resistor and the
+    # fuse (with the 5V pad it shows the board's current) and the panel's 1.8 V (is its controller
+    # powered, does the tail sit in J5). TP25, the Qwiic supply's, went with the port on 2026-12-09:
+    # the radar's supply is on the module's own pin, reachable from the back.
+    for i, (net, name) in enumerate((("VBUS", "USB"), ("EPD_VDD", "EPD_VDD"))):
         tp = sch.add("Connector:TestPoint", f"TP{23 + i}", name, 157.48 + (6 + i) * 7.62, 106.68,
                      footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
         if net == "EPD_VDD":
@@ -663,48 +688,17 @@ def build(lib: Library) -> Schematic:
              "0x62  SCD41   CO2", size=1.27)
 
     # ======================================================================
-    # Qwiic: its own I2C bus and its own switched 3.3 V supply
+    # Radar's enable (2026-12-09): the Qwiic port's parts went with it (U9, C15, C16, R16, R17, J2)
     # ======================================================================
-    # Nothing plugged in here shares a bus or a supply with the on-board sensors.
-    # (These parts come last so that the numbering of the earlier ones stays as it was.)
-    title(213.36, 203.2, "QWIIC - OWN I2C BUS (IO19 / IO18), OWN SWITCHED SUPPLY")
-    u_q = sch.add("Regulator_Linear:TLV75533PDBV", "U9", "TLV75533PDBV", 256.54, 223.52,
-                  fields={"LCSC": "C404027", "MPN": "TLV75533PDBVR"})
-    qin = u_q.pos(1)
-    sch.wire(qin, (218.44, qin[1]))
-    sch.power_at(218.44, qin[1], "+5V", (0, -1))
-    c_qin = cap("10uF/25V", 218.44, qin[1] + 3.81)
-    sch.power_at(*c_qin.pos(2), "GND", (0, 1))
-    sch.label(u_q, "3", "QWIIC_EN")
-    sch.power(u_q, "2", "GND")
-    qout = u_q.pos(5)
-    sch.wire(qout, (276.86, qout[1]))
-    sch.wire((276.86, qout[1]), (287.02, qout[1]))
-    sch.junction(276.86, qout[1])
-    sch.power_at(287.02, qout[1], "+3V3_QWIIC", (0, -1))
-    # 2.2 uF: this output has no other capacitor on it, and the regulator wants 0.47 uF that is
-    # really there under voltage
-    c_qout = cap("2.2uF", 276.86, qout[1] + 3.81)
-    sch.power_at(*c_qout.pos(2), "GND", (0, 1))
-    # pulled low: the Qwiic supply is off until the firmware turns it on
-    r_qen = res("100k", 304.8, 226.06)
-    sch.label_at(*r_qen.pos(1), "QWIIC_EN", 0)
-    sch.power_at(*r_qen.pos(2), "GND", (0, 1))
-    pullup("4.7k", 325.12, 220.98, "+3V3_QWIIC", "QWIIC_SDA")
-    pullup("4.7k", 345.44, 220.98, "+3V3_QWIIC", "QWIIC_SCL")
-
-    j2 = sch.add("Connector_Generic_MountingPin:Conn_01x04_MountingPin", "J2", "Qwiic", 391.16, 223.52,
-                 footprint="Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal",
-                 fields={"LCSC": "C160404", "MPN": "SM04B-SRSS-TB(LF)(SN)"})
-    sch.power(j2, "1", "GND", 5.08)
-    sch.power(j2, "2", "+3V3_QWIIC", 17.78)
-    sch.label(j2, "3", "QWIIC_SDA")
-    sch.label(j2, "4", "QWIIC_SCL")
-    sch.power(j2, "MP", "GND")
-    sch.text(213.36, 243.84,
-             "QWIIC_EN is pulled low: the Qwiic supply is off by default. It is on IO3,\\n"
-             "which has no pull-up while the ESP32 is in reset.\\n"
-             "The regulator limits the current, so a short on the connector cannot pull down the board.", size=1.27)
+    # Its other parts are drawn at the end of build(), so that no reference changes; the numbers
+    # C15, C16, R16 and R17 stay free.
+    title(213.36, 203.2, "RADAR - HLK-LD2412 OR HLK-LD2410S, SERIAL ON IO19 / IO18, 5 V SWITCHED BY IO3")
+    # pulled low: the LD2412's 5 V is off until the firmware turns it on (IO3 floats in reset)
+    r_ren = res("100k", 238.76, 236.22)                       # R15
+    sch.label_at(*r_ren.pos(1), "RADAR_EN", 0)
+    sch.power_at(*r_ren.pos(2), "GND", (0, 1))
+    counters["C"] += 2                                        # C15, C16: the Qwiic regulator's
+    counters["R"] += 2                                        # R16, R17: the Qwiic bus's pull-ups
 
     # ======================================================================
     # E-paper display (revision 2.0): Good Display GDEY0213B74, SSD1680, 24-pin FPC
@@ -876,8 +870,12 @@ def build(lib: Library) -> Schematic:
     # - It then raises the output in 2 ms (3.2 ms at most): the rail's capacitors (C1, C3, C15,
     #   12 uF at 5 V) charge with about 30 mA. What a USB source sees at the moment of plugging in
     #   is C29 alone, 1 uF against the 10 uF a device may have (USB 2.0, 7.2.4.1).
-    # - Current limit, set by R23 from ILIM to ground, from the board's power budget (2026-12-08,
-    #   Norman; docs/hardware/rev-2.0.md, "Power budget"): the board's own worst case on +5V,
+    # - Current limit, set by R23 from ILIM to ground, from the board's power budget (2026-12-09,
+    #   Norman: 1.2 A with the radar; docs/hardware/rev-2.0.md, "Power budget"): the board's own worst
+    #   case 0.8 A, the radar's branch at its switch's highest limit 0.32 A, 0.08 A not given to any
+    #   load; U10's lowest limit at least 1.2 times that, 1.44 A. 60.4 k gives 1.47 to 1.75 A by TI's
+    #   equation (1) with the resistor's 1 % and 100 ppm/K over 0 to 85 degC (61.9 k, the next value
+    #   up, falls short: 1.43 A). Before that (2026-12-08, Norman): the board's own worst case on +5V,
     #   0.8 A (its datasheet sum is 0.65 to 0.69 A; the rest is headroom for later firmware, parts
     #   above their typical values and ageing), plus 0.2 A for the Qwiic connector (what U9 holds
     #   continuously by its own heat at 40 degC) is 1.0 A, and the lowest limit is to be at least
@@ -909,13 +907,13 @@ def build(lib: Library) -> Schematic:
     sch.label(u_sw, "4", "USB_EN")
     sch.label(u_sw, "2", "USB_ILIM")
     sch.nc(u_sw, "3")
-    r_ilim = res("71.5k", 139.7, 90.17)                     # R23
+    r_ilim = res("60.4k", 139.7, 90.17)                     # R23
     sch.label_at(*r_ilim.pos(1), "USB_ILIM", 180)
     sch.power_at(*r_ilim.pos(2), "GND", (0, 1))
     pullup("300k", 78.74, 88.9, "VBUS", "USB_EN")            # R24
     cap_between("1uF/50V", 93.98, 86.36, "VBUS")             # C29
     sch.text(71.12, 104.14, "U10: output held at 5.4 V with up to 7.6 V at the input,\\n"
-                           "off above that (input rated 20 V); current limit 1.2 to 1.5 A (R23);\\n"
+                           "off above that (input rated 20 V); current limit 1.47 to 1.75 A (R23);\\n"
                            "soft start. No fuse (2026-12-06).", size=1.27)
 
     # ======================================================================
@@ -982,6 +980,59 @@ def build(lib: Library) -> Schematic:
     # capacitor was C1 (22 uF), about 6 mm of track away. Drawn last, so that no other reference
     # changes.
     cap_between("100nF", 124.46, 48.26, "+5V")                # C33
+
+    # Radar (2026-12-09, Norman; docs/research/radar-presence.md, "Circuit"). Drawn last: U13, R28,
+    # C34, J6. One of two modules is fitted by hand on J6's footprint:
+    # - LD2412 (pins 1 to 7) on RADAR_5V, which U13 switches from +5V. Its 3V3 pin stays open (it takes
+    #   5 V or 3.3 V), and so does OUT: no pin is left, and the serial reports carry the same state.
+    # - LD2410S (pins 8 to 12) on +3V3_SENS (0.12 mA typical; restarted with the sensor rail). OT2
+    #   stays open, for the same reason as OUT.
+    # Both modules' TX on RADAR_TX (IO19), their RX on RADAR_RX (IO18), 115200 baud.
+    # U13 is U10's part, a TPS25200 (TI SLVSCJ0F): the firmware switches the LD2412 off when the
+    # source offers only USB's default current and to measure its heat; switched off it blocks reverse
+    # current and pulls its output down through 480 to 625 ohm. Its EN turns on above 1.9 V and off
+    # below 0.6 V (5.5), so IO3 drives it; R15 holds it low in reset. R28 sets its limit to 206 to
+    # 316 mA (TI's equation (1), 1 % resistor; 258 mA typical): the lowest above Hi-Link's "more than
+    # 200 mA" for the LD2412, the highest the radar's row in the power budget. C34, 100 nF at IN, as
+    # TI asks "for all applications" (8.2.2.2, 8.4.1). No capacitor at OUT: TI's output capacitor
+    # (figure 8-2, 22 uF) lowers the peak when the input jumps above 7.6 V (figure 8-3), and this
+    # input is +5V, already clamped by U10; the module has its own. FAULT stays open, as on U10.
+    u_rsw = sch.add("climasense:TPS25200", "U13", "TPS25200DRV", 256.54, 223.52,
+                    fields={"LCSC": "C128401", "MPN": "TPS25200DRVR"},
+                    ref_at=(-10.16, -8.89, "left"), value_at=(0, -8.89, "left"))
+    sch.power(u_rsw, "6", "+5V")
+    sch.label(u_rsw, "1", "RADAR_5V")
+    sch.power(u_rsw, "5", "GND")
+    sch.wire(u_rsw.pos("7"), u_rsw.pos("5"))
+    sch.label(u_rsw, "4", "RADAR_EN")
+    sch.label(u_rsw, "2", "RADAR_ILIM")
+    sch.nc(u_rsw, "3")
+    r_rlim = res("374k", 287.02, 233.68)                       # R28
+    sch.label_at(*r_rlim.pos(1), "RADAR_ILIM", 180)
+    sch.power_at(*r_rlim.pos(2), "GND", (0, 1))
+    cap_between("100nF", 220.98, 220.98, "+5V")               # C34
+    j_r = sch.add("climasense:HLK-LD2412_LD2410S", "J6", "HLK-LD2412 or HLK-LD2410S", 345.44, 226.06,
+                  in_bom=False, ref_at=(-12.7, -14.61, "left"), value_at=(-12.7, -12.07, "left"))
+    sch.label(j_r, "1", "RADAR_TX")
+    sch.label(j_r, "2", "RADAR_RX")
+    sch.power(j_r, "3", "GND")
+    sch.power(j_r, "6", "GND")
+    sch.nc(j_r, "4")
+    sch.label(j_r, "7", "RADAR_5V")
+    sch.nc(j_r, "5")
+    sch.label(j_r, "10", "RADAR_TX")
+    sch.label(j_r, "11", "RADAR_RX")
+    sch.power(j_r, "9", "GND")
+    sch.power(j_r, "8", "+3V3_SENS")
+    sch.nc(j_r, "12")
+    # RADAR_5V is driven by U13's OUT, drawn passive like U10's: a power flag
+    sch.wire((299.72, 213.36), (299.72, 210.82))
+    sch.label_at(299.72, 213.36, "RADAR_5V", 0)
+    sch.flag_at(299.72, 210.82)
+    sch.text(213.36, 254.0,
+             "J6: fit ONE module by hand, the LD2412 (pins 1-7) or the LD2410S (pins 8-12).\\n"
+             "U13 limits the LD2412's 5 V to 206-316 mA (R28); off while RADAR_EN is low (R15).\\n"
+             "Never drive RADAR_RX high while the fitted module's supply is off.", size=1.27)
     return sch
 
 

@@ -110,9 +110,12 @@ class Footprint:
                             S("stroke", S("width", SILK_W), S("type", Sym("solid"))),
                             S("fill", Sym("yes")), S("layer", layer), S("uuid", self._uid())))
 
-    def text(self, s, at, layer, size=1.0, thickness=0.15):
+    def text(self, s, at, layer, size=1.0, thickness=0.15, justify=None):
+        font = self._font(size, thickness)
+        if justify:
+            font.append(S("justify", Sym(justify)))
         self.items.append(S("fp_text", Sym("user"), s, S("at", at[0], at[1], 0), S("unlocked", Sym("yes")),
-                            S("layer", layer), S("uuid", self._uid()), self._font(size, thickness)))
+                            S("layer", layer), S("uuid", self._uid()), font))
 
     def pin1_triangle(self, x, y):
         """Small filled silkscreen triangle pointing right, tip at x,y."""
@@ -853,8 +856,66 @@ def header(pins: int) -> Footprint:
     return fp
 
 
+# --------------------------------------------------------------------------
+# Radar: Hi-Link HLK-LD2412 or HLK-LD2410S, one of the two fitted by hand (2026-12-09, Norman;
+# docs/research/radar-presence.md). One footprint for both, since the two modules share a centre (the
+# footprint's origin) and their outlines overlap; the courtyard is the union of both. The view is from
+# the board's top side, which is the modules' antenna side: both are fitted with their antennas facing
+# the room and their pins leaving the back.
+# - LD2412, 11 x 28 mm, upright: Hi-Link manual V1.01, figure 5 (each row 0.9 mm in from its end;
+#   TX, RX, GND, 3V3 with 1.69 mm to the long edges, OUT, G, 5V with 2.96 mm; 2.54 mm pitch) and
+#   figure 6, a photo of the antenna side with the solder joints on it and the pin spacer behind:
+#   the pins leave the back, and figure 5 is the view from the antenna side. Pins 1 to 7.
+# - LD2410S, 20 x 20 mm: its manual V1.2, figure 7-1, "TOP" (the antenna side, figure 3-1 a): J2's
+#   five holes along the right edge, the first 1.62 mm below the top, 2.54 mm pitch, from the top
+#   OT2, RX, OT1, GND, 3V3 (figure 3-1 a numbers them 5 to 1 from the top). The column's distance
+#   from the right edge is not dimensioned: 1.54 mm measured on the drawing (its 20 mm is 1078 px at
+#   6x). Which side its factory pins leave is not known: the footprint assumes the back, as on the
+#   LD2412; the silkscreen names every pin, so a module whose pins leave the antenna side is caught
+#   before it is soldered. Pins 8 to 12 (J2's 1 to 5).
+# Holes and pads as KiCad's PinHeader_1xNN_P2.54mm_Vertical (1.0 mm hole, 1.7 mm pad), for the
+# modules' 0.64 mm square pins.
+# --------------------------------------------------------------------------
+def hilink_ld2412_ld2410s() -> Footprint:
+    HOLE, PAD, P = 1.0, 1.7, 2.54
+    fp = Footprint(
+        "HiLink_LD2412_LD2410S",
+        "Hi-Link HLK-LD2412 (pins 1-7, 11 x 28 mm) or HLK-LD2410S (pins 8-12, 20 x 20 mm) on one centre; "
+        "one module fitted by hand, antenna side up",
+        "radar Hi-Link LD2412 LD2410S",
+        ref_at=(-7.5, -12.5), value_at=(0, 15.2),
+        attr=("through_hole", "exclude_from_pos_files", "exclude_from_bom"))
+    W, H = 11.0, 28.0                      # LD2412, upright
+    yt, yb = -H / 2 + 0.9, H / 2 - 0.9     # its rows, 0.9 mm in from the short ends
+    top = [(1, "TX"), (2, "RX"), (3, "GND"), (4, "3V3")]
+    for i, (n, name) in enumerate(top):
+        x = round(-W / 2 + 1.69 + i * P, 3)
+        fp.hole(n, x, yt, PAD, HOLE)
+        fp.text(name, (x, round(yt + 1.65, 3)), "F.SilkS", size=0.8, thickness=0.15)
+    for i, (n, name) in enumerate([(5, "OUT"), (6, "GND"), (7, "5V")]):
+        x = round(-W / 2 + 2.96 + i * P, 3)
+        fp.hole(n, x, yb, PAD, HOLE)
+        fp.text(name, (x, round(yb - 1.65, 3)), "F.SilkS", size=0.8, thickness=0.15)
+    S2 = 10.0                              # LD2410S, 20 x 20, half side
+    xs = round(S2 - 1.54, 3)
+    for i, (n, name) in enumerate([(12, "OT2"), (11, "RX"), (10, "TX"), (9, "GND"), (8, "3V3")]):
+        y = round(-S2 + 1.62 + i * P, 3)
+        fp.hole(n, xs, y, PAD, HOLE)
+        fp.text(name, (round(xs - PAD / 2 - 0.2, 3), y), "F.SilkS", size=0.8, thickness=0.15, justify="right")
+    fp.rect(-W / 2, -H / 2, W / 2, H / 2, "F.Fab", FAB_W)
+    fp.rect(-S2, -S2, S2, S2, "F.Fab", FAB_W)
+    fp.text("LD2412", (0, -H / 2 + 3.6), "F.Fab", size=0.8, thickness=0.12)
+    fp.text("LD2410S", (-S2 + 3.0, S2 - 1.0), "F.Fab", size=0.8, thickness=0.12)
+    fp.text("${REFERENCE}", (0, 0), "F.Fab", size=1.0, thickness=0.15)
+    c, a, b = 0.25, W / 2 + 0.25, H / 2 + 0.25
+    s = S2 + c
+    fp.polyline([(-a, -b), (a, -b), (a, -s), (s, -s), (s, s), (a, s), (a, b), (-a, b), (-a, s), (-s, s),
+                 (-s, -s), (-a, -s)], "F.CrtYd", CRTYD_W, closed=True)
+    return fp
+
+
 FOOTPRINTS = (esp32_c6_wroom_1, sgp41, bmp581, led_19_337, kinghelm_fpc_24, alps_skrtlae010, ti_drv_wson6,
-              vishay_veml6031x00, tdk_ics43434)
+              vishay_veml6031x00, tdk_ics43434, hilink_ld2412_ld2410s)
 
 
 def main():
