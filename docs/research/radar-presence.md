@@ -8,7 +8,7 @@ Date: 2026-12-09 · Status: **research for the decision of 2026-12-09** (Norman:
 - **The part:** Hi-Link HLK-LD2410C-P, LCSC C19723500. This is a 24 GHz FMCW module that runs its own detection and reports over a serial port. It measures 16 × 22 mm, and the -P version has its five pins fitted.
 - **Where:** the board grows from 103 × 34 to 127 × 34 mm. The radar sits in the new strip, between the tail's fold room and the slot, with the island moved 24 mm right. The case grows to 131.6 mm.
 - **Pins:** the ESP32-C6 has none free. The radar takes the Qwiic port's three: IO18 and IO19 as the serial port, IO3 to switch the radar's 5 V. The Qwiic port (J2, U9) goes.
-- **Power:** 5 V, 79 mA on average, 130 mA at most in Hi-Link's plot. The manual asks for a supply that can give more than 200 mA. That fits the 0.2 A share the Qwiic port leaves, so the total stays 1.0 A; whether to raise it is an open point ("Power" below).
+- **Power:** 5 V, 79 mA on average, 130 mA at most in Hi-Link's plot. The manual asks for a supply that can give more than 200 mA. **Proposed** ("Power" below, not decided): a second TPS25200 as the radar's switch, limited to 206 to 316 mA (374 kΩ). The budget's total goes from 1.0 to 1.12 A, and R23 from 71.5 to 64.9 kΩ (U10's limit 1.37 to 1.63 A).
 - **Heat:** about 0.4 W whenever the radar is on, 1 mm from the slot and across it from the SCD41. How much it warms the island must be estimated and then measured.
 - **The front over it:** Hi-Link asks for the antenna-to-cover distance to be a multiple of 6.2 mm. Ours would be about 3.1 mm, so the case's front needs a raised, thinner window over the radar, or a test.
 - **Bluetooth:** on by default, with the default password "HiLink", and it can change the radar's settings and firmware. The firmware turns it off.
@@ -44,7 +44,7 @@ From Hi-Link's manual v1.00 (2022-11-07), section 7 and figures 6, 7 and 11, and
 
 ### What it detects and how it is set
 
-- **Moving and still people** (section 2). The serial reports give the target's state and its distance (section 5.1). Hi-Link's separate serial protocol document has the frame format. **It has not been read yet**, and the parser needs it.
+- **Moving and still people** (section 2). The serial reports give the target's state and its distance (section 5.1). The frames are in Hi-Link's serial protocol document ("Firmware" below).
 - **Range:** separate farthest steps for moving and for still targets, each 1 to 8 steps of 0.75 m (section 5.2).
 - **Sensitivity:** 0 to 100 for each 0.75 m step. A step set to 100 sees nothing, which blanks out a distance.
 - **No-one duration:** how long presence is held after the last detection.
@@ -96,7 +96,7 @@ Which of IO18 and IO19 sends and which receives can still be swapped; the UART g
 - **Stays:** R15 on IO3, which holds the enable low while the chip is in reset, so the radar stays off until the firmware switches it on.
 - **New:**
   - The module, with a footprint drawn from Hi-Link's figure 7 (0.9 mm holes, 2.54 mm pitch).
-  - A 5 V switch, part not chosen. A candidate is a second TPS25200 (U10's part, C128401, already on the BOM): it has an enable pin and a set current limit. Its start-up behaviour into the module still has to be checked against the datasheet.
+  - A 5 V switch: **proposed, a second TPS25200** (U10's part, C128401, already on the BOM, its footprint already drawn and checked), with its limit resistor and the capacitors its datasheet's typical circuit asks for ("Power" below).
 - **Why switched:** the firmware must be able to take the Qwiic port's share off a source that offers only USB's default ([`../hardware/rev-2.0.md`](../hardware/rev-2.0.md#pin-map), "Read what the source offers"). The same rule now applies to the radar.
 - **Back-feed:** while the radar's 5 V is off, the transmit line must not drive its RX pin high. That current would flow into the unpowered module through its input. In reset, the chip's weak pull-ups on IO18 and IO19 feed a small current into the module's pins. Whether that matters has to be checked.
 
@@ -105,8 +105,30 @@ Which of IO18 and IO19 sends and which receives can still be swapped; the UART g
 - **The row it takes:** the power budget's Qwiic row is 0.2 A ([`../hardware/rev-2.0.md`](../hardware/rev-2.0.md#power-budget); set by U9's heat).
 - **What it draws:** 79 mA on average and 130 mA at most in Hi-Link's figure 11. The manual asks for a supply that can give more than 200 mA.
 - **Not known:** the surge when the switch turns the module on. Figure 11 starts with the module running.
-- **Total:** with the Qwiic port gone, the radar's 0.2 A replaces it and the total stays 1.0 A, so R23 and U10's limit (1.23 to 1.50 A) could stay.
-- **To raise it (open, Norman 2026-12-09: "we also likely need to raise our power budget"):** R23 alone can raise U10's limit up to 2.33 A on the copper as drawn. The 0.4 mm feed to U3 is drawn for it, and C29 needs another look then (rev-2.0.md, "Raising the limit later"). The surge, a margin for it, and what a source must then offer settle the new figure.
+
+**Proposed switch: a second TPS25200** (TI SLVSCJ0F, July 2025; not decided):
+- **Enable:** turns on above 1.9 V and off below 0.6 V (section 5.5), so IO3 drives it directly; R15 holds it off in reset. Leakage ±2 µA.
+- **Soft start:** the output rises in 2.05 to 3.2 ms (section 5.6, with 1 µF and 100 Ω), so the module's own input capacitors charge slowly. Whether the surge then stays under the limit below is to be measured on a module.
+- **Off:** while disabled it blocks reverse current and pulls its output down through 480 to 625 Ω. The radar's supply is then really off, which Hi-Link's Bluetooth rule depends on.
+- **Limit:** from TI's equation 1 with a 1 % resistor, **374 kΩ gives 206 to 316 mA** (258 typical). The lowest limit stays above Hi-Link's "more than 200 mA", and the highest is what the radar's branch can take in any fault. 383 kΩ would give 200 to 309 mA, exactly on Hi-Link's figure. Both are within TI's 33 to 1100 kΩ.
+- **Why this part:** it is already on the BOM (no new part type at JLCPCB), and its footprint follows TI's land pattern and passed both pre-order checks. It limits the current as well as switching. A plain load switch would give the radar's branch no limit of its own.
+
+**Proposed budget** (Norman, 2026-12-09: "we also likely need to raise our power budget"; not decided):
+
+| On `+5V`, behind U10 | Current |
+| --- | --- |
+| The board's own worst case, unchanged | 0.8 A |
+| The radar's branch: its switch's highest limit (374 kΩ) | **0.32 A** (was the Qwiic port's 0.2 A) |
+| **Total** | **1.12 A** (was 1.0 A) |
+| U10's lowest limit: at least 1.2 times the total, the rule of 2026-12-08 | 1.344 A: **R23 = 64.9 kΩ gives 1.37 to 1.63 A** (TI's equation 1, 1 % resistor; 66.5 kΩ would give 1.33 A at the least, under it) |
+
+- **The radar's row is set like the Qwiic port's:** by what the branch can take at most, not by its average. The Qwiic row was set by its regulator's heat; this one is the switch's limit.
+- **The copper:** 64.9 kΩ is well above the 45.3 kΩ the copper behind U10 is drawn for (rev-2.0.md, "Raising the limit later"). At 1.63 A the 0.4 mm feed to U3 warms less than the 42 K worked out for 2.33 A.
+- **To be redone:** U10's and C29's heat in a fault at the new limit (the second pre-order check's heat model, done for 1.50 A).
+- **What a source must offer:**
+  - A charger of at least 1.12 A instead of 1 A, so one sold as "1 A" no longer covers the worst case.
+  - A USB-C source that offers 1.5 A or 3.0 A on its CC lines covers it, as before.
+  - The firmware rule for USB's default current (stay within 500 mA) is unchanged, with the radar off.
 
 ## Heat
 
@@ -142,8 +164,31 @@ Ours:
 ## Firmware
 
 - **The serial link:** UART1 through the GPIO matrix, 256000 baud, 8N1.
-- **The parser:** a parser for Hi-Link's frames, free of ESP-IDF code and covered by GoogleTest, written from Hi-Link's serial protocol document (to be fetched and read).
-- **Bluetooth off** at the first start, and checked at every start. Left on, anyone within about 4 m who knows the default password can change the radar's settings and firmware.
+- **The parser:** free of ESP-IDF code and covered by GoogleTest, written from Hi-Link's *LD2410C Serial communication protocol* v1.00 (2022-11-07). Read 2026-12-09:
+  - **Reports** (section 2.3), sent unasked:
+    - The frame: `F4 F3 F2 F1`, a 2-byte length, the data type (0x02 basic, 0x01 engineering mode), `0xAA`, the target data, `0x55`, `0x00`, then `F8 F7 F6 F5`.
+    - The basic data: the state (0x00 none, 0x01 moving, 0x02 still, 0x03 both), the moving target's distance in cm (2 bytes) and strength (1 byte), the still target's distance and strength, and a detection distance in cm (2 bytes).
+    - Engineering mode adds a strength for every distance step, moving and still.
+    - The document gives no report rate.
+  - **Commands** (section 2.1):
+    - The frame: `FD FC FB FA`, a 2-byte length, a 2-byte command word, its value, then `04 03 02 01`.
+    - Each answer echoes the word with 0x0100 added, plus a status (0 success).
+    - Commands are bracketed by "enable configuration" and "end configuration".
+    - Command words used here:
+
+      | Word | Sets |
+      | --- | --- |
+      | 0x0060 | farthest steps, 2 to 8, and the no-one duration, 0 to 65535 s |
+      | 0x0064 | each step's sensitivity |
+      | 0x0062 / 0x0063 | engineering mode on / off |
+      | 0x00A0 | firmware version |
+      | 0x00A3 | restart |
+      | 0x00A4 | Bluetooth |
+      | 0x00AA | step size, 0.75 or 0.2 m (section 2.2.16; the manual names only 0.75 m) |
+
+    - Settings survive a power cut.
+  - **Newer versions:** an ESP-IDF component in Espressif's registry (`jef-sure/ld2410c`) cites protocol v1.09, which was not found. Read it, if Hi-Link publishes it, before the parser is final.
+- **Bluetooth off** at the first start, and checked at every start: command 0x00A4 with value 0x0000, then a restart (0x00A3); the setting takes effect only after it (section 2.2.12). Left on, anyone within about 4 m who knows the default password can change the radar's settings and firmware.
 - **The radar's supply:**
   - Never switch it more than 5 times within 3 s; that would turn Bluetooth back on.
   - Keep the transmit line low or an input while the radar is off.
@@ -163,9 +208,10 @@ Ours:
 
 | What | When |
 | --- | --- |
-| The 5 V switch's part, and the radar's switch-on surge | before the schematic |
-| The power budget's new total, if raised, and R23 for it | before the schematic |
-| Hi-Link's serial protocol document | before the firmware |
+| The 5 V switch: a second TPS25200 with 374 kΩ is proposed ("Power") | Norman's yes, before the schematic |
+| The power budget: 1.12 A total and R23 64.9 kΩ proposed; U10 and C29's fault heat at 1.63 A to be redone | Norman's yes, before the schematic |
+| The radar's switch-on surge, measured on a module | before the first board's bring-up |
+| Hi-Link's serial protocol: v1.00 read; v1.09, cited elsewhere, not found | before the parser is final |
 | The module's thickness and the spacer's height (the antenna's height), the pins' length | on a module; before the case |
 | The front over the radar: raised window, thickness, or a test of the flat front | before the case is printed |
 | The heat at the island: estimated with the heat model, then measured | before ordering; on the first board |
@@ -175,6 +221,8 @@ Ours:
 ## Sources
 
 - Hi-Link, *HLK-LD2410C Human Presence Motion Module Manual* v1.00 (2022-11-07): sections 2, 5.1, 5.2, 5.5, 6.6, 7 and 8; figures 7 (dimensions), 10 (wall-mount detection range), 11 (working current); table 3 (cover materials). Copy read: <https://www.sudo.is/docs/esphome/components/ld2410/HLK-LD2410C_manual_v1.00.pdf>.
+- Hi-Link, *HLK-LD2410C Serial communication protocol* v1.00 (2022-11-07): sections 2.1 to 2.3. Copy read: <https://www.sudo.is/docs/esphome/components/ld2410/HLK-LD2410C_Serial_communication_protocol_v1.00.pdf>. Version 1.09 is cited by <https://components.espressif.com/components/jef-sure/ld2410c>.
+- Texas Instruments, *TPS25200 5V eFuse With Precision Adjustable Current Limit and Overvoltage Clamp*, SLVSCJ0F (July 2025): sections 5.5 (enable, discharge, current limit), 5.6 (rise and turn-on time), 8.2.2.3 to 8.2.2.5 (equation 1). <https://www.ti.com/lit/ds/symlink/tps25200.pdf>.
 - LCSC, HI-LINK HLK-LD2410C-P, <https://www.lcsc.com/product-detail/C19723500.html>: stock, prices and the front and back photos, read 2026-12-09.
 - JLCPCB's parts library through the jlcsearch service, 2026-12-09: C19723500 (stock 0, "SMD,22x16mm"), C5183132 (HLK-LD2410B-P, 723).
 - The board: courtyards dumped from `hardware/rev-2.0/climasense.kicad_pcb` on 2026-12-09; `FOLD_ROOM` and `DX` in `hardware/rev-2.0/tools/gen_pcb.py`; [`../hardware/rev-2.0.md`](../hardware/rev-2.0.md) (pin map, power budget) and [`../hardware/rev-2.0-case.md`](../hardware/rev-2.0-case.md) (front height, plate, vents, air behind the board).
