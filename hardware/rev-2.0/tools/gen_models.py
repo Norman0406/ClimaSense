@@ -27,6 +27,10 @@ MATERIALS = {
     "hole": ((0.02, 0.02, 0.02), 0.0, 0.0, 0.0),
     "lens": ((0.96, 0.95, 0.80), 0.3, 0.4, 0.35),
     "kapton": ((0.85, 0.50, 0.10), 0.3, 0.4, 0.0),
+    "mask": ((0.05, 0.32, 0.62), 0.2, 0.3, 0.0),        # blue solder mask (the LD2410S)
+    "gold": ((0.78, 0.60, 0.26), 0.5, 0.6, 0.0),        # bare gold-plated copper
+    "patch": ((0.90, 0.74, 0.38), 0.5, 0.6, 0.0),       # antenna patches, a shade lighter to tell apart
+    "ceramic": ((0.62, 0.52, 0.40), 0.2, 0.3, 0.0),     # small chip capacitors and resistors
 }
 
 
@@ -387,11 +391,93 @@ def veml6031x00():
     return m
 
 
+# --------------------------------------------------------------------------
+# HLK-LD2410S radar module, as fitted by hand on J6 (one footprint for the LD2412 and the LD2410S),
+# for the README's angled and side views (2026-12-09, Norman): gen_images.py gives J6 this model in
+# a copy of the board, so that the views from above and the back show the footprint as the fab
+# delivers it. Hi-Link's manual V1.2:
+# - Figure 7-1 ("TOP", the antenna side): 20 x 20 mm, J2's five holes at 2.54 mm along the right
+#   edge, the first 1.62 mm below the top edge. Measured off that drawing (24.5 px per mm at 200 dpi):
+#   corner radius about 1.5 mm; the transmit patch 6.6 x 2.8 mm at the top left and the receive
+#   patch the same at the bottom right, each fed from its notch by a line that runs along the board
+#   to the radar chip in the middle (about 4 mm square with its pins); the board is 1.2 mm thick
+#   (section 7).
+# - Figure 3-1 (photos of both sides): blue solder mask; bare gold copper round each patch (the top
+#   left up to the chip, the bottom right below the chip's row), the small parts beside the chip and
+#   at the bottom left; on the back the processor (a PUYA QFN), a crystal and an inductor. Those parts
+#   are placed from the photos, roughly; their heights are estimates.
+# Antenna side up, the factory pins leaving the back through a plastic spacer of about 2.5 mm (an
+# assumption, docs/research/radar-presence.md, "Where the antenna sits"; which side the pins leave
+# is still to be checked on a module).
+# --------------------------------------------------------------------------
+def clip(poly, x0, y0, x1, y1):
+    """The part of the convex polygon `poly` inside the rectangle (Sutherland-Hodgman)."""
+    def cut(pts, inside, cross):
+        out = []
+        for a, b in zip(pts, pts[1:] + pts[:1]):
+            if inside(b):
+                if not inside(a):
+                    out.append(cross(a, b))
+                out.append(b)
+            elif inside(a):
+                out.append(cross(a, b))
+        return out
+
+    def at_x(x):
+        return lambda a, b: (x, a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]))
+
+    def at_y(y):
+        return lambda a, b: (a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]), y)
+
+    poly = cut(poly, lambda p: p[0] >= x0, at_x(x0))
+    poly = cut(poly, lambda p: p[0] <= x1, at_x(x1))
+    poly = cut(poly, lambda p: p[1] >= y0, at_y(y0))
+    return cut(poly, lambda p: p[1] <= y1, at_y(y1))
+
+
+def hilink_ld2410s():
+    m = Model("HiLink_LD2410S")
+    spacer, thick = 2.5, 1.2
+    bottom, top = spacer, spacer + thick
+    outline = rounded(20.0, 20.0, 1.5, steps=8)
+    xs, ys = 8.46, [-8.38 + i * 2.54 for i in range(5)]
+    # the pin header: plastic spacer, pins through both boards, solder on the antenna side
+    m.box("black", xs - 1.27, ys[0] - 1.27, xs + 1.27, ys[-1] + 1.27, 0, spacer)
+    for y in ys:
+        m.box("metal", xs - 0.32, y - 0.32, xs + 0.32, y + 0.32, -1.5, top + 0.6)
+        m.prism("gold", circle(0.75, xs, y, steps=20), top, top + 0.04)
+        m.prism("metal", circle(0.55, xs, y, steps=20), top + 0.04, top + 0.35, top=circle(0.35, xs, y, steps=20))
+    m.prism("mask", outline, bottom, top)
+    # antenna side: bare copper round the patches, the patches, their feed lines, the radar chip
+    lift = 0.035
+    m.prism("gold", clip(outline, -10.0, -10.0, -0.5, -0.1), top, top + lift)
+    m.prism("gold", clip(outline, 0.0, 4.2, 10.0, 10.0), top, top + lift)
+    for x0, y0 in ((-8.33, -7.43), (1.71, 4.61)):
+        m.box("patch", x0, y0, x0 + 6.6, y0 + 2.8, top, top + 2 * lift)
+    w = 0.15
+    for x0, y0, x1, y1 in ((-5.02 - w, -4.63, -5.02 + w, -0.04 + w),        # transmit feed, down
+                           (-5.02 - w, -0.04 - w, -2.0, -0.04 + w),           # and right into the chip
+                           (2.0, -0.04 - w, 4.98 + w, -0.04 + w),             # receive feed, out of the chip
+                           (4.98 - w, -0.04 - w, 4.98 + w, 4.61)):            # and down into its patch
+        m.box("patch", x0, y0, x1, y1, top, top + 2 * lift)
+    m.box("black", -1.8, -0.8, 1.8, 2.8, top, top + 0.85)                  # radar chip, QFN
+    for y in (-5.4, -4.4, -3.4):                                           # three small parts above it
+        m.box("ceramic", 2.0, y - 0.25, 3.0, y + 0.25, top, top + 0.35)
+    m.box("black", -8.6, 5.6, -6.6, 7.6, top, top + 0.8)                   # bottom left: regulator
+    for x, y in ((-5.2, 5.0), (-4.4, 6.5), (-3.2, 7.4), (-7.6, 8.6), (-6.0, 8.6), (-4.4, 8.6)):
+        m.box("ceramic", x - 0.5, y - 0.25, x + 0.5, y + 0.25, top, top + 0.35)
+    # the back, facing the board: processor, crystal, inductor (seen from the antenna side: mirrored)
+    m.box("black", -1.5, -6.9, 3.5, -1.9, bottom - 0.8, bottom)
+    m.box("metal", -6.7, 0.6, -4.2, 2.6, bottom - 0.6, bottom)
+    m.box("black", -6.9, 4.6, -4.4, 7.6, bottom - 1.0, bottom)
+    return m
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for old in OUT.glob("*.wrl"):
         old.unlink()
-    models = [sht4x(), sgp41(), bmp581(), scd4x(), led_19_337(), ts_1187a(), usb_c_hro(), kinghelm_fpc_24(), gdey0213b74(), alps_skrt(), fpc_tail(), ics_43434(), veml6031x00()]
+    models = [sht4x(), sgp41(), bmp581(), scd4x(), led_19_337(), ts_1187a(), usb_c_hro(), kinghelm_fpc_24(), gdey0213b74(), alps_skrt(), fpc_tail(), ics_43434(), veml6031x00(), hilink_ld2410s()]
     for m in models:
         m.write()
     print(f"{len(models)} models written to {OUT}: {', '.join(m.name for m in models)}")

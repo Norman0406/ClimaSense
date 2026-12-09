@@ -1,10 +1,10 @@
 # ClimaSense
 
-![The ClimaSense board, revision 2.0, seen from the front left](docs/images/rev-2.0/board-angle.png)
+![The ClimaSense board, revision 2.0, seen from the front left, with an HLK-LD2410S radar module fitted](docs/images/rev-2.0/board-angle.png)
 
 An ESP32-based indoor environment sensor. It periodically measures temperature, humidity, CO2, VOC/NOx and air pressure and publishes the readings via MQTT. Wi-Fi is configured through a captive portal.
 
-The picture shows the latest revision, 2.0, which is still in design. All pictures here are renders and plots of the KiCad design (`python hardware/rev-<N>/tools/gen_images.py`), not photographs, apart from the case, which is a render of its printable parts (`hardware/case/rev-2.0/`) round the KiCad board, with a mockup screen.
+The picture shows the latest revision, 2.0, which is still in design, with an HLK-LD2410S radar module on J6 (fitted by hand; it is in this picture and the side view, and the views from above and below show J6 empty, as the fab delivers it). All pictures here are renders and plots of the KiCad design (`python hardware/rev-<N>/tools/gen_images.py`), not photographs, apart from the case, which is a render of its printable parts (`hardware/case/rev-2.0/`) round the KiCad board, with a mockup screen.
 
 ## Revision 1.0
 

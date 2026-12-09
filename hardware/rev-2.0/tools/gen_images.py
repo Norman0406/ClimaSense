@@ -1,8 +1,9 @@
 """Write the pictures of the board that the README and the layout notes show, into docs/images/:
 
-  board-angle.png     3D view from the front left, the display panel on its frame's height
+  board-angle.png     3D view from the front left, the display panel on its frame's height and the
+                      LD2410S radar module on J6
   board-side.png      3D view from the side, the bottom edge with the USB connector towards the viewer:
-                      the parts, the panel above them, its tail's fold and the SCD41
+                      the parts, the panel above them, its tail's fold, the radar module and the SCD41
   board-top.png       3D view straight from above, without the panel: the parts under it
   board-bottom.png    3D view of the back, with the test pads
   board-island.png    the sensor island from above, close up (2026-12-06)
@@ -104,7 +105,23 @@ pcbnew.SaveBoard(sys.argv[2], board)
 json.dump(dict(parts=parts, edge=[pcbnew.ToMM(v) for v in (edge.GetLeft(), edge.GetTop(), edge.GetRight(), edge.GetBottom())]),
           open(sys.argv[3], "w"))
 """
-MAP_LEFT_OUT = ("PNL",)        # the panel's footprints, there for the 3D views only
+# The angled view and the side view show the board as assembled, with the radar module that Norman
+# solders by hand: a copy of the board whose J6 carries gen_models.py's LD2410S (2026-12-09, Norman). Every other view
+# shows J6 as the fab delivers it, its holes empty.
+RADAR_SCRIPT = r"""
+import sys
+import wx
+wx.DisableAsserts()
+import pcbnew
+board = pcbnew.LoadBoard(sys.argv[1])
+j6 = board.FindFootprintByReference("J6")
+model = pcbnew.FP_3DMODEL()
+model.m_Filename = "${KIPRJMOD}/lib/climasense.3dshapes/HiLink_LD2410S.wrl"
+j6.Models().clear()
+j6.Add3DModel(model)
+pcbnew.SaveBoard(sys.argv[2], board)
+"""
+MAP_LEFT_OUT = ("PNL",)       # the panel's footprints, there for the 3D views only
 MAP_LAYERS = (("B.Cu", "#b4c8ec"), ("F.Cu", "#eeb0b0"), ("F.CrtYd", "#e070e0"), ("B.CrtYd", "#e070e0"),
               ("Edge.Cuts", "#808080"))
 MAP_LABEL = 0.62               # letter height, mm; parts larger than MAP_LARGE mm2 get MAP_LARGE_SCALE times that
@@ -198,10 +215,20 @@ def main():
     # The angled view is lit from the camera only: KiCad's side lights, on by default, put bright
     # patches of glare on the solder mask there. Seen straight from above it is the other way
     # round (a camera light washes the whole board out), so that view keeps the default lights.
-    render("board-angle.png", 1600, 800, "--perspective", "--rotate", "-35,0,-20", "--zoom", "1.3", "--pan", "-0.3,0.3,0",
-           "--light-side", "0", "--light-camera", "1")
-    # from the side, level with the board: how high everything stands (2026-11-24, Norman)
-    render("board-side.png", 1600, 360, "--side", "front", "--zoom", "3.9", "--light-side", "0", "--light-camera", "1")
+    assembled = HW / "climasense-with-radar.kicad_pcb"
+    r = subprocess.run([KICAD_PYTHON, "-c", RADAR_SCRIPT, str(PCB), str(assembled)], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise SystemExit(f"board with the radar module: {r.stdout}\n{r.stderr}")
+    try:
+        render("board-angle.png", 1600, 800, "--perspective", "--rotate", "-35,0,-20", "--zoom", "1.3", "--pan", "-0.3,0.3,0",
+               "--light-side", "0", "--light-camera", "1", board=assembled)
+        # from the side, level with the board: how high everything stands (2026-11-24, Norman),
+        # the radar module included (2026-12-09)
+        render("board-side.png", 1600, 360, "--side", "front", "--zoom", "3.9", "--light-side", "0", "--light-camera", "1",
+               board=assembled)
+    finally:
+        for ext in (".kicad_pcb", ".kicad_pro", ".kicad_prl"):
+            assembled.with_suffix(ext).unlink(missing_ok=True)
     # close-up of the FPC tail: out of the glass, down in a half circle and back under the panel into J5
     # (aimed at the fold since 2026-12-04; before, it centred on the sensor island and cut the fold off)
     render("board-fpc.png", 1600, 900, "--rotate", "-70,0,-20", "--zoom", "3.6", "--pan", "-2.6,0.2,0",
