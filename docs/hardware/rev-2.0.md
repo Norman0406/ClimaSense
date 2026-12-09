@@ -283,7 +283,7 @@ A specification (2026-12-08, Norman; 1.2 A with the radar since 2026-12-09). The
 | 3 | EN | `EN` | R6 10 kΩ up, C7 1 µF, RESET button | |
 | 4 | IO4 | `MIC_SCK` | microphone clock (U11 pin 4) | an input of the microphone |
 | 5 | IO5 | `MIC_SD` | microphone data (U11 pin 6), R25 100 kΩ to ground | low by R25 |
-| 6 | IO6 | `I2C_SDA` | sensors, 4.7 kΩ to +3V3_SENS | |
+| 6 | IO6 | `I2C_SDA` | sensors, 4.7 kΩ to +3V3_SENS | after reset about 0.3 V until the firmware switches the sensor rail on: IO6 is MTCK, which keeps its weak pull-up (typically 45 kΩ) after reset (ESP32-C6 datasheet, table 2-1, note 5), against R12 to the rail that is off; µA, within the sensors' VDD + 0.3 V (risk review of 2026-12-09) |
 | 7 | IO7 | `I2C_SCL` | sensors, 4.7 kΩ to +3V3_SENS | |
 | 8 | IO0 | `MIC_WS` | microphone word select (U11 pin 1) | an input of the microphone |
 | 9 | IO1 | `CC_SENSE` | the USB-C source's current advertisement: CC1 and CC2 through R26 and R27 (100 kΩ each), C32 (100 nF) to ground; ADC1 channel 1 (since 2026-12-08; `SENS_EN` until then) | about 0 V without a source |

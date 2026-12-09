@@ -523,6 +523,8 @@ Sources: SSD1680 rev 0.14 tables 11-1, 11-2, 13-1; GDEY0213B74 p. 29; makers' da
 
 ## Strapping pins at reset
 
+**Since 2026-12-09** (sensor rail off by default) IO8 is `EPD_RST`, held high by R8, and `SENS_EN` is on IO10, held low by R21; the radar's lines replaced the Qwiic bus on IO18/IO19 and IO3. The boot modes below are unchanged by that (IO8 is still held high by R8); the pins as they are now: [`rev-2.0.md`](rev-2.0.md), "Pin map". IO6 (MTCK) keeps its weak pull-up after reset and sits at about 0.3 V against R12 until the sensor rail is on (risk review of 2026-12-09).
+
 Sources: ESP32-C6 datasheet v1.6 §3 (tables 3-1 to 3-7) and table 2-1; `sdkconfig.defaults` (no secure boot, no flash encryption: the JTAG and print eFuses stay 0) [R]. Derived twice, independently (circuit and `blind-j5-strap`), with the same result.
 
 - **Boot mode** (IO8, IO9): IO9 10 k up → SPI boot; SW2 pulls it low with IO8 10 k up → download. IO8 has only R8 to hold it (since `ae90821` it is also `SENS_EN`, into the sensor regulator's enable input): the invalid 0/0 cannot occur.

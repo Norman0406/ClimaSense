@@ -236,8 +236,9 @@ esp_err_t init()
     g_sensor_rail_on_since_us = esp_timer_get_time();
     // The Qwiic bus's pins (revision 1.0) and the radar's serial lines (2.0) as plain inputs, as
     // set_qwiic_rail(false) and set_radar_supply(false) leave them. They are among IO18 to IO23, which
-    // come out of reset with the chip's pull-up (about 45 kOhm; ESP32-C6 datasheet, table 2-1,
-    // docs/hardware/schematic.md), and nothing else sets them: left so, they would feed the switched
+    // the chip pulls up while it is held in reset (about 45 kOhm; ESP32-C6 datasheet, table 2-1:
+    // "At Reset" WPU, "After Reset" input only; docs/hardware/schematic.md). Whatever the ROM and the
+    // bootloader leave on them, they are set here: a pull-up or a high output would feed the switched
     // off Qwiic rail through its 4.7 kOhm bus pull-ups, or the LD2412 while its 5 V is off, and a rail
     // current measured as a difference (settings/rail_command.h) would be off by that.
     if (g_pins->qwiic_en != kNoPin) {
