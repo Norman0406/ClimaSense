@@ -19,6 +19,7 @@ Revision g_revision = Revision::Unknown;
 const PinMap *g_pins = &kPinsUnknown;
 bool g_sensor_rail_on = true;
 bool g_qwiic_rail_on = false;
+bool g_radar_supply_on = false;
 
 constexpr gpio_num_t gpio(int pin) { return static_cast<gpio_num_t>(pin); }
 constexpr uint64_t bit(int pin) { return 1ULL << pin; }
@@ -108,15 +109,27 @@ esp_err_t init()
     }
 
     ESP_RETURN_ON_ERROR(config_output(g_pins->sens_en, true), kTag, "SENS_EN");
-    ESP_RETURN_ON_ERROR(config_output(g_pins->qwiic_en, false), kTag, "QWIIC_EN");
-    // The Qwiic bus's pins as plain inputs, as set_qwiic_rail(false) leaves them. They are among IO18 to
-    // IO23, which come out of reset with the chip's pull-up (about 45 kOhm; ESP32-C6 datasheet, table
-    // 2-1, docs/hardware/schematic.md), and nothing else sets them: left so, they would feed the switched
-    // off Qwiic rail through its 4.7 kOhm bus pull-ups, and a rail current measured as a difference
-    // (settings/rail_command.h) would be off by that.
-    ESP_RETURN_ON_ERROR(release_pins(g_pins->i2c_qwiic_sda, g_pins->i2c_qwiic_scl), kTag, "Qwiic bus");
+    // The Qwiic bus's pins (revision 1.0) and the radar's serial lines (2.0) as plain inputs, as
+    // set_qwiic_rail(false) and set_radar_supply(false) leave them. They are among IO18 to IO23, which
+    // come out of reset with the chip's pull-up (about 45 kOhm; ESP32-C6 datasheet, table 2-1,
+    // docs/hardware/schematic.md), and nothing else sets them: left so, they would feed the switched
+    // off Qwiic rail through its 4.7 kOhm bus pull-ups, or the LD2412 while its 5 V is off, and a rail
+    // current measured as a difference (settings/rail_command.h) would be off by that.
+    if (g_pins->qwiic_en != kNoPin) {
+        ESP_RETURN_ON_ERROR(config_output(g_pins->qwiic_en, false), kTag, "QWIIC_EN");
+        ESP_RETURN_ON_ERROR(release_pins(g_pins->i2c_qwiic_sda, g_pins->i2c_qwiic_scl), kTag, "Qwiic bus");
+        ESP_LOGI(kTag, "Qwiic rail off (QWIIC_EN IO%d, bus IO%d/IO%d inputs)", g_pins->qwiic_en,
+                 g_pins->i2c_qwiic_sda, g_pins->i2c_qwiic_scl);
+    }
+    if (g_pins->radar_en != kNoPin) {
+        ESP_RETURN_ON_ERROR(config_output(g_pins->radar_en, false), kTag, "RADAR_EN");
+        ESP_RETURN_ON_ERROR(release_pins(g_pins->radar_tx, g_pins->radar_rx), kTag, "radar serial");
+        ESP_LOGI(kTag, "radar 5 V off (RADAR_EN IO%d, serial IO%d/IO%d inputs)", g_pins->radar_en,
+                 g_pins->radar_tx, g_pins->radar_rx);
+    }
     g_sensor_rail_on = true;
     g_qwiic_rail_on = false;
+    g_radar_supply_on = false;
 
     if (g_pins->bmp_int != kNoPin) {  // revision 1.0: the BMP580's interrupt line
         gpio_config_t intr{};
@@ -139,8 +152,7 @@ esp_err_t init()
                  g_pins->mic_ws, g_pins->mic_sd);
     }
 
-    ESP_LOGI(kTag, "sensor rail on (SENS_EN IO%d), Qwiic rail off (QWIIC_EN IO%d, bus IO%d/IO%d inputs)",
-             g_pins->sens_en, g_pins->qwiic_en, g_pins->i2c_qwiic_sda, g_pins->i2c_qwiic_scl);
+    ESP_LOGI(kTag, "sensor rail on (SENS_EN IO%d)", g_pins->sens_en);
     return ESP_OK;
 }
 
@@ -179,5 +191,21 @@ esp_err_t set_qwiic_rail(bool on)
 }
 
 bool qwiic_rail_on() { return g_qwiic_rail_on; }
+
+esp_err_t set_radar_supply(bool on)
+{
+    if (g_pins->radar_en == kNoPin) {
+        return ESP_ERR_NOT_SUPPORTED;
+    }
+    if (!on) {
+        ESP_RETURN_ON_ERROR(release_pins(g_pins->radar_tx, g_pins->radar_rx), kTag, "release radar serial");
+    }
+    ESP_RETURN_ON_ERROR(gpio_set_level(gpio(g_pins->radar_en), on ? 1 : 0), kTag, "RADAR_EN");
+    g_radar_supply_on = on;
+    ESP_LOGI(kTag, "radar 5 V %s", on ? "on" : "off");
+    return ESP_OK;
+}
+
+bool radar_supply_on() { return g_radar_supply_on; }
 
 }  // namespace board

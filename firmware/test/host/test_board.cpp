@@ -18,7 +18,8 @@ std::vector<int> used_pins(const PinMap &m)
     std::vector<int> all{m.i2c_sens_sda, m.i2c_sens_scl, m.i2c_qwiic_sda, m.i2c_qwiic_scl, m.sens_en, m.qwiic_en,
                          m.bmp_int,      m.led_g,        m.led_r,         m.led_b,         m.button,  m.epd_mosi,
                          m.epd_sck,      m.epd_cs,       m.epd_dc,        m.epd_rst,       m.epd_busy,
-                         m.mic_sck,      m.mic_ws,       m.mic_sd,        m.cc_sense};
+                         m.mic_sck,      m.mic_ws,       m.mic_sd,        m.cc_sense,
+                         m.radar_tx,     m.radar_rx,     m.radar_en};
     std::erase(all, board::kNoPin);
     return all;
 }
@@ -95,6 +96,7 @@ TEST(PinMap, Revision1AsOnTheBoard)  // docs/hardware/schematic.md
     EXPECT_EQ(m.button, 9);
     EXPECT_EQ(m.epd_cs, board::kNoPin);  // no display
     EXPECT_EQ(m.mic_sd, board::kNoPin);  // no microphone
+    EXPECT_EQ(m.radar_en, board::kNoPin);  // no radar
 }
 
 TEST(PinMap, Revision2AsOnTheBoard)  // docs/hardware/rev-2.0.md, "Pin map"
@@ -106,9 +108,13 @@ TEST(PinMap, Revision2AsOnTheBoard)  // docs/hardware/rev-2.0.md, "Pin map"
     EXPECT_EQ(m.mic_sck, 4);
     EXPECT_EQ(m.mic_ws, 0);
     EXPECT_EQ(m.mic_sd, 5);
-    EXPECT_EQ(m.qwiic_en, 3);
-    EXPECT_EQ(m.i2c_qwiic_sda, 19);
-    EXPECT_EQ(m.i2c_qwiic_scl, 18);
+    // the radar on the Qwiic port's pins (2026-12-09): IO18 out to its RX, IO19 in from its TX
+    EXPECT_EQ(m.radar_tx, 18);
+    EXPECT_EQ(m.radar_rx, 19);
+    EXPECT_EQ(m.radar_en, 3);
+    EXPECT_EQ(m.qwiic_en, board::kNoPin);
+    EXPECT_EQ(m.i2c_qwiic_sda, board::kNoPin);
+    EXPECT_EQ(m.i2c_qwiic_scl, board::kNoPin);
     EXPECT_EQ(m.epd_mosi, 20);
     EXPECT_EQ(m.epd_sck, 15);
     EXPECT_EQ(m.epd_cs, 17);

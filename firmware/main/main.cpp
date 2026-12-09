@@ -20,6 +20,7 @@
 #include <cstddef>
 #include <ctime>
 #include <initializer_list>
+#include <optional>
 #include <string>
 
 #include "esp_app_desc.h"
@@ -350,7 +351,8 @@ bool handle_config_request(const telemetry::ConfigRequest &request, const settin
 }
 
 // The measuring command for the rails (settings/rail_command.h): switches the sensor rail (through the
-// sensor task) and the Qwiic rail, starts a full refresh of the display, and answers on <base>/<id>/rails
+// sensor task), the Qwiic rail (revision 1.0) and the radar's 5 V (2.0), starts a full refresh of the
+// display, and answers on <base>/<id>/rails
 // with the rails as they are now switched. Nothing is stored.
 void handle_rails_request(const telemetry::RailsRequest &request, bool board_known)
 {
@@ -363,7 +365,11 @@ void handle_rails_request(const telemetry::RailsRequest &request, bool board_kno
         return;
     }
     const auto command = settings::parse_rail_command(
-        request.payload, settings::RailFeatures{.rails = board_known, .display = display::working()});
+        request.payload,
+        settings::RailFeatures{.rails = board_known,
+                               .qwiic = board::pins().qwiic_en != board::kNoPin,
+                               .radar = board::pins().radar_en != board::kNoPin,
+                               .display = display::working()});
     if (!command) {
         const settings::ConfigError &first = command.error().front();
         ESP_LOGW(kTag, "rail command over MQTT refused: %s %s", first.field.c_str(), first.message.c_str());
@@ -378,6 +384,14 @@ void handle_rails_request(const telemetry::RailsRequest &request, bool board_kno
             return;
         }
     }
+    if (command->radar) {
+        if (const esp_err_t err = board::set_radar_supply(*command->radar); err != ESP_OK) {
+            ESP_LOGE(kTag, "radar 5 V not switched: %s", esp_err_to_name(err));
+            telemetry::publish_rails(settings::config_result_json(
+                "failed", {}, {}, std::string("radar 5 V not switched: ") + esp_err_to_name(err)));
+            return;
+        }
+    }
     if (command->sensors) {
         sensors::set_sensor_rail(*command->sensors);  // the sensor task switches it within a second
     }
@@ -385,16 +399,20 @@ void handle_rails_request(const telemetry::RailsRequest &request, bool board_kno
         display::refresh_full();
     }
     const bool sensors_on = sensors::sensor_rail_wanted();
-    const bool qwiic_on = board::qwiic_rail_on();
-    if (command->sensors || command->qwiic) {
+    const std::optional<bool> qwiic_on =
+        board::pins().qwiic_en != board::kNoPin ? std::optional<bool>(board::qwiic_rail_on()) : std::nullopt;
+    const std::optional<bool> radar_on =
+        board::pins().radar_en != board::kNoPin ? std::optional<bool>(board::radar_supply_on()) : std::nullopt;
+    if (command->sensors || command->qwiic || command->radar) {
         // A warning, so that it reaches the log on MQTT next to the values it explains.
-        ESP_LOGW(kTag, "rail command over MQTT: sensor rail %s, Qwiic rail %s (not stored)",
-                 sensors_on ? "on" : "off", qwiic_on ? "on" : "off");
+        ESP_LOGW(kTag, "rail command over MQTT: sensor rail %s%s%s (not stored)", sensors_on ? "on" : "off",
+                 qwiic_on ? (*qwiic_on ? ", Qwiic rail on" : ", Qwiic rail off") : "",
+                 radar_on ? (*radar_on ? ", radar 5 V on" : ", radar 5 V off") : "");
     }
     if (command->display_refresh) {
         ESP_LOGI(kTag, "rail command over MQTT: full refresh of the display");
     }
-    telemetry::publish_rails(settings::rails_json(sensors_on, qwiic_on, command->display_refresh));
+    telemetry::publish_rails(settings::rails_json(sensors_on, qwiic_on, radar_on, command->display_refresh));
 }
 
 }  // namespace

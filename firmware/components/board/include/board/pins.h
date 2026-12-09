@@ -21,7 +21,7 @@ struct PinMap {
     // sensor rail +3V3_SENS.
     int i2c_sens_sda = kNoPin;
     int i2c_sens_scl = kNoPin;
-    // Qwiic connector: own bus, pull-ups (4.7 kOhm) to the switchable rail +3V3_QWIIC.
+    // Qwiic connector (revision 1.0): own bus, pull-ups (4.7 kOhm) to the switchable rail +3V3_QWIIC.
     int i2c_qwiic_sda = kNoPin;
     int i2c_qwiic_scl = kNoPin;
     // Sensor rail enable: high = on, held high by a pull-up, so the rail is on during reset.
@@ -36,6 +36,15 @@ struct PinMap {
     // Before switching either rail off, stop driving that bus's SDA/SCL: the pull-ups sit on the
     // switched rail and driven pins would feed the unpowered devices through their inputs.
     int qwiic_en = kNoPin;
+    // Radar presence module J6 (revision 2.0): a Hi-Link HLK-LD2412 or HLK-LD2410S, one fitted by hand,
+    // on one serial port. radar_tx is the C6's transmit line, into the module's RX pin; radar_rx the
+    // C6's receive line, from the module's TX pin. radar_en switches the LD2412's 5 V (U13, TPS25200;
+    // high = on, held low by R15 until firmware turns it on); the LD2410S runs on the sensor rail.
+    // While a module's supply is off, its RX pin must not be driven high (and the chip's pull-ups on
+    // IO18 and IO19 from reset must be off): both lines are plain inputs until a radar driver takes them.
+    int radar_tx = kNoPin;
+    int radar_rx = kNoPin;
+    int radar_en = kNoPin;
     // BMP580 interrupt (revision 1.0 only). Floats until the BMP580 is configured: enable the
     // internal pull-down.
     int bmp_int = kNoPin;
@@ -85,16 +94,17 @@ inline constexpr PinMap kPinsRev1_0{
 // (docs/hardware/rev-2.0.md, "Pin map"): every line to the sensor island leaves the module's lower
 // pin row (MIC_SCK IO4, MIC_SD IO5, MIC_WS IO0, SENS_EN IO1 until 2026-12-08, IO8 since), the
 // display's RST and BUSY take IO10 and IO11, its MOSI, SCK, CS and DC and the Qwiic lines the upper
-// row. Since 2026-12-08 IO1 (ADC1 channel 1) reads the USB-C source's current advertisement and
+// row. On 2026-12-09 the Qwiic port gave way to the radar module: its bus pins carry the radar's
+// serial lines (IO18 out, IO19 in) and QWIIC_EN's IO3 is RADAR_EN. Since 2026-12-08 IO1 (ADC1 channel 1) reads the USB-C source's current advertisement and
 // SENS_EN is on IO8, whose 10 kOhm R8 holds it high (and the strapping pin high, as before). The console is on USB
 // Serial/JTAG; IO16 (DC here) is UART0's TX, which the start-up code's messages toggle while CS is
 // high.
 inline constexpr PinMap kPinsRev2_0{
     .i2c_sens_sda = 6, .i2c_sens_scl = 7,
-    .i2c_qwiic_sda = 19, .i2c_qwiic_scl = 18,
     .sens_en = 8,   // R8 pull-up
     .cc_sense = 1,  // ADC1 channel 1
-    .qwiic_en = 3,  // R15 pull-down
+    .radar_tx = 18, .radar_rx = 19,
+    .radar_en = 3,  // R15 pull-down
     .mic_sck = 4, .mic_ws = 0, .mic_sd = 5,
     .led_g = 21, .led_r = 22, .led_b = 23,
     .button = 9,

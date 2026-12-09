@@ -10,8 +10,8 @@ using settings::RailFeatures;
 
 namespace {
 
-constexpr RailFeatures kRev2{.rails = true, .display = true};
-constexpr RailFeatures kRev1{.rails = true, .display = false};
+constexpr RailFeatures kRev2{.rails = true, .radar = true, .display = true};
+constexpr RailFeatures kRev1{.rails = true, .qwiic = true, .display = false};
 constexpr RailFeatures kUnknownBoard{.rails = false, .display = false};
 
 }  // namespace
@@ -21,18 +21,23 @@ TEST(RailCommand, SwitchesTheFieldsSentAndLeavesTheOthers)
     const auto off = parse_rail_command(R"({"sensors":false})", kRev2);
     ASSERT_TRUE(off);
     EXPECT_EQ(off->sensors, false);
-    EXPECT_FALSE(off->qwiic);
+    EXPECT_FALSE(off->radar);
     EXPECT_FALSE(off->display_refresh);
 
-    const auto qwiic = parse_rail_command(R"({"qwiic":true})", kRev2);
-    ASSERT_TRUE(qwiic);
-    EXPECT_FALSE(qwiic->sensors);
-    EXPECT_EQ(qwiic->qwiic, true);
+    const auto radar = parse_rail_command(R"({"radar":true})", kRev2);
+    ASSERT_TRUE(radar);
+    EXPECT_FALSE(radar->sensors);
+    EXPECT_EQ(radar->radar, true);
 
-    const auto all = parse_rail_command(R"({"sensors":true,"qwiic":false,"display_refresh":true})", kRev2);
+    const auto qwiic = parse_rail_command(R"({"qwiic":true})", kRev1);
+    ASSERT_TRUE(qwiic);
+    EXPECT_EQ(qwiic->qwiic, true);
+    EXPECT_FALSE(qwiic->radar);
+
+    const auto all = parse_rail_command(R"({"sensors":true,"radar":false,"display_refresh":true})", kRev2);
     ASSERT_TRUE(all);
     EXPECT_EQ(all->sensors, true);
-    EXPECT_EQ(all->qwiic, false);
+    EXPECT_EQ(all->radar, false);
     EXPECT_TRUE(all->display_refresh);
 }
 
@@ -42,6 +47,7 @@ TEST(RailCommand, AnEmptyObjectOnlyAsks)
     ASSERT_TRUE(ask);
     EXPECT_FALSE(ask->sensors);
     EXPECT_FALSE(ask->qwiic);
+    EXPECT_FALSE(ask->radar);
     EXPECT_FALSE(ask->display_refresh);
 
     // Also on a board this firmware does not know: the answer gives the rails as their resistors hold them.
@@ -57,10 +63,10 @@ TEST(RailCommand, DisplayRefreshFalseDoesNothing)
 
 TEST(RailCommand, OneWrongFieldRefusesTheWholeCommand)
 {
-    const auto c = parse_rail_command(R"({"sensors":false,"qwiic":1})", kRev2);
+    const auto c = parse_rail_command(R"({"sensors":false,"radar":1})", kRev2);
     ASSERT_FALSE(c);
     ASSERT_EQ(c.error().size(), 1u);
-    EXPECT_EQ(c.error()[0].field, "qwiic");
+    EXPECT_EQ(c.error()[0].field, "radar");
     EXPECT_EQ(c.error()[0].message, "must be true or false");
 }
 
@@ -91,6 +97,20 @@ TEST(RailCommand, DisplayRefreshOnlyWithADisplay)
     EXPECT_TRUE(parse_rail_command(R"({"sensors":false,"qwiic":true})", kRev1));
 }
 
+TEST(RailCommand, EachSwitchedSupplyOnlyOnTheBoardThatHasIt)
+{
+    // Revision 2.0 has the radar's 5 V where 1.0 has the Qwiic rail (2026-12-09).
+    const auto qwiic = parse_rail_command(R"({"qwiic":true})", kRev2);
+    ASSERT_FALSE(qwiic);
+    EXPECT_EQ(qwiic.error()[0].field, "qwiic");
+    EXPECT_EQ(qwiic.error()[0].message, "this board has no Qwiic rail");
+
+    const auto radar = parse_rail_command(R"({"radar":true})", kRev1);
+    ASSERT_FALSE(radar);
+    EXPECT_EQ(radar.error()[0].field, "radar");
+    EXPECT_EQ(radar.error()[0].message, "this board has no radar supply");
+}
+
 TEST(RailCommand, NoRailsOnABoardThisFirmwareDoesNotKnow)
 {
     const auto c = parse_rail_command(R"({"sensors":false,"qwiic":true})", kUnknownBoard);
@@ -102,12 +122,14 @@ TEST(RailCommand, NoRailsOnABoardThisFirmwareDoesNotKnow)
 
 TEST(RailCommand, Answer)
 {
-    EXPECT_EQ(settings::rails_json(false, true, false), R"({"result":"applied","sensors":false,"qwiic":true})");
-    EXPECT_EQ(settings::rails_json(true, false, true),
-              R"({"result":"applied","sensors":true,"qwiic":false,"display_refresh":true})");
+    EXPECT_EQ(settings::rails_json(false, true, std::nullopt, false),
+              R"({"result":"applied","sensors":false,"qwiic":true})");
+    EXPECT_EQ(settings::rails_json(true, std::nullopt, false, true),
+              R"({"result":"applied","sensors":true,"radar":false,"display_refresh":true})");
+    EXPECT_EQ(settings::rails_json(true, std::nullopt, std::nullopt, false), R"({"result":"applied","sensors":true})");
     // A refused command is answered like a refused configuration command.
-    const auto c = parse_rail_command(R"({"qwiic":"on"})", kRev2);
+    const auto c = parse_rail_command(R"({"radar":"on"})", kRev2);
     ASSERT_FALSE(c);
     EXPECT_EQ(settings::config_result_json("refused", {}, c.error()),
-              R"({"result":"refused","errors":[{"field":"qwiic","message":"must be true or false"}]})");
+              R"({"result":"refused","errors":[{"field":"radar","message":"must be true or false"}]})");
 }

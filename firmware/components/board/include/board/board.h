@@ -1,4 +1,4 @@
-// Board bring-up: which board this is, and the two switchable supply rails.
+// Board bring-up: which board this is, and the switchable supply rails.
 #pragma once
 
 #include "esp_err.h"
@@ -10,8 +10,9 @@ namespace board {
 
 // Call once at start-up, before any other pin is used (the LED, the button and the sensor bus
 // take their pins from pins()). Reads the board ID (board/revision.h) and then, on a known board,
-// drives SENS_EN high (sensor rail on, as its pull-up already holds it), QWIIC_EN low (Qwiic rail
-// off, its bus pins plain inputs without the pull-ups they have from reset) and, on revision 1.0,
+// drives SENS_EN high (sensor rail on, as its pull-up already holds it), on revision 1.0 QWIIC_EN low
+// (Qwiic rail off, its bus pins plain inputs without the pull-ups they have from reset), on revision
+// 2.0 RADAR_EN low (the LD2412's 5 V off, the radar's serial lines plain inputs likewise) and, on revision 1.0,
 // puts the internal pull-down on the BMP580 interrupt line, which floats until the BMP580 is set
 // up; on revision 2.0 it holds the microphone's SCK and WS low and makes its
 // SD a plain input, until the microphone driver (sensors/microphone.h) takes them. On a board it does not know it touches nothing but the board ID pin: the rails stay
@@ -33,10 +34,18 @@ const PinMap &pins();
 esp_err_t set_sensor_rail(bool on);
 bool sensor_rail_on();
 
-// Qwiic rail +3V3_QWIIC (connector and its bus pull-ups), off by default. Same rule as above
-// for the Qwiic bus driver. Nothing uses the Qwiic bus yet: only the measuring command
-// (settings/rail_command.h) switches the rail, from the app task.
+// Qwiic rail +3V3_QWIIC (revision 1.0: connector and its bus pull-ups), off by default. Same rule as
+// above for the Qwiic bus driver. Nothing uses the Qwiic bus yet: only the measuring command
+// (settings/rail_command.h) switches the rail, from the app task. ESP_ERR_NOT_SUPPORTED on a board
+// without it.
 esp_err_t set_qwiic_rail(bool on);
 bool qwiic_rail_on();
+
+// The LD2412's switched 5 V (revision 2.0, RADAR_EN), off by default. Switching it off makes the
+// radar's serial lines plain inputs first, so that they cannot feed the unpowered module. Nothing
+// talks to the radar yet: only the measuring command switches it, from the app task.
+// ESP_ERR_NOT_SUPPORTED on a board without it.
+esp_err_t set_radar_supply(bool on);
+bool radar_supply_on();
 
 }  // namespace board

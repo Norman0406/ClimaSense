@@ -21,11 +21,15 @@ std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::str
         return m.value.boolean;
     };
     for (const JsonMember &m : *members) {
-        if (m.key == "sensors" || m.key == "qwiic") {
+        if (m.key == "sensors" || m.key == "qwiic" || m.key == "radar") {
             if (!features.rails) {
                 errors.push_back({m.key, "this board's revision is not known to this firmware"});
+            } else if (m.key == "qwiic" && !features.qwiic) {
+                errors.push_back({m.key, "this board has no Qwiic rail"});
+            } else if (m.key == "radar" && !features.radar) {
+                errors.push_back({m.key, "this board has no radar supply"});
             } else if (const auto on = boolean(m)) {
-                (m.key == "sensors" ? command.sensors : command.qwiic) = *on;
+                (m.key == "sensors" ? command.sensors : m.key == "qwiic" ? command.qwiic : command.radar) = *on;
             }
         } else if (m.key == "display_refresh") {
             if (!features.display) {
@@ -34,7 +38,7 @@ std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::str
                 command.display_refresh = *on;
             }
         } else {
-            errors.push_back({m.key, "is not a rail command (sensors, qwiic, display_refresh)"});
+            errors.push_back({m.key, "is not a rail command (sensors, qwiic, radar, display_refresh)"});
         }
     }
     if (!errors.empty()) {
@@ -43,12 +47,19 @@ std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::str
     return command;
 }
 
-std::string rails_json(bool sensors_on, bool qwiic_on, bool display_refresh)
+std::string rails_json(bool sensors_on, std::optional<bool> qwiic_on, std::optional<bool> radar_on,
+                       bool display_refresh)
 {
     std::string out = "{\"result\":\"applied\",\"sensors\":";
     out += sensors_on ? "true" : "false";
-    out += ",\"qwiic\":";
-    out += qwiic_on ? "true" : "false";
+    if (qwiic_on) {
+        out += ",\"qwiic\":";
+        out += *qwiic_on ? "true" : "false";
+    }
+    if (radar_on) {
+        out += ",\"radar\":";
+        out += *radar_on ? "true" : "false";
+    }
     if (display_refresh) {
         out += ",\"display_refresh\":true";
     }
