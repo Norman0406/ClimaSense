@@ -142,8 +142,6 @@ SUPPLY_PATHS = (
     ("GND", "C34.2", "pour", "radar switch input capacitor ground into the pours"),
     ("GND", "J6.6", "pour", "LD2412 ground pin into the pours"),
     ("GND", "J6.9", "pour", "LD2410S ground pin into the pours"),
-    ("GND", "C15.2", "pour", "Qwiic regulator input cap. ground into the pours"),
-    ("GND", "C16.2", "pour", "Qwiic regulator output cap. ground into the pours"),
     ("GND", "R19.2", "pour", "boost sense resistor ground into the pours"),
     ("GND", "C25.2", "pour", "boost input capacitor ground into the pours"),
     ("GND", "D3.1", "pour", "charge pump ground diode into the pours"),
