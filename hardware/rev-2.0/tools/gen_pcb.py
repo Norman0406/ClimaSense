@@ -49,6 +49,7 @@ try:  # keep KiCad's debug alerts from popping up as dialogs
 except Exception:
     pass
 
+import numpy
 import pcbnew
 from pcbnew import FromMM, VECTOR2I
 
@@ -1961,7 +1962,18 @@ STITCH_UNDER_MODULE = True
 # left out: those narrower than a via, and those with no connected ground on the other layer.
 # A long patch tied at one spot only is a stub of ground. So a patch then gets further vias until
 # no spot of it where a via fits lies more than PATCH_REACH from one of its vias (0: one via per
-# patch only).
+# patch only). Since 2026-12-09 (Norman, after a look at the stitching per piece of pour) the same
+# holds for every piece of pour KiCad keeps, not only for the patches: a via ties only the piece it
+# stands in, and tracks cut the top layer into many pieces, so the stitching grid left some of them
+# held at one end, among them the top layer's strip between the display lines (14.8 mm from its
+# vias). M. K. Armstrong, "PCB design techniques for lowest-cost EMC compliance, part 1", IEE
+# Electronics & Communication Engineering Journal, August 1999, as quoted in Altium's notes on via
+# stitching: stitch ground fill at no more than lambda/20, with stubs no longer than that, lambda being
+# that of the highest significant frequency; at 2.484 GHz (the radio's band edge) that is 6.0 mm in
+# air. Five vias on the board of 2026-12-09. Two strips stay as they are because no via fits in them:
+# the ground between the island's lanes where they spread for the test pads (14.7 mm from its via)
+# and the 0.8 mm strip between those lanes and the slot (14.2 mm); their first resonance, estimated
+# as a quarter wave over the other layer's ground, lies near 3 GHz, above the radio's band.
 PATCH_MIN_AREA = 1.0
 PATCH_REACH = 5.0
 # The ground pours keep 1.0 mm from the two long edges (2026-12-05, Norman; 0.3 mm until then, the
@@ -2622,6 +2634,8 @@ def tie_patches(board_file, report):
     A patch gets its first via at the fitting spot deepest inside it, then further ones, each at
     the fitting spot furthest from those it has, until none is further than PATCH_REACH from one
     of them. A patch tied in one round can carry the via of a patch of the other layer in the next.
+    A piece of pour that KiCad keeps gets further vias by the same rule, counting the ground vias
+    and plated ground holes that stand in it, those placed earlier in the round included.
 
     Returns (patches tied, further vias, patches still left out, their area in mm2)."""
     from route_board import VIA_DIAMETER, VIA_DRILL
@@ -2668,26 +2682,51 @@ def tie_patches(board_file, report):
                 bb = pad.GetBoundingBox()
                 pads.append((pcbnew.ToMM(bb.GetLeft()) - ORIGIN[0], pcbnew.ToMM(bb.GetTop()) - ORIGIN[1],
                              pcbnew.ToMM(bb.GetRight()) - ORIGIN[0], pcbnew.ToMM(bb.GetBottom()) - ORIGIN[1]))
+        ground = [(pcbnew.ToMM(t.GetPosition().x) - ORIGIN[0], pcbnew.ToMM(t.GetPosition().y) - ORIGIN[1])
+                  for t in board.GetTracks() if t.GetClass() == "PCB_VIA" and t.GetNetname() == "GND"]
+        ground += [(pcbnew.ToMM(pad.GetPosition().x) - ORIGIN[0], pcbnew.ToMM(pad.GetPosition().y) - ORIGIN[1])
+                   for fp in board.GetFootprints() for pad in fp.Pads()
+                   if pad.GetNetname() == "GND" and pad.GetAttribute() == pcbnew.PAD_ATTRIB_PTH]
+        # the patches KiCad leaves out, which have no via, then the pieces it keeps (PATCH_REACH applies to both)
+        pieces = [(patch, other, False) for patch, other in sorted(left, key=lambda q: (-q[0]["area"], q[0]["box"]))
+                  if patch["area"] >= PATCH_MIN_AREA]
+        if PATCH_REACH:
+            pieces += [(piece, other, True) for layer, other in (("F.Cu", "B.Cu"), ("B.Cu", "F.Cu"))
+                       for piece in sorted(kept.get(layer, []), key=lambda q: (-q["area"], q["box"]))]
         new = []
-        for patch, other in sorted(left, key=lambda q: (-q[0]["area"], q[0]["box"])):
-            if patch["area"] < PATCH_MIN_AREA:
+        for patch, other, is_kept in pieces:
+            # a kept piece's own ground vias and plated ground holes, those placed in this round included
+            held = [v for v in ground + new if _in_piece(v, patch, 0.0)] if is_kept else []
+            if is_kept and not held:
                 continue
             x0, y0, x1, y1 = patch["box"]
+            rows = range(int(y0 / step), int(y1 / step) + 2)
+            cols = range(int(x0 / step), int(x1 / step) + 2)
+            if held:
+                # only copper further than PATCH_REACH from the piece's own vias can take one
+                gx, gy = numpy.meshgrid(numpy.array(cols) * step, numpy.array(rows) * step)
+                d2 = numpy.full(gx.shape, numpy.inf)
+                for vx, vy in held:
+                    d2 = numpy.minimum(d2, (gx - vx) ** 2 + (gy - vy) ** 2)
+                grid = [(rows[a], cols[b]) for a, b in numpy.argwhere(d2 > PATCH_REACH ** 2)]
+                if not grid:
+                    continue
+            else:
+                grid = [(j, i) for j in rows for i in cols]
             # where the via lies wholly in the patch's copper: every 0.1 mm, and where that just
             # misses (the middle of a strip hardly wider than a via) 0.05 mm beside it
             room = set()
-            for j in range(int(y0 / step), int(y1 / step) + 2):
-                for i in range(int(x0 / step), int(x1 / step) + 2):
-                    pt = (round(i * step, 3), round(j * step, 3))
-                    if not _in_piece(pt, patch, 0.0):
-                        continue
-                    depth = _edge_distance(pt, patch, PATCH_VIA_EDGE)
-                    if depth >= PATCH_VIA_EDGE:
-                        room.add(pt)
-                    elif depth >= PATCH_VIA_EDGE - 0.75 * step:
-                        room.update(q for q in ((round(pt[0] + dx * step / 2, 3), round(pt[1] + dy * step / 2, 3))
-                                                for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy)
-                                    if _in_piece(q, patch, PATCH_VIA_EDGE))
+            for j, i in grid:
+                pt = (round(i * step, 3), round(j * step, 3))
+                if not _in_piece(pt, patch, 0.0):
+                    continue
+                depth = _edge_distance(pt, patch, PATCH_VIA_EDGE)
+                if depth >= PATCH_VIA_EDGE:
+                    room.add(pt)
+                elif depth >= PATCH_VIA_EDGE - 0.75 * step:
+                    room.update(q for q in ((round(pt[0] + dx * step / 2, 3), round(pt[1] + dy * step / 2, 3))
+                                            for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy)
+                                if _in_piece(q, patch, PATCH_VIA_EDGE))
             spots = []
             for pt in sorted(room, key=lambda q: (q[1], q[0])):
                 if any(a[0] - VIA_DIAMETER / 2 < pt[0] < a[2] + VIA_DIAMETER / 2 and a[1] - VIA_DIAMETER / 2 < pt[1] < a[3] + VIA_DIAMETER / 2 for a in avoid):
@@ -2701,8 +2740,11 @@ def tie_patches(board_file, report):
                 spots.append(pt)
             if not spots:
                 continue
-            own = [max(spots, key=lambda q: (round(_edge_distance(q, patch, 3.0), 3), -q[1], -q[0]))]
-            tied += 1
+            if held:
+                own = list(held)
+            else:
+                own = [max(spots, key=lambda q: (round(_edge_distance(q, patch, 3.0), 3), -q[1], -q[0]))]
+                tied += 1
             while PATCH_REACH:
                 free = [q for q in spots if all((q[0] - v[0]) ** 2 + (q[1] - v[1]) ** 2 >= PATCH_VIA_SPACING ** 2 for v in own)]
                 pt = max(free, key=lambda q: (round(min((q[0] - v[0]) ** 2 + (q[1] - v[1]) ** 2 for v in own), 4), -q[1], -q[0]), default=None)
@@ -2710,7 +2752,7 @@ def tie_patches(board_file, report):
                     break
                 own.append(pt)
                 further += 1
-            new += own
+            new += own[len(held):]
         if not new:
             break
         gnd = board.FindNet("GND")
@@ -2880,8 +2922,8 @@ def fill_pours(board_file):
     if PATCH_MIN_AREA:
         tied, further, left, left_area = tie_patches(board_file, report)
         removed += prune()
-        print(f"{tied} patch(es) of pour tied to ground with a via, {further} further via(s) in patches reaching more than "
-              f"{PATCH_REACH:g} mm from their first; {left} patch(es) still left out of the pours, {left_area:.1f} mm2")
+        print(f"{tied} patch(es) of pour tied to ground with a via, {further} further via(s) in pieces of pour reaching more than "
+              f"{PATCH_REACH:g} mm from their vias; {left} patch(es) still left out of the pours, {left_area:.1f} mm2")
     if removed:
         print(f"{removed} stitching or patch via(s) taken out again: KiCad's fill does not reach them on both layers")
     return removed
