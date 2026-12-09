@@ -107,7 +107,10 @@ void stop_clocks()
 //
 // SCK and WS at drive strength 1 (about 10 mA instead of the default 20 mA): the lines are some 90 mm
 // long and have no series resistors (docs/hardware/rev-2.0.md, "lower their drive strength"), as the
-// display's lines. Not weaker without a scope on the pad: the ICS-43434 allows at most 25 ns rise and
+// display's lines. Never stronger: on the bottom layer WS runs 67 mm beside the sensor bus's SDA and
+// SCK 72 mm beside SD, 0.2 mm apart, and the slower edges keep the crosstalk at about 0.2 V (0.4 V at
+// an open end) against the C6's 0.83 V margin; at the default strength it would be about 0.6 V (1.2 V)
+// (risk review of 2026-12-09). Not weaker without a scope on the pad: the ICS-43434 allows at most 25 ns rise and
 // fall time on SCK (DS-000069, table 5). The drive bits sit in the pad's IO_MUX register, which neither
 // the I2S driver nor gpio_set_direction() writes in ESP-IDF 6.1.1; they are set again at every start
 // anyway, so they hold after every rail cycle whatever the drivers do.
