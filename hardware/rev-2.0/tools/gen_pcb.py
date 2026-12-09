@@ -2180,6 +2180,25 @@ RADAR_GROUPS = (
 )
 PREROUTED = PREROUTED + RADAR_LINES + RADAR_GROUPS
 
+# The microphone's ground straight to the main board over the bottom bridge (risk review of
+# 2026-12-09, question 2; Norman, 2026-12-09, after two to-scale sheets): the three I2S lines cross
+# that bridge with no ground near them, and their return current went round the island to its
+# ground link at the middle bridge, 73 mm, a loop of about 370 mm2 round the clock line. This run
+# brings it back beside them: from the ground via at the bridge's main end (before, a via
+# tie_patches() put there; the top layer's pour is solid round it) along y 31.7 on the bottom
+# layer, 0.5 mm above MIC_WS, across the bridge, up at 45 degrees to one via inside the router's
+# +3V3_SENS run to C30, and on the top layer into C30's ground via of MIC_LOCAL. One change of layer
+# is the least: the I2S lines close C30's ground off on the bottom layer, and the 3.3 V run, which
+# must cross them on the top layer below U11, on the top. Return path 20 mm, loop about 30 mm2;
+# the island now joins the main ground at two points (layout.md, "Sensor island").
+MIC_GND_LINK = (
+    dict(net="GND", pads=(), vias=((99.6, 31.7), (110.3, 30.0)), tracks=(
+        (0.2, ((99.6, 31.7), (108.6, 31.7), (110.3, 30.0)), "bottom"),
+        (0.2, ((110.3, 30.0), (112.4, 32.1), (112.8, 32.1))),
+    )),
+)
+PREROUTED = PREROUTED + MIC_GND_LINK
+
 
 def P(x, y):
     return VECTOR2I(FromMM(ORIGIN[0] + x), FromMM(ORIGIN[1] + y))

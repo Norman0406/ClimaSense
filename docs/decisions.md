@@ -137,6 +137,12 @@ The radar was first decided as the HLK-LD2410C-P; later the same day Norman chan
 
 **Drawn on 2026-12-09 and reviewed on 2026-12-10** (added 2026-12-10): the schematic, the footprint, the stretched board and the case are in the repository; the overnight review of 2026-12-10 ([`../REVIEW-2026-12-10.md`](../REVIEW-2026-12-10.md)) settled the points left open above by calculation: U10's and C29's fault heat at the highest limit (1.76 A with R23's tolerance and drift; U10 72 to 81 °C, C29 59 to 71 °C in 40 °C air), U13's limit with R28 (0.20 to 0.32 A), the back-feed into an unpowered module (66 µA a line at most, no part needed) and the LD2412's heat at the SHT45 (+1.1 to +3.6 K estimated: the two modules are compared on boards, as planned).
 
+### Revision 2.0, from the risk review (decided 2026-12-09)
+
+| Topic | Decision | Notes |
+| --- | --- | --- |
+| The island's ground | **Two links to the main ground:** the 0.2 mm track over the middle bridge as before, and since 2026-12-09 a 0.2 mm run for the microphone's ground over the bottom bridge, beside the three I2S lines (`MIC_GND_LINK`; Norman: "Okay, do the proper fix", then "Yes" to the second to-scale sheet) | Until then the island joined at one point only (`hardware/layout.md`, "Sensor side"), and the lines' return current went round the island, 73 mm: about 0.16 V of estimated ground shift at the microphone against the 1.0 V its clock input allows. Now 20 mm and about 0.015 V. The loop the two links close holds no cable or outside current; heat into the island rises by about 1.8 mW/K (+8 %). The first sheet (over the lines on the top layer, two vias) was turned down as untidy. [`../REVIEW-2026-12-09-risk.md`](../REVIEW-2026-12-09-risk.md), question 2 |
+
 ## Revision 2.0: sensor rail off by default
 
 Decided 2026-12-09 (Norman: "Let's do off by default on all"), after asking what a hardware team would choose from a clean slate: every supply the firmware can switch stays off until it decides otherwise. The radar's 5 V already did (R15 on `RADAR_EN`).

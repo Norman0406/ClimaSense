@@ -22,8 +22,8 @@ Each pass was run by its own agent against the makers' documents. The agents onl
 | | |
 | --- | --- |
 | Fixed and committed | seven commits (table below), documents, remarks, comments and checking tools |
-| Changed on the board, after Norman's yes to one sheet | three changes ([below](#proposed-board-changes)): C34 turned along the edge, a new C35 (22 µF) on the radar's 5 V, C9 moved off the end of the slot; routed by a full run, all checks pass, order files written again |
-| For Norman | five questions ([below](#questions-for-norman)): the sheet accepted, the USB-A override added; the bridge's ground, the heater and release 0.15.0 open |
+| Changed on the board, after Norman's yes to to-scale sheets | three changes ([below](#proposed-board-changes)): C34 turned along the edge, a new C35 (22 µF) on the radar's 5 V, C9 moved off the end of the slot; then, for question 2, a ground run for the microphone's lines over the bottom bridge ([below](#the-microphones-ground-over-the-bottom-bridge)); each routed by a full run, all checks pass, order files written again |
+| For Norman | five questions ([below](#questions-for-norman)): the sheet accepted, the USB-A override added, the bridge's ground fixed; the heater and release 0.15.0 open |
 | Open before the order, as before | the SCD41's part number on the order day; revision 1.0's day-5 CO2 check, which decides the SCD41's reflow option; release 0.15.0 before the boards arrive (Norman's call); JLCPCB's placement preview and production file |
 
 ## The passes
@@ -35,7 +35,7 @@ Each pass was run by its own agent against the makers' documents. The agents onl
 | JLCPCB's panel rules | the V-cut and mouse-bite pages, both updated 2026-11-10 | the quotes the PCB remark now carries | 406b93f |
 | Power tree | budget from datasheet maxima; every current limit; copper drops; heat; power-up order | the LD2412's measured peak is 7 % below U13's lowest limit, with no capacitor on `RADAR_5V`; a USB-A charger never powers the LD2412 | dd71d48, sheet |
 | Net by net | every net, pull, value and address, and the module's pins, against the makers' documents; the firmware's pin map | no fault; stale comments; IO6's pull-up | daa65df |
-| Crosstalk, interference, return paths | each pair of nets by gap and length, return paths on a 0.05 mm raster, switch nodes, antenna, ESD | the crosstalk bound for the bundle was out of date; the I2S lines cross the bottom bridge with no ground | bbba10a, question 2 |
+| Crosstalk, interference, return paths | each pair of nets by gap and length, return paths on a 0.05 mm raster, switch nodes, antenna, ESD | the crosstalk bound for the bundle was out of date; the I2S lines cross the bottom bridge with no ground | bbba10a, question 2 (ground run) |
 | Bring-up and recovery | what a failing board leaves reachable, and the steps for the first board | no signed release carries the 2.0 pin map; UART0 is reachable on test pads although the documents said it was gone; no 2.0 bring-up page | 5f6b16a, this commit |
 | BOM, stock and order options | all 42 lines against the schematic, stock, MSL, DC bias, the remarks | the SCD41's pre-order (known); the remark had no rules for rework, nozzle and packaging | 7e1ab12 |
 
@@ -156,7 +156,7 @@ No fault: every pin, pull resistor, value and address agrees with the makers' do
   - Estimated: a ground shift of about 0.16 V at the microphone, against the 1.0 V margin at its SCK input.
   - **Not on the sheet:** a top-layer ground track over the bridge cannot reach the island's ground. The island's top-layer `+3V3_SENS` copper (round C30, `MIC_LOCAL`, and C13's row) closes it off from the bridge, and the bottom layer there carries the bundle. It would need the microphone's hand-drawn copper redrawn, and it would break the one-point ground rule.
 
-  Question 2.
+  Question 2. **Fixed after the review** (Norman, 2026-12-09, after two to-scale sheets; [below](#the-microphones-ground-over-the-bottom-bridge)): a ground run beside the lines, with no change to the microphone's copper.
 - **C, the antenna:**
   - The wall stands about 5 mm behind it, against Espressif's 15 mm.
   - `MIC_SCK` leaves module pin 4 about 5 mm from the antenna and clocks continuously.
@@ -261,10 +261,31 @@ Checks, all on the board of the full run (no `--keep`):
 
 The remark has the new bottom stretch 92–99 (`ordering.md`; the remark is now about 1,660 characters), the BOM's 22 µF line is C1, C2, C35.
 
+### The microphone's ground over the bottom bridge
+
+Question 2, decided after the review: Norman asked for the proper fix. A first sheet ran the ground on the top layer over the three lines and changed layer twice under the router's `+3V3_SENS` run; Norman found it untidy and asked for a cleaner way. **The second sheet was accepted (Norman, 2026-12-09: "Yes"):**
+
+![Microphone ground, second proposal](docs/images/rev-2.0/mic-ground-proposal.png)
+
+- **Bottom layer, 0.2 mm:** from the ground via at the bridge's main end (99.6, 31.7) along y 31.7, beside the lines and 0.5 mm from `MIC_WS`, across the bridge to x 108.6, then at 45° up to one new via (110.3, 30.0). The via at the bridge was there before, set by `tie_patches()`; it is now part of the hand-drawn run, and both layers' pours enclose it.
+- **Top layer, 0.2 mm:** from the new via at 45° into C30's ground via (112.8, 32.1) of `MIC_LOCAL`, where the microphone's ground already comes up.
+- **One change of layer is the least:** the lines run on the bottom layer up into U11, so `+3V3_SENS` reaches C30 on the top layer under U11. That run closes C30's ground off on the top layer, and the lines close it off on the bottom layer.
+- C30, U11 and their copper as TDK's figure 12 draws them, and the router's `+3V3_SENS` run, are unchanged.
+
+The return path is 20 mm (was 73), 9 mm of it beside the lines and 1.5 mm from the clock. The loop is about 30 mm² (was about 370), and the estimated ground shift at the microphone about 0.015 V (was 0.16 V). The island now joins the main ground at two points (`layout.md`, "Sensor side"). About a third of the SCD41's pulse current returns this way, a few millivolts at C30's via; heat across the slot rises by about 1.8 mW/K (+8 %).
+
+Checks, on the board of a full run (no `--keep`):
+- the copper against the committed board: the five new pieces and nothing else; every router track and via is where it was;
+- gaps, edge to edge (rule 0.15 mm): the new via 0.40 to `MIC_WS` on the bottom layer and 0.31 to the `+3V3_SENS` run on the top layer; the top piece 0.40 to that run; the run 0.41 to `I2C_SDA` at its start and 0.6 from the slot's end;
+- `check_pcb.py --require-routed`: 0 rule errors (102 library warnings), 0 differences to the schematic, 0 unrouted connections. The router's own report named the via at the bridge a pour pocket it had not joined; KiCad counts nothing open, and the fill of both pours encloses it;
+- `audit_pcb.py`: passes; no net crosses itself or has a loop;
+- `gen_fab.py` and `check_fab.py --jlc`: the order files agree with the board, BOM and placement file unchanged (264 vias, one more);
+- `gen_images.py`: the pictures renewed.
+
 ## Questions for Norman
 
 1. **The sheet:** yes to A, B and C as drawn? **Yes, all three** (Norman, 2026-12-09). Done, [above](#result-of-the-board-changes).
-2. **Ground over the bottom bridge** (crosstalk pass): leave the island's ground at one point, as `layout.md` decided, and judge on the first board (the bring-up page scopes the bus)? Recommended. The alternative is a second ground link, which means redrawing the microphone's copper on the island; it would conduct about 20 % more heat into the island than the bridges' tracks do now. **Open:** Norman asked what leaving it risks: the estimated ground shift at the microphone is about 0.16 V against a 1.0 V margin at its clock input; if the estimate is far off, the microphone's samples come out wrong (noise, never damage, and nothing else on the board depends on them). The bring-up page scopes it on the first board; a second ground link would then be a change for a later revision.
+2. **Ground over the bottom bridge** (crosstalk pass): leave the island's ground at one point, as `layout.md` decided, and judge on the first board (the bring-up page scopes the bus)? Recommended. The alternative is a second ground link, which means redrawing the microphone's copper on the island; it would conduct about 20 % more heat into the island than the bridges' tracks do now. **Open:** Norman asked what leaving it risks: the estimated ground shift at the microphone is about 0.16 V against a 1.0 V margin at its clock input; if the estimate is far off, the microphone's samples come out wrong (noise, never damage, and nothing else on the board depends on them). The bring-up page scopes it on the first board; a second ground link would then be a change for a later revision. **Decided: the proper fix** (Norman, 2026-12-09, "Okay, do the proper fix", then "Yes" to the second sheet): a ground run beside the lines, with no change to the microphone's copper; [done](#the-microphones-ground-over-the-bottom-bridge).
 3. **A USB-A charger and the LD2412:** keep "USB-C source offering 1.5 A" as documented (recommended; no radar driver exists yet), or add a portal and MQTT setting "supply rated 1.2 A or more" that overrides USB's default, at the user's risk? **Add the override** (Norman, 2026-12-09): the device setting `radar_any_source`, off by default, in the firmware commit after this review's board commit.
 4. **SHT45 heater during an SCD41 measurement:** the decision of 2026-12-08 allows the overlap on heat grounds. The supply step is an estimated 10–25 mV against the SCD41's 30 mV. Keep it, or add "heater only outside SCD41 measurements" to the heater's rules for when the firmware uses it? **Open:** Norman asked whether the budget could be raised instead. The budget is not the limit: the 30 mV is Sensirion's ripple rule for the SCD41's supply, and the step comes from the heater's current through the regulator and the copper, whatever the budget. A weaker heater setting or the scheduling rule are the two ways.
 5. **Release 0.15.0** before the boards arrive. It is the first image a 2.0 board needs. Tagging is your call.
@@ -275,7 +296,8 @@ R28 stays at 374 kΩ if C35 is accepted. The power pass's alternative, 340 kΩ (
 
 - Whether JLCPCB V-cuts or uses tabs, where the tabs go, and whether it honours the no-tab stretches, the nozzle and force limits and the stencil thickness. Only the production file and the placement preview show this.
 - The LD2412's switch-on surge and microsecond peaks; the LD2410S's burst current on `+3V3_SENS`; the modules' real pin geometry, and which side the LD2410S's pins leave.
-- Real edge rates at drive strength 1, where the C6 samples SD, SCK's ringing and the ground shift at U11, the Wi-Fi signal with panel, screws, wall and I2S. All are on the bring-up page.
+- Real edge rates at drive strength 1, where the C6 samples SD, SCK's ringing, the Wi-Fi signal with panel, screws, wall and I2S: all on the bring-up page.
+- The ground shift at U11: estimated, about 0.015 V since the ground run over the bottom bridge (0.16 V before); the bring-up page scopes the lines at the module's end, not at U11.
 - The ESP32-C6's TX peak over temperature (Espressif gives only typical figures); IEC ESD robustness; the case, which is not printed.
 - Stock on the order day; JLCPCB's remark length limit.
 - Strain: no calculation or measurement. The distances are judged against the makers' and JLCPCB's published rules.
