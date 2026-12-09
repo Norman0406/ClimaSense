@@ -312,7 +312,7 @@ For the firmware:
 
 ### Test pads
 
-All 24 on the back, named on the back silkscreen (25 until 2026-12-06, when TP12 went with `BMP_INT` and TP14 to TP16 with the serial port; TP12, TP14 and TP15 came back on 2026-12-07 for the microphone's lines). The numbers stay as they were; 16 is not used. No via and no pad lies in a name, and names stand 0.4 mm or more apart (`audit_pcb.py` fails otherwise).
+All 26 on the back, named on the back silkscreen (25 until 2026-12-06, when TP12 went with `BMP_INT` and TP14 to TP16 with the serial port; TP12, TP14 and TP15 came back on 2026-12-07 for the microphone's lines; TP25, the Qwiic supply's, went with the port on 2026-12-09; TP16, TP25 and TP26 are the radar's lines since 2026-12-10). The numbers stay as they were. No via and no pad lies in a name, and names stand 0.4 mm or more apart (`audit_pcb.py` fails otherwise).
 
 | Pad | Name | Net | Where |
 | --- | --- | --- | --- |
@@ -328,7 +328,9 @@ All 24 on the back, named on the back silkscreen (25 until 2026-12-06, when TP12
 | TP18, TP20 | VGH, VGL | VGH, VGL | below their capacitors, lower row |
 | TP24 | VDD | `EPD_VDD`, the panel's 1.8 V | lower row, at the left end (2026-12-05) |
 | TP23 | USB | VBUS | on the via where VBUS comes up left of the protection switch, before the switch (2026-12-05), on its straight run into the switch since 2026-12-07 |
-| TP25 | 3VQ | `+3V3_QWIIC` | left of the Qwiic regulator's output pin (2026-12-05) |
+| TP16, TP25 | RTX, RRX | `RADAR_TX`, `RADAR_RX` | on the two lines' drops beside the LD2410S's pins, under the LD2412's body: RTX at 92.5 / 11.4 with its name left, RRX at 94.1 / 8.6 with its name above (2026-12-10, Norman; [`../images/rev-2.0/radar-test-pads.png`](../images/rev-2.0/radar-test-pads.png)). Reach them with the module off the board, or from the back past a fitted LD2410S; with a fitted LD2412 the module's own pins 1 and 2 are the same lines |
+| TP26 | REN | `RADAR_EN`, the enable of the LD2412's 5 V switch U13 | on the line's via at 71.6 / 20.9, under the panel's right end (2026-12-10) |
+| (none) | | `RADAR_5V`, ground | the module's own pins 7 and 3 (or 6), plated through and reachable from the back; TP25, the Qwiic supply's pad (3VQ, 2026-12-05), went with the port on 2026-12-09 |
 
 **VGH and VGL carry about ±20 V**, and their pads stand 2.3 mm from their neighbours: use a fine probe. VSH2 (5 V) has no pad. No rail can be isolated on the board; the firmware's measuring command switches the sensor rail and the Qwiic rail off and on, and the display refreshes on command, so that each shows as a difference on a USB meter in the cable ([`firmware/README.md`](../../firmware/README.md#measuring-the-rails), "Measuring the rails"; 2026-12-08, review finding 17; written, not run on a board).
 

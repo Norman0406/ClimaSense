@@ -2065,24 +2065,29 @@ SENSOR_BUS_FEEDS = (dict(net="+3V3_SENS", tracks=((0.4, (
 # its RX and TX pins from the left. RX (the module's input, IO18) is the upper lane on the edge and
 # below the row: the LD2412 has TX left of RX and the LD2410S RX above TX, and in this order the
 # two never cross.
+# Their test pads (2026-12-10, Norman: test points for the radar lines) sit on the two drops beside
+# the LD2410S's pins, on the back under the LD2412's body: the drops moved left, RX's to x 94.1 and
+# TX's to 92.5, 1.6 mm apart, so that a 1.0 mm pad fits on each with 1.0 mm to the other line; the
+# pads stand 3.2 mm apart, RX's at y 8.6 and TX's at 11.4 (side by side their courtyards overlap),
+# RX's name above its pad (right of it stand the LD2410S's pins) and TX's left of its pad.
 # IO3, the LD2412's enable line, keeps the Qwiic enable line's way to R15, now straight past where
 # the Qwiic regulator stood; the router takes it on from R15 to the switch.
 _UPPER[16] = ("RADAR_RX",) + _UPPER[16][1:]
 _UPPER[17] = ("RADAR_TX",) + _UPPER[17][1:]
 _UPPER[26] = ("RADAR_EN",) + _UPPER[26][1:]
 RADAR_LINES = (
-    dict(net="RADAR_RX", pads=("U4.16", "J6.2", "J6.11"), vias=((_UP[16], _UP_VIA),), tracks=tuple(_upper(
+    dict(net="RADAR_RX", pads=("U4.16", "J6.2", "J6.11", "TP25.1"), vias=((_UP[16], _UP_VIA),), tracks=tuple(_upper(
         16, ((41.0, 4.7), (44.7, 1.0), (86.33, 1.0), (86.73, 1.4), (86.73, 3.9), (86.73, 5.1), (87.13, 5.5),
-             (94.5, 5.5), (94.9, 5.9), (94.9, 10.76), (95.3, 11.16), (96.46, 11.16))))),
+             (93.7, 5.5), (94.1, 5.9), (94.1, 10.76), (94.5, 11.16), (96.46, 11.16))))),
 
-    dict(net="RADAR_TX", pads=("U4.17", "J6.1", "J6.10"), vias=((_UP[17], _UP_VIA),), tracks=tuple(_upper(
+    dict(net="RADAR_TX", pads=("U4.17", "J6.1", "J6.10", "TP16.1"), vias=((_UP[17], _UP_VIA),), tracks=tuple(_upper(
         17, ((41.2, 5.1), (44.9, 1.4), (83.79, 1.4), (84.19, 1.8), (84.19, 3.9), (84.19, 5.5), (84.59, 5.9),
-             (94.1, 5.9), (94.5, 6.3), (94.5, 13.3), (94.9, 13.7), (96.46, 13.7))))),
+             (92.1, 5.9), (92.5, 6.3), (92.5, 13.3), (92.9, 13.7), (96.46, 13.7))))),
     # RADAR_EN by hand (Norman, 2026-12-09: the router's way was 100 mm with 6 vias): up at x 38.9,
     # right at y 6.6 above the display lines and between the display's capacitor rows,
     # down at x 71.6, over to U13 on the bottom layer as the router had it; its pull-down R15 beside
     # U13 (it stood where the Qwiic regulator was, boxed in by the display lines on the bottom layer).
-    dict(net="RADAR_EN", pads=("U4.26", "U13.4", "R15.1"),
+    dict(net="RADAR_EN", pads=("U4.26", "U13.4", "R15.1", "TP26.1"),
          vias=((_UP[26], _UP_VIA), (38.9, 7.6), (71.6, 20.9), (76.8, 28.7)), tracks=tuple(_upper(
         26, ((38.5, 7.1), (38.9, 7.5), (38.9, 7.6)),
         (0.2, ((38.9, 7.6), (39.9, 6.6), (67.1, 6.6), (71.6, 11.1), (71.6, 20.9))),
@@ -2094,6 +2099,11 @@ RADAR_LINES = (
 )
 PLACEMENT["R15"] = (75.9, 29.5, 90)       # RADAR_EN's pull-down beside U13: enable pad down, ground pad up,
                                           # 0.33 mm from the via at (76.8, 28.7)
+# the three radar lines' test pads (2026-12-10): TX's and RX's on their drops (above), RADAR_EN's on
+# its via where it goes down to the bottom layer, under the panel's right end, its name left of it
+PLACEMENT.update({"TP16": (92.5, 11.4, 0), "TP25": (94.1, 8.6, 0), "TP26": (71.6, 20.9, 0)})
+BACK_SIDE = BACK_SIDE | {"TP16", "TP25", "TP26"}
+TP_LABELS.update({"TP16": ("RTX", "left"), "TP25": ("RRX", "above"), "TP26": ("REN", "left")})
 
 # The LD2412's switch U13 (TPS25200) with its limit resistor R28 and input capacitor C34: U10's group
 # moved by (35.1, 6.0), every track as there (SWITCH), below the LD2410S's body and left of the
