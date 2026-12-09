@@ -911,8 +911,20 @@ def hilink_ld2412_ld2410s() -> Footprint:
     # one fitted by hand; gen_pcb's clear_silk cuts the lines back from the pads.
     # the LD2412's right side gives way to the LD2410S's pin names
     gap = (round(-S2 + 1.62 - 0.75, 3), round(-S2 + 1.62 + 4 * P + 0.75, 3))
-    fp.polyline([(W / 2, gap[0]), (W / 2, -H / 2), (-W / 2, -H / 2), (-W / 2, H / 2), (W / 2, H / 2),
-                 (W / 2, gap[1])], "F.SilkS", SILK_W)
+    fp.line((W / 2, gap[0]), (W / 2, -H / 2), "F.SilkS", SILK_W)
+    fp.line((-W / 2, -H / 2), (-W / 2, H / 2), "F.SilkS", SILK_W)
+    fp.line((W / 2, H / 2), (W / 2, gap[1]), "F.SilkS", SILK_W)
+    # The short ends pass 0.9 mm from the rows' centres, through the pads: drawn broken where
+    # gen_pcb's clear_silk would cut them (SILK_TO_PAD, JLCPCB's pad to silkscreen, 0.15 mm, from
+    # each pad's mask opening, which is the pad), each end rounded out to 0.05 mm, so that the
+    # board's copy stays the library's (KiCad's DRC compares the two; 2026-12-10).
+    reach = PAD / 2 + 0.15 + SILK_W / 2
+    for y_line, y_row, xs_row in ((-H / 2, yt, [-W / 2 + 1.69 + i * P for i in range(4)]),
+                                  (H / 2, yb, [-W / 2 + 2.96 + i * P for i in range(3)])):
+        half = math.ceil(math.sqrt(reach ** 2 - (y_line - y_row) ** 2) / 0.05 - 1e-9) * 0.05
+        ends = [-W / 2] + [e for x in xs_row for e in (x - half, x + half)] + [W / 2]
+        for a, b in zip(ends[::2], ends[1::2]):
+            fp.line((round(a, 3), y_line), (round(b, 3), y_line), "F.SilkS", SILK_W)
     fp.rect(-S2, -S2, S2, S2, "F.SilkS", SILK_W)
     fp.text("LD2412", (0, -S2 + 1.2), "F.SilkS", size=0.8, thickness=0.15)
     fp.text("LD2410S", (-(S2 + W / 2) / 2, 0), "F.SilkS", size=0.8, thickness=0.15, angle=90)
