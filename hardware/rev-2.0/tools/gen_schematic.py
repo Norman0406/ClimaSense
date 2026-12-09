@@ -596,11 +596,21 @@ def build(lib: Library) -> Schematic:
             sch.power(tp, "1", net)
     # The radar's three lines (2026-12-10, Norman: test points for the radar lines): the module's
     # serial pair and the enable of its 5 V switch, on the back on their hand-drawn lines (gen_pcb.py,
-    # RADAR_LINES). Its supply and ground stay on the module's own pins (above). TP16 and TP25 were free.
+    # RADAR_LINES). Its ground stays on the module's own pins (above), its supply has TP28 since
+    # 2026-12-09 (below). TP16 and TP25 were free.
     for i, (ref, net) in enumerate((("TP16", "RADAR_TX"), ("TP25", "RADAR_RX"), ("TP26", "RADAR_EN"))):
         tp = sch.add("Connector:TestPoint", ref, net, 157.48 + (7 + i) * 7.62, 132.08,
                      footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
         sch.label(tp, "1", net)
+    # Two more (2026-12-09, Norman): VSH2, the one driving voltage without a pad, whose capacitor C20 the
+    # panel covers while it runs; and the radar's switched 5 V, U13's output, which TP1 (its input) does
+    # not show: off until RADAR_EN, lower when U13 limits, and U13's FAULT is not connected.
+    tp = sch.add("Connector:TestPoint", "TP27", "EPD_VSH2", 157.48 + 8 * 7.62, 106.68,
+                 footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
+    sch.label(tp, "1", "EPD_VSH2")
+    tp = sch.add("Connector:TestPoint", "TP28", "RADAR_5V", 157.48 + 10 * 7.62, 132.08,
+                 footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
+    sch.label(tp, "1", "RADAR_5V")
 
     # strapping: GPIO8 must be high to enter download mode (GPIO9 low); since 2026-12-09 it is the
     # panel's reset (inactive high), and this is that line's only pull-up (SENS_EN 2026-12-08 to 09)

@@ -29,7 +29,7 @@ Measure against TP4 (GND, middle of the board) or TP13. All test pads are on the
    - pin 1 of U1, U2, U3, U8, U10, U11, U13 and D1 (the placement preview's list in [`ordering.md`](ordering.md));
    - R3 and R4 (the buck converter's divider) and R22 (the board ID) present and flat on both lands;
    - no bridge between U2's pins 2 and 3 (0.5 mm pitch) or on U1.
-2. **Resistance, unpowered,** from TP4 to TP23 (USB), TP1 (5V), TP2 (3V3), TP3 (3VS), J6 pin 7 (the LD2412's 5 V), TP18 (VGH) and TP20 (VGL): none below about 100 Ω once it has settled (the capacitors charge from the meter). TP1 to TP2: not near 0 Ω (a bridge at U2's pins 2 and 3 would show here).
+2. **Resistance, unpowered,** from TP4 to TP23 (USB), TP1 (5V), TP2 (3V3), TP3 (3VS), TP28 (R5V, the LD2412's 5 V), TP18 (VGH), TP20 (VGL) and TP27 (SH2): none below about 100 Ω once it has settled (the capacitors charge from the meter). TP1 to TP2: not near 0 Ω (a bridge at U2's pins 2 and 3 would show here).
 3. **First power at 3.5 V, not 5 V:** the lab supply on TP23 and TP4, 3.5 V, limit 100 mA. Why: an open R3 (a tombstoned 0402) or a bridge at U2 puts the buck converter's input straight onto `+3V3`, and neither shows in step 2. At 5 V that destroys the module (VDD33 at most 3.6 V, ESP32-C6-WROOM-1 datasheet 1.4, table 6-1); at 3.5 V the module is within its 3.0 to 3.6 V, U10 is on (it switches on from 2.45 V at the most, TPS25200 datasheet, UVLO), and U2 regulates from 2.5 V (TPS62A01 datasheet). Expect a few tens of mA; the empty chip restarts about once a second, as on 1.0.
 
    | Point | Good | Fault |
@@ -37,7 +37,7 @@ Measure against TP4 (GND, middle of the board) or TP13. All test pads are on the
    | TP1 | 3.5 V | 0 V: U10 off (R24, U10 turned, a short behind it) |
    | TP2 | 3.32 V (3.25 to 3.40) | about 3.5 V: the converter does not regulate. Switch off; look at R3, R4 and U2. Do not go to 5 V |
    | TP3 | 0 V | 3.3 V: `SENS_EN` held high (R21) |
-   | J6 pin 7, TP26 | 0 V | |
+   | TP28, TP26 | 0 V | |
    | EN (C7), BOOT (R7), TP22 (`EPD_RST`), TP7 (`EPD_CS`) | as TP2 | |
 
 4. **Power from USB:** the PC's USB-C port, with a USB meter in the cable.
@@ -90,8 +90,7 @@ UART0's pins are on test pads of the display's lines: **TP11 (`EPD_DC`) is the C
 ## What cannot be measured on the board
 
 - **The rails' currents:** only as differences on a USB meter in the cable, with the firmware's rail command ([`../../firmware/README.md`](../../firmware/README.md#measuring-the-rails)).
-- **U10's and U13's fault state:** their FAULT pins are not connected. U10 in its limit shows as TP23 against TP1; U13 as J6 pin 7 against TP1.
-- **VSH2** has no pad: C20's land.
+- **U10's and U13's fault state:** their FAULT pins are not connected. U10 in its limit shows as TP23 against TP1; U13 as TP28 (R5V) against TP1.
 - Reachable on the top side with the panel off, without a test pad: EN (SW1, R6, C7), BOOT (SW2, R7), `SENS_EN` (R21, U3 pin 3), the board ID (R22), CC1 and CC2 (R1, R2), `CC_SENSE` (C32), USB D+ and D− (U1's lands).
 
 ## Results

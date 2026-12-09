@@ -53,7 +53,9 @@ BACK_PADS = ((40.0, 19.6), (49.6, 22.6), (72.3, 30.6), (44.6, 24.2), (47.6, 15.5
              (52.5, 18.9), (39.6, 26.4), (52.0, 10.0),
              # 2026-12-07: TP12, TP14, TP15 (the microphone's lines) back, with TP9 and TP10 (I2C) in a diagonal
              # row right of the USB connector; TP8 and TP23 moved, the serial pads and the old TP9/TP10/TP12 gone
-             (41.6, 32.6), (45.0, 31.8), (48.4, 31.0), (51.8, 30.2), (55.2, 29.4))
+             (41.6, 32.6), (45.0, 31.8), (48.4, 31.0), (51.8, 30.2), (55.2, 29.4),
+             # 2026-12-10: the radar's three (TP16 RTX, TP25 RRX, TP26 REN); 2026-12-09: TP27 VSH2, TP28 RADAR_5V
+             (92.5, 11.4), (94.1, 8.6), (71.6, 20.9), (62.0, 20.5), (92.4, 28.5))
 
 # panel (GDEY0213B74): glass x0, y0, x1, y1, its back FRAME_HEIGHT above the board (gen_pcb.py;
 # not settled, open point 4 of the review). The visible area is from the specification's drawing.
