@@ -2070,15 +2070,26 @@ SENSOR_BUS_FEEDS = (dict(net="+3V3_SENS", tracks=((0.4, (
 # TX's to 92.5, 1.6 mm apart, so that a 1.0 mm pad fits on each with 1.0 mm to the other line; the
 # pads stand 3.2 mm apart, RX's at y 8.6 and TX's at 11.4 (side by side their courtyards overlap),
 # RX's name above its pad (right of it stand the LD2410S's pins) and TX's left of its pad.
+# RX's run along the top edge is on the top layer since 2026-12-10 (Norman, after the review's
+# crosstalk finding XT-001): it leaves the band at x 40.0 through a via at 40.6 / 4.1, rises to the
+# edge and runs along y 1.0 above TX, which stays on the bottom at y 1.4, into the LD2412's RX pin
+# from above; from that pin on it is on the bottom layer as before. A 2D field solve of the edge
+# run's cross-section (1.5 mm FR4, both pours) puts the coupling of RX into TX at 0.06 inductive and
+# 0.12 capacitive against 0.43 and 0.37 with both on the bottom 0.2 mm apart (TX moved down to y 1.8
+# instead: 0.26 and 0.20); over the whole pair, which also runs side by side for 21 mm at the module
+# and 5 mm under the LD2412, the coupling falls to about 45 % (REVIEW-2026-12-10.md, "After the review").
 # IO3, the LD2412's enable line, keeps the Qwiic enable line's way to R15, now straight past where
 # the Qwiic regulator stood; the router takes it on from R15 to the switch.
 _UPPER[16] = ("RADAR_RX",) + _UPPER[16][1:]
+RADAR_RX_VIA = (40.6, 4.1)      # RX onto the top layer for the edge run (2026-12-10)
 _UPPER[17] = ("RADAR_TX",) + _UPPER[17][1:]
 _UPPER[26] = ("RADAR_EN",) + _UPPER[26][1:]
 RADAR_LINES = (
-    dict(net="RADAR_RX", pads=("U4.16", "J6.2", "J6.11", "TP25.1"), vias=((_UP[16], _UP_VIA),), tracks=tuple(_upper(
-        16, ((41.0, 4.7), (44.7, 1.0), (86.33, 1.0), (86.73, 1.4), (86.73, 3.9), (86.73, 5.1), (87.13, 5.5),
-             (93.7, 5.5), (94.1, 5.9), (94.1, 10.76), (94.5, 11.16), (96.46, 11.16))))),
+    dict(net="RADAR_RX", pads=("U4.16", "J6.2", "J6.11", "TP25.1"), vias=((_UP[16], _UP_VIA), RADAR_RX_VIA), tracks=tuple(_upper(
+        16, ((40.0, 4.7), RADAR_RX_VIA),
+        (0.2, (RADAR_RX_VIA, (40.6, 1.4), (41.0, 1.0), (86.33, 1.0), (86.73, 1.4), (86.73, 3.9))),
+        (0.2, ((86.73, 3.9), (86.73, 5.1), (87.13, 5.5), (93.7, 5.5), (94.1, 5.9), (94.1, 10.76), (94.5, 11.16),
+               (96.46, 11.16)), "bottom")))),
 
     dict(net="RADAR_TX", pads=("U4.17", "J6.1", "J6.10", "TP16.1"), vias=((_UP[17], _UP_VIA),), tracks=tuple(_upper(
         17, ((41.2, 5.1), (44.9, 1.4), (83.79, 1.4), (84.19, 1.8), (84.19, 3.9), (84.19, 5.5), (84.59, 5.9),
