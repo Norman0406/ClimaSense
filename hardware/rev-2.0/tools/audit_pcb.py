@@ -157,8 +157,9 @@ BOARD = []           # the loaded board, for pad_balance()
 
 # Pad balance: the parts looked at, by footprint name, and what counts as "differs clearly"
 BALANCE_TWO_PAD = ("R_0402", "R_0805", "C_0402", "C_0603", "C_0805", "D_SOD-123", "L_1008", "L_Sunlord")
-# U11, U12: microphone, light sensor (2026-12-07); U2 (SOT-563), U6 (SCD41) and the LED D1 (2026-12-07, second pre-order check)
-BALANCE_LEADLESS = ("D1", "U2", "U5", "U6", "U7", "U8", "U10", "U11", "U12")
+# U11, U12: microphone, light sensor (2026-12-07); U2 (SOT-563), U6 (SCD41) and the LED D1 (2026-12-07, second pre-order check);
+# U13, the radar's switch (2026-12-09, the risk review: the same TPS25200 as U10, left out when it was added)
+BALANCE_LEADLESS = ("D1", "U2", "U5", "U6", "U7", "U8", "U10", "U11", "U12", "U13")
 BALANCE_PASTE_APART = ("U11",)   # its stencil is drawn as pads of its own: the numbered lands carry no paste
 BALANCE_RING = (0.05, 0.15)   # the ring round a pad in which the copper that enters it is measured, mm
 BALANCE_NEAR = 1.0            # copper of the pad's net within this distance counts as attached, mm
