@@ -2046,10 +2046,22 @@ RADAR_LINES = (
     dict(net="RADAR_TX", pads=("U4.17", "J6.1", "J6.10"), vias=((_UP[17], _UP_VIA),), tracks=tuple(_upper(
         17, ((41.2, 5.1), (44.9, 1.4), (83.79, 1.4), (84.19, 1.8), (84.19, 3.9), (84.19, 5.5), (84.59, 5.9),
              (94.1, 5.9), (94.5, 6.3), (94.5, 13.3), (94.9, 13.7), (96.46, 13.7))))),
-    dict(net="RADAR_EN", pads=("U4.26", "R15.1"), vias=((_UP[26], _UP_VIA), (38.9, 11.0)), tracks=tuple(_upper(
-        26, ((38.5, 7.1), (38.9, 7.5), (38.9, 11.0)),
-        (0.2, ((38.9, 11.0), (39.4, 11.5), (47.2, 11.5), (47.6, 11.9), (47.6, 12.9)))))),
+    # RADAR_EN by hand (Norman, 2026-12-09: the router's way was 100 mm with 6 vias): up at x 38.9,
+    # right at y 6.6 above the display lines and between the display's capacitor rows,
+    # down at x 71.6, over to U13 on the bottom layer as the router had it; its pull-down R15 beside
+    # U13 (it stood where the Qwiic regulator was, boxed in by the display lines on the bottom layer).
+    dict(net="RADAR_EN", pads=("U4.26", "U13.4", "R15.1"),
+         vias=((_UP[26], _UP_VIA), (38.9, 7.6), (71.6, 20.9), (76.8, 28.7)), tracks=tuple(_upper(
+        26, ((38.5, 7.1), (38.9, 7.5), (38.9, 7.6)),
+        (0.2, ((38.9, 7.6), (39.9, 6.6), (67.1, 6.6), (71.6, 11.1), (71.6, 20.9))),
+        (0.2, ((71.6, 20.9), (76.8, 26.1), (76.8, 28.7)), "bottom"),
+        (0.2, ((76.8, 28.7), (76.8, 31.2), (76.975, 31.375), (77.3, 31.375))),
+        (0.2, ((75.9, 30.01), (76.8, 30.01)))))),
+    dict(net="GND", pads=("R15.2", "R28.2"), vias=((76.2, 27.9),), tracks=(
+        (0.2, ((76.93, 27.9), (76.2, 27.9), (75.9, 28.2), (75.9, 28.99))),)),
 )
+PLACEMENT["R15"] = (75.9, 29.5, 90)       # RADAR_EN's pull-down beside U13: enable pad down, ground pad up,
+                                          # 0.33 mm from the via at (76.8, 28.7)
 
 # The LD2412's switch U13 (TPS25200) with its limit resistor R28 and input capacitor C34: U10's group
 # moved by (35.1, 6.0), every track as there (SWITCH), below the LD2410S's body and left of the
