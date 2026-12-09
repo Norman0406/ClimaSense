@@ -8,7 +8,7 @@ Date: 2026-12-09 · Status: **research for the decision of 2026-12-09** (Norman:
 - **The part:** Hi-Link HLK-LD2410C-P, LCSC C19723500. This is a 24 GHz FMCW module that runs its own detection and reports over a serial port. It measures 16 × 22 mm, and the -P version has its five pins fitted.
 - **Where:** the board grows from 103 × 34 to 127 × 34 mm. The radar sits in the new strip, between the tail's fold room and the slot, with the island moved 24 mm right. The case grows to 131.6 mm.
 - **Pins:** the ESP32-C6 has none free. The radar takes the Qwiic port's three: IO18 and IO19 as the serial port, IO3 to switch the radar's 5 V. The Qwiic port (J2, U9) goes.
-- **Power:** 5 V, 79 mA on average, 130 mA at most in Hi-Link's plot. The manual asks for a supply that can give more than 200 mA. **Proposed** ("Power" below, not decided): a second TPS25200 as the radar's switch, limited to 206 to 316 mA (374 kΩ). The budget's total goes from 1.0 to 1.12 A, and R23 from 71.5 to 64.9 kΩ (U10's limit 1.37 to 1.63 A).
+- **Power:** 5 V, 79 mA on average, 130 mA at most in Hi-Link's plot. The manual asks for a supply that can give more than 200 mA. **The budget's total goes from 1.0 to 1.2 A** (Norman, 2026-12-09), so R23 goes from 71.5 to 60.4 kΩ (U10's limit 1.47 to 1.75 A). **Proposed** ("Power" below, not decided): a second TPS25200 as the radar's switch, limited to 206 to 316 mA (374 kΩ).
 - **Heat:** about 0.4 W whenever the radar is on, 1 mm from the slot and across it from the SCD41. How much it warms the island must be estimated and then measured.
 - **The front over it:** Hi-Link asks for the antenna-to-cover distance to be a multiple of 6.2 mm. Ours would be about 3.1 mm, so the case's front needs a raised, thinner window over the radar, or a test.
 - **Bluetooth:** on by default, with the default password "HiLink", and it can change the radar's settings and firmware. The firmware turns it off.
@@ -113,20 +113,21 @@ Which of IO18 and IO19 sends and which receives can still be swapped; the UART g
 - **Limit:** from TI's equation 1 with a 1 % resistor, **374 kΩ gives 206 to 316 mA** (258 typical). The lowest limit stays above Hi-Link's "more than 200 mA", and the highest is what the radar's branch can take in any fault. 383 kΩ would give 200 to 309 mA, exactly on Hi-Link's figure. Both are within TI's 33 to 1100 kΩ.
 - **Why this part:** it is already on the BOM (no new part type at JLCPCB), and its footprint follows TI's land pattern and passed both pre-order checks. It limits the current as well as switching. A plain load switch would give the radar's branch no limit of its own.
 
-**Proposed budget** (Norman, 2026-12-09: "we also likely need to raise our power budget"; not decided):
+**The budget: 1.2 A** (Norman, 2026-12-09: "we also likely need to raise our power budget", then "Let's pick 1.2 A" over the 1.12 A worked out here):
 
 | On `+5V`, behind U10 | Current |
 | --- | --- |
 | The board's own worst case, unchanged | 0.8 A |
 | The radar's branch: its switch's highest limit (374 kΩ) | **0.32 A** (was the Qwiic port's 0.2 A) |
-| **Total** | **1.12 A** (was 1.0 A) |
-| U10's lowest limit: at least 1.2 times the total, the rule of 2026-12-08 | 1.344 A: **R23 = 64.9 kΩ gives 1.37 to 1.63 A** (TI's equation 1, 1 % resistor; 66.5 kΩ would give 1.33 A at the least, under it) |
+| Headroom, not given to any load | 0.08 A |
+| **Total** | **1.2 A** (was 1.0 A) |
+| U10's lowest limit: at least 1.2 times the total, the rule of 2026-12-08 | 1.44 A: **R23 = 60.4 kΩ gives 1.47 to 1.75 A** (TI's equation 1, 1 % resistor; 61.9 kΩ, the next value up, would give 1.43 A at the least, under it) |
 
 - **The radar's row is set like the Qwiic port's:** by what the branch can take at most, not by its average. The Qwiic row was set by its regulator's heat; this one is the switch's limit.
-- **The copper:** 64.9 kΩ is well above the 45.3 kΩ the copper behind U10 is drawn for (rev-2.0.md, "Raising the limit later"). At 1.63 A the 0.4 mm feed to U3 warms less than the 42 K worked out for 2.33 A.
+- **The copper:** 60.4 kΩ is above the 45.3 kΩ the copper behind U10 is drawn for (rev-2.0.md, "Raising the limit later"). At 1.75 A the 0.4 mm feed to U3 warms less than the 42 K worked out for 2.33 A.
 - **To be redone:** U10's and C29's heat in a fault at the new limit (the second pre-order check's heat model, done for 1.50 A).
 - **What a source must offer:**
-  - A charger of at least 1.12 A instead of 1 A, so one sold as "1 A" no longer covers the worst case.
+  - A charger of at least 1.2 A instead of 1 A, so one sold as "1 A" no longer covers the worst case.
   - A USB-C source that offers 1.5 A or 3.0 A on its CC lines covers it, as before.
   - The firmware rule for USB's default current (stay within 500 mA) is unchanged, with the radar off.
 
@@ -209,7 +210,7 @@ Ours:
 | What | When |
 | --- | --- |
 | The 5 V switch: a second TPS25200 with 374 kΩ is proposed ("Power") | Norman's yes, before the schematic |
-| The power budget: 1.12 A total and R23 64.9 kΩ proposed; U10 and C29's fault heat at 1.63 A to be redone | Norman's yes, before the schematic |
+| The power budget: 1.2 A, R23 60.4 kΩ (decided); U10's and C29's fault heat at 1.75 A to be redone | before the schematic |
 | The radar's switch-on surge, measured on a module | before the first board's bring-up |
 | Hi-Link's serial protocol: v1.00 read; v1.09, cited elsewhere, not found | before the parser is final |
 | The module's thickness and the spacer's height (the antenna's height), the pins' length | on a module; before the case |
