@@ -326,8 +326,11 @@ def build(lib: Library) -> Schematic:
     sch.label_at(*r_cc2.pos(1), "CC2", 0)
     sch.power_at(*r_cc2.pos(2), "GND", (0, 1))
 
-    u_esd = sch.add("Power_Protection:USBLC6-2SC6", "U1", "USBLC6-2SC6", 109.22, 48.26,
-                    fields={"LCSC": "C7519", "MPN": "USBLC6-2SC6"},
+    # USBLC6-2SC6Y, ST's AEC-Q101 grade of the USBLC6-2SC6 (2026-12-10): JLCPCB offered C7519 only
+    # as a pre-order of 67 that day. Same pinout, ratings and SOT23-6L lands (ST Doc ID 023201 Rev 2,
+    # figure 1, tables 2 and 3, figure 11; DS4260 rev 7 for the -2SC6); the symbol stays KiCad's.
+    u_esd = sch.add("Power_Protection:USBLC6-2SC6", "U1", "USBLC6-2SC6Y", 109.22, 48.26,
+                    fields={"LCSC": "C2969755", "MPN": "USBLC6-2SC6Y"},
                     ref_at=(5.08, -7.62, "left"), value_at=(5.08, -5.08, "left"))
     sch.label(u_esd, "1", "USB_DP")
     sch.label(u_esd, "6", "USB_DP")

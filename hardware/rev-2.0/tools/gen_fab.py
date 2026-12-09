@@ -42,11 +42,10 @@ LAYERS = "F.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts"
 # KiCad footprint -> (degrees to add to the rotation, where JLCPCB's part centre lies in the
 # footprint's own frame: x to the right, y down, in mm, footprint not rotated)
 CORRECTIONS = {
-    "SOT-23-6": (270, (0.0, 0.0)),                                      # U1  (C7519)
-    "SOT-23-5": (270, (0.0, 0.0)),                                      # U3, U9  (C404027)
+    "SOT-23-6": (270, (0.0, 0.0)),                                      # U1  (C2969755; C7519 drawn alike)
+    "SOT-23-5": (270, (0.0, 0.0)),                                      # U3  (C404027)
     # KiCad's origin is between the locating pegs, JLCPCB's in the middle of the pads
     "USB_C_Receptacle_HRO_TYPE-C-31-M-12": (0, (0.0, -1.507)),          # J1  (C165948)
-    "JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal": (0, (0.0, -0.062)),   # J2  (C160404)
     # our origin is the middle of the module, JLCPCB's the middle of its pads (no antenna)
     "ESP32-C6-WROOM-1": (0, (0.0, 2.995)),                              # U4  (C5366877)
     # Revision 2.0's new parts, measured the same way on 2026-11-23. All others (the Schottky
@@ -61,7 +60,7 @@ CORRECTIONS = {
     "Kinghelm_KH-FPC0.5-H2.0SMT-24P-QCHF_1x24-1MP_P0.50mm": (0, (0.0, -1.125)),   # J5  (C3249999)
     # our origin is the line through the guide bosses, JLCPCB's lies 0.075 mm in front of it
     "Alps_SKRTLAE010_SidePush": (0, (0.0, 0.075)),                      # SW1, SW2  (C110293)
-    # No entry for the protection switch U10 (TI DRV package, C128401; 2026-12-06): the EasyEDA data
+    # No entry for the protection switches U10 and U13 (TI DRV package, C128401; 2026-12-06): the EasyEDA data
     # of the part number has pin 1 at the same corner as our footprint and its origin in the middle
     # (check_fab.py lays it over our pads). As with every part JLCPCB has not placed for us yet,
     # only the placement preview shows whether the data it places by agrees with that drawing.
