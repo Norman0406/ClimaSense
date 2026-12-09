@@ -111,11 +111,12 @@ After that check, on Norman's "Go ahead with all your proposed changes" (2026-12
 
 ### Revision 2.0, from the overnight review (decided 2026-12-09)
 
-The two points the review of 2026-12-09 left for Norman ([`../REVIEW-2026-12-09.md`](../REVIEW-2026-12-09.md), D1 and D2). Norman: "Keep as committed".
+The two points the review of 2026-12-09 left for Norman ([`../REVIEW-2026-12-09.md`](../REVIEW-2026-12-09.md), D1 and D2; Norman: "Keep as committed"), and the pad balance of three small parts that he asked for after it.
 
 | Topic | Decision | Notes |
 | --- | --- | --- |
 | USB layout against Espressif's guidelines | **Kept as routed:** no ground return vias at the USB lines' seven layer changes, no places for series parts, no 90 Ω pair | Espressif's *ESP32-C6 Hardware Design Guidelines* (1.4.8) ask for all three. By the project's own via rules only one ground via would fit, beside D+'s via at the module. The C6's USB is full speed (12 Mbit/s) over 23 to 24 mm of line. Revision 1.0 is routed the same way (six vias, ground vias 0.94 to 3.61 mm away) and its USB works. Set aside: the one via that fits (one of seven, not the pair asked for), and redrawing the USB corner. |
+| Pad balance at R22, C14 and R25 | **Evened by hand** (Norman: "Let's fix those three", after a to-scale picture): R22's ground land out of the pour, 0.2 mm to its via; the BMP581's ground line past C14 and into C13's ground land from the right, C14's land on a stub; the microphone's ground feed through R25's land drawn at 0.2 mm | The kicad-happy review flags every 0402 with a ground land (23 parts) from the nets alone; measured, these three were the only ones near twofold (0.60 / 0.28, 0.40 / 0.20, 0.80 / 0.40 mm), all under the audit's criterion (2.5 times and 0.35 mm more). JLCPCB's note on tombstoning asks for the same width at both ends. Now 0.20 / 0.28, 0.20 / 0.20, 0.40 / 0.40; C13 stays 0.40 / 0.40. The microphone's ground feed gains about 20 mΩ at 0.5 mA. Full run, all eight counted seeds clean. Not run on a board. |
 | ESD at the Qwiic connector | **None, as on revision 1.0:** J2's lines go straight to IO19 and IO18 | The module's pins are rated 2 kV HBM and 1 kV CDM; a discharge at the connector can exceed that. The port is for a module plugged in with care, and its supply is off by default (`QWIIC_EN`). Set aside: a USBLC6-2SC6 (C7519, already on the BOM for U1) at J2, which needs room on the crowded top edge, a schematic change and a full run. |
 
 Ideas for later revisions — a different microcontroller, deep sleep, separate power control for the SCD41 — are collected in [`hardware/next-revision.md`](hardware/next-revision.md). None of them is decided.
