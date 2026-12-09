@@ -109,6 +109,15 @@ After that check, on Norman's "Go ahead with all your proposed changes" (2026-12
 | Vias at leadless lands (2026-12-08) | **No via drill nearer than 0.35 mm to a land of D1, U2, U5 to U8, U10 to U12**: the router keeps it (`DRILL_TO_LEADLESS` in `route_board.py`) and `audit_pcb.py` fails below it | JLCPCB's figure for a drill next to a BGA pad on two layers and for tented vias next to pads. A via near a leadless land is one of the candidate causes of revision 1.0's open BMP580. The independent review found one router via 0.12 mm from U12's ground land (B2); it is now 0.22 mm, drill 0.37. U11's hand-drawn vias are at 0.350. U4's thermal vias are the module maker's and stay. |
 | Serial number (2026-12-08) | **JLCPCB prints each board's serial number, `S/N 0001` and on, into a 2 × 10 mm field on the back** (Norman: "Having a serial number would be nice though", "S/N plus a white space") | Order option "2D barcode (serial number)", serial number only, prefix `S/N `, no unique string, 4 digits; free, and it replaces the order number ([`hardware/ordering.md`](hardware/ordering.md)). The prefix is JLCPCB's, not a label of ours: JLCPCB publishes no font size, so a fixed label could not be matched to the digits. Weighed: a generation date (changes the files on every run and names no design), "Remove Mark" (also free; no number at all). The field stands behind the module beside the board's name, on ground pour with no track, 0.7 mm from the nearest via. |
 
+### Revision 2.0, from the overnight review (decided 2026-12-09)
+
+The two points the review of 2026-12-09 left for Norman ([`../REVIEW-2026-12-09.md`](../REVIEW-2026-12-09.md), D1 and D2). Norman: "Keep as committed".
+
+| Topic | Decision | Notes |
+| --- | --- | --- |
+| USB layout against Espressif's guidelines | **Kept as routed:** no ground return vias at the USB lines' seven layer changes, no places for series parts, no 90 Ω pair | Espressif's *ESP32-C6 Hardware Design Guidelines* (1.4.8) ask for all three. By the project's own via rules only one ground via would fit, beside D+'s via at the module. The C6's USB is full speed (12 Mbit/s) over 23 to 24 mm of line. Revision 1.0 is routed the same way (six vias, ground vias 0.94 to 3.61 mm away) and its USB works. Set aside: the one via that fits (one of seven, not the pair asked for), and redrawing the USB corner. |
+| ESD at the Qwiic connector | **None, as on revision 1.0:** J2's lines go straight to IO19 and IO18 | The module's pins are rated 2 kV HBM and 1 kV CDM; a discharge at the connector can exceed that. The port is for a module plugged in with care, and its supply is off by default (`QWIIC_EN`). Set aside: a USBLC6-2SC6 (C7519, already on the BOM for U1) at J2, which needs room on the crowded top edge, a schematic change and a full run. |
+
 Ideas for later revisions — a different microcontroller, deep sleep, separate power control for the SCD41 — are collected in [`hardware/next-revision.md`](hardware/next-revision.md). None of them is decided.
 
 ## Firmware (decided 2026-11-19)
