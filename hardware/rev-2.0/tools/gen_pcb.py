@@ -2663,6 +2663,11 @@ def tie_patches(board_file, report):
             if not zone.GetIsRuleArea():
                 zone.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_NEVER)
         pcbnew.SaveBoard(str(scratch), board)
+        # The copy is filled with the board's own rules. SaveBoard writes them beside it only when
+        # the project is not locked; a lock file left behind by a stopped KiCad process (2026-12-09)
+        # made KiCad fill the copy with its defaults, 0.5 mm from the edge instead of 0.3 mm, so that
+        # every piece of pour differed and was taken for a patch (400 vias, 2700 mm2 "left out").
+        shutil.copy(HW / "climasense.kicad_pro", scratch.with_suffix(".kicad_pro"))
         subprocess.run([KICAD_CLI, "pcb", "drc", "--refill-zones", "--save-board", "--format", "json",
                         "-o", str(scratch.with_suffix(".json")), str(scratch)], check=True, capture_output=True)
         every = _pour_pieces(scratch)
