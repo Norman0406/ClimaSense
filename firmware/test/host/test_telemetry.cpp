@@ -13,6 +13,7 @@
 #include "telemetry/mqtt_settings.h"
 #include "telemetry/payload.h"
 
+using ::testing::EndsWith;
 using ::testing::HasSubstr;
 using ::testing::Not;
 using telemetry::MqttProblem;
@@ -484,6 +485,46 @@ TEST(Payload, MissingValuesAreLeftOutNotZero)
     EXPECT_THAT(json, HasSubstr("\"temperature_c\":21.000"));
 }
 
+TEST(Payload, SystemStatsComeLast)
+{
+    diagnostics::SystemStats sys;
+    sys.heap_free_bytes = 211'456;
+    sys.heap_min_free_bytes = 180'012;
+    sys.heap_largest_block_bytes = 126'976;
+    sys.cpu_load_permille = 34;
+    sys.add_task("main", 4'312);
+    sys.add_task("Tmr Svc", 1'204);
+    sys.add_task("IDLE", 772);
+    sensors::SensorSnapshot s;
+    const std::string json = telemetry::state_json(s, {"id", "n", "", std::nullopt, 5, &sys});
+    EXPECT_THAT(json, EndsWith("\"uptime_s\":5,\"heap_free_bytes\":211456,\"heap_min_free_bytes\":180012,"
+                               "\"heap_largest_block_bytes\":126976,\"cpu_load_pct\":3.4,"
+                               "\"stack_min_free_bytes\":772,\"stack_free_main_bytes\":4312,"
+                               "\"stack_free_tmr_svc_bytes\":1204,\"stack_free_idle_bytes\":772}"));
+}
+
+TEST(Payload, SystemStatsWithoutLoadOrTasks)
+{
+    diagnostics::SystemStats sys;  // the first sample after start, or more tasks than the table holds
+    sys.heap_free_bytes = 200'000;
+    sys.heap_min_free_bytes = 190'000;
+    sys.heap_largest_block_bytes = 100'000;
+    sensors::SensorSnapshot s;
+    const std::string json = telemetry::state_json(s, {"id", "n", "", std::nullopt, 5, &sys});
+    EXPECT_THAT(json, EndsWith("\"uptime_s\":5,\"heap_free_bytes\":200000,\"heap_min_free_bytes\":190000,"
+                               "\"heap_largest_block_bytes\":100000}"));
+    sys.cpu_load_permille = 1000;
+    EXPECT_THAT(telemetry::state_json(s, {"id", "n", "", std::nullopt, 5, &sys}), EndsWith("\"cpu_load_pct\":100.0}"));
+    sys.cpu_load_permille = 0;
+    EXPECT_THAT(telemetry::state_json(s, {"id", "n", "", std::nullopt, 5, &sys}), EndsWith("\"cpu_load_pct\":0.0}"));
+
+    // No record at all: none of its fields.
+    const std::string without = telemetry::state_json(s, {"id", "n", "", std::nullopt, 5});
+    for (const char *field : {"heap_", "cpu_load", "stack_"}) {
+        EXPECT_THAT(without, Not(HasSubstr(field))) << field;
+    }
+}
+
 TEST(Payload, Topics)
 {
     EXPECT_EQ(telemetry::state_topic("climasense", "climasense-a1b2c3"), "climasense/climasense-a1b2c3/state");
@@ -497,7 +538,7 @@ TEST(Discovery, OneRetainedConfigPerValue)
 {
     const auto messages = telemetry::discovery_messages(
         {"homeassistant", "climasense", "climasense-a1b2c3", "Living \"room\"", "v1.0", "", false, false});
-    ASSERT_EQ(messages.size(), 25u);  // 18 values, 4 sensor states, 3 renamed fields cleared
+    ASSERT_EQ(messages.size(), 30u);  // 23 values, 4 sensor states, 3 renamed fields cleared
     EXPECT_EQ(messages[0].topic, "homeassistant/sensor/climasense-a1b2c3/temperature_c/config");
 
     const std::string &t = messages[0].payload;
@@ -552,10 +593,36 @@ TEST(Discovery, BoardDiagnosticsAreSwitchedOff)
     EXPECT_THAT(find("voc_raw").payload, Not(HasSubstr("unit_of_measurement")));
 }
 
+TEST(Discovery, SystemStatsAreDiagnosticAndSwitchedOff)
+{
+    const auto messages = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v", "", false, false});
+    const auto find = [&](std::string_view field) {
+        return *std::find_if(messages.begin(), messages.end(), [&](const telemetry::Message &m) {
+            return m.topic == "homeassistant/sensor/id/" + std::string(field) + "/config";
+        });
+    };
+    for (const std::string_view field :
+         {"heap_free_bytes", "heap_min_free_bytes", "heap_largest_block_bytes", "stack_min_free_bytes"}) {
+        const std::string &p = find(field).payload;
+        EXPECT_THAT(p, HasSubstr("\"unit_of_measurement\":\"B\"")) << field;
+        EXPECT_THAT(p, HasSubstr("\"device_class\":\"data_size\"")) << field;
+        EXPECT_THAT(p, HasSubstr("\"entity_category\":\"diagnostic\"")) << field;
+        EXPECT_THAT(p, HasSubstr("\"enabled_by_default\":false")) << field;
+    }
+    const std::string &load = find("cpu_load_pct").payload;
+    EXPECT_THAT(load, HasSubstr("\"unit_of_measurement\":\"%\""));
+    EXPECT_THAT(load, Not(HasSubstr("device_class")));
+    EXPECT_THAT(load, HasSubstr("\"enabled_by_default\":false"));
+    // The stacks of the single tasks are not announced: their set changes while the board runs.
+    for (const auto &m : messages) {
+        EXPECT_THAT(m.topic, Not(HasSubstr("stack_free_"))) << m.topic;
+    }
+}
+
 TEST(Discovery, SensorStatesAreEnumSensors)
 {
     const auto messages = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v", "", false, false});
-    const auto &m = messages[18];
+    const auto &m = messages[23];
     EXPECT_EQ(m.topic, "homeassistant/sensor/id/sht45_state/config");
     EXPECT_THAT(m.payload, HasSubstr("\"name\":\"SHT45\""));
     EXPECT_THAT(m.payload, HasSubstr("\"unique_id\":\"id_sht45_state\""));
@@ -565,7 +632,7 @@ TEST(Discovery, SensorStatesAreEnumSensors)
     EXPECT_THAT(m.payload, HasSubstr("\"entity_category\":\"diagnostic\""));
     EXPECT_THAT(m.payload, Not(HasSubstr("enabled_by_default")));  // on: they are the reason to look
     EXPECT_THAT(m.payload, Not(HasSubstr("state_class")));          // not allowed for an enum sensor
-    EXPECT_EQ(messages[21].topic, "homeassistant/sensor/id/bmp58x_state/config");
+    EXPECT_EQ(messages[26].topic, "homeassistant/sensor/id/bmp58x_state/config");
 }
 
 TEST(Discovery, RenamedFieldsOldEntitiesAreRemoved)
@@ -597,7 +664,7 @@ TEST(Discovery, LightSensorAndMicrophoneOnlyOnABoardWithThem)
     }
 
     const auto both = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v", "2.0", true, true});
-    ASSERT_EQ(both.size(), 33u);  // 24 values, 6 sensor states, 3 renamed fields cleared
+    ASSERT_EQ(both.size(), 38u);  // 29 values, 6 sensor states, 3 renamed fields cleared
     const auto find = [&](std::string_view field) {
         return *std::find_if(both.begin(), both.end(), [&](const telemetry::Message &m) {
             return m.topic == "homeassistant/sensor/id/" + std::string(field) + "/config";

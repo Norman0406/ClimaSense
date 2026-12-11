@@ -25,7 +25,7 @@ struct ValueInfo {
 // signals are for looking into the board, not the room: diagnostic and switched off, so that the
 // device page shows one temperature. Home Assistant's sound_pressure class takes "dB" or "dBA"; the
 // levels are A-weighted, so "dBA". The IR values have no class: Home Assistant has none for them.
-constexpr std::array<ValueInfo, 24> kValues{{
+constexpr std::array<ValueInfo, 29> kValues{{
     {"temperature_c", "Temperature", "°C", "temperature", false},
     {"humidity_pct", "Humidity", "%", "humidity", false},
     {"pressure_hpa", "Pressure", "hPa", "atmospheric_pressure", false},
@@ -50,6 +50,11 @@ constexpr std::array<ValueInfo, 24> kValues{{
     {"veml6031_samples", "VEML6031X00 samples", nullptr, nullptr, true, false, Part::Light},
     {"rssi_dbm", "Wi-Fi signal", "dBm", "signal_strength", true},
     {"uptime_s", "Uptime", "s", "duration", true},
+    {"heap_free_bytes", "Free memory", "B", "data_size", true, false},
+    {"heap_min_free_bytes", "Least free memory", "B", "data_size", true, false},
+    {"heap_largest_block_bytes", "Largest free memory block", "B", "data_size", true, false},
+    {"cpu_load_pct", "CPU load", "%", nullptr, true, false},  // Home Assistant has no class for a load
+    {"stack_min_free_bytes", "Least free task stack", "B", "data_size", true, false},
 }};
 
 // One entry per sensor: its state as text (SensorStatus, sensors::state_name()). Home Assistant
@@ -315,6 +320,21 @@ std::string state_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     if (s.status.ics43434) add_string(out, "ics43434_state", sensors::state_name(*s.status.ics43434));
     if (meta.rssi_dbm) add_number(out, "rssi_dbm", std::to_string(*meta.rssi_dbm));
     add_number(out, "uptime_s", std::to_string(meta.uptime_s));
+    if (meta.system != nullptr) {
+        const diagnostics::SystemStats &sys = *meta.system;
+        add_number(out, "heap_free_bytes", std::to_string(sys.heap_free_bytes));
+        add_number(out, "heap_min_free_bytes", std::to_string(sys.heap_min_free_bytes));
+        add_number(out, "heap_largest_block_bytes", std::to_string(sys.heap_largest_block_bytes));
+        if (sys.cpu_load_permille) add_number(out, "cpu_load_pct", fixed(*sys.cpu_load_permille, 10, 1));
+        if (const auto least = sys.stack_min_free_bytes()) {
+            add_number(out, "stack_min_free_bytes", std::to_string(*least));
+        }
+        // One field per task: the names are already those of a key (task_field_name).
+        for (std::size_t i = 0; i < sys.task_count; ++i) {
+            const std::string key = "stack_free_" + std::string(sys.tasks[i].name_view()) + "_bytes";
+            add_number(out, key.c_str(), std::to_string(sys.tasks[i].free_bytes));
+        }
+    }
     out += '}';
     return out;
 }

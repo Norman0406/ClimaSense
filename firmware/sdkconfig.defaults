@@ -38,6 +38,13 @@ CONFIG_ESP_TASK_WDT_TIMEOUT_S=20
 # every start on both boards (hardware stack guard, 2026-12-02). The start-up log shows what is left.
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
 
+# Run time per task, and with it the list of all tasks (uxTaskGetSystemState): the state message
+# carries each task's least free stack and the CPU load (components/diagnostics, system_stats.h).
+# The counter is ESP-IDF's microsecond timer; with 64 bits it never wraps (32 bits wrap after 71
+# minutes, and a board can be without a broker for longer than that between two samples).
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
+CONFIG_FREERTOS_RUN_TIME_COUNTER_TYPE_U64=y
+
 # Sockets: the setup portal's web server (up to 7 plus 3 internal), its DNS responder, SNTP,
 # and later MQTT and OTA. Phones open several connections at once while probing for a portal.
 CONFIG_LWIP_MAX_SOCKETS=16

@@ -45,6 +45,7 @@ add_executable(host_tests
     test_sound.cpp
     test_source_current.cpp
     test_status_pattern.cpp
+    test_system_stats.cpp
     test_telemetry.cpp
     test_veml6031.cpp
     test_voc_baseline.cpp
@@ -57,6 +58,7 @@ add_executable(host_tests
     ${FW}/components/board/src/status_pattern.cpp
     ${FW}/components/diagnostics/src/crash_cause.cpp
     ${FW}/components/diagnostics/src/log_line.cpp
+    ${FW}/components/diagnostics/src/system_stats.cpp
     ${FW}/components/display/src/canvas.cpp
     ${FW}/components/display/src/font.cpp
     ${FW}/components/display/src/fonts.cpp

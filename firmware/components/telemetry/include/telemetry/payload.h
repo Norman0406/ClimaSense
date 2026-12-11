@@ -14,6 +14,13 @@
 // (IR / visible, a ratio of the interval's sums), ir_counts (IR at x1 / 100 ms, diagnostic),
 // veml6031_samples, sound_leq_dba (LAeq over the interval) and sound_max_dba (the highest 125 ms
 // LAeq in it), and veml6031_state and ics43434_state, all only on a board with the part.
+// Last come the firmware's own numbers (added 2026-12-11; written, not run on a board):
+// heap_free_bytes, heap_min_free_bytes (the least since start), heap_largest_block_bytes,
+// cpu_load_pct (since the last message; left out of the first), stack_min_free_bytes (the least any
+// task's stack has had free) and one stack_free_<task>_bytes per task that exists at that moment,
+// FreeRTOS's and ESP-IDF's own included (<task> as diagnostics::task_field_name writes it). Home
+// Assistant gets all but the per-task ones, as diagnostic entities, switched off: the set of tasks
+// changes (setup portal, update), and discovery needs a fixed list.
 #pragma once
 
 #include <cstdint>
@@ -24,6 +31,7 @@
 
 #include "ble/sightings.h"
 #include "diagnostics/log_line.h"
+#include "diagnostics/system_stats.h"
 #include "sensors/snapshot.h"
 
 namespace telemetry {
@@ -67,6 +75,8 @@ struct StateMeta {
     std::string_view time;   // RFC 3339 local time; empty before the clock is set: left out
     std::optional<int> rssi_dbm;
     uint32_t uptime_s = 0;
+    // Heap, task stacks and CPU load (diagnostics/system_stats.h); nullptr: their fields are left out.
+    const diagnostics::SystemStats *system = nullptr;
 };
 
 std::string state_json(const sensors::SensorSnapshot &snapshot, const StateMeta &meta);

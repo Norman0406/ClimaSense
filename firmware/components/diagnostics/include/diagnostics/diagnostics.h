@@ -1,5 +1,6 @@
-// Crash and log diagnostics: build fingerprint, the last log lines before a reset, and the core
-// dump of the last crash (docs/firmware/architecture.md, "Debugging").
+// Crash and log diagnostics: build fingerprint, the last log lines before a reset, the core
+// dump of the last crash, and what the firmware uses of heap, stacks and CPU
+// (docs/firmware/architecture.md, "Debugging").
 #pragma once
 
 #include <cstdint>
@@ -11,6 +12,7 @@
 #include "esp_system.h"
 
 #include "diagnostics/log_line.h"
+#include "diagnostics/system_stats.h"
 
 namespace diagnostics {
 
@@ -59,6 +61,11 @@ LogLevel forward_level();
 // The oldest queued line, if any, and the number of lines dropped since the last call.
 std::optional<std::string> next_forwarded_line();
 uint32_t take_dropped_forward_lines();
+
+// --- Heap, task stacks, CPU load ---
+// Fills `out` with the heap's state, every task's least free stack and the CPU load since the last
+// call (diagnostics/system_stats.h). For the state message; call from the app task only.
+void sample_system(SystemStats &out);
 
 // Erases the core dump, once it has been reported (step 6: after publishing it over MQTT).
 // Until then it stays in flash, and `idf.py coredump-info` can read it over USB.
