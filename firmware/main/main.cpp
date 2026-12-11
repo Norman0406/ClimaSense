@@ -132,7 +132,7 @@ std::string local_time()
 diagnostics::SystemStats g_system_stats;  // about 0.7 KB: not on the app task's stack
 
 // Publishes the interval's sensor snapshot, with the heap, the tasks' stacks and the CPU load since
-// the last message. True if the message was queued.
+// the last message, and the connections lost since start. True if the message was queued.
 bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display_name)
 {
     if (!telemetry::connected()) {
@@ -140,8 +140,14 @@ bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display
     }
     const std::string time = local_time();
     diagnostics::sample_system(g_system_stats);
-    const telemetry::StateMeta meta{net::device_id(), display_name, time, net::rssi(),
-                                    static_cast<uint32_t>(esp_timer_get_time() / 1'000'000), &g_system_stats};
+    const telemetry::StateMeta meta{net::device_id(),
+                                    display_name,
+                                    time,
+                                    net::rssi(),
+                                    static_cast<uint32_t>(esp_timer_get_time() / 1'000'000),
+                                    &g_system_stats,
+                                    net::connection_losses(),
+                                    telemetry::connection_losses()};
     const std::string json = telemetry::state_json(snapshot, meta);
     if (!telemetry::publish_state(json)) {
         return false;

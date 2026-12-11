@@ -30,6 +30,7 @@ std::string g_status_topic;
 std::string g_ha_status_topic;
 esp_mqtt_client_handle_t g_client = nullptr;
 std::atomic<bool> g_connected{false};
+std::atomic<uint32_t> g_connection_losses{0};  // since start, for the state message
 std::string g_boot_topic;
 std::string g_log_topic;
 std::string g_ble_topic;
@@ -132,6 +133,7 @@ void on_event(void *, esp_event_base_t, int32_t id, void *data)
         break;
     case MQTT_EVENT_DISCONNECTED:
         if (g_connected.exchange(false)) {
+            ++g_connection_losses;
             ESP_LOGW(kTag, "disconnected; reconnecting in the background");
         }
         break;
@@ -261,6 +263,8 @@ esp_err_t start(const MqttSettings &settings, const Identity &identity, bool sub
 }
 
 bool connected() { return g_connected; }
+
+uint32_t connection_losses() { return g_connection_losses; }
 
 void set_boot_report(std::string json)
 {

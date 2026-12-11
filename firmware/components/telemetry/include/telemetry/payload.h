@@ -14,7 +14,13 @@
 // (IR / visible, a ratio of the interval's sums), ir_counts (IR at x1 / 100 ms, diagnostic),
 // veml6031_samples, sound_leq_dba (LAeq over the interval) and sound_max_dba (the highest 125 ms
 // LAeq in it), and veml6031_state and ics43434_state, all only on a board with the part.
-// Last come the firmware's own numbers (added 2026-12-11; written, not run on a board):
+// Before rssi_dbm come the counters (added 2026-12-11; written, not run on a board), which count
+// since start, only ever grow and are always sent: <sensor>_failures_total (failed readings of the
+// SHT45, SCD41, SGP41, BMP58x and, on a board with it, VEML6031X00), rail_recoveries_total (the sensor
+// rail switched off and on to recover), wifi_disconnects_total and mqtt_disconnects_total
+// (connections that were up and then lost). Home Assistant gets them as diagnostic entities with the
+// state class total_increasing, switched off.
+// Last come the firmware's own numbers (added 2026-12-11; on both revision 1.0 boards since 0.16.0):
 // heap_free_bytes, heap_min_free_bytes (the least since start), heap_largest_block_bytes,
 // cpu_load_pct (since the last message; left out of the first), stack_min_free_bytes (the least any
 // task's stack has had free) and one stack_free_<task>_bytes per task that exists at that moment,
@@ -77,6 +83,9 @@ struct StateMeta {
     uint32_t uptime_s = 0;
     // Heap, task stacks and CPU load (diagnostics/system_stats.h); nullptr: their fields are left out.
     const diagnostics::SystemStats *system = nullptr;
+    // Connections lost since start (net::connection_losses(), telemetry::connection_losses()).
+    uint32_t wifi_disconnects = 0;
+    uint32_t mqtt_disconnects = 0;
 };
 
 std::string state_json(const sensors::SensorSnapshot &snapshot, const StateMeta &meta);

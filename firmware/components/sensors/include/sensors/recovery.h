@@ -56,7 +56,11 @@ public:
         failures_ = 0;
         ever_worked_ = true;
     }
-    void failed() { ++failures_; }
+    void failed()
+    {
+        ++failures_;
+        ++failures_total_;
+    }
     // Call after every rail cycle. It counts as this sensor's one recovery only if it was failing:
     // a cycle at start (the bus would not open, say) comes before any sensor could give a reading.
     void rail_cycled()
@@ -68,6 +72,8 @@ public:
 
     // Failed readings in a row.
     uint32_t failures() const { return failures_; }
+    // All failed readings since start: only ever grows, for the state message's counter.
+    uint32_t failures_total() const { return failures_total_; }
     bool ever_worked() const { return ever_worked_; }
     bool stuck() const { return failures_ >= stuck_after_ && (ever_worked_ || !recovery_tried_); }
     bool missing() const { return !ever_worked_ && recovery_tried_; }
@@ -89,6 +95,7 @@ public:
 private:
     uint32_t stuck_after_;
     uint32_t failures_ = 0;
+    uint32_t failures_total_ = 0;
     bool ever_worked_ = false;
     bool recovery_tried_ = false;
 };

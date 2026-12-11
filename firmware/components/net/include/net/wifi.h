@@ -31,6 +31,10 @@ const char *device_id();
 bool connected();
 bool time_synced();
 
+// How often a connection that had its address was lost since start (the access point gone, or the
+// address not renewed). Attempts that never got an address are not counted. For the state message.
+uint32_t connection_losses();
+
 // Signal strength of the connection in dBm; nothing when not connected.
 std::optional<int> rssi();
 

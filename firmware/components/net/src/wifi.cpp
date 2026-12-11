@@ -35,6 +35,7 @@ esp_netif_t *g_netif = nullptr;
 esp_timer_handle_t g_reconnect_timer = nullptr;
 ReconnectBackoff g_backoff;
 std::atomic<bool> g_connected{false};
+std::atomic<uint32_t> g_connection_losses{0};  // since start, for the state message
 std::atomic<bool> g_time_synced{false};
 bool g_sntp_started = false;
 bool g_wifi_started = false;
@@ -124,6 +125,7 @@ void on_wifi_event(void *, esp_event_base_t, int32_t id, void *data)
         if (g_leaving.exchange(false)) {
             ESP_LOGI(kTag, "left the network for a new address");
         } else if (g_connected.exchange(false)) {
+            ++g_connection_losses;
             ESP_LOGW(kTag, "disconnected (reason %u)", event->reason);
         } else {
             ESP_LOGW(kTag, "connection failed (reason %u)", event->reason);
@@ -143,6 +145,7 @@ void on_ip_event(void *, esp_event_base_t, int32_t id, void *data)
         // through like this, and the driver does not reconnect by itself: leave the network, so
         // that the disconnect event starts a fresh connection with a new lease.
         if (g_connected.exchange(false)) {
+            ++g_connection_losses;
             ESP_LOGW(kTag, "IP address lost; reconnecting");
             g_leaving = true;
             if (esp_wifi_disconnect() != ESP_OK) {
@@ -260,6 +263,8 @@ const char *device_id()
 }
 
 bool connected() { return g_connected; }
+
+uint32_t connection_losses() { return g_connection_losses; }
 
 bool time_synced() { return g_time_synced; }
 

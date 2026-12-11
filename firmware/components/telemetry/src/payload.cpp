@@ -19,13 +19,14 @@ struct ValueInfo {
     bool diagnostic;
     bool enabled = true;  // false: Home Assistant creates the entity switched off
     Part part = Part::All;
+    bool counter = false;  // counts up since start: Home Assistant's state class total_increasing
 };
 
 // The values of the state message, in its order. The sensors' own temperatures and the raw gas
 // signals are for looking into the board, not the room: diagnostic and switched off, so that the
 // device page shows one temperature. Home Assistant's sound_pressure class takes "dB" or "dBA"; the
 // levels are A-weighted, so "dBA". The IR values have no class: Home Assistant has none for them.
-constexpr std::array<ValueInfo, 29> kValues{{
+constexpr std::array<ValueInfo, 37> kValues{{
     {"temperature_c", "Temperature", "°C", "temperature", false},
     {"humidity_pct", "Humidity", "%", "humidity", false},
     {"pressure_hpa", "Pressure", "hPa", "atmospheric_pressure", false},
@@ -48,6 +49,14 @@ constexpr std::array<ValueInfo, 29> kValues{{
     {"scd41_samples", "SCD41 samples", nullptr, nullptr, true, false},
     {"bmp58x_samples", "BMP58x samples", nullptr, nullptr, true, false},
     {"veml6031_samples", "VEML6031X00 samples", nullptr, nullptr, true, false, Part::Light},
+    {"sht45_failures_total", "SHT45 failed readings", nullptr, nullptr, true, false, Part::All, true},
+    {"scd41_failures_total", "SCD41 failed readings", nullptr, nullptr, true, false, Part::All, true},
+    {"sgp41_failures_total", "SGP41 failed readings", nullptr, nullptr, true, false, Part::All, true},
+    {"bmp58x_failures_total", "BMP58x failed readings", nullptr, nullptr, true, false, Part::All, true},
+    {"veml6031_failures_total", "VEML6031X00 failed readings", nullptr, nullptr, true, false, Part::Light, true},
+    {"rail_recoveries_total", "Sensor rail recoveries", nullptr, nullptr, true, false, Part::All, true},
+    {"wifi_disconnects_total", "Wi-Fi connections lost", nullptr, nullptr, true, false, Part::All, true},
+    {"mqtt_disconnects_total", "Broker connections lost", nullptr, nullptr, true, false, Part::All, true},
     {"rssi_dbm", "Wi-Fi signal", "dBm", "signal_strength", true},
     {"uptime_s", "Uptime", "s", "duration", true},
     {"heap_free_bytes", "Free memory", "B", "data_size", true, false},
@@ -318,6 +327,15 @@ std::string state_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     // Only on a board with the part (an empty status).
     if (s.status.veml6031) add_string(out, "veml6031_state", sensors::state_name(*s.status.veml6031));
     if (s.status.ics43434) add_string(out, "ics43434_state", sensors::state_name(*s.status.ics43434));
+    // Counted since start, always sent: they only ever grow, and 0 is the good news.
+    add_number(out, "sht45_failures_total", std::to_string(s.counters.sht45_failures));
+    add_number(out, "scd41_failures_total", std::to_string(s.counters.scd41_failures));
+    add_number(out, "sgp41_failures_total", std::to_string(s.counters.sgp41_failures));
+    add_number(out, "bmp58x_failures_total", std::to_string(s.counters.bmp58x_failures));
+    if (s.status.veml6031) add_number(out, "veml6031_failures_total", std::to_string(s.counters.veml6031_failures));
+    add_number(out, "rail_recoveries_total", std::to_string(s.counters.rail_recoveries));
+    add_number(out, "wifi_disconnects_total", std::to_string(meta.wifi_disconnects));
+    add_number(out, "mqtt_disconnects_total", std::to_string(meta.mqtt_disconnects));
     if (meta.rssi_dbm) add_number(out, "rssi_dbm", std::to_string(*meta.rssi_dbm));
     add_number(out, "uptime_s", std::to_string(meta.uptime_s));
     if (meta.system != nullptr) {
@@ -499,7 +517,7 @@ std::vector<Message> discovery_messages(const DiscoveryInfo &info)
         p += ",\"value_template\":\"{{ value_json." + std::string(v.field) + " }}\"";
         if (v.unit != nullptr) p += ",\"unit_of_measurement\":\"" + std::string(v.unit) + "\"";
         if (v.device_class != nullptr) p += ",\"device_class\":\"" + std::string(v.device_class) + "\"";
-        p += ",\"state_class\":\"measurement\"";
+        p += v.counter ? ",\"state_class\":\"total_increasing\"" : ",\"state_class\":\"measurement\"";
         if (v.diagnostic) p += ",\"entity_category\":\"diagnostic\"";
         if (!v.enabled) p += ",\"enabled_by_default\":false";
         p += ",\"availability_topic\":\"" + json_escape(status) + "\"";

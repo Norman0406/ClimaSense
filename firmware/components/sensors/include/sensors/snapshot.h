@@ -50,6 +50,20 @@ struct SensorStatus {
     friend constexpr bool operator==(const SensorStatus &, const SensorStatus &) = default;
 };
 
+// What went wrong since start, counted: the numbers only ever grow, until the next start, so a
+// consumer takes their increase over any time (Prometheus's increase() and rate()) and a message that
+// was not sent loses nothing. A failed reading is one the sensor task counts as failed (for the SCD41
+// in a periodic mode: a reading overdue, sensors/recovery.h). All 0 where the sensor task does not run.
+struct SensorCounters {
+    uint32_t sht45_failures = 0;
+    uint32_t scd41_failures = 0;
+    uint32_t sgp41_failures = 0;
+    uint32_t bmp58x_failures = 0;
+    uint32_t veml6031_failures = 0;  // only meaningful on a board with the part
+    uint32_t rail_recoveries = 0;    // the sensor rail switched off and on to recover a sensor or the bus
+    friend constexpr bool operator==(const SensorCounters &, const SensorCounters &) = default;
+};
+
 // Fields are empty when there is nothing to report: no reading in the window, a CO2 value too old,
 // or a gas index still in its start-up blackout. A consumer leaves them out instead of sending 0.
 // CO2 is the mean of the SCD41's readings in the window (decided 2026-12-11): three in a 15 s window
@@ -86,6 +100,7 @@ struct SensorSnapshot {
     std::optional<int32_t> sound_leq_mdb;     // LAeq, milli-dB(A)
     std::optional<int32_t> sound_max_mdb;     // highest 125 ms LAeq, milli-dB(A)
     SensorStatus status;                             // at the time of the snapshot
+    SensorCounters counters;                         // since start, not of the window
 };
 
 class SnapshotBuilder {

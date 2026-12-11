@@ -52,6 +52,8 @@ constexpr UBaseType_t kPriority = 5;
 // The handover to the app task: the only state shared with it, besides g_working and g_status.
 std::mutex g_snapshot_lock;
 SnapshotBuilder g_snapshot;
+// Failed readings and recoveries since start, brought up to date every tick; under g_snapshot_lock.
+SensorCounters g_counters;
 // False while a sensor or the bus counts as stuck, or a sensor as missing (sensors/recovery.h);
 // for the status LED.
 std::atomic<bool> g_working{true};
@@ -167,6 +169,8 @@ public:
     const char *name() const { return name_; }
     // Failed readings in a row.
     uint32_t failures() const { return state_.failures(); }
+    // All failed readings since start.
+    uint32_t failures_total() const { return state_.failures_total(); }
     bool stuck() const { return state_.stuck(); }
     bool missing() const { return state_.missing(); }
     SensorState state() const { return state_.state(); }
@@ -1038,6 +1042,14 @@ void task(void *)
             g_snapshot.add_chip_temperature(*chip_mc);
         }
 
+        {
+            const SensorCounters counters{g_bus.sht45_health.failures_total(), g_bus.scd41_health.failures_total(),
+                                          g_bus.sgp41_health.failures_total(), g_bus.bmp58x_health.failures_total(),
+                                          g_bus.veml6031_health.failures_total(), g_recovery.count()};
+            std::lock_guard<std::mutex> lock(g_snapshot_lock);
+            g_counters = counters;
+        }
+
         if (!rail_on) {
             // Nothing to watch: no sensor fault, no recovery.
             g_working = true;
@@ -1068,6 +1080,7 @@ SensorSnapshot take_snapshot()
     {
         std::lock_guard<std::mutex> lock(g_snapshot_lock);
         s = g_snapshot.take(uptime_s());
+        s.counters = g_counters;
     }
     if (mic::running()) {
         const mic::SoundLevels levels = mic::take_levels();

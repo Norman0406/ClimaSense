@@ -206,3 +206,23 @@ TEST(SensorHealth, ARailCycleBeforeTheSensorWasEverReadDoesNotCount)
     h.failed();
     EXPECT_TRUE(h.stuck());  // its own recovery is still to come
 }
+
+TEST(SensorHealth, FailuresTotalOnlyEverGrows)
+{
+    // The state message's counter: every failed reading since start, also after the sensor works
+    // again and across rail cycles, while failures() counts those in a row.
+    SensorHealth h(3);
+    EXPECT_EQ(h.failures_total(), 0u);
+    h.failed();
+    h.failed();
+    EXPECT_EQ(h.failures(), 2u);
+    EXPECT_EQ(h.failures_total(), 2u);
+    h.ok();
+    EXPECT_EQ(h.failures(), 0u);
+    EXPECT_EQ(h.failures_total(), 2u);
+    h.failed();
+    h.rail_cycled();
+    h.failed();
+    EXPECT_EQ(h.failures(), 2u);
+    EXPECT_EQ(h.failures_total(), 4u);
+}

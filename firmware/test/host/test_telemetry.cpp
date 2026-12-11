@@ -410,8 +410,9 @@ TEST(Payload, StateJsonHasAllValues)
     s.bmp58x_samples = 59;
     s.status = {sensors::SensorState::Ok, sensors::SensorState::Unknown, sensors::SensorState::Retrying,
                 sensors::SensorState::Failed, std::nullopt, std::nullopt};
+    s.counters = {3, 1, 0, 120, 9, 2};  // the light sensor's 9 is not sent: this board has none
     const std::string json = telemetry::state_json(
-        s, {"climasense-a1b2c3", "Living room", "2026-11-20T14:05:00+01:00", -58, 3600});
+        s, {"climasense-a1b2c3", "Living room", "2026-11-20T14:05:00+01:00", -58, 3600, nullptr, 4, 7});
     EXPECT_EQ(json,
               "{\"id\":\"climasense-a1b2c3\",\"name\":\"Living room\",\"time\":\"2026-11-20T14:05:00+01:00\","
               "\"temperature_c\":22.412,\"humidity_pct\":45.200,\"pressure_hpa\":963.120,\"co2_ppm\":812,"
@@ -422,6 +423,9 @@ TEST(Payload, StateJsonHasAllValues)
               "\"bmp58x_samples\":59,"
               "\"sht45_state\":\"ok\",\"scd41_state\":\"unknown\",\"sgp41_state\":\"retrying\","
               "\"bmp58x_state\":\"failed\","
+              "\"sht45_failures_total\":3,\"scd41_failures_total\":1,\"sgp41_failures_total\":0,"
+              "\"bmp58x_failures_total\":120,\"rail_recoveries_total\":2,"
+              "\"wifi_disconnects_total\":4,\"mqtt_disconnects_total\":7,"
               "\"rssi_dbm\":-58,\"uptime_s\":3600}");
 }
 
@@ -449,7 +453,7 @@ TEST(Payload, LightAndSoundLeftOutWithoutTheParts)
     sensors::SensorSnapshot s;  // a board without them: no values, no states
     const std::string json = telemetry::state_json(s, {"id", "n", "", std::nullopt, 5});
     for (const char *field : {"illuminance_lx", "ir_ratio", "ir_counts", "veml6031_samples", "veml6031_state",
-                              "sound_leq_dba", "sound_max_dba", "ics43434_state"}) {
+                              "veml6031_failures_total", "sound_leq_dba", "sound_max_dba", "ics43434_state"}) {
         EXPECT_THAT(json, Not(HasSubstr(field))) << field;
     }
     // With the part but no reading: the values are left out, the count and the state are sent.
@@ -459,6 +463,7 @@ TEST(Payload, LightAndSoundLeftOutWithoutTheParts)
     EXPECT_THAT(with, Not(HasSubstr("illuminance_lx")));
     EXPECT_THAT(with, Not(HasSubstr("sound_leq_dba")));
     EXPECT_THAT(with, HasSubstr("\"veml6031_samples\":0"));
+    EXPECT_THAT(with, HasSubstr("\"veml6031_failures_total\":0"));
     EXPECT_THAT(with, HasSubstr("\"veml6031_state\":\"failed\""));
     EXPECT_THAT(with, HasSubstr("\"ics43434_state\":\"off\""));
 }
@@ -479,6 +484,12 @@ TEST(Payload, MissingValuesAreLeftOutNotZero)
     EXPECT_THAT(json, HasSubstr("\"sht45_samples\":0"));  // counts are always sent: 0 is the news
     EXPECT_THAT(json, HasSubstr("\"scd41_samples\":0"));
     EXPECT_THAT(json, HasSubstr("\"bmp58x_samples\":0"));
+    // So are the counters, which count since start: 0 says nothing went wrong.
+    for (const char *field : {"sht45_failures_total", "scd41_failures_total", "sgp41_failures_total",
+                              "bmp58x_failures_total", "rail_recoveries_total", "wifi_disconnects_total",
+                              "mqtt_disconnects_total"}) {
+        EXPECT_THAT(json, HasSubstr("\"" + std::string(field) + "\":0")) << field;
+    }
     EXPECT_THAT(json, HasSubstr("\"sht45_state\":\"unknown\""));  // so are the states: no sensor task
     EXPECT_THAT(json, HasSubstr("\"bmp58x_state\":\"unknown\""));
     EXPECT_THAT(json, HasSubstr("\"name\":\"Na\\\"me\""));
@@ -538,7 +549,7 @@ TEST(Discovery, OneRetainedConfigPerValue)
 {
     const auto messages = telemetry::discovery_messages(
         {"homeassistant", "climasense", "climasense-a1b2c3", "Living \"room\"", "v1.0", "", false, false});
-    ASSERT_EQ(messages.size(), 30u);  // 23 values, 4 sensor states, 3 renamed fields cleared
+    ASSERT_EQ(messages.size(), 37u);  // 30 values, 4 sensor states, 3 renamed fields cleared
     EXPECT_EQ(messages[0].topic, "homeassistant/sensor/climasense-a1b2c3/temperature_c/config");
 
     const std::string &t = messages[0].payload;
@@ -619,10 +630,39 @@ TEST(Discovery, SystemStatsAreDiagnosticAndSwitchedOff)
     }
 }
 
+TEST(Discovery, CountersAreTotalIncreasingDiagnosticAndSwitchedOff)
+{
+    const auto topic = [](std::string_view field) { return "homeassistant/sensor/id/" + std::string(field) + "/config"; };
+    const auto find = [&](const std::vector<telemetry::Message> &messages, std::string_view field) {
+        return std::find_if(messages.begin(), messages.end(),
+                            [&](const telemetry::Message &m) { return m.topic == topic(field); });
+    };
+    const auto messages = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v", "", false, false});
+    for (const std::string_view field :
+         {"sht45_failures_total", "scd41_failures_total", "sgp41_failures_total", "bmp58x_failures_total",
+          "rail_recoveries_total", "wifi_disconnects_total", "mqtt_disconnects_total"}) {
+        const auto m = find(messages, field);
+        ASSERT_NE(m, messages.end()) << field;
+        EXPECT_THAT(m->payload, HasSubstr("\"state_class\":\"total_increasing\"")) << field;
+        EXPECT_THAT(m->payload, Not(HasSubstr("unit_of_measurement"))) << field;
+        EXPECT_THAT(m->payload, Not(HasSubstr("device_class"))) << field;
+        EXPECT_THAT(m->payload, HasSubstr("\"entity_category\":\"diagnostic\"")) << field;
+        EXPECT_THAT(m->payload, HasSubstr("\"enabled_by_default\":false")) << field;
+    }
+    // Everything else stays a measurement.
+    EXPECT_THAT(find(messages, "temperature_c")->payload, HasSubstr("\"state_class\":\"measurement\""));
+    EXPECT_THAT(find(messages, "uptime_s")->payload, HasSubstr("\"state_class\":\"measurement\""));
+    // The light sensor's counter only on a board with it.
+    EXPECT_EQ(find(messages, "veml6031_failures_total"), messages.end());
+    const auto with = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v", "2.0", true, true});
+    ASSERT_NE(find(with, "veml6031_failures_total"), with.end());
+    EXPECT_THAT(find(with, "veml6031_failures_total")->payload, HasSubstr("\"state_class\":\"total_increasing\""));
+}
+
 TEST(Discovery, SensorStatesAreEnumSensors)
 {
     const auto messages = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v", "", false, false});
-    const auto &m = messages[23];
+    const auto &m = messages[30];
     EXPECT_EQ(m.topic, "homeassistant/sensor/id/sht45_state/config");
     EXPECT_THAT(m.payload, HasSubstr("\"name\":\"SHT45\""));
     EXPECT_THAT(m.payload, HasSubstr("\"unique_id\":\"id_sht45_state\""));
@@ -632,7 +672,7 @@ TEST(Discovery, SensorStatesAreEnumSensors)
     EXPECT_THAT(m.payload, HasSubstr("\"entity_category\":\"diagnostic\""));
     EXPECT_THAT(m.payload, Not(HasSubstr("enabled_by_default")));  // on: they are the reason to look
     EXPECT_THAT(m.payload, Not(HasSubstr("state_class")));          // not allowed for an enum sensor
-    EXPECT_EQ(messages[26].topic, "homeassistant/sensor/id/bmp58x_state/config");
+    EXPECT_EQ(messages[33].topic, "homeassistant/sensor/id/bmp58x_state/config");
 }
 
 TEST(Discovery, RenamedFieldsOldEntitiesAreRemoved)
@@ -664,7 +704,7 @@ TEST(Discovery, LightSensorAndMicrophoneOnlyOnABoardWithThem)
     }
 
     const auto both = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v", "2.0", true, true});
-    ASSERT_EQ(both.size(), 38u);  // 29 values, 6 sensor states, 3 renamed fields cleared
+    ASSERT_EQ(both.size(), 46u);  // 37 values, 6 sensor states, 3 renamed fields cleared
     const auto find = [&](std::string_view field) {
         return *std::find_if(both.begin(), both.end(), [&](const telemetry::Message &m) {
             return m.topic == "homeassistant/sensor/id/" + std::string(field) + "/config";

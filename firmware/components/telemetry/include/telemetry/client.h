@@ -2,6 +2,7 @@
 // and the state messages the app task hands over once per interval.
 #pragma once
 
+#include <cstdint>
 #include <optional>
 #include <string>
 
@@ -38,6 +39,10 @@ struct Identity {
 esp_err_t start(const MqttSettings &settings, const Identity &identity, bool subscribe_config = false);
 
 bool connected();
+
+// How often an established connection to the broker was lost since start. Attempts that never
+// connected are not counted. For the state message.
+uint32_t connection_losses();
 
 // Queues a state message (QoS 1, not retained) and returns at once. False if not connected: the
 // message is dropped, the next one follows an interval later.
