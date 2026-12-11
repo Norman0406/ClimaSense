@@ -1,12 +1,19 @@
 # ClimaSense partition table, 8 MB flash (ESP32-C6-WROOM-1-N8).
-# Changing it on a deployed board needs a USB flash, so it is laid out for OTA and core dumps
-# from the start. The bootloader is at 0x0, this table at 0x8000. Apps must be 64 KB aligned.
+# The bootloader is at 0x0, this table at 0x8000. Apps must be 64 KB aligned.
+#
+# The whole flash is used since 2026-12-11: two app slots of 3.875 MB (3 MB before, with the core
+# dump at 0x620000 and 1.75 MB free behind it). A board gets a new table only by a full USB flash
+# (flash_args of a release). NVS, otadata, phy_init and the start of ota_0 are where they were, so
+# such a flash keeps the board's settings, and the same image runs on a board with the old table:
+# as long as boards with the old table are in use, an image must stay below 3 MB (0x300000), which
+# the build no longer checks.
 #
 # Name,    Type, SubType,  Offset,   Size
 nvs,       data, nvs,      0x9000,   0x6000
 otadata,   data, ota,      0xf000,   0x2000
 phy_init,  data, phy,      0x11000,  0x1000
-ota_0,     app,  ota_0,    0x20000,  0x300000
-ota_1,     app,  ota_1,    0x320000, 0x300000
-coredump,  data, coredump, 0x620000, 0x20000
-# 0x640000-0x800000 (1.75 MB) left free.
+# 0x12000-0x20000 (56 KB) is free: too small for an app's 64 KB alignment to use.
+ota_0,     app,  ota_0,    0x20000,  0x3E0000
+ota_1,     app,  ota_1,    0x400000, 0x3E0000
+coredump,  data, coredump, 0x7E0000, 0x20000
+# Ends at 0x800000, the end of the flash.

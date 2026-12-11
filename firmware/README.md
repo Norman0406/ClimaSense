@@ -166,6 +166,7 @@ Do not create the release by hand under Releases → "Draft a new release": the 
   ```powershell
   python -m esptool --chip esp32c6 -b 460800 write-flash "@flash_args"
   ```
+  The same command gives a board that already runs a **new partition table**: an update over the air writes only an app slot, never the table. From the first release after 2026-12-11 the table uses the whole flash (two 3.875 MB slots instead of two of 3 MB, `partitions.csv`); a board flashed before keeps its 3 MB slots and runs every release that fits them, until it is flashed this way once. The flash leaves the settings in NVS as they are and starts the board from the first slot.
 - **Over MQTT:** send the device the URL of the image; it downloads whatever the URL points to and installs it only if it is signed with our key. From 0.4.0 on, the release on GitHub itself:
   ```powershell
   mosquitto_pub -h <broker> -u <user> -P <password> -t climasense/climasense-a1b2c3/set/ota -m https://github.com/Norman0406/ClimaSense/releases/download/v0.4.0/climasense-0.4.0.bin
