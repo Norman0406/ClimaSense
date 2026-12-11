@@ -12,7 +12,7 @@ namespace sensors {
 // Starts the task with the sensors as set in `settings`. Call once, after board::init().
 // Waits for the sensors' power-up time, opens the bus on the low-power I2C controller, logs an
 // address scan, then every second reads the SHT45, BMP58x and SGP41 (VOC and NOx index) and takes each
-// value of the SCD41's periodic measurement (every 5 s; or a single shot at the interval set). A sensor switched off is
+// value of the SCD41's periodic measurement (every 30 s, or every 5 s; or a single shot at the interval set). A sensor switched off is
 // left idle and reported as "off". A sensor that keeps failing is recovered by switching the sensor
 // rail off and on (sensors/recovery.h); the VOC algorithm's learned state is kept across
 // software resets (sensors/voc_baseline.h).

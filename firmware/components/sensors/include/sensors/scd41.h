@@ -1,8 +1,8 @@
 // Sensirion SCD41 CO2 sensor (with its own temperature and humidity). Pure logic on top of
 // I2cBus, tested on the PC.
 //
-// Used in periodic mode by default (a value every 5 s; decided 2026-12-11, sensors/settings.h).
-// Low-power periodic measurement and single shots can be chosen in the settings; in single-shot mode
+// Used in low-power periodic mode by default (a value every 30 s; decided 2026-12-11,
+// sensors/settings.h). Periodic measurement every 5 s and single shots can be chosen in the settings; in single-shot mode
 // its automatic self-calibration (on by default) is told periods scaled to the interval
 // (scd41_asc_periods in sensors/settings.h). Commands are 16-bit words; responses and
 // arguments are Sensirion words with CRC (sensirion.h). Commands that take 1 ms before the

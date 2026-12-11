@@ -3,7 +3,7 @@
 // The state message is one flat JSON object of numbers (plus id, name and time as strings): the
 // shape mqtt-exporter turns into one Prometheus metric per field, and Home Assistant reads with a
 // value template. A value without data is left out, never sent as 0. Every value is from the last
-// interval, except CO2 (measured on the SCD41's own schedule, every 5 s by default): it is the mean
+// interval, except CO2 (measured on the SCD41's own schedule, every 30 s by default): it is the mean
 // of the interval's readings (decided 2026-12-11; scd41_samples says how many), and in an interval
 // without a reading the last value again; it comes with the age of its latest reading, co2_age_s
 // (decided 2026-11-20). The SCD41's own temperature and humidity come with

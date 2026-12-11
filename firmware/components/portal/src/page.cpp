@@ -427,8 +427,8 @@ std::string render_settings_page(const PageModel &m)
             "The readings of one publish interval are averaged.");
     label(out, "scd41", "Measurement");
     static constexpr std::pair<std::string_view, std::string_view> kScd41Options[] = {
-        {"periodic", "Continuous, every 5 seconds (steadiest readings, most heat)"},
         {"low_power", "Continuous, every 30 seconds"},
+        {"periodic", "Continuous, every 5 seconds (most heat)"},
         {"single_shot", "Single shot at the interval below (readings scatter more)"},
         {"off", "Off"},
     };

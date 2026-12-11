@@ -2,8 +2,8 @@
 // (docs/firmware/architecture.md). Pure, tested on the PC.
 //
 // A sensor counts as stuck after kStuckReadings failed readings in a row (kStuckShots for the
-// SCD41, which brings a value far less often: every 5 s in periodic mode, the default, where a failure
-// is counted per 15 s without one), and the bus when it could not be opened. The first
+// SCD41, which brings a value far less often: every 30 s in low-power mode, the default, where a failure
+// is counted per 90 s without one), and the bus when it could not be opened. The first
 // recovery comes at once; each further one waits for a pause that doubles, from 2 minutes up to
 // 4 hours, so that a sensor that is broken for good does not cost the others a restart every few
 // seconds. Once every sensor has worked for an hour, the pause starts at 2 minutes again.

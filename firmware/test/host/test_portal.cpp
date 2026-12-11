@@ -689,10 +689,10 @@ TEST(ApplyForm, MqttConfigCheckboxLikeTheLed)
 TEST(ApplyForm, SensorSections)
 {
     sensors::SensorSettings current;
-    auto r = portal::apply_form("sensor_form=1&scd41=low_power&scd41_interval=60&bmp58x=1", current_net(), {}, {},
+    auto r = portal::apply_form("sensor_form=1&scd41=periodic&scd41_interval=60&bmp58x=1", current_net(), {}, {},
                                 current);
     ASSERT_TRUE(r.ok());
-    EXPECT_EQ(r.sensors.scd41, sensors::Scd41Mode::LowPower);
+    EXPECT_EQ(r.sensors.scd41, sensors::Scd41Mode::Periodic);
     EXPECT_EQ(r.sensors.scd41_interval_s, 60);
     EXPECT_FALSE(r.sensors.sht45);  // unticked
     EXPECT_FALSE(r.sensors.sgp41);

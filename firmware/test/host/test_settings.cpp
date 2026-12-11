@@ -285,7 +285,7 @@ TEST(SensorSettings, DefaultsWhenNothingIsStored)
     FakeStore store;
     const auto loaded = settings::load_sensors(store, sensors::SensorSettings{});
     EXPECT_EQ(loaded.stored_fields, 0);
-    EXPECT_EQ(loaded.value.scd41, sensors::Scd41Mode::Periodic);  // decided 2026-12-11
+    EXPECT_EQ(loaded.value.scd41, sensors::Scd41Mode::LowPower);  // decided 2026-12-11
     EXPECT_EQ(loaded.value.scd41_interval_s, 15);
     EXPECT_TRUE(loaded.value.sht45);
     EXPECT_TRUE(loaded.value.sgp41);
@@ -439,24 +439,24 @@ TEST(SensorSettings, InvalidValuesAreRejected)
 TEST(SensorSettings, Co2AgeFollowsTheMode)
 {
     sensors::SensorSettings s;
-    EXPECT_EQ(sensors::scd41_period_s(s), 5u);  // periodic by default
-    EXPECT_EQ(sensors::co2_max_age_s(s), 70u);  // two values and a minute
+    EXPECT_EQ(sensors::scd41_period_s(s), 30u);  // low-power periodic by default
+    EXPECT_EQ(sensors::co2_max_age_s(s), 120u);  // two values and a minute
     s.scd41 = sensors::Scd41Mode::SingleShot;
     EXPECT_EQ(sensors::co2_max_age_s(s), 90u);  // two 15 s shots and a minute
     s.scd41_interval_s = 300;
     EXPECT_EQ(sensors::co2_max_age_s(s), 11u * 60);
     s.scd41_interval_s = 60;
     EXPECT_EQ(sensors::co2_max_age_s(s), 180u);
-    s.scd41 = sensors::Scd41Mode::LowPower;
-    EXPECT_EQ(sensors::scd41_period_s(s), 30u);
-    EXPECT_EQ(sensors::co2_max_age_s(s), 120u);
+    s.scd41 = sensors::Scd41Mode::Periodic;
+    EXPECT_EQ(sensors::scd41_period_s(s), 5u);
+    EXPECT_EQ(sensors::co2_max_age_s(s), 70u);
 }
 
 TEST(SensorSettings, SelfCalibrationPeriodsFollowTheShotInterval)
 {
     using sensors::Scd41AscPeriods;
     sensors::SensorSettings s;
-    EXPECT_EQ(sensors::scd41_asc_periods(s), (Scd41AscPeriods{44, 156}));  // periodic by default: Sensirion's
+    EXPECT_EQ(sensors::scd41_asc_periods(s), (Scd41AscPeriods{44, 156}));  // low-power periodic by default: Sensirion's
     s.scd41 = sensors::Scd41Mode::SingleShot;
     EXPECT_EQ(sensors::scd41_asc_periods(s), (Scd41AscPeriods{880, 3120}));  // every 15 s: 20 times 44 and 156
     s.scd41_interval_s = 300;
