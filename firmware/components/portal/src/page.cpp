@@ -423,12 +423,13 @@ std::string render_settings_page(const PageModel &m)
     out += "</section>";
 
     section(out, "CO2 (SCD41)",
-            "The largest heat source next to the temperature sensor: the more often, the warmer.");
+            "The largest heat source next to the temperature sensor: the more often, the warmer. "
+            "The readings of one publish interval are averaged.");
     label(out, "scd41", "Measurement");
     static constexpr std::pair<std::string_view, std::string_view> kScd41Options[] = {
-        {"single_shot", "Single shot at the interval below"},
+        {"periodic", "Continuous, every 5 seconds (steadiest readings, most heat)"},
         {"low_power", "Continuous, every 30 seconds"},
-        {"periodic", "Continuous, every 5 seconds (most heat)"},
+        {"single_shot", "Single shot at the interval below (readings scatter more)"},
         {"off", "Off"},
     };
     select(out, m.errors, field::kScd41Mode, sensors::scd41_mode_name(se.scd41), kScd41Options);

@@ -3,10 +3,12 @@
 // The state message is one flat JSON object of numbers (plus id, name and time as strings): the
 // shape mqtt-exporter turns into one Prometheus metric per field, and Home Assistant reads with a
 // value template. A value without data is left out, never sent as 0. Every value is from the last
-// interval, except CO2 (measured on its own schedule, every 15 s by default), which repeats its
-// latest value and comes with its age, co2_age_s (decided 2026-11-20). The SCD41's own temperature and humidity come with
+// interval, except CO2 (measured on the SCD41's own schedule, every 5 s by default): it is the mean
+// of the interval's readings (decided 2026-12-11; scd41_samples says how many), and in an interval
+// without a reading the last value again; it comes with the age of its latest reading, co2_age_s
+// (decided 2026-11-20). The SCD41's own temperature and humidity come with
 // it and share that age. Besides the room's values it carries diagnostics (added 2026-11-30): the
-// SGP41's raw signals, the SCD41's, BMP58x's and ESP32-C6's own temperatures and the SHT45 and BMP58x sample
+// SGP41's raw signals, the SCD41's, BMP58x's and ESP32-C6's own temperatures and the SHT45, SCD41 and BMP58x sample
 // counts of the interval; Home Assistant gets those as diagnostic entities, switched off.
 // Revision 2.0 adds (written, not run on a board): illuminance_lx (mean of the interval), ir_ratio
 // (IR / visible, a ratio of the interval's sums), ir_counts (IR at x1 / 100 ms, diagnostic),

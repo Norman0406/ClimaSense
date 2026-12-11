@@ -14,13 +14,21 @@
 
 namespace sensors {
 
+//
+// The SCD41 measures periodically by default (decided 2026-12-11; single shots every 15 s from
+// 2026-12-05, every 5 minutes before): a single shot's reading scatters by about 35 ppm at any
+// interval, the periodic modes' by about 2 ppm from one reading to the next (both boards,
+// docs/decisions.md), and with its self-calibration on the sensor writes its history to its EEPROM
+// after every 48 single shots, a memory sized for one shot every 5 minutes (Sensirion, Sensor
+// Operation Guide SCD4x, sections 2.4 and 4.2.4). The readings of a publish interval are averaged
+// (sensors/snapshot.h).
 enum class Scd41Mode : uint8_t {
     Off,         // idle, no measurements: no CO2
-    SingleShot,  // one measurement every scd41_interval_s: every 15 s by default (decided 2026-12-05;
-                 // every 5 minutes until then), its self-calibration scaled to the interval
-                 // (scd41_asc_periods)
+    SingleShot,  // one measurement every scd41_interval_s (15 s unless set otherwise), its
+                 // self-calibration scaled to the interval (scd41_asc_periods)
     LowPower,    // low-power periodic measurement: a value every 30 s, about 10 mW
-    Periodic,    // periodic measurement: a value every 5 s, about 50 mW (a known heat source for tests)
+    Periodic,    // periodic measurement: a value every 5 s, about 50 mW; the default, and the mode
+                 // that warms the SHT45 most (docs/research/self-heating-compensation.md)
 };
 
 // The single shot's interval in seconds: at least 10 (a shot takes 5 s), at most an hour.
@@ -49,7 +57,7 @@ inline constexpr int16_t kMinMicOffsetTenths = -200;
 inline constexpr int16_t kMaxMicOffsetTenths = 200;
 
 struct SensorSettings {
-    Scd41Mode scd41 = Scd41Mode::SingleShot;
+    Scd41Mode scd41 = Scd41Mode::Periodic;
     uint16_t scd41_interval_s = 15;  // single shot only; the periodic modes keep the sensor's own pace
     bool sht45 = true;   // off: not read, no temperature and humidity
     bool sgp41 = true;   // off: its heater off, no VOC and NOx index
@@ -228,7 +236,7 @@ inline constexpr uint32_t scd41_period_s(const SensorSettings &settings)
 }
 
 // How long the latest CO2 value is repeated in the state messages: two values missed in a row,
-// plus a minute (90 s at the default shot every 15 s).
+// plus a minute (70 s in periodic mode, the default; 90 s at a shot every 15 s).
 inline constexpr uint32_t co2_max_age_s(const SensorSettings &settings)
 {
     return 2 * scd41_period_s(settings) + 60;

@@ -52,24 +52,29 @@ struct SensorStatus {
 
 // Fields are empty when there is nothing to report: no reading in the window, a CO2 value too old,
 // or a gas index still in its start-up blackout. A consumer leaves them out instead of sending 0.
+// CO2 is the mean of the SCD41's readings in the window (decided 2026-12-11): three in a 15 s window
+// in periodic mode, where the sensor brings a value every 5 s; one, so the reading itself, when the
+// sensor brings one per window; and the last window's value again, with its age, in a window without
+// a reading (a single shot every 5 minutes, low-power mode's 30 s against a 15 s window).
 // The second group is for diagnostics: the other sensors' own temperatures show how the board
 // warms the room's sensor, the raw SGP41 signals keep what the adaptive gas indices throw away.
 struct SensorSnapshot {
     std::optional<int32_t> temperature_mc;     // mean, SHT45
     std::optional<int32_t> humidity_mpercent;  // mean, SHT45
     std::optional<int32_t> pressure_milli_pa;  // mean, BMP58x
-    std::optional<uint16_t> co2_ppm;           // latest SCD41 single shot
-    std::optional<uint32_t> co2_age_s;         // its age: the only value older than the window
+    std::optional<uint16_t> co2_ppm;           // mean of the window's SCD41 readings, or the last one again
+    std::optional<uint32_t> co2_age_s;         // age of the latest reading in it: the only value older than the window
     std::optional<int32_t> voc_index;          // latest in the window
     std::optional<int32_t> nox_index;          // latest in the window
 
-    std::optional<int32_t> scd41_temperature_mc;     // with the CO2 value, same age
-    std::optional<int32_t> scd41_humidity_mpercent;  // with the CO2 value, same age
+    std::optional<int32_t> scd41_temperature_mc;     // with the CO2 value: same readings, same age
+    std::optional<int32_t> scd41_humidity_mpercent;  // with the CO2 value: same readings, same age
     std::optional<int32_t> bmp58x_temperature_mc;    // mean, the BMP58x's die
     std::optional<int32_t> chip_temperature_mc;      // mean, the ESP32-C6's own sensor
     std::optional<uint16_t> voc_raw;                 // latest SGP41 raw signal in the window
     std::optional<uint16_t> nox_raw;                 // also during the index start-up
     uint32_t sht45_samples = 0;                      // readings averaged in the window
+    uint32_t scd41_samples = 0;                      // 0: the CO2 value is the last window's, or there is none
     uint32_t bmp58x_samples = 0;
 
     // Revision 2.0 (written, not run on a board): the light sensor's mean over the window
@@ -85,7 +90,7 @@ struct SensorSnapshot {
 
 class SnapshotBuilder {
 public:
-    // A CO2 value older than this is not reported: two shots missed in a row. The sensor task sets
+    // A CO2 value older than this is not reported: two readings missed in a row. The sensor task sets
     // it to suit the SCD41's mode and interval (sensors::co2_max_age_s); this is the value for
     // shots every 5 minutes, until it does.
     static constexpr uint32_t kCo2MaxAgeS = 11 * 60;
@@ -105,13 +110,20 @@ public:
     void add_chip_temperature(int32_t temperature_mc) { chip_temperature_.add(temperature_mc); }
     // One light sensor reading (a saturated channel is empty and left out).
     void add_light(const LightSample &sample) { light_.add(sample); }
-    // The SCD41's reading: CO2 and its own temperature and humidity.
-    void set_co2(uint16_t ppm, int32_t temperature_mc, int32_t humidity_mpercent, uint32_t now_s)
+    // One SCD41 reading: CO2 and its own temperature and humidity. Every reading of a window goes
+    // into the window's mean. A reading of 0 ppm is none and is left out (false): the sensor gives 0
+    // where it has no CO2 value (datasheet 1.7, section 3.11.2), both boards sent one within six days
+    // (2026-12-06, 2026-12-10), and in a mean it would no longer show.
+    bool add_co2(uint16_t ppm, int32_t temperature_mc, int32_t humidity_mpercent, uint32_t now_s)
     {
-        co2_ = ppm;
-        scd41_temperature_mc_ = temperature_mc;
-        scd41_humidity_mpercent_ = humidity_mpercent;
+        if (ppm == 0) {
+            return false;
+        }
+        co2_window_.add(ppm);
+        scd41_temperature_window_.add(temperature_mc);
+        scd41_humidity_window_.add(humidity_mpercent);
         co2_time_s_ = now_s;
+        return true;
     }
     // Every SGP41 measurement, from the first one after conditioning.
     void set_gas_raw(uint16_t voc, uint16_t nox)
@@ -126,8 +138,8 @@ public:
         nox_ = nox > 0 ? std::optional<int32_t>(nox) : std::nullopt;
     }
 
-    // The window's values; starts the next window. CO2 carries over between windows (it comes on
-    // its own schedule), the rest does not.
+    // The window's values; starts the next window. The CO2 value carries over into windows without
+    // a reading (it comes on its own schedule), the rest does not.
     SensorSnapshot take(uint32_t now_s)
     {
         SensorSnapshot s;
@@ -138,6 +150,12 @@ public:
         s.chip_temperature_mc = chip_temperature_.value();
         s.sht45_samples = temperature_.count();
         s.bmp58x_samples = pressure_.count();
+        s.scd41_samples = co2_window_.count();
+        if (const auto mean = co2_window_.value()) {
+            co2_ = static_cast<uint16_t>(*mean);
+            scd41_temperature_mc_ = *scd41_temperature_window_.value();
+            scd41_humidity_mpercent_ = *scd41_humidity_window_.value();
+        }
         if (co2_ && now_s - co2_time_s_ <= co2_max_age_s_) {
             s.co2_ppm = co2_;
             s.co2_age_s = now_s - co2_time_s_;
@@ -158,6 +176,9 @@ public:
         pressure_ = {};
         bmp58x_temperature_ = {};
         chip_temperature_ = {};
+        co2_window_ = {};
+        scd41_temperature_window_ = {};
+        scd41_humidity_window_ = {};
         light_ = {};
         voc_.reset();
         nox_.reset();
@@ -174,10 +195,13 @@ private:
     Mean bmp58x_temperature_;
     Mean chip_temperature_;
     LightMean light_;
-    std::optional<uint16_t> co2_;
+    Mean co2_window_;                // this window's SCD41 readings
+    Mean scd41_temperature_window_;
+    Mean scd41_humidity_window_;
+    std::optional<uint16_t> co2_;    // the last window's mean that had a reading, for the windows without
     int32_t scd41_temperature_mc_ = 0;
     int32_t scd41_humidity_mpercent_ = 0;
-    uint32_t co2_time_s_ = 0;
+    uint32_t co2_time_s_ = 0;        // when the latest reading came
     std::optional<int32_t> voc_;
     std::optional<int32_t> nox_;
     std::optional<uint16_t> voc_raw_;

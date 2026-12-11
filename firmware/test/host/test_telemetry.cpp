@@ -256,17 +256,84 @@ TEST(Snapshot, LightIsAveragedOverTheWindow)
     EXPECT_EQ(next.veml6031_samples, 0u);
 }
 
+TEST(Snapshot, Co2IsTheMeanOfTheWindowsReadings)
+{
+    sensors::SnapshotBuilder b;
+    // Periodic mode: a value every 5 s, three in a 15 s window.
+    EXPECT_TRUE(b.add_co2(800, 23'000, 40'000, 101));
+    EXPECT_TRUE(b.add_co2(812, 23'100, 39'700, 106));
+    EXPECT_TRUE(b.add_co2(815, 23'200, 39'400, 111));
+    const auto s = b.take(115);
+    EXPECT_EQ(s.co2_ppm, 809);
+    EXPECT_EQ(s.scd41_samples, 3u);
+    EXPECT_EQ(s.co2_age_s, 4u);  // of the latest reading
+    EXPECT_EQ(s.scd41_temperature_mc, 23'100);
+    EXPECT_EQ(s.scd41_humidity_mpercent, 39'700);
+
+    // The next window starts empty: its mean is of its own readings only.
+    b.add_co2(900, 23'300, 39'000, 116);
+    b.add_co2(901, 23'300, 39'000, 121);
+    const auto next = b.take(130);
+    EXPECT_EQ(next.co2_ppm, 901);  // 900.5, rounded
+    EXPECT_EQ(next.scd41_samples, 2u);
+}
+
+TEST(Snapshot, Co2OfAWindowWithoutAReadingIsTheLastOneAgain)
+{
+    sensors::SnapshotBuilder b;
+    b.add_co2(600, 24'000, 40'000, 100);
+    b.add_co2(610, 24'200, 39'000, 105);
+    EXPECT_EQ(b.take(110).co2_ppm, 605);
+    const auto again = b.take(125);  // low-power mode: no value in every second 15 s window
+    EXPECT_EQ(again.co2_ppm, 605);
+    EXPECT_EQ(again.scd41_samples, 0u);
+    EXPECT_EQ(again.co2_age_s, 20u);
+    EXPECT_EQ(again.scd41_temperature_mc, 24'100);
+    EXPECT_EQ(again.scd41_humidity_mpercent, 39'500);
+    b.add_co2(640, 24'300, 38'000, 135);  // one reading in the window, a single shot: the reading itself
+    const auto single = b.take(140);
+    EXPECT_EQ(single.co2_ppm, 640);
+    EXPECT_EQ(single.scd41_samples, 1u);
+    EXPECT_EQ(single.scd41_temperature_mc, 24'300);
+}
+
+TEST(Snapshot, Co2ReadingOfZeroIsLeftOut)
+{
+    sensors::SnapshotBuilder b;
+    EXPECT_TRUE(b.add_co2(700, 24'000, 40'000, 100));
+    EXPECT_FALSE(b.add_co2(0, 30'000, 10'000, 105));
+    EXPECT_TRUE(b.add_co2(710, 24'200, 39'800, 110));
+    const auto s = b.take(112);
+    EXPECT_EQ(s.co2_ppm, 705);
+    EXPECT_EQ(s.scd41_samples, 2u);
+    EXPECT_EQ(s.scd41_temperature_mc, 24'100);  // its temperature and humidity are left out with it
+    EXPECT_EQ(s.scd41_humidity_mpercent, 39'900);
+    EXPECT_EQ(s.co2_age_s, 2u);
+    // Alone in its window it leaves the value to the last one.
+    EXPECT_FALSE(b.add_co2(0, 24'000, 40'000, 115));
+    const auto next = b.take(120);
+    EXPECT_EQ(next.co2_ppm, 705);
+    EXPECT_EQ(next.scd41_samples, 0u);
+    EXPECT_EQ(next.co2_age_s, 10u);
+    // And before any reading it gives none.
+    sensors::SnapshotBuilder fresh;
+    EXPECT_FALSE(fresh.add_co2(0, 24'000, 40'000, 5));
+    EXPECT_FALSE(fresh.take(10).co2_ppm);
+}
+
 TEST(Snapshot, Co2CarriesOverUntilItIsTooOld)
 {
     sensors::SnapshotBuilder b;
-    b.set_co2(812, 23'180, 39'620, 100);
+    b.add_co2(812, 23'180, 39'620, 100);
     const auto first = b.take(160);
     EXPECT_EQ(first.co2_ppm, 812);
     EXPECT_EQ(first.co2_age_s, 60u);
+    EXPECT_EQ(first.scd41_samples, 1u);
     EXPECT_EQ(first.scd41_temperature_mc, 23'180);
     EXPECT_EQ(first.scd41_humidity_mpercent, 39'620);
     const auto last = b.take(100 + sensors::SnapshotBuilder::kCo2MaxAgeS);
     EXPECT_EQ(last.co2_ppm, 812);
+    EXPECT_EQ(last.scd41_samples, 0u);
     EXPECT_EQ(last.scd41_temperature_mc, 23'180);  // repeated with the CO2 value
     const auto too_old = b.take(101 + sensors::SnapshotBuilder::kCo2MaxAgeS);
     EXPECT_FALSE(too_old.co2_ppm);
@@ -338,6 +405,7 @@ TEST(Payload, StateJsonHasAllValues)
     s.bmp58x_temperature_mc = 22'709;
     s.chip_temperature_mc = 31'652;
     s.sht45_samples = 60;
+    s.scd41_samples = 12;
     s.bmp58x_samples = 59;
     s.status = {sensors::SensorState::Ok, sensors::SensorState::Unknown, sensors::SensorState::Retrying,
                 sensors::SensorState::Failed, std::nullopt, std::nullopt};
@@ -349,7 +417,8 @@ TEST(Payload, StateJsonHasAllValues)
               "\"co2_age_s\":140,"
               "\"voc_index\":104,\"nox_index\":1,"
               "\"voc_raw\":29874,\"nox_raw\":15212,\"scd41_temperature_c\":23.184,\"scd41_humidity_pct\":39.615,"
-              "\"bmp58x_temperature_c\":22.709,\"chip_temperature_c\":31.652,\"sht45_samples\":60,\"bmp58x_samples\":59,"
+              "\"bmp58x_temperature_c\":22.709,\"chip_temperature_c\":31.652,\"sht45_samples\":60,\"scd41_samples\":12,"
+              "\"bmp58x_samples\":59,"
               "\"sht45_state\":\"ok\",\"scd41_state\":\"unknown\",\"sgp41_state\":\"retrying\","
               "\"bmp58x_state\":\"failed\","
               "\"rssi_dbm\":-58,\"uptime_s\":3600}");
@@ -407,6 +476,7 @@ TEST(Payload, MissingValuesAreLeftOutNotZero)
     EXPECT_THAT(json, Not(HasSubstr("bmp58x_temperature_c")));
     EXPECT_THAT(json, Not(HasSubstr("chip_temperature_c")));
     EXPECT_THAT(json, HasSubstr("\"sht45_samples\":0"));  // counts are always sent: 0 is the news
+    EXPECT_THAT(json, HasSubstr("\"scd41_samples\":0"));
     EXPECT_THAT(json, HasSubstr("\"bmp58x_samples\":0"));
     EXPECT_THAT(json, HasSubstr("\"sht45_state\":\"unknown\""));  // so are the states: no sensor task
     EXPECT_THAT(json, HasSubstr("\"bmp58x_state\":\"unknown\""));
@@ -427,7 +497,7 @@ TEST(Discovery, OneRetainedConfigPerValue)
 {
     const auto messages = telemetry::discovery_messages(
         {"homeassistant", "climasense", "climasense-a1b2c3", "Living \"room\"", "v1.0", "", false, false});
-    ASSERT_EQ(messages.size(), 24u);  // 17 values, 4 sensor states, 3 renamed fields cleared
+    ASSERT_EQ(messages.size(), 25u);  // 18 values, 4 sensor states, 3 renamed fields cleared
     EXPECT_EQ(messages[0].topic, "homeassistant/sensor/climasense-a1b2c3/temperature_c/config");
 
     const std::string &t = messages[0].payload;
@@ -472,7 +542,8 @@ TEST(Discovery, BoardDiagnosticsAreSwitchedOff)
                              [&](const telemetry::Message &m) { return m.topic.find(field) != std::string::npos; });
     };
     for (const std::string_view field : {"voc_raw", "nox_raw", "scd41_temperature_c", "scd41_humidity_pct",
-                                         "bmp58x_temperature_c", "chip_temperature_c", "sht45_samples", "bmp58x_samples"}) {
+                                         "bmp58x_temperature_c", "chip_temperature_c", "sht45_samples", "scd41_samples",
+                                         "bmp58x_samples"}) {
         const std::string &p = find(field).payload;
         EXPECT_THAT(p, HasSubstr("\"entity_category\":\"diagnostic\"")) << field;
         EXPECT_THAT(p, HasSubstr("\"enabled_by_default\":false")) << field;
@@ -484,7 +555,7 @@ TEST(Discovery, BoardDiagnosticsAreSwitchedOff)
 TEST(Discovery, SensorStatesAreEnumSensors)
 {
     const auto messages = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v", "", false, false});
-    const auto &m = messages[17];
+    const auto &m = messages[18];
     EXPECT_EQ(m.topic, "homeassistant/sensor/id/sht45_state/config");
     EXPECT_THAT(m.payload, HasSubstr("\"name\":\"SHT45\""));
     EXPECT_THAT(m.payload, HasSubstr("\"unique_id\":\"id_sht45_state\""));
@@ -494,7 +565,7 @@ TEST(Discovery, SensorStatesAreEnumSensors)
     EXPECT_THAT(m.payload, HasSubstr("\"entity_category\":\"diagnostic\""));
     EXPECT_THAT(m.payload, Not(HasSubstr("enabled_by_default")));  // on: they are the reason to look
     EXPECT_THAT(m.payload, Not(HasSubstr("state_class")));          // not allowed for an enum sensor
-    EXPECT_EQ(messages[20].topic, "homeassistant/sensor/id/bmp58x_state/config");
+    EXPECT_EQ(messages[21].topic, "homeassistant/sensor/id/bmp58x_state/config");
 }
 
 TEST(Discovery, RenamedFieldsOldEntitiesAreRemoved)
@@ -526,7 +597,7 @@ TEST(Discovery, LightSensorAndMicrophoneOnlyOnABoardWithThem)
     }
 
     const auto both = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v", "2.0", true, true});
-    ASSERT_EQ(both.size(), 32u);  // 23 values, 6 sensor states, 3 renamed fields cleared
+    ASSERT_EQ(both.size(), 33u);  // 24 values, 6 sensor states, 3 renamed fields cleared
     const auto find = [&](std::string_view field) {
         return *std::find_if(both.begin(), both.end(), [&](const telemetry::Message &m) {
             return m.topic == "homeassistant/sensor/id/" + std::string(field) + "/config";
@@ -716,7 +787,7 @@ TEST(Snapshot, Co2AgeLimitCanBeSet)
 {
     sensors::SnapshotBuilder b;
     b.set_co2_max_age(180);
-    b.set_co2(600, 24'000, 40'000, 100);
+    b.add_co2(600, 24'000, 40'000, 100);
     EXPECT_TRUE(b.take(280).co2_ppm);
     EXPECT_FALSE(b.take(281).co2_ppm);
 }

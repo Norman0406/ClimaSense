@@ -25,7 +25,7 @@ struct ValueInfo {
 // signals are for looking into the board, not the room: diagnostic and switched off, so that the
 // device page shows one temperature. Home Assistant's sound_pressure class takes "dB" or "dBA"; the
 // levels are A-weighted, so "dBA". The IR values have no class: Home Assistant has none for them.
-constexpr std::array<ValueInfo, 23> kValues{{
+constexpr std::array<ValueInfo, 24> kValues{{
     {"temperature_c", "Temperature", "°C", "temperature", false},
     {"humidity_pct", "Humidity", "%", "humidity", false},
     {"pressure_hpa", "Pressure", "hPa", "atmospheric_pressure", false},
@@ -45,6 +45,7 @@ constexpr std::array<ValueInfo, 23> kValues{{
     {"bmp58x_temperature_c", "BMP58x temperature", "°C", "temperature", true, false},
     {"chip_temperature_c", "ESP32 temperature", "°C", "temperature", true, false},
     {"sht45_samples", "SHT45 samples", nullptr, nullptr, true, false},
+    {"scd41_samples", "SCD41 samples", nullptr, nullptr, true, false},
     {"bmp58x_samples", "BMP58x samples", nullptr, nullptr, true, false},
     {"veml6031_samples", "VEML6031X00 samples", nullptr, nullptr, true, false, Part::Light},
     {"rssi_dbm", "Wi-Fi signal", "dBm", "signal_strength", true},
@@ -302,6 +303,7 @@ std::string state_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     if (s.chip_temperature_mc) add_number(out, "chip_temperature_c", fixed(*s.chip_temperature_mc, 1000, 3));
     // Always sent: 0 is the news here.
     add_number(out, "sht45_samples", std::to_string(s.sht45_samples));
+    add_number(out, "scd41_samples", std::to_string(s.scd41_samples));
     add_number(out, "bmp58x_samples", std::to_string(s.bmp58x_samples));
     if (s.status.veml6031) add_number(out, "veml6031_samples", std::to_string(s.veml6031_samples));
     add_string(out, "sht45_state", sensors::state_name(s.status.sht45));

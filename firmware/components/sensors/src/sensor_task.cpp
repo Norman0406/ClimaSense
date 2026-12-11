@@ -323,6 +323,20 @@ void init_scd41(Scd41 &scd, Scd41AscPeriods asc_periods)
     }
 }
 
+// Hands one SCD41 reading to the snapshot, which averages the readings of a publish interval
+// (sensors/snapshot.h): three of them at 15 s in periodic mode, one single shot as it is.
+void add_co2_reading(const Scd41Reading &reading)
+{
+    bool added = false;
+    {
+        std::lock_guard<std::mutex> lock(g_snapshot_lock);
+        added = g_snapshot.add_co2(reading.co2_ppm, reading.temperature_mc, reading.humidity_mpercent, uptime_s());
+    }
+    if (!added) {
+        ESP_LOGW(kTag, "SCD41: a reading of 0 ppm CO2 left out");
+    }
+}
+
 // One tick of the SCD41's single-shot cycle. Runs at the end of the tick, after the BMP58x;
 // the schedule's first poll comes 6 ticks after the start, which covers the 5 s measurement
 // even though the start is late in its tick. `pressure_milli_pa` is 0 if there is no BMP58x
@@ -358,10 +372,7 @@ void step_scd41(Scd41 &scd, SingleShotSchedule &schedule, Health &health, uint32
             return;
         }
         health.ok();
-        {
-            std::lock_guard<std::mutex> lock(g_snapshot_lock);
-            g_snapshot.set_co2(reading->co2_ppm, reading->temperature_mc, reading->humidity_mpercent, uptime_s());
-        }
+        add_co2_reading(*reading);
         ESP_LOGI(kTag, "SCD41: %u ppm CO2 (own sensor %s C, %s %%RH)", reading->co2_ppm,
                  Milli(reading->temperature_mc).text, Milli(reading->humidity_mpercent).text);
         return;
@@ -374,12 +385,15 @@ void step_scd41(Scd41 &scd, SingleShotSchedule &schedule, Health &health, uint32
 }
 
 // One tick of the SCD41 in periodic or low-power periodic mode: start it once, then take each
-// new value. The pressure compensation is renewed once a minute; the sensor takes it while it runs.
+// new value. The BMP58x's latest pressure goes to the sensor on every tick, so each reading as it
+// comes (decided 2026-12-11; once a minute before, which left a measurement started without a
+// pressure reading at the sensor's 1013 hPa for up to a minute); the sensor takes it while it
+// measures (datasheet 1.7, section 3.7.5). The command takes whole hPa: mostly the same number again.
 void step_scd41_periodic(Scd41 &scd, PeriodicWatch &watch, Health &health, uint32_t tick, int32_t pressure_milli_pa)
 {
     if (watch.start_due(tick)) {
         if (pressure_milli_pa > 0) {
-            (void)scd.set_ambient_pressure(pressure_milli_pa);
+            (void)scd.set_ambient_pressure(pressure_milli_pa);  // before the start: for the first value already
         }
         const bool low_power = g_settings.scd41 == Scd41Mode::LowPower;
         const auto r = low_power ? scd.start_low_power_periodic_measurement() : scd.start_periodic_measurement();
@@ -395,7 +409,7 @@ void step_scd41_periodic(Scd41 &scd, PeriodicWatch &watch, Health &health, uint3
     if (!watch.running()) {
         return;
     }
-    if (pressure_milli_pa > 0 && tick % 60 == 0) {
+    if (pressure_milli_pa > 0) {
         if (auto r = scd.set_ambient_pressure(pressure_milli_pa); !r) {
             ESP_LOGD(kTag, "SCD41: pressure compensation not set: %s", to_string(r.error()));
         }
@@ -414,10 +428,7 @@ void step_scd41_periodic(Scd41 &scd, PeriodicWatch &watch, Health &health, uint3
     }
     watch.got_value(tick);
     health.ok();
-    {
-        std::lock_guard<std::mutex> lock(g_snapshot_lock);
-        g_snapshot.set_co2(reading->co2_ppm, reading->temperature_mc, reading->humidity_mpercent, uptime_s());
-    }
+    add_co2_reading(*reading);
     ESP_LOGD(kTag, "SCD41: %u ppm CO2 (own sensor %s C, %s %%RH)", reading->co2_ppm,
              Milli(reading->temperature_mc).text, Milli(reading->humidity_mpercent).text);
 }

@@ -105,9 +105,9 @@ TEST(FlatJson, RefusesAnOverlongMessage)
 
 TEST(ApplyConfig, ChangesOnlyTheFieldsSentAndListsThem)
 {
-    const auto c = settings::apply_config(R"({"scd41":"periodic","sgp41":false,"status_led":true})", current(), kId);
+    const auto c = settings::apply_config(R"({"scd41":"low_power","sgp41":false,"status_led":true})", current(), kId);
     ASSERT_TRUE(c.ok());
-    EXPECT_EQ(c.value.sensors.scd41, sensors::Scd41Mode::Periodic);
+    EXPECT_EQ(c.value.sensors.scd41, sensors::Scd41Mode::LowPower);
     EXPECT_FALSE(c.value.sensors.sgp41);
     EXPECT_TRUE(c.value.sensors.bmp58x);
     EXPECT_THAT(c.changed, ElementsAre("scd41", "sgp41"));  // the LED was on already
@@ -147,10 +147,10 @@ TEST(ApplyConfig, EveryFieldACommandMaySet)
 
 TEST(ApplyConfig, OneWrongFieldChangesNothing)
 {
-    const auto c = settings::apply_config(R"({"scd41":"periodic","interval_s":2})", current(), kId);
+    const auto c = settings::apply_config(R"({"scd41":"low_power","interval_s":2})", current(), kId);
     EXPECT_FALSE(c.ok());
     EXPECT_TRUE(has_error(c, "interval_s"));
-    EXPECT_EQ(c.value.sensors.scd41, sensors::Scd41Mode::SingleShot);
+    EXPECT_EQ(c.value.sensors.scd41, sensors::Scd41Mode::Periodic);
     EXPECT_TRUE(c.changed.empty());
 }
 
@@ -211,7 +211,7 @@ TEST(ConfigReport, CarriesTheSettingsButNoPassword)
 {
     const std::string json = settings::config_json(current(), kId);
     EXPECT_THAT(json, HasSubstr(R"({"id":"climasense-2d5f44","name":"Büro","status_led":true,)"));
-    EXPECT_THAT(json, HasSubstr(R"("sht45":true,"scd41":"single_shot","scd41_interval_s":15,"sgp41":true,"bmp58x":true,)"));
+    EXPECT_THAT(json, HasSubstr(R"("sht45":true,"scd41":"periodic","scd41_interval_s":15,"sgp41":true,"bmp58x":true,)"));
     EXPECT_THAT(json, HasSubstr(R"("wifi_power_save":"min")"));
     EXPECT_THAT(json, HasSubstr(R"("wifi_ssid":"home","wifi_password_set":true,)"));
     EXPECT_THAT(json, HasSubstr(R"("mqtt_host":"mqtt.lan","mqtt_port":1883,"mqtt_user":"","mqtt_password_set":false,)"));
@@ -238,7 +238,7 @@ TEST(ApplyConfig, Co2Interval)
     EXPECT_EQ(c.value.sensors.scd41_interval_s, 60);
     EXPECT_THAT(c.changed, ElementsAre("scd41_interval_s"));
     EXPECT_TRUE(has_error(settings::apply_config(R"({"scd41_interval_s":5})", current(), kId), "scd41_interval_s"));
-    EXPECT_THAT(settings::config_json(current(), kId), HasSubstr(R"("scd41":"single_shot","scd41_interval_s":15,)"));
+    EXPECT_THAT(settings::config_json(current(), kId), HasSubstr(R"("scd41":"periodic","scd41_interval_s":15,)"));
 }
 
 TEST(ApplyConfig, DisplayRefreshOnlyOnABoardWithADisplay)
