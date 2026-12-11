@@ -40,7 +40,7 @@ Later on 2026-12-09, Norman asked for the LD2410S to be compared, then for other
 | Detects | moving and still people, sitting and lying; 0.75 to 9 m in 0.75 m steps (0.5 m by command), ±75° | someone or no one, and one distance; still people to about 4 m, moving to 8 to 10 m (the manual gives both), ±0.35 m |
 | Report | state and distances; in engineering mode an energy for each step | in its minimal mode a state byte (0 or 1 no one, 2 or 3 someone) and one distance in cm. Hi-Link's protocol document describes a standard mode (command 0x007A) that adds a strength per step; not read (the copy found is behind a bot check) |
 | Settings | nearest and farthest step, a sensitivity for each step (0 to 100), no-one duration, OUT's level; a built-in light sensor can gate the output | nearest and farthest step (up to 16), no-one delay 10 to 120 s, report rates 0.5 to 8 Hz, response speed, trigger and hold thresholds per step |
-| Supply | 3.3 or 5 V, more than 200 mA available, **90 mA on average** | 3.0 to 3.6 V, **0.12 mA typical** (0.04 to 0.6 mA); asks for no strong ripple below 100 kHz; peak current not given |
+| Supply | 3.3 or 5 V, more than 200 mA available, **90 mA on average** | 3.0 to 3.6 V, **0.12 mA typical** (0.04 to 0.6 mA); asks for no strong ripple below 100 kHz; peaks of 114 to 118 mA in the English manual's power-meter pictures (V1.2, page 4; found 2026-12-11), their length not given |
 | Size, pins | 11 × 28 mm; at one short end TX, RX, GND, 3V3, at the other OUT, GND, 5V, each row 0.9 mm in from its end, 2.54 mm pitch (manual, figure 5) | 20 × 20 mm, board 1.2 mm; five pins along one edge, 2.54 mm: 3V3, GND, OT1 (TX), RX, OT2 (presence) |
 | Serial | 115200 baud, protocol V1.05 | 115200 baud, its own protocol (manual section 5) |
 | Bluetooth | yes (protocol: Bluetooth settings) | none in the manual |
@@ -158,7 +158,8 @@ Which of IO18 and IO19 sends and which receives can still be swapped; the UART g
 
 - **The row it takes:** the power budget's Qwiic row was 0.2 A (the radar's branch is 0.32 A since 2026-12-09, below) ([`../hardware/rev-2.0.md`](../hardware/rev-2.0.md#power-budget); set by U9's heat).
 - **What it draws:** the LD2412 90 mA on average (Hi-Link's manual, section 5; figure 9 plots it); the manual asks for a supply that can give more than 200 mA. (The LD2410C of the first decision: 79 mA on average, 130 mA at most in its figure 11.) The LD2410S draws its 0.12 mA from `+3V3_SENS` and is not in this branch.
-- **Not known:** the surge when the switch turns the module on, and the LD2412's peak current.
+- **Its shape** (figure 9, read again on 2026-12-11): a square wave between about 45 and 150 mA with a period of about 0.15 s, and single spikes to 191.7 mA (three in the 4.3 s shown; average 92.4 mA). C35 is for those spikes ([`../hardware/rev-2.0.md`](../hardware/rev-2.0.md), BOM); the steps are far too slow for any capacitor ("Against the makers' circuits and published boards" below).
+- **Not known:** the surge when the switch turns the module on, and peaks shorter than Hi-Link's meter shows.
 
 **Proposed switch: a second TPS25200** (TI SLVSCJ0F, July 2025; not decided):
 - **Enable:** turns on above 1.9 V and off below 0.6 V (section 5.5), so IO3 drives it directly; R15 holds it off in reset. Leakage ±2 µA.
@@ -184,6 +185,90 @@ Which of IO18 and IO19 sends and which receives can still be swapped; the UART g
   - A charger of at least 1.2 A instead of 1 A, so one sold as "1 A" no longer covers the worst case.
   - A USB-C source that offers 1.5 A or 3.0 A on its CC lines covers it, as before.
   - The firmware rule for USB's default current (stay within 500 mA) is unchanged, with the radar off.
+
+### Against the makers' circuits and published boards
+
+Norman's question (2026-12-11): how does the radar's circuit compare with the makers' documents and with the way such modules are built into other boards; are there reference circuits; do smoothing capacitors or resistors need adding? **Nothing needs adding, and the board is unchanged.** What follows from it is a pull-up in the firmware and two checks at bring-up ("What follows" below).
+
+**Reference circuits:**
+- **Hi-Link: none,** for either module, and no application note.
+  - LD2412, manual V1.01: section 4.3.1 is titled "Typical application circuit" and is prose. 5 V or 3.3 V, a supply that can give more than 200 mA, I/O at 3.3 V. Nothing on ripple, capacitors, pull-ups or series resistors. Table 1 calls both the 5V and the 3V3 pin power inputs, one of them to be used.
+  - LD2410S, manual V1.2, section 8 (V1.04, section 7): 3.0 to 3.6 V, no obvious spectral peak in the supply's ripple within 100 kHz; ESD and surge protection are left to the user. Its only wiring figure is four wires to a USB serial adapter (figure 4-1).
+  - The family's cover design guide (Hi-Link and ICLegend, 2023-04-28; linked from the LD2410S's page), slide 5: a supply with ripple of 50 mV or less, spikes and mains ripple as small as possible, against false reports, missed people and restarts. It names no part. The same words are in a 5.8 GHz lighting radar's manual, so they come from mains-powered products.
+- **Ai-Thinker, Rd-03L_V2** (the LD2410S's chip, ICL1112; specification V2.0.0):
+  - Figure 8, "Application guidance circuit": 100 nF and 10 µF at the 3V3 pin, 10 kΩ from TX and from RX to 3.3 V, OT2 open. No reason is given for the pull-ups.
+  - Sections 6.6 and 6.7: an LDO preferred; 10 to 100 Ω in series with I/O lines against overshoot, EMI and ESD. The same sentences stand in all of Ai-Thinker's module specifications; its Rd-03_V2 draws the same capacitors and no pull-ups, its 5 V modules (Rd-03D, Rd-03E) both.
+  - Its "peak current above 200 mA" is the same wording as for those modules that draw 44 to 92 mA all the time: a rating for the supply, not a measured burst.
+- **What such a module carries itself** (Ai-Thinker's schematic of the Rd-03L_V2, Chinese specification V2.0.1, figure 7):
+  - 10 µF at the header, 100 nF and 4.7 µF at its controller, a P-channel switch to the radar chip's supply.
+  - The chip makes about 1.6 V for its radio and analogue pins with its own buck converter (22 µH, 22 µF) and regulates again on the chip. The host's 3.3 V is two regulators away from the radio.
+  - Hi-Link's LD2410S has the same chip and a controller of the same family (PY32F030). Its back shows an inductor and a few larger capacitors (manual V1.2, figure 3-1); their values are not given.
+  - The LD2412's back is shown nowhere. With a 5V and a 3V3 input it must carry its own converter; Ai-Thinker's 5 V modules carry a buck converter to 3.3 V.
+- **Not read:** ICLegend's hardware design manual for the ICL1112 (AN10036N) and its reference board's schematic (DEV102), behind a login on iclegend.com. They are the chip-level reference circuit.
+
+**Published boards.** Twelve were read from their schematics or netlists. None is a commercial product: Apollo, Screek and Everything Smart Home publish no schematics, only their firmware.
+
+| Board | Module | Fed from | At the module's supply pin | Serial lines |
+| --- | --- | --- | --- | --- |
+| [Open Ambient Sensor](https://github.com/hubertciebiada/open-ambient-sensor) | LD2410C | 5 V buck rail | 100 nF | direct |
+| [room-sensor](https://github.com/gustavwrisberg/room-sensor) | LD2410C-P | USB 5 V | 10 µF | direct |
+| [ld2450-radar-scanner](https://github.com/wangngo/ld2450-radar-scanner) | LD2450 | a dev board's 5 V | 100 µF + 100 nF | direct |
+| [FallSensorSystem](https://github.com/RajatG/FallSensorSystem) (not known to be built) | LD2410 | boost converter, then a load switch | nothing behind the switch | direct |
+| [PoE Human Presence Sensor Board](https://github.com/zafeerzafar/PoE-Human-Presence-Sensor-Board) | **LD2412** (a 3.3 V and a 5 V header), LD2410B/C, LD2420, LD2450 | 5 V and 3.3 V rails | nothing | direct |
+| [esp32-ld2450-radar-doorbell-ups](https://github.com/CnLm3d/esp32-ld2450-radar-doorbell-ups) (not known to be built) | LD2450 | a boost converter of its own, switched by its enable | 2 × 22 µF | direct |
+| [mmwave-presence-node](https://github.com/wkcollis1-eng/mmwave-presence-node) | LD2410C | USB 5 V | 10 µF + 100 nF | direct; OUT through 1 kΩ |
+| [esp32-zigbee-light-mini](https://github.com/David-EIPI/esp32-zigbee-light-mini) | LD2420S | 3.3 V from an AC/DC module | nothing | 220 Ω in series |
+| [ESPHome Indoor Multi-Sensor](https://github.com/mikelawrence/esphome-indoor-multi-sensor-hardware), rev B | **LD2410S** or LD2420; LD2410B, LD2450 | the 3.3 V buck rail the ESP32 runs from; USB 5 V for the two 5 V modules | 22 µF + 1 µF at each socket | direct |
+| [ESPHome-Presence-Detector](https://github.com/Theered/ESPHome-Presence-Detector_With-PCB) | LD2410C | a dev board's 5 V | one capacitor, value not given | direct |
+| [Project-HORUS](https://github.com/Lemaro2211/Project-HORUS) | LD2450 | USB 5 V | 10 µF + 100 nF | direct |
+| [Universal-Presence-Sensor](https://github.com/VladimirV01/Universal-Presence-Sensor) | LD2410 | 3.3 V from an LDO | nothing | direct |
+
+- **Capacitor at the radar:** 8 of 12, from 100 nF to 100 µF; 10 µF + 100 nF is the usual pair. 4 have none.
+- **Filter in the supply** (ferrite, RC, LC): 0 of 12.
+- **Series resistors in the serial lines:** 1 of 12. **Pull-up resistors:** 0 of 12.
+- **Supply switched:** 2 of 12, both of little weight. The Indoor Multi-Sensor's first revision had load switches with 22 µF + 1 µF behind them and dropped them in rev B without a stated reason.
+- **The one LD2412 board** puts nothing at either supply pin. **The one LD2410S socket** has 22 µF + 1 µF; it was first a 5 V socket for DFRobot's SEN0609 and kept its capacitors (its schematic's revision note). That board is the nearest relative of this one: SCD41, BMP581, SHT45, SGP41 and an ICS-43434 as well.
+- **Firmware of commercial products** (their published ESPHome configurations): Screek's LD2412 and LD2450 sensors and Apollo's MTR-1 (LD2450) enable the ESP32's own pull-ups on both serial pins; the LD2410 products do not. None switches the radar's supply.
+
+**Field reports** (Home Assistant's forum, 2023 to 2026; single reports unless said):
+- Restarts and lost connections are the common trouble, and several users trace them to the whole node's supply: a long USB cable, a 0.4 A charger, a dev board's small regulator. None is cured by a part at the radar.
+- False presence from a mains module's ripple, cured by a better module (one report). The LD2420S board above, with no capacitor at the sensor, reports ghost detections, cured by calibrating thresholds.
+- For the LD2450, Screek names 100 mV of ripple as the module's limit and enables the pull-ups because early module firmware needed them.
+- Nothing found: a measurement of Wi-Fi bursts in a radar's energies; a module fed through its serial pins while unpowered; series resistors or a lower baud rate curing anything; a current trace of the LD2410S or the LD2412 from a scope.
+
+**This board against that:**
+
+| Point | Here | Makers | The twelve boards |
+| --- | --- | --- | --- |
+| Capacitor at the LD2412's 5V pin | C35, 22 µF, 6.4 mm past the pin; 13.9 mm and 17 mΩ from U13 | Hi-Link asks for none | 8 place one; the LD2412 board none |
+| Capacitor at the LD2410S's 3V3 pin | none of its own; C9 (10 µF) 14.3 mm and 24 mΩ on, U3 with C4 (1 µF) 40.3 mm and 47 mΩ back | Hi-Link asks for none; Ai-Thinker draws 10 µF + 100 nF for the same chip | the LD2410S socket has 22 µF + 1 µF |
+| Filter in a supply | none | none asked | none |
+| Series resistors in the serial lines (72 to 93 mm, 0.2 mm) | none | Hi-Link: none; Ai-Thinker: 10 to 100 Ω, in every specification | 1 of 12 |
+| Pull-ups on the serial lines | none | Ai-Thinker draws 10 kΩ | none as parts; in firmware for the LD2412 and LD2450 |
+
+The lengths and resistances are measured on the board file (commit d5d219b; 35 µm copper). The LD2410S's pin hangs on a 2.2 mm stub off the island's feed, so the island's current passes it: about 44 mΩ of track from U3 are shared.
+
+**Why no capacitor, filter or resistor is added:**
+- **The LD2412's steps are too slow.** A square wave of about 105 mA, six to seven cycles a second ("Power", "Its shape"): holding it to 50 mV would take about 0.15 F. It shows on `+5V` as the drop across the cable and U10 (an estimate: 30 mV at 0.3 Ω; not measured), with U3 and the buck converter between it and everything else. The module's own converter stands between its 5V pin and the radar.
+- **The LD2410S's peaks rule a series resistor out.** 114 to 118 mA (manual V1.2, page 4: three power-meter pictures at 3.34 V, with averages of 45, 350 and 446 µA and 6.6 to 7.3 µA between the peaks): 10 Ω would drop 1.2 V.
+  - Across the 47 mΩ from U3 a peak drops 5.5 mV.
+  - With the SCD41's 205 mA and the SHT45's heater it comes to about 433 mA, inside U3's 500 mA. This answers the survey's 515 mA ([`radar-module-survey.md`](radar-module-survey.md), "The Rd-03L_V2").
+  - Hi-Link measures the module on loose wires with no capacitor, which is a worse feed than 40 mm of track with 10 µF at 14 mm.
+- **A ferrite bead does nothing in the band Hi-Link names.** It reaches ohms only above about 1 MHz; the requirement is about peaks within 100 kHz. `+3V3_SENS` comes from a linear regulator, which has no ripple of its own there.
+- **A pull-up resistor has no rail to go to.** J6 serves two modules on two supplies, and a resistor to either would feed the module whose supply is off ("Back-feed" above). The C6's own pull-up can follow the supply.
+- **Series resistors:** nothing here calls for them at 115200 baud. Ai-Thinker's sentence is general, and the firmware releases both lines before it switches a supply off.
+
+**What follows:**
+- **Firmware:** the C6's own pull-up on IO19 while the fitted module's supply is on ("Firmware", "The radar's supply").
+- **At bring-up, the SCD41 on the LD2410S's supply.** Each SCD41 measurement (single shot, every 15 s by default) draws up to 205 mA past the module's tap: about 9 mV across the shared track, plus U3's response. No capacitor at the pin removes a step across the track. Look at the module's supply with a scope and at its per-step energies for the SCD41's rhythm ([`../hardware/rev-2.0-bring-up.md`](../hardware/rev-2.0-bring-up.md), step 10).
+- **If that shows, by hand and without a board change:** a capacitor across J6 pins 8 and 9 (3V3 and ground, neighbouring holes), which eases U3's response; then the module's 3V3 pin on a wire of its own from TP3, which takes the shared track out.
+- **A capacitor at pin 8 on the board: not added** (Norman, 2026-12-11, "Leave as is"; [`../decisions.md`](../decisions.md), "Revision 2.0: radar presence sensor"). It would match Ai-Thinker's figure and the one published LD2410S socket.
+  - **What it would bring:** a shorter path for the first microseconds of each peak, before U3 responds. Today that charge comes from C9 through 24 mΩ, about 3 mV at 118 mA; the module allows 3.0 to 3.6 V. And cover for what Hi-Link does not publish: the module's own capacitors and the peaks' length.
+  - **What it would not bring:** anything below 100 kHz (10 µF against the track's 47 mΩ starts to filter at about 340 kHz), or anything against the SCD41's step, which is a drop across shared track for as long as the measurement lasts.
+  - **What it would cost:** a place under the LD2410S's body, between pin 8 and the feed 2.2 mm below it, where an 0805 is 1.25 mm tall under a standoff (about 2.5 mm assumed) that is not measured yet; a part about 2 mm from pins 8 and 9, which are soldered by hand; and the schematic, a full routing run, every check, the case's table and the order files again.
+  - **Instead:** an 0805 across pins 8 and 9 on the back, by hand, if bring-up shows a need. The two pads are 0.84 mm apart, and there are 3.5 mm of air behind the board.
+
+**How it was read:** by three research agents on 2026-12-11 (Hi-Link's documents; other makers and the chips; published boards and the forum). Looked at again in the documents afterwards: the LD2412's figure 9 and section 4.3.1, the LD2410S's page 4, figure 3-1 and its ripple sentence, the cover guide's slide 5, Ai-Thinker's figure 8 and module schematic, and the schematics of the PoE board and the Indoor Multi-Sensor. The rest stands on the agents' reading.
 
 ## Heat
 
@@ -253,6 +338,7 @@ Ours:
 - **The radar's supply:**
   - LD2412: switch its 5 V (IO3) off when the source offers only USB's default current, and to measure its heat.
   - Keep the transmit line low or an input while the module's supply is off (IO3 low, or `SENS_EN` off for the LD2410S).
+  - Pull the receive line up while the fitted module's supply is on, with the C6's own pull-up on IO19, and take it off again before the supply goes (2026-12-11; "Against the makers' circuits and published boards"). ESP-IDF 6.1.1's `uart_set_pin` does not enable it: its `uart.c` sets a pull-up only for sleep. Ai-Thinker draws 10 kΩ pull-ups for the LD2410S's chip, and Screek's LD2412 firmware enables the ESP32's own. It costs nothing while the line idles high.
   - LD2410S: cycle `+3V3_SENS` only to restart a hung module; it restarts the island's sensors too.
 - **Published:**
   - In the state message: presence and the distance; with the LD2412 also whether moving or still.
@@ -274,7 +360,9 @@ Ours:
 | The island's lines and the 5 V tracks drawn as decided in "Second round" | drawn 2026-12-09 |
 | J6 against Hi-Link's drawings (both manuals' dimension figures and pin tables) | checked 2026-12-10: holes, pitch, rows and pin order agree |
 | Which side the LD2410S's pins leave (its antennas must face the room) | on a module or sellers' photos; before the footprint |
-| The LD2412's switch-on surge and peak current; the LD2410S's peak current on `+3V3_SENS` | on modules; before the first board's bring-up |
+| The LD2412's switch-on surge and peaks shorter than Hi-Link's meter shows (191.7 mA in figure 9); how long the LD2410S's peaks last on `+3V3_SENS` (114 to 118 mA by its manual V1.2, page 4; found 2026-12-11) | on modules; before the first board's bring-up |
+| Whether the SCD41's measurements show in the LD2410S's energies: they pass its supply's tap, about 9 mV ("Against the makers' circuits and published boards") | on the first board with an LD2410S |
+| ICLegend's hardware design manual for the ICL1112 (AN10036N) and its reference board's schematic (DEV102), behind a login | only if the LD2410S's supply gives trouble |
 | Hi-Link's LD2410S serial protocol V1.00 (the standard mode, 0x007A) | before its parser is final |
 | The modules' heights (the antennas' heights) and their pins' length | on modules; the case keeps 5.0 mm above the board and 3.5 mm behind it (2026-12-09) |
 | The front over the radar: **flat, thinned from inside to 0.9 mm over both modules** (Norman, 2026-12-09; drawn in `gen_case.py`); the range through it to be tested with both modules | before the case is printed |
@@ -296,3 +384,13 @@ Ours:
 - Acconeer, *Entry+ Module XM125 datasheet* v1.2 (2023-10-04), *Hardware integration guideline*, *I2C Presence Detector user guide*: copies on SparkFun's documentation site, <https://docs.sparkfun.com/SparkFun_Qwiic_Pulsed_Radar_Sensor_XM125/>.
 - Community comparisons of Hi-Link's family: <https://www.atomic14.com/esp32/sensors/hlk-radar-decoder/>, <https://community.home-assistant.io/t/ld2410c-vs-2410b-vs-ld2410s-vs-2411-vs-hlk-ld2420-vs-ld2450/652599>.
 - JLCPCB's parts library through the jlcsearch service, 2026-12-09, second round: C5837899 (XM125, 104), C48935080 (LD2401, 79), C48935081 (LD2402, 158), C37750238, C38354605, C37897213 (LD6002 family, 3 to 9).
+
+For "Against the makers' circuits and published boards", read on 2026-12-11:
+- The two Hi-Link manuals above: the LD2412's section 4.3.1, table 1, table 2 and figure 9; the LD2410S's V1.2 page 4 (power-meter pictures), figure 3-1, figure 4-1 and section 8. Its Chinese V1.04 (2024-08-23) no longer has the pictures: <https://r0.hlktech.com/download/HLK-LD2410S-24G/1/HLK-LD2410S-%E7%94%A8%E6%88%B7%E6%89%8B%E5%86%8C_V1.04%20%20.pdf>.
+- Hi-Link and ICLegend, *毫米波传感器天线罩设计指南* (cover design guide for millimetre-wave sensors, 2023-04-28), slide 5: <https://r0.hlktech.com/download/HLK-LD2410S-24G/1/毫米波传感器天线罩设计指南_海凌科.pdf>, linked from <https://www.hlktech.com/Goods-224.html>.
+- Ai-Thinker, *Rd-03L_V2 Specification* V2.0.0 (2025-04-22), figure 8, sections 6.3, 6.6 and 6.7: <https://aithinker-static.oss-cn-shenzhen.aliyuncs.com/docs/Public%20Document%20Center/Radar/rd-03/Rd-03L_V2/Specification/Rd-03L_V2_V2.0.0%20Specification-20250422.pdf>. Its Chinese V2.0.1 (2025-11-24), figure 7, the module's schematic: <https://aithinker-static.oss-cn-shenzhen.aliyuncs.com/docs/Public%20Document%20Center/Radar/rd-03/Rd-03L_V2/Specification/Rd-03L_V2_V2.0.1%E8%A7%84%E6%A0%BC%E4%B9%A6-20251124.pdf>. Ai-Thinker's other specifications are listed in [`radar-module-survey.md`](radar-module-survey.md), "Sources".
+- ICLegend, the ICL1112's documents (not read, behind a login): <https://www.iclegend.com/zh-hans/product/DEV102/>.
+- The twelve boards: linked in the table. Firmware of commercial products: `Integrations/ESPHome/Core.yaml` in the repositories of <https://github.com/ApolloAutomation>, and <https://github.com/screekworkshop/screek-human-sensor>.
+- Home Assistant's forum: the LD2410 thread <https://community.home-assistant.io/t/477058>, the LD2450 thread <https://community.home-assistant.io/t/578878> (posts 12, 300, 698), an LD2412 that restarted on a long USB cable <https://community.home-assistant.io/t/966838>.
+- ESP-IDF 6.1.1, `components/esp_driver_uart/src/uart.c`, `uart_set_pin`.
+- The board: track lengths, widths and resistances walked on `hardware/rev-2.0/climasense.kicad_pcb` of commit d5d219b with KiCad's Python.
