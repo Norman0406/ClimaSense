@@ -465,10 +465,10 @@ void init_sgp41(Sgp41 &sgp)
 
 // The SGP41's part of a tick: conditioning for its first 10 ticks, then one raw measurement,
 // fed to both gas index algorithms. Must run every tick: the algorithms assume 1 s samples.
-// `sht` is this tick's SHT45 reading, for compensation (defaults if it failed). True if the
-// algorithms got a sample.
+// `sht` is this tick's SHT45 reading, for compensation (null if there is none: defaults). True
+// if the algorithms got a sample.
 bool step_sgp41(Sgp41 &sgp, GasIndex &voc, GasIndex &nox, Health &health, uint32_t &conditioning_left,
-                const SensorResult<Sht45Reading> &sht, esp_log_level_t level)
+                const Sht45Reading *sht, esp_log_level_t level)
 {
     const uint16_t rh = sht ? Sgp41::humidity_ticks(sht->humidity_mpercent) : Sgp41::kDefaultHumidityTicks;
     const uint16_t t = sht ? Sgp41::temperature_ticks(sht->temperature_mc) : Sgp41::kDefaultTemperatureTicks;
@@ -934,18 +934,25 @@ bool measure(Bus &b, uint32_t tick)
     const bool info = tick % kLogEveryTicks == 0;
     const esp_log_level_t level = info ? ESP_LOG_INFO : ESP_LOG_DEBUG;
 
-    const SensorResult<Sht45Reading> sht = sht45_started
-        ? b.sht45.read_measurement() : SensorResult<Sht45Reading>{std::unexpected(sht45_started.error())};
+    // This tick's SHT45 reading, kept as a plain value with a flag: read through one result
+    // object that either held the reading or the start's error, -Os could not see that the
+    // reading is only used where it exists and stopped the build (-Werror=maybe-uninitialized).
+    Sht45Reading sht_reading{};
+    bool sht_ok = false;
     if (!g_settings.sht45) {
         // Switched off: no reading, and the SGP41 gets the default compensation.
-    } else if (sht) {
+    } else if (!sht45_started) {
+        b.sht45_health.failed(sht45_started.error());
+    } else if (const SensorResult<Sht45Reading> sht = b.sht45.read_measurement()) {
+        sht_reading = *sht;
+        sht_ok = true;
         b.sht45_health.ok();
         {
             std::lock_guard<std::mutex> lock(g_snapshot_lock);
-            g_snapshot.add_temperature_humidity(sht->temperature_mc, sht->humidity_mpercent);
+            g_snapshot.add_temperature_humidity(sht_reading.temperature_mc, sht_reading.humidity_mpercent);
         }
         ESP_LOG_LEVEL_LOCAL(level, kTag, "SHT45: %s C, %s %%RH",
-                            Milli(sht->temperature_mc).text, Milli(sht->humidity_mpercent).text);
+                            Milli(sht_reading.temperature_mc).text, Milli(sht_reading.humidity_mpercent).text);
     } else {
         b.sht45_health.failed(sht.error());
     }
@@ -971,7 +978,8 @@ bool measure(Bus &b, uint32_t tick)
 
     // After the SHT45, whose reading of this tick compensates it.
     const bool sampled = g_settings.sgp41 && step_sgp41(b.sgp41, g_voc_index, g_nox_index, b.sgp41_health,
-                                                        b.sgp41_conditioning_left, sht, level);
+                                                        b.sgp41_conditioning_left,
+                                                        sht_ok ? &sht_reading : nullptr, level);
 
     // Last in the tick, so that even the first shot gets the pressure just read.
     switch (g_settings.scd41) {

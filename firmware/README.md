@@ -465,6 +465,8 @@ A crash (exception, failed `ESP_ERROR_CHECK`, watchdog) writes a core dump to fl
 - the last log lines before the reset;
 - `core dump in flash ...` with the panic reason, task, PC, RISC-V cause registers and the `crashed build` fingerprint.
 
+A failed assert gives no text, file or line (silent asserts, to save 68 KB of image, since 2026-12-11): the panic reason is `assert failed: 0x...`, the address the assert was called from. `riscv32-esp-elf-addr2line -pfiaC -e climasense.elf 0x...` in an ESP-IDF shell, with that build's `.elf`, names the function, file and line.
+
 The banner shows the fingerprint of the running build (`build ...`). For the full backtrace and the state of every task, read the dump from the board over USB with the `.elf` of **the build that crashed**:
 
 - built and flashed from this PC, and not rebuilt since: in `firmware/`, run

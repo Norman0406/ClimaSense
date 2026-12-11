@@ -6,6 +6,18 @@ CONFIG_IDF_TARGET="esp32c6"
 # ESP32-C6-WROOM-1-N8: 8 MB flash.
 CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
 
+# Image size (2026-12-11; measured one setting at a time on the image of that day, 1.80 MB with
+# ESP-IDF's defaults; the settings below and the three groups marked "size" further down save
+# 243 KB together, 13 %):
+# - optimise for size, -Os instead of the default -Og: 148 KB.
+# - silent asserts: 68 KB. A failed assert aborts without its text, file and line; the core dump's
+#   PC and the build's .elf give the place (firmware/README.md, "After a crash").
+# Measured and left as they are: the messages of ESP-IDF's error checks (51 KB), the full list of
+# root certificates (49 KB), IPv6 (38 KB), info log lines (35 KB), -msave-restore (19 KB), the
+# table of error names (8 KB).
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_SILENT=y
+
 # Console and logs on the chip's native USB (USB Serial/JTAG). UART0 has no header of its own (revision 1.0's J3
 # is not fitted; on revision 2.0 its pins are the display's DC and CS, test pads TP11 and TP7): the ROM's boot
 # messages appear there, the application's log does not.
@@ -75,6 +87,25 @@ CONFIG_ESP_HTTPS_OTA_ALLOW_HTTP=y
 # ESP-IDF's defaults, written down because the updater depends on them.
 CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
 CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=y
+
+# Size: TLS as a client only, without renegotiation (8 KB). The firmware opens TLS connections
+# (downloads) and accepts none: the setup portal is plain HTTP.
+CONFIG_MBEDTLS_TLS_CLIENT_ONLY=y
+CONFIG_MBEDTLS_SSL_RENEGOTIATION=n
+
+# Size: the MQTT client without its TLS and WebSocket transports (11 KB). The broker connection
+# is plain TCP (decided 2026-11-20, telemetry/src/client.cpp); MQTT over TLS needs these back.
+CONFIG_MQTT_TRANSPORT_SSL=n
+CONFIG_MQTT_TRANSPORT_WEBSOCKET=n
+
+# Size: Wi-Fi without what a home network does not use (20 KB): WPA-Enterprise, SAE-PK, OWE
+# ("enhanced open") and WPA3 for our own access point, which is open (net/src/wifi.cpp). The
+# station keeps WPA2 and WPA3 personal.
+CONFIG_ESP_WIFI_ENTERPRISE_SUPPORT=n
+CONFIG_ESP_WIFI_ENABLE_SAE_PK=n
+CONFIG_ESP_WIFI_SOFTAP_SAE_SUPPORT=n
+CONFIG_ESP_WIFI_ENABLE_WPA3_OWE_STA=n
+CONFIG_ESP_WIFI_ENABLE_WPA3_OWE_SOFTAP=n
 
 # Bluetooth, for the tag scan (components/ble, switched on in the setup portal): NimBLE with the
 # observer role only. The firmware listens and never advertises, connects or pairs, so the other
