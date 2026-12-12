@@ -8,8 +8,9 @@ disable-model-invocation: true
 
 **Model and effort:** Norman starts this skill in a session on Claude Fable 5.2 set to the highest
 effort level (`max`). Every
-subagent gets its effort set explicitly as `agents.md` gives it. Never trade depth for time or tokens
-in this run.
+subagent gets its effort set explicitly as `agents.md` gives it, by role: `max` where one error kills
+the batch, lower where it does not (Norman, 2026-12-12, to limit token use). Never lower an effort
+below `agents.md`, and never skip a step to save tokens; save them by not reading anything twice.
 
 You run **unattended**. Nobody answers questions while you work: decide, act, and write down what you
 decided and why. Take as long as the work needs. CLAUDE.md gives the tools, commands and standing
@@ -113,6 +114,11 @@ Everything later is judged on files you made yourself in this run:
 finding. Save every output in `evidence/`.
 
 ### 2. Gather sources and independent analyses
+- **Reuse before fetching.** Earlier runs kept their documents with SHA-256 sums
+  (`../climasense-preorder-2026-12-07/docs/`, `SHA256SUMS.txt`; older run folders beside it). Give
+  each gatherer the list of copies that exist for its parts: it checks on the maker's site whether a
+  copy is still the newest revision, hashes it into `datasheets/` and reads it only where the
+  project's docs do not already cite the same revision; a newer revision is fetched and read.
 - **Sources, by agents.** Split the BOM lines into five to eight groups of related parts (for
   example: passives; regulators and the protection switch; the sensors; the microphone and the light
   sensor; connectors, switches and the LED; the module and the display circuit; the radar
@@ -158,9 +164,10 @@ model; if it is still missed, the review of that area is not proven and the verd
 that reason.
 
 ### 5. Decision audit (parallel with 4)
-A **claim extractor** lists every technical claim in `docs/decisions.md`, CLAUDE.md, `REVIEW*.md`,
+A **claim extractor** lists every technical claim that the board's correctness depends on in `docs/decisions.md`, CLAUDE.md, `REVIEW*.md`,
 the pre-order checks, `docs/hardware/*.md` and the comments of the generators, one claim per line,
-without its reasoning. **Claim verifiers** (batches of about 15) check each claim against primary
+without its reasoning, and leaves out claims that a script of this run measures directly (DRC,
+`check_fab`, the audit's numbers): those are settled by the measurement. **Claim verifiers** (batches of about 15) check each claim against primary
 sources and their own calculation and return confirmed / refuted (with source) / unproven. Product
 choices are excluded. Refuted and unproven claims become findings.
 
@@ -171,9 +178,12 @@ cannot be shown here). Then read the blind findings, the decision audit and the 
 findings against the project history: history may explain a finding, never delete it.
 
 ### 7. Verify findings
-Every finding, from any source, goes to a **finding verifier** (`agents.md`) who tries to prove it is
-not a fault. It stands only with a design anchor (part, pin, net, pad, line of a file) and a source
-or a calculation. Give it a priority:
+Give every finding, from any source, a priority first (below). Every **A and B** finding goes to a
+**finding verifier** (`agents.md`) who tries to prove it is not a fault; verifiers work in batches of
+8 to 10 findings of one area, on a model other than the one of the findings' finders. A **C** finding
+needs no verifier: it is proven or disproven by the keep rule's before/after measurement when it is
+fixed. A finding stands only with a design anchor (part, pin, net, pad, line of a file) and a source
+or a calculation. Priorities:
 - **A** — a board or the batch does not work or cannot be assembled; an absolute maximum is passed;
   a pin, polarity, rotation or land is wrong.
 - **B** — margin, yield or lifetime: tombstoning or skew risk, a value on a range's limit, a stressed
@@ -202,7 +212,7 @@ Case fit is C unless only the board can solve it (then A).
   the case script (`docs/hardware/rev-2.0-case.md`); commit the shells only if they changed.
 - One fix per commit: what was wrong, the source, how the fix was proven (metrics before/after).
   End every message with the attribution line from the session's instructions.
-- **Bounds:** at most four rounds of phases 7 to 9. Each round must end with fewer confirmed A and B
+- **Bounds:** at most three rounds of phases 7 to 9. Each round must end with fewer confirmed A and B
   findings than the one before. A fix that brings back an earlier finding, or two fixes that undo
   each other, stop changes at that spot: revert to the better state and report it as open.
 
@@ -216,7 +226,10 @@ On the last commit: full `gen_pcb.py` without `--keep` (`--seeds=1-12`), `check_
 `check_pcb.py --require-routed`, `audit_pcb.py`, a look at a KiCad plot of every area changed and of
 every leadless part, `gen_images.py`, `gen_fab.py`, `check_fab.py`, kicad-happy `analyze_gerbers` and
 `fab_release_gate` on the new files, the case script. Then a **final blind review**: a fresh `clean/` export
-of the final files, copied to `blind/` with no planted faults, to fresh reviewers. A confirmed A or B finding sends you back
+of the final files, copied to `blind/` with no planted faults, to fresh reviewers **only for the areas
+the fixes touched** (map each changed file, part and net to the reviewer areas of `agents.md`;
+footprints count as touched when any land, mask, paste or placement-file line changed). An area no fix
+touched keeps its phase 4 review; say so in the report. A confirmed A or B finding sends you back
 to phase 8 if rounds are left; otherwise it is an open finding.
 
 ### 11. Prosecutor

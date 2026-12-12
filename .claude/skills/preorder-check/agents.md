@@ -5,11 +5,12 @@ context the agent gets: never add your hypothesis, your findings or the project'
 where a brief says so. Use the Agent tool (general-purpose); start agents of one phase in one message
 so they run in parallel. Vary the model as given (`opus`, `fable`, `sonnet`) so reviewers do not think
 alike. **Set the Agent tool's `effort` explicitly on every agent** (this skill asks for it, so the
-tool's rule against choosing an effort on your own judgment does not stop you): `max` for every
-agent that reviews, verifies or judges (blind reviewers, pre-mortem, claim verifiers, finding
-verifiers, red team, prosecutor), `high` for the ones that only prepare material (source gatherers,
-planter, claim extractor). Never lower an effort to save time or tokens; if the tool refuses a level, use the
-highest it accepts and note it in `STATE.md`. Each agent writes its result to the file named in its brief and returns a short summary; read
+tool's rule against choosing an effort on your own judgment does not stop you), by role (Norman,
+2026-12-12, to limit token use): `max` where one missed error kills the batch (the circuit and both
+footprint reviewers, the prosecutor); `xhigh` for the other reviewers, the pre-mortem and the red
+team; `high` for verifiers and for the agents that only prepare material (source gatherers, planter,
+claim extractor). Each heading below gives the level. Never go below it; if the tool refuses a level,
+use the highest it accepts and note it in `STATE.md`. Each agent writes its result to the file named in its brief and returns a short summary; read
 the file, not only the summary.
 
 Common block, put at the top of every **blind** brief:
@@ -61,20 +62,20 @@ Common block, put at the top of every **blind** brief:
 > key, each fault with file, location, original and planted value, to `<RUN>/calibration/KEY.md`.
 > Do not write anything else anywhere.
 
-## Blind reviewers (phase 4 and phase 10), effort `max`
+## Blind reviewers (phase 4 and phase 10), effort as in the table
 Each gets the common block, `<RUN>/blind/CONTEXT.md`'s path, the sections of `checklist.md` named
 for it (copy their text into the brief), and its own focus. Result file `<RUN>/findings/blind-<area>.md`.
 
-| Area | Model | Checklist sections | Focus |
+| Area | Model, effort | Checklist sections | Focus |
 |---|---|---|---|
-| circuit | `opus` | 1 | Each IC against its datasheet pin by pin; power tree and budget; strapping and power-up states; rails fed through signals; levels; ratings under DC bias; USB-C; the boost converter. Calculate, do not estimate. |
-| footprints-1 | `opus` | 3, 10 | Every part: pinout, view (top or bottom), variant, lands, mask, paste, polarity, placement-file rotation against JLCPCB's footprint. Find the maker's *second* documents deliberately. |
-| footprints-2 | `fable` | 3, 10 | Same as footprints-1, independently. |
-| assembly | `fable` | 4, 5, 8 | Soldering yield, tombstoning, vias at pads, mask dams, stencil, reflow limits, washing, cracking near edges and connectors, JLCPCB's limits, the order files read independently. |
-| layout | `opus` | 6, 7 | Current paths, ground, decoupling, return paths, crosstalk, interference, antenna, thermal against the humidity sensor, consistency and tidiness. |
-| bom | `opus` | 2 | Every line: part number against value, rating, package; stock for five boards plus spares, lifecycle, temperature, reflow, alternatives. Use JLCPCB's and LCSC's parts data. |
+| circuit | `opus`, `max` | 1 | Each IC against its datasheet pin by pin; power tree and budget; strapping and power-up states; rails fed through signals; levels; ratings under DC bias; USB-C; the boost converter. Calculate, do not estimate. |
+| footprints-1 | `opus`, `max` | 3, 10 | Every part: pinout, view (top or bottom), variant, lands, mask, paste, polarity, placement-file rotation against JLCPCB's footprint. Find the maker's *second* documents deliberately. |
+| footprints-2 | `fable`, `max` | 3, 10 | Same as footprints-1, independently. |
+| assembly | `fable`, `xhigh` | 4, 5, 8 | Soldering yield, tombstoning, vias at pads, mask dams, stencil, reflow limits, washing, cracking near edges and connectors, JLCPCB's limits, the order files read independently. |
+| layout | `opus`, `xhigh` | 6, 7 | Current paths, ground, decoupling, return paths, crosstalk, interference, antenna, thermal against the humidity sensor, consistency and tidiness. |
+| bom | `opus`, `xhigh` | 2 | Every line: part number against value, rating, package; stock for five boards plus spares, lifecycle, temperature, reflow, alternatives. Use JLCPCB's and LCSC's parts data. |
 
-## Pre-mortem, model `fable`, effort `max`
+## Pre-mortem, model `fable`, effort `xhigh`
 > Common block, then: Five boards came back from assembly. Two do not work and one works but reads
 > wrong values. Write the ten most likely stories of what went wrong, each traced to a concrete
 > place in these files, and for each say what check, on the files and with which source, would have
@@ -90,7 +91,7 @@ for it (copy their text into the brief), and its own focus. Result file `<RUN>/f
 > quantity, hand-soldering of the radar) and process rules (how the project checks things). Give each
 > claim an ID and the file and line it comes from. Write `<RUN>/findings/claims.md`.
 
-## Claim verifier (phase 5), models alternating `opus` / `fable`, effort `max`
+## Claim verifier (phase 5), model `opus`, effort `high`
 > Below are claims about a circuit board (ClimaSense revision 2.0; its files are in `<RUN>/clean/`).
 > For each claim decide from primary sources (makers' documents, standards, JLCPCB's published
 > capabilities) and your own calculation whether it is **confirmed**, **refuted** or **unproven**.
@@ -98,20 +99,20 @@ for it (copy their text into the brief), and its own focus. Result file `<RUN>/f
 > "The designers said so" is not a source. Write `<RUN>/findings/claims-verified-<batch>.md`.
 > Claims: <about 15 claims, ID and text only>
 
-## Finding verifier (phase 7), a model other than the finder's, effort `max`
-> Below is a finding about a circuit board, with the files in `<RUN>/clean/` (or the repository at
-> commit <SHA> for findings on project files). Try to prove it is **not** a fault: wrong reading of
+## Finding verifier (phase 7), a model other than the finders', effort `high`
+> Below are 8 to 10 findings of one area about a circuit board, with the files in `<RUN>/clean/` (or the repository at
+> commit <SHA> for findings on project files). For each finding on its own, try to prove it is **not** a fault: wrong reading of
 > the document, wrong pin, wrong calculation, a case that cannot happen, a fault already prevented
 > elsewhere. Verdict: **confirmed** (with anchor and source or calculation you checked yourself),
 > **rejected** (with the proof), or **uncertain** (what would settle it). Then give the priority
 > (A/B/C, definitions as in the finding) and whether the proposed fix is the smallest that solves it
-> over all tolerances. Write `<RUN>/findings/verify-<finding id>.md`.
-> Finding: <the finding as written by its finder, without your opinion>
+> over all tolerances. Write `<RUN>/findings/verify-<area>-<batch>.md`, one section per finding.
+> Findings: <each finding as written by its finder, with its ID, without your opinion>
 
 Uncertain findings are settled by you with a source; if they cannot be settled, an uncertain A is a
-NO-GO item, an uncertain B or C goes to the report.
+NO-GO item, an uncertain B goes to the report.
 
-## Red team (phase 9), model `fable`, then `opus` in the next round, effort `max`
+## Red team (phase 9), model `fable`, then `opus` in the next round, effort `xhigh`
 > The board of ClimaSense revision 2.0 was changed between commit <START> and commit <NOW> by an
 > automated review. These changes introduced at least one fault: find it. You get the differences:
 > `<RUN>/redteam/<round>/` holds the netlist diff, the placement diff, the pad-list diff, the
