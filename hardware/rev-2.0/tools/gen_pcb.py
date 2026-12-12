@@ -4,6 +4,15 @@
 Revision 2.0 is revision 1.0 with the sensor island moved right by DX and an e-paper
 display added above the components (see the block "Revision 2.0" below and docs/hardware/rev-2.0.md).
 
+How to read this file: it grew by dated blocks. A block places, draws and comments the board as
+it was on the block's date, and later blocks move, replace or remove what earlier ones set
+(PLACEMENT, PREROUTED, SILK_LABELS, the test pads). A comment is true for its block's date only.
+Examples of earlier blocks that are taken back further down: the Qwiic port's parts and copper (U9,
+R15, L1_HOP), R5 as SENS_EN's pull-up, the display lines of EPD_LINES, PANEL_X0 = 10.8 and J5_X =
+64.55, MIC_SD on IO0, the note that the microphone's clocks are not routed, "all sixteen test pads".
+What the board has today is what list_pads.py prints from the board file (2026-12-12, pre-order
+check: its claim audit read several of these comments as statements about today's board).
+
 This must run with the Python that ships with KiCad (it needs the `pcbnew`
 module):
 
