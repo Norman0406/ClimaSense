@@ -154,6 +154,7 @@ Fill in as you go; one column per board (the label on each, e.g. its MAC's last 
 | 8 Temperature vs. reference | | |
 | 8 TP1 peak at hot-plug | | |
 | 8 TP3 ripple during CO2 shot | | |
+| 8 LED current per colour (finding 18), LED mode on `set/led`, 0.19.0 | | 2026-12-12: TP2 3.297 V; green R10 0.394 V = 3.94 mA, red R9 1.341 V = 4.06 mA, blue R11 0.396 V = 3.96 mA; repeated at once: 0.3957 V, 1.341 V, 0.3965 V (within 0.4 %); forward voltage about 2.90 V (green, blue) and 1.96 V (red), each including the pin's drop: not dim |
 
 ### Board 2: BMP580 (U8)
 

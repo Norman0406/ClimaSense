@@ -241,6 +241,7 @@ Severity: **Blocker** (will not work or will be damaged), **Major** (likely fail
 #### 18. Status LED: green and blue may be dim — D1
 
 - Forward voltage 2.7–3.8 V from a 3.3 V supply through 100 Ω: typically 3.6 mA (green) and 4.5 mA (blue), about 0.4 mA for a part at the top of the range. Red: 3.9 mA through 330 Ω. Carried over from 1.0 and known (`next-revision.md`); the 1.0 boards will show it.
+- **Measured on 2026-12-12 on revision 1.0 board 2 (`2d5f44`), each colour at full duty:** green 3.94 mA, red 4.06 mA, blue 3.96 mA at 3.297 V (`docs/hardware/rev-1.0-bring-up.md`, "Results"). Green and blue are not dim on this part; the resistors stay. Board 1 not measured.
 
 #### 19. BMP580 land pattern follows one Bosch document and not the other — U8
 
