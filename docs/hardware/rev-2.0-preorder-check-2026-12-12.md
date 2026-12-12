@@ -2,12 +2,14 @@
 
 **Verdict: NO-GO as the rule is written. No fault is known in the board or the order files; three of the five blockers can only be closed inside an order**
 
+**After the run (2026-12-12, on Norman's yes):** blocker 4 is closed in the firmware's source. Commit `25bcbc5` sets `ADC_ATTEN_DB_2_5` for IO1, for the channel and the calibration, with a unit test of the classes' margins at the ADC's ±12 mV (not built and the tests not run when this was written: CI does both on a push; run on no board). Commit `5f15ee8` corrects the comment in `microphone.cpp`. The other four blockers stand, and the verdict with them; the report below is as the run left it, with this marked where it says otherwise.
+
 **No fault is known in the board, the schematic or the order files**, and none of the blockers below is closed by changing one of them. The verdict is NO-GO because the skill's rule for GO is applied as it is written, and it is not met in five places (the prosecutor's first point; the draft of this report said "GO with three gates", and that did not survive it):
 
 1. **The placement's rotations cannot be proven at the desk** (an A fault if one is wrong). U3's value rests on this project's own record of revision 1.0's order, and by this check's rules a project document is a claim, not evidence; JLCPCB's published drawing gives another value, and three verifiers could not settle it. For every other part the published drawing and at least one more source agree with the file. *Closes:* JLCPCB's "Confirm Parts Placement" picture, part by part. *Who:* Norman.
 2. **JLCPCB's process figures are not published:** the stencil's thickness, the reflow profile beyond its peak, the temperature at which it re-dries parts. The remark asks for them. *Closes:* JLCPCB's written answers in the order's chat, before the production file is released. *Who:* Norman.
 3. **The SCD41's part number is decided on the order day** (C3659294 is a pre-order; C3659362 is prepared and its drawing checked). This meets the rule for BOM lines; it is listed because it is a step without which the order cannot be confirmed. *Who:* Norman.
-4. **One confirmed B finding is open in the firmware** (the ADC range for the USB-C source's current, C05-S059). This run may not change firmware. It does not touch the board or the order. *Closes:* two lines in `board.cpp`. *Who:* Norman, or a firmware session.
+4. **One confirmed B finding is open in the firmware** (the ADC range for the USB-C source's current, C05-S059). This run may not change firmware. It does not touch the board or the order. *Closes:* two lines in `board.cpp`. *Who:* Norman, or a firmware session. **Closed after the run: commit `25bcbc5`.**
 5. **One checklist row is a gap that a tool could close, not only hardware:** no transient was simulated (no SPICE on this machine; this run may not install software). No A risk was found in it. *Closes:* a simulator run, or a scope at the first plug-in. *Who:* Norman.
 
 Blockers 1 and 2 can only be closed inside an order: with "Confirm Parts Placement" and "Confirm Production File" ticked, as the order settings have them, nothing is assembled before Norman has approved the picture and the file. Whether to start the order on that footing, with 4 and 5 open, is Norman's decision; this report gives the gates ("For Norman at the order") and does not make it for him. No desk check makes the risk zero: what only assembled boards can show is listed under "Gaps".
@@ -71,7 +73,7 @@ judge differently.
    board).** `board.cpp` sets `ADC_ATTEN_DB_6` (±23 mV), the thresholds in `source_current.h` were laid out
    for `ADC_ATTEN_DB_2_5` (±12 mV); two margins are negative by 0.4 and 6 mV at the corners. The board leaves
    room for the finer range (highest node voltage 1.055 V of 1.3 V). This run may not change firmware. It
-   does not hold up the order (the verifier's words); it must be fixed before the radar's supply is used.
+   does not hold up the order (the verifier's words); it must be fixed before the radar's supply is used. Fixed after the run: commit `25bcbc5`.
 7. **The reflow profile's time above 220 °C and its cooling rate (B, confirmed; asked in the remark).**
    Sensirion limits the SCD41 to less than 60 s above 220 °C and to a ramp-down of less than 4 °C a second
    (SCD4x datasheet 1.7, table 41), beside the peak of 245 °C. JLCPCB publishes only its profile's peak
@@ -105,7 +107,7 @@ No product choice was changed.
 | 1 | The placement's rotations are proven by no file: U3's value contradicts JLCPCB's published drawing, and for the part numbers this project has not had placed before only that kind of drawing vouches | C12-S146, P2 | JLCPCB's "Confirm Parts Placement" picture, read part by part ("For Norman at the order", placement confirmation) | Norman |
 | 2 | JLCPCB's stencil thickness, reflow profile beyond its peak, and drying of the SCD41 are not published | C08-S094, FB-B2, F2B-F3 = P3 | JLCPCB's written answers in the order's chat before the production file is released | Norman, with JLCPCB |
 | 3 | The SCD41's part number and count are decided on the order day | N4 | stock of C3659294 on the day, or the switch to C3659362 (`ordering.md`) | Norman |
-| 4 | The firmware reads the source's current on too coarse an ADC range | C05-S059 | `ADC_ATTEN_DB_2_5` in `board.cpp`; before the radar's supply is used, not before the order | Norman, or a firmware session |
+| 4 | The firmware reads the source's current on too coarse an ADC range | C05-S059 | `ADC_ATTEN_DB_2_5` in `board.cpp`; before the radar's supply is used, not before the order. **Closed after the run: commit `25bcbc5`** | Norman, or a firmware session |
 | 5 | No transient was simulated (plug-in surge, boost start) | checklist row "SPICE" | a simulator run; or a scope at the first power-up (`rev-2.0-bring-up.md`) | Norman |
 
 A step before the order that is no blocker by the rule but costs minutes: measure the tail of a panel at hand (P4, below).
@@ -119,7 +121,7 @@ A step before the order that is no blocker by the rule but costs minutes: measur
 | N4 = BOM-B1 | B, confirmed (supply) | SCD41 C3659294: 113 in stock, none more to order | BOM line U6 | JLCPCB part page, 2026-12-12 08:17 UTC (`evidence/stock2/table.tsv`) | open until the order | stock on the order day; alternative C3659362 (264 in stock) |
 | N14 = AS-C5, FP2-C1 | B by its verifier, without effect | U11's sound hole 0.50 mm is on TDK's and JLCPCB's least | footprint `ICS-43434`, hole | TDK ICS-43434 datasheet ("minimum 0.5 mm recommended"), AN-1003; JLCPCB capabilities | kept: no larger drill fits (0.50 to 0.525 mm) | nothing; if JLCPCB objects to the 0.5 mm unplated hole in the production file, 0.55 mm is acceptable acoustically |
 | N19 = BL-C9 | B, uncertain | Emission of the I2S clocks along the bottom edge cannot be calculated | `BUNDLE` in `gen_pcb.py`, `MIC_SCK`, `MIC_WS` | kicad-happy `analyze_emc` (screening), `verify-own-1.md` | open: hardware only | a near-field or radiated pre-scan with the cable attached; firmware can lower the drive strength |
-| C05-S059 | B, confirmed (firmware) | ADC range for IO1 one step too coarse for the thresholds | `firmware/components/board/src/board.cpp` lines 91 and 97 | ESP32-C6 datasheet v1.6, table 5-6; USB Type-C table 4-36 | open: outside this run | `ADC_ATTEN_DB_2_5` in both places (Norman, or a firmware session) |
+| C05-S059 | B, confirmed (firmware) | ADC range for IO1 one step too coarse for the thresholds | `firmware/components/board/src/board.cpp` lines 91 and 97 | ESP32-C6 datasheet v1.6, table 5-6; USB Type-C table 4-36 | open at the end of the run (outside it); fixed after it, commit `25bcbc5` | `ADC_ATTEN_DB_2_5` in both places (Norman, or a firmware session) |
 | CIR-B3 | C (rule for firmware) | With an LD2410S fitted, IO18 high feeds the module through its RX pin while the sensor rail is off | `RADAR_RX`, IO18, J6 pin 11 | ESP32-C6 datasheet (IO18 pulled high in reset); `verify-blind-3.md` | no board fault; the rule is in `rev-2.0.md`'s firmware notes now (`baf47f4`), beside the one for the microphone's clocks (found again by the final circuit review for IO4 and IO0) | the radar's UART driver sets IO18 up after the module's supply is on and releases it before the supply goes off |
 | FP2-C7 | C | Two dead datasheet links in symbol fields (U5, J6) | `climasense.kicad_sch`, fields `Datasheet` | the links (fetched 2026-12-12) | not changed: no effect on board or order | correct with the next schematic change |
 | FB-B2 | B, confirmed | JLCPCB's time above 220 °C and cooling rate are not published; the SCD41 limits both | assembly remark; U6 | Sensirion SCD4x datasheet 1.7, table 41 (read); JLCPCB's assembly capabilities and reflow article (read 2026-12-12) | remark asks (`3494307`); open until JLCPCB answers | JLCPCB's answer in the order's chat (Norman) |
@@ -1240,12 +1242,12 @@ signal in and out of the case and the SHT45's offset with the LD2412 on and off 
 **Not part of the order, but before the radar is used:**
 
 - Firmware: `ADC_ATTEN_DB_2_5` instead of `ADC_ATTEN_DB_6` for IO1 in `firmware/components/board/src/board.cpp`
-  (channel and calibration), and the comment above it.
+  (channel and calibration), and the comment above it. **Done after the run: commit `25bcbc5`.**
 - Firmware, when the radar's UART driver is written: set IO18 up after the module's supply is on and release
   it before the supply goes off (`rev-2.0.md`, firmware notes).
 - Firmware, a comment only: `firmware/components/sensors/src/microphone.cpp`, lines 108 to 113, still says
   33 Ω for R29 and R30, lines of 85 to 100 Ω and runs of 67 and 72 mm; they are 100 Ω, 100 to 146 Ω, 65 and
-  64 mm. Drive strength 1 stays right; strength 3 must never be set on IO4 and IO0.
+  64 mm. Drive strength 1 stays right; strength 3 must never be set on IO4 and IO0. **Done after the run: commit `5f15ee8`.**
 - Measure a module's pins with calipers before soldering (Hi-Link gives no pin dimension; the holes finish at
   1.02 mm or more).
 
