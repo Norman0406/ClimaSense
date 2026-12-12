@@ -1,5 +1,7 @@
 # Second pre-order check of revision 2.0
 
+**Superseded on 2026-12-12 by the pre-order check of that day, [`rev-2.0-preorder-check-2026-12-12.md`](rev-2.0-preorder-check-2026-12-12.md)**, done on the board with the radar footprint and the makers' lands; nothing on this page is evidence for that board.
+
 Done on 2026-12-07 and, in a second pass, on 2026-12-08, unattended, before the order of five boards with all five assembled by JLCPCB. It supersedes the first check ([`rev-2.0-preorder-check.md`](rev-2.0-preorder-check.md), 2026-12-04 to 06), whose board had neither microphone nor light sensor. **Start: commit `e919e1e`** (working tree clean; schematic and board reproduced byte for byte in content from the generators, so neither had been edited by hand in KiCad: 772 tracks and 217 vias, none different). **End: the commit that adds this page**, the last in [Commits](#commits). Nothing of the first check was taken as evidence: every measurement, comparison and review below was done again on this board. Its documents were reused as sources only where their hash matched the maker's current file.
 
 The evidence behind every row (documents with revision, URL and SHA-256, scripts and their outputs) is in [`rev-2.0-preorder-evidence-2.md`](rev-2.0-preorder-evidence-2.md). The run's reports, downloaded documents, scripts and boards are next to the repository in `../climasense-preorder-2026-12-07/` (S below).
