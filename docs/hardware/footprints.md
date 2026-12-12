@@ -219,7 +219,7 @@ Decided by Norman on 2026-12-11, after a report of every difference between the 
   - The rear slots stay 0.03 mm from HRO's position, inside the ±0.05 mm the drawing allows: at HRO's position their lands would come within 0.15 mm of `SENS_EN`'s line on the bottom layer (0.18 mm as they are).
 - **J1's peg holes are 0.22 mm from the nearest contact land** (0.42 mm before; HRO's layout puts the land's end 0.20 mm from the hole). JLCPCB wants 0.2 mm between an unplated hole and copper, and the board's own rule is 0.25 mm, so `climasense.kicad_dru` has a rule for J1's pegs and its own pads, as for the switches.
 - **JLCPCB's own drawing of J1 (C165948) has other lands again**: from 0.62 to 1.92 mm behind the peg line, 1.30 long. Its pegs and shell legs are where HRO's are. The placement file therefore seats J1 by its pegs (`CORRECTIONS` in `gen_fab.py`: −1.394 mm instead of −1.507), `check_fab.py` judges J1 by its pegs and shell legs and expects the lands 0.198 mm off (`JLC_OWN_LANDS`), and the order's remark asks JLCPCB to place it by the pegs ([`ordering.md`](ordering.md#placement-preview-what-is-new)).
-- **Where J1's contacts lie, measured on HRO's part drawing** (2026-12-11; the bottom view's vector data, its scale checked against the drawing's 6.65, 6.15, 3.50 and 6.28 mm). A contact is 0.20 mm wide and shows from 0.78 to 1.48 mm behind the peg line; the housing's rear edge is at 1.07 mm, so 0.4 mm of each contact stands out behind it. All three land drawings cover the contact: HRO's begins 0.28 mm before it and ends 0.16 mm past its tip, JLCPCB's 0.16 and 0.44 mm, KiCad's 0.06 and 0.69 mm. HRO's wide lands at 2.40 and 3.20 mm are centred on their pairs of contacts (2.275 and 2.525, 3.075 and 3.325 mm from the middle); KiCad's at 2.45 and 3.25 mm were 0.05 mm off. Smaller than on revision 1.0 are the land past the tip and the paste, 79 % of before (the aperture is the land). Not shown on a board: the first board's joints are looked at before power ([`rev-2.0-bring-up.md`](rev-2.0-bring-up.md), step 1).
+- **Where J1's contacts lie, measured on HRO's part drawing** (2026-12-11; the bottom view's vector data, its scale checked against the drawing's 6.65, 6.15, 3.50 and 6.28 mm). A contact is 0.20 mm wide and shows from 0.65 to 1.48 mm behind the peg line (corrected 2026-12-12, was from 0.78 mm: the blind review read 0.65 mm, and the tips at 1.47 ± 0.10 mm, below); the housing's rear edge is at 1.07 mm, so 0.4 mm of each contact stands out behind it. All three land drawings cover the contact: HRO's begins 0.28 mm before it and ends 0.16 mm past its tip, JLCPCB's 0.16 and 0.44 mm, KiCad's 0.06 and 0.69 mm. HRO's wide lands at 2.40 and 3.20 mm are centred on their pairs of contacts (2.275 and 2.525, 3.075 and 3.325 mm from the middle); KiCad's at 2.45 and 3.25 mm were 0.05 mm off. Smaller than on revision 1.0 are the land past the tip and the paste, 79 % of before (the aperture is the land). Not shown on a board: the first board's joints are looked at before power ([`rev-2.0-bring-up.md`](rev-2.0-bring-up.md), step 1).
 - **Switches:** the 0.07 mm was a value measured off Alps' drawing, which gives no number there; a second measurement and JLCPCB's own footprint (C110293: 1.8 mm, from the line of the holes) put the land's front end on the boss line. The narrowed part's front corner is now the point nearest the boss hole, at 0.200 mm; the widened part's corner keeps its 0.204 mm.
 - **Left as they were that day: D2 to D4.** KiCad's SOD-123 lands (0.90 × 1.20, centres 3.30) are within 0.03 mm of onsemi's (0.91 × 1.22, centres 3.27). They are onsemi's since 2026-12-12.
 - **Against JLCPCB's footprints** (`check_fab.py --offsets`, limits 0.2 mm for a pad and 0.05 mm for a part's mean): U1 and U3 within 0.01 mm (U3 was 0.163 mm off); the 0402 resistors 0.067 mm (0.077), the 0402 capacitors 0.060, the 0603 capacitors 0.070 (C3 0.075), the 0805 capacitors 0.050, the switches 0.063; J1's pegs 0.010 mm, its rear shell legs 0.031.
@@ -295,75 +295,6 @@ One point it raised was not about the lands: **the chip parts' solder mask openi
 
 **Not shown on a board:** none of these lands has been soldered by us. The chip parts' and the SOT-23 parts' are their makers' own; HRO's shorter contact lands are the one place where revision 1.0's proof is given up for the maker's drawing.
 
-### Lands inside their makers' ranges (2026-12-12)
-
-Done in the night after the section above, 2026-12-11 to 12.
-
-**The blind review.** With the lands set that morning, three fresh reviewers checked them without being told what to check against (agreed with Norman on 2026-12-11: the independent review is not told which documents to use). Each got the board's pad list (`list_pads.py`) and the parts list and found the makers' documents itself: one for the resistors and diodes, one for the capacitors, one for U1, U3, J1 and the switches. They run on the same model as the session that set the lands, so the review removes that session's anchoring, not a blind spot the model may have. None contradicted a document or a value of the section above. What they added:
-
-- **UNI-ROYAL:** the newest data sheet (SMD-SP-001 V.11 of 2026-03-17, section 11.3) has the values of V.3's section 8.
-- **Samsung:** the specification sheet of each part number (section 5-4) and the catalogues of January 2024 (p. 159) and December 2025 (p. 48) carry the table used here. Samsung's catalogue of November 2015, which LCSC links as the data sheet of eight of the nine capacitor numbers, has an older rule (p. 76: land width between two thirds of the chip's width and the width, land length between two thirds of its thickness and the thickness). It is superseded and not followed.
-- **onsemi:** case outline 425 issue H (98ASB42927B) and SOLDERRM/D revision 15: 0.91 × 1.22 mm, centres 3.27 mm. The diodes were the one part type still on KiCad's lands.
-- **ST:** Doc ID 023201 revision 2, figure 11, and DS4260 revision 7, figure 19, draw the same footprint as U1 has.
-- **TI:** SBVS320D with DBV0005A (4214839/K, 08/2024): U3's lands are the drawing's; the mask opening may be at most 0.07 mm larger than the land (ours is the land's size); the stencil example assumes 0.125 mm and leaves the design to the assembly site.
-- **HRO:** the drawing is revision A of 2020-12-08; LCSC's and JLCPCB's copies are the same file, and a sister drawing (12A, 2022-10-26) has the same layout. HRO's own file host refused the reviewer's client, so that no newer drawing exists is not proven. The contacts' tips lie 1.47 ± 0.10 mm behind the peg line: the land reaches 0.17 mm past the tip, 0.07 mm at worst.
-- **Alps:** the land figure is the same in three copies; specification KRT-701 asks for a paste thickness of 0.1 to 0.15 mm.
-- **Not checked by any of them:** the lands' corner radii, which the pad list does not give.
-- **Values on a limit.** Nothing was outside a maker's range, but several lands sat on the edge of one: the 0603 capacitors at the top of all three ranges, the 0805s at the top of length and width, the 0402 capacitors' width at the top (±0.05 mm parts) and 0.03 mm above the bottom (±0.10 mm parts) of two different rows, the resistors' gap and overall length at UNI-ROYAL's +0.05 mm. The morning's choice had kept KiCad's land centres.
-
-**Decision** (Norman, that evening, after a recommendation to leave the board as it was): "Everything we can fix today that makes sense, we should fix. If we are just at margins, and we should keep a bit of space, it's better to do it now." Where a maker gives a range or a tolerance, the land is its middle; where it gives one value, that value. `LANDS` in `gen_pcb.py` holds them by JLCPCB's part number, because two size tolerances of one case size have rows of their own in Samsung's table; a part number the table does not know stops the run.
-
-| Parts | Maker's range or value (gap, land length, land width) | On 2026-12-11 | Now | Least distance to a limit |
-| --- | --- | --- | --- | --- |
-| C6, C8, C10, C13, C14, C30 to C34 (0402, ±0.05: C1525) | 0.36–0.44, 0.49–0.57, 0.51–0.59 | 0.56 × 0.59, gap 0.40 | 0.53 × 0.55, gap 0.40 | 0.04 (0.00) |
-| C4, C7, C11, C12 (0402, ±0.10: C52923) | 0.38–0.46, 0.50–0.58, 0.56–0.64 | 0.56 × 0.59, gap 0.40 | 0.54 × 0.60, gap 0.42 | 0.04 (0.02) |
-| C17 to C24, C27 to C29 (0603, ±0.10: C15849, C913904) | 0.63–0.73, 0.71–0.81, 0.80–0.90 | 0.81 × 0.90, gap 0.73 | 0.76 × 0.85, gap 0.68 | 0.05 (0.00) |
-| C3 (0603, ±0.20: C96446) | 0.67–0.77, 0.74–0.84, 0.95–1.05 | 0.84 × 0.95, gap 0.71 | 0.79 × 1.00, gap 0.72 | 0.05 (0.00) |
-| C1, C2, C5, C25, C26, C35 (0805, ±0.15: C45783, C1779, C98192) | 0.81–0.91, 0.90–1.00, 1.30–1.40 | 1.00 × 1.40, gap 0.90 | 0.95 × 1.35, gap 0.86 | 0.05 (0.00) |
-| C9 (0805, ±0.20: C15850) | 0.83–0.93, 0.91–1.01, 1.35–1.45 | 1.00 × 1.40, gap 0.90 | 0.96 × 1.40, gap 0.88 | 0.05 (0.01) |
-| R1 to R4, R6 to R15, R18, R20 to R30 (0402, UNI-ROYAL) | 0.50, 0.45, 0.50, 1.40 over all, each ±0.05 | 0.45 × 0.50, gap 0.55, 1.45 over all | 0.45 × 0.50, gap 0.50, 1.40 over all | 0.05 (0.00) |
-| R19 (0402, Yageo) | 0.50, 0.50, 0.60 | 0.50 × 0.60, gap 0.50 | unchanged | the value itself |
-| D2 to D4 (SOD-123, onsemi MBR0530T1G) | 0.91 × 1.22, centres 3.27 | 0.90 × 1.20, centres 3.30 (KiCad's) | 0.91 × 1.22, centres 3.27 | the value itself |
-
-The last column gives the smallest distance of a dimension to the edge of its range, in millimetres, and in brackets what it was on 2026-12-11.
-
-**How parts and tracks followed.** The lands' centres lie nearer the part's middle than before (the resistors' 0.95 mm apart instead of 1.00, the 0603 capacitors' 1.44 instead of 1.54, the 0805s' 1.81 or 1.84 instead of 1.90, the diodes' 3.27 instead of 3.30), and the hand-drawn tracks were drawn to the old centres. Three rules, so that a track still meets its land on the land's centre line (`gen_pcb.py`, after `_moved`):
-
-- A part with a hand-drawn track across one of its lands moves along its own axis, so that this land keeps its centre: 37 parts by 0.01 to 0.08 mm (C9 and C28 the most). C13, C14, C28 and C34 had stood 0.02 to 0.03 mm beside their ground tracks, C9 0.05 mm below the bridge's supply row; they are centred now. R3, R6 and C3 moved for a land the router enters from a line of its grid.
-- A track that runs along a part into a land ends at the land's new centre (39 track ends).
-- Where tracks cross both lands, one of them moved 0.1 mm where it was free to: C27's ground stub and via, the ground node at C29, the ground stub into C10.
-
-**What remains off a centre line**, each at the least the 0.1 mm grid and the neighbours allow: C8's two lines 0.065 mm (the SHT45's lands fix them 0.8 mm apart, the lands' centres are 0.93; 0.08 mm before); R25's two 0.025 mm (SD's line and the ground feed are 1.0 mm apart, R25 stands in the middle); C10's ground stub 0.03 mm (0.045); C31's ground entry by the router 0.03 mm (0.04). C30's supply land lies 0.07 mm beside its via's column (0.04 before), and its feed runs to the land's centre at that slant, as it did. The audit lists 30 pad entries off a centre line, 40 that morning; the others are at U1, U2, U3, U4, U6, U7, U13, Q1 and D1 and the deliberate entries at C1, C9 and C33, unchanged.
-
-**Left as it is, with the reason.** These were looked at again that night and stay:
-
-- **J1's rear shell slots, 0.03 mm from HRO's position** (inside HRO's ±0.05 mm). At HRO's position their lands would stand 0.15 mm from `SENS_EN`'s line on the bottom layer, the board's least clearance with nothing to spare; the bundle's lanes are 0.4 mm apart, so the line cannot make room. They keep 0.18 mm.
-- **J1's shell lands with a 0.20 mm ring**, JLCPCB's least round a plated slot; HRO's 0.90 mm width would leave 0.15 mm.
-- **The switches' lands by the boss holes:** 0.20 mm from the unplated hole, JLCPCB's least, which costs the outer lands a corner of 0.125 × 0.39 mm and the frame lands 0.05 mm of Alps' 0.9 mm.
-- **The 0.10 mm stencil.** TI's DBV example assumes 0.125 mm and defers to the assembly site, onsemi calls 0.20 mm typical, Alps asks for 0.1 to 0.15 mm; the leadless parts decide it, and their apertures are scaled to it ([above](#changes-from-the-second-pre-order-check-2026-12-07-and-08)).
-- **Corners** keep KiCad's rounding, as decided on 2026-12-11.
-
-**Found on the way and fixed:**
-
-- **J5's ground pin 17:** its hand-drawn via stood on the pin's line, 0.1 mm too near the line of pin 16 for a track to pass. With the new lands the router took `+3V3` past it on the top layer and stepped 0.1 mm down and back (a jog in the audit). The via stands 0.2 mm higher at the end of a diagonal now, as pin 8's does, and the supply runs straight (`J5_UPPER`).
-- **A ground via left from the Qwiic regulator:** `GND_PAD_VIAS` still drew R15's ground via where R15 stood until 2026-12-09, (48.4, 13.9). Its track ended on no pad and was pruned, and the via stood alone in the pour under the panel. The entry is gone.
-- **The green and the blue LED line** ended on the 0.1 mm grid, 0.02 mm beside R10 and R11, which stand on the module's pin columns; they end on the resistors' centre lines.
-- **`audit_pcb.py`** listed a pad entry exactly 0.01 mm off as off-centre by rounding; 0.01 mm itself is allowed, as its text says.
-
-**What the router made of it.** `+3V3` no longer runs under R9, R10 and R11 (their gap, 0.50 mm and 0.025 mm off the grid, no longer takes a track) or under C27, `EPD_VDD` reaches J5 on the top layer with one via instead of two, `EPD_VGH` has two vias instead of four and passes under C20, in the middle of its 0.68 mm gap. 261 vias in all, 266 that morning.
-
-**Checked:** a full routing run without an open connection by KiCad's count; `check_pcb.py --require-routed` without a violation; `audit_pcb.py` without a failure, no net crossing itself, no loop, the same six corners and one jog as that morning; every hand-drawn track end inside its land's copper (108 ends); `gen_fab.py` and `check_fab.py` with JLCPCB's footprints of all 43 part numbers (the files of 2026-12-09), largest mean offset of a part 0.032 mm; the pad geometry of every part other than these 62 is identical to the board the blind review saw; the case script's collision check with the 37 moved outlines, every distance as before, the shells unchanged. Sixteen two-terminal parts have a via within 0.15 mm of one land, as that morning, none nearer than 0.10 mm.
-
-**Checked independently afterwards.** A fresh reviewer got the finished board's pad list, the parts list and the documents the three reviewers had saved, was not told the values or the intent, and used no network. For all 63 two-terminal chip parts (126 pads) it found every land inside its maker's range or on its maker's value, each capacitor on the row of the size tolerance printed on page 1 of its own specification sheet, 0.04 mm (0402) or 0.05 mm from the nearest limit, the resistors on UNI-ROYAL's nominal values, R19 and D2 to D4 on Yageo's and onsemi's, and no part differing from the others of its number. The same figures came out of a measurement of the board file made apart from it. What it could not establish:
-
-- **That the saved documents are the newest issues** (no network).
-- **That the eight capacitor numbers other than C96446 are the part numbers in the parts list:** LCSC's linked data sheet for them is Samsung's general catalogue of 2015. The land row depends on the part's size tolerance, so the part number shown on the order page is to be compared with the parts list on the order day ([`ordering.md`](ordering.md)).
-- **The corner radius**, which the pad list does not give; from the area ratio it is a quarter of the shorter side, which takes 4 to 5 % off a plain rectangle's area.
-
-One point it raised is not about lands and is open, for Norman: **the chip parts' mask openings are the lands' size.** No maker of these parts gives a mask opening, so it is no deviation. The order's remark asks JLCPCB not to modify the openings, for the leadless parts' sake (TI's 0.07 mm at U10), which also takes JLCPCB's usual 0.05 mm a side from the chip parts: a registration error of the mask then puts a strip of one edge of each land under mask, and the lands' distance to their makers' limits is 0.04 to 0.05 mm. The second pre-order check settled the mask part by part and left the chip parts at the lands' size ([`rev-2.0-preorder-check-2.md`](rev-2.0-preorder-check-2.md)); it was not changed that night.
-
-**Not shown on a board:** none of these lands has been soldered by us.
-
 ### Solder mask round the chip parts' lands (2026-12-12)
 
 **The point.** The independent check above found the chip parts' and the diodes' solder mask openings at the lands' own size. The order's remark asks JLCPCB not to modify the openings, for the leadless parts' sake ([`ordering.md`](ordering.md#board-options-1)), and that also takes away the 0.05 mm a side JLCPCB adds by itself on a two-layer board ([`rev-2.0-preorder-check-2.md`](rev-2.0-preorder-check-2.md), "U7 and U10 masks"). A mask printed a few hundredths of a millimetre off then lies on one edge of every land, by as much as the 0.04 to 0.05 mm the lands had just been given inside their makers' ranges.
@@ -376,7 +307,7 @@ One point it raised is not about lands and is open, for Norman: **the chip parts
 
 **U3 with them, on TI's drawing.** The question to Norman named the chip parts. U3, the sensors' 3.3 V regulator, was done in the same pass because its maker's drawing asks for it and the rule of the [section above](#lands-inside-their-makers-ranges-2026-12-12) covers a value on the limit of its maker's range: TI's DBV0005A (4214839/K, 08/2024), "solder mask details", draws two cases, "non solder mask defined (preferred)" with the opening at most 0.07 mm larger all round, and "solder mask defined" with the opening the land's size and at least 0.07 mm of metal under the mask round it. U3's openings were the lands' size, the lower end of the first case, with the same remark keeping JLCPCB's 0.05 mm away.
 
-- **Pins 1, 3, 4 and 5 open 0.05 mm** round the land (`ROW_LANDS`), as U2's do, TI's preferred land for that part too: 0.02 mm inside TI's limit, 0.25 mm of mask between two lands.
+- **Pins 1, 3, 4 and 5 open 0.05 mm** round the land (`ROW_LANDS`), as U2's do, TI's preferred land for that part too: 0.02 mm inside TI's limit, 0.30 mm of mask between two lands, since pin 2 between them keeps the land's size (corrected 2026-12-12, was 0.25 mm).
 - **Pin 2, ground, keeps the land's size** (`MASK_DEFINED`): the land lies in the ground pour on every side, joined solidly, and all of the strip round it is ground copper, out to TI's 0.07 mm and beyond. That is TI's second case as drawn. A margin there would bare 0.17 mm², a quarter of the land's 0.66 mm² on top of it.
 
 **U1, Q1 and D1 as well** (Norman's second answer). Their lands are as small as the chip parts', and their makers give lands and no mask opening for the board, so the chip parts' reason holds:
@@ -413,7 +344,7 @@ Four keep the land's size, and J5's two holding lands with them, each for a meas
 | A chip land's opening to copper of another net | 0.115 mm (C1's ground land to `+5V`'s track) | 0.09 mm |
 | A chip land's opening to a pour of another net | more than 0.09 mm everywhere | 0.09 mm |
 | A chip land's opening to a via | 0.10 mm (R20's and R23's, 0.15 mm from the land); 0.125 mm at C20; 0.15 mm or more at all others | 0.09 mm |
-| U3: mask between its lands; to C4's opening | 0.25 mm; 0.35 mm | 0.10 mm |
+| U3: mask between its lands; to C4's opening | 0.30 mm (corrected 2026-12-12, was 0.25); 0.35 mm | 0.10 mm |
 | U3: an opening to copper of another net; to a via | 0.30 mm; 0.10 mm (`+5V`'s own via under the part, 0.15 mm from pin 1's land) | 0.09 mm |
 | U1, Q1, D1: mask between two openings | 0.25 mm; 0.48 mm; 0.175 mm | 0.10 mm |
 | U1, Q1, D1: an opening to copper of another net | 0.40 mm; 0.79 mm; 0.125 mm | 0.09 mm |

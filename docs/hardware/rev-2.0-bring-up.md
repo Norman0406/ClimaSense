@@ -37,7 +37,7 @@ Measure against TP4 (GND, middle of the board) or TP13. All test pads are on the
    | Point | Good | Fault |
    | --- | --- | --- |
    | TP1 | 3.5 V | 0 V: U10 off (R24, U10 turned, a short behind it) |
-   | TP2 | 3.32 V (3.25 to 3.40) | about 3.5 V: the converter does not regulate. Switch off; look at R3, R4 and U2. Do not go to 5 V |
+   | TP2 | 3.32 V (3.23 to 3.41; corrected 2026-12-12, was 3.25 to 3.40) | about 3.5 V: the converter does not regulate. Switch off; look at R3, R4 and U2. Do not go to 5 V |
    | TP3 | 0 V | 3.3 V: `SENS_EN` held high (R21) |
    | TP28, TP26 | 0 V | |
    | EN (C7), BOOT (R7), TP22 (`EPD_RST`), TP7 (`EPD_CS`) | as TP2 | |
@@ -48,7 +48,7 @@ Measure against TP4 (GND, middle of the board) or TP13. All test pads are on the
    | --- | --- |
    | TP23 | the source's voltage, 4.75 to 5.25 V |
    | TP1 | TP23 less about 6 mV per 100 mA |
-   | TP2 | 3.32 V (3.25 to 3.40) |
+   | TP2 | 3.32 V (3.23 to 3.41; corrected 2026-12-12, was 3.25 to 3.40) |
    | TP3 | 0 V |
    | C32 (`CC_SENSE`, top side; with a USB-C source) | 0.10 to 0.338 V: USB's default; 0.338 to 0.630 V: 1.5 A; above 0.630 V: 3.0 A |
 
