@@ -2378,7 +2378,8 @@ LAND_FOOTPRINTS = {"Capacitor_SMD:C_0402_1005Metric", "Capacitor_SMD:C_0603_1608
 # solder mask details prefer a land that the mask does not define, its opening at most 0.07 mm larger all
 # round. Until 2026-12-12 the opening was the land's size, the lower end of that range, and with the order's
 # remark not to modify the openings a mask printed a few hundredths off would have defined one edge of each
-# land; 0.05 mm is the margin of the chip parts (CHIP_MASK) and of U2, TI's preferred land there too,
+# land; 0.05 mm is the margin of the chip parts (CHIP_MASK) and was U2's until the pre-order check of
+# 2026-12-12 (0.025 mm since, for a mask dam of 0.15 mm: the block at U2's margin), TI's preferred land there too,
 # and keeps 0.02 mm from TI's limit. The dam between two of its lands is 0.25 mm. Not its ground land, which
 # lies in the pour (MASK_DEFINED above). ST's figure for U1 (DS4260 revision 7, figure 19) gives lands and no
 # mask opening: U1 has the chip parts' margin for the chip parts' reason (CHIP_MASK; Norman, 2026-12-12, in a

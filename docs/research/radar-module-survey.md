@@ -77,7 +77,7 @@ Plausible presence modules: they report people who keep still (or claim to) and 
 
 ## Drop-ins on the LD2410S holes: two exact, one probable, one near, one trap
 
-J6's LD2410S holes are pads 8 to 12 of `hilink_ld2412_ld2410s` (R3). They form one column at board x 96.46, y 8.62 to 18.78: 2.54 mm pitch, 1.0 mm holes, 1.7 mm pads. J6 sits unrotated at x 88, y 17. The footprint shows the module from its antenna side with the column at its right edge, and assumes the pins leave the back. An LD2410S then covers x 78.0 to 98.0, y 7.0 to 27.0. Its body stays 2.25 mm clear of the LD2412's ring edges (top row at y 3.9, bottom row at y 30.1).
+J6's LD2410S holes are pads 8 to 12 of `hilink_ld2412_ld2410s` (R3). They form one column at board x 96.46, y 8.62 to 18.78: 2.54 mm pitch, 1.0 mm holes (1.1 mm since the pre-order check of 2026-12-12), 1.7 mm pads. J6 sits unrotated at x 88, y 17. The footprint shows the module from its antenna side with the column at its right edge, and assumes the pins leave the back. An LD2410S then covers x 78.0 to 98.0, y 7.0 to 27.0. Its body stays 2.25 mm clear of the LD2412's ring edges (top row at y 3.9, bottom row at y 30.1).
 
 | J6 pad | Board x / y | Net on the board | LD2410S (reference) | LD2420 | Rd-03_V2, 2.54 mm pins | Rd-03L_V2 | HMMD | LD2402 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -203,7 +203,7 @@ Two notes on the LD2410S's current:
 - Firmware V1.24.24080517 (August 2024) cut false detections, and missed presence for one user (U3).
 - A fan triggered one unit until one gate's threshold was raised (U5).
 - One unit whose readings jumped by 20 to 40 % was faulty; its replacement was fine (U5, January 2026).
-- Screek blames restarts mostly on low supply voltage and asks for 5 V with more than 200 mA available (S7). U13's lowest limit is 206 mA (R2).
+- Screek blames restarts mostly on low supply voltage and asks for 5 V with more than 200 mA available (S7). U13's lowest limit is 206 mA (R2; 238 mA since the pre-order check of 2026-12-12, R28 330 kΩ).
 
 **Heat:**
 - Nobody has published a measurement of a radar's own heat at a T/RH sensor.
@@ -260,7 +260,7 @@ Two notes on the LD2410S's current:
    - which side the pins leave;
    - pin length and spacer height, against 5.0 mm above the board and 3.5 mm behind it;
    - the antenna's height;
-   - the pins' fit in 1.0 mm holes;
+   - the pins' fit in 1.0 mm holes (1.1 mm since the pre-order check of 2026-12-12);
    - the firmware version, logged per module.
 3. **Still people through the front.** Put a 0.9 mm PETG plate about 3 mm over the antenna.
    - A person sits still, reading and typing, at 1, 2, 3 and 4 m for 30 minutes each; then lies down. Log every dropout and its length.
@@ -294,7 +294,7 @@ For Norman to apply; not applied here.
 8. **From the repository, not the notes:**
    - "The strip with both footprints" says the LD2410S is "turned half a turn, its pin row at x 96.7". [`../decisions.md`](../decisions.md) says the same.
    - The board has J6 unrotated at x 88, y 17, with the LD2410S column at x 96.46, y 8.62 to 18.78 (R3), as [`../hardware/rev-2.0.md`](../hardware/rev-2.0.md) says.
-   - "Circuit" gives "0.9 mm holes"; the footprint has 1.0 mm holes with 1.7 mm pads (R3).
+   - "Circuit" gives "0.9 mm holes"; the footprint has 1.0 mm holes with 1.7 mm pads (R3; 1.1 mm holes since the pre-order check of 2026-12-12).
 
 ## Open points
 

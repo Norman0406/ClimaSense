@@ -18,7 +18,7 @@ stale file cannot go unnoticed. Written for the pre-order check of 2026-12-04.
    draws it, as KiCad plots it), not only its bounding box: a chamfer on the wrong corner or a
    mirrored ring segment has the right box (added 2026-12-08, second pre-order check).
 4. Drill files: one plated 0.3 mm hole per via, one plated round hole per plated pad with a round
-   hole (the radar's J6, twelve of 1.0 mm, since 2026-12-09), the USB connector's four plated
+   hole (the radar's J6, twelve of 1.1 mm; 1.0 mm from 2026-12-09 to 2026-12-12), the USB connector's four plated
    slots, the unplated holes of the board, nothing else.
 5. Outline: the board's size, BOARD_SIZE.
 6. Parts list: every placed part once, each line with its JLCPCB number; no test pad, no hole.
