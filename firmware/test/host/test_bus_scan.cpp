@@ -89,6 +89,27 @@ TEST_F(BusScanTest, ReportsAMissingSensor)
     EXPECT_FALSE(report.all_as_expected(result));
 }
 
+TEST_F(BusScanTest, ASwitchedOffSensorIsNeitherMissingNorUnexpected)
+{
+    answer(sensors::kSht45.address);
+    answer(sensors::kSgp41.address);
+    answer(sensors::kScd41.address);  // no BMP58x
+
+    std::bitset<128> off;
+    off.set(sensors::kBmp58x.address);
+    const auto result = sensors::scan_bus(bus);
+    const auto missing = sensors::compare(result, kSensorBusDevices, off);
+    EXPECT_TRUE(missing.missing.none());
+    EXPECT_TRUE(missing.unexpected.none());
+    EXPECT_TRUE(missing.all_as_expected(result));
+
+    answer(sensors::kBmp58x.address);  // switched off, but it answers after all
+    const auto answering = sensors::scan_bus(bus);
+    const auto report = sensors::compare(answering, kSensorBusDevices, off);
+    EXPECT_TRUE(report.missing.none());
+    EXPECT_TRUE(report.unexpected.none());
+}
+
 TEST_F(BusScanTest, ReportsAnUnexpectedDevice)
 {
     answer_all_sensors();

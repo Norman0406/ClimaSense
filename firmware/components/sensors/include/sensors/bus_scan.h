@@ -41,6 +41,10 @@ struct ScanReport {
     }
 };
 
-ScanReport compare(const ScanResult &result, std::span<const DeviceInfo> expected);
+// `switched_off`: addresses of expected devices whose sensor is switched off in the settings. Such a
+// device is neither missing when it does not answer (a board may have it switched off because it is
+// broken) nor unexpected when it does.
+ScanReport compare(const ScanResult &result, std::span<const DeviceInfo> expected,
+                   const std::bitset<128> &switched_off = {});
 
 }  // namespace sensors

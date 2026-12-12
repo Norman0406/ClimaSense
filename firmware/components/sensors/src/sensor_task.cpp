@@ -189,13 +189,30 @@ std::span<const DeviceInfo> expected_devices()
     return kSensorBusDevices;
 }
 
+// The sensors switched off in the settings: a missing one is no error (board 2's BMP580 is switched
+// off because it does not answer).
+std::bitset<128> switched_off_devices()
+{
+    std::bitset<128> off;
+    off.set(kSht45.address, !g_settings.sht45);
+    off.set(kBmp58x.address, !g_settings.bmp58x);
+    off.set(kSgp41.address, !g_settings.sgp41);
+    off.set(kScd41.address, g_settings.scd41 == Scd41Mode::Off);
+    off.set(kVeml6031.address, !g_settings.veml6031);
+    return off;
+}
+
 void log_scan(const ScanResult &result)
 {
     const std::span<const DeviceInfo> expected = expected_devices();
-    const ScanReport report = compare(result, expected);
+    const std::bitset<128> off = switched_off_devices();
+    const ScanReport report = compare(result, expected, off);
 
     for (const DeviceInfo &d : expected) {
-        if (result.found(d.address)) {
+        if (off.test(d.address)) {
+            ESP_LOGI(kTag, "%-6s at 0x%02x: switched off, %s", d.name, d.address,
+                     result.found(d.address) ? "answers" : "does not answer");
+        } else if (result.found(d.address)) {
             ESP_LOGI(kTag, "%-6s at 0x%02x: found", d.name, d.address);
         } else if (report.missing.test(d.address) && !result.fault) {
             ESP_LOGE(kTag, "%-6s at 0x%02x: MISSING", d.name, d.address);

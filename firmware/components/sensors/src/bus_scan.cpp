@@ -17,7 +17,8 @@ ScanResult scan_bus(I2cBus &bus, uint8_t first, uint8_t last)
     return result;
 }
 
-ScanReport compare(const ScanResult &result, std::span<const DeviceInfo> expected)
+ScanReport compare(const ScanResult &result, std::span<const DeviceInfo> expected,
+                   const std::bitset<128> &switched_off)
 {
     ScanReport report;
     report.unexpected = result.responding;
@@ -25,7 +26,7 @@ ScanReport compare(const ScanResult &result, std::span<const DeviceInfo> expecte
         if (device.address >= 128) {
             continue;
         }
-        if (!result.found(device.address)) {
+        if (!result.found(device.address) && !switched_off.test(device.address)) {
             report.missing.set(device.address);
         }
         report.unexpected.reset(device.address);
