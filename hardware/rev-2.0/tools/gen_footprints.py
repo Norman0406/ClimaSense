@@ -91,8 +91,9 @@ class Footprint:
         return uid(f"fp/{self.name}/{self._n}")
 
     @staticmethod
-    def _font(size=1.0, thickness=0.15):
-        return S("effects", S("font", S("size", size, size), S("thickness", thickness)))
+    def _font(size=1.0, thickness=0.15, width=None):
+        # KiCad writes a font's size as height, then width
+        return S("effects", S("font", S("size", size, width or size), S("thickness", thickness)))
 
     def _prop(self, key, value, at, layer, hide=False):
         p = S("property", key, value, S("at", at[0], at[1], at[2] if len(at) > 2 else 0),
@@ -121,8 +122,8 @@ class Footprint:
                             S("stroke", S("width", SILK_W), S("type", Sym("solid"))),
                             S("fill", Sym("yes")), S("layer", layer), S("uuid", self._uid())))
 
-    def text(self, s, at, layer, size=1.0, thickness=0.15, justify=None, angle=0):
-        font = self._font(size, thickness)
+    def text(self, s, at, layer, size=1.0, thickness=0.15, justify=None, angle=0, width=None):
+        font = self._font(size, thickness, width)
         if justify:
             font.append(S("justify", Sym(justify)))
         self.items.append(S("fp_text", Sym("user"), s, S("at", at[0], at[1], angle), S("unlocked", Sym("yes")),
@@ -934,6 +935,10 @@ def header(pins: int) -> Footprint:
 # --------------------------------------------------------------------------
 def hilink_ld2412_ld2410s() -> Footprint:
     HOLE, PAD, P = 1.0, 1.7, 2.54
+    # Silkscreen names 1.0 mm high, JLCPCB's least height for legend text (PCB capabilities, "Minimum
+    # character height 40 mil (1.0 mm)", read 2026-12-12; they were 0.8 mm), with the characters still
+    # 0.8 mm wide: three-letter names of neighbouring pins, 2.54 mm apart, would touch at 1.0 mm.
+    SILK_H, SILK_CHAR_W = 1.0, 0.8
     fp = Footprint(
         "HiLink_LD2412_LD2410S",
         "Hi-Link HLK-LD2412 (pins 1-7, 11 x 28 mm) or HLK-LD2410S (pins 8-12, 20 x 20 mm) on one centre; "
@@ -947,17 +952,17 @@ def hilink_ld2412_ld2410s() -> Footprint:
     for i, (n, name) in enumerate(top):
         x = round(-W / 2 + 1.69 + i * P, 3)
         fp.hole(n, x, yt, PAD, HOLE)
-        fp.text(name, (x, round(yt + 1.65, 3)), "F.SilkS", size=0.8, thickness=0.15)
+        fp.text(name, (x, round(yt + 1.65, 3)), "F.SilkS", size=SILK_H, width=SILK_CHAR_W, thickness=0.15)
     for i, (n, name) in enumerate([(5, "OUT"), (6, "GND"), (7, "5V")]):
         x = round(-W / 2 + 2.96 + i * P, 3)
         fp.hole(n, x, yb, PAD, HOLE)
-        fp.text(name, (x, round(yb - 1.65, 3)), "F.SilkS", size=0.8, thickness=0.15)
+        fp.text(name, (x, round(yb - 1.65, 3)), "F.SilkS", size=SILK_H, width=SILK_CHAR_W, thickness=0.15)
     S2 = 10.0                              # LD2410S, 20 x 20, half side
     xs = round(S2 - 1.54, 3)
     for i, (n, name) in enumerate([(12, "OT2"), (11, "RX"), (10, "TX"), (9, "GND"), (8, "3V3")]):
         y = round(-S2 + 1.62 + i * P, 3)
         fp.hole(n, xs, y, PAD, HOLE)
-        fp.text(name, (round(xs - PAD / 2 - 0.2, 3), y), "F.SilkS", size=0.8, thickness=0.15, justify="right")
+        fp.text(name, (round(xs - PAD / 2 - 0.2, 3), y), "F.SilkS", size=SILK_H, width=SILK_CHAR_W, thickness=0.15, justify="right")
     fp.rect(-W / 2, -H / 2, W / 2, H / 2, "F.Fab", FAB_W)
     fp.rect(-S2, -S2, S2, S2, "F.Fab", FAB_W)
     fp.text("LD2412", (0, -H / 2 + 3.6), "F.Fab", size=0.8, thickness=0.12)
@@ -966,7 +971,9 @@ def hilink_ld2412_ld2410s() -> Footprint:
     # Both modules' outlines and names on the silkscreen as well (Norman, 2026-12-09), to place the
     # one fitted by hand; gen_pcb's clear_silk cuts the lines back from the pads.
     # the LD2412's right side gives way to the LD2410S's pin names
-    gap = (round(-S2 + 1.62 - 0.75, 3), round(-S2 + 1.62 + 4 * P + 0.75, 3))
+    # (0.85 mm beyond the first and last name's centre since the names are 1.0 mm high, 0.75 mm before:
+    # at 0.75 mm KiCad's rule check measured 0.06 mm from the line's end to "OT2", under its 0.10 mm)
+    gap = (round(-S2 + 1.62 - 0.85, 3), round(-S2 + 1.62 + 4 * P + 0.85, 3))
     fp.line((W / 2, gap[0]), (W / 2, -H / 2), "F.SilkS", SILK_W)
     fp.line((-W / 2, -H / 2), (-W / 2, H / 2), "F.SilkS", SILK_W)
     fp.line((W / 2, H / 2), (W / 2, gap[1]), "F.SilkS", SILK_W)
@@ -982,8 +989,8 @@ def hilink_ld2412_ld2410s() -> Footprint:
         for a, b in zip(ends[::2], ends[1::2]):
             fp.line((round(a, 3), y_line), (round(b, 3), y_line), "F.SilkS", SILK_W)
     fp.rect(-S2, -S2, S2, S2, "F.SilkS", SILK_W)
-    fp.text("LD2412", (0, -S2 + 1.2), "F.SilkS", size=0.8, thickness=0.15)
-    fp.text("LD2410S", (-(S2 + W / 2) / 2, 0), "F.SilkS", size=0.8, thickness=0.15, angle=90)
+    fp.text("LD2412", (0, -S2 + 1.2), "F.SilkS", size=SILK_H, width=SILK_CHAR_W, thickness=0.15)
+    fp.text("LD2410S", (-(S2 + W / 2) / 2, 0), "F.SilkS", size=SILK_H, width=SILK_CHAR_W, thickness=0.15, angle=90)
     c, a, b = 0.25, W / 2 + 0.25, H / 2 + 0.25
     s = S2 + c
     fp.polyline([(-a, -b), (a, -b), (a, -s), (s, -s), (s, s), (a, s), (a, b), (-a, b), (-a, s), (-s, s),
