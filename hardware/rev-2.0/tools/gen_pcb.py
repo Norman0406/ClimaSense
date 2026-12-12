@@ -1638,8 +1638,8 @@ BUNDLE = (
 )
 PLACEMENT["R12"] = (84.3, 27.4, 180)      # SDA pull-up, beside the BMP581's SDA via
 PLACEMENT["R13"] = (79.6, 25.2, 0)        # SCL pull-up, beside the BMP581's SCL via
-PLACEMENT.update({"R29": (20.8, 31.3, 0),    # 33 ohm in MIC_SCK, right of the frame's bottom-left foot
-                  "R30": (14.9, 28.1, 180),  # 33 ohm in MIC_WS, below the I2C pair's vias, above that foot
+PLACEMENT.update({"R29": (20.8, 31.3, 0),    # 100 ohm (33 until 2026-12-12) in MIC_SCK, right of the frame's bottom-left foot
+                  "R30": (14.9, 28.1, 180),  # 100 ohm (33 until 2026-12-12) in MIC_WS, below the I2C pair's vias, above that foot
                   "TP12": (41.6, 32.6, 0),   # MIC_SCK ("BCK": the display's clock pad is SCK)
                   "TP14": (45.0, 31.8, 0),   # MIC_SD
                   "TP15": (48.4, 31.0, 0),   # MIC_WS

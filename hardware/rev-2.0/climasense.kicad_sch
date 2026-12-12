@@ -15058,7 +15058,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "33R"
+		(property "Value" "100R"
 			(at 213.36 303.53 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15102,7 +15102,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C25105"
+		(property "LCSC" "C25076"
 			(at 210.82 306.07 0)
 			(hide yes)
 			(show_name no)
@@ -15113,7 +15113,7 @@
 				)
 			)
 		)
-		(property "MPN" "0402WGF330JTCE"
+		(property "MPN" "0402WGF1000TCE"
 			(at 210.82 306.07 0)
 			(hide yes)
 			(show_name no)
@@ -29801,7 +29801,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "33R"
+		(property "Value" "100R"
 			(at 213.36 311.15 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29845,7 +29845,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C25105"
+		(property "LCSC" "C25076"
 			(at 210.82 313.69 0)
 			(hide yes)
 			(show_name no)
@@ -29856,7 +29856,7 @@
 				)
 			)
 		)
-		(property "MPN" "0402WGF330JTCE"
+		(property "MPN" "0402WGF1000TCE"
 			(at 210.82 313.69 0)
 			(hide yes)
 			(show_name no)

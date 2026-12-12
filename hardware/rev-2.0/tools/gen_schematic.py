@@ -41,11 +41,10 @@ C0402 = "Capacitor_SMD:C_0402_1005Metric"
 C0805 = "Capacitor_SMD:C_0805_2012Metric"
 RES = {  # value -> (LCSC, MPN)
     "4.7R": ("C25121", "0402WGF470KTCE"),
+    # the LED's green and blue, R10 / R11, and since the pre-order check of 2026-12-12 the microphone's
+    # clock and word select, R29 / R30 (33 ohm, C25105, before): a basic part at JLCPCB
     "100R": ("C25076", "0402WGF1000TCE"),
     "330R": ("C25104", "0402WGF3300TCE"),
-    # the microphone's clock and word select, R29 / R30 at the module (2026-12-09, Norman): a basic
-    # part at JLCPCB
-    "33R": ("C25105", "0402WGF330JTCE"),
     "4.7k": ("C25900", "0402WGF4701TCE"),
     "5.1k": ("C25905", "0402WGF5101TCE"),
     "10k": ("C25744", "0402WGF1002TCE"),
@@ -1089,12 +1088,19 @@ def build(lib: Library) -> Schematic:
     # Series resistors in the microphone's clock and word select (2026-12-09, Norman), drawn last
     # so that no other reference changes: R29 in SCK, R30 in WS. Both lines run some 115 mm to the
     # microphone; TDK calls 20 to 100 ohm at the driver "often useful" on lines of a few inches or
-    # more (docs/research/microphone-and-light-sensor.md, "Series resistors"). 33 ohm with the pins'
-    # drive strength 1 (roughly 60 ohm) makes about the bundle's 85 to 100 ohm, so an edge arrives at
-    # the microphone once, without ringing, whatever its rise time. R30 sits 2 mm from pin 8, R29 on
-    # the top layer 12 mm along SCK's line, where the bundle has room.
+    # more (docs/research/microphone-and-light-sensor.md, "Series resistors"). 100 ohm since the
+    # pre-order check of 2026-12-12 (33 ohm before): the lines are 100 to 146 ohm, not 85 to 100 (a
+    # field solution of the bundle's cross-section: the lower end with the neighbours held, the upper
+    # with MIC_SD tri-stated beside SCK), and Espressif gives the pin's resistance for drive strength
+    # 3 alone (16.5 ohm; ESP32-C6 datasheet 1.6, table 5-4). With 33 ohm the source met the line only
+    # at its lower end and only if strength 1 is 66 ohm; at the default strength the far end went
+    # beyond the microphone's VDD + 0.3 V (DS-000069, table 6). With 100 ohm the source is at or above
+    # the line at the firmware's strength 1, so the edge arrives once and stays at the rail, and at
+    # any strength the peak stays at or below 3.5 V; the edge at the microphone takes 10 ns at most
+    # against the 25 ns allowed (table 5). R30 sits 2 mm from pin 8, R29 on the top layer 12 mm along SCK's
+    # line, where the bundle has room.
     for net, y in (("MIC_SCK", 306.07), ("MIC_WS", 313.69)):
-        r = res("33R", 210.82, y, horizontal=True)
+        r = res("100R", 210.82, y, horizontal=True)
         sch.label_at(*r.pos(1), net + "_MCU", 180)
         sch.label_at(*r.pos(2), net, 0)
     return sch
