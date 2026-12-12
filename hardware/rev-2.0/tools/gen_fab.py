@@ -44,8 +44,13 @@ LAYERS = "F.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts"
 CORRECTIONS = {
     "SOT-23-6": (270, (0.0, 0.0)),                                      # U1  (C2969755; C7519 drawn alike)
     "SOT-23-5": (270, (0.0, 0.0)),                                      # U3  (C404027)
-    # KiCad's origin is between the locating pegs, JLCPCB's in the middle of the pads
-    "USB_C_Receptacle_HRO_TYPE-C-31-M-12": (0, (0.0, -1.507)),          # J1  (C165948)
+    # KiCad's origin is in the connector's opening, JLCPCB's in the middle of its pads. Since 2026-12-11
+    # the value puts the two pegs of JLCPCB's drawing into our two peg holes (2.60 mm from our origin,
+    # 1.206 from JLCPCB's): the pegs and the shell's legs are what seats the connector, and our contact
+    # lands are HRO's since that day, 0.198 mm nearer the pegs than those of JLCPCB's drawing, so the
+    # lands are no measure of the part's place any more. Until then -1.507, the value JLCPCB's engineer
+    # set in revision 1.0's order, a fit between KiCad's lands (0.064 mm off) and the pegs (0.113 mm).
+    "USB_C_Receptacle_HRO_TYPE-C-31-M-12": (0, (0.0, -1.394)),          # J1  (C165948)
     # our origin is the middle of the module, JLCPCB's the middle of its pads (no antenna)
     "ESP32-C6-WROOM-1": (0, (0.0, 2.995)),                              # U4  (C5366877)
     # Revision 2.0's new parts, measured the same way on 2026-11-23. All others (the Schottky

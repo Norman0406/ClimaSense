@@ -1180,10 +1180,14 @@ BOOST_KEEP_TOP = ((57.5, 23.6, 58.1, 26.4),)
 # in any of sixteen runs. Now both leave to the left side by side, and pin 17's via stands
 # 2.7 mm from the pads, where the lines above have fanned out; the router takes VDD on from
 # the end of its stub.
+# 2026-12-11 (evening): pin 17's via 0.2 mm higher, at the end of a diagonal, as J5_GND does it for
+# pin 8. On the pin's own line it stood 0.1 mm too near the line of pin 16 below (y 15.0) for a track
+# to pass: with the lands of that day the router took +3V3 past it on the top layer, 0.1 mm lower,
+# and stepped back up beside it (a jog of 0.14 mm in the audit).
 J5_UPPER = (
     dict(net="EPD_VDD", pads=("J5.18",), tracks=((0.2, ((_J5, 14.0), (round(_J5 - 2.0, 2), 14.0))),)),
-    dict(net="GND", pads=("J5.17",), vias=((round(_J5 - 2.7, 2), 14.5),),
-         tracks=((0.2, ((_J5, 14.5), (round(_J5 - 2.7, 2), 14.5))),)),
+    dict(net="GND", pads=("J5.17",), vias=((round(_J5 - 2.7, 2), 14.3),),
+         tracks=((0.2, ((_J5, 14.5), (round(_J5 - 2.5, 2), 14.5), (round(_J5 - 2.7, 2), 14.3))),)),
 )
 PREROUTED = PREROUTED + J5_UPPER
 # Five pads on the back that stood in the bottom layer's busiest stretch, between the USB
@@ -1318,9 +1322,12 @@ PREROUTED = tuple(
         (0.2, (L1_HOP[1], (37.8, 12.4), (42.1, 12.4), (43.0, 11.5), (45.9, 11.5), (45.9, 12.6))),
         (0.2, ((45.9, 12.6), (46.6, 12.6), (46.9, 12.9), (47.6, 12.9))),
     )) if g["net"] == "QWIIC_EN" and "R15.1" in g["pads"] else g for g in PREROUTED)
-# (width, pad, via). R15's track is 0.2 mm, as the enable line on its other land (2026-12-08, second
-# pre-order check, B19: 0.4 mm and three 0.3 mm spokes on one land against a 0.2 mm track on the other).
-GND_PAD_VIAS = {"R15.2": (0.2, (47.6, 13.9), (48.4, 13.9)),
+# (width, pad, via). R15 had an entry here while it stood at the Qwiic regulator, (47.6, 13.9) to a via at
+# (48.4, 13.9). It became the radar switch's pull-down at U13 on 2026-12-09, with its ground track in
+# RADAR_LINES, and the entry stayed: its track, ending on no pad, was pruned as a dead end, and its via
+# stood alone in the pour under the panel, named for a part 28 mm away. Taken out on 2026-12-12; the
+# stitching sets that area's vias like any other's.
+GND_PAD_VIAS = {
                 # the module's ground pin 28: since R22's line runs just above it (2026-12-04) the top pour
                 # reaches it with one thermal spoke only; a via of its own below the pad row, under the module
                 "U4.28": (0.4, (7.8, 8.2), (7.8, 9.8))}
@@ -2001,7 +2008,7 @@ PATCH_VIA_PAD = 0.5           # from the via's edge to any pad, as for the stitc
 # MIC_FEEDS, their bridge rows and the legs to the microphone; the tidy-up keeps them), and the open
 # connections run from the two pins to the hops.
 ROUTE_SKIP = ()          # (2026-12-07: the clocks have their way, BUNDLE)
-ROUTE_SEED = 12  # 2026-12-09, test pads TP27 (VSH2, on a via of its line from C20, now drawn by hand) and TP28 (RADAR_5V, on a via of its run into C35), Norman, after a to-scale picture; seeds 1-12: on all eight boards KiCad counted (2, 3, 4, 5, 8, 9, 10, 11) nothing is open and the audit passes; the run kept 10 (fewest vias, 256, 2451.6 mm), whose +3V3 step lies at 61.6 / 15.0 again; 12 (258 vias, 2455.0 mm of track) has only the accepted corners and steps, and feeds C13's supply land with two 0.4 mm tracks (0.80 against 0.40 mm on its ground land, under the audit's factor of 2.5). Before that, ROUTE_SEED = 12: 2026-12-09, C31 along the top edge (Norman, after a to-scale picture), seeds 1-12: on all eight boards KiCad counted (1, 4, 6, 8, 9, 10, 11, 12) nothing is open and the audit passes; the run kept 9 (fewest vias, 250), whose +3V3 step lies at 61.6 / 15.0 instead of the accepted one at 57.8 / 21.6; 12, the board of the picture (256 vias, 2454.9 mm of track), has only the accepted corners and steps. Before that, ROUTE_SEED = 12: 2026-12-09, minor points (Norman, after a to-scale picture: R29 and R30, 33 ohm, in the microphone's SCK and WS; EN and BOOT into the buttons' middle terminals, their outer ones on the pour, pour_ground; C10 0.1 mm lower; U12's ground ring at 45 degrees; J5's ground pin by hand), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 6, 8, 9) nothing is open and the audit passes; the run kept 9 (fewest vias, 251), but its tidy-up leaves a right angle in +3V3_SENS at 117.6 / 3.7 and a step of +3V3 at 61.6 / 15.0; 12, the board of the picture (from a single run: nothing open, the audit passes; 256 vias, 2463.6 mm of track), has only the BMP581's six corners and the two steps that are accepted (docs/hardware/layout.md). Before that, ROUTE_SEED = 12: 2026-12-09, sensor rail off by default (Norman, after a to-scale picture: SENS_EN on IO10, pin 11, with R21 as its pull-down below the pin; EPD_RST on IO8, pin 10, with R8; C32 two pins east), seeds 1-12: on all eight boards KiCad counted (1, 2, 5, 6, 7, 8, 9, 12) nothing is open and the audit passes; 12 is the one the run kept (254 vias, 2433.9 mm of track). Before that, the radar (2026-12-09: J6, U13, the board 24 mm longer, RADAR_EN by hand) kept seed 4 of seeds 1-12, not written here. Before that, ROUTE_SEED = 2: 2026-12-09, pad balance of R22, C14 and R25 (Norman, after a to-scale picture: R22's ground 0.2 mm and out of the pour, the BMP581's ground past C14 and into C13 from the right, the microphone's ground feed through R25 drawn at 0.2 mm), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 8, 10, 11) nothing is open and the audit passes; 2 is the one the run kept (222 vias, 2091.1 mm of track). Before that, ROUTE_SEED = 2: 2026-12-08, pad balance as a rule (balance_ground_lands, Norman: the audit's criterion), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 6, 8, 10, 12) nothing is open and the audit passes; 2 is the one the run kept (222 vias, 2089.6 mm of track), its tracks and vias those of the run before; the rule takes D3's ground land out of the pour (on 1, 4 and 12 also C19's, on 4 C17's). Before that, ROUTE_SEED = 2: 2026-12-08, the boost converter's ground (Norman: D3 flat with its ground straight up into R18's via, R18 at x 60.0, VGL round the converter, D3, D4 and C28 at y 28.8), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 7, 9, 10) nothing is open and the audit passes; 2 is the one the run kept (222 vias, 2089.6 mm of track). The router's own count says 4 open on every seed (+3V3_SENS in the island), as in every run since the C2 round. Before that, ROUTE_SEED = 2: 2026-12-08, pad balance (Norman: the ground lands of C7, C18, C20 to C24, C32, R15 and R23 out of the pour; the +3V3 trunk past R8 and R6, wide tracks kept the mask margin plus 0.09 mm off a thin land; VBUS under R24; the Qwiic supply 0.2 mm past R16; C33 at 0.2 mm in the feed's group), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 5, 7, 9, 10, 11) nothing is open and the audit passes; 2 is the one the run kept (221 vias, 2088.8 mm of track). Before that, ROUTE_SEED = 2: 2026-12-08, U2's mask 0.05 mm a side (the third independent review's B1, Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 5, 7, 8, 9, 10) nothing is open and the audit passes; 2 is the one the run kept (221 vias, 2085.2 mm of track), its copper the same as the run before's. Before that, 2026-12-08, C33 at U1's supply pin and VBUS's via at 30.1 / 19.0 (Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 8, 10, 12) nothing is open and the audit passes; 2 is the one the run kept (221 vias, 2085.2 mm of track). Before that, ROUTE_SEED = 6: 2026-12-08, CC sensing (R26, R27 and C32 on IO1, SENS_EN on IO8, R5 gone; Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 6, 7, 8, 12) nothing is open and the audit passes; 6 is the one the run kept (222 vias, 2091.7 mm of track). Every seed has 0.4 mm of +3V3 in the display bundle: the router's way into a via at 41.4 / 17.2, west of the first display line, since R5's 3.3 V land is gone. Before that, ROUTE_SEED = 4: 2026-12-08, R23 71.5 k (Norman's power budget of 1.0 A), seeds 1-12: on all eight boards KiCad counted (1, 3, 4, 6, 7, 9, 10, 12) nothing is open and the audit passes; 4 is the one the run kept (214 vias, 2071.6 mm of track), with the copper of the run before. Before that, ROUTE_SEED = 4: 2026-12-08, the 0.4 mm feed to U3 (SWITCH_OUT_TRACKS, Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 7, 9, 10) nothing is open and the audit passes; 4 is the one the run kept (214 vias, 2071.6 mm of track). Before that, ROUTE_SEED = 4: 2026-12-08, U1's supply pin on +5V (review C2) and R23 80.6 k (power budget), seeds 1-12: on all eight boards KiCad counted (1, 3, 4, 6, 7, 9, 10, 12) nothing is open and the audit passes; 4 is the one the run kept (215 vias, 2071.2 mm of track). Before that, ROUTE_SEED = 4: 2026-12-08, second pre-order check, closing run after the review's B findings (silkscreen 0.15 mm off the pads, the test pads' rings wider, FH1 and FH2 without screws, C7 turned, the necks, the capacitor swaps), seeds 1-12: on all eight boards KiCad counted (1, 3, 4, 5, 6, 7, 9, 10) nothing is open and the audit passes; 4 is the one the run kept (215 vias, 2070.5 mm of track, 53.2 mm2 of pour left unconnected, as on 7). Before that, ROUTE_SEED = 7: 2026-12-08, second pre-order check, after the review's B findings (U2, L1 and Q1 on their makers' lands; small two-terminal parts' ground and resistor supply lands at 0.2 mm, B19), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 6, 7, 9, 10) nothing is open and the audit passes; 7 is the one the run kept (217 vias, 2070.0 mm of track). Before that, ROUTE_SEED = 4: 2026-12-08, second pre-order check (router vias kept 0.09 mm plus the land's mask margin from every land, MASK_TO_COPPER in route_board.py; SW1.2's via at y 4.1; SCD41, TPS25200, SGP41 and ICS-43434 apertures), seeds 1-12: on the eight boards KiCad counted (1, 3, 4, 7, 9, 10, 11, 12) nothing is open on 3, 4 and 9 and the audit passes on all three; 4 is the one the run kept again (215 vias against 216 on 3 and 218 on 9; 38.6 mm2 of pour left unconnected, as on 3, against 62.8 on 9). Before that, ROUTE_SEED = 4: 2026-12-07, second pre-order check, closing run (U8 INT to ground, SCL past U8 at y 23.6, U7's SDA via moved, U7/U10 mask margins, SCD41 lands as Sensirion's), seeds 1-12: on the eight boards KiCad counted (1, 3, 4, 7, 9, 10, 11, 12) nothing is open on 3, 4 and 9 and the audit passes on all three; 4 is the one the run kept (215 vias, 38.6 mm2 of pour left unconnected against 62.8 and 62.4). Before that, ROUTE_SEED = 1: 2026-12-07, night (the hand-drawn fixes from Norman's review: the protection switch's tracks on its pins' centre lines, D3 0.3 mm down with +5V drawn straight past it, EPD_DC straight, SCL's turn, the tongue's turns set and its supply drawn by hand, +5V one width on the bottom), seeds 1-12: on all eight boards KiCad counted (1, 2, 5, 6, 7, 8, 11, 12) nothing is open and the audit passes; 1 is the one the run kept (215 vias). Before that, ROUTE_SEED = 3: 2026-12-07, evening (the router's tidy-up rules from Norman's review: no copper over a pad of its own net off its centre lines, steps of up to 1 mm between parallel runs, thin necks, entries into off-grid pads, loops): seed 3 passed the board check and the audit (217 vias). Before that, 2026-12-07, late (test pads in the centre, sensor names, VBUS straightened), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 7, 8, 11, 12) nothing is open; the audit passes on 3 and 7 and fails on the others with a loop of +3V3_SENS by R14 (a via with two short stubs); 3 is the one the run kept (216 vias). Before that, ROUTE_SEED = 4: 2026-12-07, night, closing run (the two clocks left out at the module, ROUTE_SKIP; C30 redrawn), seeds 1-12: on all eight boards KiCad counted (1 to 7, 11) exactly the two left-out connections are open; 4 is the one the run kept (239 vias). Before that, the closing run of 2026-12-06 (protection switch U10 in place of the series resistor and the fuse; single vias at its output and at the buck converter's grounds), seeds 1-12: on four of the eight boards it was given (4, 7, 8, 10) KiCad counts no open connection and the audit passes; on the other four one connection is open; 4 is the one the run kept, and it passes the whole rule check (the run itself counts open connections only). Earlier that day, with doubled vias: four of eight as well (1, 4, 7, 12), seed 7; with R23 upright and 0.4 mm lower (its pad then touched U10's pin-1 mark) all eight were clean. (2026-12-05, before the switch: nine of twelve, seed 6.)
+ROUTE_SEED = 10  # 2026-12-12, the chip parts' solder mask opening 0.05 mm round each land (CHIP_MASK), which keeps the router's vias 0.14 mm from those lands instead of 0.09; seeds 1-12: every board routes completely and has the same tidiness in the audit (30 pad entries off a centre line, the six accepted corners, the one jog on USB_DN); 11 of them take +3V3 from C17 to the panel's supply pin J5.15 over 49.4 mm and four vias and EPD_VDD from C18 to J5.18 through two vias, as the boards before 2026-12-12 did; 10 takes both on the top layer alone (17.7 mm and 15.9 mm, no via), as seed 12 did on the board without the margin, has the shortest EPD_VGH (16.0 mm, two vias) and the fewest vias (255 routed). Before that, ROUTE_SEED = 12  # 2026-12-09, test pads TP27 (VSH2, on a via of its line from C20, now drawn by hand) and TP28 (RADAR_5V, on a via of its run into C35), Norman, after a to-scale picture; seeds 1-12: on all eight boards KiCad counted (2, 3, 4, 5, 8, 9, 10, 11) nothing is open and the audit passes; the run kept 10 (fewest vias, 256, 2451.6 mm), whose +3V3 step lies at 61.6 / 15.0 again; 12 (258 vias, 2455.0 mm of track) has only the accepted corners and steps, and feeds C13's supply land with two 0.4 mm tracks (0.80 against 0.40 mm on its ground land, under the audit's factor of 2.5). Before that, ROUTE_SEED = 12: 2026-12-09, C31 along the top edge (Norman, after a to-scale picture), seeds 1-12: on all eight boards KiCad counted (1, 4, 6, 8, 9, 10, 11, 12) nothing is open and the audit passes; the run kept 9 (fewest vias, 250), whose +3V3 step lies at 61.6 / 15.0 instead of the accepted one at 57.8 / 21.6; 12, the board of the picture (256 vias, 2454.9 mm of track), has only the accepted corners and steps. Before that, ROUTE_SEED = 12: 2026-12-09, minor points (Norman, after a to-scale picture: R29 and R30, 33 ohm, in the microphone's SCK and WS; EN and BOOT into the buttons' middle terminals, their outer ones on the pour, pour_ground; C10 0.1 mm lower; U12's ground ring at 45 degrees; J5's ground pin by hand), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 6, 8, 9) nothing is open and the audit passes; the run kept 9 (fewest vias, 251), but its tidy-up leaves a right angle in +3V3_SENS at 117.6 / 3.7 and a step of +3V3 at 61.6 / 15.0; 12, the board of the picture (from a single run: nothing open, the audit passes; 256 vias, 2463.6 mm of track), has only the BMP581's six corners and the two steps that are accepted (docs/hardware/layout.md). Before that, ROUTE_SEED = 12: 2026-12-09, sensor rail off by default (Norman, after a to-scale picture: SENS_EN on IO10, pin 11, with R21 as its pull-down below the pin; EPD_RST on IO8, pin 10, with R8; C32 two pins east), seeds 1-12: on all eight boards KiCad counted (1, 2, 5, 6, 7, 8, 9, 12) nothing is open and the audit passes; 12 is the one the run kept (254 vias, 2433.9 mm of track). Before that, the radar (2026-12-09: J6, U13, the board 24 mm longer, RADAR_EN by hand) kept seed 4 of seeds 1-12, not written here. Before that, ROUTE_SEED = 2: 2026-12-09, pad balance of R22, C14 and R25 (Norman, after a to-scale picture: R22's ground 0.2 mm and out of the pour, the BMP581's ground past C14 and into C13 from the right, the microphone's ground feed through R25 drawn at 0.2 mm), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 8, 10, 11) nothing is open and the audit passes; 2 is the one the run kept (222 vias, 2091.1 mm of track). Before that, ROUTE_SEED = 2: 2026-12-08, pad balance as a rule (balance_ground_lands, Norman: the audit's criterion), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 6, 8, 10, 12) nothing is open and the audit passes; 2 is the one the run kept (222 vias, 2089.6 mm of track), its tracks and vias those of the run before; the rule takes D3's ground land out of the pour (on 1, 4 and 12 also C19's, on 4 C17's). Before that, ROUTE_SEED = 2: 2026-12-08, the boost converter's ground (Norman: D3 flat with its ground straight up into R18's via, R18 at x 60.0, VGL round the converter, D3, D4 and C28 at y 28.8), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 7, 9, 10) nothing is open and the audit passes; 2 is the one the run kept (222 vias, 2089.6 mm of track). The router's own count says 4 open on every seed (+3V3_SENS in the island), as in every run since the C2 round. Before that, ROUTE_SEED = 2: 2026-12-08, pad balance (Norman: the ground lands of C7, C18, C20 to C24, C32, R15 and R23 out of the pour; the +3V3 trunk past R8 and R6, wide tracks kept the mask margin plus 0.09 mm off a thin land; VBUS under R24; the Qwiic supply 0.2 mm past R16; C33 at 0.2 mm in the feed's group), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 5, 7, 9, 10, 11) nothing is open and the audit passes; 2 is the one the run kept (221 vias, 2088.8 mm of track). Before that, ROUTE_SEED = 2: 2026-12-08, U2's mask 0.05 mm a side (the third independent review's B1, Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 5, 7, 8, 9, 10) nothing is open and the audit passes; 2 is the one the run kept (221 vias, 2085.2 mm of track), its copper the same as the run before's. Before that, 2026-12-08, C33 at U1's supply pin and VBUS's via at 30.1 / 19.0 (Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 8, 10, 12) nothing is open and the audit passes; 2 is the one the run kept (221 vias, 2085.2 mm of track). Before that, ROUTE_SEED = 6: 2026-12-08, CC sensing (R26, R27 and C32 on IO1, SENS_EN on IO8, R5 gone; Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 6, 7, 8, 12) nothing is open and the audit passes; 6 is the one the run kept (222 vias, 2091.7 mm of track). Every seed has 0.4 mm of +3V3 in the display bundle: the router's way into a via at 41.4 / 17.2, west of the first display line, since R5's 3.3 V land is gone. Before that, ROUTE_SEED = 4: 2026-12-08, R23 71.5 k (Norman's power budget of 1.0 A), seeds 1-12: on all eight boards KiCad counted (1, 3, 4, 6, 7, 9, 10, 12) nothing is open and the audit passes; 4 is the one the run kept (214 vias, 2071.6 mm of track), with the copper of the run before. Before that, ROUTE_SEED = 4: 2026-12-08, the 0.4 mm feed to U3 (SWITCH_OUT_TRACKS, Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 7, 9, 10) nothing is open and the audit passes; 4 is the one the run kept (214 vias, 2071.6 mm of track). Before that, ROUTE_SEED = 4: 2026-12-08, U1's supply pin on +5V (review C2) and R23 80.6 k (power budget), seeds 1-12: on all eight boards KiCad counted (1, 3, 4, 6, 7, 9, 10, 12) nothing is open and the audit passes; 4 is the one the run kept (215 vias, 2071.2 mm of track). Before that, ROUTE_SEED = 4: 2026-12-08, second pre-order check, closing run after the review's B findings (silkscreen 0.15 mm off the pads, the test pads' rings wider, FH1 and FH2 without screws, C7 turned, the necks, the capacitor swaps), seeds 1-12: on all eight boards KiCad counted (1, 3, 4, 5, 6, 7, 9, 10) nothing is open and the audit passes; 4 is the one the run kept (215 vias, 2070.5 mm of track, 53.2 mm2 of pour left unconnected, as on 7). Before that, ROUTE_SEED = 7: 2026-12-08, second pre-order check, after the review's B findings (U2, L1 and Q1 on their makers' lands; small two-terminal parts' ground and resistor supply lands at 0.2 mm, B19), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 6, 7, 9, 10) nothing is open and the audit passes; 7 is the one the run kept (217 vias, 2070.0 mm of track). Before that, ROUTE_SEED = 4: 2026-12-08, second pre-order check (router vias kept 0.09 mm plus the land's mask margin from every land, MASK_TO_COPPER in route_board.py; SW1.2's via at y 4.1; SCD41, TPS25200, SGP41 and ICS-43434 apertures), seeds 1-12: on the eight boards KiCad counted (1, 3, 4, 7, 9, 10, 11, 12) nothing is open on 3, 4 and 9 and the audit passes on all three; 4 is the one the run kept again (215 vias against 216 on 3 and 218 on 9; 38.6 mm2 of pour left unconnected, as on 3, against 62.8 on 9). Before that, ROUTE_SEED = 4: 2026-12-07, second pre-order check, closing run (U8 INT to ground, SCL past U8 at y 23.6, U7's SDA via moved, U7/U10 mask margins, SCD41 lands as Sensirion's), seeds 1-12: on the eight boards KiCad counted (1, 3, 4, 7, 9, 10, 11, 12) nothing is open on 3, 4 and 9 and the audit passes on all three; 4 is the one the run kept (215 vias, 38.6 mm2 of pour left unconnected against 62.8 and 62.4). Before that, ROUTE_SEED = 1: 2026-12-07, night (the hand-drawn fixes from Norman's review: the protection switch's tracks on its pins' centre lines, D3 0.3 mm down with +5V drawn straight past it, EPD_DC straight, SCL's turn, the tongue's turns set and its supply drawn by hand, +5V one width on the bottom), seeds 1-12: on all eight boards KiCad counted (1, 2, 5, 6, 7, 8, 11, 12) nothing is open and the audit passes; 1 is the one the run kept (215 vias). Before that, ROUTE_SEED = 3: 2026-12-07, evening (the router's tidy-up rules from Norman's review: no copper over a pad of its own net off its centre lines, steps of up to 1 mm between parallel runs, thin necks, entries into off-grid pads, loops): seed 3 passed the board check and the audit (217 vias). Before that, 2026-12-07, late (test pads in the centre, sensor names, VBUS straightened), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 7, 8, 11, 12) nothing is open; the audit passes on 3 and 7 and fails on the others with a loop of +3V3_SENS by R14 (a via with two short stubs); 3 is the one the run kept (216 vias). Before that, ROUTE_SEED = 4: 2026-12-07, night, closing run (the two clocks left out at the module, ROUTE_SKIP; C30 redrawn), seeds 1-12: on all eight boards KiCad counted (1 to 7, 11) exactly the two left-out connections are open; 4 is the one the run kept (239 vias). Before that, the closing run of 2026-12-06 (protection switch U10 in place of the series resistor and the fuse; single vias at its output and at the buck converter's grounds), seeds 1-12: on four of the eight boards it was given (4, 7, 8, 10) KiCad counts no open connection and the audit passes; on the other four one connection is open; 4 is the one the run kept, and it passes the whole rule check (the run itself counts open connections only). Earlier that day, with doubled vias: four of eight as well (1, 4, 7, 12), seed 7; with R23 upright and 0.4 mm lower (its pad then touched U10's pin-1 mark) all eight were clean. (2026-12-05, before the switch: nine of twelve, seed 6.)
 
 
 # --------------------------------------------------------------------------
@@ -2249,6 +2256,247 @@ PREROUTED = PREROUTED + MIC_GND_LINK
 # run's line, 0.1 mm from EPD_BUSY's track above; drawn here with a diagonal into a via 0.2 mm lower.
 J5_GND = (dict(net="GND", pads=("J5.8",), vias=((61.6, 19.2),), tracks=((0.2, ((63.6, 19.0), (61.8, 19.0), (61.6, 19.2))),)),)
 PREROUTED = PREROUTED + J5_GND
+
+# Lands by their makers' drawings (2026-12-11, Norman, after a report of every deviation and two to-scale
+# sheets; docs/hardware/footprints.md, "Lands by the makers' drawings"). Until then the chip parts, U1,
+# U3 and J1 carried the lands of KiCad's library footprints, which revision 1.0 soldered; a maker's
+# land is followed, by the rule of 2026-12-04, and now for these parts too. A land keeps the corner
+# rounding KiCad gives it, a quarter of its shorter side: the makers draw plain rectangles and give no
+# radius (TI does for U3). main() changes the pads; the tables say what to.
+#
+# Chip parts and the three diodes: JLCPCB's part number -> KiCad's land centre from the part's middle,
+# which the script asserts; the centre now; the land's length along the part; its width. By part
+# number, because two size tolerances of one case size have rows of their own in Samsung's table.
+# Where a maker gives a range or a tolerance, the land is its middle (2026-12-11, evening, Norman after
+# the blind review: "If we are just at margins, and we should keep a bit of space, it's better to do it
+# now"; that morning the lands were set at the top of the ranges, which kept KiCad's land centres).
+# - Samsung, each part's specification sheet, section 5-4 "Land Dimension", table "Reflow Footprint" (a gap,
+#   b land length, c land width, each a range; a row per chip size and size tolerance; the catalogues of
+#   January 2024 and December 2025 carry the same table). The middle of each range:
+#     1005 +-0.05 (a 0.36-0.44, b 0.49-0.57, c 0.51-0.59): 0.53 x 0.55, gap 0.40
+#     1005 +-0.10 (0.38-0.46, 0.50-0.58, 0.56-0.64):        0.54 x 0.60, gap 0.42
+#     1608 +-0.10 (0.63-0.73, 0.71-0.81, 0.80-0.90):        0.76 x 0.85, gap 0.68
+#     1608 +-0.20 (0.67-0.77, 0.74-0.84, 0.95-1.05):        0.79 x 1.00, gap 0.72
+#     2012 +-0.15 (0.81-0.91, 0.90-1.00, 1.30-1.40):        0.95 x 1.35, gap 0.86
+#     2012 +-0.20 (0.83-0.93, 0.91-1.01, 1.35-1.45):        0.96 x 1.40, gap 0.88
+#   KiCad's: 0.56 x 0.62, gap 0.40; 0.90 x 0.95, gap 0.65; 1.00 x 1.45, gap 0.90. Samsung's catalogue of
+#   November 2015, which LCSC links as the data sheet of eight of the nine numbers, has an older rule
+#   (land narrower than the chip: 2/3 W < b < W); it is no longer on Samsung's site, and the current
+#   sheets and catalogues carry the table.
+# - onsemi, MBR0530T1G, case 425 (SOD-123) issue H, "Recommended mounting footprint": 0.91 x 1.22, the
+#   centres 3.27 mm apart; KiCad's 0.90 x 1.20, 3.30 apart.
+# - Yageo, AC0402 (R19), "Chip resistors mounting", table 1: 0.50 x 0.60, gap 0.50.
+# - UNI-ROYAL, every other 0402 resistor (the script asserts the part numbers): "Thick Film Chip
+#   Resistors" data sheet, "Recommend the size of welding plate" (V.3 of 2019, section 8, LCSC's copy;
+#   V.11 of 2026-03-17, section 11.3, the same values; 0402: A gap 0.50 +-0.05, B land 0.45 +-0.05,
+#   C width 0.5 +-0.05, D over all 1.4 +-0.05): the nominal values, 0.45 x 0.50, gap 0.50, 1.40 over
+#   all, centres 0.95 mm apart; KiCad's 0.54 x 0.64, gap 0.48, 1.56 over all.
+LANDS = {
+    "C1525": (0.48, 0.465, 0.53, 0.55), "C52923": (0.48, 0.48, 0.54, 0.60),                   # Samsung 1005: +-0.05, +-0.10
+    "C15849": (0.775, 0.72, 0.76, 0.85), "C913904": (0.775, 0.72, 0.76, 0.85),                # 1608 +-0.10
+    "C96446": (0.775, 0.755, 0.79, 1.00),                                                     # 1608 +-0.20 (C3)
+    "C45783": (0.95, 0.905, 0.95, 1.35), "C1779": (0.95, 0.905, 0.95, 1.35), "C98192": (0.95, 0.905, 0.95, 1.35),   # 2012 +-0.15
+    "C15850": (0.95, 0.92, 0.96, 1.40),                                                       # 2012 +-0.20 (C9)
+    "C82046": (1.65, 1.635, 0.91, 1.22),                                                      # onsemi MBR0530T1G
+    "C226973": (0.51, 0.50, 0.50, 0.60),                                                      # Yageo AC0402 (R19)
+}
+UNI_ROYAL_0402 = (0.51, 0.475, 0.45, 0.50)
+# Their solder mask opens 0.05 mm round each land (2026-12-12, Norman, after the independent check of the
+# finished lands). None of these makers gives a mask opening. Until then the openings were the lands' own
+# size, and the order's remark asks JLCPCB not to modify the openings, for the leadless parts' sake, which
+# also takes the 0.05 mm a side JLCPCB adds by itself on a two-layer board (docs/hardware/
+# rev-2.0-preorder-check-2.md, "U7 and U10 masks"): a mask printed off by a few hundredths then lies on
+# one edge of every land, as much as the 0.04 to 0.05 mm these lands keep from their makers' limits. With
+# the margin the copper's edge sets the land, as on U2, U7, U10 and U13. What it costs: the first 0.05 mm of
+# every track into a land lies bare; the dam between the two lands of a part is 0.30 mm at the least (1005,
+# gap 0.40; JLCPCB's least dam is 0.10); a track of another net at the board's least clearance of 0.15 mm
+# keeps 0.10 mm from the opening (JLCPCB asks 0.09), and the router keeps its vias 0.09 mm from the opening,
+# 0.14 mm from the land (MASK_TO_COPPER in route_board.py reads the margin from the pad). The paste
+# stays the land's size.
+CHIP_MASK = 0.05
+# Not the land that lies inside a wider track of its own net: C6's supply land, 0.53 mm wide, on the end of
+# the 0.6 mm +3V3 trunk, which covers three quarters of both its sides and its whole lower edge. There is
+# no copper edge there for a margin to keep the mask off: the opening itself forms the land, and 0.05 mm
+# round it would bare a quarter more than Samsung's land (0.074 mm2 on 0.29; a tenth on C6's other land,
+# as on the board's other lands, whose openings bare only the first 0.05 mm of the tracks into them). It
+# keeps the land's size, as before. audit_pcb.py lists such a land under "Pad balance" (copper exposed
+# beyond the land) if routing ever puts another one inside a wider track.
+# U3's ground land (ROW_LANDS below) lies in the ground pour on every side, joined solidly: all of the 0.05 mm
+# round it is ground copper, and an opening that much larger would bare a quarter more than TI's land (0.17 mm2
+# on 0.66). TI's drawing has this case too, "solder mask defined": the opening is the land's size, with metal
+# under the mask round it. It keeps the land's size. U1's ground land lies in the pour in the same way.
+MASK_DEFINED = {"C6.1", "U3.2", "U1.2"}
+# The same 0.05 mm on three parts with KiCad's footprints whose terminals lie flat under them (2026-12-12,
+# Norman: "Yes, check them"): their makers give lands and no mask opening, and at the land's own size a mask
+# printed a little off lies on one edge of every land, where a part without leads can stand on it
+# (gen_footprints.py, JLC_MASK, has the reason and the project footprints that got it the same day: U11, U12
+# and J5's contact lands).
+#   U5, SHT45: Sensirion's datasheet 7.3 (June 2026), 5.3 and figure 17, gives the four lands, "designed
+#     according to the used PCB and soldering process"; Handling Instructions SHTxx 9 (June 2025) send to the
+#     datasheet for the land pattern and ask for a stand-off of 50 to 75 um; the design guide 2 (March 2024)
+#     has nothing on the lands. 0.4 mm of mask stays between two openings.
+#   L1: Murata's specification J(E)TE243A-0017D-01, page 5, "Recommended PCB pattern": the lands only.
+#   L2: Sunlord's SWPA series specification (revised 2019/04/01), page 2, "Recommended Land Pattern": the
+#     lands only.
+# Three parts keep the land's size, and none of their makers gives a mask opening either (HRO's drawing of
+# 2020-12-08, Alps' specification and catalogue sheet, Espressif's datasheet 1.4, 11.1):
+#   J1: 0.20 mm lie between two of its lands (0.30 mm wide at 0.5 mm pitch, the wide ones likewise); 0.05 mm
+#     round each would leave 0.10 mm of mask, JLCPCB's least with nothing to spare, between pins that
+#     include VBUS beside ground. Its tails stand in paste on leads.
+#   SW1, SW2: leaded too; the terminal lands are 0.6 mm wide and more and stand 0.2 mm from the boss holes,
+#     and a ground via stands 0.10 mm from each holding land.
+#   U4: lands of 0.9 x 1.5 mm that reach out from under the module; the twelve thermal vias between the
+#     squares of its centre land reach into the squares, as Espressif draws them, and a ground via stands
+#     0.10 mm from pin 1's land: a wider opening would bare their rims.
+PART_MASK = {"U5": "Sensor_Humidity:Sensirion_DFN-4_1.5x1.5mm_P0.8mm_SHT4x_NoCentralPad",
+             "L1": "Inductor_SMD:L_1008_2520Metric", "L2": "Inductor_SMD:L_Sunlord_SWPA4030S"}
+LAND_FOOTPRINTS = {"Capacitor_SMD:C_0402_1005Metric", "Capacitor_SMD:C_0603_1608Metric", "Capacitor_SMD:C_0805_2012Metric",
+                   "Resistor_SMD:R_0402_1005Metric", "Diode_SMD:D_SOD-123"}
+# The two SOT-23 parts: KiCad's row centre from the part's middle, the row now, land length and width,
+# corner radius (None: KiCad's quarter). U3: TI's DBV0005A land pattern example, 1.1 x 0.6 with
+# R0.05, rows 2.6 mm apart. U1: ST's SOT23-6L footprint (DS4260), 1.20 x 0.60, rows 2.30 mm apart.
+# KiCad's lands for both: 1.325 x 0.60, rows 2.275 mm apart.
+# The last value is the solder mask's margin round each land (None: the land's size). U3: the same drawing's
+# solder mask details prefer a land that the mask does not define, its opening at most 0.07 mm larger all
+# round. Until 2026-12-12 the opening was the land's size, the lower end of that range, and with the order's
+# remark not to modify the openings a mask printed a few hundredths off would have defined one edge of each
+# land; 0.05 mm is the margin of the chip parts (CHIP_MASK) and of U2, TI's preferred land there too,
+# and keeps 0.02 mm from TI's limit. The dam between two of its lands is 0.25 mm. Not its ground land, which
+# lies in the pour (MASK_DEFINED above). ST's figure for U1 (DS4260 revision 7, figure 19) gives lands and no
+# mask opening: U1 has the chip parts' margin for the chip parts' reason (CHIP_MASK; Norman, 2026-12-12, in a
+# second answer the same day: U1, Q1 and D1 too), its ground land excepted like U3's.
+ROW_LANDS = {"U3": (1.1375, 1.30, 1.10, 0.60, 0.05, 0.05), "U1": (1.1375, 1.15, 1.20, 0.60, None, CHIP_MASK)}
+# J1: HRO's layout drawing of TYPE-C-31-M-12 (2020-12-08), measured from the line through the two pegs,
+# which lies J1_PEG_Y from the footprint's origin: contact lands from 0.50 to 1.64 mm behind that line
+# (KiCad: 0.72 to 2.17), the eight narrow ones 0.30 wide, the four wide ones 0.60 at 2.40 and 3.20 mm
+# from the middle (KiCad: 2.45 and 3.25), the middle of the two contacts each of them carries; peg
+# holes 0.60 mm (KiCad: 0.65), then 0.22 mm from the nearest land (a rule of its own in the .kicad_dru);
+# front shell slots 0.60 x 1.40 mm, 3.68 mm in front of the peg line and 8.65 apart (KiCad: 0.6 x 1.2
+# at 3.65). Two things are not HRO's nominal: the shell lands keep a 0.20 mm ring round their slots,
+# JLCPCB's least (HRO draws them 0.90 wide, a 0.15 mm ring), and the rear slots stay where KiCad has
+# them, 0.03 mm from HRO's position and inside the +-0.05 the drawing allows: at HRO's their lands
+# would come within 0.15 mm of SENS_EN's line on the bottom layer (0.18 as they are). The connector
+# sits where its pegs and slots put it, and those stay; the lands moved under its contacts. HRO's
+# contact lands are not proven on a board of ours.
+J1_PEG_Y, J1_LAND = -2.60, (0.50, 1.64)
+J1_Y = round(PLACEMENT["J1"][1] + J1_PEG_Y - sum(J1_LAND) / 2, 3)       # the contact lands' centre, 27.13
+
+
+def _moved(net, pad, moves):
+    """Points of one hand-drawn group (its net and a pad it lists, or None for every group of the net)
+    moved: {old: new}, in its tracks and its vias. Every old point must be there. Two neighbouring
+    points moved onto one become one."""
+    global PREROUTED
+    found, out = set(), []
+    for g in PREROUTED:
+        if g["net"].lstrip("/") == net and (pad is None or pad in g["pads"]):
+            found.update(p for t in g["tracks"] for p in t[1] if p in moves)
+            found.update(v for v in g.get("vias") or () if v in moves)
+            tracks = []
+            for t in g["tracks"]:
+                pts = [moves.get(p, p) for p in t[1]]
+                pts = tuple(p for i, p in enumerate(pts) if i == 0 or p != pts[i - 1])
+                assert len(pts) > 1, (net, t)
+                tracks.append((t[0], pts, *t[2:]))
+            g = dict(g, tracks=tuple(tracks))
+            if g.get("vias"):
+                g["vias"] = tuple(moves.get(v, v) for v in g["vias"])
+        out.append(g)
+    assert found == set(moves), (net, sorted(set(moves) - found))
+    PREROUTED = tuple(out)
+
+
+# The land centres lie nearer the part's middle than KiCad's (the resistors' 0.95 mm apart instead of
+# 1.02, the 0603 capacitors' 1.44 instead of 1.55, the 0805s' 1.81 or 1.84 instead of 1.90, the diodes'
+# 3.27 instead of 3.30), and the hand-drawn tracks were drawn to KiCad's. Three rules, so that a track
+# still meets its land on the land's centre line (audit_pcb.py lists the others):
+# - A part with a hand-drawn track that crosses one of its lands moves along its own axis, so that
+#   this land keeps its centre and the track stays on it (0.01 to 0.08 mm). C13, C14, C28 and C34 stood
+#   0.02 to 0.03 mm beside their ground tracks until now, C9 0.05 mm below the bridge's supply row.
+# - A track that runs along the part into a land ends at the land's new centre (below, _moved).
+# - Where tracks cross both lands, one of them moved 0.1 mm if it was free to: C27's ground stub and its
+#   via (y 22.3 to 22.2), the ground node at C29 (y 24.85 to 24.95, its two diagonals longer on their
+#   own lines), the ground stub into C10 (y 5.2 to 5.3); each is then within 0.03 mm of its land's centre
+#   line. Not free: C8's two (the SHT45's lands fix them 0.8 mm apart, the lands are 0.93: 0.065 mm
+#   each, 0.08 before) and R25's (SD's line at x 112.8 and the ground feed at 113.8: 0.025 mm each; R25
+#   stays in the middle between them). R24 keeps its enable land on the enable pin's line (y 25.375).
+# R9, R10 and R11 stand in a row and move together, though only R11's track crosses its land.
+# The same for three lands the router enters across the part from a line of its grid, where its own
+# centring could not follow the land (0.02 to 0.025 mm): R3's and R6's supply land and C3's ground land
+# keep their centres on the 0.1 mm grid.
+for _ref, _was, _now in (("R1", (31.8, 24.5), (31.8, 24.535)), ("R2", (34.8, 22.6), (34.8, 22.635)),
+                         ("R3", (38.0, 14.9), (38.0, 14.875)), ("R6", (11.53, 28.7), (11.53, 28.725)),
+                         ("C3", (70.475, 25.5), (70.455, 25.5)),
+                         ("R4", (38.0, 17.3), (38.0, 17.275)), ("R7", (24.3, 5.4), (24.3, 5.435)),
+                         ("R9", (17.95, 5.4), (17.95, 5.375)), ("R10", (19.22, 5.4), (19.22, 5.375)),
+                         ("R11", (16.68, 5.4), (16.68, 5.375)), ("R15", (75.9, 29.5), (75.9, 29.535)),
+                         ("R18", (60.0, 26.16), (60.0, 26.125)), ("R19", (59.9, 23.84), (59.9, 23.85)),
+                         ("R20", (39.49, 15.0), (39.525, 15.0)), ("R21", (21.0, 27.95), (20.965, 27.95)),
+                         ("R22", (11.0, 6.6), (10.975, 6.6)), ("R23", (42.34, 21.9), (42.375, 21.9)),
+                         ("R24", (41.0, 25.89), (41.0, 25.85)), ("R25", (113.31, 25.7), (113.3, 25.7)),
+                         ("R26", (28.45, 23.99), (28.45, 24.025)), ("R27", (28.45, 22.11), (28.45, 22.075)),
+                         ("R28", (77.44, 27.9), (77.475, 27.9)),
+                         ("C2", (35.05, 9.0), (35.095, 9.0)), ("C5", (8.95, 29.2), (8.995, 29.2)),
+                         ("C6", (9.42, 31.6), (9.435, 31.6)), ("C9", (104.1, 15.1), (104.1, 15.18)),
+                         ("C10", (115.0, 5.725), (115.0, 5.735)), ("C13", (110.0, 25.7), (110.035, 25.7)),
+                         ("C14", (110.0, 24.3), (110.035, 24.3)), ("C27", (56.9, 21.525), (56.9, 21.47)),
+                         ("C28", (47.3, 28.8), (47.22, 28.8)), ("C29", (45.0, 25.625), (45.0, 25.68)),
+                         ("C30", (113.28, 31.1), (113.265, 31.1)), ("C31", (115.92, 3.05), (115.935, 3.05)),
+                         ("C32", (23.57, 27.95), (23.585, 27.95)), ("C33", (31.9, 18.58), (31.915, 18.58)),
+                         ("C34", (80.3, 31.4), (80.335, 31.4)),
+                         ("D2", (54.9, 22.4), (54.9, 22.385)), ("D3", (58.35, 28.8), (58.365, 28.8))):
+    assert all(abs(a - b) < 1e-6 for a, b in zip(PLACEMENT[_ref][:2], _was)), (_ref, PLACEMENT[_ref])
+    PLACEMENT[_ref] = (*_now, PLACEMENT[_ref][2])
+# Tracks that cross a land and moved with it (the third rule)
+_moved("GND", "C27.2", {(56.9, 22.3): (56.9, 22.2), (57.9, 22.3): (57.9, 22.2)})
+_moved("GND", "C29.2", {(44.55, 24.85): (44.65, 24.95), (45.0, 24.85): (45.0, 24.95), (45.65, 24.85): (45.55, 24.95)})
+_moved("GND", "C10.2", {(114.5, 5.2): (114.6, 5.3), (115.0, 5.2): (115.0, 5.3)})
+# R1's ground land lies 0.07 mm lower than KiCad's: the diagonal from U1's ground via ends on the land's
+# centre line (x 31.8), 0.04 mm below its centre, with no piece along y left (0.09 mm of it until now).
+# R9: the diagonal ended 0.05 mm left of the land's centre line and now ends on it. C28: the ground
+# via's track ends at the land's centre (it ended 0.075 mm inside the land's edge, 0.025 with the
+# narrower land).
+_moved("GND", "R1.2", {(31.8, 23.99): (31.8, 24.1), (31.91, 23.99): (31.8, 24.1)})
+_moved("Net-(D1-RK)", "R9.2", {(17.9, 4.8): (17.95, 4.85)})
+# R10 and R11 stand on the module's pin columns (x 19.22 and 16.68), their tracks stood on the grid beside
+# them: the green LED's last two pieces now run on R10's centre line (0.02 mm right; no other part is on
+# this net, so the router attaches nowhere), the blue one's ends at R11's centre.
+_moved("Net-(D1-GK)", "R10.2", {(18.7, 3.6): (18.72, 3.6), (19.2, 4.1): (19.22, 4.1), (19.2, 4.9): (19.22, 4.9)})
+_moved("Net-(D1-BK)", "R11.2", {(16.7, 4.9): (16.68, 4.9)})
+_moved("GND", "C28.2", {(46.5, 28.4): (46.5, 28.8)})
+# Tracks along a part that end in a land: the end at the land's centre (the second rule)
+for _net, _pad, _a, _b in (
+        ("GND", "C2.2", (34.1, 9.0), (34.19, 9.0)),
+        ("EPD_VDD", "C18.1", (52.0, 7.375), (52.0, 7.32)), ("EPD_VSH1", "C19.1", (53.6, 7.375), (53.6, 7.32)),
+        ("EPD_VSH2", "C20.1", (59.975, 20.0), (59.92, 20.0)), ("EPD_VSL", "C21.1", (56.8, 7.375), (56.8, 7.32)),
+        ("EPD_VGH", "C22.1", (55.2, 7.375), (55.2, 7.32)), ("EPD_VGL", "C23.1", (58.4, 7.375), (58.4, 7.32)),
+        ("EPD_VCOM", "C24.1", (60.0, 7.375), (60.0, 7.32)),
+        ("+3V3", "C25.1", (50.15, 21.4), (50.195, 21.4)), ("GND", "C25.2", (52.05, 21.4), (52.005, 21.4)),
+        ("EPD_SW", "C26.1", (54.9, 26.05), (54.9, 26.095)), ("EPD_PUMP", "C26.2", (54.9, 27.95), (54.9, 27.905)),
+        ("EPD_VGL", "C28.1", (48.075, 28.8), (47.94, 28.8)),
+        ("+3V3_SENS", "C30.1", (113.76, 31.1), (113.73, 31.1)),
+        ("GND", "C32.2", (23.09, 27.95), (23.12, 27.95)), ("+5V", "C34.1", (79.8, 31.4), (79.87, 31.4)),
+        ("RADAR_5V", "C35.1", (94.8, 28.5), (94.845, 28.5)), ("GND", "C35.2", (96.7, 28.5), (96.655, 28.5)),
+        ("EPD_SW", "D2.2", (54.9, 24.05), (54.9, 24.02)), ("EPD_PUMP", "D3.2", (56.7, 28.8), (56.73, 28.8)),
+        ("EPD_PUMP", "D4.1", (52.85, 28.8), (52.835, 28.8)), ("EPD_VGL", "D4.2", (49.55, 28.8), (49.565, 28.8)),
+        ("Net-(U2-FB)", "R3.2", (38.0, 15.4), (38.0, 15.35)), ("EPD_RST", "R8.2", (19.22, 28.19), (19.22, 28.225)),
+        ("I2C_SDA", "R12.2", (107.79, 27.4), (107.825, 27.4)), ("I2C_SCL", "R13.2", (104.11, 25.2), (104.075, 25.2)),
+        ("GND", "R15.2", (75.9, 28.99), (75.9, 29.06)), ("GND", "R18.2", (60.0, 26.67), (60.0, 26.6)),
+        ("GND", "R19.2", (59.9, 23.33), (59.9, 23.35)), ("GND", "R21.2", (21.51, 27.95), (21.44, 27.95)),
+        ("GND", "R22.2", (11.5, 6.6), (11.45, 6.6)), ("VBUS", "R24.1", (41.0, 26.4), (41.0, 26.325)),
+        ("CC_SENSE", "R26.2", (28.45, 23.48), (28.45, 23.55)), ("CC_SENSE", "R27.2", (28.45, 22.62), (28.45, 22.55)),
+        ("GND", "R28.2", (76.93, 27.9), (77.0, 27.9)),
+        ("MIC_SCK_MCU", "R29.1", (20.29, 31.3), (20.325, 31.3)), ("MIC_SCK", "R29.2", (21.31, 31.3), (21.275, 31.3)),
+        ("MIC_WS_MCU", "R30.1", (15.41, 28.1), (15.375, 28.1)), ("MIC_WS", "R30.2", (14.39, 28.1), (14.425, 28.1))):
+    _moved(_net, _pad, {_a: _b})
+# J1: the tracks into the contact lands end at the lands' new centre, 0.38 mm further on; VBUS's two
+# run 0.05 mm nearer the middle with their lands and meet their diagonals 0.05 mm later, on the same lines
+_moved("CC1", "J1.A5", {(31.8, 26.75): (31.8, J1_Y)})
+_moved("CC2", "J1.B5", {(34.8, 26.75): (34.8, J1_Y)})
+_moved("USB_DN", "J1.B7", {(32.3, 26.8): (32.3, J1_Y), (33.3, 26.8): (33.3, J1_Y)})
+_moved("USB_DP", "J1.A6", {(32.8, 26.8): (32.8, J1_Y), (33.8, 26.8): (33.8, J1_Y)})
+_moved("VBUS", "J1.A4", {(30.6, 26.75): (30.65, J1_Y), (30.6, 24.7): (30.65, 24.75),
+                          (35.5, 26.75): (35.45, J1_Y), (35.5, 24.4): (35.45, 24.45)})
 
 
 def P(x, y):
@@ -3153,6 +3401,48 @@ def main():
             raise SystemExit(f"no placement for {ref}")
         x, y, rot = PLACEMENT[ref]
         fp = load_footprint(first(comp, "footprint")[1])
+        if first(comp, "footprint")[1] == "Diode_SMD:D_SOD-123":
+            # The cathode bar of KiCad's outline, 2.36 mm from the part's middle, would stand 0.145 mm from
+            # the cathode land's solder mask opening (onsemi's land with CHIP_MASK round it) and clear_silk
+            # would cut its middle out: 0.01 mm further out it keeps SILK_TO_PAD and stays whole (2026-12-12).
+            was, at, length, width = LANDS["C82046"]
+            bar = math.ceil((at + length / 2 + CHIP_MASK + SILK_TO_PAD + SILK_LINE_MIN / 2 + 2 * pcbnew.ToMM(_ARC_ERR)) * 100 - 1e-6) / 100
+            ends = 0
+            for item in fp.GraphicalItems():
+                if item.GetClass() == "PCB_SHAPE" and item.GetLayer() == pcbnew.F_SilkS:
+                    for get, put in ((item.GetStart, item.SetStart), (item.GetEnd, item.SetEnd)):
+                        at_x = get()
+                        if abs(pcbnew.ToMM(at_x.x) + 2.36) < 0.001:
+                            put(VECTOR2I(FromMM(-bar), at_x.y))
+                            ends += 1
+            assert ends == 4 and abs(bar - 2.37) < 1e-9, f"the SOD-123's silkscreen is not KiCad's any more ({ends} ends, bar {bar})"
+        if first(comp, "footprint")[1] == "Package_TO_SOT_SMD:SOT-323_SC-70":
+            # Q1's pin-1 mark: KiCad draws the triangle between pins 1 and 2, at their outer ends. Vishay's
+            # lands leave 0.686 mm between the two, 0.586 mm between their solder mask openings (CHIP_MASK
+            # round each since 2026-12-12), and the mark, 0.34 mm high with its line, cannot keep SILK_TO_PAD
+            # from both: clear_silk stopped the run. It stands 0.46 mm further out, beyond the lands' ends,
+            # at the same height and still pointing at pin 1's side.
+            outer = (1.143 + 0.648) / 2 + 0.648 / 2          # the two lands' outer ends from the part's middle
+            out = math.ceil((outer + CHIP_MASK + SILK_TO_PAD + SILK_LINE_MIN / 2 + 2 * pcbnew.ToMM(_ARC_ERR) - 1.04) * 100 - 1e-6) / 100
+            marks = [g for g in fp.GraphicalItems() if g.GetClass() == "PCB_SHAPE" and g.GetLayer() == pcbnew.F_SilkS
+                     and g.GetShape() == pcbnew.SHAPE_T_POLY]
+            assert len(marks) == 1 and abs(out - 0.46) < 1e-9, f"the SOT-323's silkscreen is not KiCad's any more ({len(marks)} marks, {out})"
+            corners = marks[0].GetPolyShape().Outline(0)
+            xs = sorted(round(pcbnew.ToMM(corners.CPoint(i).x), 3) for i in range(corners.PointCount()))
+            assert xs == [-1.32, -1.18, -1.04], f"the SOT-323's pin-1 mark is not where KiCad drew it ({xs})"
+            marks[0].Move(VECTOR2I(FromMM(-out), 0))
+        if first(comp, "footprint")[1] == "Inductor_SMD:L_Sunlord_SWPA4030S":
+            # L2's two silkscreen lines: KiCad draws them 0.26 mm beyond the lands' ends, 0.185 mm from them at
+            # the 0.15 mm the lines are drawn with here. With the solder mask opened 0.05 mm round the lands
+            # (PART_MASK, 2026-12-12) clear_silk cut each into three, with stubs of 0.17 mm at its ends. They
+            # stand 0.02 mm further out, whole, like the diodes' bar above; KiCad's courtyard is 0.12 mm beyond.
+            at = math.ceil((3.7 / 2 + CHIP_MASK + SILK_TO_PAD + SILK_LINE_MIN / 2 + 2 * pcbnew.ToMM(_ARC_ERR)) * 100 - 1e-6) / 100
+            lines = [g for g in fp.GraphicalItems() if g.GetClass() == "PCB_SHAPE" and g.GetLayer() == pcbnew.F_SilkS]
+            assert len(lines) == 2 and abs(at - 2.13) < 1e-9 and all(
+                g.GetShape() == pcbnew.SHAPE_T_SEGMENT and g.GetStart().y == g.GetEnd().y
+                and abs(abs(pcbnew.ToMM(g.GetStart().y)) - 2.11) < 0.001 for g in lines), "the SWPA4030S's silkscreen is not KiCad's any more"
+            for g in lines:
+                g.Move(VECTOR2I(0, FromMM(math.copysign(at - 2.11, g.GetStart().y))))
         fp.SetReference(ref)
         fp.SetValue(first(comp, "value")[1])
         fp.SetPosition(P(x, y))
@@ -3281,7 +3571,73 @@ def main():
                 y = 0.0 if abs(y) < 0.01 else math.copysign((0.686 + 0.559) / 2, y)
                 pad.SetFPRelativePosition(VECTOR2I(FromMM(math.copysign((1.143 + 0.648) / 2, x)), FromMM(y)))
                 pad.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(0.648), FromMM(0.559)))
+                # Solder mask 0.05 mm round each land, as at the chip parts and for their reason (CHIP_MASK;
+                # 2026-12-12, Norman): Vishay's pages give the pads and no mask opening.
+                assert pad.GetLocalSolderMaskMargin() is None, "Q1's footprint has a mask margin of its own"
+                pad.SetLocalSolderMaskMargin(FromMM(CHIP_MASK))
                 pad.SetShape(pcbnew.F_Cu, pcbnew.PAD_SHAPE_RECT)
+        # Lands by their makers' drawings (2026-12-11; LANDS, ROW_LANDS and J1_LAND say what and why)
+        lib_id = first(comp, "footprint")[1]
+        if lib_id in LAND_FOOTPRINTS:
+            fields = {first(f, "name")[1]: (f[2] if len(f) > 2 else "") for f in find(first(comp, "fields"), "field")}
+            if fields["LCSC"] in LANDS:
+                was, at, length, width = LANDS[fields["LCSC"]]
+            else:
+                assert lib_id == "Resistor_SMD:R_0402_1005Metric" and fields["MPN"].startswith("0402WG"), \
+                    f"{ref} ({fields['LCSC']}, {fields['MPN']}): no maker's land in LANDS"
+                was, at, length, width = UNI_ROYAL_0402
+            for pad in fp.Pads():
+                rel = pad.GetFPRelativePosition()
+                x = pcbnew.ToMM(rel.x)
+                assert (abs(abs(x) - was) < 0.001 and rel.y == 0 and pad.GetShape(pcbnew.F_Cu) == pcbnew.PAD_SHAPE_ROUNDRECT
+                        and abs(pad.GetRoundRectRadiusRatio(pcbnew.F_Cu) - 0.25) < 0.001), f"{ref}: {lib_id} is not KiCad's any more"
+                pad.SetFPRelativePosition(VECTOR2I(FromMM(math.copysign(at, x)), 0))
+                pad.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(length), FromMM(width)))
+                assert pad.GetLocalSolderMaskMargin() is None, f"{ref}: {lib_id} has a mask margin of its own"
+                if f"{ref}.{pad.GetNumber()}" not in MASK_DEFINED:
+                    pad.SetLocalSolderMaskMargin(FromMM(CHIP_MASK))
+        if ref in ROW_LANDS:
+            was, at, length, width, radius, mask = ROW_LANDS[ref]
+            for pad in fp.Pads():
+                rel = pad.GetFPRelativePosition()
+                x = pcbnew.ToMM(rel.x)
+                assert (abs(abs(x) - was) < 0.001 and pad.GetShape(pcbnew.F_Cu) == pcbnew.PAD_SHAPE_ROUNDRECT
+                        and abs(pad.GetRoundRectRadiusRatio(pcbnew.F_Cu) - 0.25) < 0.001), f"{ref}'s footprint is not KiCad's SOT-23 any more"
+                pad.SetFPRelativePosition(VECTOR2I(FromMM(math.copysign(at, x)), rel.y))
+                pad.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(length), FromMM(width)))
+                if radius is not None:
+                    pad.SetRoundRectRadiusRatio(pcbnew.F_Cu, radius / width)
+                assert pad.GetLocalSolderMaskMargin() is None, f"{ref}'s footprint has a mask margin of its own"
+                if mask is not None and f"{ref}.{pad.GetNumber()}" not in MASK_DEFINED:
+                    pad.SetLocalSolderMaskMargin(FromMM(mask))
+        if ref in PART_MASK:
+            assert lib_id == PART_MASK[ref], f"{ref}'s footprint is not {PART_MASK[ref]} any more"
+            for pad in fp.Pads():
+                assert (pad.GetLocalSolderMaskMargin() is None and pad.GetAttribute() == pcbnew.PAD_ATTRIB_SMD
+                        and pad.IsOnLayer(pcbnew.F_Mask)), f"{ref}: {lib_id} is not KiCad's any more"
+                pad.SetLocalSolderMaskMargin(FromMM(CHIP_MASK))
+        if ref == "J1":
+            for pad in fp.Pads():
+                rel = pad.GetFPRelativePosition()
+                x, y = pcbnew.ToMM(rel.x), pcbnew.ToMM(rel.y)
+                if pad.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH:
+                    assert (abs(abs(x) - 2.89) < 0.001 and abs(y - J1_PEG_Y) < 0.001
+                            and abs(pcbnew.ToMM(pad.GetDrillSize().x) - 0.65) < 0.001), "J1's pegs are not KiCad's any more"
+                    pad.SetDrillSize(VECTOR2I(FromMM(0.60), FromMM(0.60)))
+                    pad.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(0.60), FromMM(0.60)))
+                elif pad.GetNumber() == "SH":
+                    assert abs(abs(x) - 4.32) < 0.001 and min(abs(y + 3.13), abs(y - 1.05)) < 0.001, "J1's shell slots are not KiCad's any more"
+                    if y > 0:
+                        pad.SetFPRelativePosition(VECTOR2I(FromMM(math.copysign(8.65 / 2, x)), FromMM(J1_PEG_Y + 3.68)))
+                        pad.SetDrillSize(VECTOR2I(FromMM(0.60), FromMM(1.40)))
+                        pad.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(1.00), FromMM(1.80)))
+                else:
+                    wide = pcbnew.ToMM(pad.GetSize(pcbnew.F_Cu).x) > 0.5
+                    assert (abs(y + 4.045) < 0.001 and abs(pcbnew.ToMM(pad.GetSize(pcbnew.F_Cu).y) - 1.45) < 0.001
+                            and (min(abs(abs(x) - 2.45), abs(abs(x) - 3.25)) < 0.001) == wide), "J1's lands are not KiCad's any more"
+                    pad.SetFPRelativePosition(VECTOR2I(FromMM(math.copysign(abs(x) - 0.05, x) if wide else x),
+                                                       FromMM(J1_PEG_Y - sum(J1_LAND) / 2)))
+                    pad.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(0.60 if wide else 0.30), FromMM(J1_LAND[1] - J1_LAND[0])))
         board.Add(fp)
         if ref in BACK_SIDE:
             fp.Flip(fp.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
@@ -3578,7 +3934,9 @@ def main():
     # copper, more than the board's 0.25 mm, which stays for vias (JLCPCB: 0.2) and unplated holes
     # (second pre-order check, 2026-12-08). One exception the other way: the side switches'
     # guide-boss holes keep 0.2 mm (JLCPCB's limit for an unplated hole to copper) from the
-    # switch's own pads. (KiCad applies the last rule that matches.)
+    # switch's own pads, and so do the USB connector's peg holes from its contact lands since
+    # 2026-12-11 (HRO's lands end 0.20 mm from HRO's 0.60 mm holes; 0.22 with the lands' rounded
+    # corners). (KiCad applies the last rule that matches.)
     (HW / "climasense.kicad_dru").write_text(
         '(version 1)\n'
         '(rule "JLCPCB: plated pad hole to copper"\n'
@@ -3586,6 +3944,9 @@ def main():
         '\t(constraint hole_clearance (min 0.28mm)))\n'
         '(rule "Side switch: boss holes to its own pads"\n'
         '\t(condition "A.memberOfFootprint(\'SW*\') && B.memberOfFootprint(\'SW*\')")\n'
+        '\t(constraint hole_clearance (min 0.2mm)))\n'
+        '(rule "USB connector: peg holes to its own pads"\n'
+        '\t(condition "A.Type == \'Pad\' && !A.isPlated() && A.memberOfFootprint(\'J1\') && B.memberOfFootprint(\'J1\')")\n'
         '\t(constraint hole_clearance (min 0.2mm)))\n', encoding="utf-8", newline="\n")
     if "--no-route" not in sys.argv[1:] and "--no-fill" not in sys.argv[1:]:
         # fill the ground pours with KiCad's own filler and store the result in the board

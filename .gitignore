@@ -38,3 +38,5 @@ Thumbs.db
 # --- Generated hardware outputs ---
 hardware/*/build/
 hardware/*/fab/*.zip
+# JLCPCB's own footprints for check_fab.py, fetched by fetch_jlc.py: EasyEDA's drawings, not ours to publish.
+hardware/*/jlc/

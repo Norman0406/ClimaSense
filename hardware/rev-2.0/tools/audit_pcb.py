@@ -419,7 +419,7 @@ def tidiness(tracks, vias, pads, boxes):
                     off = abs(q[0] - centre[0])
                 else:
                     off = min(abs(q[0] - centre[0]), abs(q[1] - centre[1]))
-                if off > 0.01:
+                if off > 0.01 + 1e-6:        # 0.01 mm itself is allowed: a land 0.01 mm beside a grid line is not listed
                     found.append(f"   {net} at {name}: {off:.3f} mm off, piece ({a[0]:.3f}, {a[1]:.3f}) - ({b[0]:.3f}, {b[1]:.3f})")
     off_centre = sorted(set(found))
     out.append(f"Tracks meeting a pad off its centre lines: {len(off_centre) or 'none'}")

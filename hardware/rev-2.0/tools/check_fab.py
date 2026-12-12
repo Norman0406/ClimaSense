@@ -5,7 +5,7 @@ gen_fab.py writes the files; this script reads them back and compares them with 
 board (every pad, via and hole, measured by list_pads.py), so that a wrong export setting or a
 stale file cannot go unnoticed. Written for the pre-order check of 2026-12-04.
 
-  python hardware/rev-2.0/tools/check_fab.py [--jlc=<folder with JLCPCB's footprints>]
+  python hardware/rev-2.0/tools/check_fab.py [--jlc=<another folder with JLCPCB's footprints>]
 
 1. Paste (F_Paste): one aperture per pad that carries paste, at the pad's place and of the pad's
    paste size; none anywhere else; nothing on the back.
@@ -22,18 +22,23 @@ stale file cannot go unnoticed. Written for the pre-order check of 2026-12-04.
    slots, the unplated holes of the board, nothing else.
 5. Outline: the board's size, BOARD_SIZE.
 6. Parts list: every placed part once, each line with its JLCPCB number; no test pad, no hole.
-7. Placement file: every part of the parts list once, on the top side. With --jlc, JLCPCB's own
-   footprint of each part number (EasyEDA data, one <LCSC>.json per number, fetched from
-   https://easyeda.com/api/products/<LCSC>/components?version=6.4.19.5) is laid at the file's
+7. Placement file: every part of the parts list once, on the top side. JLCPCB's own footprint
+   of each part number (EasyEDA data, one <LCSC>.json per number in hardware/rev-2.0/jlc/, a
+   folder that is not versioned, see fetch_jlc.py; since 2026-12-11 the script reads
+   it by itself, and --jlc names another folder) is laid at the file's
    position and rotation and every one of its pads must land on our pad of the same number, its
    centre within PLACE_TOL of our pad's, and the mean of a part's offsets within SHIFT_TOL (a part
    placed off its place moves all its pads one way; a drawing with other pad spacing does not).
    Custom-shaped pads (the microphone's ring, four pieces on JLCPCB's drawing) only need to land
-   on ours: their anchors are not their centres.
+   on ours: their anchors are not their centres. The unplated holes of JLCPCB's drawing (a
+   connector's pegs, a switch's bosses) must land on unplated holes of ours of the same part, and
+   count like pads (2026-12-11). One part is judged by its holes alone, the USB connector: its
+   lands are its maker's on our board and JLCPCB's own on JLCPCB's drawing (JLC_OWN_LANDS).
 
 It fails on any difference. Needs KiCad's Python for the board data (called by itself).
 """
 import csv
+import datetime
 import json
 import math
 import re
@@ -47,6 +52,7 @@ HW = Path(__file__).resolve().parent.parent
 KICAD_PYTHON = r"C:\Program Files\KiCad\10.0\bin\python.exe"
 PCB = HW / "climasense.kicad_pcb"
 FAB = HW / "fab"
+JLC = HW / "jlc"                 # JLCPCB's footprints, one <LCSC>.json per part number (fetch_jlc.py); not versioned
 NAME = "climasense-2.0"
 ORIGIN = (100.0, 60.0)
 TOL = 0.002                      # mm; Gerber coordinates have six decimals, the board file's are nanometres
@@ -75,6 +81,13 @@ JLC_PAD_NAMES = {
 }
 # JLCPCB's footprint has a pad where ours has none on purpose
 JLC_EXTRA_PADS = {("C5221601", "5")}    # SHT45: KiCad's footprint leaves the centre pad out (..._NoCentralPad)
+# The USB connector (C165948), since 2026-12-11: our contact lands are HRO's, from 0.50 to 1.64 mm behind
+# the line of the two pegs; JLCPCB's drawing has them from 0.62 to 1.92 mm. With the connector in its
+# place, which is where its pegs and its shell's legs go through the board, every contact land of
+# JLCPCB's therefore lies this far from ours (footprint's frame, mm; the same for all twelve), and a
+# land is no measure of the part's place: the pads named here are (the shell's legs), and the pegs.
+# A land of JLCPCB's must still lie on our land of its name, and off it by exactly this (0.01 mm).
+JLC_OWN_LANDS = {"C165948": (("SH",), (0.0, -0.198))}
 # TLV75533PDBVR (C404027): JLCPCB places this part by a drawing that is a quarter turn from the EasyEDA data of
 # the part number (docs/hardware/ordering.md, the revision 1.0 order: the engineer changed 270 to 0 for
 # U3 and U9, which sat at KiCad's 90). The EasyEDA drawing therefore fits at the file's rotation plus this:
@@ -462,14 +475,21 @@ def turn(p, deg):
 
 
 def jlc_footprint(folder, lcsc):
-    data = json.loads((Path(folder) / f"{lcsc}.json").read_text(encoding="utf-8"))["result"]["packageDetail"]
+    """JLCPCB's drawing of a part number: its title, its pads (number, x, y) and its unplated holes
+    (x, y, diameter), from the drawing's origin in mm. None if the folder has no file of the number."""
+    path = Path(folder) / f"{lcsc}.json"
+    if not path.exists():
+        return None
+    data = json.loads(path.read_text(encoding="utf-8"))["result"]["packageDetail"]
     ox, oy = float(data["dataStr"]["head"]["x"]), float(data["dataStr"]["head"]["y"])
-    out = []
+    out, holes = [], []
     for s in data["dataStr"]["shape"]:
         f = s.split("~")
         if f[0] == "PAD":
             out.append((f[8], (float(f[2]) - ox) * 0.254, (float(f[3]) - oy) * 0.254))
-    return data["title"], out
+        elif f[0] == "HOLE":
+            holes.append(((float(f[1]) - ox) * 0.254, (float(f[2]) - oy) * 0.254, float(f[3]) * 0.508))
+    return data["title"], out, holes
 
 
 def check_parts(pads, rest, jlc):
@@ -498,14 +518,19 @@ def check_parts(pads, rest, jlc):
     if any(r["Layer"] != "Top" for r in cpl):
         problem("placement: a part not on the top side")
     on_board = {p["ref"]: p for p in rest["parts"]}
-    by_ref = defaultdict(list)
+    by_ref, holes_of = defaultdict(list), defaultdict(list)
     for p in pads:
         if p["pad"] and p["type"] in ("smd", "pth"):
             by_ref[p["ref"]].append(p)
+        elif p["type"] == "npth":
+            holes_of[p["ref"]].append(p)
     if not jlc:
-        print(f"  placement: {len(cpl)} parts, all on top (JLCPCB's footprints not laid over them: no --jlc folder given)")
+        print(f"  placement: {len(cpl)} parts, all on top (JLCPCB's footprints not laid over them: {JLC} holds none, "
+              "see fetch_jlc.py, and no --jlc folder is given)")
         return
-    worst, worst_ref, two, offsets, shifts = 0.0, "", [], {}, {}
+    days = sorted({datetime.date.fromtimestamp(f.stat().st_mtime).isoformat() for f in Path(jlc).glob("C*.json")})
+    print(f"  placement: JLCPCB's footprints from {jlc}" + (f", files of {days[0]}" + (f" to {days[-1]}" if len(days) > 1 else "") if days else ""))
+    worst, worst_ref, two, offsets, shifts, no_file, holes_seen = 0.0, "", [], {}, {}, defaultdict(list), 0
     for row in cpl:
         ref, number = row["Designator"], lcsc[row["Designator"]]
         x, y = float(row["Mid X"].rstrip("m")) - ORIGIN[0], -float(row["Mid Y"].rstrip("m")) - ORIGIN[1]
@@ -517,7 +542,12 @@ def check_parts(pads, rest, jlc):
                 problem(f"placement: {ref} has rotation {rot:g}, KiCad's {on_board[ref]['rot']:g} + {JLC_TWO_DRAWINGS[number]} is {want:g}")
             rot = (rot - 90) % 360          # where the EasyEDA drawing fits: checked below, pad by pad
             two.append(ref)
-        title, theirs = jlc_footprint(jlc, number)
+        drawing = jlc_footprint(jlc, number)
+        if drawing is None:
+            no_file[number].append(ref)
+            continue
+        title, theirs, their_holes = drawing
+        own = JLC_OWN_LANDS.get(number)
         seen = set()
         for num, px, py in theirs:
             dx, dy = turn((px, py), rot)
@@ -536,8 +566,14 @@ def check_parts(pads, rest, jlc):
                 problem(f"placement: {ref} ({number}): JLCPCB's pad {num} lands on our pad {near['pad']}")
             elif near["pad"] not in names:
                 problem(f"placement: {ref} ({number}) is turned by 180 degrees (harmless for a part without polarity; check)")
+            if own and near["pad"] not in own[0]:
+                # a land drawn by the maker's drawing on our board and otherwise on JLCPCB's
+                ex, ey = turn(own[1], rot)
+                if math.hypot(bx - near["x"] - ex, by - near["y"] - ey) > 0.01:
+                    problem(f"placement: {ref} ({number}): JLCPCB's land {num} lies {bx - near['x']:+.3f} / {by - near['y']:+.3f} mm "
+                            f"from ours; {ex:+.3f} / {ey:+.3f} with the part in its place (JLC_OWN_LANDS)")
             # a ring's pieces lie off its anchor on purpose, on JLCPCB's drawing as on ours
-            if near["shape"] != "custom":
+            elif near["shape"] != "custom":
                 offsets[ref] = max(offsets.get(ref, 0.0), d)
                 shifts.setdefault(ref, []).append((bx - near["x"], by - near["y"]))
                 if d > worst:
@@ -550,6 +586,20 @@ def check_parts(pads, rest, jlc):
         missing = [q["pad"] for q in by_ref[ref] if id(q) not in seen]
         if missing:
             problem(f"placement: {ref} ({number}): our pads {missing} have no pad of JLCPCB's on them")
+        # the unplated holes of JLCPCB's drawing: the part's pegs or bosses, which go into holes of ours
+        for hx, hy, dia in their_holes:
+            dx, dy = turn((hx, hy), rot)
+            bx, by = x + dx, y + dy
+            near = min(holes_of[ref], key=lambda q: math.hypot(q["x"] - bx, q["y"] - by), default=None)
+            if near is None:
+                problem(f"placement: {ref} ({number}): JLCPCB's drawing has an unplated hole of {dia:.2f} mm, our footprint none")
+                continue
+            d = math.hypot(near["x"] - bx, near["y"] - by)
+            holes_seen += 1
+            offsets[ref] = max(offsets.get(ref, 0.0), d)
+            shifts.setdefault(ref, []).append((bx - near["x"], by - near["y"]))
+            if d > worst:
+                worst, worst_ref = d, ref
         # the part as a whole: the mean of its pads' offsets (a footprint drawn with other pad spacing
         # has its offsets cancel; a part placed off its place has all of them point one way)
         sx = sum(v[0] for v in shifts.get(ref, [])) / max(1, len(shifts.get(ref, [])))
@@ -564,11 +614,18 @@ def check_parts(pads, rest, jlc):
     if "--offsets" in sys.argv:
         print("  largest pad offset: " + ", ".join(f"{r} {d:.3f}" for r, d in sorted(offsets.items(), key=lambda kv: -kv[1]) if d > 0.01))
         print("  part offset: " + ", ".join(f"{r} {d:.3f}" for r, d in sorted(shifts.items(), key=lambda kv: -kv[1]) if d > 0.001))
+    for number, refs_ in no_file.items():
+        problem(f"placement: {', '.join(refs_)} ({number}): JLCPCB's footprint is not in the folder ({number}.json), not compared (fetch_jlc.py --missing asks EasyEDA for it, --urls gives its address)")
     most = max(shifts, key=shifts.get) if shifts else ""
     print(f"  placement: {len(cpl)} parts, all on top; JLCPCB's footprint of every part number lands pad for pad on ours "
           f"(largest offset between pad centres {worst:.3f} mm, {worst_ref}; of a part's mean {shifts.get(most, 0.0):.3f} mm, {most}; "
-          f"custom-shaped pads not counted)"
+          f"custom-shaped pads not counted; {holes_seen} unplated holes of JLCPCB's drawings counted like pads)"
           if not any(p.startswith("placement") for p in problems) else "  placement: see above")
+    for number, (seat, (ex, ey)) in JLC_OWN_LANDS.items():
+        there = [r for r in refs if lcsc[r] == number and number not in no_file]
+        if there:
+            print(f"  placement: {', '.join(there)} ({number}) judged by its pegs and the pads {', '.join(seat)}; its lands are the maker's, "
+                  f"{math.hypot(ex, ey):.3f} mm from those of JLCPCB's drawing, as stated in JLC_OWN_LANDS")
     if two:
         print(f"  placement: {', '.join(two)} are judged by JLCPCB's second drawing of the part "
               f"(rotation = KiCad's + {JLC_TWO_DRAWINGS[lcsc[two[0]]]}); the order page's first preview may show them a quarter turn off")
@@ -576,6 +633,8 @@ def check_parts(pads, rest, jlc):
 
 def main():
     jlc = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--jlc=")), None)
+    if jlc is None and any(JLC.glob("C*.json")):
+        jlc = JLC
     if not FAB.exists():
         raise SystemExit("no fab/ folder: run gen_fab.py first")
     pads, rest = board_data()

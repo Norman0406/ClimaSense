@@ -1834,6 +1834,16 @@ def run(board, origin, geo, log=print):
         def straight(o, horizontal):
             return abs(o[1] - o[3]) < 1e-6 if horizontal else abs(o[0] - o[2]) < 1e-6
 
+        def one_each(found):
+            """Pads lying in the same place count as one: each ground and supply land of the USB
+            connector carries two contacts and so two pad numbers. Since 2026-12-11 those lands lie
+            0.05 mm off the grid (HRO's positions), and an entry into two pads was passed over."""
+            out = []
+            for p_ in found:
+                if all(p_["rect"] != o["rect"] for o in out):
+                    out.append(p_)
+            return out
+
         def across_at(k, pt, horizontal):
             """Track k ends at pt and runs at right angles to a run: it can stretch."""
             o = tracks[k]
@@ -1872,8 +1882,8 @@ def run(board, origin, geo, log=print):
             if not (horizontal or vertical):
                 continue
             for e in (t[2:4], t[0:2]):
-                inside = [q for q in in_pad(e, layer, net)
-                          if q["rect"][0] <= e[0] <= q["rect"][2] and q["rect"][1] <= e[1] <= q["rect"][3]]
+                inside = one_each([q for q in in_pad(e, layer, net)
+                                   if q["rect"][0] <= e[0] <= q["rect"][2] and q["rect"][1] <= e[1] <= q["rect"][3]])
                 if len(inside) != 1:
                     continue
                 q = inside[0]
@@ -1912,8 +1922,8 @@ def run(board, origin, geo, log=print):
                 for pt in terminals:
                     others = [k for k in pieces_at(pt, layer, net, tracks, run)]
                     vi = via_index(pt, net)
-                    here = [p_ for p_ in in_pad(pt, layer, net)
-                            if p_["rect"][0] <= pt[0] <= p_["rect"][2] and p_["rect"][1] <= pt[1] <= p_["rect"][3]]
+                    here = one_each([p_ for p_ in in_pad(pt, layer, net)
+                                     if p_["rect"][0] <= pt[0] <= p_["rect"][2] and p_["rect"][1] <= pt[1] <= p_["rect"][3]])
                     # a piece that leaves the pad from the same point at right angles to the run, along
                     # the shift, only grows or shrinks along its own line
                     across = [k for k in others if across_at(k, pt, horizontal)]
@@ -1950,7 +1960,7 @@ def run(board, origin, geo, log=print):
                         if k_ < 0.05:
                             ok = False; why_end = f'end {pt}: bend too short'; break
                         f_new = (round(g[0] + k_ * d[0], 4), round(g[1] + k_ * d[1], 4))
-                        if {id(p_) for p_ in in_pad(f_new, layer, net)} != {id(p_) for p_ in here} \
+                        if {id(p_) for p_ in one_each(in_pad(f_new, layer, net))} != {id(p_) for p_ in here} \
                                 or any(not (p_["rect"][0] <= f_new[0] <= p_["rect"][2] and p_["rect"][1] <= f_new[1] <= p_["rect"][3]) for p_ in here):
                             ok = False; why_end = f'end {pt}: bend into or out of a pad'; break
                         new_pt[pt] = f_new

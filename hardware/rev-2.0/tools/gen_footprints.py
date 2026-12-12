@@ -44,6 +44,17 @@ SILK_W, FAB_W, CRTYD_W = 0.12, 0.1, 0.05
 # (the top of Sensirion's range) and the microphone 90 um's.
 STENCIL = 0.10
 
+# Solder mask round the lands of the parts whose terminals lie flat under them, and round the display
+# connector's contact lands (2026-12-12, Norman: "Yes, check them", after the chip parts, U3, U1, Q1 and D1
+# had got theirs that day). The order's remark tells JLCPCB not to modify the mask openings, so it does
+# not add the 0.05 mm a side it adds by itself on a two-layer board. An opening drawn at the land's own
+# size then lies on the land along one edge as soon as the mask is printed a little off, and a part
+# without leads can stand on that edge (the BMP580 of revision 1.0, at the BMP581 below). None of these
+# parts' makers gives a mask opening (TDK and Vishay: at their footprints; Kinghelm: drawing 8.01A0-C
+# revision L, lands only). So they get JLCPCB's own 0.05 mm, drawn. gen_pcb.py does the same for the SHT45
+# and the two inductors, on KiCad's footprints (PART_MASK there), and says which parts keep the land's size.
+JLC_MASK = 0.05
+
 
 def grow_to_area(w, h, gain, r=0.0):
     """The margin a by which a w x h rectangle with corner radius r (the margin rounds it to r + a)
@@ -327,7 +338,12 @@ def sgp41() -> Footprint:
     y = BODY / 2 + 0.11
     fp.line((-BODY / 2, -y), (BODY / 2, -y), "F.SilkS", SILK_W)
     fp.line((-BODY / 2, y), (BODY / 2, y), "F.SilkS", SILK_W)
-    fp.pin1_triangle(-X - PAD_W / 2 - 0.3, -PITCH)
+    # The pin-1 mark's tip 0.29 mm from pin 1's land (0.30 until 2026-12-12): on the board C11's land lies
+    # 0.15 mm left of the mark, and since that land's solder mask opens 0.05 mm round it (CHIP_MASK in
+    # gen_pcb.py) the mark stood 0.148 mm from the opening, so that gen_pcb.py moved it by 0.003 mm and the
+    # board's footprint no longer matched this one. Here it keeps JLCPCB's 0.15 mm from both openings
+    # (0.158 mm from C11's, 0.163 from pin 1's).
+    fp.pin1_triangle(-X - PAD_W / 2 - 0.29, -PITCH)
     fp.courtyard(X + PAD_W / 2 + 0.25, BODY / 2 + 0.25)
     fp.model(f"{MODELS}/Sensirion_SGP41.wrl")
     return fp
@@ -428,18 +444,29 @@ def led_19_337() -> Footprint:
         "LED RGB Everlight 19-337",
         ref_at=(0, -2.0), value_at=(0, 2.0))
 
-    fp.pad(1, -CORNER_X, -CORNER_Y, CORNER_W, CORNER_H)
-    fp.pad(2, -MID_X, 0, MID_W, MID_H)
-    fp.pad(3, -CORNER_X, CORNER_Y, CORNER_W, CORNER_H)
-    fp.pad(4, CORNER_X, -CORNER_Y, CORNER_W, CORNER_H)
-    fp.pad(5, MID_X, 0, MID_W, MID_H)
-    fp.pad(6, CORNER_X, CORNER_Y, CORNER_W, CORNER_H)
+    # Solder mask 0.05 mm round each land (2026-12-12, Norman, with the chip parts: CHIP_MASK in gen_pcb.py
+    # says why). Everlight's page gives the pads, "for reference only", and no mask opening for the board; the
+    # "solder mask" it labels is the strip on the LED's own underside. The mask between two lands of a row
+    # is 0.175 mm (JLCPCB's least: 0.10).
+    MASK = 0.05
+    fp.pad(1, -CORNER_X, -CORNER_Y, CORNER_W, CORNER_H, mask_margin=MASK)
+    fp.pad(2, -MID_X, 0, MID_W, MID_H, mask_margin=MASK)
+    fp.pad(3, -CORNER_X, CORNER_Y, CORNER_W, CORNER_H, mask_margin=MASK)
+    fp.pad(4, CORNER_X, -CORNER_Y, CORNER_W, CORNER_H, mask_margin=MASK)
+    fp.pad(5, MID_X, 0, MID_W, MID_H, mask_margin=MASK)
+    fp.pad(6, CORNER_X, CORNER_Y, CORNER_W, CORNER_H, mask_margin=MASK)
+    assert (2 * CORNER_Y - CORNER_H - MID_H) / 2 - 2 * MASK >= 0.1 - 1e-9   # JLCPCB's smallest mask dam
     assert abs((CORNER_X - CORNER_W / 2) - 0.4) < 1e-9 and abs((MID_X - MID_W / 2) - 0.4) < 1e-9  # 0.8 mm gap
 
     fp.body(BODY, BODY, chamfer=0.3)
     y = CORNER_Y + CORNER_H / 2 + 0.26
-    fp.line((-BODY / 2, -y), (BODY / 2, -y), "F.SilkS", SILK_W)
-    fp.line((-BODY / 2, y), (BODY / 2, y), "F.SilkS", SILK_W)
+    # The two lines 0.02 mm further out than the courtyard's reference (until 2026-12-12 on it): 0.155 mm
+    # from the corner lands' mask openings at the 0.15 mm width gen_pcb.py draws them with (JLCPCB asks
+    # 0.15 mm from an opening), so that gen_pcb.py does not cut them back and
+    # the board's footprint stays this one. The courtyard keeps its size.
+    ys = y + 0.02
+    fp.line((-BODY / 2, -ys), (BODY / 2, -ys), "F.SilkS", SILK_W)
+    fp.line((-BODY / 2, ys), (BODY / 2, ys), "F.SilkS", SILK_W)
     fp.pin1_triangle(-CORNER_X - CORNER_W / 2 - 0.45, -CORNER_Y)
     fp.courtyard(MID_X + MID_W / 2 + 0.25, y + 0.2)
     fp.model(f"{MODELS}/LED_RGB_Everlight_19-337.wrl")
@@ -484,8 +511,15 @@ def kinghelm_fpc_24() -> Footprint:
         "2.0 mm high, flip lock (LCSC C3249999; Kinghelm drawing 8.01A0-C rev L, recommended PCB layout)",
         "FPC FFC connector 0.5mm 24 pin dual contact Kinghelm",
         ref_at=(0, -4.5), value_at=(0, 4.0))
+    # Solder mask 0.05 mm round each of the 24 contact lands since 2026-12-12 (JLC_MASK above says
+    # why; the drawing gives the lands, 0.25 +/-0.03 wide, and nothing on the mask): at the land's own
+    # size, a mask printed 0.05 mm off covers a fifth of a land's width and ends at the edge of a
+    # tail 0.15 mm wide. 0.15 mm of mask stays between two openings (JLCPCB's least: 0.10). The two
+    # holding lands keep their size: 1.6 mm wide, and a ground via stands 0.10 mm from each.
+    MASK = JLC_MASK
+    assert PITCH - PAD_W - 2 * MASK >= 0.15 - 1e-9
     for i in range(PINS):
-        fp.pad(1 + i, round((i - (PINS - 1) / 2) * PITCH, 4), pad_y, PAD_W, PAD_L)
+        fp.pad(1 + i, round((i - (PINS - 1) / 2) * PITCH, 4), pad_y, PAD_W, PAD_L, mask_margin=MASK)
     for x in (-MP_X, MP_X):
         fp.pad("MP", round(x, 4), mp_y, MP_W, MP_L)
 
@@ -524,7 +558,11 @@ def kinghelm_fpc_24() -> Footprint:
 def alps_skrtlae010() -> Footprint:
     BOSS_PITCH, HOLE = 4.25, 0.9          # land: 2 x 0.9 mm holes, 4.25 apart
     TERM_SPAN, TERM_W, MID_W = 3.2, 0.75, 0.6   # land: terminal pads 3.2 over all, 0.75 and 0.6 wide
-    TERM_BACK, TERM_FRONT = -1.8, -0.07   # land: 1.8 behind the boss line; front end 0.07 (drawing)
+    # land: the terminal pads run 1.8 back from the boss line itself. Until 2026-12-11 their front end was
+    # drawn 0.07 mm behind the line, a value measured off the drawing, which gives no number there: a
+    # second measurement and JLCPCB's own footprint for the part (C110293: 1.8 mm long, from the line of
+    # the holes) put the front end on the line.
+    TERM_BACK, TERM_FRONT = -1.8, 0.0
     HOLD_W, HOLD_FRONT = 1.3, 1.5        # land: holding pads 1.3 wide, 0.9 long, ending 1.5 in front
     HOLD_BACK = 0.65                      # drawn from 0.6 (0.62 measured); 0.65 keeps 0.2 mm from the boss holes
     HOLD_SPAN = 5.0                       # land: 5 over all (inner edges 2.4 apart)
@@ -537,6 +575,8 @@ def alps_skrtlae010() -> Footprint:
     # itself is 0.65 wide) and the holding pads start 0.05 mm further forward, so that all keep
     # 0.2 mm. The board's own rule is 0.25 mm; gen_pcb.py writes an exception of 0.2 mm for the
     # switches' own pads (climasense.kicad_dru).
+    # (2026-12-11: with the pads' front end on the boss line, the narrowed pad's front corner is the
+    # point nearest the hole, at these 0.2 mm exactly; it was 0.204 mm with the end 0.07 mm back.)
     outer_edge = BOSS_PITCH / 2 - HOLE / 2 - 0.2
     term_inner = TERM_SPAN / 2 - TERM_W
     outer_w = round(outer_edge - term_inner, 4)
@@ -666,7 +706,8 @@ def ti_drv_wson6() -> Footprint:
 #   layer (keep-out below), since only solder mask would lie between a track and that metal.
 # Solder mask and paste: no Vishay document gives any (datasheet 80007, application note 80201,
 # sensor board guide 80303, assembly instructions 80080 checked on 2026-12-06; research note). The
-# mask opens to each land's own size and the paste covers each land, as for every other part here.
+# paste covers each land. The mask opened to each land's own size until 2026-12-12 and opens 0.05 mm
+# round each land since (JLC_MASK above says why).
 # Area ratio at JLCPCB's 0.12 mm stencil: 0.79 x 0.85 / (2 x (0.79 + 0.85) x 0.12) = 1.7.
 # --------------------------------------------------------------------------
 def vishay_veml6031x00() -> Footprint:
@@ -685,20 +726,23 @@ def vishay_veml6031x00() -> Footprint:
         "footprint (https://www.vishay.com/docs/80007/veml6031x00.pdf, page 12)",
         "Vishay VEML6031X00 VEML6046X00 ambient light sensor",
         ref_at=(0, -2.3), value_at=(0, 2.3))
-    fp.pad(5, -sx, -PITCH / 2, SIDE_W, SIDE_H)
-    fp.pad(6, -sx, PITCH / 2, SIDE_W, SIDE_H)
-    fp.pad(3, sx, -PITCH / 2, SIDE_W, SIDE_H)
-    fp.pad(2, sx, PITCH / 2, SIDE_W, SIDE_H)
-    fp.pad(4, 0, -my, MID_W, MID_H)
-    fp.pad(1, 0, my, MID_W, MID_H)
+    MASK = JLC_MASK
+    fp.pad(5, -sx, -PITCH / 2, SIDE_W, SIDE_H, mask_margin=MASK)
+    fp.pad(6, -sx, PITCH / 2, SIDE_W, SIDE_H, mask_margin=MASK)
+    fp.pad(3, sx, -PITCH / 2, SIDE_W, SIDE_H, mask_margin=MASK)
+    fp.pad(2, sx, PITCH / 2, SIDE_W, SIDE_H, mask_margin=MASK)
+    fp.pad(4, 0, -my, MID_W, MID_H, mask_margin=MASK)
+    fp.pad(1, 0, my, MID_W, MID_H, mask_margin=MASK)
+    # mask between a side land's opening and a middle land's, the nearest pair (JLCPCB's least: 0.10)
+    assert min(PITCH - SIDE_H, SIDE_GAP / 2 - MID_W / 2) - 2 * MASK >= 0.2 - 1e-9
 
     fp.body(BODY_W, BODY_H)
     # silkscreen: the package's top and bottom edges, 0.11 outside it as on the SGP41, each in two
-    # pieces that end 0.2 mm short of the middle land (the middle lands reach past the package; the
+    # pieces that end 0.2 mm short of the middle land's mask opening (the middle lands reach past the package; the
     # side lands reach past its left and right edges, so those get no line), and the pin-1 dot below
     # pin 1, as the sensor board guide's assembly drawing (80303, page 6) has it
     y = BODY_H / 2 + 0.11
-    x_in = MID_W / 2 + 0.2 + SILK_W / 2
+    x_in = MID_W / 2 + MASK + 0.2 + SILK_W / 2
     for sy in (-1, 1):
         for sx_ in (-1, 1):
             fp.line((sx_ * x_in, sy * y), (sx_ * BODY_W / 2, sy * y), "F.SilkS", SILK_W)
@@ -735,9 +779,11 @@ def vishay_veml6031x00() -> Footprint:
 #     copper back from an unplated hole). Plated or not: no TDK document says; unplated, so that no
 #     copper and no solder can reach into the port.
 # Solder mask: no TDK document (datasheet, AN-1003, AN-100 revision 1.5, AN-1124) gives a mask
-# opening; AN-100 only says to follow the fab's rules. The mask opens over each land as over every
-# other part's (copper-defined lands), over the ring as a ring, and over the hole; between the
-# ring's inside and the hole the laminate stays under mask, so that no solder runs towards the port.
+# opening; AN-100 only says to follow the fab's rules. The mask opens over each land, over the ring
+# as a ring, and over the hole; between the ring's inside and the hole the laminate stays under
+# mask, so that no solder runs towards the port. Until 2026-12-12 the openings were the lands' and
+# the ring's own size; since then 0.05 mm round each (JLC_MASK above says why): 0.2 mm of mask
+# between two lands, 0.25 between a land and the ring, 0.21 between the ring and the hole.
 # Origin: the package's centre. At rotation 0 the port is at the bottom (+y).
 # --------------------------------------------------------------------------
 def tdk_ics43434() -> Footprint:
@@ -772,15 +818,16 @@ def tdk_ics43434() -> Footprint:
         "TDK InvenSense ICS-43434 MEMS microphone I2S bottom port",
         ref_at=(0, -2.6), value_at=(0, 2.7))
     lands = ((1, -ACROSS, far_y), (6, 0.0, far_y), (5, ACROSS, far_y), (2, -ACROSS, near_y), (4, ACROSS, near_y))
+    MASK = JLC_MASK
     for number, x, y in lands:
-        fp.pad(number, x, y, LAND_W, LAND_H, paste=False)
+        fp.pad(number, x, y, LAND_W, LAND_H, paste=False, mask_margin=MASK)
         fp.paste(x, y, PASTE_W, PASTE_H)
     # ground ring (pin 3): a custom pad whose anchor is a small circle on the ring's right side
     r_mid, ring_w = (RING_IN + RING_OUT) / 4, (RING_OUT - RING_IN) / 2   # 0.6625, 0.300
     fp.pad_numbers.append("3")
     fp.items.append(S(
         "pad", "3", Sym("smd"), Sym("custom"), S("at", round(r_mid, 4), port_y), S("size", ring_w, ring_w),
-        S("layers", "F.Cu", "F.Mask"),
+        S("layers", "F.Cu", "F.Mask"), S("solder_mask_margin", MASK),
         S("options", S("clearance", Sym("outline")), S("anchor", Sym("circle"))),
         S("primitives", S("gr_circle", S("center", round(-r_mid, 4), 0), S("end", 0, 0),
                           S("width", round(ring_w, 4)), S("fill", Sym("no")))),
@@ -817,13 +864,22 @@ def tdk_ics43434() -> Footprint:
             S("primitives", S("gr_poly", S("pts", *rel), S("width", 0), S("fill", Sym("yes")))),
             S("uuid", fp._uid())))
     fp.npth(0, port_y, HOLE)
+    # the mask that is left: between two lands, between a near-row land's corner and the ring, between
+    # the ring and the hole's own opening (JLCPCB's least: 0.10)
+    corner = math.hypot(ACROSS - LAND_W / 2, port_y - (near_y + LAND_H / 2)) - RING_OUT / 2
+    assert min(ROWS - LAND_H, ACROSS - LAND_W, corner) - 2 * MASK >= 0.2 - 1e-9
+    assert RING_IN / 2 - MASK - HOLE / 2 >= 0.2
 
     fp.body(BODY_W, BODY_H)
     # silkscreen: the package's top and bottom edges, 0.11 outside it as on the SGP41 (no side lines:
-    # the WS and SCK vias sit beside the package), and a pin-1 dot left of pin 1, outside the package
+    # the WS and SCK vias sit beside the package), and a pin-1 dot left of pin 1, outside the package.
+    # The line at the far row stands MASK further out since 2026-12-12 (0.16 outside the package): the
+    # row's openings reach 0.075 mm from the package's edge, and the line, 0.15 mm wide on the board,
+    # keeps 0.16 mm from them (JLCPCB: 0.15).
     y = BODY_H / 2 + 0.11
     for sy in (-1, 1):
-        fp.line((-BODY_W / 2, sy * y), (BODY_W / 2, sy * y), "F.SilkS", SILK_W)
+        ys = sy * (y + (MASK if sy < 0 else 0))
+        fp.line((-BODY_W / 2, ys), (BODY_W / 2, ys), "F.SilkS", SILK_W)
     x1 = -BODY_W / 2 - 0.35
     fp.poly([(x1 - 0.15, far_y - 0.15), (x1 + 0.15, far_y - 0.15), (x1 + 0.15, far_y + 0.15), (x1 - 0.15, far_y + 0.15)],
             "F.SilkS")

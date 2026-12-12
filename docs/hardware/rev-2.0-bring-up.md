@@ -28,7 +28,8 @@ Measure against TP4 (GND, middle of the board) or TP13. All test pads are on the
 1. **Look,** with a magnifier and JLCPCB's X-ray pictures:
    - pin 1 of U1, U2, U3, U8, U10, U11, U13 and D1 (the placement preview's list in [`ordering.md`](ordering.md));
    - R3 and R4 (the buck converter's divider) and R22 (the board ID) present and flat on both lands;
-   - no bridge between U2's pins 2 and 3 (0.5 mm pitch) or on U1.
+   - no bridge between U2's pins 2 and 3 (0.5 mm pitch) or on U1;
+   - J1's sixteen contacts, from behind the connector: each lies on its land with solder along both of its sides, and none stands above its land. The lands are HRO's since 2026-12-11 and end 0.16 mm past the contacts' tips (revision 1.0's ended 0.69 mm past them), so little solder shows beyond a tip, and that is no fault ([`footprints.md`](footprints.md#lands-by-the-makers-drawings-2026-12-11)).
 2. **Resistance, unpowered,** from TP4 to TP23 (USB), TP1 (5V), TP2 (3V3), TP3 (3VS), TP28 (R5V, the LD2412's 5 V), TP18 (VGH), TP20 (VGL) and TP27 (SH2): none below about 100 Ω once it has settled (the capacitors charge from the meter). TP1 to TP2: not near 0 Ω (a bridge at U2's pins 2 and 3 would show here).
 3. **First power at 3.5 V, not 5 V:** the lab supply on TP23 and TP4, 3.5 V, limit 100 mA. Why: an open R3 (a tombstoned 0402) or a bridge at U2 puts the buck converter's input straight onto `+3V3`, and neither shows in step 2. At 5 V that destroys the module (VDD33 at most 3.6 V, ESP32-C6-WROOM-1 datasheet 1.4, table 6-1); at 3.5 V the module is within its 3.0 to 3.6 V, U10 is on (it switches on from 2.45 V at the most, TPS25200 datasheet, UVLO), and U2 regulates from 2.5 V (TPS62A01 datasheet). Expect a few tens of mA; the empty chip restarts about once a second, as on 1.0.
 
