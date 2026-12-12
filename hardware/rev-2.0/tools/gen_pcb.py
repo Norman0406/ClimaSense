@@ -341,7 +341,7 @@ USB_PAD = (35.4, 22.1)         # VBUS's test pad (TP23), on the back, on the via
 #   Ground: pin 5 into the exposed pad's land, and from that land out of the chip's right side
 #   into C29's upper pad, 0.5 mm wide (TI: the pad to ground "using wide and short copper"), with
 #   two vias, one above the capacitor and one right of it. No via in the pad (gen_footprints.py).
-#   R23 (limit, 71.5 k since 2026-12-08) lies above the limit pin, its pad 1 over the pin and its ground pad to the
+#   R23 (limit, 60.4 k since 2026-12-09; 71.5 k the day before) lies above the limit pin, its pad 1 over the pin and its ground pad to the
 #   left of it: 1.0 mm of track between its pad and the pin's land (TI: as short as possible).
 #   It lies, and to the left, to keep the chip's pin-1 mark free: the mark is a triangle above the
 #   output pin, its base from 43.2 to 43.8 at y 22.5, its tip at 43.5 / 22.9 (Norman, 2026-12-06;
@@ -1854,7 +1854,9 @@ PREROUTED = PREROUTED + U9_GND
 
 # USB-C source current (2026-12-08, Norman; docs/decisions.md, "Reading the USB-C source's current").
 # IO1 (pin 9, ADC1 channel 1) reads CC1 and CC2 through 100 kOhm each (R26, R27) with 100 nF (C32) at
-# the pin; SENS_EN moves to IO8 (pin 10), whose 10 k R8 is its pull-up now (R5 goes).
+# the pin; SENS_EN moves to IO8 (pin 10), whose 10 k R8 is its pull-up now (R5 goes). (A day later,
+# 2026-12-09, SENS_EN moved on to IO10, pin 11, with R21 as its pull-down, and IO8 with R8 became the
+# panel's reset: docs/decisions.md, "Revision 2.0: sensor rail off by default".)
 # - CC1 is walled in on the top layer by VBUS, the D- loop, U1 and D+'s via. It leaves R1's land
 #   westwards, passes R1's ground land 0.24 mm off and drops through a via at (30.8, 23.7), where R1's
 #   ground via stood (its ring reaches 0.1 mm into the ground strip USB_GROUND_AREAS at the strip's
