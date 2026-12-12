@@ -30,6 +30,20 @@ TEST(SourceCurrent, EachSourceReadsInsideItsClass)
     }
 }
 
+TEST(SourceCurrent, EachSourceStaysInItsClassWithTheAdcsError)
+{
+    // The ADC's total error in its 0 to 1.3 V range, which board.cpp sets (ESP32-C6 datasheet v1.6,
+    // table 5-6, ATTEN1). With the next range's +-23 mV the default's highest reading would reach the
+    // 1.5 A threshold.
+    constexpr int kAdcErrorMv = 12;
+    struct Range { int cc_min_mv, cc_max_mv; SourceCurrent expected; };
+    for (const Range r : {Range{250, 610, SourceCurrent::Default}, Range{700, 1160, SourceCurrent::A1_5},
+                          Range{1310, 2040, SourceCurrent::A3_0}}) {
+        EXPECT_EQ(board::classify_cc_mv(r.cc_min_mv * 507 / 1000 - kAdcErrorMv), r.expected) << r.cc_min_mv;
+        EXPECT_EQ(board::classify_cc_mv(r.cc_max_mv * 517 / 1000 + kAdcErrorMv), r.expected) << r.cc_max_mv;
+    }
+}
+
 TEST(SourceCurrent, RadarOnlyFromOnePointFiveAmps)
 {
     EXPECT_FALSE(board::radar_allowed(SourceCurrent::Unknown));

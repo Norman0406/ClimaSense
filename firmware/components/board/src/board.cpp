@@ -78,8 +78,14 @@ esp_err_t release_pins(int sda, int scl)
     return gpio_config(&cfg);
 }
 
-// CC_SENSE: ADC1 with 6 dB of attenuation (about 0 to 1.3 V, the node reaches 1.05 V at most), its
-// readings in mV through the chip's curve-fitting calibration.
+// CC_SENSE: ADC1 at 2.5 dB of attenuation, the chip's range of 0 to 1.3 V with a total error of
+// +-12 mV (ESP32-C6 datasheet v1.6, table 5-6, ATTEN1); the node reaches 1.055 V at most. The
+// thresholds in source_current.h are laid out for this range. Not the next one (6 dB, 0 to 1.9 V,
+// +-23 mV, set until 2026-12-12): with it a source at the edge of its class can read as the
+// neighbouring one. The same value goes to the channel and to the calibration. Readings in mV
+// through the chip's curve-fitting calibration.
+constexpr adc_atten_t kCcAtten = ADC_ATTEN_DB_2_5;
+
 esp_err_t setup_cc_adc()
 {
     adc_unit_t unit{};
@@ -88,13 +94,13 @@ esp_err_t setup_cc_adc()
     unit_cfg.unit_id = unit;
     ESP_RETURN_ON_ERROR(adc_oneshot_new_unit(&unit_cfg, &g_adc), kTag, "ADC unit");
     adc_oneshot_chan_cfg_t chan_cfg{};
-    chan_cfg.atten = ADC_ATTEN_DB_6;
+    chan_cfg.atten = kCcAtten;
     chan_cfg.bitwidth = ADC_BITWIDTH_DEFAULT;
     ESP_RETURN_ON_ERROR(adc_oneshot_config_channel(g_adc, g_cc_channel, &chan_cfg), kTag, "ADC channel");
     adc_cali_curve_fitting_config_t cali_cfg{};
     cali_cfg.unit_id = unit;
     cali_cfg.chan = g_cc_channel;
-    cali_cfg.atten = ADC_ATTEN_DB_6;
+    cali_cfg.atten = kCcAtten;
     cali_cfg.bitwidth = ADC_BITWIDTH_DEFAULT;
     return adc_cali_create_scheme_curve_fitting(&cali_cfg, &g_adc_cali);
 }

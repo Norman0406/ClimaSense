@@ -22,6 +22,8 @@ enum class SourceCurrent : uint8_t {
 
 // The node's thresholds, in mV: below 100 no source pull-up, 100 to 338 USB's default, 338 to 630
 // 1.5 A, above 630 3.0 A. With the ADC's +-12 mV, the readings of each class keep 5 to 22 mV from them.
+// The +-12 mV are those of the ADC's 0 to 1.3 V range (ESP32-C6 datasheet v1.6, table 5-6), which
+// board.cpp sets; with the next range's +-23 mV the classes would no longer keep apart.
 inline constexpr int kSourceNoneBelowMv = 100;
 inline constexpr int kSource1A5FromMv = 338;
 inline constexpr int kSource3A0FromMv = 630;
