@@ -165,7 +165,7 @@ Which of IO18 and IO19 sends and which receives can still be swapped; the UART g
 - **Enable:** turns on above 1.9 V and off below 0.6 V (section 5.5), so IO3 drives it directly; R15 holds it off in reset. Leakage ±2 µA.
 - **Soft start:** the output rises in 2.05 to 3.2 ms (section 5.6, with 1 µF and 100 Ω), so the module's own input capacitors charge slowly. Whether the surge then stays under the limit below is to be measured on a module.
 - **Off:** while disabled it blocks reverse current and pulls its output down through 480 to 625 Ω. The radar's supply is then really off (the LD2410C's Bluetooth rule depended on that).
-- **Limit:** from TI's equation 1 with a 1 % resistor, **374 kΩ gives 206 to 316 mA** (258 typical; 204 to 317 mA with the resistor's 100 ppm/K over 0 to 85 °C as well, 2026-12-10). The lowest limit stays above Hi-Link's "more than 200 mA", and the highest is what the radar's branch can take in any fault. 383 kΩ would give 200 to 309 mA, exactly on Hi-Link's figure. Both are within TI's 33 to 1100 kΩ.
+- **Limit (330 kΩ since the pre-order check of 2026-12-12):** from TI's equation 1 with a 1 % resistor, **330 kΩ gives 238 to 353 mA** (293 typical; 236 to 355 mA with the resistor's 100 ppm/K over 0 to 85 °C as well). It is the middle of what R28 may be: 383 kΩ puts the lowest limit on Hi-Link's "more than 200 mA", 285 kΩ the highest on the 0.4 A that the budget of 1.2 A leaves beside the board's 0.8 A. Until then, and in what follows: **374 kΩ gives 206 to 316 mA** (258 typical; 204 to 317 mA with the resistor's 100 ppm/K over 0 to 85 °C as well, 2026-12-10). The lowest limit stays above Hi-Link's "more than 200 mA", and the highest is what the radar's branch can take in any fault. 383 kΩ would give 200 to 309 mA, exactly on Hi-Link's figure. Both are within TI's 33 to 1100 kΩ.
 - **Why this part:** it is already on the BOM (no new part type at JLCPCB), and its footprint follows TI's land pattern and passed both pre-order checks. It limits the current as well as switching. A plain load switch would give the radar's branch no limit of its own.
 
 **The budget: 1.2 A** (Norman, 2026-12-09: "we also likely need to raise our power budget", then "Let's pick 1.2 A" over the 1.12 A worked out here):
@@ -173,7 +173,7 @@ Which of IO18 and IO19 sends and which receives can still be swapped; the UART g
 | On `+5V`, behind U10 | Current |
 | --- | --- |
 | The board's own worst case, unchanged | 0.8 A |
-| The radar's branch: its switch's highest limit (374 kΩ) | **0.32 A** (was the Qwiic port's 0.2 A) |
+| The radar's branch: its switch's highest limit (374 kΩ; 0.36 A with 330 kΩ since 2026-12-12, which leaves 0.04 A unassigned) | **0.32 A** (was the Qwiic port's 0.2 A) |
 | Headroom, not given to any load | 0.08 A |
 | **Total** | **1.2 A** (was 1.0 A) |
 | U10's lowest limit: at least 1.2 times the total, the rule of 2026-12-08 | 1.44 A: **R23 = 60.4 kΩ gives 1.47 to 1.75 A** (TI's equation 1, 1 % resistor; 1.46 to 1.76 A with its 100 ppm/K over 0 to 85 °C as well, 2026-12-10; 61.9 kΩ, the next value up, would give 1.43 A at the least, under it) |
@@ -355,7 +355,7 @@ Ours:
 
 | What | When |
 | --- | --- |
-| The LD2412's 5 V switch: a second TPS25200 with 374 kΩ ("Power") | drawn 2026-12-09 (U13, R28, C34); its limit 0.20 to 0.32 A checked 2026-12-10 |
+| The LD2412's 5 V switch: a second TPS25200 with 374 kΩ ("Power") | drawn 2026-12-09 (U13, R28, C34); its limit 0.20 to 0.32 A checked 2026-12-10; R28 330 kΩ since 2026-12-12, 0.24 to 0.36 A |
 | The power budget: 1.2 A, R23 60.4 kΩ (decided); U10's and C29's fault heat at 1.76 A | done 2026-12-10 ("Power") |
 | The island's lines and the 5 V tracks drawn as decided in "Second round" | drawn 2026-12-09 |
 | J6 against Hi-Link's drawings (both manuals' dimension figures and pin tables) | checked 2026-12-10: holes, pitch, rows and pin order agree |

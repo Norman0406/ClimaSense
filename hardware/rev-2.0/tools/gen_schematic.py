@@ -62,9 +62,12 @@ RES = {  # value -> (LCSC, MPN)
     # checked at LCSC on 2026-12-09: an extended part, 260,800 in stock; +-1 %, +-100 ppm/K).
     # Until 2026-12-09 71.5k, C43534.
     "60.4k": ("C25911", "0402WGF6042TCE"),
-    # the radar's 5 V switch's current limit, R28 (checked at LCSC on 2026-12-09: an extended part,
-    # 6,700 in stock; +-1 %, +-100 ppm/K)
-    "374k": ("C25781", "0402WGF3743TCE"),
+    # the radar's 5 V switch's current limit, R28: 330k since the pre-order check of 2026-12-12 (238 to
+    # 353 mA by TI's equation 1 with +-1 %, the middle between Hi-Link's "more than 200 mA" at the lowest
+    # limit and the 0.4 A the budget of 1.2 A leaves the radar's branch at the highest; 374k, C25781,
+    # gave 206 to 316 mA, 3 % over Hi-Link's figure). Checked at JLCPCB on 2026-12-12: an extended
+    # part, 580,368 in stock; +-1 %, +-100 ppm/K; JLCPCB's drawing has the same lands as C25781's.
+    "330k": ("C25778", "0402WGF3303TCE"),
 }
 C0603 = "Capacitor_SMD:C_0603_1608Metric"
 CAP = {  # value -> (footprint, LCSC, MPN)
@@ -917,7 +920,7 @@ def build(lib: Library) -> Schematic:
     #   is C29 alone, 1 uF against the 10 uF a device may have (USB 2.0, 7.2.4.1).
     # - Current limit, set by R23 from ILIM to ground, from the board's power budget (2026-12-09,
     #   Norman: 1.2 A with the radar; docs/hardware/rev-2.0.md, "Power budget"): the board's own worst
-    #   case 0.8 A, the radar's branch at its switch's highest limit 0.32 A, 0.08 A not given to any
+    #   case 0.8 A, the radar's branch at its switch's highest limit 0.36 A, 0.04 A not given to any
     #   load; U10's lowest limit at least 1.2 times that, 1.44 A. 60.4 k gives 1.47 to 1.75 A by TI's
     #   equation (1) with the resistor's 1 % and 100 ppm/K over 0 to 85 degC (61.9 k, the next value
     #   up, falls short: 1.43 A). Before that (2026-12-08, Norman): the board's own worst case on +5V,
@@ -1036,8 +1039,8 @@ def build(lib: Library) -> Schematic:
     # U13 is U10's part, a TPS25200 (TI SLVSCJ0F): the firmware switches the LD2412 off when the
     # source offers only USB's default current and to measure its heat; switched off it blocks reverse
     # current and pulls its output down through 480 to 625 ohm. Its EN turns on above 1.9 V and off
-    # below 0.6 V (5.5), so IO3 drives it; R15 holds it low in reset. R28 sets its limit to 206 to
-    # 316 mA (TI's equation (1), 1 % resistor; 258 mA typical): the lowest above Hi-Link's "more than
+    # below 0.6 V (5.5), so IO3 drives it; R15 holds it low in reset. R28 sets its limit to 238 to
+    # 353 mA (TI's equation (1), 1 % resistor; 293 mA typical): the lowest above Hi-Link's "more than
     # 200 mA" for the LD2412, the highest the radar's row in the power budget. C34, 100 nF at IN, as
     # TI asks "for all applications" (8.2.2.2, 8.4.1). C35, 22 uF at OUT, as TI draws it (figure 8-2),
     # since the risk review of 2026-12-09 (Norman): Hi-Link measured the LD2412's peak at 191.7 mA
@@ -1056,7 +1059,7 @@ def build(lib: Library) -> Schematic:
     sch.label(u_rsw, "4", "RADAR_EN")
     sch.label(u_rsw, "2", "RADAR_ILIM")
     sch.nc(u_rsw, "3")
-    r_rlim = res("374k", 287.02, 233.68)                       # R28
+    r_rlim = res("330k", 287.02, 233.68)                       # R28
     sch.label_at(*r_rlim.pos(1), "RADAR_ILIM", 180)
     sch.power_at(*r_rlim.pos(2), "GND", (0, 1))
     cap_between("100nF", 220.98, 220.98, "+5V")               # C34
@@ -1081,7 +1084,7 @@ def build(lib: Library) -> Schematic:
     cap_net("22uF", 307.34, 236.22, "RADAR_5V")              # C35
     sch.text(213.36, 254.0,
              "J6: fit ONE module by hand, the LD2412 (pins 1-7) or the LD2410S (pins 8-12).\\n"
-             "U13 limits the LD2412's 5 V to 206-316 mA (R28); off while RADAR_EN is low (R15).\\n"
+             "U13 limits the LD2412's 5 V to 238-353 mA (R28); off while RADAR_EN is low (R15).\\n"
              "Never drive RADAR_RX high while the fitted module's supply is off.", size=1.27)
     # Series resistors in the microphone's clock and word select (2026-12-09, Norman), drawn last
     # so that no other reference changes: R29 in SCK, R30 in WS. Both lines run some 115 mm to the

@@ -290,7 +290,7 @@ Checks, on the board of a full run (no `--keep`):
 4. **SHT45 heater during an SCD41 measurement:** the decision of 2026-12-08 allows the overlap on heat grounds. The supply step is an estimated 10–25 mV against the SCD41's 30 mV. Keep it, or add "heater only outside SCD41 measurements" to the heater's rules for when the firmware uses it? **Open:** Norman asked whether the budget could be raised instead. The budget is not the limit: the 30 mV is Sensirion's ripple rule for the SCD41's supply, and the step comes from the heater's current through the regulator and the copper, whatever the budget. A weaker heater setting or the scheduling rule are the two ways.
 5. **Release 0.15.0** before the boards arrive. It is the first image a 2.0 board needs. Tagging is your call.
 
-R28 stays at 374 kΩ if C35 is accepted. The power pass's alternative, 340 kΩ (230–344 mA), would spend the budget's last 0.02 A of margin and is not needed with the capacitor.
+(Reversed by the pre-order check of 2026-12-12: R28 is 330 kΩ, `docs/decisions.md`.) R28 stays at 374 kΩ if C35 is accepted. The power pass's alternative, 340 kΩ (230–344 mA), would spend the budget's last 0.02 A of margin and is not needed with the capacitor.
 
 ## Not verified
 

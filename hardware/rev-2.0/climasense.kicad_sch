@@ -7650,7 +7650,7 @@
 		)
 		(uuid "bfff5613-d377-5572-bedf-e19bd6279ab3")
 	)
-	(text "J6: fit ONE module by hand, the LD2412 (pins 1-7) or the LD2410S (pins 8-12).\nU13 limits the LD2412's 5 V to 206-316 mA (R28); off while RADAR_EN is low (R15).\nNever drive RADAR_RX high while the fitted module's supply is off."
+	(text "J6: fit ONE module by hand, the LD2412 (pins 1-7) or the LD2410S (pins 8-12).\nU13 limits the LD2412's 5 V to 238-353 mA (R28); off while RADAR_EN is low (R15).\nNever drive RADAR_RX high while the fitted module's supply is off."
 		(exclude_from_sim no)
 		(at 213.36 254 0)
 		(effects
@@ -17058,7 +17058,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "374k"
+		(property "Value" "330k"
 			(at 289.56 233.68 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -17102,7 +17102,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C25781"
+		(property "LCSC" "C25778"
 			(at 287.02 233.68 0)
 			(hide yes)
 			(show_name no)
@@ -17113,7 +17113,7 @@
 				)
 			)
 		)
-		(property "MPN" "0402WGF3743TCE"
+		(property "MPN" "0402WGF3303TCE"
 			(at 287.02 233.68 0)
 			(hide yes)
 			(show_name no)
