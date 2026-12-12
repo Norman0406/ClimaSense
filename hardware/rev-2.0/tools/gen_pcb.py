@@ -511,6 +511,8 @@ PREROUTED = (
     )),
     # (Pin 7, the interrupt, is not wired to the module since 2026-12-06: its line IO0 carries the
     # microphone's data. Until then a stub left it through a via at 56.7 / 24.3.)
+    # (2026-12-12: C14 left this group's side of the sensor for the supply pins; the block after _moved,
+    # further down, moves it and redraws its two links. What follows describes the copper before that.)
     # Ground of the sensor and its two capacitors, all drawn here: left to the router, the
     # pads were walled in by the supply line in every seed. The top pair runs along y 23.5
     # (0.39 mm above C14's supply pad); C14's ground pad takes a stub down from it, and the run
@@ -2504,6 +2506,48 @@ _moved("USB_DN", "J1.B7", {(32.3, 26.8): (32.3, J1_Y), (33.3, 26.8): (33.3, J1_Y
 _moved("USB_DP", "J1.A6", {(32.8, 26.8): (32.8, J1_Y), (33.8, 26.8): (33.8, J1_Y)})
 _moved("VBUS", "J1.A4", {(30.6, 26.75): (30.65, J1_Y), (30.6, 24.7): (30.65, 24.75),
                           (35.5, 26.75): (35.45, J1_Y), (35.5, 24.4): (35.45, 24.45)})
+# 2026-12-12 (pre-order check; blind layout review, B1, confirmed by its verifier as a quality point):
+# the BMP581's 100 nF C14 moves from beside C13, right of the sensor, to above the sensor's top left
+# corner, at its supply pins. Bosch draws one 100 nF at VDD (pin 10) and one at VDDIO (pin 1) in every
+# connection diagram (BST-BMP581-DS004-13, figures 24 to 28); on this board both stood at pins 5 and 6
+# (SDO and CSB, inputs tied to the supply), and the feed reached pins 10 and 1 first: 15 mm of 0.2 mm
+# track from either capacitor to pin 10, a loop of about 25 mm2 round the package (revision 1.0 fed the
+# capacitors first and had 5.3 mm). Now the feed comes down x 104.9 as before, C14's supply land hangs
+# on it by a 0.5 mm stub at y 22.7, 0.8 mm above the corner where the feed turns to the two pins, and
+# its ground land joins the ground run of pins 8 and 9 where that run starts, at 107.0 / 23.5: 3.6 mm
+# of track to pin 10, 2.0 mm to pin 9, one 0.2 mm track into each land (pad balance). C13 stays at
+# pins 5 and 6. Nothing changes inside the sensor's solder mask window or within 0.2 mm of it: the new
+# ground link meets the run at y 23.5, where the joins of the stubs lie. All on the top layer; no via.
+assert PLACEMENT["C14"] == (110.035, 24.3, 0), PLACEMENT["C14"]
+PLACEMENT["C14"] = (105.865, 22.7, 0)          # its lands at x 105.4 (supply) and 106.33 (ground)
+# The sensor's name stood where the capacitor is now (107.0 / 22.9): 1.5 mm further up, above the capacitor.
+assert ("BMP581", 107.0, 22.9, 0.8) in SILK_LABELS
+SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] != "BMP581") + (("BMP581", 107.0, 21.4, 0.8),)
+
+
+def _regrouped(net, pad, pads=(), add=(), drop=()):
+    """One hand-drawn group (its net and a pad it lists) with pads and tracks added and tracks dropped;
+    every track to drop must be there."""
+    global PREROUTED
+    out, hit = [], 0
+    for g in PREROUTED:
+        if g["net"].lstrip("/") == net and pad in g["pads"]:
+            hit += 1
+            assert all(any(t[1] == d for t in g["tracks"]) for d in drop), (net, pad, drop)
+            g = dict(g, pads=tuple(g["pads"]) + tuple(pads),
+                     tracks=tuple(t for t in g["tracks"] if t[1] not in drop) + tuple(add))
+        out.append(g)
+    assert hit == 1, (net, pad, hit)
+    PREROUTED = tuple(out)
+
+
+_regrouped("+3V3_SENS", "U8.10", pads=("C14.1",), add=(
+    (0.2, ((104.9, 22.7), (104.9, 23.5), (105.8, 23.5))),     # the feed's last piece, into the corner of the two pins' join
+    (0.2, ((104.9, 22.7), (105.4, 22.7))),                    # and the capacitor on it
+))
+_regrouped("GND", "U8.9", drop=(((110.5, 23.5), (110.5, 24.3)),), add=(
+    (0.2, ((106.33, 22.7), (106.8, 22.7), (107.0, 22.9), (107.0, 23.5))),
+))
 
 
 def P(x, y):
