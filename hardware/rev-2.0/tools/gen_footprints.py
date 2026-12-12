@@ -958,10 +958,14 @@ def hilink_ld2412_ld2410s() -> Footprint:
     W, H = 11.0, 28.0                      # LD2412, upright
     yt, yb = -H / 2 + 0.9, H / 2 - 0.9     # its rows, 0.9 mm in from the short ends
     top = [(1, "TX"), (2, "RX"), (3, "GND"), (4, "3V3")]
+    # The upper row's names 1.75 mm from the pads' centres (1.65 until the pre-order check's red team,
+    # 2026-12-12): at 1.0 mm height they stood 0.18 to 0.21 mm from the pads' openings (0.29 at 0.8 mm);
+    # JLCPCB removes silkscreen within 0.15 mm of an opening and recommends 0.25 ("Technical Guidance:
+    # Character Design Specifications", read 2026-12-12). Now 0.28 to 0.31 mm, as the lower row has.
     for i, (n, name) in enumerate(top):
         x = round(-W / 2 + 1.69 + i * P, 3)
         fp.hole(n, x, yt, PAD, HOLE)
-        fp.text(name, (x, round(yt + 1.65, 3)), "F.SilkS", size=SILK_H, width=SILK_CHAR_W, thickness=0.15)
+        fp.text(name, (x, round(yt + 1.75, 3)), "F.SilkS", size=SILK_H, width=SILK_CHAR_W, thickness=0.15)
     for i, (n, name) in enumerate([(5, "OUT"), (6, "GND"), (7, "5V")]):
         x = round(-W / 2 + 2.96 + i * P, 3)
         fp.hole(n, x, yb, PAD, HOLE)
@@ -980,9 +984,11 @@ def hilink_ld2412_ld2410s() -> Footprint:
     # Both modules' outlines and names on the silkscreen as well (Norman, 2026-12-09), to place the
     # one fitted by hand; gen_pcb's clear_silk cuts the lines back from the pads.
     # the LD2412's right side gives way to the LD2410S's pin names
-    # (0.85 mm beyond the first and last name's centre since the names are 1.0 mm high, 0.75 mm before:
-    # at 0.75 mm KiCad's rule check measured 0.06 mm from the line's end to "OT2", under its 0.10 mm)
-    gap = (round(-S2 + 1.62 - 0.85, 3), round(-S2 + 1.62 + 4 * P + 0.85, 3))
+    # (0.90 mm beyond the first and last name's centre: 0.75 mm while the names were 0.8 mm high; at
+    # 1.0 mm KiCad's rule check measured 0.06 mm from the line's end to "OT2", under its 0.10 mm, so
+    # 0.85, which left 0.156 mm, on JLCPCB's least gap between two silkscreen strokes, 0.15 mm (same
+    # page); 0.90 since the red team of 2026-12-12)
+    gap = (round(-S2 + 1.62 - 0.90, 3), round(-S2 + 1.62 + 4 * P + 0.90, 3))
     fp.line((W / 2, gap[0]), (W / 2, -H / 2), "F.SilkS", SILK_W)
     fp.line((-W / 2, -H / 2), (-W / 2, H / 2), "F.SilkS", SILK_W)
     fp.line((W / 2, H / 2), (W / 2, gap[1]), "F.SilkS", SILK_W)
