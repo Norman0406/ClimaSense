@@ -1095,10 +1095,13 @@ def build(lib: Library) -> Schematic:
     # 3 alone (16.5 ohm; ESP32-C6 datasheet 1.6, table 5-4). With 33 ohm the source met the line only
     # at its lower end and only if strength 1 is 66 ohm; at the default strength the far end went
     # beyond the microphone's VDD + 0.3 V (DS-000069, table 6). With 100 ohm the source is at or above
-    # the line at the firmware's strength 1, so the edge arrives once and stays at the rail, and at
-    # any strength the peak stays at or below 3.5 V; the edge at the microphone takes 10 ns at most
-    # against the 25 ns allowed (table 5). R30 sits 2 mm from pin 8, R29 on the top layer 12 mm along SCK's
-    # line, where the bundle has room.
+    # the line at the firmware's strength 1, so the edge arrives once and stays at the rail; at the
+    # default strength the peak stays at or below about 3.45 V; at the strongest (16.5 ohm) an ideal
+    # step reaches 3.67 V at the line's upper end (under 3.6 V only up to 140 ohm): never strength 3
+    # on these two pins (corrected 2026-12-12 after the check's third red team; "at any strength at
+    # or below 3.5 V" before). The edge at the microphone takes 10 ns at most against the 25 ns
+    # allowed (table 5). R30 sits 2 mm from pin 8, R29 on the top layer 12 mm along SCK's line, where
+    # the bundle has room.
     for net, y in (("MIC_SCK", 306.07), ("MIC_WS", 313.69)):
         r = res("100R", 210.82, y, horizontal=True)
         sch.label_at(*r.pos(1), net + "_MCU", 180)
