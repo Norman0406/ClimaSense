@@ -2416,7 +2416,7 @@ def _moved(net, pad, moves):
 
 
 # The land centres lie nearer the part's middle than KiCad's (the resistors' 0.95 mm apart instead of
-# 1.02, the 0603 capacitors' 1.44 instead of 1.55, the 0805s' 1.81 or 1.84 instead of 1.90, the diodes'
+# 1.02, the 0603 capacitors' 1.44 (C3, a +-0.20 mm part: 1.51) instead of 1.55, the 0805s' 1.81 or 1.84 instead of 1.90, the diodes'
 # 3.27 instead of 3.30), and the hand-drawn tracks were drawn to KiCad's. Three rules, so that a track
 # still meets its land on the land's centre line (audit_pcb.py lists the others):
 # - A part with a hand-drawn track that crosses one of its lands moves along its own axis, so that
@@ -3569,7 +3569,8 @@ def main():
             # apertures of 1.8 x 1.8 mm centred 1.25 mm from the middle (figure 4b), instead of
             # KiCad's four of 1.93 x 1.93 mm at 1.2 mm. Since the pads' apertures shrank, the centre
             # pad had 64 % of its area in paste against the pads' 54 %; Sensirion's drawing has 56 %
-            # in the centre and 57 % on the pads, and so has the board now (56 % and 54 %).
+            # in the centre and 57 % on the pads, and so has the board now (56 % and 57 %: the pads'
+            # apertures are 1.25 x 0.55 mm on lands of 1.5 x 0.8 mm; corrected 2026-12-12).
             centre = [pad for pad in fp.Pads() if not pad.GetNumber() and pad.IsOnLayer(pcbnew.F_Paste)
                       and not pad.IsOnLayer(pcbnew.F_Cu)]
             assert len(centre) == 4, "the SCD41 footprint's centre paste is not four apertures any more"

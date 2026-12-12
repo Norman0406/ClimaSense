@@ -555,6 +555,8 @@ def kinghelm_fpc_24() -> Footprint:
 # (Tried the same day and dropped: the signal on the middle terminal and ground on the outer ones.
 # The signal then has to leave the middle pad on the bottom layer right below the switch, where the
 # lines from the module's lower pin row pass; one of them stayed open in every seed of three runs.)
+# (2026-12-09: done after all. On the board EN and BOOT are on the middle terminal, pad 2, and enter
+# it from below on hand-drawn tracks, PREROUTED in gen_pcb.py; the outer terminals, pad 1, are ground.)
 # --------------------------------------------------------------------------
 def alps_skrtlae010() -> Footprint:
     BOSS_PITCH, HOLE = 4.25, 0.9          # land: 2 x 0.9 mm holes, 4.25 apart
@@ -709,7 +711,8 @@ def ti_drv_wson6() -> Footprint:
 # sensor board guide 80303, assembly instructions 80080 checked on 2026-12-06; research note). The
 # paste covers each land. The mask opened to each land's own size until 2026-12-12 and opens 0.05 mm
 # round each land since (JLC_MASK above says why).
-# Area ratio at JLCPCB's 0.12 mm stencil: 0.79 x 0.85 / (2 x (0.79 + 0.85) x 0.12) = 1.7.
+# Area ratio at JLCPCB's 0.12 mm stencil: 0.79 x 0.85 / (2 x (0.79 + 0.85) x 0.12) = 1.7; at the
+# 0.10 mm the order asks for (STENCIL), 2.0.
 # --------------------------------------------------------------------------
 def vishay_veml6031x00() -> Footprint:
     BODY_W, BODY_H = 2.67, 2.45
@@ -925,7 +928,8 @@ def header(pins: int) -> Footprint:
 #   the pins leave the back, and figure 5 is the view from the antenna side. Pins 1 to 7.
 # - LD2410S, 20 x 20 mm: its manual V1.2, figure 7-1, "TOP" (the antenna side, figure 3-1 a): J2's
 #   five holes along the right edge, the first 1.62 mm below the top, 2.54 mm pitch, from the top
-#   OT2, RX, OT1, GND, 3V3 (figure 3-1 a numbers them 5 to 1 from the top). The column's distance
+#   OT2, RX, OT1, GND, 3V3 (figure 3-1 a numbers them 5 to 1 from the top; OT1 is the module's serial
+#   output, which the silkscreen and the net call TX). The column's distance
 #   from the right edge is not dimensioned: 1.54 mm measured on the drawing (its 20 mm is 1078 px at
 #   6x). Which side its factory pins leave is not known: the footprint assumes the back, as on the
 #   LD2412; the silkscreen names every pin, so a module whose pins leave the antenna side is caught

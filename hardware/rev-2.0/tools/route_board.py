@@ -5,6 +5,8 @@ Strategy
 * Every net except ground is routed as tracks by the grid router in router.py.
 * The five nets that go to the sensor island cross the middle bridge on fixed,
   thin, parallel tracks, so as little copper as possible conducts heat across.
+  (Revision 1.0's wording. On revision 2.0 the six signal lines to the island are
+  drawn by hand in gen_pcb.py, BUNDLE, over the bottom and the middle bridge.)
 * Ground on the main part of the board is two copper pours (top and bottom);
   every ground pad there gets a short track to a via.
 * Ground on the sensor island is routed as tracks: no pours there, so the
@@ -550,6 +552,9 @@ def run(board, origin, geo, log=print):
     # The USB connector's metal shell lies flat on the board, with only the solder mask
     # between it and the copper: no via and no track under it. That holds for the bottom
     # layer too (decided 2026-11-20): the ground under the connector stays whole.
+    # (This keeps the router out. Since 2026-12-07 the six hand-drawn lines to the island,
+    # BUNDLE in gen_pcb.py, pass under the connector on the bottom layer; the top layer,
+    # where the shell lies, stays free.)
     R.block_rect(*geo["usb_body"], classes=("via", "sig", "pwr", "wide"))
     # no via under a silkscreen label (geo["via_avoid"]: the letters' outlines)
     for rect in geo.get("via_avoid", ()):

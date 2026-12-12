@@ -21,7 +21,9 @@ order (2026-11-23), where the engineer changed the placement of exactly these pa
   - SOT-23-5 (C404027): JLCPCB's assembly data draws this part with pins 1-2-3 along the bottom
     ("...-BL"), the EasyEDA data of the part number with pins 1-2-3 up the right side ("...-BR").
     The first one is what the part is placed by, so the rotation to add is 270, not 180.
-  - USB-C connector: the engineer put its centre 0.064 mm nearer the board edge.
+  - USB-C connector: the engineer put its centre 0.064 mm nearer the board edge. (Revision 2.0 no longer
+    uses that value: since 2026-12-11 J1's centre puts the pegs of JLCPCB's drawing into our peg holes,
+    see the comment at its line in CORRECTIONS.)
 """
 import csv
 import math
