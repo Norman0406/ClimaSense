@@ -728,8 +728,13 @@ PANEL_TAIL_Y = round(PANEL[3] - 8.15 - 12.5 / 2, 2)   # centre line of the tail:
 # How high the frame carries the panel: the panel's back, above the board. The parts under it are
 # 3.3 mm at most (the side switches); the tail's fold allows 4.75 mm at most
 # (docs/hardware/next-revision.md, "The tail's fold"). 4.75 mm since 2026-11-24 (Norman: raise
-# the panel a bit, for a shallower bezel; 4.6 mm before): 0.9 mm of tail are spare, 0.1 mm with
-# every tolerance against it. The fold hangs free, so the height changes nothing on the board.
+# the panel a bit, for a shallower bezel; 4.6 mm before). Every corner of the panel's tolerances
+# folds at this height, but not as a half circle: with the shortest tail (14.0 mm) and the longest
+# stiffener (6.5 mm) a half circle is 0.17 mm short, and the fold becomes uneven (radii 2.22 and
+# 1.88 mm), its bend starting 1.06 mm from the glass edge, 0.06 mm inside Good Display's 1.0 to
+# 1.5 mm (pre-order check of 2026-12-12; this comment said "0.9 mm of tail are spare, 0.1 mm with
+# every tolerance against it" before). Each 0.1 mm less height gives 0.157 mm more tail. The fold
+# hangs free, so the height changes nothing on the board.
 FRAME_HEIGHT = 4.75
 # Where it leaves the glass the tail is wider than the 12.5 mm of its contact end (specification
 # page 7): a shoulder that starts 6.77 mm from the panel's long edge on the pin 1 side
