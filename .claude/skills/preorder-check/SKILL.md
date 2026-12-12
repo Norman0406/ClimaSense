@@ -82,6 +82,11 @@ Otherwise revert the commit (`git revert`) and report the finding with what was 
   compaction or restart, read it first and continue from it; never start over.
 - Ask the host to stay awake if the tool exists (`mcp__ccd_host__request_keep_awake`).
 - Run long commands in the background and carry on with other work meanwhile.
+- **Keep your own context lean.** The run is long and you are its only memory besides `STATE.md`.
+  Reading many documents, scanning long outputs and reviewing areas are agents' work: an agent writes
+  its full result to a file in the run folder and returns a short summary; you read the summary and
+  only the parts of the file you need. Never paste a datasheet, a whole analyser JSON or a long log
+  into your own context.
 
 ## Phases
 
@@ -94,11 +99,10 @@ Otherwise revert the commit (`git revert`) and report the finding with what was 
   generators last ran (CLAUDE.md, "Working on the PCB").
 - Confirm numba in KiCad's Python and that `python3` runs. Note which tools exist (ngspice, gerbv):
   what is missing is a stated gap, not an install.
-- Load the kicad-happy skills you will use with the Skill tool (`kicad-happy:kicad`, `kicad-happy:emc`,
-  `kicad-happy:lcsc`, `kicad-happy:jlcpcb`, `kicad-happy:bom`, `kicad-happy:spice`,
-  `kicad-happy:datasheets`) and follow each one's instructions for its part. Its "Design Review
-  Contract" and "Deep Review Pass" apply to this run: every analyser that applies runs, and every
-  finding cites a design anchor and a source.
+- Do **not** load the kicad-happy skills here: their instructions are long and fill your context.
+  Each phase loads only the one it uses, when it uses it (phase 2), or hands the work to an agent that
+  loads it. kicad-happy's "Design Review Contract" and "Deep Review Pass" apply to this run: every
+  analyser that applies runs, and every finding cites a design anchor and a source.
 
 ### 1. Reproduce from the generators
 Everything later is judged on files you made yourself in this run:
@@ -109,14 +113,19 @@ Everything later is judged on files you made yourself in this run:
 finding. Save every output in `evidence/`.
 
 ### 2. Gather sources and independent analyses
-- For every BOM line: the maker part number, the newest datasheet and every other document of the
-  maker that bears on it (land pattern, mounting, soldering, handling, reflow, application note,
-  errata, a newer datasheet of the same package). kicad-happy's datasheet sync into
-  `datasheets/`, then the makers' sites for the second documents. Record URL, revision, date and
-  SHA-256 of each. Compare with the copies the docs cite; a newer revision is read for changes.
-- Stock, basic/extended, pre-order, lifecycle and temperature range per line (kicad-happy `lcsc`,
-  lifecycle audit).
-- kicad-happy analysers into `analysis/`: `analyze_schematic`, `analyze_pcb --full --schematic`
+- **Sources, by agents.** Split the BOM lines into five to eight groups of related parts (for
+  example: passives; regulators and the protection switch; the sensors; the microphone and the light
+  sensor; connectors, switches and the LED; the module and the display circuit; the radar
+  footprints). Start one **source gatherer** (`agents.md`) per group, all in one message. Each finds,
+  for every line of its group, the maker part number, the newest datasheet and every other document
+  of the maker that bears on it (land pattern, mounting, soldering, handling, reflow, application
+  note, errata, a newer datasheet of the same package), saves them into `datasheets/`, records URL,
+  revision, date and SHA-256, compares them with the copies the docs cite, and reads stock,
+  basic/extended, pre-order, lifecycle, temperature range, reflow limit and moisture level. Each
+  writes `datasheets/sources-<group>.md`. You read those tables, not the documents.
+- kicad-happy analysers into `analysis/`, run by you with `kicad-happy:kicad` loaded now (load
+  `kicad-happy:emc` and `kicad-happy:spice` only for their own commands), or by one agent that loads
+  them and writes its triage to `analysis/TRIAGE.md`: `analyze_schematic`, `analyze_pcb --full --schematic`
   (with `--proximity`), `cross_analysis`, `analyze_emc`, `analyze_thermal`, `analyze_gerbers` on the
   order files, `what_if` tolerance corners for every divider and limit-setting resistor, SPICE if a
   simulator runs, `fab_release_gate`. Triage their false alarms in writing; none is dropped silently.
@@ -136,6 +145,11 @@ finding. Save every output in `evidence/`.
   their findings and counted.
 
 ### 4. Blind review (parallel)
+**Self-check first:** this phase and phases 5, 7, 9, 10 and 11 are agents' work by design, because
+the review must not be yours. If you cannot start agents, stop with NO-GO "review not independent";
+never do a reviewer's work yourself. Record in `STATE.md` each agent started (role, model, effort,
+result file).
+
 Start the blind reviewers of `agents.md` in one message: circuit and power, footprints and pinouts
 (twice, on two different models), assembly and manufacturability, layout electrical, BOM and
 sourcing, pre-mortem. Subagents may see CLAUDE.md in their context: their brief tells them it holds

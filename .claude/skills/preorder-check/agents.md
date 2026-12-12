@@ -7,8 +7,8 @@ so they run in parallel. Vary the model as given (`opus`, `fable`, `sonnet`) so 
 alike. **Set the Agent tool's `effort` explicitly on every agent** (this skill asks for it, so the
 tool's rule against choosing an effort on your own judgment does not stop you): `max` for every
 agent that reviews, verifies or judges (blind reviewers, pre-mortem, claim verifiers, finding
-verifiers, red team, prosecutor), `high` for the two that only prepare material (planter, claim
-extractor). Never lower an effort to save time or tokens; if the tool refuses a level, use the
+verifiers, red team, prosecutor), `high` for the ones that only prepare material (source gatherers,
+planter, claim extractor). Never lower an effort to save time or tokens; if the tool refuses a level, use the
 highest it accepts and note it in `STATE.md`. Each agent writes its result to the file named in its brief and returns a short summary; read
 the file, not only the summary.
 
@@ -27,6 +27,24 @@ Common block, put at the top of every **blind** brief:
 > passed, a pin, polarity, rotation or land is wrong; B: margin, yield, lifetime; C: quality and
 > consistency), and the smallest fix you see. Say also what you checked and found right, and what you
 > could not check. Write it to `<RUN>/findings/<name>.md`.
+
+## Source gatherer (phase 2), model `sonnet`, effort `high`
+> You collect the primary sources for a group of parts of a circuit board (ClimaSense revision 2.0).
+> Parts: <reference, value, LCSC number, maker part number per line>. For each line: confirm the
+> maker part number behind the LCSC number on JLCPCB's or LCSC's part page; find and save into
+> `<RUN>/datasheets/<maker part number>/` the newest datasheet and every other document the maker
+> publishes that bears on soldering or using the part: land pattern or footprint recommendation,
+> mounting, soldering, handling and storage instructions, reflow profile, application notes the
+> datasheet points to, errata, and a newer datasheet of the same package. Load the
+> `kicad-happy:lcsc` and `kicad-happy:datasheets` skills for their fetch scripts where they help.
+> Never pose as a browser: if a site refuses a script, try another official source and record the
+> gap. Requests carry part numbers and document names only. For every document record URL,
+> revision, date and SHA-256. Read from JLCPCB/LCSC: stock, basic or extended, pre-order, lifecycle;
+> from the datasheet: temperature range, maximum reflow temperature, moisture sensitivity level.
+> Where `docs/datasheets/` or the project's docs cite an older revision of a document, say which and
+> list what changed. Do not judge the design. Write one table row per line and one list of
+> documents per part to `<RUN>/datasheets/sources-<group>.md`, and return a summary of at most ten
+> lines: gaps, refusals, newer revisions found.
 
 ## Planter (calibration), model `opus`, effort `high`
 > You test whether a review finds real faults. In `<RUN>/blind/` are copies of the files of a board
