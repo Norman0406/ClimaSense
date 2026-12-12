@@ -106,15 +106,19 @@ void stop_clocks()
 // Attaches the pins to the I2S peripheral again and starts the clock.
 //
 // SCK and WS at drive strength 1 (about 10 mA instead of the default 20 mA): the lines are some 110 mm
-// long, with 33 ohm in series at the module on revision 2.0 (R29, R30, since 2026-12-09), sized for
-// this strength: about 60 to 66 ohm of pin plus 33 ohm matches the lines' 85 to 100 ohm
-// (docs/hardware/rev-2.0.md, "Microphone and light sensor"). Never stronger: on the bottom layer WS runs 67 mm beside the sensor bus's SDA and
-// SCK 72 mm beside SD, 0.2 mm apart, and the slower edges keep the crosstalk at about 0.2 V (0.4 V at
-// an open end) against the C6's 0.83 V margin; at the default strength it would be about 0.6 V (1.2 V)
-// (risk review of 2026-12-09). Not weaker without a scope on the pad: the ICS-43434 allows at most 25 ns rise and
-// fall time on SCK (DS-000069, table 5). The drive bits sit in the pad's IO_MUX register, which neither
-// the I2S driver nor gpio_set_direction() writes in ESP-IDF 6.1.1; they are set again at every start
-// anyway, so they hold after every rail cycle whatever the drivers do.
+// long, with 100 ohm in series at the module on revision 2.0 (R29, R30; 33 ohm on the drawings of
+// 2026-12-09 to 2026-12-12, no board was built with those), sized for this strength: about 60 to
+// 66 ohm of pin (an assumption: Espressif states 16.5 ohm, for strength 3 alone) plus 100 ohm is at or
+// above the lines' 100 to 146 ohm, so the edge arrives at the microphone once and stays at 3.3 V
+// (docs/hardware/rev-2.0.md, "Microphone and light sensor"). Never stronger: at strength 3 the edge
+// can pass the microphone's V_DD + 0.3 V (DS-000069, table 6), and on the bottom layer WS runs 65 mm
+// beside the sensor bus's SDA and SCK 64 mm beside SD, 0.2 mm apart: the risk review of 2026-12-09
+// estimated the crosstalk, with 33 ohm, at about 0.2 V (0.4 V at an open end) at this strength
+// against the C6's 0.83 V margin, and at about 0.6 V (1.2 V) at the default strength. Not weaker
+// without a scope on the pad: the ICS-43434 allows at most 25 ns rise and fall time on SCK
+// (DS-000069, table 5), and the edge takes up to 10 ns as it is. The drive bits sit in the pad's
+// IO_MUX register, which neither the I2S driver nor gpio_set_direction() writes in ESP-IDF 6.1.1; they
+// are set again at every start anyway, so they hold after every rail cycle whatever the drivers do.
 esp_err_t start_clocks()
 {
     ESP_RETURN_ON_ERROR(i2s_channel_reconfig_std_gpio(g_rx, &g_gpio), kTag, "pins");
