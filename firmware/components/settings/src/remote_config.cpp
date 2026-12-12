@@ -324,6 +324,8 @@ public:
             }
         } else if (k == "ha_discovery") {
             boolean(m, s.mqtt.ha_discovery);
+        } else if (k == "state_message") {
+            boolean(m, s.mqtt.state_message);
         } else if (k == "ha_prefix") {
             text_field(m, s.mqtt.ha_prefix);
         } else if (k == "sntp_server") {
@@ -626,6 +628,7 @@ ConfigChange apply_config(std::string_view json, const AllSettings &current, std
     note(a.device.display_refresh_s != b.device.display_refresh_s, "display_refresh_s", r.device_changed);
     note(a.device.radar_any_source != b.device.radar_any_source, "radar_any_source", r.device_changed);
     note(a.mqtt.publish_interval_s != b.mqtt.publish_interval_s, "interval_s", r.mqtt_changed);
+    note(a.mqtt.state_message != b.mqtt.state_message, "state_message", r.mqtt_changed);
     note(a.mqtt.ha_discovery != b.mqtt.ha_discovery, "ha_discovery", r.mqtt_changed);
     note(a.mqtt.ha_prefix.view() != b.mqtt.ha_prefix.view(), "ha_prefix", r.mqtt_changed);
     note(a.net.sntp_server.view() != b.net.sntp_server.view(), "sntp_server", r.net_changed);
@@ -665,6 +668,7 @@ std::string config_json(const AllSettings &s, std::string_view device_id, BoardF
         add_bool(out, "radar_any_source", s.device.radar_any_source);
     }
     add_number(out, "interval_s", s.mqtt.publish_interval_s);
+    add_bool(out, "state_message", s.mqtt.state_message);
     add_bool(out, "ha_discovery", s.mqtt.ha_discovery);
     add_text(out, "ha_prefix", s.mqtt.ha_prefix.view());
     add_text(out, "sntp_server", s.net.sntp_server.view());

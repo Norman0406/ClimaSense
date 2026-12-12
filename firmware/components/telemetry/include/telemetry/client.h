@@ -34,8 +34,8 @@ struct Identity {
 // broker replaces with "offline" (the last will) if the device disappears; with Home Assistant
 // discovery on, it also publishes the discovery messages, and again whenever Home Assistant
 // announces a restart. Does nothing when no broker is configured. Call once.
-// `subscribe_config`: take configuration commands and the measuring command for the rails
-// (settings::DeviceSettings::mqtt_config).
+// `subscribe_config`: take configuration commands, the measuring command for the rails and the LED
+// test (settings::DeviceSettings::mqtt_config).
 esp_err_t start(const MqttSettings &settings, const Identity &identity, bool subscribe_config = false);
 
 bool connected();
@@ -44,11 +44,16 @@ bool connected();
 // connected are not counted. For the state message.
 uint32_t connection_losses();
 
-// Queues a state message (QoS 1, not retained) and returns at once. False if not connected: the
-// message is dropped, the next one follows an interval later.
+// Queues a state message (telemetry::state_json; QoS 1, not retained) and returns at once. False if
+// not connected: the message is dropped, the next one follows an interval later.
 bool publish_state(const std::string &json);
 
-// True once the broker has acknowledged the last state message queued (for the status LED).
+// Queues a diagnostic message (telemetry::diag_json) on <base>/<id>/diag, like publish_state. The app
+// task sends it after the state message, every interval, also with the state message switched off.
+bool publish_diag(const std::string &json);
+
+// True once the broker has acknowledged the last diagnostic message queued (for the status LED): the
+// interval's last message, sent whether the state message is on or not.
 bool state_delivered();
 
 // Queues a message with the Bluetooth tags heard (telemetry::ble_json; QoS 0, not retained);
@@ -116,5 +121,18 @@ std::optional<RailsRequest> take_rails_request();
 
 // Queues the answer on <base>/<id>/rails (QoS 1, not retained); false if not connected.
 bool publish_rails(const std::string &json);
+
+// --- The LED mode (settings/led_command.h) ----------------------------------------------------------
+
+// A command received on <base>/<id>/set/led: its payload, and whether the broker delivered it as a
+// retained message. Only subscribed when `subscribe_config` was set at start().
+struct LedRequest {
+    std::string payload;
+    bool retained = false;
+};
+std::optional<LedRequest> take_led_request();
+
+// Queues the answer on <base>/<id>/led (QoS 1, not retained); false if not connected.
+bool publish_led(const std::string &json);
 
 }  // namespace telemetry

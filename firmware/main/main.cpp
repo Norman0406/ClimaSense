@@ -20,6 +20,7 @@
 #include <cstddef>
 #include <ctime>
 #include <initializer_list>
+#include <limits>
 #include <optional>
 #include <string>
 
@@ -49,6 +50,7 @@
 #include "telemetry/client.h"
 #include "telemetry/payload.h"
 #include "telemetry/rate_limit.h"
+#include "settings/led_command.h"
 #include "settings/nvs_store.h"
 #include "settings/rail_command.h"
 #include "settings/remote_config.h"
@@ -131,9 +133,11 @@ std::string local_time()
 
 diagnostics::SystemStats g_system_stats;  // about 0.7 KB: not on the app task's stack
 
-// Publishes the interval's sensor snapshot, with the heap, the tasks' stacks and the CPU load since
-// the last message, and the connections lost since start. True if the message was queued.
-bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display_name)
+// Publishes the interval's sensor snapshot: the room's values on the state topic, unless switched
+// off (MqttSettings::state_message), and on the diagnostic topic the same values with the heap, the
+// tasks' stacks and the CPU load since the last message, and the connections lost since start. True
+// if the diagnostic message was queued.
+bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display_name, bool state_message)
 {
     if (!telemetry::connected()) {
         return false;
@@ -148,8 +152,14 @@ bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display
                                     &g_system_stats,
                                     net::connection_losses(),
                                     telemetry::connection_losses()};
-    const std::string json = telemetry::state_json(snapshot, meta);
-    if (!telemetry::publish_state(json)) {
+    if (state_message) {
+        const std::string json = telemetry::state_json(snapshot, meta);
+        if (telemetry::publish_state(json)) {
+            ESP_LOGD(kTag, "published: %s", json.c_str());
+        }
+    }
+    const std::string json = telemetry::diag_json(snapshot, meta);
+    if (!telemetry::publish_diag(json)) {
         return false;
     }
     ESP_LOGD(kTag, "published: %s", json.c_str());
@@ -290,6 +300,9 @@ public:
         return now + static_cast<int64_t>(step.hold_ms) * 1000;
     }
 
+    // Sets the LED again at the next update, after something else (a fixed LED mode) has driven it.
+    void redraw() { shown_ = false; }
+
 private:
     board::Status status_ = board::Status::Ok;
     bool show_ok_ = false;
@@ -360,6 +373,20 @@ bool handle_config_request(const telemetry::ConfigRequest &request, const settin
     return true;
 }
 
+// The LED mode's fixed colour (settings/led_command.h); kOff for mode "off".
+board::Rgb mode_colour(settings::LedMode mode)
+{
+    switch (mode) {
+    case settings::LedMode::Red:   return board::colour::kRed;
+    case settings::LedMode::Green: return board::colour::kGreen;
+    case settings::LedMode::Blue:  return board::colour::kBlue;
+    case settings::LedMode::White: return board::colour::kWhite;
+    case settings::LedMode::Status:
+    case settings::LedMode::Off:   break;
+    }
+    return board::colour::kOff;
+}
+
 // The measuring command for the rails (settings/rail_command.h): switches the sensor rail (through the
 // sensor task), the Qwiic rail (revision 1.0) and the radar's 5 V (2.0), starts a full refresh of the
 // display, and answers on <base>/<id>/rails
@@ -427,6 +454,31 @@ void handle_rails_request(const telemetry::RailsRequest &request, bool board_kno
     const std::string_view source =
         board::pins().cc_sense != board::kNoPin ? board::to_string(board::source_current()) : std::string_view{};
     telemetry::publish_rails(settings::rails_json(sensors_on, qwiic_on, radar_on, command->display_refresh, source));
+}
+
+// The LED mode (settings/led_command.h): sets `led_mode`, which the app task's loop shows, and
+// answers on <base>/<id>/led. Nothing is stored.
+void handle_led_request(const telemetry::LedRequest &request, bool board_known, settings::LedMode &led_mode)
+{
+    // A retained command would set the mode again at every connection, also after a restart.
+    if (request.retained) {
+        ESP_LOGW(kTag, "LED command over MQTT refused: retained");
+        telemetry::publish_led(settings::config_result_json(
+            "refused", {}, {},
+            "retained commands are not taken: send it without the retain flag, and clear the retained one"));
+        return;
+    }
+    const auto mode = settings::parse_led_mode(request.payload, board_known);
+    if (!mode) {
+        ESP_LOGW(kTag, "LED command over MQTT refused: %s", mode.error().c_str());
+        telemetry::publish_led(settings::config_result_json("refused", {}, {}, mode.error()));
+        return;
+    }
+    led_mode = *mode;
+    // A warning, so that it reaches the log on MQTT.
+    ESP_LOGW(kTag, "LED mode over MQTT: %s%s", settings::to_string(*mode).data(),
+             *mode == settings::LedMode::Status || *mode == settings::LedMode::Off ? "" : " at full current");
+    telemetry::publish_led(settings::led_json(*mode));
 }
 
 }  // namespace
@@ -586,6 +638,8 @@ extern "C" void app_main()
     board::Status shown = board::Status::Ok;
     int64_t config_restart_at = 0;  // set once a configuration command has stored new settings
     StatusLed status_led;
+    settings::LedMode led_mode = settings::LedMode::Status;
+    bool led_mode_shown = false;
     net::OfflineGuard offline_guard;
 
     // From here on, the task watchdog restarts the device (with a core dump) if this loop hangs
@@ -651,6 +705,10 @@ extern "C" void app_main()
             if (const auto request = telemetry::take_rails_request()) {
                 handle_rails_request(*request, board_known);
             }
+            if (const auto request = telemetry::take_led_request()) {
+                handle_led_request(*request, board_known, led_mode);
+                led_mode_shown = false;  // the new mode is set below
+            }
             const auto uptime_s = static_cast<uint32_t>(now / 1'000'000);
             const bool healthy = ota::trial_healthy(telemetry::mqtt_configured(mqtt.value), telemetry::connected(),
                                                     net::wifi_configured(network.value), net::connected());
@@ -708,7 +766,8 @@ extern "C" void app_main()
                 display_values = display::to_values(snapshot, display_values);
                 display_has_values = true;
             }
-            if (publish(snapshot, display_name) && board::shows_send_flash(shown, device.value.status_led)) {
+            if (publish(snapshot, display_name, mqtt.value.state_message) &&
+                board::shows_send_flash(shown, device.value.status_led)) {
                 send_started = now;
                 send_flash = true;
             }
@@ -728,7 +787,15 @@ extern "C" void app_main()
             send_flash = board::send_flash_on(static_cast<uint32_t>((now - send_started) / 1000),
                                               telemetry::state_delivered());
         }
-        const int64_t next_led = status_led.update(shown, asked, send_flash, now);
+        int64_t next_led = std::numeric_limits<int64_t>::max();
+        if (led_mode == settings::LedMode::Status) {
+            next_led = status_led.update(shown, asked, send_flash, now);
+        } else if (!led_mode_shown) {
+            // A fixed colour covers the status pattern, also with the status LED switched off.
+            board::led::set_full(mode_colour(led_mode));
+            led_mode_shown = true;
+            status_led.redraw();  // for the return to mode "status"
+        }
         if (has_display) {
             // Every pass: the display takes a screen that is the one it has as "nothing new".
             display::show(display_screen(status, display_name, display_has_values ? &display_values : nullptr));

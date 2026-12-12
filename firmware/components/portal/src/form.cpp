@@ -358,6 +358,7 @@ FormResult apply_form(std::string_view body, const net::NetSettings &current_net
     }  // else: empty: the stored password stays
     if (form_value(body, field::kMqttSection).status == FieldStatus::Present) {
         r.mqtt.ha_discovery = form_value(body, field::kHaDiscovery).status == FieldStatus::Present;
+        r.mqtt.state_message = form_value(body, field::kStateMessage).status == FieldStatus::Present;
     }
 
     if (r.errors.empty()) {

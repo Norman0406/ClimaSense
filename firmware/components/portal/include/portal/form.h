@@ -50,8 +50,9 @@ inline constexpr std::string_view kMqttTopic = "mqtt_topic";
 inline constexpr std::string_view kHaDiscovery = "ha";              // checkbox
 inline constexpr std::string_view kHaPrefix = "ha_prefix";
 inline constexpr std::string_view kMqttInterval = "mqtt_interval";  // seconds between state messages
+inline constexpr std::string_view kStateMessage = "state_msg";      // checkbox: send the state message
 // Hidden marker sent with the MQTT section. Browsers leave out unticked checkboxes; with the
-// marker present, a missing "ha" means "off" rather than "keep".
+// marker present, a missing "ha" or "state_msg" means "off" rather than "keep".
 inline constexpr std::string_view kMqttSection = "mqtt_form";
 // The sensors: the SCD41's mode ("off", "single_shot", ...) and three checkboxes, with a hidden marker
 // as above.

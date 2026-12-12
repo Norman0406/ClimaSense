@@ -79,4 +79,12 @@ esp_err_t set(Rgb colour, uint8_t brightness)
     return set_channel(g_blue, duty.b);
 }
 
+esp_err_t set_full(Rgb colour)
+{
+    const Duty duty{colour.r != 0 ? kDutyMax : 0, colour.g != 0 ? kDutyMax : 0, colour.b != 0 ? kDutyMax : 0};
+    ESP_RETURN_ON_ERROR(set_channel(g_red, duty.r), kTag, "red");
+    ESP_RETURN_ON_ERROR(set_channel(g_green, duty.g), kTag, "green");
+    return set_channel(g_blue, duty.b);
+}
+
 }  // namespace board::led

@@ -26,6 +26,7 @@ constexpr int kKeepaliveS = 30;
 MqttSettings g_settings;  // kept for the life of the program: the client keeps the pointers
 Identity g_identity;
 std::string g_state_topic;
+std::string g_diag_topic;
 std::string g_status_topic;
 std::string g_ha_status_topic;
 esp_mqtt_client_handle_t g_client = nullptr;
@@ -61,12 +62,18 @@ std::string g_rails_topic;
 portMUX_TYPE g_rails_request_lock = portMUX_INITIALIZER_UNLOCKED;
 RailsRequest g_rails_request;  // under g_rails_request_lock
 bool g_rails_requested = false;
+std::string g_led_set_topic;
+std::string g_led_topic;
+portMUX_TYPE g_led_request_lock = portMUX_INITIALIZER_UNLOCKED;
+LedRequest g_led_request;  // under g_led_request_lock
+bool g_led_requested = false;
 
 // The client reconnects on its own, every 10 s; its error is logged once per outage.
 std::atomic<bool> g_outage_logged{false};
 
-// The broker's acknowledgement of the last state message. The ack can in principle arrive before
-// publish_state() has stored the message ID, so an ack for an unknown ID is kept as well.
+// The broker's acknowledgement of the last diagnostic message (the interval's last message). The ack
+// can in principle arrive before publish_diag() has stored the message ID, so an ack for an unknown
+// ID is kept as well.
 std::atomic<int> g_state_msg_id{-1};
 std::atomic<bool> g_state_acked{false};
 std::atomic<int> g_other_ack_id{-1};
@@ -103,6 +110,7 @@ void on_event(void *, esp_event_base_t, int32_t id, void *data)
         if (g_subscribe_config) {
             esp_mqtt_client_subscribe_single(g_client, g_config_set_topic.c_str(), 1);
             esp_mqtt_client_subscribe_single(g_client, g_rails_set_topic.c_str(), 1);
+            esp_mqtt_client_subscribe_single(g_client, g_led_set_topic.c_str(), 1);
         }
         {
             const std::lock_guard<std::mutex> lock(g_config_lock);
@@ -164,6 +172,12 @@ void on_event(void *, esp_event_base_t, int32_t id, void *data)
             std::swap(g_rails_request, request);
             g_rails_requested = true;
             taskEXIT_CRITICAL(&g_rails_request_lock);
+        } else if (g_subscribe_config && topic == g_led_set_topic && !payload.empty()) {
+            LedRequest request{std::string(payload), event->retain};
+            taskENTER_CRITICAL(&g_led_request_lock);
+            std::swap(g_led_request, request);
+            g_led_requested = true;
+            taskEXIT_CRITICAL(&g_led_request_lock);
         } else if (topic == g_log_level_topic) {
             if (const auto level = diagnostics::parse_level_name(payload)) {
                 g_log_level_request = static_cast<int>(*level);
@@ -218,6 +232,7 @@ esp_err_t start(const MqttSettings &settings, const Identity &identity, bool sub
     g_settings = settings;
     g_identity = identity;
     g_state_topic = state_topic(g_settings.base_topic.view(), g_identity.device_id);
+    g_diag_topic = diag_topic(g_settings.base_topic.view(), g_identity.device_id);
     g_status_topic = status_topic(g_settings.base_topic.view(), g_identity.device_id);
     g_ha_status_topic = ha_status_topic(g_settings.ha_prefix.view());
     g_boot_topic = boot_topic(g_settings.base_topic.view(), g_identity.device_id);
@@ -231,6 +246,8 @@ esp_err_t start(const MqttSettings &settings, const Identity &identity, bool sub
     g_config_result_topic = config_result_topic(g_settings.base_topic.view(), g_identity.device_id);
     g_rails_set_topic = rails_set_topic(g_settings.base_topic.view(), g_identity.device_id);
     g_rails_topic = rails_topic(g_settings.base_topic.view(), g_identity.device_id);
+    g_led_set_topic = led_set_topic(g_settings.base_topic.view(), g_identity.device_id);
+    g_led_topic = led_topic(g_settings.base_topic.view(), g_identity.device_id);
     g_subscribe_config = subscribe_config;
 
     esp_mqtt_client_config_t config{};
@@ -256,7 +273,8 @@ esp_err_t start(const MqttSettings &settings, const Identity &identity, bool sub
     ESP_RETURN_ON_FALSE(g_client != nullptr, ESP_FAIL, kTag, "client init");
     ESP_RETURN_ON_ERROR(esp_mqtt_client_register_event(g_client, MQTT_EVENT_ANY, on_event, nullptr), kTag, "events");
     ESP_RETURN_ON_ERROR(esp_mqtt_client_start(g_client), kTag, "client start");
-    ESP_LOGI(kTag, "publishing to %s every %u s (broker %s:%u%s)", g_state_topic.c_str(),
+    ESP_LOGI(kTag, "publishing to %s%s every %u s (broker %s:%u%s)", g_diag_topic.c_str(),
+             g_settings.state_message ? " and .../state" : ", state message off",
              static_cast<unsigned>(g_settings.publish_interval_s), g_settings.host.c_str(), g_settings.port,
              g_settings.ha_discovery ? ", Home Assistant discovery on" : "");
     return ESP_OK;
@@ -401,6 +419,32 @@ bool publish_rails(const std::string &json)
                                    true) >= 0;
 }
 
+std::optional<LedRequest> take_led_request()
+{
+    LedRequest request;
+    bool requested = false;
+    taskENTER_CRITICAL(&g_led_request_lock);
+    if (g_led_requested) {
+        std::swap(request, g_led_request);  // moves only: no allocation inside the critical section
+        g_led_requested = false;
+        requested = true;
+    }
+    taskEXIT_CRITICAL(&g_led_request_lock);
+    if (!requested) {
+        return std::nullopt;
+    }
+    return request;
+}
+
+bool publish_led(const std::string &json)
+{
+    if (!g_connected || g_client == nullptr) {
+        return false;
+    }
+    return esp_mqtt_client_enqueue(g_client, g_led_topic.c_str(), json.data(), static_cast<int>(json.size()), 1, 0,
+                                   true) >= 0;
+}
+
 std::optional<diagnostics::LogLevel> take_log_level_request()
 {
     const int level = g_log_level_request.exchange(-1);
@@ -415,10 +459,19 @@ bool publish_state(const std::string &json)
     if (!g_connected || g_client == nullptr) {
         return false;
     }
+    return esp_mqtt_client_enqueue(g_client, g_state_topic.c_str(), json.data(), static_cast<int>(json.size()), 1,
+                                   0, true) >= 0;
+}
+
+bool publish_diag(const std::string &json)
+{
+    if (!g_connected || g_client == nullptr) {
+        return false;
+    }
     g_state_acked = false;
     g_state_msg_id = -1;
     // QoS 1: the broker's ack tells the status LED that the values arrived (decided 2026-11-22).
-    const int id = esp_mqtt_client_enqueue(g_client, g_state_topic.c_str(), json.data(),
+    const int id = esp_mqtt_client_enqueue(g_client, g_diag_topic.c_str(), json.data(),
                                            static_cast<int>(json.size()), 1, 0, true);
     g_state_msg_id = id;
     return id >= 0;

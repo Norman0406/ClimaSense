@@ -231,6 +231,17 @@ TEST(ConfigResult, Shapes)
               R"({"result":"refused","detail":"the setup portal is open"})");
 }
 
+TEST(ApplyConfig, StateMessageSwitch)
+{
+    EXPECT_THAT(settings::config_json(current(), kId), HasSubstr(R"("interval_s":15,"state_message":true,)"));
+    const auto c = settings::apply_config(R"({"state_message":false})", current(), kId);
+    ASSERT_TRUE(c.ok());
+    EXPECT_FALSE(c.value.mqtt.state_message);
+    EXPECT_TRUE(c.mqtt_changed);
+    EXPECT_THAT(c.changed, ElementsAre("state_message"));
+    EXPECT_TRUE(has_error(settings::apply_config(R"({"state_message":"off"})", current(), kId), "state_message"));
+}
+
 TEST(ApplyConfig, Co2Interval)
 {
     const auto c = settings::apply_config(R"({"scd41_interval_s":60})", current(), kId);

@@ -1,19 +1,30 @@
-// The MQTT messages: topics, the state JSON, Home Assistant discovery. Pure, tested on the PC.
+// The MQTT messages: topics, the state and diagnostic JSON, Home Assistant discovery. Pure, tested on
+// the PC.
 //
-// The state message is one flat JSON object of numbers (plus id, name and time as strings): the
-// shape mqtt-exporter turns into one Prometheus metric per field, and Home Assistant reads with a
-// value template. A value without data is left out, never sent as 0. Every value is from the last
-// interval, except CO2 (measured on the SCD41's own schedule, every 30 s by default): it is the mean
-// of the interval's readings (decided 2026-12-11; scd41_samples says how many), and in an interval
-// without a reading the last value again; it comes with the age of its latest reading, co2_age_s
-// (decided 2026-11-20). The SCD41's own temperature and humidity come with
-// it and share that age. Besides the room's values it carries diagnostics (added 2026-11-30): the
-// SGP41's raw signals, the SCD41's, BMP58x's and ESP32-C6's own temperatures and the SHT45, SCD41 and BMP58x sample
-// counts of the interval; Home Assistant gets those as diagnostic entities, switched off.
-// Revision 2.0 adds (written, not run on a board): illuminance_lx (mean of the interval), ir_ratio
-// (IR / visible, a ratio of the interval's sums), ir_counts (IR at x1 / 100 ms, diagnostic),
-// veml6031_samples, sound_leq_dba (LAeq over the interval) and sound_max_dba (the highest 125 ms
-// LAeq in it), and veml6031_state and ics43434_state, all only on a board with the part.
+// Two messages per interval (split on 2026-12-12), each one flat JSON object of numbers (plus id, name
+// and time, and the sensor states, as strings): the shape mqtt-exporter turns into one Prometheus
+// metric per field, and Home Assistant reads with a value template. A value without data is left out,
+// never sent as 0.
+//
+// The state message (<base>/<id>/state) carries the room's values (kStateFields) and can be switched
+// off (MqttSettings::state_message): temperature_c and humidity_pct (SHT45), pressure_hpa (BMP58x),
+// co2_ppm and co2_age_s (SCD41), voc_index and nox_index (SGP41), and on revision 2.0 (written, not run
+// on a board) illuminance_lx and ir_ratio (VEML6031X00), sound_leq_dba and sound_max_dba (ICS-43434).
+// Every value is the interval's, except CO2 (measured on the SCD41's own schedule, every 30 s by
+// default): the mean of the interval's readings (decided 2026-12-11), and in an interval without a
+// reading the last value again, with the age of its latest reading (decided 2026-11-20).
+//
+// The diagnostic message (<base>/<id>/diag) is always sent, so that a board with its state message off
+// can still be read. It has no generic field (decided 2026-12-12): every reading is named after the
+// sensor that took it, grouped by sensor. sht45_temperature_c, sht45_humidity_pct, sht45_samples;
+// scd41_co2_ppm, scd41_age_s (the age of the latest reading; the SCD41's temperature and humidity come
+// with its CO2 value and share it), scd41_temperature_c, scd41_humidity_pct, scd41_samples (0: the CO2
+// value is the last interval's); sgp41_voc_index, sgp41_nox_index, sgp41_voc_raw, sgp41_nox_raw (raw
+// signals, already during the indices' start-up); bmp58x_pressure_hpa, bmp58x_temperature_c (its die),
+// bmp58x_samples; on revision 2.0 veml6031_illuminance_lx, veml6031_ir_ratio, veml6031_ir_counts (IR at
+// x1 / 100 ms), veml6031_samples, ics43434_leq_dba (LAeq over the interval), ics43434_max_dba (the
+// highest 125 ms LAeq in it), only on a board with the part; then chip_temperature_c (the ESP32-C6's
+// own sensor). The sample counts are always sent. Then each sensor's state, <sensor>_state.
 // Before rssi_dbm come the counters (added 2026-12-11; written, not run on a board), which count
 // since start, only ever grow and are always sent: <sensor>_failures_total (failed readings of the
 // SHT45, SCD41, SGP41, BMP58x and, on a board with it, VEML6031X00), rail_recoveries_total (the sensor
@@ -29,6 +40,7 @@
 // changes (setup portal, update), and discovery needs a fixed list.
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -43,6 +55,7 @@
 namespace telemetry {
 
 std::string state_topic(std::string_view base_topic, std::string_view device_id);   // <base>/<id>/state
+std::string diag_topic(std::string_view base_topic, std::string_view device_id);    // <base>/<id>/diag
 std::string status_topic(std::string_view base_topic, std::string_view device_id);  // <base>/<id>/status
 
 std::string boot_topic(std::string_view base_topic, std::string_view device_id);       // <base>/<id>/boot
@@ -57,6 +70,9 @@ std::string config_result_topic(std::string_view base_topic, std::string_view de
 // The measuring command for the rails (settings/rail_command.h) and its answer.
 std::string rails_set_topic(std::string_view base_topic, std::string_view device_id);  // <base>/<id>/set/rails
 std::string rails_topic(std::string_view base_topic, std::string_view device_id);      // <base>/<id>/rails
+// The LED mode (settings/led_command.h) and its answer.
+std::string led_set_topic(std::string_view base_topic, std::string_view device_id);  // <base>/<id>/set/led
+std::string led_topic(std::string_view base_topic, std::string_view device_id);      // <base>/<id>/led
 
 inline constexpr std::string_view kOnline = "online";
 inline constexpr std::string_view kOffline = "offline";
@@ -88,7 +104,18 @@ struct StateMeta {
     uint32_t mqtt_disconnects = 0;
 };
 
+// The fields of the state message besides id, name and time, in its order: the room's values.
+inline constexpr std::array<std::string_view, 11> kStateFields{
+    "temperature_c",  "humidity_pct", "pressure_hpa",  "co2_ppm",       "co2_age_s",    "voc_index",
+    "nox_index",      "illuminance_lx", "ir_ratio",    "sound_leq_dba", "sound_max_dba"};
+
+// The state message: id, name, time and the room's values (kStateFields) that have data. Uses
+// meta's device_id, name and time only.
 std::string state_json(const sensors::SensorSnapshot &snapshot, const StateMeta &meta);
+
+// The diagnostic message: each sensor's readings under its own name, the states and counters, the
+// connection and the firmware's numbers (the header comment above). No field of the state message.
+std::string diag_json(const sensors::SensorSnapshot &snapshot, const StateMeta &meta);
 
 // --- Bluetooth tags ------------------------------------------------------------------------------
 
@@ -174,7 +201,8 @@ struct Message {
 };
 
 // One retained message per value, to <prefix>/sensor/<id>/<field>/config, then one per sensor
-// state (<field> sht45_state ...) as an enum sensor, to the same kind of topic. The light sensor's
+// state (<field> sht45_state ...) as an enum sensor, to the same kind of topic. A value of the
+// state message (kStateFields) is read from the state topic, every other from the diagnostic topic. The light sensor's
 // and the microphone's only with `light_sensor` and `microphone`. Last, an empty retained message to
 // each topic of a field that was renamed (bmp580_* until 2026-12-08), which removes its old entity.
 std::vector<Message> discovery_messages(const DiscoveryInfo &info);

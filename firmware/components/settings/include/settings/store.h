@@ -41,6 +41,7 @@ inline constexpr const char *kMqttBaseTopic = "mqtt_topic";
 inline constexpr const char *kHaDiscovery = "ha_discovery";
 inline constexpr const char *kHaPrefix = "ha_prefix";
 inline constexpr const char *kMqttInterval = "mqtt_interval";
+inline constexpr const char *kStateMessage = "state_msg";
 inline constexpr const char *kScd41Mode = "scd41_mode";
 inline constexpr const char *kScd41Interval = "scd41_interval";
 inline constexpr const char *kSht45 = "sht45_on";

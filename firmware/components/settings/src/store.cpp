@@ -153,6 +153,7 @@ Loaded<telemetry::MqttSettings> load_mqtt(KvStore &store, const telemetry::MqttS
         }
     }
     load_bool(store, key::kHaDiscovery, v.ha_discovery, result.stored_fields, bad, result.store_failed);
+    load_bool(store, key::kStateMessage, v.state_message, result.stored_fields, bad, result.store_failed);
     if (bad || telemetry::validate(v)) {
         result.value = defaults;
         result.rejected = true;
@@ -274,6 +275,7 @@ std::optional<SaveError> save_mqtt(KvStore &store, const telemetry::MqttSettings
                     save_field(store, key::kMqttPassword, settings.password) &&
                     save_field(store, key::kMqttBaseTopic, settings.base_topic) &&
                     store.set(key::kHaDiscovery, settings.ha_discovery ? "1" : "0").has_value() &&
+                    store.set(key::kStateMessage, settings.state_message ? "1" : "0").has_value() &&
                     save_field(store, key::kHaPrefix, settings.ha_prefix) &&
                     store.set(key::kMqttInterval, interval).has_value() && store.commit().has_value();
     return ok ? std::nullopt : std::optional<SaveError>{SaveError::StoreFailed};

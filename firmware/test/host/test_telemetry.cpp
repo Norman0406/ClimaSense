@@ -128,14 +128,17 @@ TEST(MqttStore, RoundTrip)
     m.ha_discovery = true;
     m.base_topic.set("home/climate");
     m.publish_interval_s = 300;
+    m.state_message = false;
     EXPECT_FALSE(settings::save_mqtt(store, m));
     EXPECT_EQ(store.committed[key::kMqttPort], "8883");
     EXPECT_EQ(store.committed[key::kHaDiscovery], "1");
     EXPECT_EQ(store.committed[key::kMqttInterval], "300");
+    EXPECT_EQ(store.committed[key::kStateMessage], "0");
 
     const auto loaded = settings::load_mqtt(store, MqttSettings{});
     EXPECT_FALSE(loaded.rejected);
-    EXPECT_EQ(loaded.stored_fields, 8);
+    EXPECT_EQ(loaded.stored_fields, 9);
+    EXPECT_FALSE(loaded.value.state_message);
     EXPECT_EQ(loaded.value.publish_interval_s, 300);
     EXPECT_EQ(loaded.value.host.view(), "mosquitto.local");
     EXPECT_EQ(loaded.value.port, 8883);
@@ -171,6 +174,17 @@ TEST(MqttStore, SettingsSavedBeforeTheIntervalExistedGetTheDefault)
     EXPECT_EQ(loaded.value.publish_interval_s, 30);
 }
 
+TEST(MqttStore, SettingsSavedBeforeTheStateSwitchExistedSendTheStateMessage)
+{
+    FakeStore store;
+    EXPECT_FALSE(settings::save_mqtt(store, broker()));
+    store.committed.erase(key::kStateMessage);
+    const auto loaded = settings::load_mqtt(store, MqttSettings{});
+    EXPECT_FALSE(loaded.rejected);
+    EXPECT_EQ(loaded.value.host.view(), "mosquitto.local");
+    EXPECT_TRUE(loaded.value.state_message);
+}
+
 TEST(MqttStore, BadStoredIntervalFallsBackToDefaults)
 {
     for (const char *bad : {"abc", "0", "4", "3601", "015"}) {
@@ -195,7 +209,7 @@ TEST(MqttStore, InvalidSettingsAreNotWritten)
 TEST(MqttStore, KeysFitNvs)
 {
     for (const char *k : {key::kMqttHost, key::kMqttPort, key::kMqttUser, key::kMqttPassword, key::kMqttBaseTopic,
-                          key::kHaDiscovery, key::kHaPrefix, key::kMqttInterval}) {
+                          key::kHaDiscovery, key::kHaPrefix, key::kMqttInterval, key::kStateMessage}) {
         EXPECT_LE(std::string_view(k).size(), 15u) << k;
     }
 }
@@ -389,7 +403,7 @@ TEST(Payload, Rfc3339Offset)
     EXPECT_EQ(telemetry::rfc3339_offset("2026-07-01T08:00:00-0430"), "2026-07-01T08:00:00-04:30");
 }
 
-TEST(Payload, StateJsonHasAllValues)
+TEST(Payload, DiagJsonNamesEveryReadingAfterItsSensor)
 {
     sensors::SensorSnapshot s;
     s.temperature_mc = 22'412;
@@ -411,22 +425,67 @@ TEST(Payload, StateJsonHasAllValues)
     s.status = {sensors::SensorState::Ok, sensors::SensorState::Unknown, sensors::SensorState::Retrying,
                 sensors::SensorState::Failed, std::nullopt, std::nullopt};
     s.counters = {3, 1, 0, 120, 9, 2};  // the light sensor's 9 is not sent: this board has none
-    const std::string json = telemetry::state_json(
+    const std::string json = telemetry::diag_json(
         s, {"climasense-a1b2c3", "Living room", "2026-11-20T14:05:00+01:00", -58, 3600, nullptr, 4, 7});
     EXPECT_EQ(json,
               "{\"id\":\"climasense-a1b2c3\",\"name\":\"Living room\",\"time\":\"2026-11-20T14:05:00+01:00\","
-              "\"temperature_c\":22.412,\"humidity_pct\":45.200,\"pressure_hpa\":963.120,\"co2_ppm\":812,"
-              "\"co2_age_s\":140,"
-              "\"voc_index\":104,\"nox_index\":1,"
-              "\"voc_raw\":29874,\"nox_raw\":15212,\"scd41_temperature_c\":23.184,\"scd41_humidity_pct\":39.615,"
-              "\"bmp58x_temperature_c\":22.709,\"chip_temperature_c\":31.652,\"sht45_samples\":60,\"scd41_samples\":12,"
-              "\"bmp58x_samples\":59,"
+              "\"sht45_temperature_c\":22.412,\"sht45_humidity_pct\":45.200,\"sht45_samples\":60,"
+              "\"scd41_co2_ppm\":812,\"scd41_age_s\":140,\"scd41_temperature_c\":23.184,\"scd41_humidity_pct\":39.615,"
+              "\"scd41_samples\":12,"
+              "\"sgp41_voc_index\":104,\"sgp41_nox_index\":1,\"sgp41_voc_raw\":29874,\"sgp41_nox_raw\":15212,"
+              "\"bmp58x_pressure_hpa\":963.120,\"bmp58x_temperature_c\":22.709,\"bmp58x_samples\":59,"
+              "\"chip_temperature_c\":31.652,"
               "\"sht45_state\":\"ok\",\"scd41_state\":\"unknown\",\"sgp41_state\":\"retrying\","
               "\"bmp58x_state\":\"failed\","
               "\"sht45_failures_total\":3,\"scd41_failures_total\":1,\"sgp41_failures_total\":0,"
               "\"bmp58x_failures_total\":120,\"rail_recoveries_total\":2,"
               "\"wifi_disconnects_total\":4,\"mqtt_disconnects_total\":7,"
               "\"rssi_dbm\":-58,\"uptime_s\":3600}");
+}
+
+TEST(Payload, StateJsonHasOnlyTheRoomsValues)
+{
+    sensors::SensorSnapshot s;
+    s.temperature_mc = 22'412;
+    s.humidity_mpercent = 45'200;
+    s.pressure_milli_pa = 96'312'000;
+    s.co2_ppm = 812;
+    s.co2_age_s = 140;
+    s.voc_index = 104;
+    s.nox_index = 1;
+    s.illuminance_mlx = 312'456;
+    s.ir_ratio_milli = 1'234;
+    s.sound_leq_mdb = 41'250;
+    s.sound_max_mdb = 58'949;
+    s.voc_raw = 29'874;
+    s.ir_mcounts = 4'567;
+    s.chip_temperature_mc = 31'652;
+    s.sht45_samples = 60;
+    s.status.veml6031 = sensors::SensorState::Ok;
+    diagnostics::SystemStats sys;
+    sys.heap_free_bytes = 211'456;
+    const telemetry::StateMeta meta{"climasense-a1b2c3", "Living room", "2026-11-20T14:05:00+01:00", -58, 3600, &sys, 4, 7};
+    const std::string json = telemetry::state_json(s, meta);
+    EXPECT_EQ(json,
+              "{\"id\":\"climasense-a1b2c3\",\"name\":\"Living room\",\"time\":\"2026-11-20T14:05:00+01:00\","
+              "\"temperature_c\":22.412,\"humidity_pct\":45.200,\"pressure_hpa\":963.120,\"co2_ppm\":812,"
+              "\"co2_age_s\":140,\"voc_index\":104,\"nox_index\":1,\"illuminance_lx\":312.456,\"ir_ratio\":1.234,"
+              "\"sound_leq_dba\":41.3,\"sound_max_dba\":58.9}");
+    // kStateFields lists exactly these, in this order.
+    std::string keys;
+    for (const std::string_view f : telemetry::kStateFields) {
+        keys += ",\"" + std::string(f) + "\":";
+    }
+    std::string found;
+    for (std::size_t at = json.find(",\"temperature_c"); at != std::string::npos; at = json.find(",\"", at + 1)) {
+        found += json.substr(at, json.find(':', at) - at + 1);
+    }
+    EXPECT_EQ(found, keys);
+    // The diagnostic message has none of these fields: each sensor's own names instead.
+    const std::string diag = telemetry::diag_json(s, meta);
+    for (const std::string_view f : telemetry::kStateFields) {
+        EXPECT_THAT(diag, Not(HasSubstr("\"" + std::string(f) + "\":"))) << f;
+    }
 }
 
 TEST(Payload, LightAndSoundValues)
@@ -440,10 +499,10 @@ TEST(Payload, LightAndSoundValues)
     s.sound_max_mdb = 58'949;
     s.status.veml6031 = sensors::SensorState::Ok;
     s.status.ics43434 = sensors::SensorState::Retrying;
-    const std::string json = telemetry::state_json(s, {"id", "n", "", std::nullopt, 5});
-    EXPECT_THAT(json, HasSubstr("\"illuminance_lx\":312.456,\"ir_ratio\":1.234,\"sound_leq_dba\":41.3,"
-                                "\"sound_max_dba\":58.9,\"ir_counts\":4.57"));
-    EXPECT_THAT(json, HasSubstr("\"veml6031_samples\":3"));
+    const std::string json = telemetry::diag_json(s, {"id", "n", "", std::nullopt, 5});
+    EXPECT_THAT(json, HasSubstr("\"veml6031_illuminance_lx\":312.456,\"veml6031_ir_ratio\":1.234,"
+                                "\"veml6031_ir_counts\":4.57,\"veml6031_samples\":3,"
+                                "\"ics43434_leq_dba\":41.3,\"ics43434_max_dba\":58.9,"));
     EXPECT_THAT(json, HasSubstr("\"veml6031_state\":\"ok\""));
     EXPECT_THAT(json, HasSubstr("\"ics43434_state\":\"retrying\""));
 }
@@ -451,17 +510,16 @@ TEST(Payload, LightAndSoundValues)
 TEST(Payload, LightAndSoundLeftOutWithoutTheParts)
 {
     sensors::SensorSnapshot s;  // a board without them: no values, no states
-    const std::string json = telemetry::state_json(s, {"id", "n", "", std::nullopt, 5});
-    for (const char *field : {"illuminance_lx", "ir_ratio", "ir_counts", "veml6031_samples", "veml6031_state",
-                              "veml6031_failures_total", "sound_leq_dba", "sound_max_dba", "ics43434_state"}) {
+    const std::string json = telemetry::diag_json(s, {"id", "n", "", std::nullopt, 5});
+    for (const char *field : {"veml6031", "ics43434"}) {
         EXPECT_THAT(json, Not(HasSubstr(field))) << field;
     }
     // With the part but no reading: the values are left out, the count and the state are sent.
     s.status.veml6031 = sensors::SensorState::Failed;
     s.status.ics43434 = sensors::SensorState::Off;
-    const std::string with = telemetry::state_json(s, {"id", "n", "", std::nullopt, 5});
+    const std::string with = telemetry::diag_json(s, {"id", "n", "", std::nullopt, 5});
     EXPECT_THAT(with, Not(HasSubstr("illuminance_lx")));
-    EXPECT_THAT(with, Not(HasSubstr("sound_leq_dba")));
+    EXPECT_THAT(with, Not(HasSubstr("ics43434_leq_dba")));
     EXPECT_THAT(with, HasSubstr("\"veml6031_samples\":0"));
     EXPECT_THAT(with, HasSubstr("\"veml6031_failures_total\":0"));
     EXPECT_THAT(with, HasSubstr("\"veml6031_state\":\"failed\""));
@@ -472,9 +530,9 @@ TEST(Payload, MissingValuesAreLeftOutNotZero)
 {
     sensors::SensorSnapshot s;
     s.temperature_mc = 21'000;
-    const std::string json = telemetry::state_json(s, {"id", "Na\"me", "", std::nullopt, 5});
+    const std::string json = telemetry::diag_json(s, {"id", "Na\"me", "", std::nullopt, 5});
     EXPECT_THAT(json, Not(HasSubstr("co2_ppm")));
-    EXPECT_THAT(json, Not(HasSubstr("co2_age_s")));
+    EXPECT_THAT(json, Not(HasSubstr("scd41_age_s")));
     EXPECT_THAT(json, Not(HasSubstr("\"time\"")));  // the key; "uptime_s" contains the word
     EXPECT_THAT(json, Not(HasSubstr("rssi_dbm")));
     EXPECT_THAT(json, Not(HasSubstr("voc_raw")));
@@ -493,7 +551,7 @@ TEST(Payload, MissingValuesAreLeftOutNotZero)
     EXPECT_THAT(json, HasSubstr("\"sht45_state\":\"unknown\""));  // so are the states: no sensor task
     EXPECT_THAT(json, HasSubstr("\"bmp58x_state\":\"unknown\""));
     EXPECT_THAT(json, HasSubstr("\"name\":\"Na\\\"me\""));
-    EXPECT_THAT(json, HasSubstr("\"temperature_c\":21.000"));
+    EXPECT_THAT(json, HasSubstr("\"sht45_temperature_c\":21.000"));
 }
 
 TEST(Payload, SystemStatsComeLast)
@@ -507,7 +565,7 @@ TEST(Payload, SystemStatsComeLast)
     sys.add_task("Tmr Svc", 1'204);
     sys.add_task("IDLE", 772);
     sensors::SensorSnapshot s;
-    const std::string json = telemetry::state_json(s, {"id", "n", "", std::nullopt, 5, &sys});
+    const std::string json = telemetry::diag_json(s, {"id", "n", "", std::nullopt, 5, &sys});
     EXPECT_THAT(json, EndsWith("\"uptime_s\":5,\"heap_free_bytes\":211456,\"heap_min_free_bytes\":180012,"
                                "\"heap_largest_block_bytes\":126976,\"cpu_load_pct\":3.4,"
                                "\"stack_min_free_bytes\":772,\"stack_free_main_bytes\":4312,"
@@ -521,16 +579,16 @@ TEST(Payload, SystemStatsWithoutLoadOrTasks)
     sys.heap_min_free_bytes = 190'000;
     sys.heap_largest_block_bytes = 100'000;
     sensors::SensorSnapshot s;
-    const std::string json = telemetry::state_json(s, {"id", "n", "", std::nullopt, 5, &sys});
+    const std::string json = telemetry::diag_json(s, {"id", "n", "", std::nullopt, 5, &sys});
     EXPECT_THAT(json, EndsWith("\"uptime_s\":5,\"heap_free_bytes\":200000,\"heap_min_free_bytes\":190000,"
                                "\"heap_largest_block_bytes\":100000}"));
     sys.cpu_load_permille = 1000;
-    EXPECT_THAT(telemetry::state_json(s, {"id", "n", "", std::nullopt, 5, &sys}), EndsWith("\"cpu_load_pct\":100.0}"));
+    EXPECT_THAT(telemetry::diag_json(s, {"id", "n", "", std::nullopt, 5, &sys}), EndsWith("\"cpu_load_pct\":100.0}"));
     sys.cpu_load_permille = 0;
-    EXPECT_THAT(telemetry::state_json(s, {"id", "n", "", std::nullopt, 5, &sys}), EndsWith("\"cpu_load_pct\":0.0}"));
+    EXPECT_THAT(telemetry::diag_json(s, {"id", "n", "", std::nullopt, 5, &sys}), EndsWith("\"cpu_load_pct\":0.0}"));
 
     // No record at all: none of its fields.
-    const std::string without = telemetry::state_json(s, {"id", "n", "", std::nullopt, 5});
+    const std::string without = telemetry::diag_json(s, {"id", "n", "", std::nullopt, 5});
     for (const char *field : {"heap_", "cpu_load", "stack_"}) {
         EXPECT_THAT(without, Not(HasSubstr(field))) << field;
     }
@@ -539,6 +597,7 @@ TEST(Payload, SystemStatsWithoutLoadOrTasks)
 TEST(Payload, Topics)
 {
     EXPECT_EQ(telemetry::state_topic("climasense", "climasense-a1b2c3"), "climasense/climasense-a1b2c3/state");
+    EXPECT_EQ(telemetry::diag_topic("climasense", "climasense-a1b2c3"), "climasense/climasense-a1b2c3/diag");
     EXPECT_EQ(telemetry::status_topic("home/climate", "x"), "home/climate/x/status");
     EXPECT_EQ(telemetry::ha_status_topic("homeassistant"), "homeassistant/status");
 }
@@ -549,7 +608,7 @@ TEST(Discovery, OneRetainedConfigPerValue)
 {
     const auto messages = telemetry::discovery_messages(
         {"homeassistant", "climasense", "climasense-a1b2c3", "Living \"room\"", "v1.0", "", false, false});
-    ASSERT_EQ(messages.size(), 37u);  // 30 values, 4 sensor states, 3 renamed fields cleared
+    ASSERT_EQ(messages.size(), 46u);  // 37 values, 4 sensor states, 5 renamed fields cleared
     EXPECT_EQ(messages[0].topic, "homeassistant/sensor/climasense-a1b2c3/temperature_c/config");
 
     const std::string &t = messages[0].payload;
@@ -570,6 +629,26 @@ TEST(Discovery, DeviceCarriesTheBoardRevisionAsHardwareVersion)
     EXPECT_THAT(with[0].payload, HasSubstr("\"hw_version\":\"2.0\",\"sw_version\":\"0.9.0\""));
     const auto without = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "0.9.0", "", false, false});
     EXPECT_THAT(without[0].payload, Not(HasSubstr("hw_version")));
+}
+
+TEST(Discovery, RoomValuesFromTheStateTopicTheRestFromTheDiagnosticTopic)
+{
+    const auto messages = telemetry::discovery_messages({"homeassistant", "base", "id", "n", "v", "2.0", true, true});
+    std::size_t from_state = 0;
+    for (const auto &m : messages) {
+        if (m.payload.empty()) {
+            continue;  // a renamed field's old entity, cleared
+        }
+        const std::string field = m.topic.substr(std::string("homeassistant/sensor/id/").size(),
+                                                 m.topic.size() - std::string("homeassistant/sensor/id/").size() -
+                                                     std::string("/config").size());
+        const bool room = std::find(telemetry::kStateFields.begin(), telemetry::kStateFields.end(), field) !=
+                          telemetry::kStateFields.end();
+        EXPECT_THAT(m.payload, HasSubstr(room ? "\"state_topic\":\"base/id/state\"" : "\"state_topic\":\"base/id/diag\""))
+            << field;
+        from_state += room ? 1 : 0;
+    }
+    EXPECT_EQ(from_state, telemetry::kStateFields.size());  // every room value is announced on revision 2.0
 }
 
 TEST(Discovery, IndicesHaveNoClassAndDiagnosticsAreMarked)
@@ -593,15 +672,18 @@ TEST(Discovery, BoardDiagnosticsAreSwitchedOff)
         return *std::find_if(messages.begin(), messages.end(),
                              [&](const telemetry::Message &m) { return m.topic.find(field) != std::string::npos; });
     };
-    for (const std::string_view field : {"voc_raw", "nox_raw", "scd41_temperature_c", "scd41_humidity_pct",
-                                         "bmp58x_temperature_c", "chip_temperature_c", "sht45_samples", "scd41_samples",
-                                         "bmp58x_samples"}) {
+    for (const std::string_view field :
+         {"sht45_temperature_c", "sht45_humidity_pct", "sht45_samples", "scd41_co2_ppm", "scd41_age_s",
+          "scd41_temperature_c", "scd41_humidity_pct", "scd41_samples", "sgp41_voc_index", "sgp41_nox_index",
+          "sgp41_voc_raw", "sgp41_nox_raw", "bmp58x_pressure_hpa", "bmp58x_temperature_c", "bmp58x_samples",
+          "chip_temperature_c"}) {
         const std::string &p = find(field).payload;
         EXPECT_THAT(p, HasSubstr("\"entity_category\":\"diagnostic\"")) << field;
         EXPECT_THAT(p, HasSubstr("\"enabled_by_default\":false")) << field;
     }
     EXPECT_THAT(find("scd41_temperature_c").payload, HasSubstr("\"device_class\":\"temperature\""));
-    EXPECT_THAT(find("voc_raw").payload, Not(HasSubstr("unit_of_measurement")));
+    EXPECT_THAT(find("sgp41_voc_raw").payload, Not(HasSubstr("unit_of_measurement")));
+    EXPECT_THAT(find("scd41_co2_ppm").payload, HasSubstr("\"device_class\":\"carbon_dioxide\""));
 }
 
 TEST(Discovery, SystemStatsAreDiagnosticAndSwitchedOff)
@@ -662,7 +744,7 @@ TEST(Discovery, CountersAreTotalIncreasingDiagnosticAndSwitchedOff)
 TEST(Discovery, SensorStatesAreEnumSensors)
 {
     const auto messages = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v", "", false, false});
-    const auto &m = messages[30];
+    const auto &m = messages[37];  // after the 37 values
     EXPECT_EQ(m.topic, "homeassistant/sensor/id/sht45_state/config");
     EXPECT_THAT(m.payload, HasSubstr("\"name\":\"SHT45\""));
     EXPECT_THAT(m.payload, HasSubstr("\"unique_id\":\"id_sht45_state\""));
@@ -672,18 +754,20 @@ TEST(Discovery, SensorStatesAreEnumSensors)
     EXPECT_THAT(m.payload, HasSubstr("\"entity_category\":\"diagnostic\""));
     EXPECT_THAT(m.payload, Not(HasSubstr("enabled_by_default")));  // on: they are the reason to look
     EXPECT_THAT(m.payload, Not(HasSubstr("state_class")));          // not allowed for an enum sensor
-    EXPECT_EQ(messages[33].topic, "homeassistant/sensor/id/bmp58x_state/config");
+    EXPECT_EQ(messages[40].topic, "homeassistant/sensor/id/bmp58x_state/config");
 }
 
 TEST(Discovery, RenamedFieldsOldEntitiesAreRemoved)
 {
     const auto messages = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v", "", false, false});
-    ASSERT_GE(messages.size(), 3u);
-    const auto *last = &messages[messages.size() - 3];
+    ASSERT_GE(messages.size(), 5u);
+    const auto *last = &messages[messages.size() - 5];
     EXPECT_EQ(last[0].topic, "homeassistant/sensor/id/bmp580_temperature_c/config");
     EXPECT_EQ(last[1].topic, "homeassistant/sensor/id/bmp580_samples/config");
     EXPECT_EQ(last[2].topic, "homeassistant/sensor/id/bmp580_state/config");
-    for (int i = 0; i < 3; ++i) {
+    EXPECT_EQ(last[3].topic, "homeassistant/sensor/id/voc_raw/config");
+    EXPECT_EQ(last[4].topic, "homeassistant/sensor/id/nox_raw/config");
+    for (int i = 0; i < 5; ++i) {
         EXPECT_TRUE(last[i].payload.empty()) << last[i].topic;  // empty and retained: the entity goes
     }
 }
@@ -698,13 +782,12 @@ TEST(Discovery, LightSensorAndMicrophoneOnlyOnABoardWithThem)
         return all;
     };
     const auto none = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v", "1.0", false, false});
-    for (const char *field : {"illuminance_lx", "ir_ratio", "ir_counts", "veml6031_samples", "veml6031_state",
-                              "sound_leq_dba", "sound_max_dba", "ics43434_state"}) {
-        EXPECT_THAT(topics(none), Not(HasSubstr(std::string("/") + field + "/"))) << field;
+    for (const char *field : {"illuminance_lx", "ir_ratio", "sound_leq_dba", "sound_max_dba", "veml6031", "ics43434"}) {
+        EXPECT_THAT(topics(none), Not(HasSubstr(field))) << field;
     }
 
     const auto both = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v", "2.0", true, true});
-    ASSERT_EQ(both.size(), 46u);  // 37 values, 6 sensor states, 3 renamed fields cleared
+    ASSERT_EQ(both.size(), 59u);  // 48 values, 6 sensor states, 5 renamed fields cleared
     const auto find = [&](std::string_view field) {
         return *std::find_if(both.begin(), both.end(), [&](const telemetry::Message &m) {
             return m.topic == "homeassistant/sensor/id/" + std::string(field) + "/config";
@@ -721,8 +804,8 @@ TEST(Discovery, LightSensorAndMicrophoneOnlyOnABoardWithThem)
     }
     EXPECT_THAT(find("ir_ratio").payload, Not(HasSubstr("device_class")));
     EXPECT_THAT(find("ir_ratio").payload, Not(HasSubstr("unit_of_measurement")));
-    EXPECT_THAT(find("ir_counts").payload, Not(HasSubstr("device_class")));
-    EXPECT_THAT(find("ir_counts").payload, HasSubstr("\"enabled_by_default\":false"));
+    EXPECT_THAT(find("veml6031_ir_counts").payload, Not(HasSubstr("device_class")));
+    EXPECT_THAT(find("veml6031_ir_counts").payload, HasSubstr("\"enabled_by_default\":false"));
     EXPECT_THAT(find("veml6031_samples").payload, HasSubstr("\"enabled_by_default\":false"));
     EXPECT_THAT(find("veml6031_state").payload, HasSubstr("\"name\":\"VEML6031X00\""));
     EXPECT_THAT(find("ics43434_state").payload, HasSubstr("\"device_class\":\"enum\""));
@@ -784,6 +867,18 @@ TEST(PortalMqtt, UntickedCheckboxTurnsDiscoveryOffOnlyWithTheMarker)
     on.ha_discovery = true;
     EXPECT_FALSE(portal::apply_form("mqtt_form=1", net_ok(), {}, on).mqtt.ha_discovery);
     EXPECT_TRUE(portal::apply_form("", net_ok(), {}, on).mqtt.ha_discovery);  // no MQTT section sent
+}
+
+TEST(PortalMqtt, StateMessageCheckboxWorksLikeDiscovery)
+{
+    const MqttSettings on = broker();
+    ASSERT_TRUE(on.state_message);  // on by default
+    EXPECT_FALSE(portal::apply_form("mqtt_form=1", net_ok(), {}, on).mqtt.state_message);
+    EXPECT_TRUE(portal::apply_form("mqtt_form=1&state_msg=1", net_ok(), {}, on).mqtt.state_message);
+    MqttSettings off = broker();
+    off.state_message = false;
+    EXPECT_FALSE(portal::apply_form("", net_ok(), {}, off).mqtt.state_message);  // no MQTT section sent
+    EXPECT_TRUE(portal::apply_form("", net_ok(), {}, on).mqtt.state_message);
 }
 
 TEST(PortalMqtt, BadPortHostAndTopicAreReported)
@@ -888,6 +983,8 @@ TEST(Topics, RailCommand)
 {
     EXPECT_EQ(telemetry::rails_set_topic("climasense", "climasense-abc123"), "climasense/climasense-abc123/set/rails");
     EXPECT_EQ(telemetry::rails_topic("climasense", "climasense-abc123"), "climasense/climasense-abc123/rails");
+    EXPECT_EQ(telemetry::led_set_topic("climasense", "climasense-abc123"), "climasense/climasense-abc123/set/led");
+    EXPECT_EQ(telemetry::led_topic("climasense", "climasense-abc123"), "climasense/climasense-abc123/led");
 }
 
 TEST(Snapshot, Co2AgeLimitCanBeSet)

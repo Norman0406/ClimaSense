@@ -125,7 +125,7 @@ These answer the open questions of revision 2.0 ([`REVIEW.md`](../../REVIEW.md),
 - **Temperature against a reference thermometer**, the board hung as it will be (landscape, USB cable down), after an hour of running: how much the board warms the SHT45. This is step 10 of the firmware plan and measurement 1 of `next-revision.md`. A cold start (board off for an hour, then on) measures the self-heating without a reference; how, and how the firmware could correct it: [`../research/self-heating-compensation.md`](../research/self-heating-compensation.md).
 - **Hot-plug overshoot on `+5V`** (oscilloscope, single shot, probe on TP1 with a short ground lead): plug in a USB-A-to-C cable that is already live, a short thick one. The peak must stay below 6.0 V. Until this is measured, keep to C-to-C cables.
 - **Sensor rail during a CO2 shot** (oscilloscope on TP3, AC-coupled): the SCD41 wants less than 30 mV of movement.
-- **LED brightness per colour** by eye, at the colour check at start.
+- **LED current per colour** (finding 18 of `REVIEW.md`): with the LED mode on `set/led` (`green`, `red`, `blue`, then `status`), a multimeter across each colour's resistor (`firmware/README.md`, "Measuring the LED"; from the first release after 0.18.0). By eye at the colour check says little: the firmware balances the colours against each other.
 - The rest of the list in `next-revision.md` (board facing the wall against facing the room, Wi-Fi with the ESP32 sleeping) once the basics hold.
 
 ## Results

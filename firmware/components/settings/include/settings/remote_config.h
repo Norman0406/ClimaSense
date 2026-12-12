@@ -101,7 +101,7 @@ ConfigChange apply_config(std::string_view json, const AllSettings &current, std
 // can, without the passwords (only whether one is set).
 // {"id":...,"name":...,"status_led":true,"tag_scan":true,"mqtt_config":true,
 //  "display_refresh_s":60 (only with a display),"radar_any_source":false (only with the radar's
-//  switch),"interval_s":15,
+//  switch),"interval_s":15,"state_message":true,
 //  "ha_discovery":false,"ha_prefix":"homeassistant","sntp_server":...,"timezone":...,
 //  "wifi_power_save":"min","sht45":true,"scd41":"low_power","scd41_interval_s":15,"sgp41":true,"bmp58x":true,
 //  "veml6031":true,"veml6031_interval_s":5,"veml6031_gain":"auto","veml6031_integration":"auto" (only with

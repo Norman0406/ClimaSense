@@ -26,6 +26,9 @@ struct MqttSettings {
     // How often the sensor values are sent (the state message); each message carries the means
     // of this interval. The Bluetooth tag report keeps its own pace.
     uint16_t publish_interval_s = 15;
+    // Whether the state message (<base>/<id>/state, the room's values) is sent (added 2026-12-12).
+    // The diagnostic message (<base>/<id>/diag) is sent either way and carries the same values.
+    bool state_message = true;
 };
 
 enum class MqttProblem : uint8_t {

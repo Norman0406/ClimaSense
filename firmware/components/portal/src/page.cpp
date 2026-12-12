@@ -520,13 +520,15 @@ std::string render_settings_page(const PageModel &m)
     input(out, m.errors, "text", field::kMqttInterval, std::to_string(mq.publish_interval_s),
           " maxlength=\"4\" inputmode=\"numeric\"");
     field_error(out, m.errors, field::kMqttInterval);
+    // The diagnostic message (<base>/<id>/diag) carries the same values and is sent either way.
+    checkbox(out, field::kStateMessage, mq.state_message, "Send the room values (state message)");
 
     const bool mqtt_advanced_error = error_for(m.errors, field::kMqttTopic) != nullptr ||
                                      error_for(m.errors, field::kHaPrefix) != nullptr;
     details(out, mqtt_advanced_error, "Topic, Home Assistant");
     out += "<label for=\"mqtt_topic\">Base topic <span class=\"hint\">(values go to &lt;base&gt;/";
     out += html_escape(m.device_id);
-    out += "/state)</span></label>";
+    out += "/state and /diag)</span></label>";
     input(out, m.errors, "text", field::kMqttTopic, mq.base_topic.view(), " maxlength=\"63\" autocapitalize=\"off\"");
     field_error(out, m.errors, field::kMqttTopic);
     checkbox(out, field::kHaDiscovery, mq.ha_discovery, "Home Assistant discovery");

@@ -12,7 +12,7 @@ namespace {
 enum class Part : uint8_t { All, Light, Mic };
 
 struct ValueInfo {
-    const char *field;         // key in the state JSON
+    const char *field;         // key in the state or diagnostic JSON
     const char *name;          // shown in Home Assistant
     const char *unit;          // nullptr: none
     const char *device_class;  // nullptr: none
@@ -22,11 +22,15 @@ struct ValueInfo {
     bool counter = false;  // counts up since start: Home Assistant's state class total_increasing
 };
 
-// The values of the state message, in its order. The sensors' own temperatures and the raw gas
-// signals are for looking into the board, not the room: diagnostic and switched off, so that the
-// device page shows one temperature. Home Assistant's sound_pressure class takes "dB" or "dBA"; the
-// levels are A-weighted, so "dBA". The IR values have no class: Home Assistant has none for them.
-constexpr std::array<ValueInfo, 37> kValues{{
+// The values Home Assistant is told about: first the state message's (the room's values, read from
+// the state topic), then the diagnostic message's (read from the diagnostic topic), each in its
+// message's order. The diagnostic message names every reading after the sensor that took it, with
+// no generic field (decided 2026-12-12): its readings are for looking into the board, so they are
+// diagnostic and switched off, and the device page shows one temperature. Home Assistant's
+// sound_pressure class takes "dB" or "dBA"; the levels are A-weighted, so "dBA". The IR values have
+// no class: Home Assistant has none for them.
+constexpr std::array<ValueInfo, 48> kValues{{
+    // The state message.
     {"temperature_c", "Temperature", "°C", "temperature", false},
     {"humidity_pct", "Humidity", "%", "humidity", false},
     {"pressure_hpa", "Pressure", "hPa", "atmospheric_pressure", false},
@@ -38,17 +42,29 @@ constexpr std::array<ValueInfo, 37> kValues{{
     {"ir_ratio", "IR to visible light", nullptr, nullptr, false, true, Part::Light},
     {"sound_leq_dba", "Sound level", "dBA", "sound_pressure", false, true, Part::Mic},
     {"sound_max_dba", "Sound level maximum", "dBA", "sound_pressure", false, true, Part::Mic},
-    {"ir_counts", "IR counts", nullptr, nullptr, true, false, Part::Light},
-    {"voc_raw", "VOC raw signal", nullptr, nullptr, true, false},
-    {"nox_raw", "NOx raw signal", nullptr, nullptr, true, false},
+    // The diagnostic message: each sensor's readings.
+    {"sht45_temperature_c", "SHT45 temperature", "°C", "temperature", true, false},
+    {"sht45_humidity_pct", "SHT45 humidity", "%", "humidity", true, false},
+    {"sht45_samples", "SHT45 samples", nullptr, nullptr, true, false},
+    {"scd41_co2_ppm", "SCD41 CO2", "ppm", "carbon_dioxide", true, false},
+    {"scd41_age_s", "SCD41 reading age", "s", "duration", true, false},
     {"scd41_temperature_c", "SCD41 temperature", "°C", "temperature", true, false},
     {"scd41_humidity_pct", "SCD41 humidity", "%", "humidity", true, false},
-    {"bmp58x_temperature_c", "BMP58x temperature", "°C", "temperature", true, false},
-    {"chip_temperature_c", "ESP32 temperature", "°C", "temperature", true, false},
-    {"sht45_samples", "SHT45 samples", nullptr, nullptr, true, false},
     {"scd41_samples", "SCD41 samples", nullptr, nullptr, true, false},
+    {"sgp41_voc_index", "SGP41 VOC index", nullptr, nullptr, true, false},
+    {"sgp41_nox_index", "SGP41 NOx index", nullptr, nullptr, true, false},
+    {"sgp41_voc_raw", "SGP41 VOC raw signal", nullptr, nullptr, true, false},
+    {"sgp41_nox_raw", "SGP41 NOx raw signal", nullptr, nullptr, true, false},
+    {"bmp58x_pressure_hpa", "BMP58x pressure", "hPa", "atmospheric_pressure", true, false},
+    {"bmp58x_temperature_c", "BMP58x temperature", "°C", "temperature", true, false},
     {"bmp58x_samples", "BMP58x samples", nullptr, nullptr, true, false},
+    {"veml6031_illuminance_lx", "VEML6031X00 illuminance", "lx", "illuminance", true, false, Part::Light},
+    {"veml6031_ir_ratio", "VEML6031X00 IR to visible light", nullptr, nullptr, true, false, Part::Light},
+    {"veml6031_ir_counts", "VEML6031X00 IR counts", nullptr, nullptr, true, false, Part::Light},
     {"veml6031_samples", "VEML6031X00 samples", nullptr, nullptr, true, false, Part::Light},
+    {"ics43434_leq_dba", "ICS-43434 sound level", "dBA", "sound_pressure", true, false, Part::Mic},
+    {"ics43434_max_dba", "ICS-43434 sound level maximum", "dBA", "sound_pressure", true, false, Part::Mic},
+    {"chip_temperature_c", "ESP32 temperature", "°C", "temperature", true, false},
     {"sht45_failures_total", "SHT45 failed readings", nullptr, nullptr, true, false, Part::All, true},
     {"scd41_failures_total", "SCD41 failed readings", nullptr, nullptr, true, false, Part::All, true},
     {"sgp41_failures_total", "SGP41 failed readings", nullptr, nullptr, true, false, Part::All, true},
@@ -83,8 +99,21 @@ constexpr std::array<SensorCheck, 6> kSensorChecks{{
 }};
 
 // Fields announced under another name before: their old discovery topics are cleared, so Home
-// Assistant drops the old entities (the BMP58x's were named bmp580_* until 2026-12-08).
-constexpr std::array<const char *, 3> kRenamedFields{"bmp580_temperature_c", "bmp580_samples", "bmp580_state"};
+// Assistant drops the old entities (the BMP58x's were named bmp580_* until 2026-12-08; the SGP41's
+// raw signals voc_raw and nox_raw until 2026-12-12. ir_counts, renamed the same day, was only ever
+// announced by revision 2.0 boards, none of which has run).
+constexpr std::array<const char *, 5> kRenamedFields{"bmp580_temperature_c", "bmp580_samples", "bmp580_state",
+                                                     "voc_raw", "nox_raw"};
+
+bool in_state_message(std::string_view field)
+{
+    for (const std::string_view f : kStateFields) {
+        if (f == field) {
+            return true;
+        }
+    }
+    return false;
+}
 
 bool on_board(Part part, const DiscoveryInfo &info)
 {
@@ -124,6 +153,11 @@ void add_string(std::string &out, const char *key, std::string_view value, bool 
 std::string state_topic(std::string_view base_topic, std::string_view device_id)
 {
     return std::string(base_topic) + "/" + std::string(device_id) + "/state";
+}
+
+std::string diag_topic(std::string_view base_topic, std::string_view device_id)
+{
+    return std::string(base_topic) + "/" + std::string(device_id) + "/diag";
 }
 
 std::string status_topic(std::string_view base_topic, std::string_view device_id)
@@ -181,6 +215,16 @@ std::string rails_set_topic(std::string_view base_topic, std::string_view device
 std::string rails_topic(std::string_view base_topic, std::string_view device_id)
 {
     return std::string(base_topic) + "/" + std::string(device_id) + "/rails";
+}
+
+std::string led_set_topic(std::string_view base_topic, std::string_view device_id)
+{
+    return std::string(base_topic) + "/" + std::string(device_id) + "/set/led";
+}
+
+std::string led_topic(std::string_view base_topic, std::string_view device_id)
+{
+    return std::string(base_topic) + "/" + std::string(device_id) + "/led";
 }
 
 std::string sanitize_utf8(std::string_view text)
@@ -289,7 +333,10 @@ std::string rfc3339_offset(std::string_view time_with_z)
     return out;
 }
 
-std::string state_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
+namespace {
+
+// id, name and time: the start of both messages. Leaves the object open.
+std::string message_head(const StateMeta &meta)
 {
     std::string out = "{";
     add_string(out, "id", meta.device_id, true);
@@ -297,6 +344,14 @@ std::string state_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     if (!meta.time.empty()) {
         add_string(out, "time", meta.time);
     }
+    return out;
+}
+
+}  // namespace
+
+std::string state_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
+{
+    std::string out = message_head(meta);
     if (s.temperature_mc) add_number(out, "temperature_c", fixed(*s.temperature_mc, 1000, 3));
     if (s.humidity_mpercent) add_number(out, "humidity_pct", fixed(*s.humidity_mpercent, 1000, 3));
     if (s.pressure_milli_pa) add_number(out, "pressure_hpa", fixed(*s.pressure_milli_pa, 100'000, 3));
@@ -308,18 +363,37 @@ std::string state_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     if (s.ir_ratio_milli) add_number(out, "ir_ratio", fixed(*s.ir_ratio_milli, 1000, 3));
     if (s.sound_leq_mdb) add_number(out, "sound_leq_dba", fixed(*s.sound_leq_mdb, 1000, 1));
     if (s.sound_max_mdb) add_number(out, "sound_max_dba", fixed(*s.sound_max_mdb, 1000, 1));
-    if (s.ir_mcounts) add_number(out, "ir_counts", fixed(*s.ir_mcounts, 1000, 2));
-    if (s.voc_raw) add_number(out, "voc_raw", std::to_string(*s.voc_raw));
-    if (s.nox_raw) add_number(out, "nox_raw", std::to_string(*s.nox_raw));
+    out += '}';
+    return out;
+}
+
+std::string diag_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
+{
+    std::string out = message_head(meta);
+    // Each sensor's readings under its own name, grouped by sensor. The sample counts are always
+    // sent: 0 is the news here. The light sensor's only on a board with the part (a status).
+    if (s.temperature_mc) add_number(out, "sht45_temperature_c", fixed(*s.temperature_mc, 1000, 3));
+    if (s.humidity_mpercent) add_number(out, "sht45_humidity_pct", fixed(*s.humidity_mpercent, 1000, 3));
+    add_number(out, "sht45_samples", std::to_string(s.sht45_samples));
+    if (s.co2_ppm) add_number(out, "scd41_co2_ppm", std::to_string(*s.co2_ppm));
+    if (s.co2_age_s) add_number(out, "scd41_age_s", std::to_string(*s.co2_age_s));
     if (s.scd41_temperature_mc) add_number(out, "scd41_temperature_c", fixed(*s.scd41_temperature_mc, 1000, 3));
     if (s.scd41_humidity_mpercent) add_number(out, "scd41_humidity_pct", fixed(*s.scd41_humidity_mpercent, 1000, 3));
-    if (s.bmp58x_temperature_mc) add_number(out, "bmp58x_temperature_c", fixed(*s.bmp58x_temperature_mc, 1000, 3));
-    if (s.chip_temperature_mc) add_number(out, "chip_temperature_c", fixed(*s.chip_temperature_mc, 1000, 3));
-    // Always sent: 0 is the news here.
-    add_number(out, "sht45_samples", std::to_string(s.sht45_samples));
     add_number(out, "scd41_samples", std::to_string(s.scd41_samples));
+    if (s.voc_index) add_number(out, "sgp41_voc_index", std::to_string(*s.voc_index));
+    if (s.nox_index) add_number(out, "sgp41_nox_index", std::to_string(*s.nox_index));
+    if (s.voc_raw) add_number(out, "sgp41_voc_raw", std::to_string(*s.voc_raw));
+    if (s.nox_raw) add_number(out, "sgp41_nox_raw", std::to_string(*s.nox_raw));
+    if (s.pressure_milli_pa) add_number(out, "bmp58x_pressure_hpa", fixed(*s.pressure_milli_pa, 100'000, 3));
+    if (s.bmp58x_temperature_mc) add_number(out, "bmp58x_temperature_c", fixed(*s.bmp58x_temperature_mc, 1000, 3));
     add_number(out, "bmp58x_samples", std::to_string(s.bmp58x_samples));
+    if (s.illuminance_mlx) add_number(out, "veml6031_illuminance_lx", fixed(*s.illuminance_mlx, 1000, 3));
+    if (s.ir_ratio_milli) add_number(out, "veml6031_ir_ratio", fixed(*s.ir_ratio_milli, 1000, 3));
+    if (s.ir_mcounts) add_number(out, "veml6031_ir_counts", fixed(*s.ir_mcounts, 1000, 2));
     if (s.status.veml6031) add_number(out, "veml6031_samples", std::to_string(s.veml6031_samples));
+    if (s.sound_leq_mdb) add_number(out, "ics43434_leq_dba", fixed(*s.sound_leq_mdb, 1000, 1));
+    if (s.sound_max_mdb) add_number(out, "ics43434_max_dba", fixed(*s.sound_max_mdb, 1000, 1));
+    if (s.chip_temperature_mc) add_number(out, "chip_temperature_c", fixed(*s.chip_temperature_mc, 1000, 3));
     add_string(out, "sht45_state", sensors::state_name(s.status.sht45));
     add_string(out, "scd41_state", sensors::state_name(s.status.scd41));
     add_string(out, "sgp41_state", sensors::state_name(s.status.sgp41));
@@ -496,6 +570,7 @@ std::vector<Message> discovery_messages(const DiscoveryInfo &info)
 {
     const std::string id(info.device_id);
     const std::string state = state_topic(info.base_topic, info.device_id);
+    const std::string diag = diag_topic(info.base_topic, info.device_id);
     const std::string status = status_topic(info.base_topic, info.device_id);
 
     std::string device = "\"device\":{\"identifiers\":[\"" + json_escape(id) + "\"],\"name\":\"" +
@@ -513,7 +588,7 @@ std::vector<Message> discovery_messages(const DiscoveryInfo &info)
         std::string p = "{";
         p += "\"name\":\"" + std::string(v.name) + "\"";
         p += ",\"unique_id\":\"" + json_escape(id) + "_" + v.field + "\"";
-        p += ",\"state_topic\":\"" + json_escape(state) + "\"";
+        p += ",\"state_topic\":\"" + json_escape(in_state_message(v.field) ? state : diag) + "\"";
         p += ",\"value_template\":\"{{ value_json." + std::string(v.field) + " }}\"";
         if (v.unit != nullptr) p += ",\"unit_of_measurement\":\"" + std::string(v.unit) + "\"";
         if (v.device_class != nullptr) p += ",\"device_class\":\"" + std::string(v.device_class) + "\"";
@@ -536,7 +611,7 @@ std::vector<Message> discovery_messages(const DiscoveryInfo &info)
         std::string p = "{";
         p += "\"name\":\"" + std::string(c.name) + "\"";
         p += ",\"unique_id\":\"" + json_escape(id) + "_" + c.field + "\"";
-        p += ",\"state_topic\":\"" + json_escape(state) + "\"";
+        p += ",\"state_topic\":\"" + json_escape(diag) + "\"";
         p += ",\"value_template\":\"{{ value_json." + std::string(c.field) + " }}\"";
         p += ",\"device_class\":\"enum\",\"options\":[" + options + "]";
         p += ",\"entity_category\":\"diagnostic\"";

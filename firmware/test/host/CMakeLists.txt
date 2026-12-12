@@ -29,6 +29,7 @@ add_executable(host_tests
     test_crash_cause.cpp
     test_diagnostics_mqtt.cpp
     test_display.cpp
+    test_led_command.cpp
     test_led_logic.cpp
     test_log_ring.cpp
     test_net.cpp
@@ -73,6 +74,7 @@ add_executable(host_tests
     ${FW}/components/sensors/src/bmp58x.cpp
     ${FW}/components/sensors/src/sound_level.cpp
     ${FW}/components/settings/src/device.cpp
+    ${FW}/components/settings/src/led_command.cpp
     ${FW}/components/settings/src/rail_command.cpp
     ${FW}/components/settings/src/remote_config.cpp
     ${FW}/components/settings/src/store.cpp
