@@ -930,11 +930,16 @@ def header(pins: int) -> Footprint:
 #   6x). Which side its factory pins leave is not known: the footprint assumes the back, as on the
 #   LD2412; the silkscreen names every pin, so a module whose pins leave the antenna side is caught
 #   before it is soldered. Pins 8 to 12 (J2's 1 to 5).
-# Holes and pads as KiCad's PinHeader_1xNN_P2.54mm_Vertical (1.0 mm hole, 1.7 mm pad), for the
-# modules' 0.64 mm square pins.
+# Pads as KiCad's PinHeader_1xNN_P2.54mm_Vertical (1.7 mm), holes 1.1 mm since the pre-order check of
+# 2026-12-12 (KiCad's 1.0 mm before). No Hi-Link manual dimensions the pins. Hi-Link's 3D models of both
+# modules (HLK-LD2412-3D.step, HLK-LD2410S-3D.step, the header "HDR2.54-1P") draw them 0.70 mm square,
+# 0.99 mm across the corners; the common header pin is 0.64 mm square, 0.905 mm across. JLCPCB finishes
+# a plated hole +0.13 / -0.08 mm (PCB capabilities, read 2026-12-12): a 1.0 mm hole may come out at
+# 0.92 mm, which the model's pin does not enter and the common one by 0.015 mm; a 1.1 mm hole is 1.02 mm
+# at the least. The ring is 0.30 mm (JLCPCB recommends 0.25 or more, 0.35 before).
 # --------------------------------------------------------------------------
 def hilink_ld2412_ld2410s() -> Footprint:
-    HOLE, PAD, P = 1.0, 1.7, 2.54
+    HOLE, PAD, P = 1.1, 1.7, 2.54
     # Silkscreen names 1.0 mm high, JLCPCB's least height for legend text (PCB capabilities, "Minimum
     # character height 40 mil (1.0 mm)", read 2026-12-12; they were 0.8 mm), with the characters still
     # 0.8 mm wide: three-letter names of neighbouring pins, 2.54 mm apart, would touch at 1.0 mm.
