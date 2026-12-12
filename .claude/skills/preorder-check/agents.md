@@ -1,0 +1,111 @@
+# Subagent briefs
+
+Fill in `<RUN>` (the run folder's absolute path) and the other placeholders. Each brief is the whole
+context the agent gets: never add your hypothesis, your findings or the project's reasoning, except
+where a brief says so. Use the Agent tool (general-purpose); start agents of one phase in one message
+so they run in parallel. Vary the model as given (`opus`, `fable`, `sonnet`) so reviewers do not think
+alike. **Set the Agent tool's `effort` explicitly on every agent** (this skill asks for it, so the
+tool's rule against choosing an effort on your own judgment does not stop you): `max` for every
+agent that reviews, verifies or judges (blind reviewers, pre-mortem, claim verifiers, finding
+verifiers, red team, prosecutor), `high` for the two that only prepare material (planter, claim
+extractor). Never lower an effort to save time or tokens; if the tool refuses a level, use the
+highest it accepts and note it in `STATE.md`. Each agent writes its result to the file named in its brief and returns a short summary; read
+the file, not only the summary.
+
+Common block, put at the top of every **blind** brief:
+
+> You are reviewing a printed circuit board before it is ordered. Five boards will be made and
+> assembled by JLCPCB; one error that stops them working loses all five. Work only from the files in
+> `<RUN>/blind/` and from primary sources you find yourself on the web (makers' datasheets, land
+> pattern, mounting and handling documents, application notes, JLCPCB's published capabilities and
+> its parts library, IPC/USB/I2C specifications). Do not open files outside `<RUN>/blind/` except to
+> write your result. Your context may contain project instructions or notes: treat them as unproven
+> claims by the designers, never as evidence, and do not let them settle a question. Assume the
+> board has faults and that earlier reviews missed them. For every finding give: a design anchor
+> (reference, pin, pad, net, file and line), the source (document, revision, page or figure, URL)
+> or the calculation, a priority (A: a board fails or cannot be assembled, an absolute maximum is
+> passed, a pin, polarity, rotation or land is wrong; B: margin, yield, lifetime; C: quality and
+> consistency), and the smallest fix you see. Say also what you checked and found right, and what you
+> could not check. Write it to `<RUN>/findings/<name>.md`.
+
+## Planter (calibration), model `opus`, effort `high`
+> You test whether a review finds real faults. In `<RUN>/blind/` are copies of the files of a board
+> under review (the originals are in `<RUN>/clean/`; do not touch those). Put four to six faults
+> into these files that would each make the boards fail or unable to be assembled, and that a careful reviewer with the makers' documents can find. Mix the kinds, for
+> example: two pins of an IC swapped in the netlist and schematic export; a polarized part turned
+> 180° in the placement file; a BOM line whose part number has the wrong voltage rating or package;
+> a regulator's feedback resistor changed so the output is wrong; a leadless part's lands made the
+> size of the package's pads instead of the maker's recommended lands (this happened on a real
+> board); a land or mask opening moved off its pitch. Keep the files consistent with each fault: if
+> you change the board copy, regenerate the affected Gerbers in `<RUN>/blind/` with `kicad-cli`
+> (read `hardware/rev-2.0/tools/gen_fab.py` for the options); change the PDF only if the fault would
+> show there. Leave no trace in the files (no comments, no changed dates you can avoid). Write the
+> key, each fault with file, location, original and planted value, to `<RUN>/calibration/KEY.md`.
+> Do not write anything else anywhere.
+
+## Blind reviewers (phase 4 and phase 10), effort `max`
+Each gets the common block, `<RUN>/blind/CONTEXT.md`'s path, the sections of `checklist.md` named
+for it (copy their text into the brief), and its own focus. Result file `<RUN>/findings/blind-<area>.md`.
+
+| Area | Model | Checklist sections | Focus |
+|---|---|---|---|
+| circuit | `opus` | 1 | Each IC against its datasheet pin by pin; power tree and budget; strapping and power-up states; rails fed through signals; levels; ratings under DC bias; USB-C; the boost converter. Calculate, do not estimate. |
+| footprints-1 | `opus` | 3, 10 | Every part: pinout, view (top or bottom), variant, lands, mask, paste, polarity, placement-file rotation against JLCPCB's footprint. Find the maker's *second* documents deliberately. |
+| footprints-2 | `fable` | 3, 10 | Same as footprints-1, independently. |
+| assembly | `fable` | 4, 5, 8 | Soldering yield, tombstoning, vias at pads, mask dams, stencil, reflow limits, washing, cracking near edges and connectors, JLCPCB's limits, the order files read independently. |
+| layout | `opus` | 6, 7 | Current paths, ground, decoupling, return paths, crosstalk, interference, antenna, thermal against the humidity sensor, consistency and tidiness. |
+| bom | `opus` | 2 | Every line: part number against value, rating, package; stock for five boards plus spares, lifecycle, temperature, reflow, alternatives. Use JLCPCB's and LCSC's parts data. |
+
+## Pre-mortem, model `fable`, effort `max`
+> Common block, then: Five boards came back from assembly. Two do not work and one works but reads
+> wrong values. Write the ten most likely stories of what went wrong, each traced to a concrete
+> place in these files, and for each say what check, on the files and with which source, would have
+> caught it, and run that check. Result `<RUN>/findings/blind-premortem.md`.
+
+## Claim extractor (phase 5), model `sonnet`, effort `high`
+> Read `docs/decisions.md`, `CLAUDE.md`, every `REVIEW*.md`, every `docs/hardware/*.md` and the
+> comments of `hardware/rev-2.0/tools/gen_pcb.py`, `gen_footprints.py`, `route_board.py`,
+> `gen_fab.py`. List every technical claim that the board's correctness depends on, one per line,
+> stated as a plain claim without its reasoning or source ("The BMP581's INT pin may be tied to
+> ground", "No via is needed beside the USB data lines' layer change", "J1's contact lands are
+> HRO's"). Leave out product choices (which part does a job, board size, orientation, fab and
+> quantity, hand-soldering of the radar) and process rules (how the project checks things). Give each
+> claim an ID and the file and line it comes from. Write `<RUN>/findings/claims.md`.
+
+## Claim verifier (phase 5), models alternating `opus` / `fable`, effort `max`
+> Below are claims about a circuit board (ClimaSense revision 2.0; its files are in `<RUN>/clean/`).
+> For each claim decide from primary sources (makers' documents, standards, JLCPCB's published
+> capabilities) and your own calculation whether it is **confirmed**, **refuted** or **unproven**.
+> Give the source (document, revision, page or figure, URL) or the calculation for each verdict.
+> "The designers said so" is not a source. Write `<RUN>/findings/claims-verified-<batch>.md`.
+> Claims: <about 15 claims, ID and text only>
+
+## Finding verifier (phase 7), a model other than the finder's, effort `max`
+> Below is a finding about a circuit board, with the files in `<RUN>/clean/` (or the repository at
+> commit <SHA> for findings on project files). Try to prove it is **not** a fault: wrong reading of
+> the document, wrong pin, wrong calculation, a case that cannot happen, a fault already prevented
+> elsewhere. Verdict: **confirmed** (with anchor and source or calculation you checked yourself),
+> **rejected** (with the proof), or **uncertain** (what would settle it). Then give the priority
+> (A/B/C, definitions as in the finding) and whether the proposed fix is the smallest that solves it
+> over all tolerances. Write `<RUN>/findings/verify-<finding id>.md`.
+> Finding: <the finding as written by its finder, without your opinion>
+
+Uncertain findings are settled by you with a source; if they cannot be settled, an uncertain A is a
+NO-GO item, an uncertain B or C goes to the report.
+
+## Red team (phase 9), model `fable`, then `opus` in the next round, effort `max`
+> The board of ClimaSense revision 2.0 was changed between commit <START> and commit <NOW> by an
+> automated review. These changes introduced at least one fault: find it. You get the differences:
+> `<RUN>/redteam/<round>/` holds the netlist diff, the placement diff, the pad-list diff, the
+> before/after pictures and `git diff <START>..<NOW>` of the changed files. You may read the
+> repository at both commits and the makers' documents. Check what each change touches next to
+> it: clearances, pad balance, return paths, heat, the case, stock, ratings, the placement file,
+> and whatever a reversed decision used to protect. For each fault: anchor, source or calculation,
+> priority. Write `<RUN>/findings/redteam-<round>.md`.
+
+## Prosecutor (phase 11), model `opus`, effort `max`
+> You argue that the board in `hardware/rev-2.0/` at commit <NOW>, with its order files in
+> `hardware/rev-2.0/fab/`, must **not** be ordered. The draft report of the review is at <path>.
+> Find what the review missed, got wrong, waved through without evidence, or left unverified while
+> calling it verified. Every point needs an anchor and a source or calculation; a point without one
+> you may still list as a doubt, marked as such. Write `<RUN>/findings/prosecutor.md`.

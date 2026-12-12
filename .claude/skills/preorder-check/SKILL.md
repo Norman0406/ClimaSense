@@ -1,0 +1,241 @@
+---
+name: preorder-check
+description: Unattended, extra-high-effort pre-order check of ClimaSense revision 2.0. It reviews the schematic, board, BOM and order files blind and against the makers' documents, re-checks past technical decisions, fixes every confirmed finding in the generators, commits each fix on main, regenerates the order files and ends with a GO / NO-GO report. Run it only when Norman types /preorder-check.
+disable-model-invocation: true
+---
+
+# Pre-order check, revision 2.0
+
+**Model and effort:** Norman starts this skill in a session on Claude Fable 5.2 set to the highest
+effort level (`max`). Every
+subagent gets its effort set explicitly as `agents.md` gives it. Never trade depth for time or tokens
+in this run.
+
+You run **unattended**. Nobody answers questions while you work: decide, act, and write down what you
+decided and why. Take as long as the work needs. CLAUDE.md gives the tools, commands and standing
+rules; this skill says where it departs from them.
+
+**Goal.** Norman orders five boards of revision 2.0, all assembled by JLCPCB. One error that makes the
+batch fail loses five sets of parts. Find every such error and every flaw that lowers the yield or
+the board's quality, fix it, prove the fix, and leave `main` with a schematic, board and order files
+you can vouch for, plus an honest list of what only real hardware can show. No desk check makes the
+risk zero: never claim it.
+
+Files that belong to this skill (read each when its phase starts):
+
+- `checklist.md` — what must be checked, as questions, with the evidence each needs.
+- `agents.md` — the briefs for every subagent (blind reviewers, verifiers, red team, prosecutor).
+- `report-template.md` — the report's shape.
+
+## Standing permissions for this run (Norman, 2026-12-12)
+
+These lift rules of CLAUDE.md and of the memory notes **for this skill only**:
+
+1. **Placement and hand-drawn copper** may be changed without asking. The to-scale before/after
+   picture is still drawn for every such change and linked from the report.
+2. **Network:** fetch JLCPCB/LCSC part data (stock, pricing tier, lifecycle), JLCPCB's footprints
+   (`fetch_jlc.py`, all part numbers, fresh) and any maker datasheet, application note, mounting or
+   handling instruction you need. Requests carry part numbers and document names only. Never pose as
+   a browser (no faked user agent, no cookies, no CAPTCHA): when a site refuses a script, use another
+   source or record the gap.
+3. **Commits on `main`**, one fix per commit, so that Norman can take one back. Never push or tag.
+4. **Past technical decisions** that a maker's document, a standard or a calculation refutes are
+   reversed by you, recorded in `docs/decisions.md` as reversed (date, reason, source) and marked
+   prominently in the report. **Product choices are never changed** (see below).
+5. **Aggressive fixing:** every confirmed finding is fixed, minor and cosmetic ones included, when the
+   fix is proven to improve the board (the keep rule below). "Inside the range" is no reason to keep
+   a value on a range's limit.
+
+What stays forbidden: changing anything in `hardware/rev-1.0/` or `hardware/case/rev-1.0/` (frozen);
+ordering, uploading, logging in or creating accounts; pushing or tagging; changing firmware other than
+`firmware/components/board/include/board/pins.h` for a pin-map change; `firmware/partitions.csv`;
+installing software; relaxing any of the project's checking rules (the makers'-lands rule, the mask
+rule, the "named source" rule may only be applied more strictly).
+
+**Product choices (never changed, only reported):** the parts chosen for a function (ESP32-C6 module,
+SHT45, SCD41, SGP41, BMP581, ICS-43434, VEML6031, the GDEY0213B74 panel, the LD2412/LD2410S radar
+footprint and its hand soldering by Norman), the board's outline and size, the wall
+orientation with USB down, USB-C power, JLCPCB as fab with five boards all assembled. A part that is
+wrong for its job (rating, availability, a fatal defect) is a finding with a proposed replacement in
+the report, and a NO-GO if the board cannot work with it; you may change a part *number* for the same
+function (another value, rating, package of the same chip) when the keep rule holds.
+
+## The keep rule (how aggressive you may be)
+
+A change stays only when all of these hold:
+
+1. **Named reason:** a maker's document (number, revision, page or figure), a standard (IPC, USB,
+   I2C), JLCPCB's published capability, or a measured defect (a script's output). Never "to be safe".
+2. **Measured better, nothing worse:** take the metrics before and after (`metrics` in "Fixing"). The
+   targeted metric improves; no other check result, count or margin gets worse.
+3. **Survives the red team** (phase 9).
+
+Otherwise revert the commit (`git revert`) and report the finding with what was tried.
+
+## Run folder and state
+
+- Run folder: `../climasense-preorder-<start date>/` next to the repository (outside it). Everything
+  downloaded, exported, analysed or written by subagents goes there: `blind/`, `calibration/`,
+  `datasheets/`, `jlc/`, `analysis/` (kicad-happy), `evidence/`, `pictures/`, `findings/`.
+- Keep `STATE.md` in the run folder: phase, start commit, findings with their status, commits made,
+  rounds done, open items. Update it at the end of every phase and every fix. After a context
+  compaction or restart, read it first and continue from it; never start over.
+- Ask the host to stay awake if the tool exists (`mcp__ccd_host__request_keep_awake`).
+- Run long commands in the background and carry on with other work meanwhile.
+
+## Phases
+
+### 0. Start
+- Record date, start commit, `git status`. Changes in the working tree that are not yours are never
+  staged: commit with explicit paths only. If `hardware/rev-2.0/`, `hardware/case/rev-2.0/` or
+  `docs/hardware/` has uncommitted changes at the start, stop with NO-GO "working tree not clean"
+  (you cannot vouch for files you did not see committed).
+- Confirm from git that the schematic and board were not edited by hand in KiCad since their
+  generators last ran (CLAUDE.md, "Working on the PCB").
+- Confirm numba in KiCad's Python and that `python3` runs. Note which tools exist (ngspice, gerbv):
+  what is missing is a stated gap, not an install.
+- Load the kicad-happy skills you will use with the Skill tool (`kicad-happy:kicad`, `kicad-happy:emc`,
+  `kicad-happy:lcsc`, `kicad-happy:jlcpcb`, `kicad-happy:bom`, `kicad-happy:spice`,
+  `kicad-happy:datasheets`) and follow each one's instructions for its part. Its "Design Review
+  Contract" and "Deep Review Pass" apply to this run: every analyser that applies runs, and every
+  finding cites a design anchor and a source.
+
+### 1. Reproduce from the generators
+Everything later is judged on files you made yourself in this run:
+`gen_footprints.py`, a full `gen_pcb.py` (no `--keep`, `--seeds=1-12`, keep the clean seed as
+`docs/hardware/rev-2.0.md` describes), `check_schematic.py`, `check_pcb.py --require-routed`,
+`audit_pcb.py`, `fetch_jlc.py` for every part number (fresh), `gen_fab.py`, `check_fab.py`. Never run
+`gen_schematic.py`. Compare the results with what is committed; a difference you cannot explain is a
+finding. Save every output in `evidence/`.
+
+### 2. Gather sources and independent analyses
+- For every BOM line: the maker part number, the newest datasheet and every other document of the
+  maker that bears on it (land pattern, mounting, soldering, handling, reflow, application note,
+  errata, a newer datasheet of the same package). kicad-happy's datasheet sync into
+  `datasheets/`, then the makers' sites for the second documents. Record URL, revision, date and
+  SHA-256 of each. Compare with the copies the docs cite; a newer revision is read for changes.
+- Stock, basic/extended, pre-order, lifecycle and temperature range per line (kicad-happy `lcsc`,
+  lifecycle audit).
+- kicad-happy analysers into `analysis/`: `analyze_schematic`, `analyze_pcb --full --schematic`
+  (with `--proximity`), `cross_analysis`, `analyze_emc`, `analyze_thermal`, `analyze_gerbers` on the
+  order files, `what_if` tolerance corners for every divider and limit-setting resistor, SPICE if a
+  simulator runs, `fab_release_gate`. Triage their false alarms in writing; none is dropped silently.
+
+### 3. Blind export and calibration
+- Export into `clean/` only artefacts, no reasoning: the schematic as PDF and as netlist, a copy of
+  the board file and of `lib/climasense.pretty`, the Gerbers and drill files, BOM and placement
+  file, `list_pads.py`'s output, a parts table (reference, value, LCSC number, maker part number),
+  the panel's specification from `docs/datasheets/`, the order settings as a bare list (board
+  options, assembly options, remarks; no reasons), and `blind/CONTEXT.md` with the product facts
+  only (what the board is, where it hangs and how, USB-C power, five boards assembled at JLCPCB,
+  the radar module hand-soldered, the panel on the component side with its tail folded into J5).
+  Nothing from `docs/` except the panel specification, nothing from CLAUDE.md, no generator code.
+- Copy `clean/` to `blind/`. Calibration: a **planter** agent (`agents.md`, "Planter") puts four to
+  six clear priority-A faults into `blind/` only and writes the key to `calibration/KEY.md`, which no reviewer is told
+  about. The reviewers review the planted set; afterwards the planted faults are taken out of
+  their findings and counted.
+
+### 4. Blind review (parallel)
+Start the blind reviewers of `agents.md` in one message: circuit and power, footprints and pinouts
+(twice, on two different models), assembly and manufacturability, layout electrical, BOM and
+sourcing, pre-mortem. Subagents may see CLAUDE.md in their context: their brief tells them it holds
+claims, not evidence. If a planted fault is missed, run that area again with a fresh agent on another
+model; if it is still missed, the review of that area is not proven and the verdict is NO-GO for
+that reason.
+
+### 5. Decision audit (parallel with 4)
+A **claim extractor** lists every technical claim in `docs/decisions.md`, CLAUDE.md, `REVIEW*.md`,
+the pre-order checks, `docs/hardware/*.md` and the comments of the generators, one claim per line,
+without its reasoning. **Claim verifiers** (batches of about 15) check each claim against primary
+sources and their own calculation and return confirmed / refuted (with source) / unproven. Product
+choices are excluded. Refuted and unproven claims become findings.
+
+### 6. Your own pass
+Work through `checklist.md`, section by section, with the board as it is now. Every item ends as
+`verified` (with evidence class and pointer), `finding`, `not applicable` (why) or `gap` (why it
+cannot be shown here). Then read the blind findings, the decision audit and the analysers'
+findings against the project history: history may explain a finding, never delete it.
+
+### 7. Verify findings
+Every finding, from any source, goes to a **finding verifier** (`agents.md`) who tries to prove it is
+not a fault. It stands only with a design anchor (part, pin, net, pad, line of a file) and a source
+or a calculation. Give it a priority:
+- **A** — a board or the batch does not work or cannot be assembled; an absolute maximum is passed;
+  a pin, polarity, rotation or land is wrong.
+- **B** — margin, yield or lifetime: tombstoning or skew risk, a value on a range's limit, a stressed
+  part, current density, cracking risk, a weak ground link, crosstalk into a sensitive line.
+- **C** — quality and consistency: widths, pad entries, alignment, silkscreen, tidiness.
+Case fit is C unless only the board can solve it (then A).
+
+### 8. Fix rounds
+- Fix in the generator scripts in `hardware/rev-2.0/tools/` and the schematic's own source, never in
+  generated files. Iterate with `gen_pcb.py --keep` and `--reroute=NET`.
+- **metrics:** before and after each fix record DRC errors and warnings, open connections, the
+  audit's failures and its per-item lists (pad balance, vias near leadless lands, off-centre entries,
+  jogs, edge distances, supply-path resistance and narrowest widths, label clashes), `check_fab`'s
+  result, track length and via count, and the number the fix targets. Apply the keep rule.
+- For each placement or hand-drawn copper change draw a to-scale before/after picture of the area
+  into `docs/images/rev-2.0/preorder-<start date>/` (a script in the run folder that plots pads,
+  copper and outlines from both board files at a stated scale, or `kicad-cli pcb export svg` of both
+  commits cropped to the area).
+- A fix that reverses a decision updates `docs/decisions.md` and every doc that states the old
+  decision, CLAUDE.md included.
+- A new part must be in stock at JLCPCB (a basic part where one exists) and gets the full footprint,
+  pin-function, placement-file and BOM checks and its row in the docs' parts tables.
+- A pin-map change is the last resort: `pins.h` and `rev-2.0.md` change together; say that the
+  firmware was not built and which releases carry the old map.
+- After a placement change bring `LOW_PARTS` in `hardware/case/rev-2.0/gen_case.py` in line and run
+  the case script (`docs/hardware/rev-2.0-case.md`); commit the shells only if they changed.
+- One fix per commit: what was wrong, the source, how the fix was proven (metrics before/after).
+  End every message with the attribution line from the session's instructions.
+- **Bounds:** at most four rounds of phases 7 to 9. Each round must end with fewer confirmed A and B
+  findings than the one before. A fix that brings back an earlier finding, or two fixes that undo
+  each other, stop changes at that spot: revert to the better state and report it as open.
+
+### 9. Red team the fixes
+When a round's fixes are in, a **red-team** agent gets only the difference between the start commit
+and now (netlist diff, placement diff, pad-list diff, the pictures, the commits' file diffs), not your
+reasoning, and the task to find the fault the changes introduced. Its findings go through phase 7.
+
+### 10. Closing run
+On the last commit: full `gen_pcb.py` without `--keep` (`--seeds=1-12`), `check_schematic.py`,
+`check_pcb.py --require-routed`, `audit_pcb.py`, a look at a KiCad plot of every area changed and of
+every leadless part, `gen_images.py`, `gen_fab.py`, `check_fab.py`, kicad-happy `analyze_gerbers` and
+`fab_release_gate` on the new files, the case script. Then a **final blind review**: a fresh `clean/` export
+of the final files, copied to `blind/` with no planted faults, to fresh reviewers. A confirmed A or B finding sends you back
+to phase 8 if rounds are left; otherwise it is an open finding.
+
+### 11. Prosecutor
+A **prosecutor** (`agents.md`) gets the final files and the draft report and argues that the board
+must not be ordered. Every point with evidence goes through phase 7 (and phase 8 if rounds are left);
+every point without evidence goes into the report as a doubt weighed and rejected, with the reason.
+
+### 12. Verdict, report, commit
+**GO** only if all hold:
+- every checklist item is `verified`, `not applicable` or a `gap` that only hardware can close and
+  that is not an A risk;
+- no confirmed A or B finding is open; C findings are fixed or listed with why not;
+- every planted fault was found;
+- the closing run's checks all pass on the committed files, and the order files in
+  `hardware/rev-2.0/fab/` are generated from the final commit and pass `check_fab.py`;
+- the final blind review and the prosecutor left no confirmed finding;
+- every BOM line is in stock for five boards plus JLCPCB's spare parts, or is a known pre-order with
+  its alternative named.
+Otherwise **NO-GO**, with each blocker, what closes it and who must act.
+
+Write `docs/hardware/rev-2.0-preorder-check-<start date>.md` (from `report-template.md`) and its
+evidence `docs/hardware/rev-2.0-preorder-evidence-<start date>.md`; put one line on top of the
+previous pre-order check's page saying it is superseded. Bring `rev-2.0.md`, `footprints.md`,
+`layout.md`, `ordering.md`, `REVIEW*.md` status tables, `docs/decisions.md` and CLAUDE.md in line with
+what changed. Commit the docs, pictures and the order files. Do not push.
+
+The final message is under one page: verdict, reversed decisions, changes with their commits,
+remaining risks, what Norman must look at in JLCPCB's placement preview and production file, and the
+report's path.
+
+## Evidence classes
+Every claim carries one: **measured** (script and output in `evidence/`), **read** (document,
+revision, page or figure, URL, SHA-256), **calculated** (the calculation), **proven on rev-1.0
+board 1** (only where the part and its copper are identical), or **cannot be shown without parts**.
+Project documents, earlier reviews and memory notes are claims to re-derive, never evidence. Never
+write "should be fine": write what was shown, or that it was not.
