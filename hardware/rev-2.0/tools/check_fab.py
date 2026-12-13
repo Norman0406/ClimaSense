@@ -624,8 +624,11 @@ def check_parts(pads, rest, jlc):
                   f"{math.hypot(ex, ey):.3f} mm from those of JLCPCB's drawing, as stated in JLC_OWN_LANDS")
     for number, note in JLC_SECOND_DRAWING.items():
         there = sorted(r["Designator"] for r in cpl if lcsc[r["Designator"]] == number)
-        if there:
+        failed = number in no_file or any(p.startswith("placement") and f"({number}" in p for p in problems)
+        if there and not failed:
             print(f"  placement: NOTE {', '.join(there)} ({number}) fits JLCPCB's published drawing at the file's rotation; {note}")
+        elif there:
+            print(f"  placement: NOTE {', '.join(there)} ({number}): not shown to fit JLCPCB's published drawing (see above); {note}")
 
 
 def main():
