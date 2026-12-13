@@ -2222,7 +2222,7 @@ PLACEMENT.update({
 # contact that opens and closes while the board runs (gen_schematic.py; docs/hardware/layout.md).
 # Both lie along the bottom edge (Murata and Vishay put a capacitor's axis parallel to a break
 # line) in the pocket between the USB connector and the start of the sensor regulator's feed:
-# C36's lands 4.8 mm from the edge, R31's 2.9 mm (JLCPCB's V-cut FAQ asks 2.0 mm for
+# C36's lands 4.8 mm from the edge, R31's 3.0 mm (JLCPCB's V-cut FAQ asks 2.0 mm for
 # stress-sensitive parts; the first sheet had two capacitors at 2.0 mm). The board has no place for a
 # lying 0805 within 3 mm of +5V that is further from the edges and free (a search of every 0.2 mm:
 # one spot at the 5 V test pad's track between the display lines, one across the feed at U3).

@@ -72,7 +72,7 @@ Read in its datasheet v1.2 and Acconeer's integration and I2C guides. It is the 
 **Decided** (Norman, after five drawn proposals: the LD2412 at the strip's right, at its left, 2 mm from the fold room, centred on the LD2410S, then "Center both"):
 - **Both centred on the board:** on x 88, the middle between the fold room (ends at x 76) and the slot (x 100), and on y 17, the board's middle.
 - **LD2412** upright at x 82.5 to 93.5, y 3 to 31: its four-pin end (TX, RX, GND, 3V3) at y 3.9, its three-pin end (OUT, GND, 5V) at y 30.1. Its edge is 6.5 mm from the slot.
-- **LD2410S** at x 78 to 98, y 7 to 27, turned half a turn, its pin row at x 96.7 (y 8.6 to 18.8). Its body misses both of the LD2412's rows, so whichever module is fitted, the other's holes stay open.
+- **LD2410S** at x 78 to 98, y 7 to 27, turned half a turn, its pin row at x 96.46 (y 8.6 to 18.8; corrected 2026-12-13, pre-order check, delta run: was x 96.7). Its body misses both of the LD2412's rows, so whichever module is fitted, the other's holes stay open.
 - **The LD2412's 5 V switch** left of the module's bottom end, x 76.8 to 81.8, y 27.3 to 32.3, below the fold room and outside both modules: its input from U3's and C3's +5V about 5 mm, its output on the top layer to the 5V pin about 10 mm, under the module's body above its bottom row.
 - **The island's lines** (the microphone's three and the I2C pair) pass under the LD2412 on the bottom layer at y 31.4 to 33.0, 0.2 mm tracks with 0.2 mm gaps, clear of its bottom row's rings (to y 30.95).
 - **Why centred:** one window in the case serves both antennas; both rows are about 3 mm from the long edges, where JLCPCB attaches its rails. Weighed: the LD2412 higher (y 0.8 to 28.8), which left the lines untouched but put its top ring 0.85 mm from the edge; the LD2412 at the strip's left, farther from the island. Lowering the LD2412 by 2.2 mm is not expected to change its heat at the SHT45 measurably, with the slot and the case's partition between them.
@@ -295,7 +295,7 @@ Ours:
 - **Way 1:** raise the front over the radar by 3.1 mm (H 6.2 mm). Make the plate there about 0.9 mm thin, or 3.6 to 3.9 mm thick, the material's value once its εr is known.
 - **Way 2:** keep the flat front and test the range through it with a loose module before the case is printed.
 - **Chosen (Norman, 2026-12-09):** the flat front, thinned from inside to 0.9 mm over both modules' outlines ([`../hardware/rev-2.0-case.md`](../hardware/rev-2.0-case.md), "Radar"); the distance stays about 3 mm, and the range through it is tested before printing. Way 1 stays the fallback.
-- **The back lobe:** the board's ground pour under the module is the backplate Hi-Link recommends. Since 2026-12-12 the pours end at x 90.75 (above, "Heat"): the LD2412's right 2.75 of 11 mm and the LD2410S's right 7 of 20 mm have no pour behind them. Whether that changes the range is for the boards to show.
+- **The back lobe:** the board's ground pour under the module is the metal backplate that Hi-Link's manuals say can be used to shield it (corrected 2026-12-13, pre-order check, delta run: was "the backplate Hi-Link recommends"). Since 2026-12-12 the pours end at x 90.75 (above, "Heat"): the LD2412's right 2.75 of 11 mm and the LD2410S's right 7 of 20 mm have no pour behind them. Whether that changes the range is for the boards to show.
 
 ## Assembly
 

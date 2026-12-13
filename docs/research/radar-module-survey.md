@@ -198,7 +198,7 @@ Two notes on the LD2410S's current:
 - No hands-on reports were found for the Rd-03L_V2, Rd-03_V2, HMMD or LD2402.
 
 **The LD2412 in particular:**
-- It sees motion behind the module, which the LD2410 does not (S7, U4). On a wall, that means the next room. The board's ground pour behind the module is the backplate Hi-Link recommends (R1); this is untested.
+- It sees motion behind the module, which the LD2410 does not (S7, U4). On a wall, that means the next room. The board's ground pour behind the module is the metal backplate that Hi-Link says can be used against it (R1; corrected 2026-12-13, pre-order check, delta run: was "recommends"); this is untested.
 - Its distances are poor (U4).
 - Firmware V1.24.24080517 (August 2024) cut false detections, and missed presence for one user (U3).
 - A fan triggered one unit until one gate's threshold was raised (U5).
