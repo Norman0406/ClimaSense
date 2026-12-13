@@ -2239,8 +2239,17 @@ RADAR_GROUPS = (
         (0.4, ((78.6, 29.0), (79.1, 28.5), (90.14, 28.5), (90.54, 28.9), (90.54, 30.1))),   # J6.7, the lower row's right pin
         (0.4, ((90.14, 28.5), RADAR_5V_PAD, (94.8, 28.5))),   # on into C35
     )),
-    # C35's ground land to its own via, clear of SCL and SDA on the bottom layer at x 98.6 and 99.0
-    dict(net="GND", pads=("C35.2",), vias=((97.8, 28.5),), tracks=((0.4, ((96.7, 28.5), (97.8, 28.5))),)),
+    # (C35's ground land had its own via into the pours at x 97.8 until 2026-12-12; with no pour right
+    # of POUR_X1 it reaches them by a track drawn with MIC_GND_LINK.)
+    # J6.9, the LD2410S's ground (2026-12-13, Norman, after a to-scale sheet): 0.4 mm from the pin's
+    # centre up to y 15 and left to the via in the pour at x 89.9, as wide as its supply J6.8; the
+    # island's ground link goes on at 0.2 mm over the middle bridge to x 102.0, where the router takes
+    # it to C9. The router's stub had entered the pin 0.04 mm off its centre, x 96.5 on its grid, and
+    # put the module's return current on 6.6 mm of the link's 0.2 mm.
+    dict(net="GND", pads=("J6.9",), vias=((89.9, 15.0),), tracks=(
+        (0.4, ((96.46, 16.24), (96.46, 15.0), (89.9, 15.0))),
+        (0.2, ((96.46, 15.0), (102.0, 15.0))),
+    )),
     dict(net="+3V3_SENS", pads=("J6.8",), tracks=((0.4, ((96.46, 21.0), (96.46, 18.78))),)),
     # The light sensor's capacitor C31 from the SCD41's C10, where the router had it on every board
     # before the stretch: on the stretched board it laid a ground track between the two on the top
@@ -2249,6 +2258,20 @@ RADAR_GROUPS = (
         (0.2, ((115.0, 6.2), (115.5, 6.2), (116.4, 5.3), (116.4, 3.05))),)),
 )
 PREROUTED = PREROUTED + RADAR_LINES + RADAR_GROUPS
+
+# No ground pour from x 90.75 to the slot, on both layers (2026-12-12, Norman, after a to-scale sheet,
+# docs/images/rev-2.0/radar-pour-cut-proposal.png): the radar module's 0.45 W reached the slot's
+# bridges through the pours, and the SHT45 rose 0.63 K over the room with the case open, 2.27 K under
+# the panel. On the board as routed with the band free of pour the model gives 0.38 K and 1.51 K
+# (SCD41 2.22 K and 5.17 K before, 0.98 K and 2.86 K after; the ground tracks that now cross the band,
+# with the 0.4 mm runs from C35 and J6.9 since 2026-12-13, take back a little of the 0.33 K and 1.37 K
+# the band alone gave); the module, as a body on its pins, runs about 2 to 3 K warmer (25.2 against 23.3 K over the room open, 34.4 against 31.8 K
+# under the panel; its rating is 85 °C). The edge lies on the far side of the 0.2 mm gap round J6's
+# pin 4 (3V3, not connected; its land x 90.96 to 92.66), 0.63 mm from GND pin 3's land, so pins 3
+# and 6 keep all four spokes; cutting further left takes copper from the pins the heat leaves by,
+# and the module grows warmer faster than the sensors gain (x 90.5: 0.33 K and 1.44 K). The study and
+# its sheets: docs/images/research/rev-2.0-radar-heat-study.py and rev-2.0-radar-pour-cut-sheet.py.
+POUR_X1 = 90.75
 
 # The microphone's ground straight to the main board over the bottom bridge (risk review of
 # 2026-12-09, question 2; Norman, 2026-12-09, after two to-scale sheets): the three I2S lines cross
@@ -2261,12 +2284,24 @@ PREROUTED = PREROUTED + RADAR_LINES + RADAR_GROUPS
 # is the least: the I2S lines close C30's ground off on the bottom layer, and the 3.3 V run, which
 # must cross them on the top layer below U11, on the top. Return path 20 mm, loop about 30 mm2;
 # the island now joins the main ground at two points (layout.md, "Sensor island").
+# (2026-12-12: the pours end at POUR_X1, so the via at the bridge reaches them on the top layer, along
+# y 31.7 into the top pour, above SCL's bottom track at y 31.6; the bottom layer there is the five
+# lines' bundle, which leaves no room for a via in the pour below y 31; the end at x 89.6 is held by
+# the pour, MIC_POUR_END, or the router's tidy-up would cut it back as a dead end.)
+# (2026-12-13, Norman, after a to-scale sheet: C35's ground land joins this run by hand, from the
+# land's centre straight down, and the run is 0.4 mm from there to the pour, as wide as C35's supply
+# side; the router's stub had entered the land 0.045 mm off its centre, x 96.7 on its grid, and put
+# C35's return current on 7 mm of 0.2 mm. Right of C35 the run stays 0.2 mm, the microphone's alone.)
+C35_GND = (96.655, 28.5)     # C35.2's centre: C35 sits so that C35.1's lies on RADAR_5V's track end
 MIC_GND_LINK = (
-    dict(net="GND", pads=(), vias=((99.6, 31.7), (110.3, 30.0)), tracks=(
+    dict(net="GND", pads=("C35.2",), vias=((99.6, 31.7), (110.3, 30.0)), tracks=(
+        (0.4, (C35_GND, (C35_GND[0], 31.7), (89.6, 31.7))),
+        (0.2, ((C35_GND[0], 31.7), (99.6, 31.7))),
         (0.2, ((99.6, 31.7), (108.6, 31.7), (110.3, 30.0)), "bottom"),
         (0.2, ((110.3, 30.0), (112.4, 32.1), (112.8, 32.1))),
     )),
 )
+MIC_POUR_END = (89.6, 31.7)
 PREROUTED = PREROUTED + MIC_GND_LINK
 
 # J5's ground pin (pin 8) to a via left of the connector (2026-12-09, Norman, after a to-scale picture):
@@ -2495,7 +2530,7 @@ for _net, _pad, _a, _b in (
         ("EPD_VGL", "C28.1", (48.075, 28.8), (47.94, 28.8)),
         ("+3V3_SENS", "C30.1", (113.76, 31.1), (113.73, 31.1)),
         ("GND", "C32.2", (23.09, 27.95), (23.12, 27.95)), ("+5V", "C34.1", (79.8, 31.4), (79.87, 31.4)),
-        ("RADAR_5V", "C35.1", (94.8, 28.5), (94.845, 28.5)), ("GND", "C35.2", (96.7, 28.5), (96.655, 28.5)),
+        ("RADAR_5V", "C35.1", (94.8, 28.5), (94.845, 28.5)),
         ("EPD_SW", "D2.2", (54.9, 24.05), (54.9, 24.02)), ("EPD_PUMP", "D3.2", (56.7, 28.8), (56.73, 28.8)),
         ("EPD_PUMP", "D4.1", (52.85, 28.8), (52.835, 28.8)), ("EPD_VGL", "D4.2", (49.55, 28.8), (49.565, 28.8)),
         ("Net-(U2-FB)", "R3.2", (38.0, 15.4), (38.0, 15.35)), ("EPD_RST", "R8.2", (19.22, 28.19), (19.22, 28.225)),
@@ -3930,7 +3965,7 @@ def main():
             module_inner=(MODULE[0] - 12.75, ROW_TOP + 1.05, MODULE[0] + 12.75, ROW_BOTTOM - 1.05),
             module_ref="U4", module_epad="29",
             holes=MOUNTING_HOLES, hole_keepout=3.3,
-            bridge_x=SLOT_X, bridge_y={name: y for name, y, _ in bridge},
+            bridge_x=SLOT_X, bridge_y={name: y for name, y, _ in bridge}, pour_x1=POUR_X1, pour_ends=[MIC_POUR_END],
             fixed_tracks=[(name, start_x.get(name, SLOT_X[0] - 1.8), SLOT_X[1] + reach, y)
                           for name, y, reach in bridge] + [
                 # staggered on the sensor's side for the same reason

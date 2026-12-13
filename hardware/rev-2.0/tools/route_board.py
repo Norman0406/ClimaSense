@@ -618,8 +618,12 @@ def run(board, origin, geo, log=print):
                 raise SystemExit(f"hand-drawn track on {group['net']} lists {q['ref']}.{q['num']}, which is on {q['name']}")
             q["pre"] = True
         prejoins.append(dict(net=net, pads=members, nodes=nodes))
-        if group["net"] == "GND" and group.get("vias"):
-            gnd_pre_nodes.update(nodes)                              # a hand-placed way into the pours
+        # a hand-placed way into the pours: a ground group with vias whose copper reaches them (since
+        # 2026-12-12 the pours can end short of the slot, geo["pour_x1"])
+        pour_reach = geo.get("pour_x1", geo["bridge_x"][0] - 0.1) - 0.3
+        pre_points = list(group.get("vias", ())) + [pt for track in group["tracks"] for pt in track[1]]
+        if group["net"] == "GND" and group.get("vias") and any(x <= pour_reach for x, _ in pre_points):
+            gnd_pre_nodes.update(nodes)
     prejoins += [dict(net=group[0]["net"], pads=group, nodes=set()) for group in internal]
 
     # --- escape stubs -------------------------------------------------------
@@ -902,7 +906,10 @@ def run(board, origin, geo, log=print):
     # top pour joins them (the buttons' outer terminals, 2026-12-09: their own via would have to cross
     # the switch's signal line), and KiCad's check finds it if not.
     pour_ground = set(geo.get("pour_ground", ()))
-    main_gnd = [p for p in gnd_pads if p["x"] <= island_x and p["smd"] and not any(p is q for q in epads)
+    # geo["pour_x1"]: the pours end short of the slot (revision 2.0: no pour beside the radar, 2026-12-12);
+    # a through-hole ground pad between that edge and the slot needs a track to a via like an SMD pad
+    pour_end = geo.get("pour_x1", bx0 - 0.1)
+    main_gnd = [p for p in gnd_pads if p["x"] <= island_x and (p["smd"] or p["x"] > pour_end) and not any(p is q for q in epads)
                 and not gnd_kept_pad(p) and TOP in p["layers"] and f"{p['ref']}.{p['num']}" not in pour_ground]
     groups = {name: plist for name, plist in by_net.items() if name not in kept_nets}
     if not kept_island:
@@ -956,7 +963,7 @@ def run(board, origin, geo, log=print):
                 return False
             if node in gnd_points:
                 return True
-            return R.via_allowed(idx, gnd) and R.passable(cls, BOT, idx, gnd) and R.xy(idx)[0] < bx0 - 0.9
+            return R.via_allowed(idx, gnd) and R.passable(cls, BOT, idx, gnd) and R.xy(idx)[0] < pour_x1 - 0.8
 
         y_gnd = geo["bridge_y"]["GND"]
         # the ground track on the bridge ends, with its via, where its fixed track starts
@@ -1086,7 +1093,7 @@ def run(board, origin, geo, log=print):
     # every pad to "the pour". Estimate the pours from the grid: wherever a thin ground track
     # could lie, inside the pours' outline, copper will be. Ground vias and through-hole pads
     # join the layers. Every piece holding ground copper beyond the largest is a pocket.
-    pour_x0, pour_x1 = geo["antenna_x"] + 0.2, bx0 - 0.1
+    pour_x0, pour_x1 = geo["antenna_x"] + 0.2, geo.get("pour_x1", bx0 - 0.1)
 
     def ground_pockets(detail=False):
         """Places of ground copper that the pours do not join to the rest. With `detail`, the
@@ -1254,6 +1261,12 @@ def run(board, origin, geo, log=print):
                         held += [d for e, d in ((a, 0.0), (b, length)) if near(e, o[0:2], o[2:4])]
                 held += [min(length, math.hypot(v[0] - a[0], v[1] - a[1])) for v in vias
                          if v[2] == net and near(v[0:2], a, b)]
+                # geo["pour_ends"]: ends of hand-drawn ground tracks that the pour of their layer
+                # joins, with no via there (2026-12-12: the microphone's ground link into the top pour
+                # beside the radar; the five lines' bundle below leaves no room for a via)
+                if net == gnd:
+                    held += [min(length, math.hypot(e[0] - a[0], e[1] - a[1])) for e in geo.get("pour_ends", ())
+                             if near(e, a, b)]
                 steps = max(1, int(round(length / 0.05)))
                 # A pad holds the track at one point, the one nearest the pad's centre. A
                 # piece that only pokes into a pad and leads nowhere then counts as a dead
@@ -1284,7 +1297,7 @@ def run(board, origin, geo, log=print):
             tracks = result
 
             def live(v):
-                if v[2] == gnd and v[0] < bx0:
+                if v[2] == gnd and v[0] < pour_x1:
                     return True                                       # joins the two ground pours
                 on = {t[4] for t in tracks if t[6] == v[2] and near(v[0:2], t[0:2], t[2:4])}
                 # a pad of its net that the via stands in is copper on that layer too: the via
@@ -2317,7 +2330,7 @@ def run(board, origin, geo, log=print):
         top_only = pcbnew.LSET()
         top_only.AddLayer(pcbnew.F_Cu)
         z.SetLayerSet(top_only)
-    px0, px1 = ax + 0.2, bx0 - 0.1
+    px0, px1 = ax + 0.2, geo.get("pour_x1", bx0 - 0.1)
     # geo["pour_edge"]: how far the pours stay from the two long edges (the edges the assembly
     # rails are attached to; a V-cut there wants copper well back from its line)
     pe = geo.get("pour_edge", 0.0)

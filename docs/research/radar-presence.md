@@ -277,6 +277,7 @@ The lengths and resistances are measured on the board file (commit d5d219b; 35 �
 - **Vents:** the case has top- and bottom-wall vents over x 76.8 to 98.4 since 2026-12-09 ([`../hardware/rev-2.0-case.md`](../hardware/rev-2.0-case.md), "Vents").
 - **Estimate first:** with the board's heat model used for U10 in the second pre-order check.
 - **Estimated on 2026-12-10** ([`../../REVIEW-2026-12-10.md`](../../REVIEW-2026-12-10.md)): 0.45 W put into the board at J6's LD2412 pins, or spread over its outline, raise the SHT45 by 1.1 K with both faces open (10 W/m²K) and by 3.6 K with the top face under the panel (3 and 8 W/m²K); the SCD41 by 3.3 and 7.2 K. The same 0.45 W at the ESP32 module raise the SHT45 by 0.15 K. The model puts all the heat into the board; the module's own faces would take about a tenth of it (its pins conduct far better than its 3 cm² of surface), so the figures are an upper bound by about that much. Ten times the SHT45's ±0.1 K: measurable, as expected.
+- **The pour cut short of the slot (2026-12-12, Norman, after a heat study and a to-scale sheet):** no ground pour on either layer from x 90.75 to the slot, so that the pours no longer carry the module's heat to the bridges. A new model of the board (0.2 mm grid, both copper layers as routed; it reads about 1.7 times lower than the one of 2026-12-10, the ratios agree) puts the SHT45 at +0.38 K open and +1.51 K under the panel on the board as routed, against +0.63 and +2.27 K before; the SCD41 at +0.98 and +2.86 K (+2.22 and +5.17 K); the module about 2 to 3 K warmer. Moving the radar had no place to go, turning it gained nothing, no pour under the whole module would take the module to its 85 °C rating. Decision, weighed cases and costs: [`../decisions.md`](../decisions.md), "Revision 2.0: no ground pour beside the radar".
 - **Then measure:** on a board with the LD2412 the firmware can switch it off (IO3), so its effect on the SHT45 shows as a difference; a board with the LD2410S is the comparison.
 
 ## The front over the radar
@@ -294,7 +295,7 @@ Ours:
 - **Way 1:** raise the front over the radar by 3.1 mm (H 6.2 mm). Make the plate there about 0.9 mm thin, or 3.6 to 3.9 mm thick, the material's value once its εr is known.
 - **Way 2:** keep the flat front and test the range through it with a loose module before the case is printed.
 - **Chosen (Norman, 2026-12-09):** the flat front, thinned from inside to 0.9 mm over both modules' outlines ([`../hardware/rev-2.0-case.md`](../hardware/rev-2.0-case.md), "Radar"); the distance stays about 3 mm, and the range through it is tested before printing. Way 1 stays the fallback.
-- **The back lobe:** the board's ground pour under the module is the backplate Hi-Link recommends.
+- **The back lobe:** the board's ground pour under the module is the backplate Hi-Link recommends. Since 2026-12-12 the pours end at x 90.75 (above, "Heat"): the LD2412's right 2.75 of 11 mm and the LD2410S's right 7 of 20 mm have no pour behind them. Whether that changes the range is for the boards to show.
 
 ## Assembly
 
@@ -366,7 +367,7 @@ Ours:
 | Hi-Link's LD2410S serial protocol V1.00 (the standard mode, 0x007A) | before its parser is final |
 | The modules' heights (the antennas' heights) and their pins' length | on modules; the case keeps 5.0 mm above the board and 3.5 mm behind it (2026-12-09) |
 | The front over the radar: **flat, thinned from inside to 0.9 mm over both modules** (Norman, 2026-12-09; drawn in `gen_case.py`); the range through it to be tested with both modules | before the case is printed |
-| The LD2412's heat at the island: estimated with the heat model (2026-12-10: SHT45 +1.1 to +3.6 K, "Heat"), then measured against a board with the LD2410S | on the first boards |
+| The LD2412's heat at the island: estimated with the heat model (2026-12-10: SHT45 +1.1 to +3.6 K; with the pours cut short of the slot on 2026-12-12, a finer model: +0.38 to +1.51 K, "Heat"), then measured against a board with the LD2410S | on the first boards |
 | Back-feed into an unpowered module's RX pin | checked 2026-12-10: 66 µA a line at most, no part needed ("Circuit") |
 
 ## Sources
