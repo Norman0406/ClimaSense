@@ -1,5 +1,7 @@
 # Revision 2.0: pre-order check of 2026-12-12
 
+**Superseded in part on 2026-12-13 by the delta check of that day, [`rev-2.0-preorder-check-2026-12-13-delta.md`](rev-2.0-preorder-check-2026-12-13-delta.md),** done on the board with C36 and R31: for the six blind review areas, the stock and lifecycle of every BOM line, the order files, blocker 5 (the transients: open again there, priority A) and the statements N14 ("no larger drill fits") and on the LD2412's heat, that page counts. Inherited from this page and still its evidence: the makers' documents of the 42 unchanged BOM lines, the triage of 141 analyser findings, the checklist items of sections 1, 3, 5, 9, 10 and 11 for the unchanged parts, and the claim verdicts on text that did not change.
+
 **Verdict: NO-GO as the rule is written. No fault is known in the board or the order files; three of the five blockers can only be closed inside an order**
 
 **After the run (2026-12-12, on Norman's yes):** blocker 4 is closed in the firmware's source. Commit `25bcbc5` sets `ADC_ATTEN_DB_2_5` for IO1, for the channel and the calibration, with a unit test of the classes' margins at the ADC's ±12 mV (not built and the tests not run when this was written: CI does both on a push; run on no board). Commit `5f15ee8` corrects the comment in `microphone.cpp`. The other four blockers stand, and the verdict with them; the report below is as the run left it, with this marked where it says otherwise.
