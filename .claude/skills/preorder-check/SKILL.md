@@ -152,11 +152,27 @@ whose copper runs within 0.5 mm of the changed copper, and the parts on a change
 whose effect you cannot bound goes to every area it could reach.
 
 **Becomes a full run** (write it in `STATE.md` and go on as a full run from phase 2): four or more
-of the six reviewer areas are touched; the board's outline, layer stack or design rules changed; a
-generator's change touched every net's copper (a new seed or router change that re-routed the
-the copper of more than half the board's nets moved (a re-route counts only where copper actually
-moved, which the map shows); KiCad's footprint or symbol libraries changed; or the map cannot be
-made.
+of the six reviewer areas are touched, unless the change is small (next paragraph); the board's
+outline, layer stack or design rules changed; the copper of more than half the board's nets moved
+(a new seed, a router change or a re-route counts only where copper actually moved, which the map
+shows); KiCad's footprint or symbol libraries changed; or the map cannot be made.
+
+**A small change stays a delta run, however many areas it touches (Norman, 2026-12-13):** at most
+three parts changed **and** the copper of at most a tenth of the board's nets moved, both counted
+from the map and written into `STATE.md` and the report's "Delta scope" with their names.
+- A **part** counts as changed when it was added or removed, or when its value, part number,
+  footprint, a land, mask opening or paste aperture, its position, rotation or side, or its line in
+  the BOM or the placement file differs from the base.
+- A **net** counts when any of its tracks, vias or pour outlines differs from the base.
+- One part or one net over either limit, or a count you cannot make: full run. The other reasons
+  for a full run above are not lifted, nor is the limit of three deltas in a row.
+- Nothing else changes: every touched area is reviewed whole and blind as phase 4 says (with all
+  six touched, phase 4 is that of a full run, pre-mortem included), with a planted fault in each;
+  what the run inherits is what phases 2, 5 and 6 inherit.
+Why: a new part touches all six areas by its kind (circuit, BOM, both footprint reviews, assembly,
+layout) however local it is, and the review that finds faults stays complete. The first case was
+C36 and R31 on +5V: two parts added and U3's line in the placement file, 4 of 55 nets (GND, +3V3,
++5V, 5V_DAMP) against the base of 2026-12-12.
 
 ### What each phase does in a delta run
 - **0.** As full, plus the base, its eligibility and `DELTA.md`. Copy the base's open findings,

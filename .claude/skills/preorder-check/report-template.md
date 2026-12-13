@@ -10,7 +10,8 @@ Base: run of <date>, its end commit <SHA>, its verdict; why it is eligible. The 
 (from `DELTA.md`, grouped), the areas and checklist sections they map to with their neighbours, and
 what was reviewed afresh. Inherited: each area and checklist section taken from the base, with the
 base's evidence pointer. Carried items from the base and how each ended. If the run became full,
-why.
+why. If it stayed a delta under the small-change clause: the changed parts and the nets
+with moved copper, by name, against the clause's limits.
 
 ## Reversed decisions
 | Decision (where it was recorded) | Refuted by (source) | What changed | Commit |
