@@ -115,5 +115,6 @@ UART0's pins are on test pads of the display's lines: **TP11 (`EPD_DC`) is the C
 | 5 COM port, `flash-id` | | | | | |
 | 6, 7 Release, log | | | | | |
 | 8 Wi-Fi, MQTT, update | | | | | |
+| 8 R31 before and after wiggling the plug, Ω (tips' reading taken off) | | | | | |
 | 9 Panel, orientation | | | | | |
 | 10 Radar (which module) | | | | | |
