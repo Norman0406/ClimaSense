@@ -7495,7 +7495,7 @@
 				)
 			)
 		)
-		(property "Value" "SCD41-D-R2"
+		(property "Value" "SCD41-D-R1"
 			(at 0 6.05 270)
 			(layer "F.Fab")
 			(uuid "95bc1888-3bdc-4bdc-8f1d-1c5a90a8d654")
@@ -7540,7 +7540,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C3659294"
+		(property "LCSC" "C3659362"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -7552,7 +7552,7 @@
 				)
 			)
 		)
-		(property "MPN" "SCD41-D-R2"
+		(property "MPN" "SCD41-D-R1"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)

@@ -699,8 +699,8 @@ def build(lib: Library) -> Schematic:
     sch.power(u_sht, "4", "GND")
     cap_between("100nF", 297.18, 119.38, "+3V3_SENS")
 
-    u_scd = sch.add("Sensor_Gas:SCD41-D-R2", "U6", "SCD41-D-R2", 340.36, 119.38,
-                    fields={"LCSC": "C3659294", "MPN": "SCD41-D-R2"})
+    u_scd = sch.add("Sensor_Gas:SCD41-D-R2", "U6", "SCD41-D-R1", 340.36, 119.38,
+                    fields={"LCSC": "C3659362", "MPN": "SCD41-D-R1"})
     sch.label(u_scd, "10", "I2C_SDA")
     sch.label(u_scd, "9", "I2C_SCL")
     sch.power(u_scd, "7", "+3V3_SENS")

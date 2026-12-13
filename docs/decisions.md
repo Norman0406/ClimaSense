@@ -259,6 +259,15 @@ Decided 2026-12-13 (Norman), after the delta pre-order check of that day found t
 | The island's ground links (2026-12-13, evening) | **0.4 mm, as wide as the island's supply** (Norman) | The row over the middle bridge into C9 and the microphone's link over the bottom bridge to C30 were 0.2 mm; the second was "the microphone's alone", but both carry the island's return current |
 | What is still open | **The sensor rail after a sag** (the delta check's second finding; the input rings higher now, 9.8 V instead of 6.5 V, and neither SG Micro nor TI publishes an LDO's recovery), the stock of three extended parts, JLCPCB's drawings of the new part numbers for `check_fab.py`, and **a full pre-order check** of the changed board, not a delta |
 
+## Revision 2.0: the SCD41 from C3659362
+
+Decided 2026-12-13 (Norman: "switch U6 to C3659362"), after C3659294's JLCPCB page showed 47 in stock and a "Pre-order" button instead of an orderable quantity.
+
+| Topic | Decision | Notes |
+| --- | --- | --- |
+| U6 | **C3659362, SCD41-D-R1** (Sensirion product number 3.000.960), in place of C3659294, SCD41-D-R2 (3.000.961) | The same sensor on another reel (C3659362 is a 60-piece reel; product numbers by SCD4x datasheet 1.7, table 42). 21.21 instead of 19.45 USD on 2026-12-09, about 9 USD more for five boards. Its JLCPCB footprint lands within 0.01 mm of our pads (`check_fab.py`); footprint, lands, placement and the remark's 245 °C for U6 are unchanged. Revision 1.0 keeps C3659294 |
+| On the order day | **Check its orderable count and minimum order quantity**, and ask for the reel's product number as before (`hardware/ordering.md`) | 74 orderable on 2026-12-09 and 2026-12-10; the minimum order quantity is not recorded |
+
 Ideas for later revisions — a different microcontroller, deep sleep, separate power control for the SCD41 — are collected in [`hardware/next-revision.md`](hardware/next-revision.md). None of them is decided.
 
 ## Firmware (decided 2026-11-19)
