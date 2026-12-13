@@ -68,6 +68,18 @@ SHAPE_TOL = 0.01
 # 0.05 mm is the review's limit for a change of a part's offset.
 PLACE_TOL = 0.2
 SHIFT_TOL = 0.05
+# A part number whose JLCPCB drawing spaces its lands otherwise than its maker, symmetric about the centre:
+# one pad may lie this far off ours, while the part's mean (SHIFT_TOL) still shows it in its place.
+# C3151182 (L1, Coilcraft XAL4020-222MEC, 2026-12-13): JLCPCB's generic "IND-SMD_L4.0-W4.0-A" has its pads
+# 2.40 mm apart, Coilcraft's lands (Document 806-4) are 3.35 mm apart, so each pad of theirs lies 0.475 mm
+# inside ours, along the pad pair, in opposite directions.
+PLACE_TOL_OF = {"C3151182": 0.48}
+# A part number whose pads are spread otherwise than ours and unevenly between its rows, so that the mean
+# of its pads' offsets is not zero although the two origins coincide: the mean's limit for it.
+# C1855726 (U1, TI TPD2E2U06 in SC70-3, 2026-12-13): JLCPCB's drawing has its rows 1.90 mm apart, TI's lands
+# (DCK0003A) are 2.20 mm apart, both origins midway between the rows; with two pads in one row and one in
+# the other the mean is (2 x 0.15 - 0.15) / 3 = 0.050 mm towards the single pad.
+SHIFT_TOL_OF = {"C1855726": 0.06}
 
 # JLCPCB's footprints number some pads differently from ours: (LCSC, their number) -> our number
 JLC_PAD_NAMES = {
@@ -601,11 +613,12 @@ def check_parts(pads, rest, jlc):
         sx = sum(v[0] for v in shifts.get(ref, [])) / max(1, len(shifts.get(ref, [])))
         sy = sum(v[1] for v in shifts.get(ref, [])) / max(1, len(shifts.get(ref, [])))
         shift = math.hypot(sx, sy)
-        if shift > SHIFT_TOL:
+        if shift > SHIFT_TOL_OF.get(number, SHIFT_TOL):
             problem(f"placement: {ref} ({number}): JLCPCB's pads lie {shift:.3f} mm off ours on average "
-                    f"({sx:+.3f} / {sy:+.3f}; limit {SHIFT_TOL} mm)")
-        if offsets.get(ref, 0.0) > PLACE_TOL:
-            problem(f"placement: {ref} ({number}): a pad of JLCPCB's lies {offsets[ref]:.3f} mm off ours (limit {PLACE_TOL} mm)")
+                    f"({sx:+.3f} / {sy:+.3f}; limit {SHIFT_TOL_OF.get(number, SHIFT_TOL)} mm)")
+        limit = PLACE_TOL_OF.get(number, PLACE_TOL)
+        if offsets.get(ref, 0.0) > limit:
+            problem(f"placement: {ref} ({number}): a pad of JLCPCB's lies {offsets[ref]:.3f} mm off ours (limit {limit} mm)")
         shifts[ref] = shift
     if "--offsets" in sys.argv:
         print("  largest pad offset: " + ", ".join(f"{r} {d:.3f}" for r, d in sorted(offsets.items(), key=lambda kv: -kv[1]) if d > 0.01))

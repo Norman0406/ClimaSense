@@ -53,9 +53,18 @@ LAYERS = "F.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts"
 # footprint's own frame: x to the right, y down, in mm, footprint not rotated)
 CORRECTIONS = {
     # U1 is TI's TPD2E2U06 in SC70-3 since 2026-12-13 (C1855726; ST's SOT-23-6 before, 270 here). Its
-    # line is by reference, ahead of Q1's SOT-323 line below: JLCPCB's drawing of the part number is not
-    # in jlc/ yet (check_fab.py fails by name until it is), so 0 is a placeholder, not a measurement.
-    "U1": (0, (0.0, 0.0)),                                              # U1  (C1855726; not measured)
+    # line is by reference, ahead of Q1's SOT-323 line below. Measured 2026-12-13 on JLCPCB's drawing
+    # ("SC-70-3_L2.0-W1.3-P0.65-LS2.1-BL"): it has pins 1 and 2 along its lower edge, ours has them on the
+    # left; turned by 270 every pin lands on ours of its number, origin in the middle (its rows 1.9 mm
+    # apart, TI's lands 2.2: each 0.15 mm off, the mean 0). A "...-BL" drawing: only the placement
+    # preview shows whether the data JLCPCB places by agrees with it.
+    "U1": (270, (0.0, 0.0)),                                            # U1  (C1855726)
+    # U2 is TI's TPS62932 in SOT-583-8 since 2026-12-13 (C3032935). Measured the same day on JLCPCB's
+    # drawing ("SMD-8_L2.1-W1.2-P0.50-LS1.6-BL"): pins 1 to 4 along its lower edge, ours down the left
+    # side; turned by 270 every pin lands on ours of its number, origin in the middle (its rows 1.26 mm
+    # apart, TI's lands 1.48: each 0.11 mm off along the pad, the mean 0). Without this line the file
+    # would carry KiCad's angle and the part would sit a quarter turn off. Placement preview as for U1.
+    "U2": (270, (0.0, 0.0)),                                            # U2  (C3032935)
     # U3 is SG Micro's SGM2211-3.3 since 2026-12-13 (C3294707), in the same SOT-23-5: the value is the
     # TLV75533P's until JLCPCB's drawing of the new number has been compared (check_fab.py)
     "SOT-23-5": (180, (0.0, 0.0)),                                      # U3  (C404027; revision 1.0's value, see above)

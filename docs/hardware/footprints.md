@@ -391,4 +391,4 @@ Four parts changed and three were added ([`../decisions.md`](../decisions.md), "
 | C34, C37 (C155422), C39 (C318576) | `Capacitor_SMD:C_0402_1005Metric` | Samsung's 1005 lands of the ±0.05 row, as C1525 (0.53 × 0.55 mm, centres 0.93 mm apart) | Samsung's land table; the two numbers share C1525's thickness code 5. **Their own sheets were not read** |
 | R3 (C25792) | `Resistor_SMD:R_0402_1005Metric` | UNI-ROYAL's 0402 (`UNI_ROYAL_0402`) | as the board's other 0402 resistors |
 
-Murata's ban on copper under the coil (`L1_UNDER`) went with Murata's part: Coilcraft's pages for the XAL4020 have no such rule. JLCPCB's drawings of the new part numbers are not in `hardware/rev-2.0/jlc/` yet, so `check_fab.py` cannot compare them.
+Murata's ban on copper under the coil (`L1_UNDER`) went with Murata's part: Coilcraft's pages for the XAL4020 have no such rule. JLCPCB's drawing of the XAL4020 (C3151182, "IND-SMD_L4.0-W4.0-A") has its pads 2.40 mm apart, centre to centre, against Coilcraft's 3.35 mm: each lies 0.475 mm inside our land, symmetric about the centre, so the part is placed by its centre as before (`PLACE_TOL_OF` in `check_fab.py`, 2026-12-13).
