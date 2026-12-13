@@ -142,6 +142,9 @@ SUPPLY_PATHS = (
     ("GND", "C34.2", "pour", "radar switch input capacitor ground into the pours"),
     ("/RADAR_5V", "U13.1", "C35.1", "radar switch output to its capacitor"),
     ("GND", "C35.2", "pour", "radar output capacitor ground into the pours"),
+    ("+5V", "U10.1", "R31.1", "protection switch to the damping resistor"),
+    ("/5V_DAMP", "R31.2", "C36.1", "damping resistor to its capacitor"),
+    ("GND", "C36.2", "pour", "damped capacitor ground into the pours"),
     ("GND", "J6.6", "pour", "LD2412 ground pin into the pours"),
     ("GND", "J6.9", "pour", "LD2410S ground pin into the pours"),
     ("GND", "R19.2", "pour", "boost sense resistor ground into the pours"),
@@ -158,7 +161,7 @@ POUR_VIAS = set()    # ground vias the filled pour touches on either layer, by r
 BOARD = []           # the loaded board, for pad_balance()
 
 # Pad balance: the parts looked at, by footprint name, and what counts as "differs clearly"
-BALANCE_TWO_PAD = ("R_0402", "R_0805", "C_0402", "C_0603", "C_0805", "D_SOD-123", "L_1008", "L_Sunlord")
+BALANCE_TWO_PAD = ("R_0402", "R_0603", "R_0805", "C_0402", "C_0603", "C_0805", "D_SOD-123", "L_1008", "L_Sunlord")
 # U11, U12: microphone, light sensor (2026-12-07); U2 (SOT-563), U6 (SCD41) and the LED D1 (2026-12-07, second pre-order check);
 # U13, the radar's switch (2026-12-09, the risk review: the same TPS25200 as U10, left out when it was added)
 BALANCE_LEADLESS = ("D1", "U2", "U5", "U6", "U7", "U8", "U10", "U11", "U12", "U13")

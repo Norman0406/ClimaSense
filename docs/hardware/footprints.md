@@ -254,6 +254,7 @@ Done in the night after the section above, 2026-12-11 to 12.
 | C9 (0805, ±0.20: C15850) | 0.83–0.93, 0.91–1.01, 1.35–1.45 | 1.00 × 1.40, gap 0.90 | 0.96 × 1.40, gap 0.88 | 0.05 (0.01) |
 | R1 to R4, R6 to R15, R18, R20 to R30 (0402, UNI-ROYAL) | 0.50, 0.45, 0.50, 1.40 over all, each ±0.05 | 0.45 × 0.50, gap 0.55, 1.45 over all | 0.45 × 0.50, gap 0.50, 1.40 over all | 0.05 (0.00) |
 | R19 (0402, Yageo) | 0.50, 0.50, 0.60 | 0.50 × 0.60, gap 0.50 | unchanged | the value itself |
+| R31 (0603, Yageo PT0603, C858654; added 2026-12-13) | 0.80, 0.90, 0.80, 2.60 over all ("Chip resistors mounting" V.10 of 2018-02-13, table 1, reflow, 0603; the PT series' data sheet V.3 of 2023-12-04 refers to it) | not on the board (KiCad's `R_0603_1608Metric`: 0.80 × 0.95, gap 0.85, 2.45 over all) | 0.90 × 0.80, gap 0.80, 2.60 over all | the value itself |
 | D2 to D4 (SOD-123, onsemi MBR0530T1G) | 0.91 × 1.22, centres 3.27 | 0.90 × 1.20, centres 3.30 (KiCad's) | 0.91 × 1.22, centres 3.27 | the value itself |
 
 The last column gives the smallest distance of a dimension to the edge of its range, in millimetres, and in brackets what it was on 2026-12-11.

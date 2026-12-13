@@ -37,6 +37,7 @@ KICAD_CLI = os.environ.get("KICAD_CLI") or shutil.which("kicad-cli") or r"C:\Pro
 # Passive footprints and JLCPCB part numbers (verified against the JLCPCB
 # parts library on 2026-11-19).
 R0402 = "Resistor_SMD:R_0402_1005Metric"
+R0603 = "Resistor_SMD:R_0603_1608Metric"
 C0402 = "Capacitor_SMD:C_0402_1005Metric"
 C0805 = "Capacitor_SMD:C_0805_2012Metric"
 RES = {  # value -> (LCSC, MPN)
@@ -67,7 +68,13 @@ RES = {  # value -> (LCSC, MPN)
     # gave 206 to 316 mA, 3 % over Hi-Link's figure). Checked at JLCPCB on 2026-12-12: an extended
     # part, 580,368 in stock; +-1 %, +-100 ppm/K; JLCPCB's drawing has the same lands as C25781's.
     "330k": ("C25778", "0402WGF3303TCE"),
+    # the damping resistor of C36 on +5V, R31 (2026-12-13, Norman): Yageo PT0603, 0.5 ohm 1 %, 1/5 W
+    # ("7W", twice the standard power; data sheet "Current sensor - low TCR, PT series", V.3 of
+    # 2023-12-04), the board's one 0603 resistor. Checked at JLCPCB on 2026-12-13: an extended part,
+    # 11,800 in stock.
+    "0.5R": ("C858654", "PT0603FR-7W0R5L"),
 }
+RES_FOOTPRINT = {"0.5R": R0603}     # every other resistor is an 0402
 C0603 = "Capacitor_SMD:C_0603_1608Metric"
 CAP = {  # value -> (footprint, LCSC, MPN)
     "100nF": (C0402, "C1525", "CL05B104KO5NNNC"),
@@ -269,7 +276,7 @@ def build(lib: Library) -> Schematic:
         kw = dict(ref_at=(-3.81, -2.54, "left"), value_at=(2.54, -2.54, "left")) if horizontal else \
             dict(ref_at=(2.54, -2.54, "left"), value_at=(2.54, 0, "left"))
         return sch.add("Device:R", f"R{counters['R']}", value, x, y, 90 if horizontal else 0,
-                       footprint=R0402, fields={"LCSC": lcsc, "MPN": mpn}, **kw)
+                       footprint=RES_FOOTPRINT.get(value, R0402), fields={"LCSC": lcsc, "MPN": mpn}, **kw)
 
     def cap(value, x, y):
         counters["C"] += 1
@@ -1106,6 +1113,28 @@ def build(lib: Library) -> Schematic:
         r = res("100R", 210.82, y, horizontal=True)
         sch.label_at(*r.pos(1), net + "_MCU", 180)
         sch.label_at(*r.pos(2), net, 0)
+    # A damped capacitor on +5V (2026-12-13, Norman, after to-scale sheets; drawn last, so that no
+    # other reference changes): C36, 22 uF (the part of C1), behind R31, 0.5 ohm. It is there for one
+    # case, simulated with ngspice (docs/hardware/rev-2.0-preorder-check-2026-12-12.md, the top of the
+    # page): a plug contact that opens and closes again while the board runs. The cable's inductance
+    # then charges the sagged rail past the source's voltage, and what keeps +5V under the 6.0 V of
+    # U3's input is U10's limiter, whose time TI gives as typical only (3.5 us). With no limiter at
+    # all, a 5.5 V source and the cables that can be built, +5V peaked at 6.58 V; with C36 behind
+    # R31 at 5.73 V (two plain 22 uF: 5.88 V; 0.39 to 0.75 ohm: 5.79 V or less). The resistor takes
+    # the ringing's energy instead of only storing it. It sees 3.5 A and 6.2 W at most for about
+    # 12 us, 56 uJ in a pulse; Yageo's sheet has no pulse curve (5 times the rated power for 5 s is
+    # its overload test), so that it stands the pulse is a calculation: 56 uJ warm the resistive
+    # layer alone by a few kelvin.
+    r_d = res("0.5R", 157.48, 77.47)                         # R31
+    sch.power_at(*r_d.pos(1), "+5V", (0, -1))
+    c_d = cap("22uF", 157.48, 90.17)                         # C36
+    sch.power_at(*c_d.pos(2), "GND", (0, 1))
+    mid = (r_d.pos(2)[0], round((r_d.pos(2)[1] + c_d.pos(1)[1]) / 2, 2))
+    sch.wire(r_d.pos(2), mid)
+    sch.wire(mid, c_d.pos(1))
+    sch.wire(mid, (mid[0] + 5.08, mid[1]))
+    sch.label_at(mid[0] + 5.08, mid[1], "5V_DAMP", 0)
+    sch.junction(*mid)
     return sch
 
 

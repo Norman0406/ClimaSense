@@ -152,6 +152,9 @@ LOW_PARTS = {
     # (the microphone's series resistors) and C10 0.1 mm lower, the sensor rail's R21 and C32: compared with the
     # board of 2026-12-09 (C31 along the edge) by courtyard
     "C35": (94.0, 27.47, 97.5, 29.53), "R29": (19.83, 30.78, 21.78, 31.81), "R30": (13.92, 27.58, 15.88, 28.61),
+    # 2026-12-13: the damped capacitor on +5V, C36 (22 uF, 0805) behind R31 (0.5 ohm, 0603), between the USB
+    # connector and the start of the sensor regulator's feed
+    "C36": (40.45, 27.47, 43.94, 29.53), "R31": (42.43, 29.83, 45.47, 31.38),
 }
 LOW_HEIGHT = 1.45
 

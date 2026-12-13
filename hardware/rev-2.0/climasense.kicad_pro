@@ -352,6 +352,10 @@
       {
         "netclass": "Power",
         "pattern": "/RADAR_5V"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/5V_DAMP"
       }
     ]
   },
