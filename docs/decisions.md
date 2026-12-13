@@ -209,6 +209,18 @@ Decided 2026-12-12 (Norman: "Yes, do it"), after a heat study of the LD2412's 0.
 | What it costs | **The lines in the band lose the ground plane on the other layer; the module loses part of its backplate** | SCL and SDA run 14 mm up the strip on the bottom layer, and the five I2C and I2S lines cross the band at y 31.6 to 33.2, 9 mm, with no pour above: the microphone's lines keep the 0.2 mm link above them, 0.1 to 1.5 mm off sideways (round the clock a loop a few mm² larger than with the pour 1.6 mm above it, against the 370 mm² of 2026-12-09), I2C at 400 kHz does not mind. The island's ground track is 9 mm longer: a few millivolts more under the SCD41's pulses. The board's pour behind the module is the backplate Hi-Link recommends; the LD2412's right 2.75 of 11 mm and the LD2410S's right 7 of 20 mm now have none. Whether that changes the range is for the boards to show |
 | Measure | **On the first boards, as planned: the LD2412 switched off and on (IO3) and against a board with the LD2410S** | The model is steady state with assumed film coefficients; the figures are for comparing the cases |
 
+## Revision 2.0: JLCPCB's reflow profile and drying taken as they are
+
+Decided 2026-12-13 (Norman), on three of the four questions the [pre-order check of 2026-12-12](hardware/rev-2.0-preorder-check-2026-12-12.md) wanted answered by JLCPCB before an order (its blocker 2). On the reflow peak: "We received a reflow profile warning when we ordered rev 1, accepted the risk and both sensors turned out fine. So I would just accept that"; on the drying: "Same here, it's fine on rev 1"; on the time above 220 °C and the cooling rate: "Also can remove this".
+
+| Topic | Decision | Notes |
+| --- | --- | --- |
+| The reflow peak at the SCD41 and the SGP41 | **Accepted as JLCPCB's standard profile runs it; the order does not wait for an answer** | Sensirion allows both 245 °C; JLCPCB gives its standard profile as 240 ± 5 °C, whose upper end is that limit ([`hardware/ordering.md`](hardware/ordering.md), "Why the remark's peak temperature"). Revision 1.0's order ran on the same service: its page lists Standard PCBA, solder paste "High temp." and no nitrogen (read 2026-12-13) |
+| Time above 220 °C and the cooling rate | **Not asked any further** | Sensirion's table limits both for the SCD41 (less than 60 s, less than 4 °C a second); JLCPCB publishes neither figure. The two sentences the check's last blind review proposed for the microphone and the push buttons are not added |
+| Drying of the SCD41 | **Accepted; no baking is ordered** | JLCPCB's part data list it as MSL 3, Sensirion's datasheet 1.7 as MSL 1 with 70 °C at most outside the reflow. Revision 1.0's order page shows "Bake Components: No" |
+| What stays | **The assembly remark's sentences, unchanged; the question for the stencil's thickness** | The sentences cost nothing and an answer to them is worth reading. The stencil is not part of this decision: at 0.12 mm the BMP581's paste area ratio is 0.65, at 0.10 mm 0.78 |
+| What it rests on | **One order of two assembled boards** | The acceptance is Norman's reading of revision 1.0; no maker's document or figure of JLCPCB's stands behind it |
+
 Ideas for later revisions — a different microcontroller, deep sleep, separate power control for the SCD41 — are collected in [`hardware/next-revision.md`](hardware/next-revision.md). None of them is decided.
 
 ## Firmware (decided 2026-11-19)
