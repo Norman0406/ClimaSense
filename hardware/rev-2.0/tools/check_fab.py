@@ -62,8 +62,8 @@ TOL = 0.002                      # mm; Gerber coordinates have six decimals, the
 # segment or a rounded corner where a sharp one is drawn (0.05 mm radius: 0.02 mm) differ by more.
 SHAPE_TOL = 0.01
 # Placement: JLCPCB's pad centres against ours (added 2026-12-08, second pre-order check: the check
-# passed U11 shifted by 0.25 mm). Measured on right files: one pad up to 0.163 mm off (U3 and U9,
-# placed by JLCPCB's second drawing; 0402 parts 0.077, their pads spaced otherwise), a part's mean
+# passed U11 shifted by 0.25 mm). Measured on right files: one pad up to 0.163 mm off (U3 and U9;
+# 0402 parts 0.077, their pads spaced otherwise), a part's mean
 # up to 0.033 mm (U3, U9; Q1 0.029, J1 0.027, all others 0.011 or less). The limits lie above those;
 # 0.05 mm is the review's limit for a change of a part's offset.
 PLACE_TOL = 0.2
@@ -88,10 +88,9 @@ JLC_EXTRA_PADS = {("C5221601", "5")}    # SHT45: KiCad's footprint leaves the ce
 # land is no measure of the part's place: the pads named here are (the shell's legs), and the pegs.
 # A land of JLCPCB's must still lie on our land of its name, and off it by exactly this (0.01 mm).
 JLC_OWN_LANDS = {"C165948": (("SH",), (0.0, -0.198))}
-# TLV75533PDBVR (C404027): JLCPCB places this part by a drawing that is a quarter turn from the EasyEDA data of
-# the part number (docs/hardware/ordering.md, the revision 1.0 order: the engineer changed 270 to 0 for
-# U3 and U9, which sat at KiCad's 90). The EasyEDA drawing therefore fits at the file's rotation plus this:
-JLC_TWO_DRAWINGS = {"C404027": 270}
+# TLV75533PDBVR (C404027) is laid over our pads like every other part since 2026-12-13: the file carries the
+# rotation the EasyEDA drawing of the part number fits again (gen_fab.py's docstring). Until then a table here,
+# JLC_TWO_DRAWINGS, judged it by the quarter turn JLCPCB's engineer added in the revision 1.0 order.
 
 BOARD_DATA = r'''
 import json, sys
@@ -517,7 +516,6 @@ def check_parts(pads, rest, jlc):
         problem("placement: not the parts of the parts list, each once")
     if any(r["Layer"] != "Top" for r in cpl):
         problem("placement: a part not on the top side")
-    on_board = {p["ref"]: p for p in rest["parts"]}
     by_ref, holes_of = defaultdict(list), defaultdict(list)
     for p in pads:
         if p["pad"] and p["type"] in ("smd", "pth"):
@@ -530,18 +528,11 @@ def check_parts(pads, rest, jlc):
         return
     days = sorted({datetime.date.fromtimestamp(f.stat().st_mtime).isoformat() for f in Path(jlc).glob("C*.json")})
     print(f"  placement: JLCPCB's footprints from {jlc}" + (f", files of {days[0]}" + (f" to {days[-1]}" if len(days) > 1 else "") if days else ""))
-    worst, worst_ref, two, offsets, shifts, no_file, holes_seen = 0.0, "", [], {}, {}, defaultdict(list), 0
+    worst, worst_ref, offsets, shifts, no_file, holes_seen = 0.0, "", {}, {}, defaultdict(list), 0
     for row in cpl:
         ref, number = row["Designator"], lcsc[row["Designator"]]
         x, y = float(row["Mid X"].rstrip("m")) - ORIGIN[0], -float(row["Mid Y"].rstrip("m")) - ORIGIN[1]
         rot = float(row["Rotation"])
-        if number in JLC_TWO_DRAWINGS:
-            # the part is placed by JLCPCB's other drawing; in terms of the EasyEDA one the rule is fixed
-            want = (on_board[ref]["rot"] + JLC_TWO_DRAWINGS[number]) % 360
-            if abs((rot - want) % 360) > 1e-6:
-                problem(f"placement: {ref} has rotation {rot:g}, KiCad's {on_board[ref]['rot']:g} + {JLC_TWO_DRAWINGS[number]} is {want:g}")
-            rot = (rot - 90) % 360          # where the EasyEDA drawing fits: checked below, pad by pad
-            two.append(ref)
         drawing = jlc_footprint(jlc, number)
         if drawing is None:
             no_file[number].append(ref)
@@ -626,9 +617,6 @@ def check_parts(pads, rest, jlc):
         if there:
             print(f"  placement: {', '.join(there)} ({number}) judged by its pegs and the pads {', '.join(seat)}; its lands are the maker's, "
                   f"{math.hypot(ex, ey):.3f} mm from those of JLCPCB's drawing, as stated in JLC_OWN_LANDS")
-    if two:
-        print(f"  placement: {', '.join(two)} are judged by JLCPCB's second drawing of the part "
-              f"(rotation = KiCad's + {JLC_TWO_DRAWINGS[lcsc[two[0]]]}); the order page's first preview may show them a quarter turn off")
 
 
 def main():

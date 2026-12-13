@@ -16,11 +16,19 @@ parts on the board agreed without correction. JLCPCB's order page shows the part
 the board before you pay: check there that pin 1 of every chip is where the silkscreen
 shows it (see docs/hardware/ordering.md).
 
-Two values differ from revision 1.0's table. They come from JLCPCB's review of the revision 1.0
-order (2026-11-23), where the engineer changed the placement of exactly these parts:
-  - SOT-23-5 (C404027): JLCPCB's assembly data draws this part with pins 1-2-3 along the bottom
-    ("...-BL"), the EasyEDA data of the part number with pins 1-2-3 up the right side ("...-BR").
-    The first one is what the part is placed by, so the rotation to add is 270, not 180.
+In JLCPCB's review of the revision 1.0 order (2026-11-23) the engineer changed the placement of two
+part types. What this table does with each:
+  - SOT-23-5 (C404027): JLCPCB has two drawings of this part, a quarter turn apart: the EasyEDA data
+    of the part number with pins 1-2-3 up the right side ("...-BR"), and its assembly data with them
+    along the bottom ("...-BL"). Revision 1.0's file carried the value that fits the first (KiCad's
+    angle plus 180); the engineer added a quarter turn (270 to 0) without turning the parts, and the
+    boards came right. This table carries revision 1.0's 180 again (2026-12-13, Norman): the order
+    page draws its first placement picture from the file by the published drawing (read that day in
+    the 1.0 order's record: the picture from our file and the engineer's corrected one both show the
+    parts on their pads), and how a file that already carries the engineer's value is treated is not
+    known. Until then the table had 270, the engineer's value at once, and the first picture would
+    have shown U3 a quarter turn off. Expect the engineer to add the quarter turn again (U3: 90 to
+    180); the picture in "Confirm Parts Placement" decides (docs/hardware/ordering.md).
   - USB-C connector: the engineer put its centre 0.064 mm nearer the board edge. (Revision 2.0 no longer
     uses that value: since 2026-12-11 J1's centre puts the pegs of JLCPCB's drawing into our peg holes,
     see the comment at its line in CORRECTIONS.)
@@ -45,7 +53,7 @@ LAYERS = "F.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts"
 # footprint's own frame: x to the right, y down, in mm, footprint not rotated)
 CORRECTIONS = {
     "SOT-23-6": (270, (0.0, 0.0)),                                      # U1  (C2969755; C7519 drawn alike)
-    "SOT-23-5": (270, (0.0, 0.0)),                                      # U3  (C404027)
+    "SOT-23-5": (180, (0.0, 0.0)),                                      # U3  (C404027; revision 1.0's value, see above)
     # KiCad's origin is in the connector's opening, JLCPCB's in the middle of its pads. Since 2026-12-11
     # the value puts the two pegs of JLCPCB's drawing into our two peg holes (2.60 mm from our origin,
     # 1.206 from JLCPCB's): the pegs and the shell's legs are what seats the connector, and our contact
@@ -60,7 +68,8 @@ CORRECTIONS = {
     # The EasyEDA data of this part number draws the SOT-323 turned by half a turn: its single
     # pin (3, drain) on the left. It is a "...-BR" drawing like the SOT-23-5's, for which the data
     # JLCPCB places by turned out to be a quarter turn further (see above): not known for this part
-    # until an order shows it. If the engineer changes Q1 to 270 more than KiCad's angle, take that over.
+    # until an order shows it. Like U3's, the value here fits the published drawing; if the engineer
+    # adds a quarter turn to Q1's number and the picture is right, it is the other drawing again.
     "SOT-323_SC-70": (180, (0.0, 0.0)),                                 # Q1  (C469327)
     # our origin is the middle of the housing, JLCPCB's the middle between the signal pads' and
     # the holding pads' centres

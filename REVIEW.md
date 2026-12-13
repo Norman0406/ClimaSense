@@ -480,7 +480,7 @@ kicad-cli sch export bom -o bom.csv --fields "MPN,Reference,Footprint,LCSC" --la
 | Part | LCSC | Add to KiCad's rotation | JLCPCB's centre, in the footprint's frame (x right, y down) |
 | --- | --- | --- | --- |
 | U1 SOT-23-6 | C7519 | +270° | — |
-| U3, U9 SOT-23-5 | C404027 | +270° (the engineer's value from the revision 1.0 order; JLCPCB's published drawing says +180°) | — |
+| U3, U9 SOT-23-5 | C404027 | +270° (the engineer's value from the revision 1.0 order; JLCPCB's published drawing says +180°). Since 2026-12-13 +180° again, the published drawing's value, as revision 1.0's file had it (Norman; `docs/decisions.md`, "U3 in the placement file") | — |
 | Q1 SOT-323 | C469327 | +180° (against the published drawing; may come back changed by 90°) | — |
 | J1 USB-C | C165948 | 0 | 0, −1.507 mm |
 | J2 Qwiic | C160404 | 0 | 0, −0.062 mm |
