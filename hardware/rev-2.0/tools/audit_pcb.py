@@ -59,7 +59,8 @@ HW = Path(__file__).resolve().parent.parent
 # the board to audit: the project's, or another one given on the command line (gen_pcb.py --seeds)
 PCB = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else HW / "climasense.kicad_pcb"
 ORIGIN = (100.0, 60.0)       # board origin on the sheet, as in gen_pcb.py
-SLOT_X = 100.0               # the ground pours end here (the sensor slot; 76.0 until the radar stretched the board, 2026-12-09); right of it ground is tracks
+SLOT_X = 100.0               # the sensor slot (76.0 until the radar stretched the board, 2026-12-09); right of it ground is tracks. The pours end at
+                             # x 90.75 since 2026-12-12 (POUR_X1 in gen_pcb.py); which pads, vias and track ends a pour reaches is read from its fill in load()
 MM = 1e-6
 RHO, COPPER = 1.72e-8, 35e-6  # ohm metre; 1 oz copper thickness in metres
 VIA_OHMS = 1.2e-3            # one via: 0.3 mm hole, 1.6 mm long, 25 um of plating
@@ -158,6 +159,7 @@ SUPPLY_PATHS = (
 PAD_LAYERS = {}      # pad name -> the copper layers it is on (the test pads are on the back)
 POUR_PADS = set()    # ground pads the filled pour touches (spokes or solid), by name
 POUR_VIAS = set()    # ground vias the filled pour touches on either layer, by rounded position
+POUR_ENDS = set()    # ends of ground tracks that lie in the filled pour of their layer, by (rounded position, layer)
 BOARD = []           # the loaded board, for pad_balance()
 
 # Pad balance: the parts looked at, by footprint name, and what counts as "differs clearly"
@@ -235,6 +237,20 @@ def load():
             if any(fill.OutlineCount() and fill.SquaredDistance(t.GetPosition()) <= r * r for fill in fills.values()):
                 x, y = pt(t.GetPosition())
                 POUR_VIAS.add((round(x, 3), round(y, 3)))
+    # a ground track that ends inside the filled pour of its layer is joined to it there, with no pad
+    # and no via (2026-12-13: C35's and the microphone's run ends in the top pour at 89.6 / 31.7, and
+    # the paths of both were read round the board's other side: 95.2 mm for C35's 9.1)
+    POUR_ENDS.clear()
+    for t in board.GetTracks():
+        if t.GetClass() == "PCB_VIA" or t.GetNetname() != "GND":
+            continue
+        fill = fills.get(t.GetLayer())
+        if fill is None or not fill.OutlineCount():
+            continue
+        for end in (t.GetStart(), t.GetEnd()):
+            if fill.Contains(end):
+                x, y = pt(end)
+                POUR_ENDS.add(((round(x, 3), round(y, 3)), t.GetLayerName()))
     return tracks, vias, pads, boxes
 
 
@@ -290,6 +306,10 @@ def supply_path(net, start, end, tracks, vias, pads, boxes):
         chain = [key(a), *cuts, key(b)]
         for m, n in zip(chain, chain[1:]):
             link((m, layer), (n, layer), math.dist(m, n), width)
+        if use_pour:
+            for m in (chain[0], chain[-1]):
+                if (m, layer) in POUR_ENDS:              # the track ends in the filled pour
+                    link((m, layer), "pour")
     for v in vias[net]:
         link((key(v), "F.Cu"), (key(v), "B.Cu"), width=-1.0)       # width -1 marks a via
         if use_pour and key(v) in POUR_VIAS:
