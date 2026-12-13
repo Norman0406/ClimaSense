@@ -174,8 +174,21 @@ text(LEFT, y + 24, "Colour: the board's temperature rise from the LD2412's 0.45 
 text(LEFT, y + 41, "Steady state of both copper layers and the FR4 on a 0.2 mm grid "
      "(docs/images/research/rev-2.0-radar-heat-study.py). Under the panel: 3 W/m2K on the top face, 8 on the back.",
      13, "#333")
+text(LEFT, y + 58, "Redrawn on 2026-12-13 with FR4's conductivity in the plane of the board, 0.81 W/mK; the sheet of "
+     "2026-12-12 was drawn with 0.30 W/mK, the value through its thickness, and showed about half these rises.",
+     13, "#333")
 # colour scale
-sx, sy = LEFT, y + 58
+sx, sy = LEFT, y + 75
+
+
+def res_of(key):
+    return R[[k for k in R if k.split()[0].rstrip(":") == key][0]]
+
+
+def share(key, base="A"):
+    """The SHT45's rise in a case as a share of the base case's, open and under the panel."""
+    a, b = sorted(100 * res_of(key)[c]["sht45"] / res_of(base)[c]["sht45"] for c in ("open", "under panel"))
+    return f"{a:.0f} %" if round(a) == round(b) else f"{a:.0f} to {b:.0f} %"
 TICKS = (0, 0.25, 0.5, 1, 2, 6, 20)
 
 
@@ -196,7 +209,7 @@ if MODE == "pour":
     y = row("MA", "A. Today: the pour runs under the radar and up to the slot",
             ["The module as a body of its own: its pins (20 K/W), the air gap under it (15 W/m2K) and its front "
              "face to the room. Most of its 0.45 W enters the board through the ground pins."],
-            y + 120, -2.0, 36.0, False) + 40
+            y + 137, -2.0, 36.0, False) + 40
     y = row("MW", "W. The pour stays under the radar, cut back 6.5 mm from the slot (x 93.5 to 100)",
             ["The heat still spreads to the left into the main pour, but no copper carries it to the slot's edge. "
              "The LD2410S's column (x 96.5), C35, TP25 and TP16 move out of the band",
@@ -209,14 +222,16 @@ if MODE == "pour":
             y, -2.0, 36.0, False) + 40
     text(LEFT, y, "Radar fixed on its strip: SHT45 rise from the LD2412 alone (open / under panel; A to W with the heat put in at the pins, N with the module as a body)", 15, "#111",
          weight="bold")
-    g = lambda k, c: R[[n for n in R if n.split()[0] == k][0]][c]["sht45"]
+    g = lambda k, c: res_of(k)[c]["sht45"]
+    mod = lambda k: "+{:.0f} / +{:.0f} K".format(res_of(k)["open"]["module"], res_of(k)["under panel"]["module"])
     rows = [
-        ("A", "today", g("A", "open"), g("A", "under panel"), "module about +23 / +32 K above the room"),
+        ("A", "today", g("A", "open"), g("A", "under panel"), f"module about {mod('MA')} above the room"),
         ("R", "LD2412 turned 180 degrees", g("R", "open"), g("R", "under panel"), "no gain: the heat enters the same pour"),
-        ("P2.5", "no pour 2.5 mm beside the slot", g("P2.5", "open"), g("P2.5", "under panel"), "about 80 % of A"),
-        ("P5", "no pour 5 mm beside the slot", g("P5", "open"), g("P5", "under panel"), "about 70 % of A; LD2410S, C35, TP28 stay, ground by track"),
-        ("W", "no pour 6.5 mm beside the slot", g("W", "open"), g("W", "under panel"), "about 60-65 % of A; LD2410S turned, C35, TP25, TP16 moved"),
-        ("N", "no pour under the radar (x 81-100)", g("MN", "open"), g("MN", "under panel"), "worse than W; the module +44 / +64 K above the room: 89 °C at 25 °C"),
+        ("P2.5", "no pour 2.5 mm beside the slot", g("P2.5", "open"), g("P2.5", "under panel"), f"{share('P2.5')} of A"),
+        ("P5", "no pour 5 mm beside the slot", g("P5", "open"), g("P5", "under panel"), f"{share('P5')} of A; LD2410S, C35, TP28 stay, ground by track"),
+        ("W", "no pour 6.5 mm beside the slot", g("W", "open"), g("W", "under panel"), f"{share('W')} of A; LD2410S turned, C35, TP25, TP16 moved"),
+        ("N", "no pour under the radar (x 81-100)", g("MN", "open"), g("MN", "under panel"),
+         f"worse than W; the module {mod('MN')} above the room: {25 + res_of('MN')['under panel']['module']:.0f} °C at 25 °C"),
     ]
     cols = (LEFT, LEFT + 60, LEFT + 380, LEFT + 470, LEFT + 590)
     y += 26
@@ -228,16 +243,18 @@ if MODE == "pour":
             v = f"+{v:.2f} K" if isinstance(v, float) else v
             text(cols[i], y, v, 13, "#111", weight="bold" if i == 0 else "normal")
     y += 34
-    text(LEFT, y, "The same bands also cut the ESP32's and the regulators' share at the SHT45 by 20 to 35 % "
-         "(the ESP32's 0.45 W: +0.09 K open today, +0.06 with 5 mm, +0.05 with 6.5 mm).", 13, "#333")
+    cuts = sorted(100 * (1 - g(k, c) / g("ref", c)) for k in ("Pref5", "Wref") for c in ("open", "under panel"))
+    text(LEFT, y, f"The same bands also cut the ESP32's and the regulators' share at the SHT45 by {cuts[0]:.0f} to {cuts[-1]:.0f} % "
+         f"(the ESP32's 0.45 W: +{g('ref', 'open'):.2f} K open today, +{g('Pref5', 'open'):.2f} with 5 mm, "
+         f"+{g('Wref', 'open'):.2f} with 6.5 mm).", 13, "#333")
     text(LEFT, y + 17, "Not modelled: the warm air in the radar's vented chamber; the pins' and the gap's values "
-         "are estimates (pins 15 to 30 K/W).", 13, "#333")
+         "are estimates (pins 15 to 25 K/W).", 13, "#333")
     y += 40
 else:
     y = row("A", "A. Today: LD2412 on the strip x 76 to 100, beside the slot to the sensor island",
             ["Heat reaches the island through the slot's three bridges and, more, round the slot's ends through the "
              "main pour; the SCD41 is 6 mm across the slot."],
-            y + 120, -2.0, 36.0, False) + 40
+            y + 137, -2.0, 36.0, False) + 40
     y = row("B1", "B1. Tab above the top edge, x 41 to 72, for the LD2412 alone (the LD2410S footprint goes)",
             ["Right of the buttons, outside the panel; the strip x 76-100 goes, so the board is 103 mm long again "
              "and the island sits where it was before 2026-12-09.",
@@ -248,29 +265,30 @@ else:
             ["Keeps the choice between the two modules. The case steps up 22 mm over x 41 to 72."],
             y, -24.0, 36.0, True, 22.0) + 40
     y = row("P5", "P. Today's place, the ground pour on both layers cut back 5 mm from the slot (x 95 to 100; tracks and pads stay)",
-            ["The pour no longer carries the heat up to the slot's edge and round its ends; the radar runs 1 K warmer. "
+            ["The pour no longer carries the heat up to the slot's edge and round its ends; the radar's pins run "
+             f"{res_of('P5')['open']['radar'] - res_of('A')['open']['radar']:.1f} K warmer. "
              "The LD2410S's column (x 96.5), C35 and TP28 lie in the band and need tracks to ground."],
             y, -2.0, 36.0, False) + 40
 
     # summary table
     text(LEFT, y, "All options, SHT45 rise from the radar alone (this model; the review's model of 2026-12-10 gave "
-         "+1.1 / +3.6 K for A, about 1.6 to 1.75 times these)", 15, "#111", weight="bold")
+         "+1.1 / +3.6 K for A)", 15, "#111", weight="bold")
     rows = [
         ("A", "today, strip x 76-100", f"+{R['A today, x 76-100']['open']['sht45']:.2f}",
          f"+{R['A today, x 76-100']['under panel']['sht45']:.2f}", "built, reviewed"),
         ("B1", "tab x 41-72, LD2412 only", *[f"+{R[k][c]['sht45']:.2f}" for k in R if k.startswith('B1') for c in ('open', 'under panel')],
-         "45-60 % of A; board, island, BUNDLE and case redrawn"),
+         f"{share('B1')} of A; board, island, BUNDLE and case redrawn"),
         ("B2", "tab x 41-72, both modules", *[f"+{R[k][c]['sht45']:.2f}" for k in R if k.startswith('B2') for c in ('open', 'under panel')],
-         "about 35-50 % of A; a 22 mm step in the case"),
+         f"{share('B2')} of A; a 22 mm step in the case"),
         ("C", "today + a slot left of the strip", f"+{R['C today + slot left of the strip']['open']['sht45']:.2f}",
          f"+{R['C today + slot left of the strip']['under panel']['sht45']:.2f}",
          "worse: the strip loses the main pour that spreads the heat"),
         ("ref", "the same 0.45 W at the ESP32 module", f"+{R['ref: at the ESP32 module']['open']['sht45']:.2f}",
          f"+{R['ref: at the ESP32 module']['under panel']['sht45']:.2f}", "the floor any on-board place can reach"),
         ("P2.5", "today, no pour 2.5 mm beside the slot", *[f"+{R[k][c]['sht45']:.2f}" for k in R if k.split()[0] == "P2.5" for c in ('open', 'under panel')],
-         "about 80 % of A"),
+         f"{share('P2.5')} of A"),
         ("P5", "today, no pour 5 mm beside the slot", *[f"+{R[k][c]['sht45']:.2f}" for k in R if k.split()[0] == "P5" for c in ('open', 'under panel')],
-         "about 70 % of A; the ESP32's share falls by the same fraction"),
+         f"{share('P5')} of A; the ESP32's share falls by a like fraction"),
         ("D", "LD2410S at today's place (0.4 mW)", "+0.00", "+0.00", "1/1000 of A; weaker on people keeping still"),
         ("E", "LD2412 off the board, on a cable", "0", "0", "a second housing; product choice"),
     ]

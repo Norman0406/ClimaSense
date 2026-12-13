@@ -1,14 +1,22 @@
 """Where the radar's heat reaches the SHT45: a steady-state heat model of the revision 2.0 board.
 
 Run with KiCad's Python:
-  "C:/Program Files/KiCad/10.0/bin/python.exe" docs/images/research/rev-2.0-radar-heat-study.py OUT.json
+  "C:/Program Files/KiCad/10.0/bin/python.exe" docs/images/research/rev-2.0-radar-heat-study.py OUT.json [CASES [K]]
+
+CASES: the keys of the cases to run, with commas ("all" for every case); K: FR4's conductivity in the
+plane of the board in W/mK (0.81 if left out, 1.06 for the upper case).
 
 Reads hardware/rev-2.0/climasense.kicad_pcb, rasterises its outline and both copper layers on a
 0.2 mm grid, and solves the board as a thin plate: in-plane conduction through FR4 and copper,
 convection from both faces with a film coefficient each. Both layers are taken as one plate (through
-the 1.6 mm FR4 the layers couple at about 190 W/m2K, twenty times the film coefficient). The parts'
-own mass and surfaces, the case and the air rising inside it are left out, as in the heat model of
-REVIEW-2026-12-10.md, whose numbers this one is checked against.
+the 1.6 mm FR4 the layers couple at about 190 W/m2K, K_FR4_THROUGH / T_FR4, twenty times the film
+coefficient). The parts' own mass and surfaces, the case and the air rising inside it are left out,
+as in the heat model of REVIEW-2026-12-10.md, whose numbers this one is checked against: for the
+board before the pours were cut back this model gives +1.17 K open and +3.68 K under the panel at
+the SHT45, the review's +1.1 and +3.6 K.
+
+Corrected on 2026-12-13 (pre-order check, delta run): until then the plate conducted with 0.30 W/mK,
+FR4's value through its thickness, and every rise at the sensors came out at about half.
 
 Each option moves the radar's 0.45 W (LD2412, 90 mA at 5 V) to another place, changing the board's
 outline where the option does, and reports the temperature rise at the SHT45 (U5), the SCD41 (U6)
@@ -26,12 +34,21 @@ import pcbnew  # noqa: E402
 
 BOARD = "hardware/rev-2.0/climasense.kicad_pcb"
 OUT = sys.argv[1] if len(sys.argv) > 1 else "radar-heat.json"
-ONLY = sys.argv[2].split(",") if len(sys.argv) > 2 else None   # run only the cases whose key is listed
+ONLY = sys.argv[2].split(",") if len(sys.argv) > 2 and sys.argv[2] != "all" else None   # only the cases listed
 G = 0.2                        # mm per cell
 X0, Y0, X1, Y1 = -2.0, -26.0, 129.0, 36.0
 NX, NY = int(round((X1 - X0) / G)), int(round((Y1 - Y0) / G))
 K_CU, T_CU = 385.0, 35e-6      # W/mK, m (1 oz)
-K_FR4, T_FR4 = 0.30, 1.6e-3
+# FR4 conducts better along its glass cloth than across it.
+#   In the plane of the board, the direction this plate conducts in: 0.81 W/mK (Azar and Graebner,
+#   "Experimental determination of thermal conductivity of printed wiring boards", SEMI-THERM 1996;
+#   Graebner, "Thermal conductivity of printed wiring boards", Electronics Cooling 1995: 0.8 for a
+#   board with no copper). The upper case is 1.06 (Sarvar, Poole and Witting 1990): the third argument.
+#   Through the thickness: 0.30 W/mK (0.29 and 0.34 in the same papers, 0.3 to 0.4 on laminate data
+#   sheets). It only couples the two copper layers (the docstring's 190 W/m2K) and enters no conductance.
+K_FR4_IN_PLANE = float(sys.argv[3]) if len(sys.argv) > 3 else 0.81
+K_FR4_THROUGH = 0.30
+T_FR4 = 1.6e-3                 # m
 P_RADAR = 0.45                 # W
 nm = 1e-6
 COURTYARDS = {}
@@ -126,7 +143,7 @@ def idx(x, y):
 
 def solve(board, top, bot, power, h_top, h_bot):
     """Steady state: div(k t grad T) = h (T - T_air) - q, on the cells inside the board."""
-    g = K_FR4 * T_FR4 + K_CU * T_CU * (top.astype(float) + bot.astype(float))   # W/K per square
+    g = K_FR4_IN_PLANE * T_FR4 + K_CU * T_CU * (top.astype(float) + bot.astype(float))   # W/K per square
     g = np.where(board, g, 0.0)
     A = (G * 1e-3) ** 2
     hA = np.where(board, (h_top + h_bot) * A, 0.0)
@@ -208,6 +225,8 @@ def shift_left(m, x_from, x_to, fill=False):
 
 def main():
     board, top, bot, pads = read_board()
+    print("FR4 in the plane", K_FR4_IN_PLANE, "W/mK; the layers couple at", round(K_FR4_THROUGH / T_FR4),
+          "W/m2K", flush=True)
     ld2412 = [p for p in pads["J6"] if int(p[0]) <= 7]
     sht, scd, module = pads["U5"], pads["U6"], pads["U4"]
     cases = {"open": (10.0, 10.0), "under panel": (3.0, 8.0)}
@@ -292,9 +311,12 @@ def main():
     # (b) across the air gap under it into the board, (c) from its front face to the room. The
     # cases above put all of it into the board at the pins; once the pour under the module goes,
     # the module's own temperature decides. Assumptions, ranges given:
-    #   pins: 7 square 0.64 mm pins, about 3 mm of brass between the two boards (k 110 W/mK):
-    #         about 65 K/W each; three carry the module's copper planes (two GND, 5 V), so the pins
-    #         together 15 to 30 K/W; 20 K/W used.
+    #   pins: 7 square 0.70 mm pins, about 2.5 mm between the two boards (Hi-Link's STEP model of the
+    #         LD2412): about 46 K/W each in brass (k 110 W/mK), 73 K/W in phosphor bronze (70 W/mK);
+    #         three carry the module's copper planes (two GND, 5 V), so the pins together 15 to
+    #         25 K/W; 20 K/W used. The sensors' rises in the documents are the cases above, with all
+    #         the module's power entering the board: the upper bound for any pin model. The pins
+    #         only set the module's own temperature.
     #   gap: 11 x 28 mm, about 3 mm of air (0.026 W/mK) plus radiation (6 W/m2K): about 15 W/m2K.
     #   front: 11 x 28 mm at the film coefficient of the board's top face (10 open, 3 under panel).
     A_mod = 11e-3 * 28e-3

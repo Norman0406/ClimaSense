@@ -2293,15 +2293,17 @@ PREROUTED = PREROUTED + RADAR_LINES + RADAR_GROUPS
 
 # No ground pour from x 90.75 to the slot, on both layers (2026-12-12, Norman, after a to-scale sheet,
 # docs/images/rev-2.0/radar-pour-cut-proposal.png): the radar module's 0.45 W reached the slot's
-# bridges through the pours, and the SHT45 rose 0.63 K over the room with the case open, 2.27 K under
-# the panel. On the board as routed with the band free of pour the model gives 0.38 K and 1.51 K
-# (SCD41 2.22 K and 5.17 K before, 0.98 K and 2.86 K after; the ground tracks that now cross the band,
-# with the 0.4 mm runs from C35 and J6.9 since 2026-12-13, take back a little of the 0.33 K and 1.37 K
-# the band alone gave); the module, as a body on its pins, runs about 2 to 3 K warmer (25.2 against 23.3 K over the room open, 34.4 against 31.8 K
-# under the panel; its rating is 85 °C). The edge lies on the far side of the 0.2 mm gap round J6's
+# bridges through the pours, and the SHT45 rose 1.17 K over the room with the case open, 3.68 K under
+# the panel. On the board as routed with the band free of pour the model gives 0.78 K and 2.68 K
+# (SCD41 3.18 K and 6.88 K before, 1.85 K and 4.63 K after; the ground tracks that now cross the band,
+# with the 0.4 mm runs from C35 and J6.9 since 2026-12-13, take back a little of the 0.73 K and 2.56 K
+# the band alone gave); the module, as a body on its pins, runs about 2 K warmer (23.6 against 22.0 K
+# over the room open, 32.0 against 29.8 K under the panel; its rating is 85 °C). (Figures corrected on
+# 2026-12-13: FR4 conducts 0.81 W/mK in the plane of the board, not the 0.30 W/mK the study had
+# taken; the earlier figures were about half.) The edge lies on the far side of the 0.2 mm gap round J6's
 # pin 4 (3V3, not connected; its land x 90.96 to 92.66), 0.63 mm from GND pin 3's land, so pins 3
 # and 6 keep all four spokes; cutting further left takes copper from the pins the heat leaves by,
-# and the module grows warmer faster than the sensors gain (x 90.5: 0.33 K and 1.44 K). The study and
+# and the module grows warmer faster than the sensors gain (x 90.5: 0.70 K and 2.62 K). The study and
 # its sheets: docs/images/research/rev-2.0-radar-heat-study.py and rev-2.0-radar-pour-cut-sheet.py.
 POUR_X1 = 90.75
 

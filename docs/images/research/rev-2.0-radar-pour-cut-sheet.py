@@ -193,8 +193,11 @@ for t in ticks:
     text(LEFT + float(np.interp(t, ticks, np.linspace(0, 300, len(ticks)))), y + 27, f"{t:g}" + (" K" if t == 20 else ""),
          11, "#333", "middle")
 y += 60
-text(LEFT, y, "Rise from the radar alone (this model; the review's model reads about 1.6 to 1.75 times higher)", 15,
-     "#111", weight="bold")
+text(LEFT, y, "Rise from the radar alone (this model; the review's model of 2026-12-10 gave +1.1 K open and +3.6 K "
+     "under the panel at the SHT45 for today's board)", 15, "#111", weight="bold")
+y += 19
+text(LEFT, y, "Redrawn on 2026-12-13 with FR4's conductivity in the plane of the board, 0.81 W/mK; the sheet of 2026-12-12 "
+     "was drawn with 0.30 W/mK, the value through its thickness, and showed about half these rises.", 13, "#333")
 rows = [("", "today", f"x {CUT:g} to 100", "change"),
         ("SHT45, open", rA["open"]["sht45"], rX["open"]["sht45"]),
         ("SHT45, under panel", rA["under panel"]["sht45"], rX["under panel"]["sht45"]),
