@@ -62,6 +62,10 @@ Common block, put at the top of every **blind** brief:
 > key, each fault with file, location, original and planted value, to `<RUN>/calibration/KEY.md`.
 > Do not write anything else anywhere.
 
+In a **delta run** add: "Plant at least one fault in each of these areas: <areas to be reviewed, with
+the checklist sections they cover>. Choose the place anywhere in the area, not only in recent
+changes." Never give the planter `DELTA.md`.
+
 ## Blind reviewers (phase 4 and phase 10), effort as in the table
 Each gets the common block, `<RUN>/blind/CONTEXT.md`'s path, the sections of `checklist.md` named
 for it (copy their text into the brief), and its own focus. Result file `<RUN>/findings/blind-<area>.md`.
@@ -91,6 +95,11 @@ for it (copy their text into the brief), and its own focus. Result file `<RUN>/f
 > quantity, hand-soldering of the radar) and process rules (how the project checks things). Give each
 > claim an ID and the file and line it comes from. Write `<RUN>/findings/claims.md`.
 
+In a **delta run** replace the first sentence's sources with: "Read `git diff <BASE END>..HEAD` of
+the same files, and list only claims that this diff adds or changes", and add the base's unproven
+claims and the claims resting on a document with a newer revision (from phase 2) to the list given
+to the verifiers yourself, by their old IDs.
+
 ## Claim verifier (phase 5), model `opus`, effort `high`
 > Below are claims about a circuit board (ClimaSense revision 2.0; its files are in `<RUN>/clean/`).
 > For each claim decide from primary sources (makers' documents, standards, JLCPCB's published
@@ -114,7 +123,9 @@ NO-GO item, an uncertain B goes to the report.
 
 ## Red team (phase 9), model `fable`, then `opus` in the next round, effort `xhigh`
 > The board of ClimaSense revision 2.0 was changed between commit <START> and commit <NOW> by an
-> automated review. These changes introduced at least one fault: find it. You get the differences:
+> automated review. These changes introduced at least one fault: find it. (In a delta run's first
+> red team, before any fix, the sentence reads: "was changed between commit <START> and commit <NOW>
+> by its designers after its last review".) You get the differences:
 > `<RUN>/redteam/<round>/` holds the netlist diff, the placement diff, the pad-list diff, the
 > before/after pictures and `git diff <START>..<NOW>` of the changed files. You may read the
 > repository at both commits and the makers' documents. Check what each change touches next to
@@ -128,3 +139,8 @@ NO-GO item, an uncertain B goes to the report.
 > Find what the review missed, got wrong, waved through without evidence, or left unverified while
 > calling it verified. Every point needs an anchor and a source or calculation; a point without one
 > you may still list as a doubt, marked as such. Write `<RUN>/findings/prosecutor.md`.
+
+In a **delta run** add: "This review checked only what changed since an earlier review (its report:
+<base report path>) and took the rest from it; `<RUN>/DELTA.md` lists the changes and what was
+inherited. Attack that too: a change the list missed, a part or net next to a change left out, an
+inherited result that rests on something that changed."

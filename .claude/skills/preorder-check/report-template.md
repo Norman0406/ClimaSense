@@ -5,6 +5,13 @@
 Start commit <SHA>, end commit <SHA>. Run folder `../climasense-preorder-<date>/` (not in the
 repository). Evidence: `rev-2.0-preorder-evidence-<date>.md`.
 
+## Delta scope (delta runs only)
+Base: run of <date>, its end commit <SHA>, its verdict; why it is eligible. The changes since then
+(from `DELTA.md`, grouped), the areas and checklist sections they map to with their neighbours, and
+what was reviewed afresh. Inherited: each area and checklist section taken from the base, with the
+base's evidence pointer. Carried items from the base and how each ended. If the run became full,
+why.
+
 ## Reversed decisions
 | Decision (where it was recorded) | Refuted by (source) | What changed | Commit |
 |---|---|---|---|

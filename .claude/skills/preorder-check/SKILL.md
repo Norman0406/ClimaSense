@@ -1,6 +1,7 @@
 ---
 name: preorder-check
-description: Unattended, extra-high-effort pre-order check of ClimaSense revision 2.0. It reviews the schematic, board, BOM and order files blind and against the makers' documents, re-checks past technical decisions, fixes every confirmed finding in the generators, commits each fix on main, regenerates the order files and ends with a GO / NO-GO report. Run it only when Norman types /preorder-check.
+description: Unattended, extra-high-effort pre-order check of ClimaSense revision 2.0. It reviews the schematic, board, BOM and order files blind and against the makers' documents, re-checks past technical decisions, fixes every confirmed finding in the generators, commits each fix on main, regenerates the order files and ends with a GO / NO-GO report. With the argument `delta` it reviews only what changed since an earlier run and inherits the rest. Run it only when Norman types /preorder-check.
+argument-hint: "[delta [<base run date>]]"
 disable-model-invocation: true
 ---
 
@@ -27,6 +28,10 @@ Files that belong to this skill (read each when its phase starts):
 - `checklist.md` — what must be checked, as questions, with the evidence each needs.
 - `agents.md` — the briefs for every subagent (blind reviewers, verifiers, red team, prosecutor).
 - `report-template.md` — the report's shape.
+
+**Mode.** Without an argument the run is **full**. With `delta` (optionally followed by the start
+date of the run to build on, `YYYY-MM-DD`) it is a **delta run**: read "Delta mode" below before
+phase 0; it says what each phase does differently and when a delta run must become a full one.
 
 ## Standing permissions for this run (Norman, 2026-12-12)
 
@@ -75,7 +80,7 @@ Otherwise revert the commit (`git revert`) and report the finding with what was 
 
 ## Run folder and state
 
-- Run folder: `../climasense-preorder-<start date>/` next to the repository (outside it). Everything
+- Run folder: `../climasense-preorder-<start date>/` (a delta run: `../climasense-preorder-<start date>-delta/`) next to the repository (outside it). Everything
   downloaded, exported, analysed or written by subagents goes there: `blind/`, `calibration/`,
   `datasheets/`, `jlc/`, `analysis/` (kicad-happy), `evidence/`, `pictures/`, `findings/`.
 - Keep `STATE.md` in the run folder: phase, start commit, findings with their status, commits made,
@@ -88,6 +93,110 @@ Otherwise revert the commit (`git revert`) and report the finding with what was 
   its full result to a file in the run folder and returns a short summary; you read the summary and
   only the parts of the file you need. Never paste a datasheet, a whole analyser JSON or a long log
   into your own context.
+
+## Delta mode (Norman, 2026-12-13)
+
+A delta run reviews what changed since an earlier run (the **base**) with the full rigour of this
+skill, and inherits the base's results for everything the changes provably did not touch. Its
+saving is in the reviews, the sources and the decision audit; every check that a script does runs in
+full, because scripts are cheap and catch side effects nobody expected. Where this section is
+silent, the full run's text applies.
+
+### Choosing the base
+- Named by date: the run folder `../climasense-preorder-<date>[-delta]/` and its report
+  `docs/hardware/rev-2.0-preorder-check-<date>[-delta].md`. Not named: the newest run that has both.
+- The base's **end commit** is the one its report and `STATE.md` give (for a run with work done
+  after it, as on 2026-12-12, the commit the run itself ended on; commits after it are part of the
+  delta).
+- **The base is eligible** only if all hold, each read from its report and `STATE.md`: the run
+  reached phase 12; every planted fault of its calibration was found (in the end, after re-runs);
+  its closing run's checks passed on its end commit; KiCad's version is the same now (`kicad-cli
+  version`); the base is a full run, or a delta run whose own chain reaches a full run in at most
+  two steps (so at most three deltas in a row; the fourth is full). The verdict may be NO-GO: what
+  matters is that its review was proven, and its open findings and blockers are carried forward.
+- If no base is eligible, say why in `STATE.md` and the report, and run **full**.
+
+### The delta map (phase 0, after the start checks)
+Get the base's artefacts: the base run's final `clean*/` export if `STATE.md` records it as made
+from the base's end commit, otherwise `git archive <base end commit>` of `hardware/rev-2.0/` into
+`<RUN>/base/` and the generators run there (`gen_footprints.py`, full `gen_pcb.py` with the seed
+the base kept, `gen_fab.py`; on the same tools this reproduces the base's board). Then compare the
+base with this run's phase-1 output (so phase 1 runs before the map is finished) and write
+`<RUN>/DELTA.md`, one row per change:
+- **netlist:** connections, values, part numbers (KiCad netlist export of both schematics);
+- **pads:** `list_pads.py` of both boards: position, size, shape, mask, paste per pad;
+- **placement:** position, rotation, side per part; the placement file and BOM per line;
+- **copper:** tracks, vias and pour outlines per net (a script in the run folder; the KiCad Python
+  reads both boards); a net counts as changed when any of its copper moved;
+- **order files:** `gen_fab.py`'s options, remarks and corrections (`CORRECTIONS`), Gerber layers;
+- **text:** `git diff <base end>..HEAD` of `docs/`, CLAUDE.md, the generators' comments, `pins.h`,
+  `hardware/case/rev-2.0/`;
+- **tools:** `git diff` of the checking and routing scripts (`check_*.py`, `audit_pcb.py`,
+  `route_board.py`, `router*.py`, `gen_fab.py`).
+Map each row to the reviewer areas of `agents.md` and the checklist sections:
+
+| Change | Areas | Checklist sections |
+|---|---|---|
+| connection, value, pin map, a part's function | circuit, bom, layout (its nets) | 1, 2, 6, 9 |
+| part number, package, BOM line | bom, footprints-1, footprints-2, assembly | 2, 3, 4, 10 |
+| land, mask, paste, footprint, placement-file line | footprints-1, footprints-2, assembly | 3, 4, 8, 10 |
+| part position, rotation or side | layout, assembly, footprints-1 (placement file) | 4, 5, 6, 7, 11 |
+| copper of a net | layout; assembly if within 0.5 mm of a land | 6, 7 (4) |
+| order options, remarks, corrections | assembly | 8 |
+| case | none (your own pass) | 11 |
+| a claim added or changed in the text | decision audit | — |
+| checking or routing script | your own pass: does it check at least what it did at the base? | the sections it serves |
+
+A part, pad or net that a change touches pulls in its **neighbours**: parts within 2 mm, nets
+whose copper runs within 0.5 mm of the changed copper, and the parts on a changed net. A change
+whose effect you cannot bound goes to every area it could reach.
+
+**Becomes a full run** (write it in `STATE.md` and go on as a full run from phase 2): four or more
+of the six reviewer areas are touched; the board's outline, layer stack or design rules changed; a
+generator's change touched every net's copper (a new seed or router change that re-routed the
+the copper of more than half the board's nets moved (a re-route counts only where copper actually
+moved, which the map shows); KiCad's footprint or symbol libraries changed; or the map cannot be
+made.
+
+### What each phase does in a delta run
+- **0.** As full, plus the base, its eligibility and `DELTA.md`. Copy the base's open findings,
+  blockers, gaps and uncertain items into `STATE.md` as **carried**: each is re-checked in this run
+  (phase 6) and ends closed (with evidence) or still open.
+- **1.** Full. Compare with the base's phase-1 evidence too: a difference not in the map is a
+  finding.
+- **2.** Stock, basic or extended, pre-order and lifecycle for **every** line (one gatherer, fresh
+  data), and for every part whether its newest documents are still the revision the base read (the
+  base's `datasheets/` with its SHA-256 sums; a newer revision makes that part changed and adds it
+to `DELTA.md` with the areas its documents bear on). Full
+  source gatherers only for parts that are new, changed or have a newer document. The analysers run
+  in full; triage only findings that the base's `analysis/TRIAGE.md` does not settle for an
+  unchanged area, and say which were taken from it.
+- **3.** The `clean/` export is complete as in a full run: reviewers see the whole board, never
+  the map, the base or the list of changes (telling them where to look would make them less blind).
+  The planter plants three to five faults, **at least one in each area to be reviewed**, anywhere in
+  that area's whole scope, not only where the changes are.
+- **4.** Only the touched areas' reviewers, each reviewing its **whole** area with the same brief
+  as in a full run. Both footprint reviewers run when footprints are touched. The pre-mortem always
+  runs. The self-check and the rule for a missed planted fault are unchanged.
+- **5.** The claim extractor lists only claims added or changed since the base (from the text
+  diff), the base's unproven claims, and claims whose source document has a newer revision (phase
+  2). Refuted and unproven claims become findings as in a full run.
+- **6.** Checklist sections 0, 2 and 8 in full; the sections the map names in full; every other
+  item **inherited**: its status and evidence from the base's report, marked `inherited (<base
+  date>)`, valid only if nothing it rests on is in the map. Re-check every carried item.
+- **7, 8.** Unchanged.
+- **9.** The red team runs **before** the first fix round as well, on the difference between the
+  base's end commit and this run's start (the changes made outside any review), and again after each
+  round on base end..now. Its brief names the base end commit as `<START>`.
+- **10.** Unchanged; the final blind review maps this run's fixes to areas as in a full run.
+- **11.** The prosecutor also gets `DELTA.md` and the base's report, and is told to attack the
+  inheritance: a change the map missed, a neighbour left out, an inherited item that rests on
+  something that changed.
+- **12.** The GO rule is unchanged, with inherited items counting as verified and with the carried
+  items as open findings until closed. The report is
+  `docs/hardware/rev-2.0-preorder-check-<start date>-delta.md` (and its evidence page), with the
+  "Delta scope" section of the template filled. It supersedes the base's page only for what it
+  reviewed: the line on the base's page says so and names what is inherited.
 
 ## Phases
 
