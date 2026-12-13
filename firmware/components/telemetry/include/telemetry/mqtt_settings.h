@@ -28,7 +28,10 @@ struct MqttSettings {
     uint16_t publish_interval_s = 15;
     // Whether the state message (<base>/<id>/state, the room's values) is sent (added 2026-12-12).
     // The diagnostic message (<base>/<id>/diag) is sent either way and carries the same values.
-    bool state_message = true;
+    // Off by default since 2026-12-13 (Norman): a newly flashed board sends only diagnostics until
+    // the state message is switched on, in the portal or over MQTT, once it is configured. A board
+    // with no stored key (settings saved before 2026-12-12) gets this default too.
+    bool state_message = false;
 };
 
 enum class MqttProblem : uint8_t {

@@ -233,10 +233,10 @@ TEST(ConfigResult, Shapes)
 
 TEST(ApplyConfig, StateMessageSwitch)
 {
-    EXPECT_THAT(settings::config_json(current(), kId), HasSubstr(R"("interval_s":15,"state_message":true,)"));
-    const auto c = settings::apply_config(R"({"state_message":false})", current(), kId);
+    EXPECT_THAT(settings::config_json(current(), kId), HasSubstr(R"("interval_s":15,"state_message":false,)"));
+    const auto c = settings::apply_config(R"({"state_message":true})", current(), kId);
     ASSERT_TRUE(c.ok());
-    EXPECT_FALSE(c.value.mqtt.state_message);
+    EXPECT_TRUE(c.value.mqtt.state_message);
     EXPECT_TRUE(c.mqtt_changed);
     EXPECT_THAT(c.changed, ElementsAre("state_message"));
     EXPECT_TRUE(has_error(settings::apply_config(R"({"state_message":"off"})", current(), kId), "state_message"));

@@ -128,17 +128,17 @@ TEST(MqttStore, RoundTrip)
     m.ha_discovery = true;
     m.base_topic.set("home/climate");
     m.publish_interval_s = 300;
-    m.state_message = false;
+    m.state_message = true;
     EXPECT_FALSE(settings::save_mqtt(store, m));
     EXPECT_EQ(store.committed[key::kMqttPort], "8883");
     EXPECT_EQ(store.committed[key::kHaDiscovery], "1");
     EXPECT_EQ(store.committed[key::kMqttInterval], "300");
-    EXPECT_EQ(store.committed[key::kStateMessage], "0");
+    EXPECT_EQ(store.committed[key::kStateMessage], "1");
 
     const auto loaded = settings::load_mqtt(store, MqttSettings{});
     EXPECT_FALSE(loaded.rejected);
     EXPECT_EQ(loaded.stored_fields, 9);
-    EXPECT_FALSE(loaded.value.state_message);
+    EXPECT_TRUE(loaded.value.state_message);
     EXPECT_EQ(loaded.value.publish_interval_s, 300);
     EXPECT_EQ(loaded.value.host.view(), "mosquitto.local");
     EXPECT_EQ(loaded.value.port, 8883);
@@ -174,15 +174,16 @@ TEST(MqttStore, SettingsSavedBeforeTheIntervalExistedGetTheDefault)
     EXPECT_EQ(loaded.value.publish_interval_s, 30);
 }
 
-TEST(MqttStore, SettingsSavedBeforeTheStateSwitchExistedSendTheStateMessage)
+TEST(MqttStore, StateMessageIsOffUntilSwitchedOn)
 {
+    EXPECT_FALSE(MqttSettings{}.state_message);  // a newly flashed board: diagnostics only
     FakeStore store;
     EXPECT_FALSE(settings::save_mqtt(store, broker()));
-    store.committed.erase(key::kStateMessage);
+    store.committed.erase(key::kStateMessage);  // saved before the switch existed: no migration
     const auto loaded = settings::load_mqtt(store, MqttSettings{});
     EXPECT_FALSE(loaded.rejected);
     EXPECT_EQ(loaded.value.host.view(), "mosquitto.local");
-    EXPECT_TRUE(loaded.value.state_message);
+    EXPECT_FALSE(loaded.value.state_message);
 }
 
 TEST(MqttStore, BadStoredIntervalFallsBackToDefaults)
@@ -871,8 +872,8 @@ TEST(PortalMqtt, UntickedCheckboxTurnsDiscoveryOffOnlyWithTheMarker)
 
 TEST(PortalMqtt, StateMessageCheckboxWorksLikeDiscovery)
 {
-    const MqttSettings on = broker();
-    ASSERT_TRUE(on.state_message);  // on by default
+    MqttSettings on = broker();
+    on.state_message = true;
     EXPECT_FALSE(portal::apply_form("mqtt_form=1", net_ok(), {}, on).mqtt.state_message);
     EXPECT_TRUE(portal::apply_form("mqtt_form=1&state_msg=1", net_ok(), {}, on).mqtt.state_message);
     MqttSettings off = broker();
