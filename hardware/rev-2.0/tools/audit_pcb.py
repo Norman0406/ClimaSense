@@ -239,7 +239,8 @@ def load():
                 POUR_VIAS.add((round(x, 3), round(y, 3)))
     # a ground track that ends inside the filled pour of its layer is joined to it there, with no pad
     # and no via (2026-12-13: C35's and the microphone's run ends in the top pour at 89.6 / 31.7, and
-    # the paths of both were read round the board's other side: 95.2 mm for C35's 9.1)
+    # the paths of both were read round the board's other side: 95.2 mm for C35's 10.3, of which
+    # 9.1 mm lie outside the pour and the last 1.15 mm inside it)
     POUR_ENDS.clear()
     for t in board.GetTracks():
         if t.GetClass() == "PCB_VIA" or t.GetNetname() != "GND":

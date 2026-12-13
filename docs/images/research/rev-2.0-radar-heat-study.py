@@ -315,8 +315,12 @@ def main():
     #         LD2412): about 46 K/W each in brass (k 110 W/mK), 73 K/W in phosphor bronze (70 W/mK);
     #         three carry the module's copper planes (two GND, 5 V), so the pins together 15 to
     #         25 K/W; 20 K/W used. The sensors' rises in the documents are the cases above, with all
-    #         the module's power entering the board: the upper bound for any pin model. The pins
-    #         only set the module's own temperature.
+    #         the module's power entering the board, spread evenly over its seven pins. That is no
+    #         strict upper bound: with the module as a body (MA) the heat enters at the three pins on
+    #         its copper planes and under its outline, and on the board as routed the SHT45 comes out
+    #         at 2.75 K under the panel against 2.68 K (0.75 against 0.78 K open; the SCD41 lower in
+    #         both). The pins' resistance sets the module's own temperature and moves the sensors by
+    #         0.01 K (15 to 25 K/W).
     #   gap: 11 x 28 mm, about 3 mm of air (0.026 W/mK) plus radiation (6 W/m2K): about 15 W/m2K.
     #   front: 11 x 28 mm at the film coefficient of the board's top face (10 open, 3 under panel).
     A_mod = 11e-3 * 28e-3

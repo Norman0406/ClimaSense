@@ -2298,13 +2298,16 @@ PREROUTED = PREROUTED + RADAR_LINES + RADAR_GROUPS
 # (SCD41 3.18 K and 6.88 K before, 1.85 K and 4.63 K after; the ground tracks that now cross the band,
 # with the 0.4 mm runs from C35 and J6.9 since 2026-12-13, take back a little of the 0.73 K and 2.56 K
 # the band alone gave); the module, as a body on its pins, runs about 2 K warmer (23.6 against 22.0 K
-# over the room open, 32.0 against 29.8 K under the panel; its rating is 85 °C). (Figures corrected on
+# over the room open, 32.0 against 29.8 K under the panel; Hi-Link's -40 to 85 °C, LD2412 manual
+# V1.01, table 2, is given for the air round the module, not for its body). (Figures corrected on
 # 2026-12-13: FR4 conducts 0.81 W/mK in the plane of the board, not the 0.30 W/mK the study had
 # taken; the earlier figures were about half.) The edge lies on the far side of the 0.2 mm gap round J6's
 # pin 4 (3V3, not connected; its land x 90.96 to 92.66), 0.63 mm from GND pin 3's land, so pins 3
 # and 6 keep all four spokes; cutting further left takes copper from the pins the heat leaves by,
-# and the module grows warmer faster than the sensors gain (x 90.5: 0.70 K and 2.62 K). The study and
-# its sheets: docs/images/research/rev-2.0-radar-heat-study.py and rev-2.0-radar-pour-cut-sheet.py.
+# and the module grows warmer while the sensors gain nothing (board before the cut, module as a body:
+# x 90.75 0.70 K and 2.62 K with the module at 23.8 and 32.3 K, x 90.5 the same with the module at
+# 24.0 and 32.5 K). The study and its sheets: docs/images/research/rev-2.0-radar-heat-study.py and
+# rev-2.0-radar-pour-cut-sheet.py.
 POUR_X1 = 90.75
 
 # The microphone's ground straight to the main board over the bottom bridge (risk review of
