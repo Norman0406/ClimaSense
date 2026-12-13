@@ -705,7 +705,10 @@ def build(lib: Library) -> Schematic:
     sch.label(u_scd, "9", "I2C_SCL")
     sch.power(u_scd, "7", "+3V3_SENS")
     sch.power(u_scd, "6", "GND")
-    cap_between("10uF", 373.38, 119.38, "+3V3_SENS")
+    # C9 4.7 uF since 2026-12-13 (C26's part, 50 V): with it +3V3_SENS carries 7.3 uF nominal, 8.0 uF at the
+    # top of the parts' tolerance, inside SG Micro's 1.5 to 10 uF effective for U3 whatever the DC bias does
+    # (SGM2211 Rev. B, p. 3); Sensirion names no capacitor for the SCD41 (SCD4x datasheet 1.7, section 2.3)
+    cap_between("4.7uF/50V", 373.38, 119.38, "+3V3_SENS")
     cap_between("100nF", 388.62, 119.38, "+3V3_SENS")
 
     u_sgp = sch.add("climasense:SGP41", "U7", "SGP41-D-R4", 279.4, 167.64,

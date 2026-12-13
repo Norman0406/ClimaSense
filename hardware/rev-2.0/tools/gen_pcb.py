@@ -463,9 +463,11 @@ PREROUTED = (
         (0.2, ((63.0, 6.2), (63.0, 7.3))),
     )),
     dict(net="GND", pads=("C9.2", "U6.6"), tracks=(
-        (0.2, ((50.0, 15.0), (50.3, 14.7), (50.6, 14.4), (51.6, 14.4))),  # from the bridge into the 10 uF's upper pad
+        # from the bridge into the 4.7 uF's upper pad, at 0.4 mm like the bridge's ground row, on its centre
+        # line (2026-12-13, Norman: the island's inputs as wide as its supply; 0.2 mm before)
+        (0.4, ((50.0, 15.0), (50.71, 14.29), (52.1, 14.29))),
         # from that pad up the strip into pin 6, on the diagonal where the supply's lies, 1.06 mm from it
-        (0.3, ((51.6, 13.9), (51.6, 13.4), (50.1, 11.9), (50.1, 5.3), (50.4, 5.0), (53.0, 5.0))),
+        (0.3, ((52.1, 14.29), (51.6, 13.79), (51.6, 13.4), (50.1, 11.9), (50.1, 5.3), (50.4, 5.0), (53.0, 5.0))),   # from the land's centre (2026-12-13)
     )),
     # pin 20 into the 100 nF's upper pad; the router takes the island's ground on from that pad on the top layer
     dict(net="GND", pads=("U6.20", "C10.2"), tracks=(
@@ -2287,7 +2289,9 @@ RADAR_GROUPS = (
     # put the module's return current on 6.6 mm of the link's 0.2 mm.
     dict(net="GND", pads=("J6.9",), vias=((89.9, 15.0),), tracks=(
         (0.4, ((96.46, 16.24), (96.46, 15.0), (89.9, 15.0))),
-        (0.2, ((96.46, 15.0), (102.0, 15.0))),
+        # (0.4 mm since 2026-12-13, Norman: as wide as the island's supply row beside it; 0.3 mm from the
+        # slot's end at y 14.5, 0.7 from the supply row)
+        (0.4, ((96.46, 15.0), (102.0, 15.0))),
     )),
     dict(net="+3V3_SENS", pads=("J6.8",), tracks=((0.4, ((96.46, 21.0), (96.46, 18.78))),)),
     # The light sensor's capacitor C31 from the SCD41's C10, where the router had it on every board
@@ -2340,9 +2344,11 @@ C35_GND = (96.655, 28.5)     # C35.2's centre: C35 sits so that C35.1's lies on 
 MIC_GND_LINK = (
     dict(net="GND", pads=("C35.2",), vias=((99.6, 31.7), (110.3, 30.0)), tracks=(
         (0.4, (C35_GND, (C35_GND[0], 31.7), (89.6, 31.7))),
-        (0.2, ((C35_GND[0], 31.7), (99.6, 31.7))),
-        (0.2, ((99.6, 31.7), (108.6, 31.7), (110.3, 30.0)), "bottom"),
-        (0.2, ((110.3, 30.0), (112.4, 32.1), (112.8, 32.1))),
+        # 0.4 mm on to C30 since 2026-12-13 (Norman: the island's second ground link as wide as its
+        # supply; 0.2 mm before, the microphone's alone): 0.45 mm from the slot's end, 0.4 from MIC_WS
+        (0.4, ((C35_GND[0], 31.7), (99.6, 31.7))),
+        (0.4, ((99.6, 31.7), (108.6, 31.7), (110.3, 30.0)), "bottom"),
+        (0.4, ((110.3, 30.0), (112.4, 32.1), (112.8, 32.1))),
     )),
 )
 MIC_POUR_END = (89.6, 31.7)
@@ -2548,7 +2554,7 @@ for _ref, _was, _now in (("R1", (31.8, 24.5), (31.8, 24.535)), ("R2", (34.8, 22.
                          ("R26", (28.45, 23.99), (28.45, 24.025)), ("R27", (28.45, 22.11), (28.45, 22.075)),
                          ("R28", (77.44, 27.9), (77.475, 27.9)),
                          ("C2", (35.05, 9.0), (35.095, 9.0)), ("C5", (8.95, 29.2), (8.995, 29.2)),
-                         ("C6", (9.42, 31.6), (9.435, 31.6)), ("C9", (104.1, 15.1), (104.1, 15.18)),
+                         ("C6", (9.42, 31.6), (9.435, 31.6)), ("C9", (104.1, 15.1), (104.1, 15.195)),
                          ("C10", (115.0, 5.725), (115.0, 5.735)), ("C13", (110.0, 25.7), (110.035, 25.7)),
                          ("C14", (110.0, 24.3), (110.035, 24.3)), ("C27", (56.9, 21.525), (56.9, 21.47)),
                          ("C28", (47.3, 28.8), (47.22, 28.8)), ("C29", (45.0, 25.625), (45.0, 25.68)),
