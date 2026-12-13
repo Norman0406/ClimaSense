@@ -68,15 +68,15 @@ NEAR = 0.45                  # edge-to-edge gap counted as "side by side", mm
 
 # pad pairs whose connection carries supply current
 SUPPLY_PATHS = (
-    ("VBUS", "J1.A9", "U10.6", "USB connector to protection switch, nearer pad"),
-    ("VBUS", "J1.A4", "U10.6", "USB connector to protection switch, farther pad"),
-    ("VBUS", "C29.1", "U10.6", "switch input capacitor to switch input"),
-    ("+5V", "U10.1", "U2.3", "protection switch to buck converter input"),
+    # Since 2026-12-13 the connector's VBUS is +5V (no protection switch, U10): the paths start at its pins
+    ("+5V", "J1.A9", "U2.3", "USB connector to buck converter input, nearer pad"),
+    ("+5V", "J1.A4", "U2.3", "USB connector to buck converter input, farther pad"),
     ("+5V", "C1.1", "U2.3", "buck input capacitor to buck input"),
-    ("+5V", "U10.1", "U3.1", "protection switch to sensor regulator input"),
+    ("+5V", "C37.1", "U2.3", "buck 100 nF input capacitor to buck input"),
+    ("+5V", "J1.A9", "U3.1", "USB connector to sensor regulator input"),
     ("+3V3", "C2.1", "U4.2", "buck output capacitor to ESP32 supply pin"),
     ("+3V3", "C5.1", "U4.2", "ESP32 decoupling capacitor to its supply pin"),
-    ("+5V", "U10.1", "U13.6", "protection switch to radar switch input"),
+    ("+5V", "J1.A9", "U13.6", "USB connector to radar switch input"),
     ("/RADAR_5V", "U13.1", "J6.7", "radar switch to LD2412 supply pin"),
     ("+3V3_SENS", "U3.5", "J6.8", "sensor regulator to LD2410S supply pin"),
     ("+3V3_SENS", "U3.5", "U6.7", "sensor regulator to SCD41 supply"),
@@ -111,26 +111,23 @@ SUPPLY_PATHS = (
     ("+3V3_SENS", "U3.5", "C4.1", "sensor regulator to its output capacitor"),
     ("+5V", "C3.1", "U3.1", "sensor regulator input capacitor to its input"),
     ("+5V", "C34.1", "U13.6", "radar switch input capacitor to its input"),
-    ("Net-(U2-SW)", "U2.2", "L1.1", "buck switch pin to inductor"),
+    ("/BUCK_SW", "U2.5", "L1.1", "buck switch pin to inductor"),
     ("+3V3", "L1.2", "C2.1", "buck inductor to output capacitor"),
     # added for the second pre-order check (2026-12-07): the protection switch's hand-drawn input,
     # output and ground, and the ground returns of the buck converter, the regulators and the
     # display's boost circuit. "pour" as the far end: the way from a ground pad into the pours
     # (a pad or via counts as reaching them only where the filled pour touches it).
-    ("VBUS", "J1.B4", "U10.6", "USB connector to protection switch, pad B4"),
-    ("VBUS", "J1.B9", "U10.6", "USB connector to protection switch, pad B9"),
-    ("+5V", "U10.1", "C1.1", "protection switch to buck input capacitor"),
-    ("+5V", "U10.1", "C34.1", "protection switch to radar switch input cap."),
-    ("+5V", "U10.1", "C3.1", "protection switch to sensor regulator input cap."),
+    ("+5V", "J1.B4", "U2.3", "USB connector to buck converter input, pad B4"),
+    ("+5V", "J1.B9", "U2.3", "USB connector to buck converter input, pad B9"),
+    ("+5V", "J1.A9", "C1.1", "USB connector to buck input capacitor"),
+    ("+5V", "J1.A9", "C34.1", "USB connector to radar switch input cap."),
+    ("+5V", "J1.A9", "C3.1", "USB connector to sensor regulator input cap."),
     ("GND", "J1.A1", "pour", "USB connector ground pin A1 into the pours"),
     ("GND", "J1.B1", "pour", "USB connector ground pin B1 into the pours"),
-    ("GND", "U10.5", "U10.7", "switch ground pin to its centre land"),
-    ("GND", "U10.7", "C29.2", "switch centre land to input capacitor ground"),
-    ("GND", "U10.7", "pour", "switch centre land into the pours"),
-    ("GND", "U10.5", "pour", "switch ground pin into the pours"),
-    ("GND", "C29.2", "pour", "switch input capacitor ground into the pours"),
-    ("GND!", "U2.1", "C1.2", "buck ground pin to input cap. ground, track alone"),
-    ("GND", "U2.1", "pour", "buck ground pin into the pours"),
+    ("GND!", "U2.4", "C37.2", "buck ground pin to 100 nF input cap. ground, track alone"),
+    ("GND", "U2.4", "C1.2", "buck ground pin to 22 uF input cap. ground"),
+    ("GND", "U2.4", "pour", "buck ground pin into the pours"),
+    ("GND", "C37.2", "pour", "buck 100 nF input capacitor ground into the pours"),
     ("GND", "C1.2", "pour", "buck input capacitor ground into the pours"),
     ("GND", "C2.2", "pour", "buck output capacitor ground into the pours"),
     ("GND", "C5.2", "pour", "ESP32 decoupling capacitor ground into the pours"),
@@ -143,9 +140,6 @@ SUPPLY_PATHS = (
     ("GND", "C34.2", "pour", "radar switch input capacitor ground into the pours"),
     ("/RADAR_5V", "U13.1", "C35.1", "radar switch output to its capacitor"),
     ("GND", "C35.2", "pour", "radar output capacitor ground into the pours"),
-    ("+5V", "U10.1", "R31.1", "protection switch to the damping resistor"),
-    ("/5V_DAMP", "R31.2", "C36.1", "damping resistor to its capacitor"),
-    ("GND", "C36.2", "pour", "damped capacitor ground into the pours"),
     ("GND", "J6.6", "pour", "LD2412 ground pin into the pours"),
     ("GND", "J6.9", "pour", "LD2410S ground pin into the pours"),
     ("GND", "R19.2", "pour", "boost sense resistor ground into the pours"),
@@ -166,7 +160,7 @@ BOARD = []           # the loaded board, for pad_balance()
 BALANCE_TWO_PAD = ("R_0402", "R_0603", "R_0805", "C_0402", "C_0603", "C_0805", "D_SOD-123", "L_1008", "L_Sunlord")
 # U11, U12: microphone, light sensor (2026-12-07); U2 (SOT-563), U6 (SCD41) and the LED D1 (2026-12-07, second pre-order check);
 # U13, the radar's switch (2026-12-09, the risk review: the same TPS25200 as U10, left out when it was added)
-BALANCE_LEADLESS = ("D1", "U2", "U5", "U6", "U7", "U8", "U10", "U11", "U12", "U13")
+BALANCE_LEADLESS = ("D1", "U2", "U5", "U6", "U7", "U8", "U11", "U12", "U13")
 BALANCE_PASTE_APART = ("U11",)   # its stencil is drawn as pads of its own: the numbered lands carry no paste
 BALANCE_RING = (0.05, 0.15)   # the ring round a pad in which the copper that enters it is measured, mm
 BALANCE_NEAR = 1.0            # copper of the pad's net within this distance counts as attached, mm

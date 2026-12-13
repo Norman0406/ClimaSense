@@ -80,6 +80,10 @@ PARTS = {
     "U8 BMP581": (106.0, 23.95, 108.0, 25.95, 0.75),
     "J5 panel connector": (62.9, 8.2, 68.7, 25.3, 2.0),
     "L2 boost inductor": (49.1, 23.0, 53.1, 27.0, 3.0),
+    # the buck's inductor since 2026-12-13 (the USB input like Espressif's DevKit): Coilcraft XAL4020-222MEC,
+    # 4.0 x 4.0 mm (+-0.3), 2.1 mm high at most (Document 806-4), its courtyard from the board; the 1008 coil before
+    # was 1.2 mm high and stood in LOW_PARTS
+    "L1 buck inductor": (32.81, 10.75, 37.71, 15.64, 2.1),
 }
 # Radar J6 (2026-12-09): an HLK-LD2412 or an HLK-LD2410S, one fitted by hand, both centred on 88 / 17
 # (hardware/rev-2.0/tools/gen_footprints.py). Their outlines from Hi-Link's figures; their heights are not measured:
@@ -111,7 +115,7 @@ for name, (x, y) in (("SW2 BOOT", SW_BOOT), ("SW1 RESET", SW_RESET)):
 # makers' ranges: each keeps the land a hand-drawn track crosses where it was (gen_pcb.py, same section);
 # R19's, R25's and U3's entries stood 0.01 mm off the board
 LOW_PARTS = {
-    "C1": (32.88, 14.66, 34.93, 18.14), "C2": (33.35, 7.97, 36.84, 10.03), "C3": (68.93, 24.72, 71.98, 26.28),
+    "C1": (37.75, 17.67, 41.24, 19.72), "C2": (32.61, 7.97, 36.10, 10.03), "C3": (68.93, 24.72, 71.98, 26.28),
     "C4": (69.22, 30.5, 71.13, 31.5), "C5": (7.25, 28.17, 10.74, 30.22), "C6": (8.48, 31.09, 10.39, 32.11),
     "C7": (10.58, 30.59, 12.48, 31.61), "C8": (125.5, 18.05, 126.5, 19.95), "C9": (103.07, 13.44, 105.12, 16.92),
     "C10": (114.5, 4.78, 115.5, 6.69), "C11": (117.09, 8.03, 118.1, 9.94), "C12": (122.94, 7.39, 124.85, 8.41),
@@ -121,21 +125,19 @@ LOW_PARTS = {
     "C22": (54.43, 5.07, 55.97, 8.12), "C23": (57.62, 5.07, 59.18, 8.12), "C24": (59.22, 5.07, 60.78, 8.12),
     "C25": (49.35, 20.38, 52.84, 22.42), "C26": (53.88, 25.25, 55.93, 28.75), "C27": (56.12, 19.94, 57.68, 23.0),
     "C28": (45.69, 28.03, 48.75, 29.58), "D2": (53.71, 19.99, 56.09, 24.78), "D3": (55.97, 27.61, 60.76, 30.0),
-    "D4": (48.81, 27.61, 53.59, 30.0), "L1": (34.6, 10.5, 37.4, 14.5),
+    "D4": (48.81, 27.61, 53.59, 30.0), 
     "Q1": (56.31, 23.86, 59.29, 26.14), "R1": (31.28, 23.56, 32.31, 25.51), "R2": (34.28, 21.66, 35.31, 23.61),
-    "R3": (37.49, 13.9, 38.51, 15.85), "R4": (37.49, 16.3, 38.51, 18.25),
+    "R3": (33.81, 18.98, 35.76, 20.02), "R4": (35.76, 18.98, 37.71, 20.02),
     "R6": (11.02, 27.75, 12.05, 29.7), "R7": (23.78, 4.46, 24.81, 6.41), "R8": (18.7, 27.72, 19.73, 29.67),
     "R9": (17.44, 4.4, 18.47, 6.35), "R10": (18.7, 4.4, 19.73, 6.35), "R11": (16.17, 4.4, 17.19, 6.35),
     "R14": (122.93, 8.78, 124.88, 9.81),
     "R15": (75.38, 28.56, 76.41, 30.51),
     "R18": (59.49, 25.15, 60.51, 27.1), "R19": (59.38, 22.88, 60.41, 24.83), "R20": (38.55, 14.48, 40.5, 15.52),
-    "R21": (19.99, 27.44, 21.94, 28.47), "R22": (10.0, 6.08, 11.95, 7.11), "U1": (30.75, 19.11, 34.25, 23.3),
-    "U2": (35.0, 15.16, 37.0, 17.64), "U3": (67.96, 26.31, 71.44, 30.5),
-    # the protection switch in the supply (2026-12-06; a WSON part 0.8 mm high) with its three small
-    # parts, where the 2512 series resistor of 2026-12-05 stood; the fuse F1 is gone. C29's courtyard
-    # ends just before the frame foot, which stays as narrow as it was made for the resistor (from x 45.8)
-    "U10": (41.56, 22.91, 44.15, 25.89), "R23": (41.4, 21.39, 43.35, 22.42), "R24": (40.49, 24.88, 41.51, 26.83),
-    "C29": (44.22, 24.16, 45.78, 27.2),
+    "R21": (19.99, 27.44, 21.94, 28.47), "R22": (10.0, 6.08, 11.95, 7.11), "U1": (31.35, 19.48, 33.65, 22.92),
+    "U2": (34.63, 16.0, 37.37, 18.69), "U3": (67.96, 26.31, 71.44, 30.5),
+    # 2026-12-13 (evening), the USB input like Espressif's DevKit: U1, U2, C1, C2, R3, R4 moved or changed, C37 to C39
+    # new; U10, R23, R24, C29, C33, C36 and R31 gone (compared with that board by courtyard)
+    "C37": (37.4, 15.68, 38.41, 17.59), "C38": (33.59, 15.89, 34.6, 17.81), "C39": (32.68, 17.84, 34.59, 18.86),
     # on the sensor island since 2026-12-06/07: the bus's pull-ups at the BMP581's vias, the microphone (LGA,
     # 0.98 mm) with C30 and R25, the light sensor (0.6 mm) with C31
     "R12": (107.32, 26.89, 109.28, 27.92), "R13": (102.62, 24.69, 104.57, 25.72),
@@ -144,7 +146,6 @@ LOW_PARTS = {
     # 2026-12-08: the CC lines' resistors R26, R27 and C32 (USB-C source current on IO1), C33 at U1's supply
     # pin; R2 1.9 mm up for CC2's way out, R5 gone (SENS_EN on IO8)
     "R26": (27.93, 23.05, 28.96, 25.0), "R27": (27.93, 21.1, 28.96, 23.05), "C32": (22.63, 27.44, 24.54, 28.45),
-    "C33": (30.96, 18.08, 32.87, 19.08),
     # 2026-12-09: the radar's 5 V switch U13 (TPS25200, as U10) with its limit R28 and C34, and R15 (its enable's
     # pull-down) beside it; the Qwiic port's U9, C15, C16, R16 and R17 are gone
     "U13": (76.66, 28.91, 79.25, 31.89), "R28": (76.5, 27.39, 78.45, 28.42), "C34": (79.38, 30.89, 81.29, 31.91),
@@ -152,9 +153,6 @@ LOW_PARTS = {
     # (the microphone's series resistors) and C10 0.1 mm lower, the sensor rail's R21 and C32: compared with the
     # board of 2026-12-09 (C31 along the edge) by courtyard
     "C35": (94.0, 27.47, 97.5, 29.53), "R29": (19.83, 30.78, 21.78, 31.81), "R30": (13.92, 27.58, 15.88, 28.61),
-    # 2026-12-13: the damped capacitor on +5V, C36 (22 uF, 0805) behind R31 (0.5 ohm, 0603), between the USB
-    # connector and the start of the sensor regulator's feed
-    "C36": (40.45, 27.47, 43.94, 29.53), "R31": (42.43, 29.83, 45.47, 31.38),
 }
 LOW_HEIGHT = 1.45
 
@@ -795,6 +793,7 @@ def check(front, back, brk, pcb):
         "bracket to the USB-C shell": gap(brk, "J1 USB-C"),
         "bracket to J5": gap(brk, "J5 panel connector"),
         "bracket to the boost inductor": gap(brk, "L2 boost inductor"),
+        "bracket to the buck inductor": gap(brk, "L1 buck inductor"),        # 2.1 mm high since 2026-12-13
         "bracket to the LED": gap(brk, "D1 LED"),
         "bracket to the small parts": round(brk.distance_to(low), 2),
         "bracket to the tail's fold": round(brk.distance_to(fold), 2),

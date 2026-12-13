@@ -377,3 +377,18 @@ The router reads each pad's margin and keeps its vias 0.09 mm from the opening, 
 **At the land's size on purpose** after all three answers: J1, SW1, SW2, U4 and J5's two holding lands (the reasons above), and the three lands inside wider copper of their own net, C6's supply land and the ground lands of U1 and U3 (`MASK_DEFINED`). U8 has its one window; U2, U7, U10 and U13 opened 0.05 mm before that day (U2 0.025 mm since the pre-order check of 2026-12-12), U6 0.1 mm. No part on the top side is left whose opening is the land's size without a recorded reason.
 
 **Not shown on a board:** none of these openings has been made by JLCPCB for us; the production file shows them before release ([`ordering.md`](ordering.md#board-options-1)).
+
+### The USB input like Espressif's DevKit (2026-12-13)
+
+Four parts changed and three were added ([`../decisions.md`](../decisions.md), "Revision 2.0: a USB input like Espressif's DevKit"). All use KiCad's library footprints; `gen_pcb.py` sets the makers' lands on them, as for every other part:
+
+| Part | Footprint | Lands | Source |
+| --- | --- | --- | --- |
+| U2, TI TPS62932DRLR | `Package_TO_SOT_SMD:SOT-583-8` | KiCad's are TI's: 0.67 × 0.30 mm, R0.05, rows 1.48 mm apart, pitch 0.5; mask 0.025 mm a side (TI: at most 0.05), dams 0.15 mm | SLUSEA4D, DRL0008A, "Example board layout" and "Example stencil design" |
+| L1, Coilcraft XAL4020-222MEC | `Inductor_SMD:L_Coilcraft_XAL4020-XXX` | 0.98 × 3.4 mm, 2.37 mm apart edge to edge (centres ±1.675 mm; KiCad's 1.39 mm apart), rectangles, mask 0.05 mm | Document 806-4, revised 02/25/26, "Recommended Land Pattern" |
+| U1, TI TPD2E2U06DCKR | `Package_TO_SOT_SMD:SOT-323_SC-70` | 0.95 × 0.40 mm, R0.05, rows 2.2 mm apart, pins 1 and 2 1.3 mm apart (KiCad's 0.925 × 0.45, rows 1.775 apart); mask 0.05 mm (TI: at most 0.07), the ground land mask-defined in the pour | SLLSEG9C, DCK0003A, "Example board layout" |
+| U3, SG Micro SGM2211-3.3 | `Package_TO_SOT_SMD:SOT-23-5` | 0.69 × 0.99 mm, rows 2.59 mm apart (TI's DBV for the TLV755 before: 0.60 × 1.10, 2.60 apart); KiCad's rounded corners kept; mask 0.05 mm, the ground land mask-defined | SGM2211 data sheet rev. B, "Recommended land pattern" of SOT-23-5 |
+| C34, C37 (C155422), C39 (C318576) | `Capacitor_SMD:C_0402_1005Metric` | Samsung's 1005 lands of the ±0.05 row, as C1525 (0.53 × 0.55 mm, centres 0.93 mm apart) | Samsung's land table; the two numbers share C1525's thickness code 5. **Their own sheets were not read** |
+| R3 (C25792) | `Resistor_SMD:R_0402_1005Metric` | UNI-ROYAL's 0402 (`UNI_ROYAL_0402`) | as the board's other 0402 resistors |
+
+Murata's ban on copper under the coil (`L1_UNDER`) went with Murata's part: Coilcraft's pages for the XAL4020 have no such rule. JLCPCB's drawings of the new part numbers are not in `hardware/rev-2.0/jlc/` yet, so `check_fab.py` cannot compare them.

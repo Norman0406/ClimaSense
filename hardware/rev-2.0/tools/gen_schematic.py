@@ -73,11 +73,24 @@ RES = {  # value -> (LCSC, MPN)
     # 2023-12-04), the board's one 0603 resistor. Checked at JLCPCB on 2026-12-13: an extended part,
     # 11,800 in stock.
     "0.5R": ("C858654", "PT0603FR-7W0R5L"),
+    # the TPS62932's feedback divider's upper resistor, R3 (2026-12-13, the USB input like Espressif's
+    # DevKit): 47k over 15k sets 0.8 V x (1 + 47/15) = 3.307 V (TI's table 10-2: 31.3k over 10.0k, which
+    # UNI-ROYAL, the maker of the board's other 0402 resistors, does not offer at JLCPCB as 31.6k).
+    # A basic part at JLCPCB (the mirror gives no stock figure, 2026-12-13).
+    "47k": ("C25792", "0402WGF4702TCE"),
 }
 RES_FOOTPRINT = {"0.5R": R0603}     # every other resistor is an 0402
 C0603 = "Capacitor_SMD:C_0603_1608Metric"
 CAP = {  # value -> (footprint, LCSC, MPN)
     "100nF": (C0402, "C1525", "CL05B104KO5NNNC"),
+    # Since 2026-12-13 (the USB input like Espressif's DevKit, docs/research/usb-input-simple.md): +5V is
+    # the connector's VBUS and rings at plug-in to 14 V by the model, above C1525's 16 V less margin:
+    # the 100 nF on +5V (C34, C37) are Samsung's 25 V part. Checked at JLCPCB on 2026-12-13: an
+    # extended part, 143,812 in stock.
+    "100nF/25V": (C0402, "C155422", "CL05B104KA5NNNC"),
+    # the buck converter's soft start, C39 (TI asks 6.8 nF at least; 10 nF gives about 1 ms): an
+    # extended part, 84,292 in stock (2026-12-13)
+    "10nF": (C0402, "C318576", "CL05B103KA5NNNC"),
     "1uF": (C0402, "C52923", "CL05A105KA5NQNC"),
     "2.2uF": (C0402, "C12530", "CL05A225MQ5NSNC"),
     "10uF": (C0805, "C15850", "CL21A106KAYNNNE"),
@@ -310,12 +323,14 @@ def build(lib: Library) -> Schematic:
     j1 = sch.add("Connector:USB_C_Receptacle_USB2.0_16P", "J1", "USB-C", 38.1, 53.34,
                  footprint="Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12",
                  fields={"LCSC": "C165948", "MPN": "TYPE-C-31-M-12"})
-    # VBUS is the raw connector supply; +5V is the same rail behind the protection switch U10
-    # (drawn at the end of this file, so that no other reference changes)
+    # The connector's VBUS is +5V itself since 2026-12-13 (Norman: a USB input like Espressif's
+    # ESP32-C6-DevKitC-1, docs/research/usb-input-simple.md): no protection switch, no fuse; every
+    # part on +5V is rated 20 V or more, so the cable's ringing (14 V at plug-in from a 5.5 V source
+    # by the model) needs no part to stop it. Until then +5V was the rail behind the switch U10.
     vb = j1.pos("A4")
     n_raw = (vb[0] + 5.08, vb[1])
     sch.wire(vb, n_raw)
-    sch.power_at(*n_raw, "VBUS", (0, -1))
+    sch.power_at(*n_raw, "+5V", (0, -1))
     sch.label(j1, "A5", "CC1")
     sch.label(j1, "B5", "CC2")
     # D+ / D- appear on both rows of the connector; join each pair
@@ -338,32 +353,20 @@ def build(lib: Library) -> Schematic:
     sch.label_at(*r_cc2.pos(1), "CC2", 0)
     sch.power_at(*r_cc2.pos(2), "GND", (0, 1))
 
-    # USBLC6-2SC6Y, ST's AEC-Q101 grade of the USBLC6-2SC6 (2026-12-10): JLCPCB offered C7519 only
-    # as a pre-order of 67 that day. Same pinout, ratings and SOT23-6L lands (ST Doc ID 023201 Rev 2,
-    # figure 1, tables 2 and 3, figure 11; DS4260 rev 7 for the -2SC6); the symbol stays KiCad's.
-    u_esd = sch.add("Power_Protection:USBLC6-2SC6", "U1", "USBLC6-2SC6Y", 109.22, 48.26,
-                    fields={"LCSC": "C2969755", "MPN": "USBLC6-2SC6Y"},
+    # TI TPD2E2U06DCKR (2026-12-13, with the USB input like Espressif's DevKit): two diodes from the
+    # data lines to ground, no supply pin, breakdown 6.5 to 8.5 V, 1.5 pF (SLLSEG9C, 6.5). It replaces
+    # ST's USBLC6-2SC6Y, whose supply pin sat on +5V (2026-12-08 to 2026-12-13), which is the
+    # connector's VBUS now and rings above that part's 6 V. An extended part at JLCPCB, 1,378 in stock
+    # (2026-12-13).
+    u_esd = sch.add("Power_Protection:TPD2E2U06DCK", "U1", "TPD2E2U06DCKR", 109.22, 48.26,
+                    fields={"LCSC": "C1855726", "MPN": "TPD2E2U06DCKR"},
                     ref_at=(5.08, -7.62, "left"), value_at=(5.08, -5.08, "left"))
-    sch.label(u_esd, "1", "USB_DP")
-    sch.label(u_esd, "6", "USB_DP")
-    sch.label(u_esd, "3", "USB_DN")
-    sch.label(u_esd, "4", "USB_DN")
-    # Its supply pin, where a discharge on a data line ends in the part's clamp diode, is on +5V
-    # behind the protection switch U10 (2026-12-08, independent review C2, Norman). The part is made
-    # for a 5 V rail (stand-off 5.25 V, breakdown from 6 V, ST DS4260 table 2): on raw VBUS a faulty
-    # source above about 6 V, which the switch survives (input 20 V) and keeps from everything
-    # behind it, would have overstressed it. ST asks for a short track from the supply to the pin
-    # (section 2.3) and draws a 100 nF capacitor at it (C_BUS, figure 17): C33 since 2026-12-08
-    # (drawn last, below; until then the nearest was C1, 22 uF, about 6 mm of track away, and C29,
-    # 19 mm, while the pin was on VBUS). With the switch off
-    # the part's own Transil between the pin and ground still takes a discharge, and nothing drives
-    # the data lines then (the board is unpowered, so the host sees no device).
-    # Until 2026-12-08 it sat on VBUS in front of the switch, as on revision 1.0.
-    sch.power(u_esd, "5", "+5V")
-    sch.power(u_esd, "2", "GND")
+    sch.label(u_esd, "1", "USB_DN")
+    sch.label(u_esd, "2", "USB_DP")
+    sch.power(u_esd, "3", "GND")
 
     # power flags tell the rule check which nets are sources
-    for x, net, direction in ((99.06, "VBUS", (0, -1)), (114.3, "+5V", (0, -1)), (129.54, "GND", (0, 1))):
+    for x, net, direction in ((114.3, "+5V", (0, -1)), (129.54, "GND", (0, 1))):
         sch.power_at(x, 27.94, net, direction)
         sch.wire((x, 27.94), (x + 7.62, 27.94))
         sch.flag_at(x + 7.62, 27.94)
@@ -372,30 +375,56 @@ def build(lib: Library) -> Schematic:
     # 3.3 V buck converter (MCU rail)
     # ======================================================================
     title(144.78, 22.86, "3V3 BUCK - MCU RAIL")
-    u_buck = sch.add("Regulator_Switching:TPS62A01DRL", "U2", "TPS62A01DRL", 172.72, 45.72,
-                     fields={"LCSC": "C5157937", "MPN": "TPS62A01DRLR"})
-    vin, en = u_buck.pos(3), u_buck.pos(4)
+    # TI TPS62932DRLR (2026-12-13, with the USB input like Espressif's DevKit): VIN rated 32 V (SLUSEA4D,
+    # 8.1), 3.8 to 30 V working, 2 A, 98 % duty with on-time stretching in dropout. It replaces the
+    # TPS62A01 (VIN 6.5 V at most). The 2 A part rather than the 3 A TPS62933 on the same pins: TI asks
+    # for an inductor whose saturation current is at least the high-side limit, 4.0 A at most here
+    # against 5.8 A. An extended part at JLCPCB, 907 in stock (2026-12-13).
+    # - RT to ground: 1.2 MHz (1.0 to 1.35). EN open: its 0.7 uA pull-up turns the part on (9.3.4);
+    #   EN is rated 6 V and must never go to +5V.
+    # - C1 22 uF and C37 100 nF at VIN (TI: 10 uF and 0.1 uF, 10.2.2.9); C38 100 nF from BST to SW;
+    #   C39 10 nF on SS (6.8 nF at least, about 1 ms); R3 47k over R4 15k on FB (0.8 V reference).
+    # - L1 Coilcraft XAL4020-222MEC, 2.2 uH (table 10-2 for 3.3 V at 1.2 MHz): saturation 5.6 A at 30 %
+    #   drop against the part's 4.0 A limit, 38.7 mOhm at most (Doc 806-1).
+    # - Output: C2 22 uF here and C5 10 uF at the module, about 20 uF in effect at 3.3 V: inside TI's
+    #   range for 3.3 V at 1.2 MHz (10 uF least, 30 typical).
+    # C37 to C39 are numbered after the board's last capacitor, so that no other reference changes.
+    u_buck = sch.add("Regulator_Switching:TPS62932", "U2", "TPS62932DRLR", 172.72, 45.72,
+                     fields={"LCSC": "C3032935", "MPN": "TPS62932DRLR"})
+    vin = u_buck.pos("3")
     sch.wire(vin, (162.56, vin[1]))
     sch.wire((162.56, vin[1]), (152.4, vin[1]))
-    sch.wire(en, (162.56, en[1]), (162.56, vin[1]))
     sch.junction(162.56, vin[1])
     sch.power_at(152.4, vin[1], "+5V", (0, -1))
-    # C1 is 22 uF since 2026-12-06 (10 uF before; the part of C2, same 0805 footprint): it is also
-    # the capacitance behind the protection switch U10, whose typical circuit (TI SLVSCJ0F,
-    # figure 8-2) draws 22 uF at its output. With C3 and C15 the rail has 24 uF nominal, 12 uF at
-    # 5 V. More capacitance there lowers what a fast rise at the input lets through before the
-    # switch's clamp acts (figure 8-3). The switch charges it in 2 ms, so the cable does not see it.
-    c_in = cap("22uF", 152.4, vin[1] + 3.81)
+    c_in = cap("22uF", 152.4, vin[1] + 3.81)                 # C1
     sch.power_at(*c_in.pos(2), "GND", (0, 1))
-    sch.power(u_buck, "1", "GND")
-    sch.nc(u_buck, "6")
+    c_hf = sch.add("Device:C", "C37", "100nF/25V", 162.56, vin[1] + 3.81, footprint=CAP["100nF/25V"][0],
+                   fields={"LCSC": CAP["100nF/25V"][1], "MPN": CAP["100nF/25V"][2]},
+                   ref_at=(3.81, -1.27, "left"), value_at=(3.81, 1.27, "left"))
+    sch.power_at(*c_hf.pos(2), "GND", (0, 1))
+    sch.power(u_buck, "4", "GND")
+    sch.power(u_buck, "1", "GND")                            # RT: 1.2 MHz
+    sch.nc(u_buck, "2")                                      # EN: open, the internal pull-up enables
+    sch.label(u_buck, "7", "BUCK_SS")
+    c_ss = sch.add("Device:C", "C39", "10nF", 157.48, 66.04, footprint=CAP["10nF"][0],
+                   fields={"LCSC": CAP["10nF"][1], "MPN": CAP["10nF"][2]},
+                   ref_at=(3.81, -1.27, "left"), value_at=(3.81, 1.27, "left"))
+    sch.label_at(*c_ss.pos(1), "BUCK_SS", 0)
+    sch.power_at(*c_ss.pos(2), "GND", (0, 1))
+    sch.label(u_buck, "6", "BUCK_BST")
+    c_bst = sch.add("Device:C", "C38", "100nF", 195.58, 30.48, footprint=CAP["100nF"][0],
+                    fields={"LCSC": CAP["100nF"][1], "MPN": CAP["100nF"][2]},
+                    ref_at=(3.81, -1.27, "left"), value_at=(3.81, 1.27, "left"))
+    sch.label_at(*c_bst.pos(1), "BUCK_BST", 0)
+    sch.label_at(*c_bst.pos(2), "BUCK_SW", 0)
 
-    sw = u_buck.pos(2)
-    l1 = sch.add("Device:L", "L1", "1uH", 189.23, sw[1], 90,
-                 footprint="Inductor_SMD:L_1008_2520Metric",
-                 fields={"LCSC": "C435392", "MPN": "DFE252012F-1R0M=P2"},
+    sw = u_buck.pos("5")
+    l1 = sch.add("Device:L", "L1", "2.2uH", 189.23, sw[1], 90,
+                 footprint="Inductor_SMD:L_Coilcraft_XAL4020-XXX",
+                 fields={"LCSC": "C3151182", "MPN": "XAL4020-222MEC"},
                  ref_at=(-1.27, -2.54, "right"), value_at=(1.27, -2.54, "left"))
     sch.wire(sw, l1.pos(1))
+    sch.label_at(*sw, "BUCK_SW", 0)
     out_y = sw[1]
     x_fb, x_cout, x_rail = 203.2, 215.9, 228.6
     sch.wire(l1.pos(2), (x_fb, out_y))
@@ -406,23 +435,28 @@ def build(lib: Library) -> Schematic:
     sch.power_at(x_rail, out_y, "+3V3", (0, -1))
     sch.wire((x_rail, out_y), (x_rail + 12.7, out_y))
     sch.flag_at(x_rail + 12.7, out_y)
-    r_top = res("68k", x_fb, out_y + 3.81)
-    r_bot = res("15k", x_fb, out_y + 11.43)
+    r_top = res("47k", x_fb, out_y + 3.81)                   # R3
+    r_bot = res("15k", x_fb, out_y + 11.43)                  # R4
     sch.power_at(*r_bot.pos(2), "GND", (0, 1))
-    fb = u_buck.pos(5)
-    node = r_top.pos(2)
-    sch.wire(node, (182.88, node[1]), (182.88, fb[1]), fb)
-    sch.junction(*node)
-    c_out = cap("22uF", x_cout, out_y + 3.81)
+    sch.junction(*r_top.pos(2))
+    sch.label_at(*r_top.pos(2), "BUCK_FB", 180)
+    sch.label(u_buck, "8", "BUCK_FB")
+    c_out = cap("22uF", x_cout, out_y + 3.81)                # C2
     sch.power_at(*c_out.pos(2), "GND", (0, 1))
-    sch.text(144.78, 68.58, "VOUT = 0.6 V x (1 + 68k/15k) = 3.32 V", size=1.27)
+    sch.text(144.78, 68.58, "VOUT = 0.8 V x (1 + 47k/15k) = 3.31 V; RT to GND: 1.2 MHz; EN open", size=1.27)
 
     # ======================================================================
     # 3.3 V LDO (sensor rail)
     # ======================================================================
     title(266.7, 22.86, "3V3_SENS LDO - SENSOR RAIL")
-    u_ldo = sch.add("Regulator_Linear:TLV75533PDBV", "U3", "TLV75533PDBV", 309.88, 45.72,
-                    fields={"LCSC": "C404027", "MPN": "TLV75533PDBVR"})
+    # SG Micro SGM2211-3.3 (2026-12-13, with the USB input like Espressif's DevKit; the DevKit's
+    # SGM2212 is its sister): VIN, EN and VOUT rated 24 V (datasheet rev. B, May 2024, absolute
+    # maximum ratings), 2.7 to 20 V working, 500 mA. Its SOT-23-5 pins are the TLV755P's (1 VIN, 2 GND,
+    # 3 EN, 4 NC, 5 VOUT), so it keeps that symbol and U3's lands. It replaces the TLV75533P (6.0 V at
+    # most). SG Micro asks 1.5 to 10 uF effective at VOUT: see docs/research/usb-input-simple.md, open
+    # point 1. An extended part at JLCPCB, 2,942 in stock (2026-12-13).
+    u_ldo = sch.add("Regulator_Linear:TLV75533PDBV", "U3", "SGM2211-3.3", 309.88, 45.72,
+                    fields={"LCSC": "C3294707", "MPN": "SGM2211-3.3XN5G/TR"})
     lin = u_ldo.pos(1)
     sch.wire(lin, (279.4, lin[1]))
     sch.power_at(279.4, lin[1], "+5V", (0, -1))
@@ -596,13 +630,11 @@ def build(lib: Library) -> Schematic:
     # fuse (with the 5V pad it shows the board's current) and the panel's 1.8 V (is its controller
     # powered, does the tail sit in J5). TP25, the Qwiic supply's, went with the port on 2026-12-09:
     # the radar's supply is on the module's own pin, reachable from the back.
-    for i, (net, name) in enumerate((("VBUS", "USB"), ("EPD_VDD", "EPD_VDD"))):
-        tp = sch.add("Connector:TestPoint", f"TP{23 + i}", name, 157.48 + (6 + i) * 7.62, 106.68,
-                     footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
-        if net == "EPD_VDD":
-            sch.label(tp, "1", net)
-        else:
-            sch.power(tp, "1", net)
+    # TP23, the connector's supply, went on 2026-12-13: the connector's VBUS is +5V since, and TP1 sits
+    # where TP23 was (gen_pcb.py). Its number stays free.
+    tp = sch.add("Connector:TestPoint", "TP24", "EPD_VDD", 157.48 + 7 * 7.62, 106.68,
+                 footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
+    sch.label(tp, "1", "EPD_VDD")
     # The radar's three lines (2026-12-10, Norman: test points for the radar lines): the module's
     # serial pair and the enable of its 5 V switch, on the back on their hand-drawn lines (gen_pcb.py,
     # RADAR_LINES). Its ground stays on the module's own pins (above), its supply has TP28 since
@@ -899,76 +931,12 @@ def build(lib: Library) -> Schematic:
              "Board ID: IO2 low = revision 2.0 (R22); open on revision 1.0.\\n"
              "Read with the internal pull-up before any other pin is set up.", size=1.27)
 
-    # Protection switch between VBUS and +5V (2026-12-06, Norman: one part that does the whole job,
-    # as a product would have it). U10, TI TPS25200, replaces the fuse F1 and the series resistor
-    # R23 of 2026-12-05 (and the damper of 2026-12-04 before that). Figures from its datasheet
-    # (SLVSCJ0F, July 2025):
-    # - Its input withstands 20 V. Up to 7.6 V at the input (6.8 to 8.45 V) it holds the output at
-    #   5.25 to 5.55 V; above that it switches off, in 0.6 us. The regulators on +5V have an
-    #   absolute maximum of 6.0 V (U3, U9) and 6.5 V (U2). That holds for an input that is too
-    #   high for long or rises slowly. The datasheet gives no time for the clamp, and its figure
-    #   8-3 shows a fast rise getting through: with the input stepping from 5 V to 15 V at
-    #   1 V/us the output reaches about 8.4 V with 10 uF behind the switch and 7 V with 20 uF,
-    #   for microseconds. This rail has 24 uF nominal and 12 uF at 5 V (C1, below), so about 7 to
-    #   8 V by that figure. It takes a source that jumps while the board runs; a cable plugged
-    #   in live does not do it, because the switch is off then (next point).
-    # - What the damper and the resistor were for: when a live cable is plugged in, its inductance
-    #   rings with the ceramic capacitors behind the connector, by calculation to between 6.2 and
-    #   8.8 V on the old rail. Now only C29 is behind the connector. The switch is off when the
-    #   cable goes in and turns on about 5 ms later (turn-on time 5.1 ms, 7.3 ms at most), when
-    #   the ringing is long over. The ring at the input: C29 loses capacitance as its voltage
-    #   rises, so it goes above twice the source's voltage, by calculation to 13 V from 5.5 V
-    #   with a short thick cable and to 15 V with no resistance at all (the pre-order page has
-    #   the table), at an input rated for 20 V. TI's application section describes this case
-    #   (8.1, hot plug through the cable's inductance) and asks for no other part at the input.
-    # - It then raises the output in 2 ms (3.2 ms at most): the rail's capacitors (C1, C3, C15,
-    #   12 uF at 5 V) charge with about 30 mA. What a USB source sees at the moment of plugging in
-    #   is C29 alone, 1 uF against the 10 uF a device may have (USB 2.0, 7.2.4.1).
-    # - Current limit, set by R23 from ILIM to ground, from the board's power budget (2026-12-09,
-    #   Norman: 1.2 A with the radar; docs/hardware/rev-2.0.md, "Power budget"): the board's own worst
-    #   case 0.8 A, the radar's branch at its switch's highest limit 0.36 A, 0.04 A not given to any
-    #   load; U10's lowest limit at least 1.2 times that, 1.44 A. 60.4 k gives 1.47 to 1.75 A by TI's
-    #   equation (1) with the resistor's 1 % and 100 ppm/K over 0 to 85 degC (61.9 k, the next value
-    #   up, falls short: 1.43 A). Before that (2026-12-08, Norman): the board's own worst case on +5V,
-    #   0.8 A (its datasheet sum is 0.65 to 0.69 A; the rest is headroom for later firmware, parts
-    #   above their typical values and ageing), plus 0.2 A for the Qwiic connector (what U9 holds
-    #   continuously by its own heat at 40 degC) is 1.0 A, and the lowest limit is to be at least
-    #   1.2 times that. 71.5 k gives 1.23 to 1.50 A by TI's equations (1) with the resistor's 1 %
-    #   and 100 ppm/K over 0 to 85 degC, 1.36 A typical (73.2 k, the next value, falls short:
-    #   1.198 A). Until 2026-12-08 it was 100 k, 0.87 to 1.08 A (and for a few hours of that day
-    #   80.6 k, 1.08 to 1.33 A, for a budget of 0.9 A). R23 alone can raise it up to 45.3 k (1.97
-    #   to 2.33 A): the copper behind the switch is drawn for that. A short is limited within 3.5 us; if it lasts, the chip turns off at 135 degC and tries again when it
-    #   has cooled by 20 K, for as long as the short lasts. It gets hot in that state, by design.
-    # - 60 mOhm (99 mOhm at most): 0.06 V at 0.6 A, where the fuse and the resistor took 0.7 V.
-    # - EN is pulled to the input through R24, 300 k, as TI draws it (7.3.1, figure 8-2): the pin
-    #   has a 6.4 V clamp diode of its own, and the resistor limits its current to 45 uA with 20 V
-    #   at the input. The fault output is not used and stays open (an open-drain output).
-    # - C29 at the input: TI asks for 0.1 uF or more, close to the pin. 1 uF, rated 50 V (the part
-    #   that is already on the board at the regulators).
-    # Not covered: the switch failing shorted together with a short on the board (there is no
-    # fuse behind it; the chip is recognised under UL 2367 as the protection by itself); a
-    # cable plugged in live from a source that already delivers 20 V, which rings above the
-    # input's rating. A USB source gives 5 V to a device that does not ask for more. (U1's supply
-    # pin is behind the switch since 2026-12-08; until then it was not covered either.)
-    # An extended part at JLCPCB (C128401). Drawn last, like R22, so that no other reference changes.
-    u_sw = sch.add("climasense:TPS25200", "U10", "TPS25200DRV", 121.92, 76.2,
-                   fields={"LCSC": "C128401", "MPN": "TPS25200DRVR"},
-                   ref_at=(-10.16, -8.89, "left"), value_at=(0, -8.89, "left"))
-    sch.power(u_sw, "6", "VBUS")
-    sch.power(u_sw, "1", "+5V")
-    sch.power(u_sw, "5", "GND")
-    sch.wire(u_sw.pos("7"), u_sw.pos("5"))
-    sch.label(u_sw, "4", "USB_EN")
-    sch.label(u_sw, "2", "USB_ILIM")
-    sch.nc(u_sw, "3")
-    r_ilim = res("60.4k", 139.7, 90.17)                     # R23
-    sch.label_at(*r_ilim.pos(1), "USB_ILIM", 180)
-    sch.power_at(*r_ilim.pos(2), "GND", (0, 1))
-    pullup("300k", 78.74, 88.9, "VBUS", "USB_EN")            # R24
-    cap_between("1uF/50V", 93.98, 86.36, "VBUS")             # C29
-    sch.text(71.12, 104.14, "U10: output held at 5.4 V with up to 7.6 V at the input,\\n"
-                           "off above that (input rated 20 V); current limit 1.47 to 1.75 A (R23);\\n"
-                           "soft start. No fuse (2026-12-06).", size=1.27)
+    # U10 (TI TPS25200, the protection switch between VBUS and +5V, 2026-12-06), its limit resistor R23,
+    # its enable pull-up R24 and its input capacitor C29 are gone since 2026-12-13 (Norman: a USB input
+    # like Espressif's DevKit; docs/decisions.md). Their numbers stay free, so that no other reference
+    # changes.
+    counters["R"] += 2                                        # R23, R24
+    counters["C"] += 1                                        # C29
 
     # ======================================================================
     # Microphone and light sensor (2026-12-06, Norman; docs/research/microphone-and-light-sensor.md)
@@ -1033,7 +1001,7 @@ def build(lib: Library) -> Schematic:
     # C_BUS; section 2.3 asks for a short track from the supply to the pin). Until then the nearest
     # capacitor was C1 (22 uF), about 6 mm of track away. Drawn last, so that no other reference
     # changes.
-    cap_between("100nF", 124.46, 48.26, "+5V")                # C33
+    counters["C"] += 1                                        # C33, gone with U1's supply pin (2026-12-13)
 
     # Radar (2026-12-09, Norman; docs/research/radar-presence.md, "Circuit"). Drawn last: U13, R28,
     # C34, J6. One of two modules is fitted by hand on J6's footprint:
@@ -1068,7 +1036,7 @@ def build(lib: Library) -> Schematic:
     r_rlim = res("330k", 287.02, 233.68)                       # R28
     sch.label_at(*r_rlim.pos(1), "RADAR_ILIM", 180)
     sch.power_at(*r_rlim.pos(2), "GND", (0, 1))
-    cap_between("100nF", 220.98, 220.98, "+5V")               # C34
+    cap_between("100nF/25V", 220.98, 220.98, "+5V")           # C34 (25 V since 2026-12-13: +5V is VBUS)
     j_r = sch.add("climasense:HLK-LD2412_LD2410S", "J6", "HLK-LD2412 or HLK-LD2410S", 345.44, 226.06,
                   in_bom=False, ref_at=(-12.7, -14.61, "left"), value_at=(-12.7, -12.07, "left"))
     sch.label(j_r, "1", "RADAR_TX")
@@ -1113,28 +1081,9 @@ def build(lib: Library) -> Schematic:
         r = res("100R", 210.82, y, horizontal=True)
         sch.label_at(*r.pos(1), net + "_MCU", 180)
         sch.label_at(*r.pos(2), net, 0)
-    # A damped capacitor on +5V (2026-12-13, Norman, after to-scale sheets; drawn last, so that no
-    # other reference changes): C36, 22 uF (the part of C1), behind R31, 0.5 ohm. It is there for one
-    # case, simulated with ngspice (docs/hardware/rev-2.0-preorder-check-2026-12-12.md, the top of the
-    # page): a plug contact that opens and closes again while the board runs. The cable's inductance
-    # then charges the sagged rail past the source's voltage, and what keeps +5V under the 6.0 V of
-    # U3's input is U10's limiter, whose time TI gives as typical only (3.5 us). With no limiter at
-    # all, a 5.5 V source and the cables that can be built, +5V peaked at 6.58 V; with C36 behind
-    # R31 at 5.73 V (two plain 22 uF: 5.88 V; 0.39 to 0.75 ohm: 5.79 V or less). The resistor takes
-    # the ringing's energy instead of only storing it. It sees 3.5 A and 6.2 W at most for about
-    # 12 us, 56 uJ in a pulse; Yageo's sheet has no pulse curve (5 times the rated power for 5 s is
-    # its overload test), so that it stands the pulse is a calculation: 56 uJ warm the resistive
-    # layer alone by a few kelvin.
-    r_d = res("0.5R", 157.48, 77.47)                         # R31
-    sch.power_at(*r_d.pos(1), "+5V", (0, -1))
-    c_d = cap("22uF", 157.48, 90.17)                         # C36
-    sch.power_at(*c_d.pos(2), "GND", (0, 1))
-    mid = (r_d.pos(2)[0], round((r_d.pos(2)[1] + c_d.pos(1)[1]) / 2, 2))
-    sch.wire(r_d.pos(2), mid)
-    sch.wire(mid, c_d.pos(1))
-    sch.wire(mid, (mid[0] + 5.08, mid[1]))
-    sch.label_at(mid[0] + 5.08, mid[1], "5V_DAMP", 0)
-    sch.junction(*mid)
+    # C36 and R31, the damped capacitor on +5V of the morning of 2026-12-13, went the same day with the
+    # protection switch (the USB input like Espressif's DevKit): its parts are rated for the ringing
+    # instead. Their numbers stay free; C37 to C39 are the buck converter's.
     return sch
 
 

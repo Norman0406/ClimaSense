@@ -52,7 +52,12 @@ LAYERS = "F.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts"
 # KiCad footprint -> (degrees to add to the rotation, where JLCPCB's part centre lies in the
 # footprint's own frame: x to the right, y down, in mm, footprint not rotated)
 CORRECTIONS = {
-    "SOT-23-6": (270, (0.0, 0.0)),                                      # U1  (C2969755; C7519 drawn alike)
+    # U1 is TI's TPD2E2U06 in SC70-3 since 2026-12-13 (C1855726; ST's SOT-23-6 before, 270 here). Its
+    # line is by reference, ahead of Q1's SOT-323 line below: JLCPCB's drawing of the part number is not
+    # in jlc/ yet (check_fab.py fails by name until it is), so 0 is a placeholder, not a measurement.
+    "U1": (0, (0.0, 0.0)),                                              # U1  (C1855726; not measured)
+    # U3 is SG Micro's SGM2211-3.3 since 2026-12-13 (C3294707), in the same SOT-23-5: the value is the
+    # TLV75533P's until JLCPCB's drawing of the new number has been compared (check_fab.py)
     "SOT-23-5": (180, (0.0, 0.0)),                                      # U3  (C404027; revision 1.0's value, see above)
     # KiCad's origin is in the connector's opening, JLCPCB's in the middle of its pads. Since 2026-12-11
     # the value puts the two pegs of JLCPCB's drawing into our two peg holes (2.60 mm from our origin,
@@ -159,9 +164,10 @@ def main():
             if ref not in in_bom:
                 continue                      # mounting holes and the like
             x, y, angle = float(row["PosX"]), float(row["PosY"]), float(row["Rot"])
-            add, (ox, oy) = CORRECTIONS.get(row["Package"], (0, (0.0, 0.0)))
+            key = ref if ref in CORRECTIONS else row["Package"]       # a reference's line before its package's
+            add, (ox, oy) = CORRECTIONS.get(key, (0, (0.0, 0.0)))
             dx, dy_down = turn((ox, oy), angle)          # KiCad's position file has y pointing up
-            if row["Package"] in CORRECTIONS:
+            if key in CORRECTIONS:
                 corrected.append(ref)
             seen.add(ref)
             w.writerow([ref, f"{x + dx:.3f}mm", f"{y - dy_down:.3f}mm", "Top" if row["Side"].lower() == "top" else "Bottom",
