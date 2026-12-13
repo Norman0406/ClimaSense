@@ -91,6 +91,11 @@ JLC_OWN_LANDS = {"C165948": (("SH",), (0.0, -0.198))}
 # TLV75533PDBVR (C404027) is laid over our pads like every other part since 2026-12-13: the file carries the
 # rotation the EasyEDA drawing of the part number fits again (gen_fab.py's docstring). Until then a table here,
 # JLC_TWO_DRAWINGS, judged it by the quarter turn JLCPCB's engineer added in the revision 1.0 order.
+# That this check passes such a part says only that the file fits the published drawing: what JLCPCB places by
+# is seen in the order's placement picture alone. The check says so on every run (2026-12-13, pre-order check:
+# with the table gone, U3 passed without a word).
+JLC_SECOND_DRAWING = {"C404027": "in the revision 1.0 order JLCPCB's engineer turned it a quarter turn further (its assembly "
+                                 "data draws the part otherwise); look at it in the order's \"Confirm Parts Placement\" picture"}
 
 BOARD_DATA = r'''
 import json, sys
@@ -617,6 +622,10 @@ def check_parts(pads, rest, jlc):
         if there:
             print(f"  placement: {', '.join(there)} ({number}) judged by its pegs and the pads {', '.join(seat)}; its lands are the maker's, "
                   f"{math.hypot(ex, ey):.3f} mm from those of JLCPCB's drawing, as stated in JLC_OWN_LANDS")
+    for number, note in JLC_SECOND_DRAWING.items():
+        there = sorted(r["Designator"] for r in cpl if lcsc[r["Designator"]] == number)
+        if there:
+            print(f"  placement: NOTE {', '.join(there)} ({number}) fits JLCPCB's published drawing at the file's rotation; {note}")
 
 
 def main():
