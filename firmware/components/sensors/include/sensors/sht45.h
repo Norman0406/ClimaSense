@@ -4,6 +4,11 @@
 // (the sensor task sleeps; the tests do not): start_measurement(), wait kMeasureMs,
 // read_measurement(). Commands, timing and formulas: SHT4x datasheet, cross-checked against
 // Sensirion's embedded-i2c-sht4x driver.
+//
+// The heater is not used. If it ever is, on revision 2.0: pulses of 1 s at most, on less than 10 % of
+// the time, and a 200 mW pulse (100 mA) never while the SCD41 measures, nor an SCD41 measurement
+// started during one: U3 is rated 300 mA, and both at once come to about 315 mA. The 110 mW and
+// 20 mW settings may overlap. docs/hardware/rev-2.0.md, "Firmware".
 #pragma once
 
 #include <cstdint>
