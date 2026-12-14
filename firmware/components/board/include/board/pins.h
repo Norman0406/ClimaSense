@@ -41,7 +41,7 @@ struct PinMap {
     // Radar presence module J6 (revision 2.0): a Hi-Link HLK-LD2412 or HLK-LD2410S, one fitted by hand,
     // on one serial port. radar_tx is the C6's transmit line, into the module's RX pin; radar_rx the
     // C6's receive line, from the module's TX pin. radar_en switches the LD2412's 5 V (U13, TPS25200;
-    // high = on, held low by R15 until firmware turns it on); the LD2410S runs on the sensor rail.
+    // high = on, held low by R15 until firmware turns it on). The LD2410S uses U14 on +3V3, enabled by sens_en.
     // While a module's supply is off, its RX pin must not be driven high (and the chip's pull-ups on
     // IO18 and IO19 from reset must be off): both lines are plain inputs until a radar driver takes them.
     int radar_tx = kNoPin;

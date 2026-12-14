@@ -236,9 +236,9 @@ esp_err_t init()
     if (g_pins->cc_sense != kNoPin) {
         start_source_watch();
     }
-    // The sensor rail on, whatever the source offers: it fits USB's default (docs/hardware/rev-2.0.md,
-    // "Power budget"). On revision 2.0 it is off until here (R21 holds SENS_EN low in reset and
-    // until the pin is set up, 2026-12-09); on 1.0 R5 holds it on from power-up.
+    // Sensor power is independent of the source check. On 2.0 this also enables U14 from +3V3.
+    // Coincident peaks can exceed default USB current. R21 holds SENS_EN low on 2.0 until
+    // this point. On 1.0 R5 holds it on from power-up.
     ESP_RETURN_ON_ERROR(config_output(g_pins->sens_en, true), kTag, "SENS_EN");
     g_sensor_rail_on_since_us = esp_timer_get_time();
     // The Qwiic bus's pins (revision 1.0) and the radar's serial lines (2.0) as plain inputs, as

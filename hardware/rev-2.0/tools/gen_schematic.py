@@ -451,8 +451,8 @@ def build(lib: Library) -> Schematic:
     title(266.7, 22.86, "3V3_SENS LDO - SENSOR RAIL")
     # SG Micro SGM2210-3.3 since 2026-12-14 (Norman, after two searches of LDOs rated for 20 V; the
     # findings of 2026-12-14's review): SG Micro allows 1.5 to 22 uF effective at its output (datasheet
-    # rev. B.2, October 2025, p. 3 and the OUT pin's description), so a hand-fitted LD2410S on
-    # +3V3_SENS has about 16 uF of room besides the board's about 5.6 uF. IN and EN rated 22 V, OUT up
+    # rev. B.2, October 2025, pp. 2-3, 11-12). C4 uses C9's part at OUT. The LD2410S has its own
+    # switched branch from the buck (U14). IN and EN rated 22 V, OUT up
     # to the lower of VIN + 5.5 V and 22 V, with reverse-current protection when VOUT > VIN; 300 mA,
     # current limit at least 550 mA (25 C), dropout 380 mV at most at 300 mA, automatic discharge. Its
     # SOT-23-5 pins and land pattern are those of the SGM2211-3.3 it replaces (1 IN, 2 GND, 3 EN, 4 NC,
@@ -461,6 +461,12 @@ def build(lib: Library) -> Schematic:
     # beside it. An extended part at JLCPCB, 5,532 in stock (2026-12-14).
     u_ldo = sch.add("Regulator_Linear:TLV75533PDBV", "U3", "SGM2210-3.3", 309.88, 45.72,
                     fields={"LCSC": "C5151474", "MPN": "SGM2210-3.3XN5G/TR"})
+    # Only the pin drawing is shared with the TLV755. Show the fitted part's ratings on U3.
+    for field in find(sch.items[-1], "property"):
+        if field[1] == "Datasheet":
+            field[2] = "https://www.sg-micro.com/rect/assets/6bb1abb1-c17e-4934-9e77-2645d4f07767/SGM2210.pdf"
+        elif field[1] == "Description":
+            field[2] = "SG Micro SGM2210, 3.3 V, 300 mA LDO with enable and reverse-current protection"
     lin = u_ldo.pos(1)
     sch.wire(lin, (279.4, lin[1]))
     sch.power_at(279.4, lin[1], "+5V", (0, -1))
@@ -473,7 +479,7 @@ def build(lib: Library) -> Schematic:
     sch.wire((330.2, lout[1]), (342.9, lout[1]))
     sch.junction(330.2, lout[1])
     sch.power_at(342.9, lout[1], "+3V3_SENS", (0, -1))
-    c_lout = cap("1uF", 330.2, lout[1] + 3.81)
+    c_lout = cap("4.7uF/50V", 330.2, lout[1] + 3.81)
     sch.power_at(*c_lout.pos(2), "GND", (0, 1))
     # R5, SENS_EN's 100 k pull-up here until 2026-12-08: SENS_EN moved to IO8, whose 10 k R8 holds it
     # high now. Its number stays free, so that no other reference changes.
@@ -709,10 +715,8 @@ def build(lib: Library) -> Schematic:
     sch.label(u_scd, "9", "I2C_SCL")
     sch.power(u_scd, "7", "+3V3_SENS")
     sch.power(u_scd, "6", "GND")
-    # C9 4.7 uF since 2026-12-13 (C26's part, 50 V): with it +3V3_SENS carries 7.3 uF nominal, 8.0 uF at the
-    # top of the parts' tolerance, inside the 1.5 to 10 uF effective the SGM2211 (U3 until 2026-12-14) allowed
-    # whatever the DC bias does (SGM2211 Rev. B, p. 3); U3's SGM2210 allows 22 uF, which leaves room for an
-    # LD2410S's own capacitors (about 5.6 uF effective on the board: review of 2026-12-14); Sensirion names no capacitor for the SCD41 (SCD4x datasheet 1.7, section 2.3)
+    # C9 remains at the island. C4 and C9 together put 11 uF nominal directly on +3V3_SENS,
+    # 12 uF counting C11 behind R14. See docs/hardware/rev-2.0-sensor-supply.md for the limits.
     cap_between("4.7uF/50V", 373.38, 119.38, "+3V3_SENS")
     cap_between("100nF", 388.62, 119.38, "+3V3_SENS")
 
@@ -1015,7 +1019,7 @@ def build(lib: Library) -> Schematic:
     # C34, J6. One of two modules is fitted by hand on J6's footprint:
     # - LD2412 (pins 1 to 7) on RADAR_5V, which U13 switches from +5V. Its 3V3 pin stays open (it takes
     #   5 V or 3.3 V), and so does OUT: no pin is left, and the serial reports carry the same state.
-    # - LD2410S (pins 8 to 12) on +3V3_SENS (0.12 mA typical; restarted with the sensor rail). OT2
+    # - LD2410S (pins 8 to 12) on RADAR_3V3 (U14, restarted with the sensor rail). OT2
     #   stays open, for the same reason as OUT.
     # Both modules' TX on RADAR_TX (IO19), their RX on RADAR_RX (IO18), 115200 baud.
     # U13 is U10's part, a TPS25200 (TI SLVSCJ0F): the firmware switches the LD2412 off when the
@@ -1057,7 +1061,7 @@ def build(lib: Library) -> Schematic:
     sch.label(j_r, "10", "RADAR_TX")
     sch.label(j_r, "11", "RADAR_RX")
     sch.power(j_r, "9", "GND")
-    sch.power(j_r, "8", "+3V3_SENS")
+    sch.label(j_r, "8", "RADAR_3V3")
     sch.nc(j_r, "12")
     # RADAR_5V is driven by U13's OUT, drawn passive like U10's: a power flag
     sch.wire((299.72, 213.36), (299.72, 210.82))
@@ -1092,6 +1096,34 @@ def build(lib: Library) -> Schematic:
     # C36 and R31, the damped capacitor on +5V of the morning of 2026-12-13, went the same day with the
     # protection switch (the USB input like Espressif's DevKit): its parts are rated for the ringing
     # instead. Their numbers stay free; C37 to C39 are the buck converter's.
+    counters.update(R=31, C=39)
+    # Hi-Link catalogue 2025 p. 15 asks for >300 mA for the LD2410S alone. SCD4x v1.7
+    # section 2.3 limits variation from other loads to 30 mV. Switch the buck's output
+    # with the same GPIO as U3. No connection between the two regulated 3.3 V rails.
+    title(393.7, 203.2, "LD2410S - SWITCHED 3V3 FROM U2")
+    u_low = sch.add("climasense:TPS25200", "U14", "TPS25200DRV", 436.88, 223.52,
+                    fields={"LCSC": "C128401", "MPN": "TPS25200DRVR"},
+                    ref_at=(-10.16, -8.89, "left"), value_at=(0, -8.89, "left"))
+    sch.power(u_low, "6", "+3V3")
+    sch.label(u_low, "1", "RADAR_3V3")
+    sch.power(u_low, "5", "GND")
+    sch.wire(u_low.pos("7"), u_low.pos("5"))
+    sch.label(u_low, "4", "SENS_EN")
+    sch.label(u_low, "2", "ILIM_3V3")
+    sch.nc(u_low, "3")
+    # TI SLVSCJ0F, eq. 1. Parallel values already on the BOM set 248.12 kOhm.
+    for x, value in ((468.63, "330k"), (487.68, "1M")):
+        r = res(value, x, 233.68)
+        sch.label_at(*r.pos(1), "ILIM_3V3", 180)
+        sch.power_at(*r.pos(2), "GND", (0, 1))
+    cap_between("1uF", 401.32, 220.98, "+3V3")          # C40, TI section 8.2.2.2
+    cap_net("1uF", 508.0, 236.22, "RADAR_3V3")         # C41, low ESR at OUT
+    sch.wire((502.92, 213.36), (502.92, 210.82))
+    sch.label_at(502.92, 213.36, "RADAR_3V3", 0)
+    sch.flag_at(502.92, 210.82)
+    sch.text(393.7, 254.0,
+             "SENS_EN switches U3 and U14 together. Only U14 supplies J6 pin 8.\\n"
+             "R32 and R33 set a nominal 390 mA limit. J6 pin 7 remains on U13.", size=1.27)
     return sch
 
 

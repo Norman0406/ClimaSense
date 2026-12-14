@@ -78,7 +78,8 @@ SUPPLY_PATHS = (
     ("+3V3", "C5.1", "U4.2", "ESP32 decoupling capacitor to its supply pin"),
     ("+5V", "J1.A9", "U13.6", "USB connector to radar switch input"),
     ("/RADAR_5V", "U13.1", "J6.7", "radar switch to LD2412 supply pin"),
-    ("+3V3_SENS", "U3.5", "J6.8", "sensor regulator to LD2410S supply pin"),
+    ("+3V3", "C2.1", "U14.6", "buck output capacitor to LD2410S switch"),
+    ("/RADAR_3V3", "U14.1", "J6.8", "LD2410S switch to LD2410S supply pin"),
     ("+3V3_SENS", "U3.5", "U6.7", "sensor regulator to SCD41 supply"),
     ("+3V3_SENS", "U3.5", "U6.19", "sensor regulator to SCD41 emitter supply"),
     ("+3V3_SENS", "U6.7", "U6.19", "SCD41 supply pin to its emitter supply pin"),
@@ -111,6 +112,12 @@ SUPPLY_PATHS = (
     ("+3V3_SENS", "U3.5", "C4.1", "sensor regulator to its output capacitor"),
     ("+5V", "C3.1", "U3.1", "sensor regulator input capacitor to its input"),
     ("+5V", "C34.1", "U13.6", "radar switch input capacitor to its input"),
+    ("+3V3", "C40.1", "U14.6", "LD2410S input capacitor to its switch"),
+    ("/RADAR_3V3", "U14.1", "C41.1", "LD2410S switch to its output capacitor"),
+    ("GND", "U14.5", "U14.7", "LD2410S switch ground pin to centre land"),
+    ("GND", "U14.7", "C40.2", "LD2410S centre land to input cap. ground"),
+    ("GND", "U14.7", "pour", "LD2410S switch centre land into the pours"),
+    ("GND", "C41.2", "pour", "LD2410S output cap. ground into the pours"),
     ("/BUCK_SW", "U2.5", "L1.1", "buck switch pin to inductor"),
     ("+3V3", "L1.2", "C2.1", "buck inductor to output capacitor"),
     # added for the second pre-order check (2026-12-07): the protection switch's hand-drawn input,
@@ -160,7 +167,7 @@ BOARD = []           # the loaded board, for pad_balance()
 BALANCE_TWO_PAD = ("R_0402", "R_0603", "R_0805", "C_0402", "C_0603", "C_0805", "D_SOD-123", "L_1008", "L_Sunlord")
 # U11, U12: microphone, light sensor (2026-12-07); U2 (SOT-563), U6 (SCD41) and the LED D1 (2026-12-07, second pre-order check);
 # U13, the radar's switch (2026-12-09, the risk review: the same TPS25200 as U10, left out when it was added)
-BALANCE_LEADLESS = ("D1", "U2", "U5", "U6", "U7", "U8", "U11", "U12", "U13")
+BALANCE_LEADLESS = ("D1", "U2", "U5", "U6", "U7", "U8", "U11", "U12", "U13", "U14")
 BALANCE_PASTE_APART = ("U11",)   # its stencil is drawn as pads of its own: the numbered lands carry no paste
 BALANCE_RING = (0.05, 0.15)   # the ring round a pad in which the copper that enters it is measured, mm
 BALANCE_NEAR = 1.0            # copper of the pad's net within this distance counts as attached, mm

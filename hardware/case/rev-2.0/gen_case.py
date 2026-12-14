@@ -116,7 +116,7 @@ for name, (x, y) in (("SW2 BOOT", SW_BOOT), ("SW1 RESET", SW_RESET)):
 # R19's, R25's and U3's entries stood 0.01 mm off the board
 LOW_PARTS = {
     "C1": (37.75, 17.67, 41.24, 19.72), "C2": (32.61, 7.97, 36.10, 10.03), "C3": (68.93, 24.72, 71.98, 26.28),
-    "C4": (69.22, 30.5, 71.13, 31.5), "C5": (7.25, 28.17, 10.74, 30.22), "C6": (8.48, 31.09, 10.39, 32.11),
+    "C4": (71.46, 28.375, 74.95, 30.425), "C5": (7.25, 28.17, 10.74, 30.22), "C6": (8.48, 31.09, 10.39, 32.11),
     "C7": (10.58, 30.59, 12.48, 31.61), "C8": (125.5, 18.05, 126.5, 19.95), "C9": (103.07, 13.45, 105.12, 16.94),
     "C10": (114.5, 4.78, 115.5, 6.69), "C11": (117.09, 8.03, 118.1, 9.94), "C12": (122.94, 7.39, 124.85, 8.41),
     "C13": (109.08, 25.19, 110.99, 26.2), "C14": (104.91, 22.2, 106.82, 23.21),
@@ -149,6 +149,10 @@ LOW_PARTS = {
     # 2026-12-09: the radar's 5 V switch U13 (TPS25200, as U10) with its limit R28 and C34, and R15 (its enable's
     # pull-down) beside it; the Qwiic port's U9, C15, C16, R16 and R17 are gone
     "U13": (76.66, 28.91, 79.25, 31.89), "R28": (76.5, 27.39, 78.45, 28.42), "C34": (79.38, 30.89, 81.29, 31.91),
+    # LD2410S switch and bypass above the panel fold
+    "U14": (72.53, 4.055, 75.52, 6.645), "C40": (71.495, 4.565, 72.505, 6.475),
+    "C41": (76.095, 6.125, 77.105, 8.035),
+    "R32": (75.535, 3.55, 76.565, 5.5), "R33": (76.635, 3.55, 77.665, 5.5),
     # the risk review's C35 (22 uF, 0805, at the radar's 5 V; C34 turned, C9 moved), the minor points' R29 and R30
     # (the microphone's series resistors) and C10 0.1 mm lower, the sensor rail's R21 and C32: compared with the
     # board of 2026-12-09 (C31 along the edge) by courtyard

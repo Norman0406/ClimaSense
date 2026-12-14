@@ -856,7 +856,7 @@ PLACEMENT.update({
     # Its capacitors stand in line with its pins as before: input above, output below.
     "U3": (69.7, 28.4, 270),     # (moved 1.7 mm right with J5 on 2026-12-04, as are C3, C4, TP3, R5)
     "C3": (70.475, 25.5, 180),    # LDO input (0603 since 2026-11-24): ground pad over the ground pin, clear of J5
-    "C4": (70.175, 31.0, 180),    # LDO output: supply pad under the output pin
+    "C4": (73.205, 29.4, 0),      # C98192 like C9, positive land on the island feed at x 72.3
     "TP3": (72.3, 30.6, 0),       # test pad for the sensors' 3.3 V, on the back, on a via beside the output capacitor
     "R5": (67.0, 28.4, 90),       # SENS_EN pull-up, next to the regulator's enable pin (1.0: by the buck converter)
 })
@@ -1014,13 +1014,11 @@ SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] not in ("BOOT", "RESET"
 
 SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] != "3VS") + (
     ("DISPLAY", J5_X + 4.0, 16.8, 0.8, 90),)
-# The regulator's output joins the bus's supply run straight below it; the router does the rest.
+# The SGM2210 needs its own local 1.5 uF effective at OUT (rev. B.2, pp. 3, 11).
+# The 0805 fits to its right, above TP3. The bus runs through the centre of C4.1.
 PREROUTED = PREROUTED + (
-    dict(net="+3V3_SENS", pads=("U3.5", "C4.1"), tracks=((0.4, ((70.65, 29.5), (70.65, 31.0))),)),
-    # the sensors' 3.3 V test pad, on the back: a stub from the output capacitor to a via in the pad
-    # (the bottom layer there is kept for ground, so the router cannot reach the pad)
-    dict(net="+3V3_SENS", pads=("TP3.1",), vias=((72.3, 30.6),),
-         tracks=((0.4, ((70.65, 31.0), (71.9, 31.0), (72.3, 30.6))),)),
+    dict(net="+3V3_SENS", pads=("U3.5", "C4.1", "TP3.1"), vias=((72.3, 30.6),),
+         tracks=((0.4, ((70.65, 29.7), (71.4, 29.7), (71.7, 29.4), (72.3, 29.4), (72.3, 30.6))),)),
     # USB supply, as the router drew it on revision 1.0 (25 mOhm from the farther pad): the
     # farther supply pad (A4/B9, left) up past the CC resistor to the protection part's VBUS pin,
     # under the ESD part on the bottom layer to beside the fuse, and the nearer pad (A9/B4)
@@ -2135,13 +2133,13 @@ _splice("I2C_SCL", (74.2, 29.4), (75.0, 16.9),
         ((56.4, 29.4), (58.6, 31.6), (98.2, 31.6), (98.6, 31.2), (98.6, 17.3), (99.0, 16.9)))
 
 # The island's 3.3 V: up the strip as before, but only to y 21, then right on the top layer below
-# the LD2410S's pins, through a branch into its supply pin (J6.8, from below), and up between its
+# the LD2410S's pins, now without the branch to J6.8, and up between its
 # pins and the slot into its row across the bridge. Ground's row starts with its via in that gap.
 STRIP_X = 98.9
 STITCH_PREFER = ((STRIP_X, 11.0),)
 SENSOR_BUS_PLUS_X = 98.8
 SENSOR_BUS_FEEDS = (dict(net="+3V3_SENS", tracks=((0.4, (
-    (72.3, 30.6), (72.3, 21.4), (72.7, 21.0), (96.46, 21.0), (98.0, 21.0), (98.4, 20.6), (98.4, 16.5),
+    (72.3, 29.4), (72.3, 21.4), (72.7, 21.0), (98.0, 21.0), (98.4, 20.6), (98.4, 16.5),
     (SENSOR_BUS_PLUS_X, 16.1), (104.1, 16.1))),)),)
 # (on across the bridge to C9's centre, 0.4 mm as the bus's notes want the supply: the router drew that row
 # at 0.2 mm, a step in open copper at the strip, until 2026-12-13; 0.5 mm from SCL's row below it)
@@ -2310,7 +2308,6 @@ RADAR_GROUPS = (
         # slot's end at y 14.5, 0.7 from the supply row)
         (0.4, ((96.46, 15.0), (102.0, 15.0))),
     )),
-    dict(net="+3V3_SENS", pads=("J6.8",), tracks=((0.4, ((96.46, 21.0), (96.46, 18.78))),)),
     # The light sensor's capacitor C31 from the SCD41's C10, where the router had it on every board
     # before the stretch: on the stretched board it laid a ground track between the two on the top
     # layer instead of on the bottom, and C31 lost its supply in every seed.
@@ -2812,6 +2809,48 @@ PREROUTED = PREROUTED + (
 )
 
 
+# The LD2410S supply (Norman, 2026-12-14). Use U13's switch and layout rules above
+# the fold, clear of both modules. U14.1 faces J6.8. Its 0.30 mm track widens at
+# C41 to the existing 0.40 mm supply width, matching the J6.9 return. The diagonal
+# passes to the left of that return's via. See docs/hardware/rev-2.0-sensor-supply.md.
+PLACEMENT.update({
+    "U14": (74.025, 5.35, 180),
+    "C40": (72.0, 5.52, 90), "C41": (76.6, 7.08, 270),
+    # Offset the pair by 0.35 mm to clear U14's pin-one triangle.
+    "R32": (76.05, 4.525, 90), "R33": (77.15, 4.525, 90),
+})
+POWER_NETS += ("/RADAR_3V3",)
+# Start at C17 to keep it in the panel feed, then route directly from the
+# buck to C40. Without a separate path, 17 mm of J5's 0.2 mm feed also
+# carries the LD2410S load and couples its steps to the panel.
+TRUNKS += (("C17.1", "C2.1"), ("C2.1", "C40.1"))
+GROUND_OFF_POUR += ("C40", "C41", "R32", "R33")
+PREROUTED += (
+    dict(net="ILIM_3V3", pads=("U14.2", "R32.1", "R33.1"), tracks=(
+        (0.2, ((75.0, 5.35), (75.45, 5.35), (75.8, 5.0), (76.05, 5.0), (77.15, 5.0))),)),
+    dict(net="GND", pads=("R32.2", "R33.2"), vias=((76.6, 3.1),), tracks=(
+        (0.2, ((76.05, 4.05), (76.6, 4.05), (77.15, 4.05))),
+        (0.2, ((76.6, 4.05), (76.6, 3.1))),)),
+    dict(net="GND", pads=("U14.5", "U14.7", "C40.2"), vias=((74.025, 3.6), (71.0, 5.04)), tracks=(
+        (0.5, ((74.025, 5.35), (74.025, 3.6))),
+        (0.2, ((74.025, 5.35), (73.05, 5.35), (72.65, 5.35), (72.34, 5.04), (72.0, 5.04))),
+        (0.3, ((72.0, 5.04), (71.0, 5.04))),)),
+    # Escape the strip reserved for ground on top. Keep the enable on the back
+    # and put the width change at C40, as at U13. The router joins the free ends.
+    dict(net="SENS_EN", pads=("U14.4",), vias=((72.4, 3.5),), tracks=(
+        (0.2, ((73.05, 4.7), (72.75, 4.7), (72.4, 4.35), (72.4, 3.5))),
+        (0.2, ((72.4, 3.5), (71.0, 3.5)), "bottom"))),
+    dict(net="+3V3", pads=("U14.6", "C40.1"), tracks=(
+        (0.4, ((70.5, 6.0), (72.0, 6.0))),
+        (0.3, ((72.0, 6.0), (73.05, 6.0))),)),
+    dict(net="RADAR_3V3", pads=("U14.1", "C41.1", "J6.8"), tracks=(
+        (0.3, ((75.0, 6.0), (75.5, 6.0), (76.1, 6.6), (76.6, 6.6))),
+        (0.4, ((76.6, 6.6), (79.5, 6.6), (91.68, 18.78), (96.46, 18.78))),)),
+    dict(net="GND", pads=("C41.2",), vias=((76.6, 8.6),),
+         tracks=((0.4, ((76.6, 7.56), (76.6, 8.6))),)),
+)
+
+
 def P(x, y):
     return VECTOR2I(FromMM(ORIGIN[0] + x), FromMM(ORIGIN[1] + y))
 
@@ -2870,14 +2909,20 @@ def text_box(label):
             pcbnew.ToMM(bb.GetRight()) - ORIGIN[0], pcbnew.ToMM(bb.GetBottom()) - ORIGIN[1])
 
 
-def pad_label_position(board, ref, label, side):
-    """Move `label` beside test pad `ref`: TP_LABEL_GAP between the pad's silkscreen circle and the
-    nearest edge of the letters, the letters centred on the pad across that direction."""
+def test_pad_ring(board, ref):
+    """Centre and outer silk radius after clear_silk, in board mm."""
     fp = board.FindFootprintByReference(ref)
     cx, cy = (pcbnew.ToMM(v) - o for v, o in ((fp.GetPosition().x, ORIGIN[0]), (fp.GetPosition().y, ORIGIN[1])))
     ring = max(pcbnew.ToMM(g.GetRadius()) + pcbnew.ToMM(g.GetWidth()) / 2 for g in fp.GraphicalItems()
                if g.GetClass() == "PCB_SHAPE" and g.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS)
                and g.GetShape() == pcbnew.SHAPE_T_CIRCLE)
+    return cx, cy, ring
+
+
+def pad_label_position(board, ref, label, side):
+    """Move `label` beside test pad `ref`: TP_LABEL_GAP between the pad's silkscreen circle and the
+    nearest edge of the letters, the letters centred on the pad across that direction."""
+    cx, cy, ring = test_pad_ring(board, ref)
     label.SetPosition(P(cx, cy))
     x0, y0, x1, y1 = text_box(label)
     reach = ring + TP_LABEL_GAP
@@ -4271,6 +4316,9 @@ def main():
         start_x["GND"] = STRIP_X      # ground has no feed: its track starts, with its via, on the strip's centre line
         start_x.update({name: MIC_HOP_END_X for name, _, _ in MIC_HOPS})
         timing["placement"] = time.time() - t0 - timing.get("read previous board", 0.0)
+        # With the new C40 trunk a routed EPD_VDD via at (61, 7.8) clips TP21's
+        # ring. Reserve the actual outline for the router's via clearance.
+        tx, ty, tr = test_pad_ring(board, "TP21")
         geo = dict(
             W=W, H=H,
             cutouts=[(SLOT_X[0], y1, SLOT_X[1], y2) for y1, y2 in SLOTS_Y] + list(TONGUE_CUTOUTS),
@@ -4318,12 +4366,13 @@ def main():
             # with its two vias, pin 5 into the centre land.
             # The small parts of GROUND_OFF_POUR: their ground land takes only the router's 0.2 mm track to
             # its via.
-            no_pour_pads={"U10", "U13", *GROUND_OFF_POUR},
+            no_pour_pads={"U10", "U13", "U14", *GROUND_OFF_POUR},
             stitch_pitch=STITCH_PITCH, stitch_subgrid=STITCH_SUBGRID, stitch_clear=STITCH_CLEAR, stitch_apart=STITCH_APART,
             stitch_extra=STITCH_EXTRA, stitch_avoid=stitch_avoid(), stitch_prefer=STITCH_PREFER,
             stitch_under=(MODULE[0] - 12.75, ROW_TOP + 1.05, MODULE[0] + 12.75, ROW_BOTTOM - 1.05) if STITCH_UNDER_MODULE else None,
             # no routed via under a label either (2026-11-22, Norman), nor within 0.15 mm of its letters
-            via_avoid=[(x0 - 0.15, y0 - 0.15, x1 + 0.15, y1 + 0.15) for x0, y0, x1, y1 in LABEL_BOXES],
+            via_avoid=[(x0 - 0.15, y0 - 0.15, x1 + 0.15, y1 + 0.15) for x0, y0, x1, y1 in LABEL_BOXES]
+                      + [(tx - tr, ty - tr, tx + tr, ty + tr)],
             pour_edge=POUR_EDGE,
             via_cost=float(next((x.split('=')[1] for x in sys.argv[1:] if x.startswith('--via-cost=')), 30)),
             debug="--debug" in sys.argv[1:],

@@ -2,32 +2,38 @@
 
 **Rev 2.0 · Review incomplete · Not ordered · Not frozen**
 
-Resolve the sensor supply questions below in a full pre-order review before preparing an order. **No owner decision is needed
-to start that review.** Five assembled boards at JLCPCB remain the plan.
+Proceed to a full pre-order check of the [revised sensor and radar supplies](rev-2.0-sensor-supply.md)
+and the rest of the board. **No owner decision is needed to start that review.**
+Five assembled boards at JLCPCB remain the plan.
 
 ## Candidate recorded on 2026-12-14
 
-Baseline `f4b10a0`. No approved order file hashes yet. Compare the current hardware,
-case, pin map, generator and manufacturing inputs with this baseline before relying on it.
+The candidate is `eaf60af` plus the 2026-12-14 sensor supply split in this worktree.
+No approved order file hashes yet. Use the actual hardware, case, pin map, generator
+and manufacturing files, including the changes since the earlier baseline `f4b10a0`.
 
 The [December 14 review, second run](rev-2.0-review-fix-2026-12-14.md#second-run-codex)
 passed the file checks on incrementally routed copper. It did not establish order readiness.
 
-- **Sensor supply.** U3 is now SGM2210-3.3 (C5151474). Verify effective local capacitance
-  at C4 and the total including C9, tolerances, bias, temperature and any module. The
-  report documents a local recommendation gap, without proving instability. Check the
-  base board separately from the optional LD2410S. Its reported coincident peak with
-  U6 is 323.48 mA against 300 mA regulation, without demonstrated overlap duration or
-  brownout. Keep this option unverified until resolved. The LD2412 uses switched 5 V.
-  Do not silently remove either option or ask Norman to select a capacitor.
+- **Sensor supply correction verified.** The local bypass (C4) now matches the 4.7 µF
+  capacitor on the island (C9). The LD2410S uses the main converter through its own
+  switch (U14), enabled with the sensor regulator (U3). The LD2412 retains switched
+  5 V. Norman approved the split and routing. Full seed 6, board audit, case and
+  fabrication read-back passed for 86 placements. See the [analysis and routed
+  paths](rev-2.0-sensor-supply.md). Recheck unloaded CO₂ ripple, shared ground and
+  the main converter's simultaneous radio, display and radar steps. Stacked model
+  extremes can cross 3.0 V at J6.8. Check the credibility of these cases, source
+  limits, startup, reset, SHT45 supply slew and ripple before freeze. The optional
+  module's capacitance, peak waveform and detection quality remain unverified.
+  Test one module first.
 - **Review coverage.** The assigned assembly reviewer missed the planted U7 rotation.
   Another reviewer caught it in the test copy. Repeat independent assembly calibration
-  in the full review. Compare the full routing output with the incremental candidate
+  in the full review. Compare the final full routing output with this candidate
   and verify every change before freezing.
 - The [December 13 delta report](rev-2.0-preorder-check-2026-12-13-delta.md) applies to
   the earlier circuit. Since then `f5848d0` replaced the USB input and regulators.
   VBUS feeds +5V directly. U10 and the R31/C36 network are gone. U13 still switches
-  radar power. The previous transient verdict cannot certify this design.
+  the 5 V option. The previous transient verdict cannot certify this design.
 - Review the current input, startup, plug interruptions, sensor supply recovery after a
   sag and the consequences of having no input fuse or board-wide current limiter.
   Check U1, U2, L1 and U3 against the actual BOM, layout and load. Include the C9 and
