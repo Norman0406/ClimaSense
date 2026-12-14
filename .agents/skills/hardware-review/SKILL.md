@@ -13,7 +13,8 @@ in the checkout, commits, uploads or orders. Work in a disposable copy for check
    scope review the local diff, or the latest hardware change if clean. Say what was covered.
 2. Trace affected nets, neighbouring copper, assembly files, enclosure and firmware dependencies.
    Select relevant sections of `.agents/skills/preorder-check/checklist.md`. Compare the actual
-   parts and files with maker evidence and prior decisions. Run applicable schematic, routed
+   parts and files with maker evidence. Check the assumptions and acceptance scope of affected
+   decisions, even when the decision text and component are unchanged. Run applicable schematic, routed
    board, audit and fabrication checks where possible. Record missing inputs and skipped checks.
 3. Try to disprove each consequential concern with an independent calculation, drawing or
    file comparison. Merge duplicates and apply the policy. State whether the change invalidates

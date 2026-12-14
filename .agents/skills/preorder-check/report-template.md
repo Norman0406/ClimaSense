@@ -61,7 +61,10 @@ Which ran, which did not and why; their findings and how each was settled (false
 ## Review quality
 - Calibration: planted faults, found by whom, missed ones and the re-run.
 - Blind findings and how each was settled.
-- Decision audit: claims confirmed / refuted / unproven.
+- Decision audit by claim ID, including mandated parts and accepted risks. Link the
+  dependencies, invalidation conditions, verdict and evidence in the evidence appendix.
+- For critical claims record the independent methods, shared assumptions, conflicts and
+  disposition of any gaps. Link both final whole-board loss reviews to the candidate SHA.
 - Red team per round, final blind review, prosecutor: points and how each was settled.
 - Doubts weighed and rejected, with the reason.
 

@@ -3,7 +3,8 @@
 Fill in `<RUN>` (the run folder's absolute path) and the other placeholders. Each brief is the whole
 context the agent gets: never add your hypothesis, your findings or the project's reasoning, except
 where a brief says so. Start each agent as `runtimes.md` says for your agent (a fresh subagent, not
-a fork of your own conversation); start the agents of one phase together so they run in parallel.
+a fork of your own conversation). Use parallel batches within available slots. Keep each brief
+isolated even when agents run sequentially. Never drop a role because of a concurrency limit.
 
 **Models.** Each brief names a role, never a product: **M1** the strongest model (the one the run
 itself uses), **M2** a second strong model that is not M1, **M3** a faster model for agents that only
@@ -58,7 +59,8 @@ Common block, put at the top of every **blind** brief:
 
 ## Planter (calibration), model M2, effort E-std
 > You test whether a review finds real faults. In `<RUN>/blind/` are copies of the files of a board
-> under review (the originals are in `<RUN>/clean/`; do not touch those). Put four to six faults
+> under review (the originals are in `<RUN>/clean/`; do not touch those). Put one fault per
+> assigned specialist brief (including separate tests for both footprint reviewers when assigned)
 > into these files that would each make the boards fail or unable to be assembled, and that a careful reviewer with the makers' documents can find. Mix the kinds, for
 > example: two pins of an IC swapped in the netlist and schematic export; a polarized part turned
 > 180° in the placement file; a BOM line whose part number has the wrong voltage rating or package;
@@ -68,7 +70,7 @@ Common block, put at the top of every **blind** brief:
 > you change the board copy, regenerate the affected Gerbers in `<RUN>/blind/` with `kicad-cli`
 > (read `hardware/rev-2.0/tools/gen_fab.py` for the options); change the PDF only if the fault would
 > show there. Leave no trace in the files (no comments, no changed dates you can avoid). Write the
-> key, each fault with file, location, original and planted value, to `<RUN>/calibration/KEY.md`.
+> key, each fault with assigned reviewer, file, location, original and planted value, to `<RUN>/calibration/KEY.md`.
 > Do not write anything else anywhere.
 
 In a **delta run** add: "Plant at least one fault in each of these areas: <areas to be reviewed, with
@@ -94,26 +96,47 @@ for it (copy their text into the brief), and its own focus. Result file `<RUN>/f
 > place in these files, and for each say what check, on the files and with which source, would have
 > caught it, and run that check. Result `<RUN>/findings/blind-premortem.md`.
 
+## Whole-board loss reviewers (phase 10), M1 and M2, both E-max
+
+Start two fresh agents with the common blind block and product facts from `blind/CONTEXT.md`.
+Give each only its own approach below. Both assess the complete unmodified candidate.
+
+> Focus exclusively on credible failures that could lose the batch, cause damage or
+> require a new PCB. Check each supported configuration. Trace each failure to the
+> actual files, independently seek primary evidence and try to disprove it. State what
+> would fail, why, recoverability, assumptions, evidence and remaining uncertainty.
+> List what you checked even if you find nothing. No quota or cosmetic suggestions.
+
+- M1 starts from intended operation. Trace startup, power paths, timing, interfaces
+  and foreseeable faults through the schematic, actual layout and component limits.
+  Write `<RUN>/findings/loss-operation.md`.
+- M2 starts from what the assembler will build. Reconstruct the assembled board from
+  Gerbers, drills, BOM, placement and order settings. Compare with package drawings,
+  nets, polarity, electrical requirements and physical fit. Write `<RUN>/findings/loss-assembly.md`.
+
 ## Claim extractor (phase 5), model M3, effort E-std
 > Read `docs/decisions.md`, `AGENTS.md`, every `REVIEW*.md`, every `docs/hardware/*.md` and the
 > comments of `hardware/rev-2.0/tools/gen_pcb.py`, `gen_footprints.py`, `route_board.py`,
 > `gen_fab.py`. List every technical claim that the board's correctness depends on, one per line,
 > stated as a plain claim without its reasoning or source ("The BMP581's INT pin may be tied to
 > ground", "No via is needed beside the USB data lines' layer change", "J1's contact lands are
-> HRO's"). Leave out product choices (which part does a job, board size, orientation, fab and
-> quantity, hand-soldering of the radar) and process rules (how the project checks things). Give each
-> claim an ID and the file and line it comes from. Write `<RUN>/findings/claims.md`.
+> HRO's"). Exclude preferences and procedural instructions themselves. Extract the
+> technical assumptions behind them, including component suitability, process capability
+> and conditions of accepted risks. Include implicit dependencies even in older decisions.
+> Give each claim an ID, origin and relevant parts, operating modes, loads, firmware
+> behaviour or process limits. Write `<RUN>/findings/claims.md`.
 
-In a **delta run** replace the first sentence's sources with: "Read `git diff <BASE END>..HEAD` of
-the same files, and list only claims that this diff adds or changes", and add the base's unproven
-claims and the claims resting on a document with a newer revision (from phase 2) to the list given
-to the verifiers yourself, by their old IDs.
+In a **delta run** give the extractor the base claim dependencies, delta map, source
+revision changes and relevant diffs. Apply phase 5 of delta mode, preserving prior IDs.
+Keep the base verdicts and reasoning out of the verifier briefs.
 
 ## Claim verifier (phase 5), model M2, effort E-std
 > Below are claims about a circuit board (ClimaSense revision 2.0; its files are in `<RUN>/clean/`).
 > For each claim decide from primary sources (makers' documents, standards, JLCPCB's published
 > capabilities) and your own calculation whether it is **confirmed**, **refuted** or **unproven**.
 > Give the source (document, revision, page or figure, URL) or the calculation for each verdict.
+> For failures risking the batch, damage or a new board, seek a second independent
+> method. State shared assumptions, conflicting results or why no second method applies.
 > "The designers said so" is not a source. Write `<RUN>/findings/claims-verified-<batch>.md`.
 > Claims: <about 15 claims, ID and text only>
 

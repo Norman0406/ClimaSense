@@ -18,6 +18,32 @@ The reviewer owns technical triage and gives Norman one recommended next action.
   units remain the plan. Compare two versus five only with actual quotes, including setup,
   shipping and the cost of a later batch. Never change quantity automatically.
 
+## Checking past decisions
+
+Approval establishes what was agreed. Technical claims still need evidence for the current
+candidate. Classify each consequential statement in the [decision log](../decisions.md)
+separately, including claims implicit in older entries.
+
+| Type | What reviewers do |
+| --- | --- |
+| Product requirement | Preserve Norman's goal or mandated part. Test whether the implementation can meet it. Escalate a demonstrated conflict with one recommendation. |
+| Engineering decision | Check suitability against actual loads, operating modes, parts and assembly conditions. Approval alone never turns an implementation into a requirement. |
+| Accepted risk | Confirm the original failure, exposure and consequences still match the explicit acceptance. Reopen if evidence, likelihood, impact or scope changes materially. |
+
+Ordinary work respects settled choices. Scoped reviews challenge assumptions affected by
+the change, including unchanged parts that share a supply or depend on firmware timing.
+The full pre-order audit independently rechecks all critical claims. Delta reviews inherit
+only evidence whose inputs still hold. Carry uncertain scope forward for investigation.
+Once frozen, follow the reopening rule below.
+
+For a credible batch failure, damage or a required PCB revision, use two independent
+methods where practical. For example, compare a pin-by-pin check against the maker's
+drawing with a reconstruction from the exported placement file and actual pad positions.
+Two agents repeating one calculation share its blind spots. Document shared assumptions,
+resolve disagreements from evidence and never settle them by vote. If a second method
+is unavailable, state why and what remains uncertain. Hold if the gap could hide a material
+failure. Keep this evidence in the technical appendix.
+
 ## Triage before proposing changes
 
 Start with errors repeated across every board, assembly mistakes, damage in normal or
