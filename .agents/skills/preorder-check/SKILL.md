@@ -246,6 +246,15 @@ to `DELTA.md` with the areas its documents bear on). Full
   analyser that applies runs, and every finding cites a design anchor and a source.
 
 ### 1. Reproduce from the generators
+Before the schematic check, establish the intended connections independently of KiCad's
+export. The ignored `build/expected_netlist.json` may be missing or stale across worktrees.
+In the isolated copy derive it from the candidate's committed circuit-building functions
+in memory, without calling the schematic writer, or use a verified same-candidate copy.
+Record the source, SHA-256 and any discrepancy with cached data. Never copy the actual
+KiCad netlist into the expected file or tune the expected result to make a mismatch pass.
+Investigate differences against design intent. Missing independent evidence leaves the
+comparison incomplete. Repeat for phase 10 and after connectivity changes.
+
 Everything later is judged on files you made yourself in this run:
 `gen_footprints.py`, a full `gen_pcb.py` (no `--keep`, use the committed `ROUTE_SEED`
 without a seed sweep), `check_schematic.py`, `check_pcb.py --require-routed`,
