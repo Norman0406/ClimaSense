@@ -3104,6 +3104,7 @@ def clear_silk_vias(board_file):
     """Keep the silkscreen off the vias (review and fix of 2026-12-14, L8): `AGENTS.md` asks for
     silkscreen to be checked against vias by hand, because KiCad does not report a mark on a covered
     via; the blind layout review counted 26 outline lines and marks printed over vias and one label.
+    "Off" means at least KiCad's silkscreen clearance from the via's copper.
     Runs on the filled board, after the stitching and patch vias are placed: an outline line of a
     footprint from KiCad's libraries is cut back to KiCad's silkscreen clearance (m_SilkClearance)
     from the via's copper; a piece shorter than its own width is left out, as in clear_silk. The
@@ -3121,6 +3122,8 @@ def clear_silk_vias(board_file):
             ps = pcbnew.SHAPE_POLY_SET()
             v.TransformShapeToPolygon(ps, pcbnew.F_Cu, 0, _ARC_ERR, pcbnew.ERROR_OUTSIDE)
             vias.append((v, ps))
+    box = lambda ps: ps.BBox()
+    vboxes = [box(ps) for v, ps in vias]
     report, left = [], []
     mm = lambda p: f"({pcbnew.ToMM(p.x) - ORIGIN[0]:.2f}, {pcbnew.ToMM(p.y) - ORIGIN[1]:.2f})"
     items = [(None, d) for d in board.GetDrawings()]
@@ -3133,7 +3136,12 @@ def clear_silk_vias(board_file):
             g.TransformTextToPolySet(body, 0, _ARC_ERR, pcbnew.ERROR_OUTSIDE)
         else:
             g.TransformShapeToPolygon(body, g.GetLayer(), 0, _ARC_ERR, pcbnew.ERROR_OUTSIDE)
-        hit = [v for v, ps in vias if _overlaps(body, ps)]
+        # on a via or nearer to its copper than KiCad's silkscreen clearance (the red team of round 3 found
+        # lines 0.035 and 0.085 mm from a via that only an overlap test let through)
+        bb = box(body)
+        bb.Inflate(clearance + FromMM(0.5))   # wider than any line it may cut against
+        near = [(v, ps) for (v, ps), vb in zip(vias, vboxes) if bb.Intersects(vb)]
+        hit = [v for v, ps in near if _overlaps(body, ps) or _nearest_pair(body, ps)[0] < clearance - margin]
         if not hit:
             continue
         name = g.GetText() if g.GetClass() in ("PCB_TEXT", "PCB_FIELD") else g.GetShapeStr()
@@ -3145,7 +3153,7 @@ def clear_silk_vias(board_file):
             raise SystemExit(f"clear_silk_vias: the silkscreen {name} of {fp.GetReference() if fp else 'the board'} "
                              f"lies on a via; move it or the via")
         keep = []
-        for ps in (ps for v, ps in vias if _overlaps(body, ps) or _nearest_pair(body, ps)[0] < clearance + g.GetWidth()):
+        for ps in (ps for v, ps in near if _overlaps(body, ps) or _nearest_pair(body, ps)[0] < clearance + g.GetWidth()):
             k = pcbnew.SHAPE_POLY_SET(ps)
             k.Inflate(clearance + g.GetWidth() // 2 + margin, pcbnew.CORNER_STRATEGY_ROUND_ALL_CORNERS, _ARC_ERR)
             keep.append(k)
