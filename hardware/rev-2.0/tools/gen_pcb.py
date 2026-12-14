@@ -276,11 +276,18 @@ PLACEMENT = {
 UP_ARROW = (43.5, 28.0, 0.9, 30.4)
 
 # the board name and the "Up" under the arrow stand on one line, in one size
-NAME_Y, NAME_SIZE = 32.2, 1.0
+NAME_Y = 32.2
 # JLCPCB's smallest silkscreen (capabilities page, read 2026-11-24): letters 1.0 mm high, lines
 # 0.15 mm wide. Labels are drawn at least that high, and the outlines that library footprints
 # bring along (0.12 mm) are widened when a part is placed.
 SILK_TEXT_MIN, SILK_LINE_MIN = 1.0, 0.15
+# The lettering is drawn 0.1 mm higher and 0.03 mm bolder than those limits, so that it does not stand
+# on them (2026-12-14, review-fix: every letter was exactly at JLCPCB's minimum); the stroke keeps
+# JLCPCB's preferred 1:6 of the height or better. The test pads' labels on the back and the outlines stay at 0.15 mm: the labels have no room
+# (TP_LABELS below), at 0.18 the SGP41's pin-1 mark has no room between its lands, and the project's own footprints would differ from their
+# library.
+SILK_TEXT, SILK_STROKE = 1.1, 0.18
+NAME_SIZE = SILK_TEXT
 # JLCPCB's least distance from silkscreen to a pad (capabilities page, "Pad to Silkscreen"): the
 # library outlines come to 0.08 mm of the pads once they are 0.15 mm wide, so every footprint's
 # outline is cut back where it comes nearer than this to a solder mask opening on its side, a test
@@ -1661,7 +1668,7 @@ PLACEMENT.update({"R29": (20.8, 31.3, 0),    # 100 ohm (33 until 2026-12-12) in 
 # SGP41's moves below its part to make room for the light sensor's
 SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] not in ("QWIIC", "SGP41")) + (
     ("QWIIC", 49.8, 3.3, 0.8),            # lying, 0.4 mm right of J2's courtyard
-    ("VEML6031", 95.6, 6.2, 0.8),         # between the light sensor and the SGP41
+    ("VEML6031", 95.7, 6.2, 0.8),         # between the light sensor and the SGP41 (0.1 mm right since its letters are 1.1 mm high, 2026-12-14)
     ("SGP41", 96.3, 12.0, 0.8),           # below its part, above the cut-out
     ("ICS-43434", 82.6, 31.3, 0.8))       # left of the microphone (2026-12-07, Norman; below it,
                                           # C30's ground via lay under the letters). 1.5 mm lower
@@ -4135,7 +4142,7 @@ def main():
     # --- silkscreen labels ---------------------------------------------------
     # Reference designators are not printed (see above); these few labels are.
     for text, x, y, size, *angle in SILK_LABELS:
-        size = max(size, SILK_TEXT_MIN)
+        size = max(size, SILK_TEXT)
         label = pcbnew.PCB_TEXT(board)
         label.SetText(text)
         if angle:
@@ -4143,7 +4150,7 @@ def main():
         label.SetPosition(P(x, y))
         label.SetLayer(pcbnew.F_SilkS)
         label.SetTextSize(VECTOR2I(FromMM(size), FromMM(size)))
-        label.SetTextThickness(FromMM(0.15))
+        label.SetTextThickness(FromMM(SILK_STROKE))
         board.Add(label)
         LABEL_BOXES.append(text_box(label))
     for ref, (text, side, *nudge) in TP_LABELS.items():
@@ -4152,6 +4159,8 @@ def main():
         # the pads are on the back: their labels too, mirrored so that they read from there
         label.SetLayer(pcbnew.B_SilkS if ref in BACK_SIDE else pcbnew.F_SilkS)
         label.SetMirrored(ref in BACK_SIDE)
+        # the test pads' labels stay at JLCPCB's minimum: at 0.18 mm stroke two pairs of them and BSY
+        # and its via come nearer than the audit allows (2026-12-14, review-fix)
         label.SetTextSize(VECTOR2I(FromMM(SILK_TEXT_MIN), FromMM(SILK_TEXT_MIN)))
         label.SetTextThickness(FromMM(0.15))
         board.Add(label)
@@ -4174,7 +4183,7 @@ def main():
         t.SetMirrored(True)
         t.SetTextAngleDegrees(angle)
         t.SetTextSize(VECTOR2I(FromMM(NAME_SIZE), FromMM(NAME_SIZE)))
-        t.SetTextThickness(FromMM(0.15))
+        t.SetTextThickness(FromMM(SILK_STROKE))
         t.SetPosition(P(0, 0))
         board.Add(t)
         texts.append(t)
