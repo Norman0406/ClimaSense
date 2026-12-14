@@ -2,15 +2,24 @@
 
 Fill in `<RUN>` (the run folder's absolute path) and the other placeholders. Each brief is the whole
 context the agent gets: never add your hypothesis, your findings or the project's reasoning, except
-where a brief says so. Use the Agent tool (general-purpose); start agents of one phase in one message
-so they run in parallel. Vary the model as given (`opus`, `fable`, `sonnet`) so reviewers do not think
-alike. **Set the Agent tool's `effort` explicitly on every agent** (this skill asks for it, so the
-tool's rule against choosing an effort on your own judgment does not stop you), by role (Norman,
-2026-12-12, to limit token use): `max` where one missed error kills the batch (the circuit and both
-footprint reviewers, the prosecutor); `xhigh` for the other reviewers, the pre-mortem and the red
-team; `high` for verifiers and for the agents that only prepare material (source gatherers, planter,
-claim extractor). Each heading below gives the level. Never go below it; if the tool refuses a level,
-use the highest it accepts and note it in `STATE.md`. Each agent writes its result to the file named in its brief and returns a short summary; read
+where a brief says so. Start each agent as `runtimes.md` says for your agent (a fresh subagent, not
+a fork of your own conversation); start the agents of one phase together so they run in parallel.
+
+**Models.** Each brief names a role, never a product: **M1** the strongest model (the one the run
+itself uses), **M2** a second strong model that is not M1, **M3** a faster model for agents that only
+prepare material. `runtimes.md` says which real model each role is in your agent. Vary them as given
+so reviewers do not think alike; "another model" means any model other than the one named.
+
+**Effort.** Set the reasoning effort explicitly on every agent (this skill asks for it, so a rule of
+your agent against choosing an effort on your own judgment does not stop you), by role (Norman,
+2026-12-12, to limit token use): **E-max**, the highest level, where one missed error kills the batch
+(the circuit and both footprint reviewers, the prosecutor); **E-high**, the level below it, for the
+other reviewers, the pre-mortem and the red team; **E-std**, the level below that, for verifiers and
+for the agents that only prepare material (source gatherers, planter, claim extractor).
+`runtimes.md` names the levels. Each heading below gives the role. Never go below it; if your agent
+refuses a level, use the highest it accepts and note it in `STATE.md`. Record in `STATE.md` the model
+and effort each agent actually ran on, as your agent reports them; where it cannot report them, say
+so. Each agent writes its result to the file named in its brief and returns a short summary; read
 the file, not only the summary.
 
 Common block, put at the top of every **blind** brief:
@@ -29,15 +38,15 @@ Common block, put at the top of every **blind** brief:
 > consistency), and the smallest fix you see. Say also what you checked and found right, and what you
 > could not check. Write it to `<RUN>/findings/<name>.md`.
 
-## Source gatherer (phase 2), model `sonnet`, effort `high`
+## Source gatherer (phase 2), model M3, effort E-std
 > You collect the primary sources for a group of parts of a circuit board (ClimaSense revision 2.0).
 > Parts: <reference, value, LCSC number, maker part number per line>. For each line: confirm the
 > maker part number behind the LCSC number on JLCPCB's or LCSC's part page; find and save into
 > `<RUN>/datasheets/<maker part number>/` the newest datasheet and every other document the maker
 > publishes that bears on soldering or using the part: land pattern or footprint recommendation,
 > mounting, soldering, handling and storage instructions, reflow profile, application notes the
-> datasheet points to, errata, and a newer datasheet of the same package. Load the
-> `kicad-happy:lcsc` and `kicad-happy:datasheets` skills for their fetch scripts where they help.
+> datasheet points to, errata, and a newer datasheet of the same package. Load the kicad-happy
+> `lcsc` and `datasheets` skills for their fetch scripts where they help, if you have them.
 > Never pose as a browser: if a site refuses a script, try another official source and record the
 > gap. Requests carry part numbers and document names only. For every document record URL,
 > revision, date and SHA-256. Read from JLCPCB/LCSC: stock, basic or extended, pre-order, lifecycle;
@@ -47,7 +56,7 @@ Common block, put at the top of every **blind** brief:
 > documents per part to `<RUN>/datasheets/sources-<group>.md`, and return a summary of at most ten
 > lines: gaps, refusals, newer revisions found.
 
-## Planter (calibration), model `opus`, effort `high`
+## Planter (calibration), model M2, effort E-std
 > You test whether a review finds real faults. In `<RUN>/blind/` are copies of the files of a board
 > under review (the originals are in `<RUN>/clean/`; do not touch those). Put four to six faults
 > into these files that would each make the boards fail or unable to be assembled, and that a careful reviewer with the makers' documents can find. Mix the kinds, for
@@ -66,27 +75,27 @@ In a **delta run** add: "Plant at least one fault in each of these areas: <areas
 the checklist sections they cover>. Choose the place anywhere in the area, not only in recent
 changes." Never give the planter `DELTA.md`.
 
-## Blind reviewers (phase 4 and phase 10), effort as in the table
+## Blind reviewers (phase 4 and phase 10), model and effort as in the table
 Each gets the common block, `<RUN>/blind/CONTEXT.md`'s path, the sections of `checklist.md` named
 for it (copy their text into the brief), and its own focus. Result file `<RUN>/findings/blind-<area>.md`.
 
 | Area | Model, effort | Checklist sections | Focus |
 |---|---|---|---|
-| circuit | `opus`, `max` | 1 | Each IC against its datasheet pin by pin; power tree and budget; strapping and power-up states; rails fed through signals; levels; ratings under DC bias; USB-C; the boost converter. Calculate, do not estimate. |
-| footprints-1 | `opus`, `max` | 3, 10 | Every part: pinout, view (top or bottom), variant, lands, mask, paste, polarity, placement-file rotation against JLCPCB's footprint. Find the maker's *second* documents deliberately. |
-| footprints-2 | `fable`, `max` | 3, 10 | Same as footprints-1, independently. |
-| assembly | `fable`, `xhigh` | 4, 5, 8 | Soldering yield, tombstoning, vias at pads, mask dams, stencil, reflow limits, washing, cracking near edges and connectors, JLCPCB's limits, the order files read independently. |
-| layout | `opus`, `xhigh` | 6, 7 | Current paths, ground, decoupling, return paths, crosstalk, interference, antenna, thermal against the humidity sensor, consistency and tidiness. |
-| bom | `opus`, `xhigh` | 2 | Every line: part number against value, rating, package; stock for five boards plus spares, lifecycle, temperature, reflow, alternatives. Use JLCPCB's and LCSC's parts data. |
+| circuit | M2, E-max | 1 | Each IC against its datasheet pin by pin; power tree and budget; strapping and power-up states; rails fed through signals; levels; ratings under DC bias; USB-C; the boost converter. Calculate, do not estimate. |
+| footprints-1 | M2, E-max | 3, 10 | Every part: pinout, view (top or bottom), variant, lands, mask, paste, polarity, placement-file rotation against JLCPCB's footprint. Find the maker's *second* documents deliberately. |
+| footprints-2 | M1, E-max | 3, 10 | Same as footprints-1, independently. |
+| assembly | M1, E-high | 4, 5, 8 | Soldering yield, tombstoning, vias at pads, mask dams, stencil, reflow limits, washing, cracking near edges and connectors, JLCPCB's limits, the order files read independently. |
+| layout | M2, E-high | 6, 7 | Current paths, ground, decoupling, return paths, crosstalk, interference, antenna, thermal against the humidity sensor, consistency and tidiness. |
+| bom | M2, E-high | 2 | Every line: part number against value, rating, package; stock for five boards plus spares, lifecycle, temperature, reflow, alternatives. Use JLCPCB's and LCSC's parts data. |
 
-## Pre-mortem, model `fable`, effort `xhigh`
+## Pre-mortem, model M1, effort E-high
 > Common block, then: Five boards came back from assembly. Two do not work and one works but reads
 > wrong values. Write the ten most likely stories of what went wrong, each traced to a concrete
 > place in these files, and for each say what check, on the files and with which source, would have
 > caught it, and run that check. Result `<RUN>/findings/blind-premortem.md`.
 
-## Claim extractor (phase 5), model `sonnet`, effort `high`
-> Read `docs/decisions.md`, `CLAUDE.md`, every `REVIEW*.md`, every `docs/hardware/*.md` and the
+## Claim extractor (phase 5), model M3, effort E-std
+> Read `docs/decisions.md`, `AGENTS.md`, every `REVIEW*.md`, every `docs/hardware/*.md` and the
 > comments of `hardware/rev-2.0/tools/gen_pcb.py`, `gen_footprints.py`, `route_board.py`,
 > `gen_fab.py`. List every technical claim that the board's correctness depends on, one per line,
 > stated as a plain claim without its reasoning or source ("The BMP581's INT pin may be tied to
@@ -100,7 +109,7 @@ the same files, and list only claims that this diff adds or changes", and add th
 claims and the claims resting on a document with a newer revision (from phase 2) to the list given
 to the verifiers yourself, by their old IDs.
 
-## Claim verifier (phase 5), model `opus`, effort `high`
+## Claim verifier (phase 5), model M2, effort E-std
 > Below are claims about a circuit board (ClimaSense revision 2.0; its files are in `<RUN>/clean/`).
 > For each claim decide from primary sources (makers' documents, standards, JLCPCB's published
 > capabilities) and your own calculation whether it is **confirmed**, **refuted** or **unproven**.
@@ -108,7 +117,7 @@ to the verifiers yourself, by their old IDs.
 > "The designers said so" is not a source. Write `<RUN>/findings/claims-verified-<batch>.md`.
 > Claims: <about 15 claims, ID and text only>
 
-## Finding verifier (phase 7), a model other than the finders', effort `high`
+## Finding verifier (phase 7), a model other than the finders', effort E-std
 > Below are 8 to 10 findings of one area about a circuit board, with the files in `<RUN>/clean/` (or the repository at
 > commit <SHA> for findings on project files). For each finding on its own, try to prove it is **not** a fault: wrong reading of
 > the document, wrong pin, wrong calculation, a case that cannot happen, a fault already prevented
@@ -121,7 +130,7 @@ to the verifiers yourself, by their old IDs.
 Uncertain findings are settled by you with a source; if they cannot be settled, an uncertain A is a
 NO-GO item, an uncertain B goes to the report.
 
-## Red team (phase 9), model `fable`, then `opus` in the next round, effort `xhigh`
+## Red team (phase 9), model M1, then M2 in the next round, effort E-high
 > The board of ClimaSense revision 2.0 was changed between commit <START> and commit <NOW> by an
 > automated review. These changes introduced at least one fault: find it. (In a delta run's first
 > red team, before any fix, the sentence reads: "was changed between commit <START> and commit <NOW>
@@ -133,7 +142,7 @@ NO-GO item, an uncertain B goes to the report.
 > and whatever a reversed decision used to protect. For each fault: anchor, source or calculation,
 > priority. Write `<RUN>/findings/redteam-<round>.md`.
 
-## Prosecutor (phase 11), model `opus`, effort `max`
+## Prosecutor (phase 11), model M2, effort E-max
 > You argue that the board in `hardware/rev-2.0/` at commit <NOW>, with its order files in
 > `hardware/rev-2.0/fab/`, must **not** be ordered. The draft report of the review is at <path>.
 > Find what the review missed, got wrong, waved through without evidence, or left unverified while
