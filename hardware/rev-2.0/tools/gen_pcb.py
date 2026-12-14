@@ -492,8 +492,9 @@ PREROUTED = (
     # and on from pin 2 into the centre land, 0.25 mm wide as the router's tab from pin 4 (2026-12-08, second
     # pre-order check, B4: the router's tab took pin 2's whole 0.4 mm height, which with this link gave pin 2
     # 0.7 mm of copper against 0.3 on the other pins; route_board.py draws no tab where one is drawn by hand)
+    # Follow the island return through the bend so the two widths share one centre line.
     dict(net="GND", pads=("C11.2", "U7.2", "U7.7"), tracks=(
-        (0.3, ((65.6, 9.5), (66.2, 9.5), (66.4, 9.3), (67.1, 9.3))),
+        (0.3, ((65.6, 9.5), (66.1, 9.5), (66.3, 9.3), (67.1, 9.3))),
         (0.25, ((67.1, 9.3), (67.9, 9.3))),
     )),
     # BMP581 (U8, centre 55.0 / 24.95, pads 0.30 x 0.325 mm on 0.5 mm pitch): a stub of
