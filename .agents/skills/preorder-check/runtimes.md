@@ -51,8 +51,9 @@ What every section must give:
   and High); the run itself at `max`. Never `ultra`: it starts subagents of its own, outside this
   skill's briefs. Which models accept `max` and `xhigh` is not published (only that Luna goes up to
   Max): if a level is refused, the highest accepted, as `agents.md` says.
-- **kicad-happy:** its skills are standard `SKILL.md` folders (repository `aklofas/kicad-happy`'s
-  `skills/`). Codex has them only if Norman installed them into `~/.agents/skills/`; otherwise every
-  kicad-happy analysis is a stated gap.
+- **kicad-happy:** look for installed skills under `~/.agents/skills/` or the local plugin
+  `~/.claude/plugins/cache/kicad-happy/kicad-happy/<version>/skills/`. Use a single
+  installed version, read the relevant skill before running its scripts and record the
+  path and version. Record missing tools or failed analyses as gaps. Never install tools.
 - **Staying awake:** no tool; the computer must not sleep during the run (Norman's to arrange).
 - **Commit attribution:** none unless Codex's instructions give one.

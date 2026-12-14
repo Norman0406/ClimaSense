@@ -198,7 +198,7 @@ to `DELTA.md` with the areas its documents bear on). Full
   unchanged area, and say which were taken from it.
 - **3.** The `clean/` export is complete as in a full run: reviewers see the whole board, never
   the map, the base or the list of changes (telling them where to look would make them less blind).
-  The planter plants three to five faults, **at least one in each area to be reviewed**, anywhere in
+  The planter plants one fault per assigned specialist brief, anywhere in
   that area's whole scope, not only where the changes are.
 - **4.** Only the touched areas' reviewers, each reviewing its **whole** area with the same brief
   as in a full run. Both footprint reviewers run when footprints are touched. The pre-mortem always
@@ -262,7 +262,7 @@ finding. Save every output in `evidence/`.
 - **Sources, by agents.** Split the BOM lines into five to eight groups of related parts (for
   example: passives; regulators and the protection switch; the sensors; the microphone and the light
   sensor; connectors, switches and the LED; the module and the display circuit; the radar
-  footprints). Start one **source gatherer** (`agents.md`) per group, all in one message. Each finds,
+  footprints). Start one **source gatherer** (`agents.md`) per group in parallel batches. Each finds,
   for every line of its group, the maker part number, the newest datasheet and every other document
   of the maker that bears on it (land pattern, mounting, soldering, handling, reflow, application
   note, errata, a newer datasheet of the same package), saves them into `datasheets/`, records URL,
@@ -288,8 +288,8 @@ finding. Save every output in `evidence/`.
   excerpts as bare implementation evidence. Strip commentary about prior decisions or reviews.
   Nothing from `docs/` except the panel specification, nothing from `AGENTS.md` or `CLAUDE.md`, no
   generator code.
-- Copy `clean/` to `blind/`. Calibration: a **planter** agent (`agents.md`, "Planter") puts four to
-  six clear priority-A faults into `blind/` only and writes the key to `calibration/KEY.md`, which no reviewer is told
+- Copy `clean/` to `blind/`. Calibration: a **planter** agent (`agents.md`, "Planter") puts one
+  clear priority-A fault per specialist brief (six for a full run) into `blind/` only and writes the key to `calibration/KEY.md`, which no reviewer is told
   about. The reviewers review the planted set; afterwards the planted faults are taken out of
   their findings and counted.
 
@@ -299,10 +299,12 @@ the review must not be yours. If you cannot start agents, stop with **Review inc
 never do a reviewer's work yourself. Record in `STATE.md` each agent started (role, model, effort,
 result file).
 
-Start the blind reviewers of `agents.md` in one message: circuit and power, footprints and pinouts
+Start the blind reviewers of `agents.md` in parallel batches: circuit and power, footprints and pinouts
 (twice, on two different models), assembly and manufacturability, layout electrical, BOM and
 sourcing, pre-mortem. Subagents may see the project's instructions (`AGENTS.md`, `CLAUDE.md`) in
-their context: their brief tells them they hold claims, not evidence. If a planted fault is missed, run that area again with a fresh agent on another
+their context: their brief tells them they hold claims, not evidence. Score each test only
+against its assigned reviewer. Another area catching it never clears a miss. If a planted
+fault is missed, run that area again blind on the same isolated test with a fresh agent on another
 model; if it is still missed, the review of that area is not proven and the verdict is **Review incomplete** for
 that reason.
 
@@ -408,7 +410,7 @@ Use **Ready to prepare order** only when all of the following hold.
 - Both whole-board loss reviews cover this exact candidate. Every critical claim has
   independent checks or a documented reason a second method is unavailable and an
   evidence-based disposition under the policy. Missing required reviews mean **Review incomplete**.
-- Every planted fault was found. Independent reviews, claim verification, red team where
+- Every assigned calibration test passed in its own area, including any required rerun. Independent reviews, claim verification, red team where
   applicable and prosecutor are complete, with all findings triaged.
 - All mandatory closing checks pass against the final committed candidate, including
   `check_fab.py`. Compare the final regenerated board and order files with the reviewed

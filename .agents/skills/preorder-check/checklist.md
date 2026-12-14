@@ -27,11 +27,11 @@ below with that inventory. Include new parts and record removed functions as sup
 - ESP32-C6: the level of every strapping pin at reset and boot, set by everything on that line
   (pull resistors, the parts' own pins, a rail that is off); IO18 to IO23 high and IO10/IO11
   floating during reset: what does each line switch or enable during that time?
-- Default states at power-up: every switched rail (sensor rail, radar 5 V, display) off until
+- Default states at power-up: every switched rail (sensor rail, each radar supply, display) off until
   firmware turns it on; every MOSFET gate defined.
 - Power tree: every rail's source, voltage, worst-case current (Wi-Fi bursts, SCD41 peak, SHT45
   heater if enabled, display refresh, radar, LED) against each converter's and regulator's
-  rating, the inductors' saturation and heating currents, U13's radar branch limit at its tolerance
+  rating, the inductors' saturation and heating currents, each radar switch's limit at its tolerance
   corners, and 500 mA from USB. Start-up order and inrush.
 - Regulator stability and outputs: feedback dividers give the intended voltage at tolerance corners;
   output capacitance after DC-bias loss within the maker's stable range.
@@ -43,13 +43,17 @@ below with that inventory. Include new parts and record removed functions as sup
   recovery against every affected rating, including downstream sensor rails. Vary cable,
   source, component and timing assumptions. Identify model limits and unresolved exposure.
 - Verify U1 data-line protection, U2 feedback and switching loop, L1 ratings and placement,
-  U3 effective capacitance and dropout recovery, and U13 radar switching against current
+  U3 effective capacitance and dropout recovery, and all radar switches against current
   maker documents. Confirm placement exceptions against maker and assembler drawings.
 - For each supported radar configuration and the bare board, verify U3 local bypass
   separately from total effective capacitance. Bound module capacitance and peak loads,
   including timing overlap with U6, other loads and regulator recovery. Distinguish the
   guaranteed regulation range from current limiting. Do not infer instability or brownout
   from a recommendation gap or coincident current sum alone.
+- Trace each radar supply from USB to module and back. Distinguish required source capacity,
+  measured peaks and guaranteed switch limits. Include concurrent loads on shared upstream
+  supplies, supply variation at the sensors, enable thresholds, discharge and restart timing,
+  backfeed over serial pins and load steps during startup. Verify the actual routed paths.
 - Rails fed through signal lines: with each switched rail off and the others on, does any pull-up,
   I2C, I2S, UART or GPIO line power a part through its protection diodes?
 - Logic levels between every pair of parts that talk (the radar's UART and supply included).
@@ -171,7 +175,7 @@ For each part, measured on the board file (`list_pads.py`), not from the generat
   off, the panel's reset held, until each is wanted.
 - The pin map's board ID and the map in `pins.h` match the board.
 
-## 10. Lessons of revision 1.0 (apply to every leadless part: U5, U7, U8, U11, U12, U13)
+## 10. Lessons of revision 1.0 (inventory every leadless part from the actual board, including all power switches)
 Board 2's BMP580 had open joints: its lands were the package pad size from one figure while a second
 document of the maker asked for larger ones. For each leadless part: was every document of the maker
 found and read? Land size, paste release (area ratio on the real stencil), mask (defined or not, the

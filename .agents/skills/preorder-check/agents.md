@@ -3,7 +3,8 @@
 Fill in `<RUN>` (the run folder's absolute path) and the other placeholders. Each brief is the whole
 context the agent gets: never add your hypothesis, your findings or the project's reasoning, except
 where a brief says so. Start each agent as `runtimes.md` says for your agent (a fresh subagent, not
-a fork of your own conversation); start the agents of one phase together so they run in parallel.
+a fork of your own conversation). Use parallel batches within available slots. Keep each brief
+isolated even when agents run sequentially. Never drop a role because of a concurrency limit.
 
 **Models.** Each brief names a role, never a product: **M1** the strongest model (the one the run
 itself uses), **M2** a second strong model that is not M1, **M3** a faster model for agents that only
@@ -58,7 +59,8 @@ Common block, put at the top of every **blind** brief:
 
 ## Planter (calibration), model M2, effort E-std
 > You test whether a review finds real faults. In `<RUN>/blind/` are copies of the files of a board
-> under review (the originals are in `<RUN>/clean/`; do not touch those). Put four to six faults
+> under review (the originals are in `<RUN>/clean/`; do not touch those). Put one fault per
+> assigned specialist brief (including separate tests for both footprint reviewers when assigned)
 > into these files that would each make the boards fail or unable to be assembled, and that a careful reviewer with the makers' documents can find. Mix the kinds, for
 > example: two pins of an IC swapped in the netlist and schematic export; a polarized part turned
 > 180° in the placement file; a BOM line whose part number has the wrong voltage rating or package;
@@ -68,7 +70,7 @@ Common block, put at the top of every **blind** brief:
 > you change the board copy, regenerate the affected Gerbers in `<RUN>/blind/` with `kicad-cli`
 > (read `hardware/rev-2.0/tools/gen_fab.py` for the options); change the PDF only if the fault would
 > show there. Leave no trace in the files (no comments, no changed dates you can avoid). Write the
-> key, each fault with file, location, original and planted value, to `<RUN>/calibration/KEY.md`.
+> key, each fault with assigned reviewer, file, location, original and planted value, to `<RUN>/calibration/KEY.md`.
 > Do not write anything else anywhere.
 
 In a **delta run** add: "Plant at least one fault in each of these areas: <areas to be reviewed, with
