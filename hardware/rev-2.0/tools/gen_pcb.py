@@ -281,12 +281,12 @@ NAME_Y = 32.2
 # 0.15 mm wide. Labels are drawn at least that high, and the outlines that library footprints
 # bring along (0.12 mm) are widened when a part is placed.
 SILK_TEXT_MIN, SILK_LINE_MIN = 1.0, 0.15
-# The lettering is drawn 0.1 mm higher and 0.03 mm bolder than those limits, so that it does not stand
+# The lettering is drawn 0.1 mm higher and 0.04 mm bolder than those limits, so that it does not stand
 # on them (2026-12-14, review-fix: every letter was exactly at JLCPCB's minimum); the stroke keeps
 # JLCPCB's preferred 1:6 of the height or better. The test pads' labels on the back and the outlines stay at 0.15 mm: the labels have no room
 # (TP_LABELS below), at 0.18 the SGP41's pin-1 mark has no room between its lands, and the project's own footprints would differ from their
 # library.
-SILK_TEXT, SILK_STROKE = 1.1, 0.18
+SILK_TEXT, SILK_STROKE = 1.1, 0.19
 NAME_SIZE = SILK_TEXT
 # JLCPCB's least distance from silkscreen to a pad (capabilities page, "Pad to Silkscreen"): the
 # library outlines come to 0.08 mm of the pads once they are 0.15 mm wide, so every footprint's
@@ -950,9 +950,10 @@ MIC_LOCAL = (
     # router's copper off the top layer round the part, so that nothing else joins the
     # microphone's supply or ground pins.
     dict(net="+3V3_SENS", pads=("U11.5", "C30.1"), vias=((89.8, 32.1),),
-         # the 0.2 mm piece runs straight up from the via (2026-12-14, review-fix: it ran 4 degrees off the
-         # vertical to the land's centre, which the 0.3 mm track below reaches)
-         tracks=((0.2, ((89.8, 32.1), (89.8, 31.1))),   # 0.2 mm like the router's branches from here (2026-12-13)
+         # the 0.2 mm piece runs straight up from the via to where the second branch joins, steps 0.07 mm
+         # at 45 degrees onto the land's centre line and enters the land on it (2026-12-14, review-fix:
+         # it ran 4 degrees off the vertical)
+         tracks=((0.2, ((89.8, 32.1), (89.8, 31.8), (89.73, 31.73), (89.73, 31.1))),   # 0.2 mm like the router's branches from here (2026-12-13)
                  (0.3, ((89.76, 31.1), (90.8, 31.1), (91.2, 30.7), (91.2, 27.5), (90.878, 27.178),
                         (89.7, 27.178))),)),
     # The microphone's ground feed runs through R25's ground pad, drawn here at 0.2 mm on the path the
