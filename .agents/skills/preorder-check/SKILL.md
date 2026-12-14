@@ -330,6 +330,11 @@ checks. Record dependencies, evidence and any remaining gap by claim ID for late
 Reopen risks outside their accepted scope. Route refuted or unproven claims through phase 7.
 
 ### 6. Your own pass
+Audit each active exception to fabrication and placement checks against the current part
+and drawings. Record the default check result, reason and independent geometry evidence.
+A symmetric discrepancy can preserve the centroid while losing solder contact. Remove
+obsolete exceptions when correcting their cause and rerun the normal checks.
+
 Work through `checklist.md`, section by section, with the board as it is now. Every item ends as
 `verified` (with evidence class and pointer), `finding`, `not applicable` (why) or `gap` (why it
 cannot be shown here). Then read the blind findings, the decision audit and the analysers'
