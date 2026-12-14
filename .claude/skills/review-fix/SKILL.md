@@ -1,6 +1,6 @@
 ---
 name: review-fix
-description: Unattended independent review of ClimaSense revision 2.0 with an autonomous fix loop, lighter than the pre-order check (blind reviewers, verifiers, fixes committed on main, re-review until nothing confirmed is left; no GO / NO-GO). With `since <commit|date>` it reviews only the areas a change touched. Run it only when Norman types /review-fix.
+description: Explicit independent review of Rev 2.0 with bounded material corrections only. Supports since mode. Does not certify order readiness. Run only when Norman invokes review-fix by name.
 argument-hint: "[since <commit|date>]"
 disable-model-invocation: true
 ---

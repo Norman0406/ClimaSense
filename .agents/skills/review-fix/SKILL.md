@@ -1,14 +1,13 @@
 ---
 name: review-fix
-description: Unattended independent review of ClimaSense revision 2.0 with an autonomous fix loop, lighter than the pre-order check. Blind reviewers per area, verifiers, every confirmed finding fixed in the generators with one commit per fix on main, re-review of what the fixes touched, repeated until no confirmed finding is left or the loop stops making progress. No GO / NO-GO verdict. With `since <commit|date>` it reviews only the areas a change touched. Run it only when Norman starts it by name (/review-fix in Claude Code, $review-fix in Codex), never on your own.
+description: Explicit independent review of Rev 2.0 with bounded material corrections only. Supports since mode. Does not certify order readiness. Run only when Norman invokes review-fix by name.
 ---
 
 # Review and fix, revision 2.0
 
-A shorter sibling of `.agents/skills/preorder-check/` (Norman, 2026-12-14). It keeps the two things
-that make that check trustworthy, **blind reviewers** and the **keep rule** for every fix, and drops
-what only an order decision needs. It never says GO: only the pre-order check does, and a full run
-of `gen_pcb.py` without `--keep` is still owed before an order (`AGENTS.md`).
+Read `AGENTS.md`, `docs/hardware/current-status.md` and `docs/hardware/review-policy.md`.
+Use this explicit workflow for independent investigation and corrections within delegated
+authority. Ordinary reviews use `hardware-review`. Never certify order readiness here.
 
 It reuses the pre-order check's files instead of copying them, so a sharper brief improves both:
 read from `.agents/skills/preorder-check/` the **briefs** (`agents.md`: common block, planter,
@@ -46,11 +45,13 @@ about Norman, **for this skill only**:
    exists in an earlier run folder (`../climasense-preorder-*/`, `../climasense-review-*/`). Same
    limits as the pre-order check: part numbers and document names only, never pose as a browser.
 3. **Commits on `main`**, one fix per commit. Never push or tag.
-4. **Fix every confirmed finding**, A, B and C, cosmetic ones included, when the keep rule holds.
+4. **Material corrections only.** Review first. Make changes only in phase 4.
+   Leave cosmetics and optional improvements alone. Never switch branches. Outside
+   `main` require separate commit authorization before applying the correction loop.
 
-**Past decisions are never reversed.** A finding that contradicts an entry in `docs/decisions.md`
-or a decision recorded in the docs is reported with its evidence, not fixed. **Product choices**
-(the list in the pre-order check) are never changed either.
+Preserve settled decisions and product choices. Investigate contrary evidence and recommend
+one resolution. Refer verified technical reversals to the final review. Only escalate an
+actual owner decision under the shared policy.
 
 Still forbidden: everything the pre-order check forbids (frozen revision 1.0, ordering, pushing,
 firmware beyond a `pins.h` pin-map change, `partitions.csv`, installing software, relaxing a checking
@@ -58,11 +59,11 @@ rule).
 
 ## Mode
 
-- No argument: **all six areas** of `agents.md`'s reviewer table.
+- No argument: **all distinct areas** of `agents.md`'s reviewer table.
 - `since <commit|date>`: make the delta map of the pre-order check between that point (for a date,
   the last commit before it) and `HEAD`, and review only the areas it touches, with the neighbours it
   pulls in. Reviewers still review each touched area **whole** and never see the map. If the map
-  would make the pre-order check a full run, review all six areas.
+  would make the pre-order check a full run, review all distinct areas.
 
 ## Run
 
@@ -70,7 +71,7 @@ Run folder `../climasense-review-<date>/` (outside the repository), with `STATE.
 check keeps it. After a restart, read `STATE.md` and continue; never start over.
 
 ### 0. Start
-As the pre-order check's phase 0: date, start commit, `git status` (uncommitted changes in
+Use this skill’s runtime and scope. Check date, start commit, `git status` (uncommitted changes in
 `hardware/rev-2.0/`, `hardware/case/rev-2.0/` or `docs/hardware/`: stop), the schematic and board
 not edited by hand, numba present. No kicad-happy analysers in this skill.
 
@@ -81,20 +82,25 @@ first fix. A failing check is a finding of its own (priority by what fails).
 
 ### 2. Blind review
 - Export `clean/` and copy it to `blind/` as the pre-order check's phase 3 says.
-- **Calibration, light:** one planter (its brief, changed to "put **one** fault into each of these
-  areas: <areas>") plants one priority-A fault per area to be reviewed. A missed planted fault is
-  reported as "review of <area> not proven"; the area is **not** re-run.
+- Calibrate each distinct assigned brief once, counting the footprint area once. Plant
+  one priority-A fault per brief in the blind copy. Only the assigned reviewer counts.
+  If a reviewer misses it, repeat that area once with a fresh blind reviewer and a fresh
+  hidden fault. A cross-catch or an uncalibrated follow-up cannot substitute. If still
+  missed or unavailable, mark **Review incomplete** and explain which area needs proof.
+  Complete independent investigation but skip changes that rely on unproven coverage.
 - Start the blind reviewers of the areas in scope in one message, with their briefs from
   `agents.md`. **One** footprint reviewer (footprints-1), not two. No pre-mortem.
 
 ### 3. Verify
 Take out the planted faults and count them. Give every remaining finding a priority. Every **A and B**
-finding goes to a finding verifier (batches of 8 to 10 per area); a **C** finding is settled by the
-keep rule's measurement when it is fixed. Uncertain findings: settle them yourself with a source, or
-report them. A finding that contradicts a past decision is set aside for the report (above).
+finding goes to a finding verifier. Defer C unless material evidence warrants escalation.
+Group related concerns by failure mode. Assess the entire affected system and distinguish
+optional configurations. Check primary evidence, challenge assumptions and give each cause
+one policy disposition. Missing data is an investigation task. Do not ask Norman to pick
+a component value. Document unresolved evidence and the next technical step.
 
 ### 4. Fix
-Fix every confirmed finding as the pre-order check's phase 8 says (generators only, `--keep` and
+Correct only verified material design holds within authority as the pre-order check's phase 8 says (generators only, `--keep` and
 `--reroute=NET`, metrics before and after, keep rule, to-scale pictures into
 `docs/images/rev-2.0/review-<date>/`, case script after a placement change, one commit per fix with
 what was wrong, the source and the proof). A fix the keep rule refuses is reverted and reported.
@@ -107,19 +113,14 @@ After a round's fixes:
   fresh reviewers for the **areas this round's fixes touched** only (map files, parts and nets to
   areas as the pre-order check's phase 10 says).
 
-Their findings go through phase 3 and the confirmed ones through phase 4: that is the next round.
-
-**The loop has no fixed number of rounds.** It goes on while it makes progress and stops when:
-- a re-review leaves **no confirmed finding** (done), or
-- a round ends with **no fewer** confirmed findings than the round before (it is not converging), or
-- a fix brings back an earlier finding, or two fixes undo each other: revert to the better state,
-  report the spot as open, and continue the loop without it; stop if nothing else is left.
-
-Count findings per round in `STATE.md`. Since each round only re-reviews what the last one changed,
-the loop normally shrinks to nothing; the progress rule is what guarantees that it ends.
+Return findings to phase 3. Only eligible material corrections enter another round.
+Allow at most three fix rounds, each followed by independent verification. Stop when no
+eligible fix remains, the count of unresolved design holds fails to fall, or fixes undo
+each other. Revert only this run’s failed changes. Record remaining holds and why work
+stopped in `STATE.md`. Never equate zero new fixes with zero open risks.
 
 ### 6. Close
-On the last commit: `check_schematic.py`, `check_pcb.py --require-routed`, `audit_pcb.py` (all must
+On the last commit (use an isolated copy for outputs when the design did not change): `check_schematic.py`, `check_pcb.py --require-routed`, `audit_pcb.py` (all must
 pass; a failure caused by this run's fixes is reverted), `gen_images.py`, `gen_fab.py`,
 `check_fab.py`. No full re-route: the board stays the `--keep` board, and the report says so.
 
@@ -127,12 +128,13 @@ Write `docs/hardware/rev-2.0-review-fix-<date>.md`:
 - scope (areas, and for `since` the map's summary), start and end commit, what each agent ran on;
 - calibration: planted faults found / missed per area;
 - per round: findings, verdicts, fixes with their commit and metrics, reverted attempts;
-- **findings against past decisions**, each with its evidence, for Norman to decide;
+- dispositions by cause, contrary evidence, recommendations and required proof;
 - open findings (uncertain, refused by the keep rule, oscillating) and why the loop stopped;
 - what is not covered compared with the pre-order check: no fresh sources beyond missing ones, no
   decision audit, no analysers, one footprint review, one model, no full re-route, no verdict.
 
-Bring the docs a fix changed in line (`rev-2.0.md`, `footprints.md`, `layout.md`, `REVIEW*.md`
-status tables). Commit the report, pictures and order files. Do not push. Final message under one
-page: why the loop stopped, the fixes with commits, findings against decisions, open items, the
-report's path.
+Update current status and affected live docs. Preserve dated history. Commit only authorized
+changes and the report. Do not push. Lead both the report and chat with **Review incomplete**
+if calibration or required checks are missing, **Hold design** for unresolved material risks,
+or **Scoped review complete** otherwise. Include remaining holds even when incomplete.
+Follow the policy summary. Keep fix lists and calibration details in the appendix.

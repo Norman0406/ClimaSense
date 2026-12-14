@@ -6,6 +6,9 @@ An ESP32-based indoor environment sensor. It periodically measures temperature, 
 
 The picture shows the latest revision, 2.0, which is still in design, with an HLK-LD2410S radar module on J6 (fitted by hand; it is in this picture and the side view, and the views from above and below show J6 empty, as the fab delivers it). All pictures here are renders and plots of the KiCad design (`python hardware/rev-<N>/tools/gen_images.py`), not photographs, apart from the case, which is a render of its printable parts (`hardware/case/rev-2.0/`) round the KiCad board, with a mockup screen.
 
+See [current hardware status](docs/hardware/current-status.md) for order readiness and
+[review workflows](AGENTS.md#hardware-workflows) for routine reviews, final verification and supplier checks.
+
 ## Revision 1.0
 
 The first board, ordered at JLCPCB on 2026-11-20.

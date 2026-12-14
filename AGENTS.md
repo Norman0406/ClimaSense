@@ -28,14 +28,14 @@ REVIEW*.md  design reviews of revision 2.0 with the status of their findings
 
 - Settled decisions: `docs/decisions.md`. Research and alternatives: `docs/research/`. Ideas for later revisions (not decided, not implemented): `docs/hardware/next-revision.md`. Check there before re-opening a settled question, and update the relevant doc when a decision changes.
 - Revision 1.0: `docs/hardware/schematic.md` (pin map, BOM with JLCPCB numbers), `layout.md` (board concept, zones, design rules, routing approach, open review findings), `footprints.md`, `ordering.md`, `rev-1.0-bring-up.md` (each board's results).
-- Revision 2.0: `docs/hardware/rev-2.0.md` (**its "State" section is the current status**; differences from 1.0, complete pin table, test pads), `rev-2.0-history.md` (how it got there), `rev-2.0-bring-up.md`, `rev-2.0-case.md`, the last section of `ordering.md` (ordering steps), the pre-order checks `rev-2.0-preorder-check*.md` with their evidence pages (the newest one is in force), reviews in `REVIEW*.md` and `docs/hardware/rev-2.0-review-*.md`.
+- Revision 2.0: `docs/hardware/rev-2.0.md` (design history and context; differences from 1.0, complete pin table, test pads), `rev-2.0-history.md` (how it got there), `rev-2.0-bring-up.md`, `rev-2.0-case.md`, the last section of `ordering.md` (ordering steps), the pre-order checks `rev-2.0-preorder-check*.md` with their evidence pages (the newest one is in force), reviews in `REVIEW*.md` and `docs/hardware/rev-2.0-review-*.md`.
 - Firmware structure (tasks, sensor schedule, components, testing): `docs/firmware/architecture.md`; build, flash, releases, display, board revisions: `firmware/README.md`.
 
 ## Working rules (Norman's, apply to every agent)
 
 - **No unjustified additions.** Every part, via, track width or margin beyond what the circuit needs names its source: a maker's document, a decision in `docs/decisions.md`, a calculation, or Norman's wish. None by habit. If something seems worth adding without a source, propose it with the reason and check whether the same reasoning applies elsewhere on the board.
 - **Show a proposal before routing.** For a placement change or a change to hand-drawn copper, show a to-scale before/after picture with the distances that matter and wait for a yes before a routing run (runs and the files after them take most of an hour). When asking back about alternatives, restate exactly what will be done. Check silkscreen marks against vias and pads yourself: KiCad does not report silkscreen on a covered via. Exception: an unattended run whose prompt says placement is open may place and redraw by itself, but still draws each change to scale for the report.
-- **Fix minor findings too.** Review findings that are a real concern and improve the board are fixed in the same pass, cosmetic ones included; a value inside a maker's range but on its limit gets margin while the board can still change. Several placement changes go onto one sheet for one yes and one routing run. A finding that contradicts a decision Norman made is shown to him, not reversed (except technical decisions inside the pre-order check, below).
+- **Triage first.** Apply [review policy](docs/hardware/review-policy.md) and check [current status](docs/hardware/current-status.md). Routine reviews are read-only. Resolve technical questions independently. Escalate product, budget and material risk decisions with one recommendation.
 - **Blind independent review.** A fresh reviewer gets the artefacts to judge (e.g. `list_pads.py` output and the parts list), not the documents, values or expected findings used to make them; it finds the makers' documents itself. Split by part class. Downloads still need Norman's permission.
 - **No oscilloscope.** Norman has none. A scope measurement never closes a finding or blocker: settle it at the desk (calculation, simulation with assumptions swept, the maker's figures) or with a multimeter, the firmware's own readings or telemetry, and say what remains unproven. Older scope steps in the bring-up notes are not doable. Ask before assuming any other bench instrument.
 - **Explain first.** When Norman asks for an explanation, give it in full, with numbers, before continuing other work; long runs come after his decision.
@@ -98,13 +98,21 @@ REVIEW*.md  design reviews of revision 2.0 with the status of their findings
 - `python hardware/rev-2.0/tools/check_fab.py` reads the order files back and compares them with the board pad by pad, and the placement file with JLCPCB's own footprints (EasyEDA data, one `<LCSC>.json` per part in the git-ignored `hardware/rev-2.0/jlc/`; a missing file fails by name). Run it after `gen_fab.py`, before anything is ordered. `fetch_jlc.py` downloads those files: ask Norman first. EasyEDA refuses plain script clients; never pose as a browser to get past that: the files can be saved by hand from a browser (`--urls`).
 - Ordering steps and the preview checklist: `docs/hardware/ordering.md`.
 
-## Pre-order check (`preorder-check` skill)
+## Hardware workflows
 
-Norman's unattended, extra-high-effort check of revision 2.0 before an order, in `.agents/skills/preorder-check/` (2026-12-12; `delta` mode since 2026-12-13). It reviews blind and against the makers' documents with planted faults, re-checks past technical decisions, fixes every confirmed finding in the generators with one commit per fix on `main`, regenerates the order files and writes a GO / NO-GO report (`docs/hardware/rev-2.0-preorder-check-<date>.md`). Run it only when Norman starts it: `/preorder-check [delta [<date>]]` in Claude Code (through the pointer in `.claude/skills/preorder-check/`), `$preorder-check ...` in Codex. Its standing permissions (placement changes without asking, fetching part data and datasheets, reversing refuted technical decisions, never product choices) apply only inside it. Its `runtimes.md` maps its model and effort roles onto each agent; an agent without a section there, or one that cannot start subagents with their own model and effort, must not run it.
+Use the shared instructions in `.agents/skills/`. Claude Code uses `/name` and Codex uses
+`$name`. Standing permissions apply only inside the named workflow. Never order or pay.
 
-## Review and fix (`review-fix` skill)
+| Workflow | Purpose |
+| --- | --- |
+| [hardware-review](.agents/skills/hardware-review/SKILL.md) | Default read-only review of a change or concern |
+| [review-fix](.agents/skills/review-fix/SKILL.md) | Explicit independent review and bounded correction of material defects, optionally `since <commit or date>` |
+| [preorder-check](.agents/skills/preorder-check/SKILL.md) | Explicit final verification, full or eligible delta, with independent models per `runtimes.md` |
+| [order-check](.agents/skills/order-check/SKILL.md) | Explicit comparison of the frozen files with supplier evidence |
 
-A lighter, unattended sibling of the pre-order check (2026-12-14), in `.agents/skills/review-fix/`: blind reviewers per area with one planted fault each, verifiers, every confirmed finding fixed in the generators (one commit per fix on `main`, keep rule), then re-review of what the fixes touched, looping until nothing confirmed is left or a round makes no progress. It reuses the pre-order check's briefs and checklist, runs every subagent on the session's own model and effort, never reverses a past decision (reports it), and gives no GO / NO-GO. Run it only when Norman starts it: `/review-fix [since <commit|date>]` in Claude Code, `$review-fix ...` in Codex. Its standing permissions (placement changes without asking, downloading missing part data) apply only inside it.
+Keep [current status](docs/hardware/current-status.md) updated when the candidate changes.
+Only the final review can freeze a candidate for order preparation. A missing required
+review is incomplete. Never convert a partial review into clearance to order.
 
 ## Firmware ground rules
 

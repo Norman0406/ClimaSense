@@ -127,8 +127,8 @@ to the verifiers yourself, by their old IDs.
 > over all tolerances. Write `<RUN>/findings/verify-<area>-<batch>.md`, one section per finding.
 > Findings: <each finding as written by its finder, with its ID, without your opinion>
 
-Uncertain findings are settled by you with a source; if they cannot be settled, an uncertain A is a
-NO-GO item, an uncertain B goes to the report.
+The lead investigates uncertainties and applies the review policy after blind verification.
+Hold credible unresolved severe risks. A label alone never creates an owner decision.
 
 ## Red team (phase 9), model M1, then M2 in the next round, effort E-high
 > The board of ClimaSense revision 2.0 was changed between commit <START> and commit <NOW> by an

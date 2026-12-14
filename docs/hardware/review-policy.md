@@ -1,0 +1,80 @@
+# Hardware review policy
+
+Protect the first assembled batch and Norman's budget. Keep the detailed evidence available.
+The reviewer owns technical triage and gives Norman one recommended next action.
+
+## Who decides
+
+- The reviewer resolves technical disagreements using the current design, primary sources,
+  measurements and calculations. Choose the smallest justified fix within existing requirements.
+  This includes values, margins, footprints, routing and manufacturing corrections.
+  Deciding what to do does not grant permission to edit, commit, upload or order.
+- Get Norman's approval before changing architecture, functionality, intended use, meaningful
+  cost or performance, or accepting credible unresolved risk of board damage or batch loss.
+  Explain what could fail, how many units could be affected, whether it is repairable at home,
+  what the recommendation costs and its drawback. Give one recommendation in ordinary language.
+  Never treat silence as acceptance. Record any acceptance with scope and evidence.
+- Norman sets requirements, spending and quantity and decides whether to order. Five assembled
+  units remain the plan. Compare two versus five only with actual quotes, including setup,
+  shipping and the cost of a later batch. Never change quantity automatically.
+
+## Triage before proposing changes
+
+Start with errors repeated across every board, assembly mistakes, damage in normal or
+foreseeable use and lost core functions requiring a new PCB. Next assess yield and reliability.
+Prefer a proven firmware workaround or a bring-up test when it genuinely contains the impact.
+Defer optional refinements. Leave cosmetics alone.
+
+Merge symptoms with the same cause. For each distinct concern record the affected part or net,
+failure scenario, evidence and assumptions, likely exposure, consequence, recoverability,
+confidence and what would close it. Avoid invented probabilities. Try to disprove serious claims
+independently. Check models against actual parts, tolerances and use conditions. A simulated
+extreme deserves investigation. Its severity alone cannot establish how often it occurs.
+
+Assign one disposition per cause. A/B/C are internal search priorities only.
+
+| Disposition | When it applies | Required action |
+| --- | --- | --- |
+| Hold design | Confirmed mandatory rule violation, credible unresolved damage, core failure, serious yield or batch risk, or missing evidence that could conceal one | Identify the smallest corrective or verification step. Keep on hold until resolved. |
+| Check at order | Only the assembler can confirm it, with a clear pass condition and a way to stop before commitment | State exactly what to compare and what to do if it fails. If already known wrong, hold. |
+| Test on prototype | Safe to defer with bounded consequences that do not jeopardize the batch | Give a test, expected result and fallback in the bring-up plan. |
+| Defer | Small or speculative benefit, cosmetic issue or future improvement | Record once in the evidence or next-revision notes. Reopen only on new evidence. |
+| Closed | Disproved, superseded, fixed and verified, or explicitly accepted within scope | Cite the proof or decision. Acceptance cannot waive mandatory checks or establish a rating. |
+
+If an essential review step could not run, report **Review incomplete** and the missing step.
+Treat that as a hold on progressing. Distinguish missing verification from a proven defect.
+Include confirmed design holds even when incomplete. A supplier check due only in the order
+does not make the engineering review incomplete.
+
+## Corrections and freeze
+
+Ordinary review is read-only. Apply changes only in a separately authorized correction task
+or the correction phase of an explicitly invoked `review-fix` or `preorder-check`. Compare leaving the board alone with
+the regression risk and cost of changing it. Require evidence of material benefit, check
+affected neighbours, repeat mandatory checks and review the actual diff independently.
+Keep existing maker, mask, clearance, routing and source requirements. Never relax a check to
+get a pass. Stop on oscillation or lack of progress, preserve the last verified state and
+report the unresolved risk. No discretionary cleanup during final verification.
+
+Only the final pre-order review can mark **Ready to prepare order**. Require a complete
+review of the exact candidate, all mandatory checks passed, verified critical parts and
+order files, no design holds and a concrete plan for every remaining supplier or prototype
+check. Freeze that candidate at this point. Record the reviewed commit and SHA-256 of the
+exact upload files (Gerber ZIP, BOM and CPL) and their preserved location in [current status](current-status.md) with the evidence link.
+Reopen only for a material change or new credible evidence. A changed candidate invalidates
+readiness until reverified. Use delta only where the pre-order skill permits it.
+Documentation-only changes unrelated to the candidate do not invalidate the freeze.
+After ordering, the revision is permanently frozen.
+
+Only the order check can say **Ready for Norman's order decision**. Require matching files
+and all mandatory supplier confirmations. An unanswered or failed check means **Hold payment**.
+Supplier changes require another check and technical changes return to engineering review.
+
+## What Norman sees
+
+Lead with the stage and one recommended action. Say how many decisions require Norman
+(including zero). Give one short paragraph per actual decision, most consequential first.
+Group resolved work, supplier checks, prototype tests and deferrals by count when known.
+Include any significant residual uncertainty. Link the evidence if available. Keep the
+summary under one screen whenever possible. Leave severity lists and rejected alternatives
+in the evidence. Never hide a material risk to meet a length target.

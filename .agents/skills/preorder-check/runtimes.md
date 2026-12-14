@@ -2,7 +2,7 @@
 
 The skill's other files name no agent product. This page maps them onto the agent you run in. Use
 your agent's section only. If your agent is not here, or a section's "Not chosen yet" applies to a
-role your run needs, stop with NO-GO "review not independent" before phase 0 changes anything.
+role your run needs, stop with Review incomplete "review not independent" before phase 0 changes anything.
 
 What every section must give:
 
@@ -41,7 +41,7 @@ What every section must give:
   part of the run. Codex has been reported to ignore a subagent's configured model and effort on
   Windows (openai/codex issue 19399): check in each subagent's activity which model and effort it
   really ran on and record that in `STATE.md`. If M1 and M2 cannot be made to differ, the review is
-  not independent: NO-GO.
+  not independent: Review incomplete.
 - **M1** `gpt-6.3-astra`, **M2** `gpt-6.2-sol`, **M3** `gpt-6-luna` (chosen 2026-12-14 from Codex's
   models page: Astra "for the hardest end-to-end work", Sol for everyday work and OpenAI's suggested
   model for everyday subagents, Luna "our most efficient model for focused, high-volume tasks"). The

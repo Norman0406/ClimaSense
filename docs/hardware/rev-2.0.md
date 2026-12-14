@@ -6,6 +6,8 @@ Revision 1.0's documents ([`schematic.md`](schematic.md), [`layout.md`](layout.m
 
 ## State
 
+See [current hardware status](current-status.md) for the active candidate and order readiness.
+
 **Second [review and fix on 2026-12-14](rev-2.0-review-fix-2026-12-14.md#second-run-codex).** The board now has a single ground path at C11/U7 and a 45° EN bend. The order instructions add checks for manual substitutions and paste grade. Two questions remain at U3. Its local C4 is only 1 µF, and the optional LD2410S can take the combined peak above 300 mA. The board uses incremental routing and still needs the full pre-order check.
 
 As of 2026-12-11 (the first point 2026-12-13):

@@ -1,6 +1,16 @@
 # Revision 2.0: pre-order check of <start date>
 
-**Verdict: GO / NO-GO.** <One paragraph: why. For NO-GO each blocker, what closes it, who acts.>
+**<Review incomplete / Hold design / Ready to prepare order>** — <one recommended action>
+
+**Decisions for Norman: <count, including zero>**. For each, explain the real consequence,
+recommendation, cost and downside in plain language. State material residual uncertainty.
+
+<count> resolved · <count> to check at order · <count> prototype tests · <count> deferred
+
+## Technical evidence
+
+Reviewed candidate <SHA>. ZIP, BOM and CPL <filenames and SHA-256>. Freeze <yes/no>.
+Previous report <link and scope>. Keep the summary above independent of the appendix.
 
 Start commit <SHA>, end commit <SHA>. Run folder `../climasense-preorder-<date>/` (not in the
 repository). Evidence: `rev-2.0-preorder-evidence-<date>.md`.
@@ -17,8 +27,8 @@ with moved copper, by name, against the clause's limits.
 | Decision (where it was recorded) | Refuted by (source) | What changed | Commit |
 |---|---|---|---|
 
-## Blockers and open findings
-| ID | Priority | Finding | Anchor | Source | Status | What closes it |
+## Disposition by root cause
+| ID | Priority | Scenario and impact | Anchor | Evidence and confidence | Disposition | Owner and closure test |
 |---|---|---|---|---|---|---|
 
 ## Fixes
@@ -56,8 +66,8 @@ Which ran, which did not and why; their findings and how each was settled (false
 - Doubts weighed and rejected, with the reason.
 
 ## Gaps
-What could not be shown here, and what would show it (bring-up step, measurement).
+For each prototype test give the expected result, safe procedure, fallback and bring-up link.
 
 ## For Norman at the order
-What to look at in JLCPCB's placement preview and production file; order options and remarks;
+For each supplier condition give the evidence required, deadline and stop rule. Cover JLCPCB's placement preview and production file; order options and remarks;
 pre-order parts.

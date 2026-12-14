@@ -5,6 +5,9 @@ Questions, not answers: this file may be handed to blind reviewers. Every item e
 every BOM line and every unpopulated footprint that will be soldered later (the radar footprints).
 Where an item names a tool, its output is evidence; where it names none, derive it yourself.
 
+First inventory the actual schematic, BOM, PCB and unfitted options. Reconcile examples
+below with that inventory. Include new parts and record removed functions as superseded.
+
 ## 0. Repeatability and consistency of the files
 - Do the generators reproduce the committed footprints, board and order files? Is every difference
   explained?
@@ -24,17 +27,29 @@ Where an item names a tool, its output is evidence; where it names none, derive 
 - ESP32-C6: the level of every strapping pin at reset and boot, set by everything on that line
   (pull resistors, the parts' own pins, a rail that is off); IO18 to IO23 high and IO10/IO11
   floating during reset: what does each line switch or enable during that time?
-- Default states at power-up: every switched rail (sensor rail, radar 5 V, Qwiic, display) off until
+- Default states at power-up: every switched rail (sensor rail, radar 5 V, display) off until
   firmware turns it on; every MOSFET gate defined.
 - Power tree: every rail's source, voltage, worst-case current (Wi-Fi bursts, SCD41 peak, SHT45
-  heater, display refresh, radar, LED, Qwiic at its limit) against each converter's and regulator's
-  rating, the inductors' saturation and heating currents, the TPS25200's limit at its tolerance
+  heater if enabled, display refresh, radar, LED) against each converter's and regulator's
+  rating, the inductors' saturation and heating currents, U13's radar branch limit at its tolerance
   corners, and 500 mA from USB. Start-up order and inrush.
 - Regulator stability and outputs: feedback dividers give the intended voltage at tolerance corners;
   output capacitance after DC-bias loss within the maker's stable range.
-- USB-C: CC1/CC2 each with 5.1 kΩ; D+/D− not swapped; both rows joined; the plug-in voltage spike
-  (cable inductance and ceramic capacitance, up to about twice VBUS) against U10's and U1's ratings;
-  total VBUS capacitance against the USB limit.
+- USB-C: CC1/CC2 each with 5.1 kΩ; D+/D− not swapped; both rows joined;
+  USB current detection and firmware load limits across source types. Check total VBUS
+  capacitance, startup and inrush against applicable limits.
+- Trace VBUS directly through +5V and all branches. Assess fault currents without board-wide
+  input limiting. Check plug-in, contact interruption and reconnection, sag, load steps and
+  recovery against every affected rating, including downstream sensor rails. Vary cable,
+  source, component and timing assumptions. Identify model limits and unresolved exposure.
+- Verify U1 data-line protection, U2 feedback and switching loop, L1 ratings and placement,
+  U3 effective capacitance and dropout recovery, and U13 radar switching against current
+  maker documents. Confirm placement exceptions against maker and assembler drawings.
+- For each supported radar configuration and the bare board, verify U3 local bypass
+  separately from total effective capacitance. Bound module capacitance and peak loads,
+  including timing overlap with U6, other loads and regulator recovery. Distinguish the
+  guaranteed regulation range from current limiting. Do not infer instability or brownout
+  from a recommendation gap or coincident current sum alone.
 - Rails fed through signal lines: with each switched rail off and the others on, does any pull-up,
   I2C, I2S, UART or GPIO line power a part through its protection diodes?
 - Logic levels between every pair of parts that talk (the radar's UART and supply included).
@@ -45,7 +60,7 @@ Where an item names a tool, its output is evidence; where it names none, derive 
   under DC bias; dielectric where it matters.
 - The display's boost circuit: voltage and current on the inductor, the MOSFET, the diodes and every
   capacitor against their ratings (about ±20 V and more), against the panel maker's reference.
-- ESD protection at every connector a person touches (USB-C, Qwiic, buttons, FPC while plugging).
+- ESD protection at every connector a person touches (USB-C, buttons, FPC while plugging).
 - SPICE or a calculation for every divider, filter, feedback network and limit setting, with
   `what_if` tolerance corners.
 
@@ -78,7 +93,7 @@ For each part, measured on the board file (`list_pads.py`), not from the generat
   makes a switch that is always pressed).
 - The FPC connector: contact side (top or bottom) against the tail's fold direction; panel pin N on
   connector pin N after the fold.
-- Qwiic and radar header pinouts as seen from the side the cable or module plugs in.
+- Radar header pinouts as seen from the side the cable or module plugs in.
 - The placement file: rotation and centre of each part against JLCPCB's own footprint (fresh files
   from `fetch_jlc.py`), every one of JLCPCB's pads landing on our pad with the same number
   (`check_fab.py`, and an independent re-derivation for the parts with corrections).
@@ -156,14 +171,14 @@ For each part, measured on the board file (`list_pads.py`), not from the generat
   off, the panel's reset held, until each is wanted.
 - The pin map's board ID and the map in `pins.h` match the board.
 
-## 10. Lessons of revision 1.0 (apply to every leadless part: U5, U7, U8, U10, U11, U12)
+## 10. Lessons of revision 1.0 (apply to every leadless part: U5, U7, U8, U11, U12, U13)
 Board 2's BMP580 had open joints: its lands were the package pad size from one figure while a second
 document of the maker asked for larger ones. For each leadless part: was every document of the maker
 found and read? Land size, paste release (area ratio on the real stencil), mask (defined or not, the
 dam), unequal copper on the pads, vias near pads, placement shift, bending at the rails: each either
 ruled out or fixed.
 
-## 11. Case (low priority, never a NO-GO on its own)
+## 11. Case (hold if a board change is essential)
 - `gen_case.py`'s collision check passes with `LOW_PARTS` in line with the board.
 - The light sensor's window, the microphone's port and the SCD41's vent line up with the case.
 - Only what a new print cannot absorb is raised to A.

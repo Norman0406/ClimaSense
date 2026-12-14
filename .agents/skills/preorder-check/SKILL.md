@@ -1,6 +1,6 @@
 ---
 name: preorder-check
-description: Unattended, extra-high-effort pre-order check of ClimaSense revision 2.0. It reviews the schematic, board, BOM and order files blind and against the makers' documents, re-checks past technical decisions, fixes every confirmed finding in the generators, commits each fix on main, regenerates the order files and ends with a GO / NO-GO report. With the argument `delta` it reviews only what changed since an earlier run and inherits the rest. Run it only when Norman starts it by name (/preorder-check in Claude Code, $preorder-check in Codex), never on your own.
+description: Explicit independent final verification of Rev 2.0 with material corrections and order preparation verdict. Supports delta reviews. Run only when Norman invokes preorder-check by name.
 ---
 
 # Pre-order check, revision 2.0
@@ -10,7 +10,7 @@ model and reasoning effort. Before phase 0, read `runtimes.md` and use the secti
 run in: it says how to start subagents, which real models the roles **M1**, **M2** and **M3** of
 `agents.md` stand for, which levels **E-max**, **E-high** and **E-std** are, and how the run's
 arguments reach you. If your agent is not listed there, or cannot start subagents with a set model
-and effort, stop with NO-GO "review not independent" before changing anything.
+and effort, stop with **Review incomplete** "review not independent" before changing anything.
 
 **Model and effort:** Norman starts this skill in a session on the strongest model at the highest
 effort level (`runtimes.md`). Every subagent gets its model and effort set explicitly as `agents.md`
@@ -18,15 +18,11 @@ gives it, by role: E-max where one error kills the batch, lower where it does no
 2026-12-12, to limit token use). Never lower an effort below `agents.md`, and never skip a step to
 save tokens; save them by not reading anything twice.
 
-You run **unattended**. Nobody answers questions while you work: decide, act, and write down what you
-decided and why. Take as long as the work needs. `AGENTS.md` gives the tools, commands and standing
-rules (`CLAUDE.md` only imports it); this skill says where it departs from them.
-
-**Goal.** Norman orders five boards of revision 2.0, all assembled by JLCPCB. One error that makes the
-batch fail loses five sets of parts. Find every such error and every flaw that lowers the yield or
-the board's quality, fix it, prove the fix, and leave `main` with a schematic, board and order files
-you can vouch for, plus an honest list of what only real hardware can show. No desk check makes the
-risk zero: never claim it.
+Read `AGENTS.md`, `docs/hardware/current-status.md`
+and `docs/hardware/review-policy.md`. The policy governs disposition and owner decisions.
+Run unattended. Protect the first batch and avoid unnecessary changes. Complete independent
+work while holding decisions beyond your authority. Never assume consent or promise zero risk.
+If the specified independent review cannot be provided, report **Review incomplete**.
 
 Files that belong to this skill (read each when its phase starts):
 
@@ -51,13 +47,16 @@ about Norman **for this skill only**:
    handling instruction you need. Requests carry part numbers and document names only. Never pose as
    a browser (no faked user agent, no cookies, no CAPTCHA): when a site refuses a script, use another
    source or record the gap.
-3. **Commits on `main`**, one fix per commit, so that Norman can take one back. Never push or tag.
-4. **Past technical decisions** that a maker's document, a standard or a calculation refutes are
-   reversed by you, recorded in `docs/decisions.md` as reversed (date, reason, source) and marked
-   prominently in the report. **Product choices are never changed** (see below).
-5. **Aggressive fixing:** every confirmed finding is fixed, minor and cosmetic ones included, when the
-   fix is proven to improve the board (the keep rule below). "Inside the range" is no reason to keep
-   a value on a range's limit.
+3. Keep the existing permission for local commits on `main` only, one material fix per
+   commit. Never switch branches, push or tag. On another branch do not assume permission
+   to commit. Complete available read-only work and identify any missing authorization.
+4. Reverse a refuted technical decision only within the policy's delegated authority.
+   Record the reason, source and date in `docs/decisions.md`. Preserve product choices.
+5. **Correction phase only.** Until phase 8, reproduce and investigate in a disposable copy
+   of the committed candidate outside the checkout. Keep blind and calibration files isolated.
+   Only correct verified material defects that pass the keep rule. Defer cosmetic changes,
+   speculative improvements and nonessential margin tuning. Never change architecture,
+   meaningful cost or performance without Norman's approval.
 
 What stays forbidden: changing anything in `hardware/rev-1.0/` or `hardware/case/rev-1.0/` (frozen);
 ordering, uploading, logging in or creating accounts; pushing or tagging; changing firmware other than
@@ -70,7 +69,7 @@ SHT45, SCD41, SGP41, BMP581, ICS-43434, VEML6031, the GDEY0213B74 panel, the LD2
 footprint and its hand soldering by Norman), the board's outline and size, the wall
 orientation with USB down, USB-C power, JLCPCB as fab with five boards all assembled. A part that is
 wrong for its job (rating, availability, a fatal defect) is a finding with a proposed replacement in
-the report, and a NO-GO if the board cannot work with it; you may change a part *number* for the same
+the report, and a design hold if the board cannot work with it; you may change a part *number* for the same
 function (another value, rating, package of the same chip) when the keep rule holds.
 
 ## The keep rule (how aggressive you may be)
@@ -79,8 +78,11 @@ A change stays only when all of these hold:
 
 1. **Named reason:** a maker's document (number, revision, page or figure), a standard (IPC, USB,
    I2C), JLCPCB's published capability, or a measured defect (a script's output). Never "to be safe".
-2. **Measured better, nothing worse:** take the metrics before and after (`metrics` in "Fixing"). The
-   targeted metric improves; no other check result, count or margin gets worse.
+2. **Compare the whole design.** Prove material benefit with before/after metrics (phase 8).
+   Never trade away a mandatory limit or introduce a credible new failure. If a margin falls,
+   quantify the remaining worst-case margin and justify it independently. If the bounds are
+   unknown, investigate or hold. Do not veto a safe fix solely because a secondary metric
+   worsens. Escalate only the tradeoffs reserved to Norman by the policy.
 3. **Survives the red team** (phase 9).
 
 Otherwise revert the commit (`git revert`) and report the finding with what was tried.
@@ -136,7 +138,7 @@ base with this run's phase-1 output (so phase 1 runs before the map is finished)
 - **copper:** tracks, vias and pour outlines per net (a script in the run folder; the KiCad Python
   reads both boards); a net counts as changed when any of its copper moved;
 - **order files:** `gen_fab.py`'s options, remarks and corrections (`CORRECTIONS`), Gerber layers;
-- **text:** `git diff <base end>..HEAD` of `docs/`, `AGENTS.md`, the generators' comments, `pins.h`,
+- **text:** `git diff <base end>..HEAD` of `docs/`, `AGENTS.md`, `.agents/skills/`, the generators' comments, `pins.h`,
   `hardware/case/rev-2.0/`;
 - **tools:** `git diff` of the checking and routing scripts (`check_*.py`, `audit_pcb.py`,
   `route_board.py`, `router*.py`, `gen_fab.py`).
@@ -215,18 +217,21 @@ to `DELTA.md` with the areas its documents bear on). Full
 - **11.** The prosecutor also gets `DELTA.md` and the base's report, and is told to attack the
   inheritance: a change the map missed, a neighbour left out, an inherited item that rests on
   something that changed.
-- **12.** The GO rule is unchanged, with inherited items counting as verified and with the carried
+- **12.** Apply phase 12 unchanged, with inherited items retaining their proven status and with the carried
   items as open findings until closed. The report is
   `docs/hardware/rev-2.0-preorder-check-<start date>-delta.md` (and its evidence page), with the
-  "Delta scope" section of the template filled. It supersedes the base's page only for what it
-  reviewed: the line on the base's page says so and names what is inherited.
+  "Delta scope" section of the template filled. Record inherited scope in the new report only.
 
 ## Phases
 
 ### 0. Start
+- Force a full run if current status requires one, if the power architecture changed or
+  if a base predates a material change to review requirements. This overrides delta exceptions.
+- Confirm the required models, efforts and tools before spending time on a full run.
+  For an early stop give the policy summary without claiming readiness or changing a dirty tree.
 - Record date, start commit, `git status`. Changes in the working tree that are not yours are never
   staged: commit with explicit paths only. If `hardware/rev-2.0/`, `hardware/case/rev-2.0/` or
-  `docs/hardware/` has uncommitted changes at the start, stop with NO-GO "working tree not clean"
+  `docs/hardware/` has uncommitted changes at the start, stop with **Review incomplete** "working tree not clean"
   (you cannot vouch for files you did not see committed).
 - Confirm from git that the schematic and board were not edited by hand in KiCad since their
   generators last ran (`AGENTS.md`, "Working on the PCB").
@@ -241,8 +246,8 @@ to `DELTA.md` with the areas its documents bear on). Full
 
 ### 1. Reproduce from the generators
 Everything later is judged on files you made yourself in this run:
-`gen_footprints.py`, a full `gen_pcb.py` (no `--keep`, `--seeds=1-12`, keep the clean seed as
-`docs/hardware/rev-2.0.md` describes), `check_schematic.py`, `check_pcb.py --require-routed`,
+`gen_footprints.py`, a full `gen_pcb.py` (no `--keep`, use the committed `ROUTE_SEED`
+without a seed sweep), `check_schematic.py`, `check_pcb.py --require-routed`,
 `audit_pcb.py`, `fetch_jlc.py` for every part number (fresh), `gen_fab.py`, `check_fab.py`. Never run
 `gen_schematic.py`. Compare the results with what is committed; a difference you cannot explain is a
 finding. Save every output in `evidence/`.
@@ -287,7 +292,7 @@ finding. Save every output in `evidence/`.
 
 ### 4. Blind review (parallel)
 **Self-check first:** this phase and phases 5, 7, 9, 10 and 11 are agents' work by design, because
-the review must not be yours. If you cannot start agents, stop with NO-GO "review not independent";
+the review must not be yours. If you cannot start agents, stop with **Review incomplete** "review not independent";
 never do a reviewer's work yourself. Record in `STATE.md` each agent started (role, model, effort,
 result file).
 
@@ -295,7 +300,7 @@ Start the blind reviewers of `agents.md` in one message: circuit and power, foot
 (twice, on two different models), assembly and manufacturability, layout electrical, BOM and
 sourcing, pre-mortem. Subagents may see the project's instructions (`AGENTS.md`, `CLAUDE.md`) in
 their context: their brief tells them they hold claims, not evidence. If a planted fault is missed, run that area again with a fresh agent on another
-model; if it is still missed, the review of that area is not proven and the verdict is NO-GO for
+model; if it is still missed, the review of that area is not proven and the verdict is **Review incomplete** for
 that reason.
 
 ### 5. Decision audit (parallel with 4)
@@ -316,8 +321,7 @@ findings against the project history: history may explain a finding, never delet
 Give every finding, from any source, a priority first (below). Every **A and B** finding goes to a
 **finding verifier** (`agents.md`) who tries to prove it is not a fault; verifiers work in batches of
 8 to 10 findings of one area, on a model other than the one of the findings' finders. A **C** finding
-needs no verifier: it is proven or disproven by the keep rule's before/after measurement when it is
-fixed. A finding stands only with a design anchor (part, pin, net, pad, line of a file) and a source
+is deferred. Reclassify and verify it if there is a material consequence. A finding stands only with a design anchor (part, pin, net, pad, line of a file) and a source
 or a calculation. Priorities:
 - **A** — a board or the batch does not work or cannot be assembled; an absolute maximum is passed;
   a pin, polarity, rotation or land is wrong.
@@ -326,7 +330,15 @@ or a calculation. Priorities:
 - **C** — quality and consistency: widths, pad entries, alignment, silkscreen, tidiness.
 Case fit is C unless only the board can solve it (then A).
 
+Before phase 8 merge duplicates, resolve conflicts and assign each cause one disposition
+from the review policy. Independently investigate uncertain high-impact claims. Keep a
+credible unresolved severe risk on hold. Supplier confirmations with defined pass criteria
+belong to the order check. Priority alone never authorizes a change.
+
 ### 8. Fix rounds
+- Only for verified design holds within delegated authority. Skip fixes when none qualify.
+  Compare regression risk with leaving the design alone. Preserve the reviewed routing seed
+  unless a verified correction requires a change. Document any new seed and verify it in full.
 - Fix in the generator scripts in `hardware/rev-2.0/tools/` and the schematic's own source, never in
   generated files. Iterate with `gen_pcb.py --keep` and `--reroute=NET`.
 - **metrics:** before and after each fix record DRC errors and warnings, open connections, the
@@ -337,8 +349,7 @@ Case fit is C unless only the board can solve it (then A).
   into `docs/images/rev-2.0/preorder-<start date>/` (a script in the run folder that plots pads,
   copper and outlines from both board files at a stated scale, or `kicad-cli pcb export svg` of both
   commits cropped to the area).
-- A fix that reverses a decision updates `docs/decisions.md` and every doc that states the old
-  decision, `AGENTS.md` included.
+- Record reversals in `docs/decisions.md` and update current guidance. Preserve dated reports.
 - A new part must be in stock at JLCPCB (a basic part where one exists) and gets the full footprint,
   pin-function, placement-file and BOM checks and its row in the docs' parts tables.
 - A pin-map change is the last resort: `pins.h` and `rev-2.0.md` change together; say that the
@@ -347,8 +358,8 @@ Case fit is C unless only the board can solve it (then A).
   the case script (`docs/hardware/rev-2.0-case.md`); commit the shells only if they changed.
 - One fix per commit: what was wrong, the source, how the fix was proven (metrics before/after).
   End every message with the attribution line your agent's instructions give, if they give one.
-- **Bounds:** at most three rounds of phases 7 to 9. Each round must end with fewer confirmed A and B
-  findings than the one before. A fix that brings back an earlier finding, or two fixes that undo
+- **Bounds:** at most three rounds of phases 7 to 9. Each round must end with fewer unresolved design
+  holds than the one before. A fix that brings back an earlier finding, or two fixes that undo
   each other, stop changes at that spot: revert to the better state and report it as open.
 
 ### 9. Red team the fixes
@@ -357,15 +368,16 @@ and now (netlist diff, placement diff, pad-list diff, the pictures, the commits'
 reasoning, and the task to find the fault the changes introduced. Its findings go through phase 7.
 
 ### 10. Closing run
-On the last commit: full `gen_pcb.py` without `--keep` (`--seeds=1-12`), `check_schematic.py`,
+In an isolated copy of the last candidate commit, run full `gen_pcb.py` without `--keep` (committed `ROUTE_SEED`, no sweep), `check_schematic.py`,
 `check_pcb.py --require-routed`, `audit_pcb.py`, a look at a KiCad plot of every area changed and of
 every leadless part, `gen_images.py`, `gen_fab.py`, `check_fab.py`, kicad-happy `analyze_gerbers` and
 `fab_release_gate` on the new files, the case script. Then a **final blind review**: a fresh `clean/` export
 of the final files, copied to `blind/` with no planted faults, to fresh reviewers **only for the areas
 the fixes touched** (map each changed file, part and net to the reviewer areas of `agents.md`;
 footprints count as touched when any land, mask, paste or placement-file line changed). An area no fix
-touched keeps its phase 4 review; say so in the report. A confirmed A or B finding sends you back
-to phase 8 if rounds are left; otherwise it is an open finding.
+touched keeps its phase 4 review; say so in the report. Route new findings through phase 7.
+Only eligible design corrections return to phase 8 within the round limit. Repeat closure
+and independent review after any change, including changes prompted by phase 11.
 
 ### 11. Prosecutor
 A **prosecutor** (`agents.md`) gets the final files and the draft report and argues that the board
@@ -373,27 +385,34 @@ must not be ordered. Every point with evidence goes through phase 7 (and phase 8
 every point without evidence goes into the report as a doubt weighed and rejected, with the reason.
 
 ### 12. Verdict, report, commit
-**GO** only if all hold:
-- every checklist item is `verified`, `not applicable` or a `gap` that only hardware can close and
-  that is not an A risk;
-- no confirmed A or B finding is open; C findings are fixed or listed with why not;
-- every planted fault was found;
-- the closing run's checks all pass on the committed files, and the order files in
-  `hardware/rev-2.0/fab/` are generated from the final commit and pass `check_fab.py`;
-- the final blind review and the prosecutor left no confirmed finding;
-- every BOM line is in stock for five boards plus JLCPCB's spare parts, or is a known pre-order with
-  its alternative named.
-Otherwise **NO-GO**, with each blocker, what closes it and who must act.
+Apply `docs/hardware/review-policy.md`. Use **Review incomplete** for missing required
+verification or **Hold design** for remaining material defects. Report both when applicable.
+Use **Ready to prepare order** only when all of the following hold.
 
-Write `docs/hardware/rev-2.0-preorder-check-<start date>.md` (from `report-template.md`) and its
-evidence `docs/hardware/rev-2.0-preorder-evidence-<start date>.md`; put one line on top of the
-previous pre-order check's page saying it is superseded. Bring `rev-2.0.md`, `footprints.md`,
-`layout.md`, `ordering.md`, `REVIEW*.md` status tables, `docs/decisions.md` and `AGENTS.md` in line with
-what changed. Commit the docs, pictures and the order files. Do not push.
+- Every checklist item has evidence or a justified disposition. No design hold remains.
+  Every remaining supplier condition can stop commitment, and every deferred hardware
+  uncertainty has a bounded consequence, validation step and fallback.
+- Every planted fault was found. Independent reviews, claim verification, red team where
+  applicable and prosecutor are complete, with all findings triaged.
+- All mandatory closing checks pass against the final committed candidate, including
+  `check_fab.py`. Compare the final regenerated board and order files with the reviewed
+  versions. Investigate unexplained differences and re-review changed areas. Never replace
+  files merely because archive metadata or ordering changed.
+- Check sourcing for five boards plus spares. A known shortage without a viable plan
+  holds the design. Reconfirm live quantities and any pre-order terms at order time.
 
-The final message is under one page: verdict, reversed decisions, changes with their commits,
-remaining risks, what Norman must look at in JLCPCB's placement preview and production file, and the
-report's path.
+Write `docs/hardware/rev-2.0-preorder-check-<start date>.md` using `report-template.md` and
+the matching `rev-2.0-preorder-evidence-<start date>.md` (delta suffix for both in delta mode).
+Link the previous report and document inherited scope. Keep historical verdicts intact.
+Commit any authorized changed order files with the candidate before recording its SHA.
+Preserve the exact verified ZIP, BOM and CPL from phase 10 together in `<RUN>/order/`,
+record that location and compute SHA-256 on each file there. The ZIP is git-ignored.
+Verify its member list and contents against the reviewed Gerbers and drills, and the CSVs
+against the reviewed BOM and CPL. Do not force-add the ZIP. Hash the actual upload copies
+after any line-ending conversion. Update `docs/hardware/current-status.md`
+with the actual verdict, candidate and evidence. Freeze only if ready. Commit authorized
+docs and pictures separately. Never push. Give only the policy summary and evidence link
+in chat. No verdict here authorizes payment.
 
 ## Evidence classes
 Every claim carries one: **measured** (script and output in `evidence/`), **read** (document,
