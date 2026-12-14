@@ -8,9 +8,10 @@ Five assembled boards at JLCPCB remain the plan.
 
 ## Candidate recorded on 2026-12-14
 
-The candidate is `eaf60af` plus the 2026-12-14 sensor supply split in this worktree.
-No approved order file hashes yet. Use the actual hardware, case, pin map, generator
-and manufacturing files, including the changes since the earlier baseline `f4b10a0`.
+The hardware candidate is [`bc466dd`](https://github.com/Norman0406/ClimaSense/commit/bc466dd9a1d28c76cdc982ba240e810c0584cdcc).
+The local merge of `93ce397` brought in the review policy and ordering guidance without
+changing the hardware or manufacturing files. There are no approved order file hashes.
+Use the exact candidate for the full review, including changes since `f4b10a0`.
 
 The [December 14 review, second run](rev-2.0-review-fix-2026-12-14.md#second-run-codex)
 passed the file checks on incrementally routed copper. It did not establish order readiness.
@@ -19,17 +20,24 @@ passed the file checks on incrementally routed copper. It did not establish orde
   capacitor on the island (C9). The LD2410S uses the main converter through its own
   switch (U14), enabled with the sensor regulator (U3). The LD2412 retains switched
   5 V. Norman approved the split and routing. Full seed 6, board audit, case and
-  fabrication read-back passed for 86 placements. See the [analysis and routed
-  paths](rev-2.0-sensor-supply.md). Recheck unloaded CO₂ ripple, shared ground and
-  the main converter's simultaneous radio, display and radar steps. Stacked model
-  extremes can cross 3.0 V at J6.8. Check the credibility of these cases, source
-  limits, startup, reset, SHT45 supply slew and ripple before freeze. The optional
-  module's capacitance, peak waveform and detection quality remain unverified.
-  Test one module first.
+  fabrication read-back passed for 86 top placements, 41 BOM lines and 27 back test
+  pads. See the [decision and its assumptions](../decisions.md#rev-20-sensor-and-radar-supplies)
+  and the [routed paths](rev-2.0-sensor-supply.md).
+- **Voltage margin remains a pre-order question.** The [2.92 V stress case](rev-2.0-sensor-supply.md#simultaneous-steps-and-usb-input)
+  combines independent component extremes with simultaneous 305 mA radar, 382 mA
+  Wi-Fi and instantaneous 500 mA display steps. The radar figure is a supply
+  allocation. Using its observed 118.5 mA peak and limiting the display rise by its
+  inductor gives about 3.03 V at J6.8 in that model, close to the 3.0 V minimum.
+  Neither result is a measured minimum. Before freeze, trace each radar option from USB
+  to the module and back. Recheck credible overlap and release, source limits, unloaded
+  CO₂ ripple, shared ground, radar ripple, SHT45 supply slew, startup, reset and UART
+  backfeed. The module's capacitance and peak waveform remain unspecified. Test one
+  module first for detection quality after the electrical review.
 - **Review coverage.** The assigned assembly reviewer missed the planted U7 rotation.
-  Another reviewer caught it in the test copy. Repeat independent assembly calibration
-  in the full review. Compare the final full routing output with this candidate
-  and verify every change before freezing.
+  Another reviewer caught it in the test copy. Each assigned reviewer must pass their
+  own calibration in the full check. Compare the final full routing output with this
+  candidate, verify every change and tie both independent final whole-board reviews
+  to the exact candidate commit before freezing.
 - The [December 13 delta report](rev-2.0-preorder-check-2026-12-13-delta.md) applies to
   the earlier circuit. Since then `f5848d0` replaced the USB input and regulators.
   VBUS feeds +5V directly. U10 and the R31/C36 network are gone. U13 still switches
