@@ -1792,7 +1792,8 @@ CORNER = (
     # reset switch, crossing the band (the router joins pin 3 to R6 and C7 beside it)
     dict(net="EN", pads=("U4.3", "SW1.2"), vias=((_LOW[3], _LOW_VIA), (28.0, 14.5)),
          tracks=((0.2, ((_LOW[3], _LOW_PAD), (_LOW[3], _LOW_VIA))),
-                 (0.2, ((_LOW[3], _LOW_VIA), (_LOW[3], 16.6), (12.4, 14.5), (28.0, 14.5)), "bottom"),
+                 # The turn is 16.6 - 14.5 mm to the right of the pin row, off the router grid.
+                 (0.2, ((_LOW[3], _LOW_VIA), (_LOW[3], 16.6), (round(_LOW[3] + 2.1, 2), 14.5), (28.0, 14.5)), "bottom"),
                  # into the middle terminal from below since 2026-12-09 (REVIEW.md, finding 9; Norman):
                  # the two outer ones are ground and join the pour
                  (0.2, ((28.0, 14.5), (28.0, 5.5), (29.4, 4.1), (35.6, 4.1), (36.0, 3.7), (36.0, 2.8))))),
