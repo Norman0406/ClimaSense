@@ -49,7 +49,7 @@ display's boost circuit were found right.
 | Peak current from a 500 mA source (about 655 mA, more with the radar at its limit) | The firmware reads the source's current on IO1 (`ADC_ATTEN_DB_2_5`, commit `25bcbc5`, which the reviewer's range check confirms) |
 | Push-pull lines into an unpowered radar or microphone | Known since 2026-12-12 (CIR-B3): a firmware rule, not a board fault |
 | ICS-43434 at its end of life | Known (`ordering.md`, 2026-12-08); 4,369 at JLCPCB, five needed |
-| Microphone port 0.50 mm on JLCPCB's minimum | Open: Norman's choice between 0.50 and 0.60 mm |
+| Microphone port 0.50 mm on JLCPCB's minimum | Kept at 0.50 mm (Norman, 2026-12-14; `decisions.md`, "Revision 2.0: microphone and light sensor") |
 | TDK's cooling limit of 3 °C/s for U11 | Known (F2A-B1, 2026-12-12) |
 | 0.10 mm stencil only as a remark; mouse bites where we ask | Closed only inside the order (`ordering.md`) |
 | Tented vias nearer than 0.35 mm to mask openings | The project uses JLCPCB's 0.09 mm mask-to-copper distance (`MASK_TO_COPPER`, 2026-12-08) |
