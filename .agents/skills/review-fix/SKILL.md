@@ -49,7 +49,9 @@ about Norman, **for this skill only**:
    Leave cosmetics and optional improvements alone. Never switch branches. Outside
    `main` require separate commit authorization before applying the correction loop.
 
-Preserve settled decisions and product choices. Investigate contrary evidence and recommend
+Preserve settled decisions and product choices during fixes. Test affected assumptions,
+including the suitability of mandated parts and the scope of accepted risks. A changed
+load or operating mode can invalidate an unchanged decision. Investigate and recommend
 one resolution. Refer verified technical reversals to the final review. Only escalate an
 actual owner decision under the shared policy.
 

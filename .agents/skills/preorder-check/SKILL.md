@@ -138,7 +138,7 @@ base with this run's phase-1 output (so phase 1 runs before the map is finished)
 - **copper:** tracks, vias and pour outlines per net (a script in the run folder; the KiCad Python
   reads both boards); a net counts as changed when any of its copper moved;
 - **order files:** `gen_fab.py`'s options, remarks and corrections (`CORRECTIONS`), Gerber layers;
-- **text:** `git diff <base end>..HEAD` of `docs/`, `AGENTS.md`, `.agents/skills/`, the generators' comments, `pins.h`,
+- **text:** `git diff <base end>..HEAD` of `docs/`, `AGENTS.md`, `.agents/skills/`, the generators' comments, `firmware/` (including pin maps, load scheduling and defaults),
   `hardware/case/rev-2.0/`;
 - **tools:** `git diff` of the checking and routing scripts (`check_*.py`, `audit_pcb.py`,
   `route_board.py`, `router*.py`, `gen_fab.py`).
@@ -153,7 +153,7 @@ Map each row to the reviewer areas of `agents.md` and the checklist sections:
 | copper of a net | layout; assembly if within 0.5 mm of a land | 6, 7 (4) |
 | order options, remarks, corrections | assembly | 8 |
 | case | none (your own pass) | 11 |
-| a claim added or changed in the text | decision audit | — |
+| claim or dependency changed, including firmware timing, loading, module options or assembly process | decision audit and every affected area | sections that depend on the change |
 | checking or routing script | your own pass: does it check at least what it did at the base? | the sections it serves |
 
 A part, pad or net that a change touches pulls in its **neighbours**: parts within 2 mm, nets
@@ -203,9 +203,10 @@ to `DELTA.md` with the areas its documents bear on). Full
 - **4.** Only the touched areas' reviewers, each reviewing its **whole** area with the same brief
   as in a full run. Both footprint reviewers run when footprints are touched. The pre-mortem always
   runs. The self-check and the rule for a missed planted fault are unchanged.
-- **5.** The claim extractor lists only claims added or changed since the base (from the text
-  diff), the base's unproven claims, and claims whose source document has a newer revision (phase
-  2). Refuted and unproven claims become findings as in a full run.
+- **5.** Compare the base claim dependencies and accepted risk conditions with the delta map,
+  including relevant firmware beyond the pin map. Recheck new, edited, previously unproven
+  and affected claims, including unchanged text whose inputs or source documents changed.
+  If the dependency map cannot bound the impact, run full. Treat findings as in a full run.
 - **6.** Checklist sections 0, 2 and 8 in full; the sections the map names in full; every other
   item **inherited**: its status and evidence from the base's report, marked `inherited (<base
   date>)`, valid only if nothing it rests on is in the map. Re-check every carried item.
@@ -213,7 +214,7 @@ to `DELTA.md` with the areas its documents bear on). Full
 - **9.** The red team runs **before** the first fix round as well, on the difference between the
   base's end commit and this run's start (the changes made outside any review), and again after each
   round on base end..now. Its brief names the base end commit as `<START>`.
-- **10.** Unchanged; the final blind review maps this run's fixes to areas as in a full run.
+- **10.** Repeat the affected specialist reviews and both whole-board loss reviews as in a full run.
 - **11.** The prosecutor also gets `DELTA.md` and the base's report, and is told to attack the
   inheritance: a change the map missed, a neighbour left out, an inherited item that rests on
   something that changed.
@@ -282,7 +283,9 @@ finding. Save every output in `evidence/`.
   the panel's specification from `docs/datasheets/`, the order settings as a bare list (board
   options, assembly options, remarks; no reasons), and `blind/CONTEXT.md` with the product facts
   only (what the board is, where it hangs and how, USB-C power, five boards assembled at JLCPCB,
-  the radar module hand-soldered, the panel on the component side with its tail folded into J5).
+  supported radar options and hand assembly, the panel on the component side with its tail folded into J5).
+  For timing or load assumptions include the relevant firmware pin map, defaults and scheduling
+  excerpts as bare implementation evidence. Strip commentary about prior decisions or reviews.
   Nothing from `docs/` except the panel specification, nothing from `AGENTS.md` or `CLAUDE.md`, no
   generator code.
 - Copy `clean/` to `blind/`. Calibration: a **planter** agent (`agents.md`, "Planter") puts four to
@@ -306,10 +309,14 @@ that reason.
 ### 5. Decision audit (parallel with 4)
 A **claim extractor** lists every technical claim that the board's correctness depends on in `docs/decisions.md`, `AGENTS.md`, `REVIEW*.md`,
 the pre-order checks, `docs/hardware/*.md` and the comments of the generators, one claim per line,
-without its reasoning, and leaves out claims that a script of this run measures directly (DRC,
-`check_fab`, the audit's numbers): those are settled by the measurement. **Claim verifiers** (batches of about 15) check each claim against primary
-sources and their own calculation and return confirmed / refuted (with source) / unproven. Product
-choices are excluded. Refuted and unproven claims become findings.
+without its reasoning. Separate requirements from technical claims and accepted risks.
+Exclude only the preference itself. Verify suitability of mandated parts, combinations,
+assembly choices and operating assumptions, even when Norman approved them. Link direct
+measurements to the facts they establish. Verify the assumptions behind their limits separately.
+**Claim verifiers** (batches of about 15) return confirmed / refuted / unproven with evidence.
+For critical claims apply the review policy's independent methods rule, including scripted
+checks. Record dependencies, evidence and any remaining gap by claim ID for later deltas.
+Reopen risks outside their accepted scope. Route refuted or unproven claims through phase 7.
 
 ### 6. Your own pass
 Work through `checklist.md`, section by section, with the board as it is now. Every item ends as
@@ -375,7 +382,13 @@ every leadless part, `gen_images.py`, `gen_fab.py`, `check_fab.py`, kicad-happy 
 of the final files, copied to `blind/` with no planted faults, to fresh reviewers **only for the areas
 the fixes touched** (map each changed file, part and net to the reviewer areas of `agents.md`;
 footprints count as touched when any land, mask, paste or placement-file line changed). An area no fix
-touched keeps its phase 4 review; say so in the report. Route new findings through phase 7.
+touched keeps its phase 4 review; say so in the report.
+
+On every final candidate, even with no fixes, also run both **whole-board loss reviewers**
+from `agents.md` independently on that clean blind export. Give them no earlier findings,
+decisions, review reports or hints. Collect both reports before comparing them. Reconcile
+their results against the phase 5 evidence. Investigate disagreements and shared assumptions.
+Reverify every critical claim affected by fixes against the final files. Route new findings through phase 7.
 Only eligible design corrections return to phase 8 within the round limit. Repeat closure
 and independent review after any change, including changes prompted by phase 11.
 
@@ -392,6 +405,9 @@ Use **Ready to prepare order** only when all of the following hold.
 - Every checklist item has evidence or a justified disposition. No design hold remains.
   Every remaining supplier condition can stop commitment, and every deferred hardware
   uncertainty has a bounded consequence, validation step and fallback.
+- Both whole-board loss reviews cover this exact candidate. Every critical claim has
+  independent checks or a documented reason a second method is unavailable and an
+  evidence-based disposition under the policy. Missing required reviews mean **Review incomplete**.
 - Every planted fault was found. Independent reviews, claim verification, red team where
   applicable and prosecutor are complete, with all findings triaged.
 - All mandatory closing checks pass against the final committed candidate, including

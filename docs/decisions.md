@@ -2,6 +2,22 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Recording consequential decisions
+
+Keep entries brief. For a new or changed decision, record the date, revision and scope,
+then use the following fields. Separate mixed decisions into individually checkable claims.
+
+- **Type and decision** — Product requirement, engineering decision or accepted risk.
+- **Reason and evidence** — Why this choice was made. Link the exact drawing, calculation,
+  test or review evidence. Mark any unverified assumption explicitly.
+- **Depends on** — Components, loads, tolerances, supported configurations or process limits.
+- **Revisit if** — Name the specific changes or new evidence that would invalidate the conclusion.
+
+For accepted risks include the failure, consequences, limits of acceptance and Norman's
+explicit approval. Link a replacement to the entry it supersedes. Preserve the original
+record. Apply the [review policy](hardware/review-policy.md) to older entries as they come
+up for review, without inventing missing evidence or retroactive approvals.
+
 ## Project (decided 2026-11-20)
 
 | Topic | Decision | Notes |
