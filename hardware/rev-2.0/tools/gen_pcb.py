@@ -1659,8 +1659,11 @@ SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] not in ("QWIIC", "SGP41
     ("QWIIC", 49.8, 3.3, 0.8),            # lying, 0.4 mm right of J2's courtyard
     ("VEML6031", 95.6, 6.2, 0.8),         # between the light sensor and the SGP41
     ("SGP41", 96.3, 12.0, 0.8),           # below its part, above the cut-out
-    ("ICS-43434", 82.6, 29.8, 0.8))       # left of the microphone (2026-12-07, Norman; below it,
-                                          # C30's ground via lay under the letters)
+    ("ICS-43434", 82.6, 31.3, 0.8))       # left of the microphone (2026-12-07, Norman; below it,
+                                          # C30's ground via lay under the letters). 1.5 mm lower
+                                          # since 2026-12-14 (review and fix, L8): the ground via at
+                                          # 110.3 / 30.0 of MIC_GND_LINK (2026-12-13) lay under its
+                                          # last letter; further left it reaches the slot's edge
 # The island's earlier hand-drawn I2C stubs (SCD41, BMP581) are replaced by the lines above; the
 # microphone's own copper (R25 to pin 6, pin 4 to its via) stays.
 PREROUTED = tuple(g for g in PREROUTED if not (
@@ -3082,6 +3085,76 @@ def clear_silk(board):
     return report
 
 
+def clear_silk_vias(board_file):
+    """Keep the silkscreen off the vias (review and fix of 2026-12-14, L8): `AGENTS.md` asks for
+    silkscreen to be checked against vias by hand, because KiCad does not report a mark on a covered
+    via; the blind layout review counted 26 outline lines and marks printed over vias and one label.
+    Runs on the filled board, after the stitching and patch vias are placed: an outline line of a
+    footprint from KiCad's libraries is cut back to KiCad's silkscreen clearance (m_SilkClearance)
+    from the via's copper; a piece shorter than its own width is left out, as in clear_silk. The
+    project's own footprints (library `climasense`) are left as they are and listed: a change to
+    their board copy makes KiCad report the footprint as differing from its library (it did so for
+    J6 until 2026-12-10), and their library cannot know where the vias of one board lie. A label or
+    another silkscreen shape on a via stops the run: those are placed by hand. Returns (what it
+    changed, what it left), one line per item."""
+    board = pcbnew.LoadBoard(str(board_file))
+    clearance = board.GetDesignSettings().m_SilkClearance
+    margin = 2 * _ARC_ERR
+    vias = []
+    for v in board.GetTracks():
+        if v.GetClass() == "PCB_VIA":
+            ps = pcbnew.SHAPE_POLY_SET()
+            v.TransformShapeToPolygon(ps, pcbnew.F_Cu, 0, _ARC_ERR, pcbnew.ERROR_OUTSIDE)
+            vias.append((v, ps))
+    report, left = [], []
+    mm = lambda p: f"({pcbnew.ToMM(p.x) - ORIGIN[0]:.2f}, {pcbnew.ToMM(p.y) - ORIGIN[1]:.2f})"
+    items = [(None, d) for d in board.GetDrawings()]
+    items += [(fp, g) for fp in board.GetFootprints() for g in list(fp.GraphicalItems())]
+    for fp, g in items:
+        if g.GetLayer() not in SILK_MASK:
+            continue
+        body = pcbnew.SHAPE_POLY_SET()
+        if g.GetClass() in ("PCB_TEXT", "PCB_FIELD"):
+            g.TransformTextToPolySet(body, 0, _ARC_ERR, pcbnew.ERROR_OUTSIDE)
+        else:
+            g.TransformShapeToPolygon(body, g.GetLayer(), 0, _ARC_ERR, pcbnew.ERROR_OUTSIDE)
+        hit = [v for v, ps in vias if _overlaps(body, ps)]
+        if not hit:
+            continue
+        name = g.GetText() if g.GetClass() in ("PCB_TEXT", "PCB_FIELD") else g.GetShapeStr()
+        if fp is not None and str(fp.GetFPID().GetLibNickname()) == "climasense":
+            left.append(f"{fp.GetReference()}: {name} on the via(s) at "
+                        + ", ".join(mm(v.GetPosition()) for v in hit) + " (the project's own footprint: left)")
+            continue
+        if fp is None or g.GetClass() != "PCB_SHAPE" or g.GetShape() != pcbnew.SHAPE_T_SEGMENT:
+            raise SystemExit(f"clear_silk_vias: the silkscreen {name} of {fp.GetReference() if fp else 'the board'} "
+                             f"lies on a via; move it or the via")
+        keep = []
+        for ps in (ps for v, ps in vias if _overlaps(body, ps) or _nearest_pair(body, ps)[0] < clearance + g.GetWidth()):
+            k = pcbnew.SHAPE_POLY_SET(ps)
+            k.Inflate(clearance + g.GetWidth() // 2 + margin, pcbnew.CORNER_STRATEGY_ROUND_ALL_CORNERS, _ARC_ERR)
+            keep.append(k)
+        a, b = (g.GetStart().x, g.GetStart().y), (g.GetEnd().x, g.GetEnd().y)
+        length = math.hypot(b[0] - a[0], b[1] - a[1])
+        pieces = [(t0, t1) for t0, t1 in _clip_segment(a, b, keep) if (t1 - t0) * length >= g.GetWidth()]
+        at = lambda t: VECTOR2I(int(round(a[0] + (b[0] - a[0]) * t)), int(round(a[1] + (b[1] - a[1]) * t)))
+        was = f"{mm(at(0))}-{mm(at(1))}"
+        if not pieces:
+            fp.Remove(g)
+            report.append(f"{fp.GetReference()}: line {was} left out (via)")
+            continue
+        for i, (t0, t1) in enumerate(pieces):
+            piece = g if i == 0 else g.Duplicate()
+            piece.SetStart(at(t0))
+            piece.SetEnd(at(t1))
+            if i:
+                fp.Add(piece)
+        report.append(f"{fp.GetReference()}: line {was} cut to "
+                      + ", ".join(f"{mm(at(t0))}-{mm(at(t1))}" for t0, t1 in pieces) + " (via)")
+    pcbnew.SaveBoard(str(board_file), board)
+    return report, left
+
+
 def stitch_avoid(labels=None):
     """Where no ground stitching via may go: under a silkscreen label (0.3 mm round its letters) and
     within 1 mm of a test pad's edge (2026-11-22, Norman). `labels`: the labels' boxes, if they are
@@ -3472,6 +3545,11 @@ def fill_pours(board_file):
               f"{PATCH_REACH:g} mm from their vias; {left} patch(es) still left out of the pours, {left_area:.1f} mm2")
     if removed:
         print(f"{removed} stitching or patch via(s) taken out again: KiCad's fill does not reach them on both layers")
+    # the silkscreen kept off the vias, now that every via is placed (silkscreen is not copper: no refill)
+    silk, left = clear_silk_vias(board_file)
+    (HW / "build" / (Path(board_file).stem + ".silk-vias.txt")).write_text("\n".join(silk + left) + "\n", encoding="utf-8")
+    print(f"silkscreen: {len(silk)} outline line(s) kept off the vias, {len(left)} shape(s) of the project's own footprints "
+          f"left on one (build/{Path(board_file).stem}.silk-vias.txt)")
     return removed
 
 
