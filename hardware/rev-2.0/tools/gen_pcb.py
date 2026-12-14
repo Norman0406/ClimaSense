@@ -943,7 +943,9 @@ MIC_LOCAL = (
     # router's copper off the top layer round the part, so that nothing else joins the
     # microphone's supply or ground pins.
     dict(net="+3V3_SENS", pads=("U11.5", "C30.1"), vias=((89.8, 32.1),),
-         tracks=((0.2, ((89.8, 32.1), (89.76, 31.1))),   # 0.2 mm like the router's branches from here (2026-12-13)
+         # the 0.2 mm piece runs straight up from the via (2026-12-14, review-fix: it ran 4 degrees off the
+         # vertical to the land's centre, which the 0.3 mm track below reaches)
+         tracks=((0.2, ((89.8, 32.1), (89.8, 31.1))),   # 0.2 mm like the router's branches from here (2026-12-13)
                  (0.3, ((89.76, 31.1), (90.8, 31.1), (91.2, 30.7), (91.2, 27.5), (90.878, 27.178),
                         (89.7, 27.178))),)),
     # The microphone's ground feed runs through R25's ground pad, drawn here at 0.2 mm on the path the
@@ -1588,7 +1590,9 @@ BUNDLE = (
         (0.2, ((14.39, 28.1), (13.7, 28.1), _WS_VIA)),
         (0.2, (_WS_VIA, (13.5, 28.6), (13.9, 29.0), (18.2, 29.0), (19.4, 30.2), (38.6, 30.2), (39.4, 31.0),
                (49.8, 31.0), (51.2, 32.4), (86.7, 32.4), (87.1, 32.0), (87.1, 27.2)), "bottom"),
-        (0.2, ((87.1, 27.2), (87.9, 27.178))),)),
+        # from the via's centre 0.022 mm at 45 degrees onto pin 1's centre line, then straight (2026-12-14,
+        # review-fix: a 1.6-degree slant over 0.8 mm before)
+        (0.2, ((87.1, 27.2), (87.122, 27.178), (87.9, 27.178))),)),
     dict(net="I2C_SDA", pads=("U4.6", "U6.10", "U12.2", "U7.3", "U8.4", "R12.2", "TP9.1"),
          vias=(_BUNDLE_VIA[6], (81.0, 11.0), (96.85, 3.05), (94.35, 10.6), (90.3, 23.0), (83.0, 27.4)), tracks=(
         _stub(6),
@@ -2609,7 +2613,7 @@ for _net, _pad, _a, _b in (
         ("EPD_SW", "C26.1", (54.9, 26.05), (54.9, 26.095)), ("EPD_PUMP", "C26.2", (54.9, 27.95), (54.9, 27.905)),
         ("EPD_VGL", "C28.1", (48.075, 28.8), (47.94, 28.8)),
         ("+3V3_SENS", "C30.1", (113.76, 31.1), (113.73, 31.1)),
-        ("GND", "C32.2", (23.09, 27.95), (23.12, 27.95)), ("+5V", "C34.1", (79.8, 31.4), (79.87, 31.4)),
+        ("GND", "C32.2", (23.09, 27.95), (23.12, 27.95)),
         ("RADAR_5V", "C35.1", (94.8, 28.5), (94.845, 28.5)),
         ("EPD_SW", "D2.2", (54.9, 24.05), (54.9, 24.02)), ("EPD_PUMP", "D3.2", (56.7, 28.8), (56.73, 28.8)),
         ("EPD_PUMP", "D4.1", (52.85, 28.8), (52.835, 28.8)), ("EPD_VGL", "D4.2", (49.55, 28.8), (49.565, 28.8)),
@@ -2623,6 +2627,9 @@ for _net, _pad, _a, _b in (
         ("MIC_SCK_MCU", "R29.1", (20.29, 31.3), (20.325, 31.3)), ("MIC_SCK", "R29.2", (21.31, 31.3), (21.275, 31.3)),
         ("MIC_WS_MCU", "R30.1", (15.41, 28.1), (15.375, 28.1)), ("MIC_WS", "R30.2", (14.39, 28.1), (14.425, 28.1))):
     _moved(_net, _pad, {_a: _b})
+# C34: the diagonal into the land keeps its 45 degrees and ends at the land's centre, its horizontal run
+# 0.07 mm longer (2026-12-14, review-fix: only the end moved before, a 137-degree corner)
+_moved("+5V", "C34.1", {(78.8, 32.4): (78.87, 32.4), (79.8, 31.4): (79.87, 31.4)})
 # J1: the tracks into the contact lands end at the lands' new centre, 0.38 mm further on; VBUS's two
 # run 0.05 mm nearer the middle with their lands and meet their diagonals 0.05 mm later, on the same lines
 _moved("CC1", "J1.A5", {(31.8, 26.75): (31.8, J1_Y)})
