@@ -1,5 +1,7 @@
 # Revision 2.0: review and fix of 2026-12-14
 
+**Two runs on this date.** See the [second run](#second-run-codex) for the current board, the U3 findings and the latest checks. The first run follows below.
+
 An unattended run of the `review-fix` skill (`.agents/skills/review-fix/`), started by Norman with no arguments: a full run over all six areas. It gives **no GO / NO-GO**; the pre-order check's verdict and blockers stand as they were.
 
 **Result.** The blind reviewers found no wrong pin, land, rotation, value or connection on the board. The run fixed five confirmed findings of priority C in the generator, one commit each. None changes a part, a pad, a placement or a connection. Three are silkscreen fixes and two are tidier hand-drawn copper. Nothing of priority A or B was confirmed that a recorded decision does not already cover. The loop stopped after round 3 by its progress rule: round 3 confirmed no fewer findings than round 2 (two each).
@@ -152,3 +154,67 @@ On the last fix commit (figures in `evidence/` of the run folder):
 - `gen_fab` and `check_fab`: "The order files agree with the board".
 
 The order files committed with this page are those of that run.
+
+## Second run (Codex)
+
+This full review started independently at `1117fed` on 2026-12-14. The first run above is preserved. The last fix in this run is `bdc4975`. The closing commit contains this section and the regenerated outputs. Evidence, original reports, verdicts, plots and the calibration key are in `../climasense-review-2026-12-14/codex/`. Unrelated edits to the order guide appeared after the clean start. The order commit includes only the additional qualification check.
+
+### Scope and calibration
+
+The full scope used five distinct briefs from the six-row pre-order table. The skill calls for one footprint reviewer. Three child slots required staggered starts. All fresh agents inherited the session’s gpt-6.3-astra at medium effort, with no overrides. Individual model and effort telemetry was unavailable. Independence came from fresh contexts and blind inputs. Agents comprised the planter, five reviewers below, circuit, layout and BOM/assembly verifiers, and the second-round team below.
+
+| Reviewer | Fault in the review copy | Own reviewer |
+|---|---|---|
+| Circuit | R3/R4 exchanged, 1.055 V instead of 3.307 V | Found |
+| Footprints-1 | U8 common mask opening reduced from 2.2 to 1.2 mm square | Found |
+| Assembly | U7 placement turned 180° | **Missed. Review of assembly not proven.** Footprints caught it. |
+| Layout | 1.20 mm of SCL missing at U4.7 | Found |
+| BOM | C39 assigned C1779 instead of C318576 | Found |
+
+All five were confined to the blind copy. Assembly also found U8 and C39. Its later review follows the changes and does not replace the missed calibration.
+
+### Round 1
+
+Three actionable C findings passed the measurements. One B correction failed the margin rule before routing. The decisions and uncertainties below are outside the fix count.
+
+| Fix | Measurement and evidence |
+|---|---|
+| [U7 ground](../images/rev-2.0/review-2026-12-14/codex-1.png), `69e3093` | Two paths at C11.2 became one. The 0.30 mm bend now coincides with the 0.40 mm return. Four segments became one in the track diff. Track length fell from 2480.9433 to 2480.5605 mm. Copper within 1 mm at U7.2 fell from 1.67 to 1.66 mm², with 0.80 mm entering as before. |
+| [EN at U4](../images/rev-2.0/review-2026-12-14/codex-2.png), `911cb61` | Moving the free bend 0.03 mm right makes the diagonal 2.10 by 2.10 mm. One off-angle segment becomes zero. Total length falls to 2480.5516 mm. |
+| Manual substitutes, `8046e07` | The existing matching list did not check replacement geometry or gate drive and bias. One qualification step now covers those gaps while retaining every exclusion. The board and all 41 BOM lines and 81 placements are unchanged by this step. |
+
+Default-seed experiments rerouted island ground and added about 6.5 mm. Discarded before commit. The GND trial with `--keep --reroute=GND --seeds=1-8` selected seed 2. EN used `--keep --reroute=EN --seed=2`. The router reconsidered +5V because of a label but its copper did not change. The full track and via diff contains only the two bends. The pad list and CPL compare byte for byte, and only path and date differ in the exported netlists. No part moved. No case or footprint change was needed.
+
+At baseline and after each bend, DRC errors, schematic differences and open connections were zero, with 104 library-configuration warnings. All had 247 vias, 25 off-centre entries, five right or sharper corners, one accepted USB jog, 15 pad-balance entries and no via drill within 0.35 mm of a leadless land. Supply path results, edge, back labels and leadless via lists held. The nearest silkscreen to a mask opening was 0.151 mm. Audit and fabrication readback passed. See `evidence/base-*`, `b0-audit_pcb.txt`, `m1-*` and `m2-*`.
+
+### Sensor regulator and decisions for Norman
+
+- **B, C4 local bypass.** [SGM2210 rev B.2, pp. 3, 11–12](https://www.sg-micro.com/rect/assets/6bb1abb1-c17e-4934-9e77-2645d4f07767/SGM2210.pdf) recommends at least 2.2 µF nominal near OUT and specifies 1.5–22 µF effective. C4.1 is 1.305 mm from U3.5 but even +10% gives only 1.1 µF before bias. C9 is about 37 mm away. This proves a local recommendation gap, not instability. Replacing C4 with C9’s 4.7 µF part would raise the board total from 7.3 to 11.0 µF nominal. With +10% tolerance and +15% temperature on that illustrative total, room under 22 µF falls from 12.77 to 8.09 µF. This is a sensitivity calculation, not a guaranteed bound. Every increase alone reduces the upper margin, the LD2410S input capacitance is unknown, and Norman fixed C9 at 4.7 µF. The keep rule therefore prevents this change. Resolve the capacitance budget and module choice together.
+- **B, optional LD2410S.** Hi-Link V1.2 p. 4 shows 118.48 mA peaks (113.60 mA even at the lowest report rate). [SCD4x D1 p. 4](https://sensirion.com/media/documents/48C4B7FB/66E05452/CD_DS_SCD4x_Datasheet_D1.pdf) gives 205 mA. A coincident 323.48 mA at J6.8 and U6 exceeds U3’s 300 mA regulation range before other loads. The 550 mA minimum current limit at 25 °C does not guarantee regulation. Neither overlap duration nor a brownout is established. The firmware does not use the SHT45 heater, so the original heater scenario was rejected. The [U3 decision](../decisions.md) budgets 215 mA without the radar. Leaving the LD2410S off avoids this case. The LD2412 uses switched 5 V. A different regulator or separate supply needs Norman’s decision.
+- **B, USB input.** C1, C3, C34 and C37 total 32.2 µF nominal directly on VBUS, above USB Type-C R2.5 p. 153’s 10 µF limit before attachment. Default USB current also cannot cover every peak. The DevKit input and source restrictions stand. **C, USB layout.** Four D+ layer changes on each path versus two on D−, and the nearest ground via 3.18 mm from the D− module transition, depart from [Espressif’s guidance](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c6/pcb-layout-design.html#usb). No signal failure was demonstrated. The accepted routing stands.
+- **B, enclosure.** Antenna to H1/H2 centres is 4.5 mm in projection and the display starts 6.2 mm horizontally away. The copper keep-out holds. The substrate, screw and housing arrangement falls short of the recommended 15 mm clearance. Compare link quality before and after enclosure assembly. Board outline and mounting remain as decided.
+- **B, reflow.** Both BOM and assembly found the same discrepancy. [SCD4x v1.7, table 41](https://sensirion.com/media/documents/48C4B7FB/67FE0194/CD_DS_SCD4x_Datasheet_D1.pdf#page=26) gives less than 30 s at peak, less than 60 s above 220 °C and cooling below 4 °C/s there. The remark permits equality and omits average heating below 3 °C/s. The order guide explicitly omits that rate and Norman accepted the standard process and retained the remark. No actual profile violation established.
+- **C, display and assembly details.** R18/R19 are 0402 against Good Display p. 29’s 0603/0805. SSD1680 table 13-1 permits 0402 for R19 and no overload was demonstrated (previous FP1-C5). C24 and duplicate high-rail capacitors cover bias and local bypass. The 0.12 mm pad-list ratios remain the conservative case by AS-C8, with U8 at 0.65 versus 0.78 for the selected 0.10 mm foil. J1 outline clipping and project footprint silk over tented vias, including U4/U11 marks, remain accepted. The BOM review found stock for all intended lines including spares at lookup. U11 is end-of-life as previously recorded. Check availability at order time.
+
+### Remaining uncertainty
+
+Reset pull-ups on GPIO18/19 could inject about 70 µA per line assuming a 45 kΩ pull and 0.3 V clamp. Firmware releases the pins after reset. Hi-Link gives no verified off-state limit. The decision to omit UART resistors stands. MIC_WS and SDA run side by side for 59.2 mm at 0.20 mm gap. With assumed coupling of 5 pF into 20–50 pF the divider gives a 0.30–0.66 V step. Actual coupling and edge coincidence are unbounded. Compare I²C error counts with audio enabled and disabled. Neither issue is a demonstrated failure.
+
+### Round 2
+
+The first red team checked `1117fed..8046e07` and found no introduced fault. Ground still clears SGP_VDD by 0.45 mm. The ground plane still follows the EN diagonal with 0.20 mm clearance. Fresh layout, assembly and BOM reviewers examined unmodified exports, with a fresh verifier for each area. Circuit and footprint findings carry over from round 1. One new C finding qualified for a fix.
+
+- **Paste grade, `bdc4975`.** [JLCPCB §4.3](https://jlcpcb.com/help/article/terms-and-conditions-of-jlcpcb-assembly-service) covers no-clean chemistry. [SGP41 §5.4](https://sensirion.com/media/documents/5FE8673C/61E96F50/Sensirion_Gas_Sensors_Datasheet_SGP41.pdf#page=19) also recommends IPC J-STD-005A Type 3 powder. The order guide now covers that previously missing check if process data are available. Actual grade remains unknown. The assembly remark, 0.10 mm foil, 314 apertures and all board metrics stayed unchanged. A U7 perimeter aperture gives 0.02753 mm³ nominal versus 0.02750 mm³ on a 0.125 mm foil with the land-size opening. This does not measure transfer efficiency.
+- **C30, confirmed C, earlier BL-C8 retained.** Its direct, via-free path to U11.5 measures 6.469 mm. Ground reaches the annulus in 1.10 mm. A centred move to the right of U11 would need x ≥ 115.17 mm to clear the clock via. The 0.51 mm half courtyard would extend at least 0.08 mm past the 115.60 mm case wall. TDK gives no hard length limit.
+- RF, silk, stencil and reflow findings repeat round 1. [Sensirion’s SGP handling guide, fig. 4](https://sensirion.com/media/documents/C16AA7D5/6440F28E/GAS_AN_SGPxx_HandlingAndAssemblyInstructions_D1.pdf#page=3) separately gives a liquid phase under 150 s for U7. The U6 time above 220 °C alone cannot prove that. The process decision stands.
+- No new dry-stock defect. Current SCD4x v1.7 §4.4 specifies MSL 1, unlike the module’s 168 hours. Lot history remains unknown. U11 lifecycle is already covered. The matching procedure already requires manual selection and there is no demonstrated automatic substitution control to switch off.
+
+### Round 3 and close
+
+The second red team checked `1117fed..bdc4975` and the pending Gerbers. Both edits are present. The EN diagonal’s minimum distance to another track or via rose from 1.719 to 1.729 mm. The bottom ground retained four polygons and gained 0.00538 mm². No regression was confirmed.
+
+Fresh assembly and BOM reviewers and a fresh BOM verifier covered the remaining change. The assembly cooling finding duplicates the verified U7 finding. Both reflow and future U11 supply risks stand as reported above. Stencil sensitivity and substitution findings were repeats. The four switch holding pads sit 0.33 mm from the edge, above the 0.20 mm routed limit but below 0.40 mm for V-cut. The existing [order guide](ordering.md) requests tabs and checks the preview. Its fallback to V-cut remains a decision for Norman. H3 uses a locating pin, so the hypothetical 7 mm washer overlap at U12 does not apply.
+
+**Stop.** New confirmed fixes meeting the keep rule fell from three to one to zero. No fix oscillated or required a revert. The full review did not certify every maker document, lot history, alternate part, production placement, paste transfer, RF or transient behaviour. No board was powered. The full pre-order check still needs its own source refresh, decision audit, analysers, second footprint review, independent models and full routing run without `--keep`. This review used existing sources where available, checked primary sources independently and did not run a general source refresh. No native ngspice or gerbv was on PATH. This run makes no order decision.
+
+The six closing commands passed on `bdc4975`. ERC had zero violations with 297 library configuration warnings excluded. The intended netlist matched 109 components and 53 nets. KiCad found no DRC errors, no opens and no schematic differences. The audit passed. Images and order files were regenerated. Fabrication readback matched all 11 archive members, 380 pads, 314 paste apertures, 41 BOM lines and 81 placements. The regenerated Gerbers and drills match the last review export apart from generation metadata. JLCPCB’s placement preview still has the final word.
