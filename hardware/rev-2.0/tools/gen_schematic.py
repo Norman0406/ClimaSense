@@ -449,14 +449,18 @@ def build(lib: Library) -> Schematic:
     # 3.3 V LDO (sensor rail)
     # ======================================================================
     title(266.7, 22.86, "3V3_SENS LDO - SENSOR RAIL")
-    # SG Micro SGM2211-3.3 (2026-12-13, with the USB input like Espressif's DevKit; the DevKit's
-    # SGM2212 is its sister): VIN, EN and VOUT rated 24 V (datasheet rev. B, May 2024, absolute
-    # maximum ratings), 2.7 to 20 V working, 500 mA. Its SOT-23-5 pins are the TLV755P's (1 VIN, 2 GND,
-    # 3 EN, 4 NC, 5 VOUT), so it keeps that symbol and U3's lands. It replaces the TLV75533P (6.0 V at
-    # most). SG Micro asks 1.5 to 10 uF effective at VOUT: see docs/research/usb-input-simple.md, open
-    # point 1. An extended part at JLCPCB, 2,942 in stock (2026-12-13).
-    u_ldo = sch.add("Regulator_Linear:TLV75533PDBV", "U3", "SGM2211-3.3", 309.88, 45.72,
-                    fields={"LCSC": "C3294707", "MPN": "SGM2211-3.3XN5G/TR"})
+    # SG Micro SGM2210-3.3 since 2026-12-14 (Norman, after two searches of LDOs rated for 20 V; the
+    # findings of 2026-12-14's review): SG Micro allows 1.5 to 22 uF effective at its output (datasheet
+    # rev. B.2, October 2025, p. 3 and the OUT pin's description), so a hand-fitted LD2410S on
+    # +3V3_SENS has about 16 uF of room besides the board's about 5.6 uF. IN and EN rated 22 V, OUT up
+    # to the lower of VIN + 5.5 V and 22 V, with reverse-current protection when VOUT > VIN; 300 mA,
+    # current limit at least 550 mA (25 C), dropout 380 mV at most at 300 mA, automatic discharge. Its
+    # SOT-23-5 pins and land pattern are those of the SGM2211-3.3 it replaces (1 IN, 2 GND, 3 EN, 4 NC,
+    # 5 OUT; 0.69 x 0.99 mm lands, rows 2.59 apart), which allowed only 1.5 to 10 uF; the SGM2211 had
+    # replaced the TLV75533P (6.0 V at most) on 2026-12-13. It asks 2.2 uF or more at IN: the 10 uF
+    # beside it. An extended part at JLCPCB, 5,532 in stock (2026-12-14).
+    u_ldo = sch.add("Regulator_Linear:TLV75533PDBV", "U3", "SGM2210-3.3", 309.88, 45.72,
+                    fields={"LCSC": "C5151474", "MPN": "SGM2210-3.3XN5G/TR"})
     lin = u_ldo.pos(1)
     sch.wire(lin, (279.4, lin[1]))
     sch.power_at(279.4, lin[1], "+5V", (0, -1))
@@ -706,8 +710,9 @@ def build(lib: Library) -> Schematic:
     sch.power(u_scd, "7", "+3V3_SENS")
     sch.power(u_scd, "6", "GND")
     # C9 4.7 uF since 2026-12-13 (C26's part, 50 V): with it +3V3_SENS carries 7.3 uF nominal, 8.0 uF at the
-    # top of the parts' tolerance, inside SG Micro's 1.5 to 10 uF effective for U3 whatever the DC bias does
-    # (SGM2211 Rev. B, p. 3); Sensirion names no capacitor for the SCD41 (SCD4x datasheet 1.7, section 2.3)
+    # top of the parts' tolerance, inside the 1.5 to 10 uF effective the SGM2211 (U3 until 2026-12-14) allowed
+    # whatever the DC bias does (SGM2211 Rev. B, p. 3); U3's SGM2210 allows 22 uF, which leaves room for an
+    # LD2410S's own capacitors (about 5.6 uF effective on the board: review of 2026-12-14); Sensirion names no capacitor for the SCD41 (SCD4x datasheet 1.7, section 2.3)
     cap_between("4.7uF/50V", 373.38, 119.38, "+3V3_SENS")
     cap_between("100nF", 388.62, 119.38, "+3V3_SENS")
 

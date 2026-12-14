@@ -2489,7 +2489,8 @@ LAND_FOOTPRINTS = {"Capacitor_SMD:C_0402_1005Metric", "Capacitor_SMD:C_0603_1608
 # lies in the pour (MASK_DEFINED above). ST's figure for U1 (DS4260 revision 7, figure 19) gives lands and no
 # mask opening: U1 has the chip parts' margin for the chip parts' reason (CHIP_MASK; Norman, 2026-12-12, in a
 # second answer the same day: U1, Q1 and D1 too), its ground land excepted like U3's.
-# Since 2026-12-13 (the USB input like Espressif's DevKit) U3 is SG Micro's SGM2211-3.3 in the same SOT-23-5:
+# Since 2026-12-13 (the USB input like Espressif's DevKit) U3 is SG Micro's SGM2211-3.3 in the same SOT-23-5,
+# since 2026-12-14 its sister SGM2210-3.3 (the same land pattern, rev. B.2, October 2025, p. 13):
 # its data sheet's "Recommended land pattern" (rev. B, May 2024, package outline SOT-23-5) has 0.69 x 0.99
 # lands, rows 2.59 mm apart, square corners (KiCad's quarter kept); the mask as before. U1 is TI's
 # TPD2E2U06 in SC70-3 (DCK0003A, "Example board layout" in SLLSEG9C): 0.95 x 0.40 with R0.05, rows 2.2 mm

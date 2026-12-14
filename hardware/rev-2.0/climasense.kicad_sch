@@ -20251,7 +20251,7 @@
 				)
 			)
 		)
-		(property "Value" "SGM2211-3.3"
+		(property "Value" "SGM2210-3.3"
 			(at 309.88 40.005 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20295,7 +20295,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C3294707"
+		(property "LCSC" "C5151474"
 			(at 309.88 45.72 0)
 			(hide yes)
 			(show_name no)
@@ -20306,7 +20306,7 @@
 				)
 			)
 		)
-		(property "MPN" "SGM2211-3.3XN5G/TR"
+		(property "MPN" "SGM2210-3.3XN5G/TR"
 			(at 309.88 45.72 0)
 			(hide yes)
 			(show_name no)

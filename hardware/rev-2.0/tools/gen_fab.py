@@ -65,9 +65,13 @@ CORRECTIONS = {
     # apart, TI's lands 1.48: each 0.11 mm off along the pad, the mean 0). Without this line the file
     # would carry KiCad's angle and the part would sit a quarter turn off. Placement preview as for U1.
     "U2": (270, (0.0, 0.0)),                                            # U2  (C3032935)
-    # U3 is SG Micro's SGM2211-3.3 since 2026-12-13 (C3294707), in the same SOT-23-5: the value is the
-    # TLV75533P's until JLCPCB's drawing of the new number has been compared (check_fab.py)
-    "SOT-23-5": (180, (0.0, 0.0)),                                      # U3  (C404027; revision 1.0's value, see above)
+    # U3 is SG Micro's SGM2210-3.3 since 2026-12-14 (C5151474; the SGM2211-3.3, C3294707, from 2026-12-13),
+    # in the same SOT-23-5 with the same pins. JLCPCB draws this number in another footprint than the
+    # SGM2211's ("SOT-23-5_L2.9-W1.6-P0.95-LS2.8-BL", the SGM2211's "...-BR"): measured the same day with
+    # check_fab.py, only a turn of 270 lays each of its pads on ours of the same number (0 and 180 put
+    # pad 2 on none, 90 likewise); its rows are 2.2 mm apart against SG Micro's 2.59, each pad 0.195 mm off
+    # along its length, the part 0.039. 180 until then, revision 1.0's value for the TLV75533P (C404027).
+    "SOT-23-5": (270, (0.0, 0.0)),                                      # U3  (C5151474)
     # KiCad's origin is in the connector's opening, JLCPCB's in the middle of its pads. Since 2026-12-11
     # the value puts the two pegs of JLCPCB's drawing into our two peg holes (2.60 mm from our origin,
     # 1.206 from JLCPCB's): the pegs and the shell's legs are what seats the connector, and our contact
