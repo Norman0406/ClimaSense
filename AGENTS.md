@@ -36,10 +36,21 @@ REVIEW*.md  design reviews of revision 2.0 with the status of their findings
 - **No unjustified additions.** Every part, via, track width or margin beyond what the circuit needs names its source: a maker's document, a decision in `docs/decisions.md`, a calculation, or Norman's wish. None by habit. If something seems worth adding without a source, propose it with the reason and check whether the same reasoning applies elsewhere on the board.
 - **Show a proposal before routing.** For a placement change or a change to hand-drawn copper, show a to-scale before/after picture with the distances that matter and wait for a yes before a routing run (runs and the files after them take most of an hour). When asking back about alternatives, restate exactly what will be done. Check silkscreen marks against vias and pads yourself: KiCad does not report silkscreen on a covered via. Exception: an unattended run whose prompt says placement is open may place and redraw by itself, but still draws each change to scale for the report.
 - **Triage first.** Apply [review policy](docs/hardware/review-policy.md) and check [current status](docs/hardware/current-status.md). Routine reviews are read-only. Resolve technical questions independently. Escalate product, budget and material risk decisions with one recommendation.
+- **Explain parts by function.** In everyday discussions, design proposals, troubleshooting and reviews, introduce each relevant part by its plain-English name, what it does on this board and its reference designator in parentheses. Say where it is. When position or connections matter, show an annotated layout or schematic excerpt from the current revision highlighting the affected parts and paths. Label proposed changes clearly.
 - **Blind independent review.** A fresh reviewer gets the artefacts to judge (e.g. `list_pads.py` output and the parts list), not the documents, values or expected findings used to make them; it finds the makers' documents itself. Split by part class. Downloads still need Norman's permission.
 - **No oscilloscope.** Norman has none. A scope measurement never closes a finding or blocker: settle it at the desk (calculation, simulation with assumptions swept, the maker's figures) or with a multimeter, the firmware's own readings or telemetry, and say what remains unproven. Older scope steps in the bring-up notes are not doable. Ask before assuming any other bench instrument.
 - **Explain first.** When Norman asks for an explanation, give it in full, with numbers, before continuing other work; long runs come after his decision.
 - **Don't wait long.** Check CI and other remote state directly and act at once; no long poll loops.
+
+### Decision — [short title]
+
+Use this format only when Norman needs to choose. Keep each decision to one screen, excluding visuals. Handle calculations and component selection yourself.
+
+- **Recommendation** — Say what you would do and why in one sentence.
+- **Context** — Explain the part's purpose, location and role in the issue. Include an annotated layout or schematic when useful.
+- **Problem and risk** — Give the key numbers and what could happen in practice. Distinguish observed faults from possible failures. Say how confident you are and what remains unknown.
+- **Options** — Compare viable choices in a short table with columns for option, benefit and downside. Put the recommendation first. Explain what happens if nothing changes. Mention cost and repairability when relevant. Skip the table if there is no real alternative.
+- **Your decision** — End with one plain-English question that makes clear what Norman would be approving.
 
 ## Hardware ground rules
 
