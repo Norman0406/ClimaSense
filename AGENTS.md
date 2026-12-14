@@ -102,6 +102,10 @@ REVIEW*.md  design reviews of revision 2.0 with the status of their findings
 
 Norman's unattended, extra-high-effort check of revision 2.0 before an order, in `.agents/skills/preorder-check/` (2026-12-12; `delta` mode since 2026-12-13). It reviews blind and against the makers' documents with planted faults, re-checks past technical decisions, fixes every confirmed finding in the generators with one commit per fix on `main`, regenerates the order files and writes a GO / NO-GO report (`docs/hardware/rev-2.0-preorder-check-<date>.md`). Run it only when Norman starts it: `/preorder-check [delta [<date>]]` in Claude Code (through the pointer in `.claude/skills/preorder-check/`), `$preorder-check ...` in Codex. Its standing permissions (placement changes without asking, fetching part data and datasheets, reversing refuted technical decisions, never product choices) apply only inside it. Its `runtimes.md` maps its model and effort roles onto each agent; an agent without a section there, or one that cannot start subagents with their own model and effort, must not run it.
 
+## Review and fix (`review-fix` skill)
+
+A lighter, unattended sibling of the pre-order check (2026-12-14), in `.agents/skills/review-fix/`: blind reviewers per area with one planted fault each, verifiers, every confirmed finding fixed in the generators (one commit per fix on `main`, keep rule), then re-review of what the fixes touched, looping until nothing confirmed is left or a round makes no progress. It reuses the pre-order check's briefs and checklist, runs every subagent on the session's own model and effort, never reverses a past decision (reports it), and gives no GO / NO-GO. Run it only when Norman starts it: `/review-fix [since <commit|date>]` in Claude Code, `$review-fix ...` in Codex. Its standing permissions (placement changes without asking, downloading missing part data) apply only inside it.
+
 ## Firmware ground rules
 
 - Periodic measurement → publish via MQTT. Captive portal (SoftAP) for Wi-Fi provisioning.
