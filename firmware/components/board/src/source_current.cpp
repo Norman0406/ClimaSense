@@ -21,16 +21,30 @@ int rank(SourceCurrent c)
 
 SourceCurrent classify_cc_mv(int node_mv)
 {
-    if (node_mv < kSourceNoneBelowMv) {
+    if (node_mv >= 0 && node_mv < 100) {
         return SourceCurrent::None;
     }
-    if (node_mv < kSource1A5FromMv) {
+    if (node_mv >= 108 && node_mv <= 328) {
         return SourceCurrent::Default;
     }
-    if (node_mv < kSource3A0FromMv) {
+    if (node_mv >= 338 && node_mv <= 621) {
         return SourceCurrent::A1_5;
     }
-    return SourceCurrent::A3_0;
+    if (node_mv >= 630 && node_mv <= 1078) {
+        return SourceCurrent::A3_0;
+    }
+    return SourceCurrent::Unknown;
+}
+
+SourceCurrent classify_cc_poll(const std::array<int, 4> &samples)
+{
+    const auto first = classify_cc_mv(samples.front());
+    for (int sample : samples) {
+        if (classify_cc_mv(sample) != first) {
+            return SourceCurrent::Unknown;
+        }
+    }
+    return first;
 }
 
 std::string_view to_string(SourceCurrent current)

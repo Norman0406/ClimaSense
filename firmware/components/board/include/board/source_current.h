@@ -2,11 +2,11 @@
 // through 100 kOhm to one node with 100 nF, read by IO1, CC_SENSE; docs/hardware/rev-2.0.md,
 // "Firmware"). Pure, tested on the PC; the ADC and the 10 ms polling are in board.cpp.
 //
-// The node is 0.512 (0.507 to 0.517) of the voltage on the CC line that faces the source (USB Type-C
-// R2.0, table 4-36, the sink's voltage ranges for each Rp). The board's limits follow from it
-// (docs/hardware/rev-2.0.md, "Power budget"): 1.5 A supports normal operation only without radar.
+// The nominal ratio is 0.512 with an open unused contact. Cable termination
+// and resistor spread also matter. See docs/research/rev-2.0-hardware-bounds.py.
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <string_view>
 
@@ -20,15 +20,11 @@ enum class SourceCurrent : uint8_t {
     A3_0,     // 3.0 A
 };
 
-// The node's thresholds, in mV: below 100 no source pull-up, 100 to 338 USB's default, 338 to 630
-// 1.5 A, above 630 3.0 A. With the ADC's +-12 mV, the readings of each class keep 5 to 22 mV from them.
-// The +-12 mV are those of the ADC's 0 to 1.3 V range (ESP32-C6 datasheet v1.6, table 5-6), which
-// board.cpp sets; with the next range's +-23 mV the classes would no longer keep apart.
-inline constexpr int kSourceNoneBelowMv = 100;
-inline constexpr int kSource1A5FromMv = 338;
-inline constexpr int kSource3A0FromMv = 630;
-
+// Only accept unambiguous bands of the single-active-CC screen (mV).
+// Retain the existing raise thresholds. Both gaps and overrange revoke
+// permission, including for a saved dedicated charger.
 SourceCurrent classify_cc_mv(int node_mv);
+SourceCurrent classify_cc_poll(const std::array<int, 4> &samples);
 
 std::string_view to_string(SourceCurrent current);
 

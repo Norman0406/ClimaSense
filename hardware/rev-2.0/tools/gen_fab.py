@@ -96,8 +96,8 @@ CORRECTIONS = {
     # our origin is the middle of the housing, JLCPCB's the middle between the signal pads' and
     # the holding pads' centres
     "Kinghelm_KH-FPC0.5-H2.0SMT-24P-QCHF_1x24-1MP_P0.50mm": (0, (0.0, -1.125)),   # J5  (C3249999)
-    # our origin is the line through the guide bosses, JLCPCB's lies 0.075 mm in front of it
-    "Alps_SKRTLAE010_SidePush": (0, (0.0, 0.075)),                      # SW1, SW2  (C110293)
+    # our origin is the front edge of the three terminals, JLCPCB's lies 0.075 mm in front of it
+    "Alps_SKRTLBE010_SidePush": (0, (0.0, 0.075)),                      # SW1, SW2  (C127481)
     # No entry for the protection switches U10 and U13 (TI DRV package, C128401; 2026-12-06): the EasyEDA data
     # of the part number has pin 1 at the same corner as our footprint and its origin in the middle
     # (check_fab.py lays it over our pads). As with every part JLCPCB has not placed for us yet,

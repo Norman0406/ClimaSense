@@ -2,6 +2,10 @@
 
 **Hold design · Corrections pending verification.** No board has been tested. These checks are for the first unit of a future cleared design. Do not power this candidate. Check the [full review](rev-2.0-preorder-check-2026-12-15.md) and [bounded prototype tests](rev-2.0-preorder-evidence-2026-12-15.md#bounded-checks-after-design-clearance) before use. The first-power conditions must match the hardware and firmware actually cleared. A multimeter and diagnostic logs cannot exclude transients or prove damage limits.
 
+Before fitting the display, check the [contact and fold limits](../research/rev-2.0-hardware-followup.md). A cable that slides in does not establish reliable contact. Stop on an unqualified pairing or forced latch. Check that both side buttons return freely when closing the case, and verify BOOT and RESET by continuity with power disconnected. Stop on preload or a missed press.
+
+After separate first-power clearance only, record the USB classification with the same approved source in both plug orientations, then check for inconsistent readings and power faults in logs. If shutdown of the display is uncertain, disconnect power. Software cannot remove the display supply. Do not deliberately interrupt a live connector, apply reversed power, inject a short or connect the radar for an incorrect-configuration trial.
+
 What is different from revision 1.0:
 
 - **Radar configuration.** Before fitting either module, clear **No radar installed** on a 3 A USB-C supply, verify `no_radar:false` after restart and disconnect power. Use 3 A USB-C or an admitted dedicated USB-A charger rated at least 5 V / 2 A with radar. With J6 empty, check that 1.5 A USB-C starts in setup only until confirmed empty. Verify live refresh after confirmation and refusal of a 5 V radar enable command. Never test an incorrect declaration with radar fitted.

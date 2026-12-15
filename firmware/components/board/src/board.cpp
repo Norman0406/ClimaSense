@@ -117,23 +117,18 @@ esp_err_t setup_cc_adc()
     return adc_cali_create_scheme_curve_fitting(&cali_cfg, &g_adc_cali);
 }
 
-// One reading of the CC node in mV, the mean of four conversions (C32 and the 100 kOhm resistors
-// already filter it; the mean takes the ADC's own noise down).
-esp_err_t read_cc_mv(int &mv)
+// Never average different classes into an apparently valid advertisement.
+SourceCurrent read_cc()
 {
-    int sum = 0;
-    for (int i = 0; i < 4; ++i) {
+    std::array<int, 4> samples{};
+    for (int &mv : samples) {
         int raw = 0;
-        int v = 0;
-        // Never block on a logger before withdrawing power.
         if (adc_oneshot_read(g_adc, g_cc_channel, &raw) != ESP_OK ||
-            adc_cali_raw_to_voltage(g_adc_cali, raw, &v) != ESP_OK) {
-            return ESP_FAIL;
+            adc_cali_raw_to_voltage(g_adc_cali, raw, &mv) != ESP_OK) {
+            return SourceCurrent::Unknown;
         }
-        sum += v;
     }
-    mv = sum / 4;
-    return ESP_OK;
+    return classify_cc_poll(samples);
 }
 
 SourceTracker g_tracker;  // owned by the watch task
@@ -173,8 +168,7 @@ void watch_source_once()
     if (usb_serial_jtag_is_connected()) {
         g_host_seen = true;
     }
-    int mv = 0;
-    const auto reading = read_cc_mv(mv) == ESP_OK ? classify_cc_mv(mv) : SourceCurrent::Unknown;
+    const auto reading = read_cc();
     const auto now = qualified_source(g_tracker.feed(reading), reading);
     g_stable = g_window.feed(now == reading ? now : SourceCurrent::Unknown, esp_timer_get_time());
     g_source = now;

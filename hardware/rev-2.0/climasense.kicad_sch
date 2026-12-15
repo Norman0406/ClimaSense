@@ -19875,7 +19875,7 @@
 				)
 			)
 		)
-		(property "Footprint" "climasense:Alps_SKRTLAE010_SidePush"
+		(property "Footprint" "climasense:Alps_SKRTLBE010_SidePush"
 			(at 48.26 120.65 0)
 			(hide yes)
 			(show_name no)
@@ -19908,7 +19908,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C110293"
+		(property "LCSC" "C127481"
 			(at 48.26 120.65 0)
 			(hide yes)
 			(show_name no)
@@ -19919,7 +19919,7 @@
 				)
 			)
 		)
-		(property "MPN" "SKRTLAE010"
+		(property "MPN" "SKRTLBE010"
 			(at 48.26 120.65 0)
 			(hide yes)
 			(show_name no)
@@ -29790,7 +29790,7 @@
 				)
 			)
 		)
-		(property "Footprint" "climasense:Alps_SKRTLAE010_SidePush"
+		(property "Footprint" "climasense:Alps_SKRTLBE010_SidePush"
 			(at 48.26 153.67 0)
 			(hide yes)
 			(show_name no)
@@ -29823,7 +29823,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C110293"
+		(property "LCSC" "C127481"
 			(at 48.26 153.67 0)
 			(hide yes)
 			(show_name no)
@@ -29834,7 +29834,7 @@
 				)
 			)
 		)
-		(property "MPN" "SKRTLAE010"
+		(property "MPN" "SKRTLBE010"
 			(at 48.26 153.67 0)
 			(hide yes)
 			(show_name no)

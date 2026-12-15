@@ -270,12 +270,12 @@ def gdey0213b74():
 
 
 # --------------------------------------------------------------------------
-# Side-push switch - Alps SKRT catalogue, drawing No. 1: body 4.5 wide, 2.56 deep behind the
+# Side-push switch - Alps SKRT catalogue, drawing No. 2: body 4.5 wide, 2.56 deep behind the
 # button, 3.3 high; round button 2.0 across, 0.84 proud of the body, its centre 1.7 above the
-# board. Footprint frame: guide bosses on y = 0, button towards +y.
+# board. Footprint frame: terminal front at y = 0, button towards +y.
 # --------------------------------------------------------------------------
 def alps_skrt():
-    m = Model("Alps_SKRTLAE010")
+    m = Model("Alps_SKRTLBE010")
     front, back = 2.05 - 0.84, -(3.4 - 2.05)
     m.box("metal", -2.25, back, 2.25, front, 0, 3.3)
     m.box("black", -2.0, back + 0.2, 2.0, front - 0.05, 0.2, 3.2)
@@ -295,9 +295,9 @@ def alps_skrt():
 # (gen_pcb.py), display up, and the tail folds back under it. Its path, in the frame of the
 # board-only footprint that carries it (origin on the board's top surface below the glass edge,
 # x to the right, z up): the tail leaves the glass on top of the panel's back glass, `ledge`
-# above the panel's back; it runs straight out for `a`, turns down in a half circle and runs back
+# above the panel's back; it runs straight out for `a`, turns down through two quarter bends and runs back
 # to the left into J5, which takes it `zj` above the board (measured off Kinghelm's side view),
-# its stiffened end `insert` deep in the connector. The half circle hangs free, so a tail that is
+# its stiffened end `insert` deep in the connector. The fold hangs free, so a tail that is
 # longer or shorter moves the fold: `a` is what the tail's length leaves, and it must not be less
 # than `glue` (silicone glue on the tail's back, specification page 35, item 12: rigid, no bend).
 # `spare` is how much shorter the tail could be before the fold begins on the glue.
@@ -305,7 +305,7 @@ def alps_skrt():
 # board in bends of 0.5 mm; that path needed 13.1 mm of the 14.3 mm.)
 # --------------------------------------------------------------------------
 TAIL = dict(length=14.30, stiff=6.00, width=12.50, flex_t=0.1, stiff_t=0.3,
-            bend_r=0.5,          # smallest bend, inside radius (Good Display's usage guidelines)
+            fold_r=1.4, bend_r=0.5,          # smallest bend, inside radius (Good Display's usage guidelines)
             ledge=0.5,           # how far above the panel's back the tail leaves the glass
             glue=1.0,            # silicone glue may reach this far onto the tail's back: no bend there
             frame=4.75,          # the panel's back above the board (FRAME_HEIGHT in gen_pcb.py)
@@ -318,13 +318,17 @@ TAIL = dict(length=14.30, stiff=6.00, width=12.50, flex_t=0.1, stiff_t=0.3,
             shoulder=(-(6.25 + 0.4), 6.25 + 8.15 - 6.77), shoulder_run=4.06, shoulder_end=4.87)
 
 
-def tail_path():
+def tail_path(t=None):
     """Centre line of the tail as a list of (x, z) points, the stiffener's start index, and the
     lengths: (points, stiff_from, a, spare)."""
-    t = TAIL
-    za = t["frame"] + t["ledge"]                                 # height at which the tail leaves the glass
-    rho = (za - t["zj"]) / 2                                     # the half circle's radius, centre line
-    arc = math.pi * rho
+    t = TAIL if t is None else t
+    za = t["frame"] + t["ledge"]
+    # A semicircle consumes 0.070 mm of stiffener at 14.0 / 6.5 mm.
+    # Preserve a straight run at each end. The package fit is separate.
+    rho = t["fold_r"]
+    vertical = za - t["zj"] - 2 * rho
+    assert vertical >= 0
+    arc = math.pi * rho + vertical
     flex = t["length"] - t["stiff"]
     stiff_start = t["j5_front"] - t["insert"] + t["stiff"]       # x where the stiffener begins
     a = (flex - arc + stiff_start) / 2                           # straight run on top; below it is a - stiff_start
@@ -333,13 +337,15 @@ def tail_path():
     assert a >= t["glue"], "the fold begins where the glue on the tail's back may still be"
     assert b >= 0, "the fold reaches into the stiffened end"
     pts = [(0.0, za), (a, za)]
-    for i in range(1, 25):                                       # the half circle, out and down
-        ang = math.pi * i / 24
-        pts.append((a + rho * math.sin(ang), za - rho + rho * math.cos(ang)))
+    for quarter in (0, 1):
+        zc = za - rho - quarter * vertical
+        for i in range(0 if quarter else 1, 13):
+            ang = math.pi * (quarter * 12 + i) / 24
+            pts.append((a + rho * math.sin(ang), zc + rho * math.cos(ang)))
     pts.append((stiff_start, t["zj"]))
     stiff_from = len(pts) - 1
     pts.append((t["j5_front"] - t["insert"], t["zj"]))           # the stiffened end, into J5
-    spare = flex - arc - t["glue"] - max(0.0, t["glue"] - stiff_start)
+    spare = 2 * min(a - t["glue"], b)
     return pts, stiff_from, a, spare
 
 
@@ -509,13 +515,17 @@ def main():
     for m in models:
         m.write()
     print(f"{len(models)} models written to {OUT}: {', '.join(m.name for m in models)}")
+    for length in (14.0, 14.6):
+        for stiff in (5.5, 6.5):
+            _, _, start, _ = tail_path(dict(TAIL, length=length, stiff=stiff))
+            assert start + TAIL["fold_r"] + TAIL["flex_t"] / 2 <= 4.30
     _, _, a, spare = tail_path()
     t = TAIL
     drop = t["frame"] + t["ledge"] - t["zj"]
     print(f"FPC tail: {t['length']:.2f} mm long, {t['stiff']:.2f} mm of it stiff; panel {t['frame']:g} mm above the board, "
-          f"drop {drop:.2f} mm, half circle of {math.pi * drop / 2:.2f} mm with an inside radius of {drop / 2 - t['flex_t'] / 2:.2f} mm; "
+          f"drop {drop:.2f} mm, two quarter bends with an inside radius of {t['fold_r'] - t['flex_t'] / 2:.2f} mm; "
           f"the fold begins {a:.2f} mm from the glass (glue up to {t['glue']:.1f} mm, specification page 35) and stands "
-          f"{a + drop / 2:.2f} mm beyond it; {spare:+.2f} mm spare")
+          f"{a + t['fold_r']:.2f} mm beyond it; {spare:+.2f} mm spare")
 
 if __name__ == "__main__":
     main()

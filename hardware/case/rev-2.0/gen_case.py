@@ -42,7 +42,7 @@ FRAME_HOLES = ((15.5, 31.3), (66.5, 4.0))                          # FH1, FH2, 2
 # spots kept free of parts for the bracket's posts (FRAME_FEET)
 FRAME_FEET = ((10.7, 0.6, 14.6, 5.6), (12.6, 28.6, 18.2, 33.4), (63.8, 0.6, 69.6, 7.4), (60.8, 26.4, 64.4, 31.4),
               (27.0, 9.0, 32.4, 17.0), (46.5, 17.7, 49.1, 21.9), (19.8, 0.6, 23.4, 3.9))   # sixth post above D5 on the same rib
-SW_BOOT, SW_RESET = (28.0, 1.83), (36.0, 1.83)   # Alps SKRTLAE010, guide bosses on y 1.83, button up
+SW_BOOT, SW_RESET = (28.0, 1.90), (36.0, 1.90)   # Alps SKRTLBE010, terminal fronts on y 1.90, button up
 LED = (8.3, 5.6)             # beside the panel's left edge: 8.3 since 2026-12-07 (9.2 from 2026-12-04, 8.9 / 2.0 before)
 USB_X = 33.05                # the Qwiic connector J2 at x 43.5 is gone (2026-12-09: the radar has its pins)
 # test pads on the back (1.0 mm bare copper): the back shell's posts keep off them
@@ -101,8 +101,8 @@ RADAR_PINS = tuple((84.19 + 2.54 * i, 3.9) for i in range(4)) + tuple((85.46 + 2
 # material (0.98 mm for ABS, 0.89 for PC at 24.125 GHz, LD2410C manual table 3); PETG and ASA are not in its
 # table. The antenna-to-cover distance stays about 3 mm, not the 6.2 mm Hi-Link asks for: test the range.
 RADAR_PLATE = 0.9
-# the side-push switches, turned by 180 degrees: body, and the button that stands about 0.2 mm past
-# the top edge (Alps drawing: 2.05 mm from the boss line to the button's tip)
+# the side-push switches, turned by 180 degrees: body, and the button that stands 0.15 mm past
+# the top edge (Alps drawing: 2.05 mm from the terminal front to the button's tip)
 for name, (x, y) in (("SW2 BOOT", SW_BOOT), ("SW1 RESET", SW_RESET)):
     PARTS[f"{name} body"] = (x - 2.25, y - 1.21, x + 2.25, y + 1.35, 3.3)
     PARTS[f"{name} button"] = (x - 1.0, y - 2.05, x + 1.0, y - 1.21, (0.7, 2.7))
@@ -302,13 +302,14 @@ SKIRT_Z0 = FRAME_HEIGHT + 0.3
 BUTTON_Z = 1.7
 TAB_W, SLIT, TAB_T = 4.0, 0.6, 0.8   # tab width, slits, the tab's thickness where it bends
 NUB = 0.0                    # nub on the tab, past the wall's inner face: 0, 0.1 or 0.2 (see the notes)
-# The tab turns about its hinge, so the button sees about 0.56 of its lower end's travel. With the lower end 0.3 mm
-# from the board's edge the stem got 0.06 to 0.11 mm before that stop, against Alps' 0.1 to 0.4 mm to ON (SKRTLAE010
-# specification 7.2; the third independent review's B1, 2026-12-08). Below z 0.2, under the button, the tab is this
-# much thinner on its inside: its lower end meets the board's edge after 1.3 mm, when the stem has gone about 0.66 mm
-# (0.29 with every tolerance against it), so the switch's own stop takes the press (Alps 7.4: 30 N without damage)
-# and the board's edge catches only a hard one. The block stays thicker (1.0) than the hinge (0.8).
-TAB_RELIEF = 1.0
+# Same estimated lever ratio and adverse stack as the previous enclosure.
+# A 0.07 mm inward switch move costs that much stroke. Extend the relief
+# in 0.1 mm print increments to reach Alps KRT-701 section 7.2 (0.4 mm).
+# Add the removed thickness outside below the button, leaving 1 mm of wall.
+TAB_RELIEF = 1.4
+TAB_RIB = TAB_RELIEF - 1.0
+TAB_STROKE = 0.29 - (SW_BOOT[1] - 1.83) + 0.56 * TAB_RIB
+assert TAB_STROKE >= 0.40
 
 # bracket: a deck under the panel's back on seven posts, pins in FH1 and FH2
 DECK, RIM = 1.2, 2.5
@@ -552,7 +553,7 @@ def front_shell():
     # seam, clear of the back shell's wall. It is 0.8 mm thick where it bends (above the button) and the
     # wall's 2.0 mm at the button, with a 45 degree step between the two, so it prints without support.
     # Below the button (z 0.2) it is TAB_RELIEF thinner on its inside, so that its lower end meets the
-    # board's edge only after 1.3 mm (see TAB_RELIEF); printed face down, that step faces up.
+    # board's edge only after 1.7 mm (see TAB_RELIEF); printed face down, that step faces up.
     bx = SW_BOOT[0]
     tx0, tx1 = bx - TAB_W / 2, bx + TAB_W / 2
     yo, yi = Y0 - WALL, Y0
@@ -563,6 +564,9 @@ def front_shell():
     cut.append(prism_yz([(yi, hinge_z), (yi - step, hinge_z + step), (yi - step, zi + 0.01), (yi + 0.01, zi + 0.01),
                          (yi + 0.01, hinge_z)], tx0, tx1))
     cut.append(box(tx0, yi - TAB_RELIEF, tx1, yi + 0.01, SEAM, 0.2))
+    # Face-down printing builds the 45 degree transition before the lower rib.
+    add.append(prism_yz([(yo, 0.2 + TAB_RIB), (yo - TAB_RIB, 0.2),
+                         (yo - TAB_RIB, SEAM + 0.5), (yo, SEAM + 0.5)], tx0, tx1))
     if NUB > 0:
         add.append(box(bx - 1.0, yi, bx + 1.0, yi + NUB, BUTTON_Z - 0.8, BUTTON_Z + 0.8))
     # RESET: a pinhole for a paperclip through the top wall, on the button's axis
@@ -862,6 +866,7 @@ def preview(name, shape, view):
 def main():
     front, back, brk, pcb = front_shell(), back_shell(), bracket(), board()
     check(front, back, brk, pcb)
+    print(f"BOOT estimated adverse travel {TAB_STROKE:.3f} mm before the edge stop")
     # as printed: the front and the bracket face down, the back shell's back plate on the bed
     front_print = Rot(180, 0, 0) * Pos(0, 0, -FRONT) * front
     back_print = Pos(0, 0, -Z_BACK) * back

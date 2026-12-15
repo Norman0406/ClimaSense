@@ -27,7 +27,7 @@ This script measures that, so the numbers in docs/hardware/layout.md can be repr
 
 6. The long edges (added 2026-12-05): the two edges JLCPCB attaches its assembly rails to and,
    unless it decides otherwise, scores with a V-cut. Lists the copper nearer than 1.0 mm to them
-   and the two-terminal parts within 6 mm with the way they lie; fails if a pour, a track or a
+   and the two-terminal parts within 6 mm with the way they lie; fails if a pad, pour, track or
    via is nearer than 0.4 mm (JLCPCB's figure for a V-cut).
 7. Labels on the back (added 2026-12-05): every test pad's name with what lies in it or near it.
    Fails if a via or a pad lies in a label or two labels stand less than 0.4 mm apart: the
@@ -889,7 +889,7 @@ def long_edges(board):
                     off(bb.GetTop() * MM - ORIGIN[1], bb.GetBottom() * MM - ORIGIN[1]))
     out = [f"The long edges (the assembly rails' edges): copper nearer than {EDGE_LIST} mm"]
     for (kind, name), ds in sorted(found.items()):
-        bad = kind != "pad" and min(ds) < EDGE_MIN - 1e-6
+        bad = min(ds) < EDGE_MIN - 1e-6
         defects += bad
         out.append(f"  {kind:<6}{name:<34}{min(ds):>6.2f} mm ({len(ds)})" + ("   NEARER THAN A V-CUT ALLOWS" if bad else ""))
     if not found:

@@ -675,7 +675,7 @@ USB_GROUND_AREAS = ((31.0, 22.6, 35.4, 26.0), (28.3, 26.0, 37.8, 28.8))
 # Since 2026-11-24 (Norman) the component side faces the room again, as on 1.0, and the panel
 # lies on that side too: on a printed frame that stands on the board, FRAME_HEIGHT above it, over
 # x = PANEL[0]..PANEL[2]. Its FPC tail leaves the glass towards the sensor side, folds back in a
-# half circle under the panel and enters the connector J5 from the right. No slot goes through
+# pair of quarter bends under the panel and enters the connector J5 from the right. No slot goes through
 # the board for it any more. The sensor bus runs along the bottom edge and up the strip in front
 # of the sensor slot to the bridge, as before. (Until then the board was turned round: the parts
 # faced the wall, the panel was stuck to the bare back, and the tail came through a slot,
@@ -753,12 +753,9 @@ PANEL_TAIL_Y = round(PANEL[3] - 8.15 - 12.5 / 2, 2)   # centre line of the tail:
 # How high the frame carries the panel: the panel's back, above the board. The parts under it are
 # 3.3 mm at most (the side switches); the tail's fold allows 4.75 mm at most
 # (docs/hardware/next-revision.md, "The tail's fold"). 4.75 mm since 2026-11-24 (Norman: raise
-# the panel a bit, for a shallower bezel; 4.6 mm before). Every corner of the panel's tolerances
-# folds at this height, but not as a half circle: with the shortest tail (14.0 mm) and the longest
-# stiffener (6.5 mm) a half circle is 0.17 mm short, and the fold becomes uneven (radii 2.22 and
-# 1.88 mm), its bend starting 1.06 mm from the glass edge, 0.06 mm inside Good Display's 1.0 to
-# 1.5 mm (pre-order check of 2026-12-12; this comment said "0.9 mm of tail are spare, 0.1 mm with
-# every tolerance against it" before). Each 0.1 mm less height gives 0.157 mm more tail. The fold
+# the panel a bit, for a shallower bezel; 4.6 mm before). gen_models.py
+# checks the stiffener and tail lengths with two R1.4 quarter bends
+# and a 1.30 mm vertical tangent at the nominal 4.10 mm drop. The fold
 # hangs free, so the height changes nothing on the board.
 FRAME_HEIGHT = 4.75
 # Where it leaves the glass the tail is wider than the 12.5 mm of its contact end (specification
@@ -786,9 +783,8 @@ STRIP_X = 74.5
 # its 4.90 mm deep housing, opening 2.45 mm in front of it.
 # Its front edge lies 3.0 mm inside the glass edge (2026-11-24). The tail leaves the glass 0.5 mm
 # above the panel's back and J5 takes it 1.15 mm above the board (measured off Kinghelm's side
-# view): a drop of 4.10 mm, a half circle of 6.4 mm, which begins 1.4 mm from the glass (the glue
-# on the tail's back may reach 1.0 mm) and leaves 0.5 mm of flexible tail before the stiff 6 mm,
-# 2.1 mm of which are in J5. A longer or shorter tail moves the fold, not the connector.
+# view). The revised nominal path leaves 1.75 mm flat from the glass
+# before the first bend and 0.85 mm flat before the stiffener.
 # (With the panel on the back, J5's front edge was 6.8 mm from the FPC slot, 5.0 mm inside the
 # glass edge.)
 J5_FRONT_INSIDE_GLASS = 3.0
@@ -977,12 +973,9 @@ MIC_LOCAL = (
 MIC_ROUTER_FREE_TOP = ((87.3, 27.6, 91.7, 31.6), (89.3, 26.8, 91.7, 27.6))
 PREROUTED = PREROUTED + MIC_LOCAL
 # --- Buttons and LED along the top edge (decided 2026-11-22) ---------------------------------
-# Both buttons become Alps SKRTLAE010 side-push switches with the button pointing up past the
-# top edge, 8 mm apart, BOOT/USER nearer the module; the status LED moves up to the edge too.
-# The switch's holding pads reach 0.3 mm beyond its body, so with the 0.3 mm copper-to-edge
-# rule the guide-boss line sits 1.83 mm from the edge: the body stays 0.6 mm inside the edge and
-# the button reaches about 0.2 mm past it. The case presses on it with a button of its own.
-SWITCH_Y = 1.83
+# SKRTLBE010 drawing 2 has full lands without boss holes. The frame lands
+# reach 1.50 mm towards the edge. Leave 0.40 mm, with 0.15 mm tip overhang.
+SWITCH_Y = 1.90
 PLACEMENT.update({
     "SW2": (28.0, SWITCH_Y, 180),     # BOOT / USER
     "SW1": (36.0, SWITCH_Y, 180),     # RESET
@@ -1076,7 +1069,7 @@ _UP = round(J5_X - 1.65, 2)   # the lane between J5's pad row and its upper hold
 EPD_LINES = (
     dict(net="EPD_DC", pads=("U4.4", "TP11.1", "J5.11"), vias=((11.6, 26.9), (43.7, 17.1), EPD_PADS["TP11"]), tracks=(
         (0.2, ((11.6, 25.8), (11.6, 26.9))),
-        # under the module on the bottom layer, round the switches' boss holes, down to J5's row
+        # under the module on the bottom layer, down to J5's row
         (0.2, ((11.6, 26.9), (15.4, 23.1), (15.4, 14.7), (26.7, 3.4), (29.8, 3.4), (32.3, 0.9), (34.3, 0.9),
                (34.8, 1.4), (34.8, 1.7), (34.9, 1.8), (37.1, 1.8), (37.2, 1.7), (37.2, 1.4), (37.7, 0.9),
                (38.5, 0.9), (38.9, 1.3), (38.9, 1.5), (43.7, 6.3), (43.7, 17.1)), "bottom"),
@@ -2490,8 +2483,7 @@ MASK_DEFINED = {"C6.1", "U3.2", "U1.3"}
 #   J1: 0.20 mm lie between two of its lands (0.30 mm wide at 0.5 mm pitch, the wide ones likewise); 0.05 mm
 #     round each would leave 0.10 mm of mask, JLCPCB's least with nothing to spare, between pins that
 #     include VBUS beside ground. Its tails stand in paste on leads.
-#   SW1, SW2: leaded too; the terminal lands are 0.6 mm wide and more and stand 0.2 mm from the boss holes,
-#     and a ground via stands 0.10 mm from each holding land.
+#   SW1, SW2: leaded, SKRT drawing 2. Preserve the drawn metal at each anchor.
 #   U4: lands of 0.9 x 1.5 mm that reach out from under the module; the twelve thermal vias between the
 #     squares of its centre land reach into the squares, as Espressif draws them, and a ground via stands
 #     0.10 mm from pin 1's land: a wider opening would bare their rims.
@@ -4519,6 +4511,14 @@ def main():
             pour_ground=("SW1.1", "SW2.1"),
         )
         failures = route_board.run(board, ORIGIN, geo)
+        # Full SKRTLBE010 terminals beside the fixed EN/BOOT escapes can
+        # lose a thermal spoke. Join both common contacts symmetrically.
+        # The frame anchors retain their independent thermal reliefs.
+        for fp in board.GetFootprints():
+            if fp.GetReference() in ("SW1", "SW2"):
+                for pad in fp.Pads():
+                    if pad.GetNumber() == "1" and pad.GetNetname() == "GND":
+                        pad.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
         timing.update(geo.get("timing", {}))
         (HW / "build").mkdir(exist_ok=True)
         state_file(out_file).write_text(json.dumps(dict(hand=route_board.hand_drawn_hashes(geo), seed=geo["seed"],
@@ -4530,9 +4530,7 @@ def main():
     timing["save"] = time.time() - t_save
     # A plated hole of a pad keeps JLCPCB's 0.28 mm ("PTH to track", capabilities page) from other
     # copper, more than the board's 0.25 mm, which stays for vias (JLCPCB: 0.2) and unplated holes
-    # (second pre-order check, 2026-12-08). One exception the other way: the side switches'
-    # guide-boss holes keep 0.2 mm (JLCPCB's limit for an unplated hole to copper) from the
-    # switch's own pads, and so do the USB connector's peg holes from its contact lands since
+    # (second pre-order check, 2026-12-08). One exception: the USB connector's peg holes from its contact lands since
     # 2026-12-11 (HRO's lands end 0.20 mm from HRO's 0.60 mm holes; 0.22 with the lands' rounded
     # corners). (KiCad applies the last rule that matches.)
     (HW / "climasense.kicad_dru").write_text(
@@ -4540,9 +4538,6 @@ def main():
         '(rule "JLCPCB: plated pad hole to copper"\n'
         '\t(condition "A.Type == \'Pad\' && A.isPlated()")\n'
         '\t(constraint hole_clearance (min 0.28mm)))\n'
-        '(rule "Side switch: boss holes to its own pads"\n'
-        '\t(condition "A.memberOfFootprint(\'SW*\') && B.memberOfFootprint(\'SW*\')")\n'
-        '\t(constraint hole_clearance (min 0.2mm)))\n'
         '(rule "USB connector: peg holes to its own pads"\n'
         '\t(condition "A.Type == \'Pad\' && !A.isPlated() && A.memberOfFootprint(\'J1\') && B.memberOfFootprint(\'J1\')")\n'
         '\t(constraint hole_clearance (min 0.2mm)))\n', encoding="utf-8", newline="\n")

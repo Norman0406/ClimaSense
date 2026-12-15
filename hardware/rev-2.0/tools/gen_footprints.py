@@ -542,79 +542,27 @@ def kinghelm_fpc_24() -> Footprint:
 
 
 # --------------------------------------------------------------------------
-# Alps Alpine SKRTLAE010, side-push tact switch, 4.5 x 3.4 x 3.3 mm, with guide bosses
-# (LCSC C110293). Alps catalogue sheet "SKRT Series" (Update 2510), drawing No. 1: dimensions and
-# "Land Dimensions, viewed from switch mounting face". Measured from the drawing where it gives no
-# number; those values are marked "drawing".
-# Origin: the line through the two guide bosses, midway between them. Seen from the mounting
-# face, the three terminal pads lie behind that line (y < 0) and the two holding pads in front of
-# it (y > 0); the button pushes from the front (+y), between the holding pads.
-# Terminals 1 and 3 are joined inside the switch (circuit diagram), so both carry pad number 1.
-# The two lands of the metal frame are pad SH and go to ground (2026-11-25), so that a discharge
-# from a finger or a plunger onto the frame goes to ground and not into the signal beside it.
-# (Tried the same day and dropped: the signal on the middle terminal and ground on the outer ones.
-# The signal then has to leave the middle pad on the bottom layer right below the switch, where the
-# lines from the module's lower pin row pass; one of them stayed open in every seed of three runs.)
-# (2026-12-09: done after all. On the board EN and BOOT are on the middle terminal, pad 2, and enter
-# it from below on hand-drawn tracks, PREROUTED in gen_pcb.py; the outer terminals, pad 1, are ground.)
-# --------------------------------------------------------------------------
-def alps_skrtlae010() -> Footprint:
-    BOSS_PITCH, HOLE = 4.25, 0.9          # land: 2 x 0.9 mm holes, 4.25 apart
-    TERM_SPAN, TERM_W, MID_W = 3.2, 0.75, 0.6   # land: terminal pads 3.2 over all, 0.75 and 0.6 wide
-    # land: the terminal pads run 1.8 back from the boss line itself. Until 2026-12-11 their front end was
-    # drawn 0.07 mm behind the line, a value measured off the drawing, which gives no number there: a
-    # second measurement and JLCPCB's own footprint for the part (C110293: 1.8 mm long, from the line of
-    # the holes) put the front end on the line.
-    TERM_BACK, TERM_FRONT = -1.8, 0.0
-    HOLD_W, HOLD_FRONT = 1.3, 1.5        # land: holding pads 1.3 wide, 0.9 long, ending 1.5 in front
-    HOLD_BACK = 0.65                      # drawn from 0.6 (0.62 measured); 0.65 keeps 0.2 mm from the boss holes
-    HOLD_SPAN = 5.0                       # land: 5 over all (inner edges 2.4 apart)
-    KEEP_FRONT, KEEP_BACK, KEEP_W = 1.5, 0.3, 2.0   # land: "prohibited area of copper tracks"
-    BODY_W, BODY_FRONT, BODY_BACK = 4.5, 2.05 - 0.84, -(3.4 - 2.05)   # dimensions: 2.05 boss to button tip, 0.84 button
-    BUTTON_D, BUTTON_TIP = 2.0, 2.05
-    # JLCPCB keeps 0.2 mm between an unplated hole and copper. As drawn, the outer terminal pads
-    # come within about 0.08 mm of the boss holes and the holding pads within 0.15 mm: the outer
-    # terminal pads' outer edge is pulled in by 0.125 mm (0.625 instead of 0.75 wide; the terminal
-    # itself is 0.65 wide) and the holding pads start 0.05 mm further forward, so that all keep
-    # 0.2 mm. The board's own rule is 0.25 mm; gen_pcb.py writes an exception of 0.2 mm for the
-    # switches' own pads (climasense.kicad_dru).
-    # (2026-12-11: with the pads' front end on the boss line, the narrowed pad's front corner is the
-    # point nearest the hole, at these 0.2 mm exactly; it was 0.204 mm with the end 0.07 mm back.)
-    outer_edge = BOSS_PITCH / 2 - HOLE / 2 - 0.2
-    term_inner = TERM_SPAN / 2 - TERM_W
-    outer_w = round(outer_edge - term_inner, 4)
-    outer_x = round((outer_edge + term_inner) / 2, 4)
-    # 2026-12-04 (pre-order check): the narrowing is needed only beside the hole. The terminal is
-    # 0.65 mm wide and its outer edge lies 1.50 mm from the centre line (drawing No. 1; Alps' 3D
-    # model has it from 0.86 to 1.50), so on a pad that ends at 1.475 mm it hung 0.025 mm over the
-    # edge and had no fillet on that side. From FULL_FROM behind the boss line to the pad's end
-    # each outer pad has Alps' full width again (to 1.60 mm): a second rectangle with the same
-    # number, laid over the narrow one. FULL_FROM is where the full pad's corner keeps 0.2 mm
-    # from the hole's edge.
-    full_x = round((TERM_SPAN / 2 + term_inner) / 2, 4)
-    FULL_FROM = -0.39
-    corner = ((BOSS_PITCH / 2 - TERM_SPAN / 2) ** 2 + FULL_FROM ** 2) ** 0.5 - HOLE / 2
-    assert corner >= 0.2, corner
-
+# Alps SKRT catalogue 2510 drawing 2, viewed from the mounting face.
+# No guide bosses. Origin on the front of the three terminals, button towards +y.
+# Terminals 1 and 3 are common. The two frame lands SH also go to ground.
+def alps_skrtlbe010() -> Footprint:
+    HOLD_W, HOLD_SPAN, HOLD_BACK, HOLD_FRONT = 1.30, 5.0, 0.60, 1.50
+    KEEP_FRONT, KEEP_BACK, KEEP_W = 1.50, 0.30, 2.0
+    BODY_W, BODY_FRONT, BODY_BACK = 4.5, 2.05 - 0.84, -(3.4 - 2.05)
+    BUTTON_D, BUTTON_TIP, TERM_BACK = 2.0, 2.05, -1.80
     fp = Footprint(
-        "Alps_SKRTLAE010_SidePush",
-        "Alps Alpine SKRTLAE010 side-push tact switch, 4.5x3.4x3.3 mm, guide bosses (LCSC C110293; Alps SKRT "
-        "catalogue drawing No. 1, land dimensions; outer terminal pads narrowed beside the boss holes to keep 0.2 mm from them)",
+        "Alps_SKRTLBE010_SidePush",
+        "Alps Alpine SKRTLBE010 side-push tact switch without bosses, SKRT drawing 2 (LCSC C127481)",
         "switch tact side push Alps SKRT",
         ref_at=(0, -2.6), value_at=(0, 3.2))
-    ty, tl = round((TERM_BACK + TERM_FRONT) / 2, 4), round(TERM_FRONT - TERM_BACK, 4)
-    fp.pad(1, -outer_x, ty, outer_w, tl)
-    fp.pad(2, 0, ty, MID_W, tl)
-    fp.pad(1, outer_x, ty, outer_w, tl)
-    fy, fl = round((TERM_BACK + FULL_FROM) / 2, 4), round(FULL_FROM - TERM_BACK, 4)
-    fp.pad(1, -full_x, fy, TERM_W, fl)
-    fp.pad(1, full_x, fy, TERM_W, fl)
+    fp.pad(1, -1.225, -0.9, 0.75, 1.8)
+    fp.pad(2, 0, -0.9, 0.60, 1.8)
+    fp.pad(1, 1.225, -0.9, 0.75, 1.8)
     hx = (HOLD_SPAN - HOLD_W) / 2
     hy, hl = round((HOLD_FRONT + HOLD_BACK) / 2, 4), round(HOLD_FRONT - HOLD_BACK, 4)
     for sx in (-1, 1):
         fp.items.append(S("pad", "SH", Sym("smd"), Sym("rect"), S("at", round(sx * hx, 4), hy), S("size", HOLD_W, hl),
                           S("layers", "F.Cu", "F.Mask", "F.Paste"), S("uuid", fp._uid())))
-        fp.npth(round(sx * BOSS_PITCH / 2, 4), 0, HOLE)
     k = KEEP_W / 2
     fp.keepout("No tracks under the button", [(-k, KEEP_BACK), (k, KEEP_BACK), (k, KEEP_FRONT), (-k, KEEP_FRONT)])
     x = BODY_W / 2
@@ -623,7 +571,7 @@ def alps_skrtlae010() -> Footprint:
     fp.polyline([(-b, BODY_FRONT), (-b, BUTTON_TIP), (b, BUTTON_TIP), (b, BODY_FRONT)], "F.Fab", FAB_W)
     fp.text("${REFERENCE}", (0, -0.6), "F.Fab", size=0.8, thickness=0.12)
     fp.courtyard(HOLD_SPAN / 2 + 0.25, max(-TERM_BACK, BUTTON_TIP) + 0.25)
-    fp.model(f"{MODELS}/Alps_SKRTLAE010.wrl")
+    fp.model(f"{MODELS}/Alps_SKRTLBE010.wrl")
     return fp
 
 
@@ -1075,7 +1023,7 @@ def reset_supervisor() -> Footprint:
     return fp
 
 
-FOOTPRINTS = (discharge_bypass, reset_supervisor, ti_rpw0010a, esp32_c6_wroom_1, sgp41, bmp581, led_19_337, kinghelm_fpc_24, alps_skrtlae010, ti_drv_wson6,
+FOOTPRINTS = (discharge_bypass, reset_supervisor, ti_rpw0010a, esp32_c6_wroom_1, sgp41, bmp581, led_19_337, kinghelm_fpc_24, alps_skrtlbe010, ti_drv_wson6,
               vishay_veml6031x00, tdk_ics43434, hilink_ld2412_ld2410s)
 
 

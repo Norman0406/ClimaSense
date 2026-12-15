@@ -590,8 +590,8 @@ def build(lib: Library) -> Schematic:
     c_reset = cap("1uF", 488.95, 356.87)
     sch.power_at(*c_reset.pos(2), "GND", (0, 1))
     sw_rst = sch.add("Switch:SW_Push_Shielded", "SW1", "RESET", 48.26, n_en[1],
-                     footprint="climasense:Alps_SKRTLAE010_SidePush",
-                     fields={"LCSC": "C110293", "MPN": "SKRTLAE010"})
+                     footprint="climasense:Alps_SKRTLBE010_SidePush",
+                     fields={"LCSC": "C127481", "MPN": "SKRTLBE010"})
     # The signal is on the switch's middle terminal (pad 2) and the two outer ones (pad 1) are on
     # ground, beside the frame's ground pads, since 2026-12-09 (REVIEW.md, finding 9, and Norman). On
     # 2026-11-25 this was tried and left: one line from the module's lower row stayed open in every
@@ -611,8 +611,8 @@ def build(lib: Library) -> Schematic:
     sch.power_at(*r_boot.pos(1), "+3V3", (0, -1))
     n_boot = r_boot.pos(2)
     sw_boot = sch.add("Switch:SW_Push_Shielded", "SW2", "BOOT / USER", 48.26, n_boot[1],
-                      footprint="climasense:Alps_SKRTLAE010_SidePush",
-                      fields={"LCSC": "C110293", "MPN": "SKRTLAE010"})
+                      footprint="climasense:Alps_SKRTLBE010_SidePush",
+                      fields={"LCSC": "C127481", "MPN": "SKRTLBE010"})
     # signal on the middle terminal, as SW1's. No capacitor on BOOT: Espressif warns against a large
     # one on GPIO9 (it can start the chip in download mode; ESP32-C6 hardware design guidelines,
     # schematic checklist, strapping pins) and leaves the 100 nF place on GPIO9 of its own

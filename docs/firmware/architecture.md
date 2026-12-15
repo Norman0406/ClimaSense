@@ -208,3 +208,9 @@ Over MQTT (step 6b):
 Optional later: upload the full core dump over HTTP, or forward the log topic to a log service from the broker side.
 
 On the desk, the C6's USB port is also a JTAG debugger: `idf.py openocd` and `idf.py gdb` give breakpoints and single-stepping over the same cable.
+
+### Rev 2.0 power fault handling, 15 December
+
+Read the [voltage screen](../research/rev-2.0-hardware-followup.md#source-detection) before changing CC classification. Each 10 ms poll requires four matching classes. Contradictory, invalid or out-of-band samples withdraw permission. Averaging can hide an invalid class. A single-node divider still lacks an independent measurement of each pin.
+
+The display task parks after uncertain shutdown. At startup main withholds the other loads. During operation the application requests sensor shutdown through the sensor task, requests radar shutdown again if still on, rejects new enables and fails pending rail acknowledgements. The radio and panel remain powered. These are software commands, with no physical feedback or guaranteed cutoff on a stall. The latch lasts for the current boot.

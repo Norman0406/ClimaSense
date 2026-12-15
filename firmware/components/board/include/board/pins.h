@@ -28,11 +28,8 @@ struct PinMap {
     // during reset. Revision 2.0: held low by R21, so the rail is off until power admission.
     int sens_en = kNoPin;
     // USB-C source's current advertisement (revision 2.0), an ADC input: CC1 and CC2 each through
-    // 100 kOhm to one node with 100 nF to ground. The node shows 0.512 of the voltage on the CC line
-    // that faces the source: below 0.338 V the source offers USB's default (500 mA from a USB 2.0
-    // port), up to 0.630 V 1.5 A, above that 3.0 A; below about 0.10 V no source pull-up is seen
-    // (docs/hardware/rev-2.0.md, "Firmware"). Read every 10 ms or so (board.cpp,
-    // board/source_current.h).
+    // 100 kOhm to one node with 100 nF to ground. The four conversions
+    // per poll must agree on one class (board/source_current.h).
     int cc_sense = kNoPin;
     // Qwiic rail enable: high = on, held low by a 100 kOhm pull-down until firmware turns it on.
     // Before switching either rail off, stop driving that bus's SDA/SCL: the pull-ups sit on the

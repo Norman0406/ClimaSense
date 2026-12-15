@@ -41,6 +41,8 @@ void refresh_full();
 bool working();
 
 // A missing panel times out before activation and does not block startup.
+// PowerUnknown can also replace Ready after any subsequent refresh and
+// remains latched for this boot.
 enum class Startup { Pending, Ready, PowerUnknown };
 Startup startup();
 

@@ -2,6 +2,12 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 button, cable and power follow-up on 15 December 2026
+
+The [hardware follow-up](research/rev-2.0-hardware-followup.md) records the calculations and limits. Use the approved peg-free Alps SKRTLBE010 pair 0.07 mm farther inward, full lands and a reinforced case tab. Revisit on a switch substitution, an assembly change or a failed travel check. Model a free tail bend that preserves the stiffener. Do not infer contact compatibility from this model.
+
+Require consistent single-contact USB readings and reject ambiguous voltage bands. Request optional load shutdown if the display activation cannot be safely completed. These changes neither isolate the panel nor extend the agreed USB risks. Revisit on divider, ADC, panel, power or cable changes. The design is still on hold.
+
 ## Firmware corrections after the 15 December 2026 pre-order review
 
 Development choices for the [open causes](hardware/rev-2.0-preorder-evidence-2026-12-15.md#disposition-by-root-cause).

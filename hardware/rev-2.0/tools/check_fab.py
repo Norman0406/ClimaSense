@@ -31,7 +31,7 @@ stale file cannot go unnoticed. Written for the pre-order check of 2026-12-04.
    placed off its place moves all its pads one way; a drawing with other pad spacing does not).
    Custom-shaped pads (the microphone's ring, four pieces on JLCPCB's drawing) only need to land
    on ours: their anchors are not their centres. The unplated holes of JLCPCB's drawing (a
-   connector's pegs, a switch's bosses) must land on unplated holes of ours of the same part, and
+   connector's pegs) must land on unplated holes of ours of the same part, and
    count like pads (2026-12-11). One part is judged by its holes alone, the USB connector: its
    lands are its maker's on our board and JLCPCB's own on JLCPCB's drawing (JLC_OWN_LANDS).
 
@@ -82,7 +82,7 @@ JLC_PAD_NAMES = {
     **{("C165948", n): ("SH",) for n in "1234"},
     ("C160404", "5"): ("MP",), ("C160404", "6"): ("MP",),
     ("C3249999", "25"): ("MP",), ("C3249999", "26"): ("MP",),
-    ("C110293", "3"): ("1",), ("C110293", "4"): ("SH",), ("C110293", "5"): ("SH",),
+    ("C127481", "3"): ("1",), ("C127481", "4"): ("SH",), ("C127481", "5"): ("SH",),
     **{("C5366877", str(n)): ("29",) for n in range(30, 38)},
 }
 # JLCPCB's footprint has a pad where ours has none on purpose
@@ -582,7 +582,7 @@ def check_parts(pads, rest, jlc):
                     worst, worst_ref = d, ref
             # pads of ours that lie on one another (the USB connector's A and B rows) are one pad of theirs
             seen.update(id(q) for q in by_ref[ref] if math.hypot(q["x"] - near["x"], q["y"] - near["y"]) < 0.01)
-            # so is a pad of ours made of two overlapping rectangles with one number (the switches' outer pads)
+            # so is a pad of ours made of two overlapping rectangles with one number (when a footprint uses composite lands)
             seen.update(id(q) for q in by_ref[ref] if q["pad"] == near["pad"]
                         and q["copper_bbox"][0] <= bx <= q["copper_bbox"][2] and q["copper_bbox"][1] <= by <= q["copper_bbox"][3])
         missing = [q["pad"] for q in by_ref[ref] if id(q) not in seen]

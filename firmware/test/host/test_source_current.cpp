@@ -11,12 +11,26 @@ TEST(SourceCurrent, ClassesAtTheThresholds)  // docs/hardware/rev-2.0.md, "Firmw
 {
     EXPECT_EQ(board::classify_cc_mv(0), SourceCurrent::None);
     EXPECT_EQ(board::classify_cc_mv(99), SourceCurrent::None);
-    EXPECT_EQ(board::classify_cc_mv(100), SourceCurrent::Default);
-    EXPECT_EQ(board::classify_cc_mv(337), SourceCurrent::Default);
-    EXPECT_EQ(board::classify_cc_mv(338), SourceCurrent::A1_5);
-    EXPECT_EQ(board::classify_cc_mv(629), SourceCurrent::A1_5);
-    EXPECT_EQ(board::classify_cc_mv(630), SourceCurrent::A3_0);
-    EXPECT_EQ(board::classify_cc_mv(1100), SourceCurrent::A3_0);
+    using enum board::SourceCurrent;
+    for (int mv : {-1, 100, 107, 329, 333, 337, 622, 629, 1079, 1100, 1300, 2042}) {
+        EXPECT_EQ(board::classify_cc_mv(mv), Unknown) << mv;
+    }
+    for (int mv : {108, 328}) EXPECT_EQ(board::classify_cc_mv(mv), Default);
+    for (int mv : {338, 621}) EXPECT_EQ(board::classify_cc_mv(mv), A1_5);
+    for (int mv : {630, 1078}) EXPECT_EQ(board::classify_cc_mv(mv), A3_0);
+}
+
+TEST(SourceCurrent, MixedConversionsCannotCreateOrRetainPermission)
+{
+    using enum board::SourceCurrent;
+    EXPECT_EQ(board::classify_cc_poll({200, 200, 800, 800}), Unknown);
+    EXPECT_EQ(board::classify_cc_poll({800, 800, 800, 1079}), Unknown);
+    EXPECT_EQ(board::classify_cc_poll({328, 200, 150, 108}), Default);
+    SourceTracker tracker;
+    for (int i = 0; i < board::kReadingsToRaise; ++i) tracker.feed(A3_0);
+    EXPECT_EQ(tracker.settled(), A3_0);
+    EXPECT_EQ(tracker.feed(board::classify_cc_poll({800, 800, 621, 800})), Unknown);
+    EXPECT_EQ(board::power_mode(tracker.settled(), true, false, false, true), board::PowerMode::Restricted);
 }
 
 TEST(SourceCurrent, EachSourceReadsInsideItsClass)
