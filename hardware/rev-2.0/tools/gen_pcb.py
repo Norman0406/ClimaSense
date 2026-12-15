@@ -2745,7 +2745,7 @@ assert sum(pad.startswith("U1.") for g in PREROUTED for pad in g["pads"]) == 5
 U2_AT = (36.0, 17.35)
 PLACEMENT.update({
     "U2": (*U2_AT, 180),
-    "L1": (35.26, 13.2, 90),        # its lands at y 11.525 (+3V3) and 14.875 (switch node)
+    "L1": (35.26, 13.2, 90),        # its lands at y 12.015 (+3V3) and 14.385 (switch node)
     "C38": (34.1, 16.85, 90),       # bootstrap: lands at y 16.385 (SW) and 17.315 (BST)
     "C39": (33.635, 18.35, 180),    # soft start: lands at x 34.1 (SS) and 33.17 (ground)
     "R3": (34.785, 19.5, 0),        # lands at x 34.31 (+3V3) and 35.26 (FB)
@@ -2762,7 +2762,7 @@ PLACEMENT.update({
 # On at 0.4 mm to 38.8 / 14.3, where the router's via takes +3V3 down to the boost inductor L2 (at 0.2 mm
 # before, a neck in that supply); R20's pull-up leaves the via at 0.2 mm and enters its land from above at the centre, like the 0.2 mm track
 # into its other land: equal copper on both lands of the 0402 against tombstoning.
-L1_FEED = (dict(net="+3V3", tracks=((0.4, ((35.26, 11.525), (37.225, 11.525), (38.6, 12.9))),
+L1_FEED = (dict(net="+3V3", tracks=((0.4, ((35.26, 12.015), (37.715, 12.015), (38.6, 12.9))),
                                      (0.4, ((38.6, 12.9), (38.6, 14.1), (38.8, 14.3))),
                                      (0.2, ((38.8, 14.3), (39.05, 14.55), (39.05, 15.0))))),)
 del TP_LABELS["TP23"]
@@ -2789,14 +2789,14 @@ PREROUTED = PREROUTED + (
     dict(net="BUCK_SW", pads=("U2.5", "L1.1", "C38.2"), tracks=(
         # 0.5 mm from L1 into the pin's land (0.67 mm wide, from y 16.45), 0.3 mm on to its centre: the step
         # in width lies inside the land, and the 0.5 mm piece's end keeps 0.20 mm from pin 6
-        (0.5, ((35.26, 14.875), (35.26, 16.5))),
+        (0.5, ((35.26, 14.385), (35.26, 16.5))),
         (0.3, ((35.26, 16.5), (35.26, 16.6))),
         (0.25, ((35.26, 16.6), (34.315, 16.6), (34.1, 16.385))),
     )),
     dict(net="BUCK_BST", pads=("U2.6", "C38.1"), tracks=((0.25, ((35.26, 17.1), (34.315, 17.1), (34.1, 17.315))),)),
     dict(net="BUCK_SS", pads=("U2.7", "C39.1"), tracks=((0.25, ((35.26, 17.6), (34.85, 17.6), (34.1, 18.35))),)),
     dict(net="BUCK_FB", pads=("U2.8", "R3.2", "R4.1"), tracks=((0.25, ((35.26, 18.1), (35.26, 19.5), (36.26, 19.5))),)),
-    dict(net="+3V3", pads=("L1.2", "C2.1"), tracks=((0.6, ((35.26, 9.0), (35.26, 11.525))),)),
+    dict(net="+3V3", pads=("L1.2", "C2.1"), tracks=((0.6, ((35.26, 9.0), (35.26, 12.015))),)),
     # ground: pin 4 to C37 and its via, RT (pin 1) and R4 to C1 and its via, C2 to its via
     dict(net="GND", pads=("U2.4", "C37.2"), vias=((37.9, 15.3),), tracks=(
         (0.3, ((36.74, 16.6), (37.17, 16.17), (37.9, 16.17), (37.9, 15.3))),)),
@@ -3981,16 +3981,13 @@ def main():
                         and abs(pcbnew.ToMM(pad.GetSize(pcbnew.F_Cu).y) - 0.30) < 0.001), "U2's footprint is not KiCad's SOT-583-8 any more"
                 pad.SetLocalSolderMaskMargin(FromMM(0.025))
         if ref == "L1":
-            # Coilcraft XAL4020-222MEC (2026-12-13): lands as Coilcraft's "Recommended Land Pattern" draws
-            # them, 0.98 x 3.4 mm, 2.37 mm apart edge to edge, centres 1.675 mm from the middle (Document
-            # 806-4, revised 02/25/26). KiCad's L_Coilcraft_XAL4020-XXX has the same lands 1.39 mm apart.
-            # (Murata's DFE252012F before it had 0.8 x 2.0 mm, 1.2 mm apart, J(E)TE243A-0017D-01, page 5,
-            # and a ban on copper under the coil, L1_UNDER until 2026-12-13; Coilcraft's pages have none.)
+            # Coilcraft XAL4020-222MEC, Document 806-4 (02/25/26), Recommended Land Pattern.
+            # The 2.37 mm dimension runs between land centres. Keep the library centres at
+            # +/-1.185 mm with 0.98 x 3.40 mm rectangular lands, leaving a 1.39 mm gap.
             for pad in fp.Pads():
                 rel = pad.GetFPRelativePosition()
                 x = pcbnew.ToMM(rel.x)
-                assert abs(abs(x) - 1.185) < 0.01 and abs(pcbnew.ToMM(rel.y)) < 0.01, "L1's footprint changed"
-                pad.SetFPRelativePosition(VECTOR2I(FromMM(math.copysign(1.675, x)), 0))
+                assert abs(abs(x) - 1.185) < 1e-6 and abs(pcbnew.ToMM(rel.y)) < 1e-6, "L1's footprint changed"
                 pad.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(0.98), FromMM(3.4)))
                 pad.SetShape(pcbnew.F_Cu, pcbnew.PAD_SHAPE_RECT)
         if ref == "Q1":
