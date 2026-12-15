@@ -1,0 +1,135 @@
+# Rev 2.0 power recovery, 15 December 2026
+
+**Integrated for development.** Two new placements bring the board from
+105 to 107 parts. Independent reviews covered the electrical and physical
+trial. The project generators now reproduce the changes. Actual recovery
+on hardware and final assembly preview remain unverified.
+
+![Top copper before and after the proposed change](rev-2.0-recovery.png)
+
+## What changes
+
+| Function and location | Trial choice | Reason |
+| --- | --- | --- |
+| Shutdown bypass (D6), above the USB input | [PMEG3050EP,115 • C50603](https://jlcpcb.com/partdetail/Nexperia-PMEG3050EP115/C50603) | Routes discharge around the main 3.3 V converter (U2). Stripe on protected +5 V, anode on +3V3. |
+| Reset supervisor (U16), below the buttons | [TLV803EA30DBZR • C5218924](https://jlcpcb.com/partdetail/TI-TLV803EA30DBZR/C5218924) | Holds the processor (U4) in reset during low supply and delays release after recovery. Open drain shares the reset button and existing 10 kΩ pull-up (R6). |
+| Local bypass (C7), beside the supervisor | Move the existing 1 µF from EN to +3V3, ground unchanged | Decouples the supervisor and removes the large capacitor its output would otherwise have to discharge. |
+| Converter feedback (R3 and R4), beside U2 | [470 Ω • C478872](https://jlcpcb.com/partdetail/RESI-PTFR0402B470RP9/C478872) and [150 Ω • C2693064](https://jlcpcb.com/partdetail/RESI-PTFR0402B150RP9/C2693064) | Preserve the ratio, drain diode leakage and keep reset release below the calculated regulated voltage. Both are 0.1%, 25 ppm/°C. |
+
+The two new parts and tighter resistors were listed in stock during the
+study. Recheck stock and assembly charges before ordering. Nothing reserved.
+
+## Why these parts
+
+[TI section 11](https://www.ti.com/lit/ds/symlink/tps62932.pdf#page=39)
+recommends keeping the converter output within 300 mV above its falling input
+and adding a Schottky bypass where reverse discharge is possible. This is
+a design target. Exceeding it alone does not establish damage. The [smaller
+PMEG3020ER](https://assets.nexperia.com/documents/data-sheet/PMEG3020ER.pdf)
+trial reached 297 mV with both local reservoirs in the high-load case,
+337 mV with an illustrative 40 mV shift. Its lower leakage came at the
+expense of shutdown margin. The [larger diode, table 7 and figures 4–5](https://assets.nexperia.com/documents/data-sheet/PMEG3050EP.pdf#page=4)
+has a 275 mV maximum at 1 A and 25 °C. Its 330 µA reverse current at
+5 V and 25 °C is typical. Neither figure establishes a cold forward limit
+or hot leakage maximum at the actual operating point.
+
+Run `python docs/research/rev-2.0-recovery.py` with NumPy. The
+[model](rev-2.0-recovery.py) starts at 3.868 V and 3.463 V and stops when
+either rail reaches 2.5 V. It interpolates 0 °C from the −40 and 25 °C
+curves and adds 20.1 mΩ path resistance as a sensitivity. The 1,296 cases
+per curve vary input and output storage, processor draw, radar demand,
+branch storage and feed resistance. Sensor demand is 216 mA. Zero branch
+storage forces the corresponding load to persist. No credit is taken for
+fast reset or firmware. Halving the step from 100 to 50 ns changes peaks
+by less than 0.1 mV.
+
+| Maximum output above input | Typical curve estimate | With 40 mV added |
+| --- | ---: | ---: |
+| Both reservoirs, 90 mA radar | 231 mV | 271 mV |
+| Both reservoirs, 205 mA provision | 242 mV | 282 mV |
+| Both reservoirs, 355 mA stress | 252 mV | 292 mV |
+| All cases including missing storage | 259.88 mV | 299.88 mV |
+
+The 40 mV sensitivity is close to the 35 mV typical-to-maximum difference
+at 1 A and room temperature. It is not a production limit. The final
+0.12 mV margin is too small to claim a guaranteed pass. Internal sharing,
+inductance, switching, hard shorts and the late discharge tail are outside
+this model. USB contact transients upstream of the breaker are a separate issue.
+
+## Leakage, reset and normal operation
+
+The old 10 kΩ and 1 µF network could retain 2.00 V on EN after an ideal
+5 ms interruption. Pin clamps and actual decay are unknown.
+[Espressif recommends a monitor for interrupted supplies](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c6/schematic-checklist.html).
+The [supervisor, sections 7.5 and 7.6](https://www.ti.com/lit/ds/symlink/tlv803e.pdf#page=8)
+has a 3.08 V nominal threshold, ±2% accuracy, up to 1.5% hysteresis and
+130–270 ms release delay under its test conditions. The lowest falling
+threshold is 3.018 V and highest release is about 3.189 V. A 50 µs maximum
+assertion delay under the specified step and loading does not guarantee
+capture of every brief dip. Verify reset noise immunity on the long button
+trace. No processor reset clears a latched input breaker fault.
+
+With 0.784–0.816 V reference and ±150 nA feedback bias, the earlier ±1.6%
+resistors could give 3.163 V, below worst release. With ±0.25% each
+(initial tolerance plus 60 °C drift), the trial gives 3.228–3.386 V.
+That leaves 39 mV before distribution loss, ripple, aging or load steps.
+The divider dissipates 17.6 mW and draws 5.33 mA nominal. The unusually
+low resistance is deliberate. It costs power and gives leakage a path
+even when the processor draws little.
+
+The startup model interpolates leakage logarithmically in temperature,
+with linear and quadratic extrapolation below 1 V. It assumes only the
+divider sinks current. A 55 ms ramp to 4.439 V and a 4.23 V stalled ramp
+ending at 200 ms give at most 0.91 and 0.98 V at 50 °C on the typical
+curve. Tripling leakage gives 2.27 and 2.41 V. Halving the step from 10
+to 5 µs changes endpoints by less than 2 mV. At 65 °C and twice estimated
+leakage the stalled rail reaches 3.35 V, enough for premature release.
+At 85 °C the typical extrapolation can exceed 3.6 V. At 5.5 V input and
+3.6 V output the divider sinks 5.79 mA versus an estimated 1.31 mA
+leakage at 50 °C and 3.61 mA at 65 °C. The study supports ordinary indoor
+use provisionally. Reopen for hotter operation or a sustained stalled source.
+
+In the [500 mA display example](rev-2.0-fuse-budget.md#verification-of-the-operating-combinations)
+with 3.3 V radar, retaining the prior 3.463 V stress voltage leaves 26 mA
+at 82% efficiency and a 22 mA deficit at 80% with 10 mA extra draw.
+At the revised 3.386 V DC maximum these become 61 and 13 mA spare.
+Actual display peak and duration remain unknown. Retain the display policy.
+
+## Physical evidence and remaining work
+
+The independent electrical reviewer supported the approach for ordinary
+outages. The footprint reviewer caught undersized feedback lands. Both
+now measure 0.55 × 0.60 mm on 1.05 mm centres per [RESI page 3](https://s.resistor.today/shop/products/epdf/PTFR.pdf#page=3).
+Both centres moved 0.05 mm left. [D6](https://assets.nexperia.com/documents/package-information/SOD128.pdf#page=3)
+has 2.10 × 1.40 mm lands on 4.40 mm centres, 0.10 mm mask expansion
+and 1.90 × 1.20 mm paste. U16 uses TI DBZ0003A, 0.60 × 1.30 mm
+lands, 0.95 mm pitch and 2.10 mm row spacing. Pin 1 is upper right.
+The trial moves the enable via, reroutes display select, reconnects C7
+and adjusts the BOOT legend. Added envelopes clear the bracket by at
+least 1.515 mm and glass by 3.30 mm in the case model.
+
+## Integrated board checks
+
+The full route passed ERC and DRC with library configuration warnings,
+zero schematic differences, zero open connections and a clean layout audit.
+Comparing KiCad netlists with `2018493` shows only C7 pin 1 changed on
+existing parts. The 1 oz copper estimate from C2 to D6 and back to U2 is
+7.5 + 10.1 = 17.6 mΩ, with no vias. The supervisor supply path from C2
+is 15.3 mΩ, including 1.5 mm from C7. The complete case check passed
+without changing shell geometry. The smallest bracket clearance across
+all small components is 0.34 mm.
+
+The script received HTTP 403. Opening the four official EasyEDA addresses
+from `fetch_jlc.py --missing --urls` in a real browser returned the supplier
+drawings. Each response matched its LCSC number and part name. The original
+zero-degree trial failed eight placement checks. In the supplier's top view
+D6 pin 1 starts on the left and U16 pin 1 at bottom right. A 90° rotation
+of each with no translation puts D6's stripe toward USB and U16 pin 1
+at upper right. R3 and R4 require no correction. The new production
+export passed readback for 456 pads, 269 vias, 383 paste apertures,
+both mask layers, drills, the 11-file archive and all 107 placements.
+Check the [actual preview](../hardware/ordering.md) before ordering.
+
+On prototypes, check cold and warm power cycles, brief reconnects,
+reset-button recovery and MQTT boot reports with a healthy source.
+These checks cannot establish transient maxima.

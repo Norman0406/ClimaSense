@@ -1012,7 +1012,7 @@ PREROUTED = tuple(_MOVED.get(g["net"], g) for g in PREROUTED)
 # next to the regulator, so 1.0's hand-drawn SENS_EN run and R5's link to the feedback divider go.
 PREROUTED = tuple(g for g in PREROUTED if g["net"] != "SENS_EN" and not (g["net"] == "+3V3" and "R5.1" in g["pads"]))
 SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] not in ("BOOT", "RESET", "QWIIC")) + (
-    ("BOOT", 28.0, 5.6, 0.8), ("RESET", 36.0, 5.6, 0.8), ("QWIIC", 39.5, 2.6, 0.8, 90))   # upright, between RESET and the Qwiic connector
+    ("BOOT", 27.0, 5.5, 1.0), ("RESET", 36.0, 5.6, 0.8), ("QWIIC", 39.5, 2.6, 0.8, 90))   # upright, between RESET and the Qwiic connector
 
 SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] != "3VS") + (
     ("DISPLAY", J5_X + 4.0, 16.8, 0.8, 90),)
@@ -1531,7 +1531,7 @@ SENS_EN_FEED = (dict(net="/SENS_EN", tracks=((0.2, ((38.6, 32.6), (64.6, 32.6)),
 # lines leave the upper row through vias inside the module and run east under it on the bottom
 # layer, then along a band below the switches; RST, BUSY and the module's side of the USB pair
 # leave the lower row's pins 11 to 14 the same way and pass the protection part U1. Every line of
-# the module is drawn here; the router only joins the short local ones (EN to R6 and C7, BOOT,
+# the module is drawn here; the router only joins the short local ones (EN to R6, BOOT,
 # the LED's resistors, the supplies). Each via inside the module stands 0.7 mm in from its pad,
 # tented. The groups this replaces are taken out first.
 _REDRAWN_NETS = {"QWIIC_SCL", "QWIIC_SDA", "QWIIC_EN", "EPD_DC", "EPD_RST", "EPD_CS", "EPD_SCK", "EPD_MOSI",
@@ -1746,7 +1746,8 @@ EPD_DATA = (
                              (0.2, ((43.7, 17.1), (44.1, 17.5), EPD_PADS["TP11"], (_J5, 17.5)))))),
     dict(net="EPD_CS", pads=("U4.24", "R20.2", "TP7.1", "J5.12"), vias=((_UP[24], _UP_VIA), EPD_PADS["TP7"]),
          tracks=tuple(_upper(24, ((45.6, 6.3), (46.0, 6.7), (46.0, 15.9), EPD_PADS["TP7"]),
-                             (0.2, (EPD_PADS["TP7"], (40.5, 16.5), (40.0, 16.0), (40.0, 15.0))),   # to its pull-up R20
+                             (0.2, (EPD_PADS["TP7"], (45.4, 13.6), (43.7, 11.9), (40.7, 11.9),
+                                    (39.6, 13.0), (39.6, 14.6), (40.0, 15.0))),   # to its pull-up R20
                              (0.2, (EPD_PADS["TP7"], (56.9, 16.5), (57.4, 17.0), (_J5, 17.0)))))),
     dict(net="EPD_SCK", pads=("U4.23", "TP5.1", "J5.13"), vias=((_UP[23], _UP_VIA), EPD_PADS["TP5"]),
          tracks=tuple(_upper(23, ((46.0, 5.9), (46.4, 6.3), (46.4, 14.3), EPD_PADS["TP5"]),
@@ -1789,14 +1790,15 @@ CORNER = (
                  # 1 mm stubs beside the line (second pre-order check, B1; ST DS4260 figure 17).
                  (0.2, ((31.55, 20.4), (31.55, 22.3))))),
     # EN: from a via inside the module by pin 3, under the module and up on the top layer to the
-    # reset switch, crossing the band (the router joins pin 3 to R6 and C7 beside it)
-    dict(net="EN", pads=("U4.3", "SW1.2"), vias=((_LOW[3], _LOW_VIA), (28.0, 14.5)),
+    # reset switch, crossing the band (the router joins pin 3 to R6 beside it)
+    dict(net="EN", pads=("U4.3", "SW1.2", "U16.2"), vias=((_LOW[3], _LOW_VIA), (28.0, 12.8)),
          tracks=((0.2, ((_LOW[3], _LOW_PAD), (_LOW[3], _LOW_VIA))),
                  # The turn is 16.6 - 14.5 mm to the right of the pin row, off the router grid.
-                 (0.2, ((_LOW[3], _LOW_VIA), (_LOW[3], 16.6), (round(_LOW[3] + 2.1, 2), 14.5), (28.0, 14.5)), "bottom"),
+                 (0.2, ((_LOW[3], _LOW_VIA), (_LOW[3], 16.6), (round(_LOW[3] + 2.1, 2), 14.5), (26.3, 14.5), (28.0, 12.8)), "bottom"),
                  # into the middle terminal from below since 2026-12-09 (REVIEW.md, finding 9; Norman):
                  # the two outer ones are ground and join the pour
-                 (0.2, ((28.0, 14.5), (28.0, 5.5), (29.4, 4.1), (35.6, 4.1), (36.0, 3.7), (36.0, 2.8))))),
+                 (0.2, ((29.65, 5.6), (29.65, 4.1))),
+                 (0.2, ((28.0, 12.8), (28.0, 5.5), (29.4, 4.1), (35.6, 4.1), (36.0, 3.7), (36.0, 2.8))))),
     # BOOT from its pull-up R7 into the BOOT switch's middle terminal from below, as EN's (left to the
     # router, it climbed between the left ground terminal and the middle one and entered from the side)
     dict(net="BOOT", pads=("R7.2", "SW2.2"), tracks=((0.2, ((24.3, 5.91), (26.29, 5.91), (28.0, 4.2), (28.0, 2.8))),)),
@@ -2427,6 +2429,8 @@ PREROUTED = PREROUTED + C17_FEED
 #   C width 0.5 +-0.05, D over all 1.4 +-0.05): the nominal values, 0.45 x 0.50, gap 0.50, 1.40 over
 #   all, centres 0.95 mm apart; KiCad's 0.54 x 0.64, gap 0.48, 1.56 over all.
 LANDS = {
+    # RESI PTFR p.3, nominal 1.60 overall by 0.60, 0.50 gap.
+    **{code: (0.51, 0.525, 0.55, 0.60) for code in ("C478872", "C2693064")},
     "C1525": (0.48, 0.465, 0.53, 0.55), "C52923": (0.48, 0.48, 0.54, 0.60),                   # Samsung 1005: +-0.05, +-0.10
     # C34, C37 (100 nF 25 V) and C39 (10 nF) since 2026-12-13: Samsung's CL05 with thickness code 5, as
     # C1525, so the +-0.05 row (2026-12-13; the two numbers' own sheets not read)
@@ -2702,7 +2706,7 @@ _regrouped("GND", "U8.9", drop=(((110.5, 23.5), (110.5, 24.3)),), add=(
 # connector's VBUS is +5V itself: U10 with R23, R24 and C29, the damped capacitor C36 with R31, C33
 # and TP23 are gone, and every part on +5V is rated 20 V or more. U1 is TI's TPD2E2U06 (no supply
 # pin), U2 the TPS62932 with the Coilcraft XAL4020 as L1, C37 (100 nF at VIN), C38 (bootstrap) and
-# C39 (soft start); the divider R3 / R4 is 47k / 15k. Everything here is drawn on top of the board
+# C39 (soft start); the divider R3 / R4 is now 470 / 150 ohms. Everything here is drawn on top of the board
 # of the morning of 2026-12-13 and replaces its groups and places in this corner.
 # --------------------------------------------------------------------------
 for _ref in ("U10", "R23", "R24", "C29", "C33", "C36", "R31", "TP23"):
@@ -2755,8 +2759,8 @@ PLACEMENT.update({
     "L1": (35.26, 13.2, 90),        # its lands at y 12.015 (+3V3) and 14.385 (switch node)
     "C38": (34.1, 16.85, 90),       # bootstrap: lands at y 16.385 (SW) and 17.315 (BST)
     "C39": (33.635, 18.35, 180),    # soft start: lands at x 34.1 (SS) and 33.17 (ground)
-    "R3": (34.785, 19.5, 0),        # lands at x 34.31 (+3V3) and 35.26 (FB)
-    "R4": (36.735, 19.5, 0),        # lands at x 36.26 (FB) and 37.21 (ground)
+    "R3": (34.735, 19.5, 0),        # lands at x 34.21 (+3V3) and 35.26 (FB)
+    "R4": (36.685, 19.5, 0),        # lands at x 36.16 (FB) and 37.21 (ground)
     "C37": (37.9, 16.635, 90),      # 100 nF at VIN: lands at y 17.1 (+5V) and 16.17 (ground)
     "C1": (39.495, 18.7, 180),      # 22 uF at VIN: lands at x 40.4 (+5V) and 38.59 (ground)
     "C2": (34.355, 9.0, 180),       # output: its +3V3 land (35.26) under L1's +3V3 land
@@ -2802,13 +2806,14 @@ PREROUTED = PREROUTED + (
         (0.4, ((39.295,27.85),(39.295,28.35),(39.35,28.405),(39.35,30.675),(41.6,30.675))),
         (0.4, ((39.6,26.4),(41.2,26.4),(41.5,26.1))),
         (0.3, ((41.5,26.1),(41.5,24.65))),)),
-    dict(net="+5V", pads=("U15.6","C37.1","C1.1","U2.3","D5.1","C44.1"),
+    dict(net="+5V", pads=("U15.6","C37.1","C1.1","U2.3","D5.1","C44.1","D6.1"),
          vias=((42.0,22.7),(42.7,17.1)), tracks=(
         (0.3, ((42.0,22.7),(42.0,26.5),(41.9,26.6),(41.9,27.8),(42.3,28.2))),
         (0.4, ((42.3,28.2),(44.9,28.2))),
         (0.4, ((44.45,25.555),(45.18,26.285),(46.95,26.285))),
         (0.4, ((44.45,25.555),(44.9,26.005),(44.9,28.2),(44.9,28.9),(46.0,30.0))),
         (0.4, ((42.0,22.7),(42.7,22.0),(42.7,17.1)), "bottom"),
+        (0.6, ((42.1, 13.4), (42.1, 17.1))),
         (0.4, ((42.7, 17.1), (37.9, 17.1))),                     # through C37's land
         (0.3, ((37.9, 17.1), (36.74, 17.1))),                    # into VIN
         (0.4, ((40.4, 17.1), (40.4, 18.7))),                     # C1 on its branch
@@ -2822,7 +2827,7 @@ PREROUTED = PREROUTED + (
     )),
     dict(net="BUCK_BST", pads=("U2.6", "C38.1"), tracks=((0.25, ((35.26, 17.1), (34.315, 17.1), (34.1, 17.315))),)),
     dict(net="BUCK_SS", pads=("U2.7", "C39.1"), tracks=((0.25, ((35.26, 17.6), (34.85, 17.6), (34.1, 18.35))),)),
-    dict(net="BUCK_FB", pads=("U2.8", "R3.2", "R4.1"), tracks=((0.25, ((35.26, 18.1), (35.26, 19.5), (36.26, 19.5))),)),
+    dict(net="BUCK_FB", pads=("U2.8", "R3.2", "R4.1"), tracks=((0.25, ((35.26, 18.1), (35.26, 19.5), (36.16, 19.5))),)),
     dict(net="+3V3", pads=("L1.2", "C2.1"), tracks=((0.6, ((35.26, 9.0), (35.26, 12.015))),)),
     # ground: pin 4 to C37 and its via, RT (pin 1) and R4 to C1 and its via, C2 to its via
     dict(net="GND", pads=("U2.4", "C37.2"), vias=((37.9, 15.3),), tracks=(
@@ -2958,6 +2963,20 @@ PREROUTED += (
     dict(net="+5V", pads=("R38.1",), vias=((36.6,23.82),(44.9,28.2)), tracks=(
         (0.2, ((36.1,23.15),(36.1,23.32),(36.6,23.82))),
         (0.2, ((36.6,23.82),(36.6,25.1),(39.7,28.2),(44.9,28.2)), "bottom"))),
+)
+
+
+# Recovery trial, docs/research/rev-2.0-recovery.md. Keep the supervisor's
+# supply bypass local and the diode on the protected side of the breaker.
+PLACEMENT.update({"D6": (42.1, 11.2, 0), "U16": (30.6, 6.65, 0), "C7": (31.08, 9.2, 0)})
+PREROUTED += (
+    dict(net="+3V3", pads=("U16.3", "C7.1"), tracks=(
+        (0.2, ((30.6, 7.7), (30.6, 9.2), (28.6, 11.2), (28.6, 13.3),
+               (28.3, 13.6), (27.4, 13.6))),)),
+    dict(net="GND", pads=("C7.2", "U16.1"), tracks=(
+        (0.2, ((31.56, 9.2), (32.2, 9.2), (32.4, 9.0))),
+        (0.2, ((31.55, 5.6), (31.55, 6.65), (32.4, 7.5), (32.4, 9.0))))),
+    dict(net="+3V3", pads=("D6.2",), tracks=((0.6, ((42.1, 9.0), (42.1, 7.32))),)),
 )
 
 
@@ -4307,7 +4326,7 @@ def main():
     # --- silkscreen labels ---------------------------------------------------
     # Reference designators are not printed (see above); these few labels are.
     for text, x, y, size, *angle in SILK_LABELS:
-        size = max(size, SILK_TEXT)
+        size = SILK_TEXT_MIN if text == "BOOT" else max(size, SILK_TEXT)
         label = pcbnew.PCB_TEXT(board)
         label.SetText(text)
         if angle:
@@ -4315,7 +4334,7 @@ def main():
         label.SetPosition(P(x, y))
         label.SetLayer(pcbnew.F_SilkS)
         label.SetTextSize(VECTOR2I(FromMM(size), FromMM(size)))
-        label.SetTextThickness(FromMM(SILK_STROKE))
+        label.SetTextThickness(FromMM(SILK_LINE_MIN if text == "BOOT" else SILK_STROKE))
         board.Add(label)
         LABEL_BOXES.append(text_box(label))
     for ref, (text, side, *nudge) in TP_LABELS.items():

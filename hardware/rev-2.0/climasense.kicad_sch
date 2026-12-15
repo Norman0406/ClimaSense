@@ -1836,6 +1836,172 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Device:D_Schottky"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "D"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "D_Schottky"
+				(at 0 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Schottky diode"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "diode Schottky"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "TO-???* *_Diode_* *SingleDiode* D_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "D_Schottky_0_1"
+				(polyline
+					(pts
+						(xy -1.905 0.635) (xy -1.905 1.27) (xy -1.27 1.27) (xy -1.27 -1.27) (xy -0.635 -1.27) (xy -0.635 -0.635)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 1.27) (xy 1.27 -1.27) (xy -1.27 0) (xy 1.27 1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 0) (xy -1.27 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "D_Schottky_1_1"
+				(pin passive line
+					(at -3.81 0 0)
+					(length 2.54)
+					(name "K"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 3.81 0 180)
+					(length 2.54)
+					(name "A"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Device:L"
 			(pin_numbers
 				(hide yes)
@@ -6355,6 +6521,136 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "climasense:TLV803EA30"
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "U"
+				(at 8.89 8.89 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "TLV803EA30"
+				(at 8.89 6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" "climasense:TI_DBZ0003A_Reset"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tlv803e.pdf"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "3.08 V open-drain reset supervisor, 200 ms nominal delay"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "TLV803EA30_1_1"
+				(rectangle
+					(start -7.62 5.08)
+					(end 7.62 -5.08)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin power_in line
+					(at 0 -7.62 90)
+					(length 2.54)
+					(name "GND"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin open_collector line
+					(at 10.16 0 180)
+					(length 2.54)
+					(name "~{RESET}"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 0 7.62 270)
+					(length 2.54)
+					(name "VDD"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "climasense:TPS25200"
 			(exclude_from_sim no)
 			(in_bom yes)
@@ -7539,7 +7835,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text "VOUT = 0.8 V x (1 + 47k/15k) = 3.31 V; RT to GND: 1.2 MHz; EN from U15 PG"
+	(text "VOUT = 0.8 V x (1 + 470/150) = 3.31 V; RT to GND: 1.2 MHz; EN from U15 PG"
 		(exclude_from_sim no)
 		(at 144.78 68.58 0)
 		(effects
@@ -9540,6 +9836,16 @@
 	)
 	(wire
 		(pts
+			(xy 524.51 356.87) (xy 527.05 356.87)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a65232d3-535e-59a4-abe2-238604fcf108")
+	)
+	(wire
+		(pts
 			(xy 160.02 368.3) (xy 160.02 372.11)
 		)
 		(stroke
@@ -9960,6 +10266,16 @@
 	)
 	(wire
 		(pts
+			(xy 463.55 360.68) (xy 463.55 363.22)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c48dc00e-f45d-56b5-b794-78fbeb9ddbd4")
+	)
+	(wire
+		(pts
 			(xy 165.1 132.08) (xy 165.1 134.62)
 		)
 		(stroke
@@ -10090,6 +10406,26 @@
 	)
 	(wire
 		(pts
+			(xy 463.55 353.06) (xy 463.55 350.52)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d3073630-063a-5c1e-92cf-d39675e91b0f")
+	)
+	(wire
+		(pts
+			(xy 514.35 349.25) (xy 514.35 346.71)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d427a562-69ab-55de-b879-b015b797b8ce")
+	)
+	(wire
+		(pts
 			(xy 129.54 364.49) (xy 129.54 368.3)
 		)
 		(stroke
@@ -10157,6 +10493,16 @@
 			(type default)
 		)
 		(uuid "dde5fb45-de3d-5847-9a65-f0ac174fd83e")
+	)
+	(wire
+		(pts
+			(xy 514.35 364.49) (xy 514.35 367.03)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "df573cb2-d7b5-59bb-990d-54420c1b9805")
 	)
 	(wire
 		(pts
@@ -11727,6 +12073,16 @@
 			(justify left bottom)
 		)
 		(uuid "aa1fda9c-400e-58ed-a123-2c8efb6f25fc")
+	)
+	(label "EN"
+		(at 527.05 356.87 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "aa8cef12-a442-587b-a118-2bef488fd1e7")
 	)
 	(label "EPD_PUMP"
 		(at 501.65 68.58 0)
@@ -13425,6 +13781,83 @@
 		)
 	)
 	(symbol
+		(lib_id "power:+3V3")
+		(at 463.55 363.22 180)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "09229a75-957c-5fc7-9788-0aa4866a307c")
+		(property "Reference" "#PWR137"
+			(at 463.55 363.22 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "+3V3"
+			(at 463.55 366.776 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 463.55 363.22 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 463.55 363.22 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"+3V3\""
+			(at 463.55 363.22 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "d42e5432-c298-5fad-b6ae-d25249cc88ec")
+		)
+		(instances
+			(project "climasense"
+				(path "/dfa4d276-a517-5717-a14c-b60cc1522291"
+					(reference "#PWR137")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "Device:C")
 		(at 490.22 160.02 0)
 		(unit 1)
@@ -14997,6 +15430,83 @@
 		)
 	)
 	(symbol
+		(lib_id "power:+3V3")
+		(at 488.95 353.06 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "19a6aa38-57d7-5712-823f-5693a5ad2271")
+		(property "Reference" "#PWR135"
+			(at 488.95 353.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "+3V3"
+			(at 488.95 349.504 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 488.95 353.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 488.95 353.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"+3V3\""
+			(at 488.95 353.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "38e62653-b0b6-5d54-b508-951c21d0d929")
+		)
+		(instances
+			(project "climasense"
+				(path "/dfa4d276-a517-5717-a14c-b60cc1522291"
+					(reference "#PWR135")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "Device:C")
 		(at 66.04 91.44 0)
 		(unit 1)
@@ -15197,6 +15707,83 @@
 			(project "climasense"
 				(path "/dfa4d276-a517-5717-a14c-b60cc1522291"
 					(reference "C37")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 514.35 367.03 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "1bc387e5-9ba6-548b-b039-7a481ee7676c")
+		(property "Reference" "#PWR139"
+			(at 514.35 367.03 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 514.35 370.84 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 514.35 367.03 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 514.35 367.03 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 514.35 367.03 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "8d6f2faf-294c-5a21-ae0d-2948dd74453f")
+		)
+		(instances
+			(project "climasense"
+				(path "/dfa4d276-a517-5717-a14c-b60cc1522291"
+					(reference "#PWR139")
 					(unit 1)
 				)
 			)
@@ -16767,6 +17354,112 @@
 		)
 	)
 	(symbol
+		(lib_id "climasense:TLV803EA30")
+		(at 514.35 356.87 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "2c357995-96ad-5e12-84af-9ebed0924247")
+		(property "Reference" "U16"
+			(at 523.24 347.98 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "TLV803EA30DBZR"
+			(at 523.24 350.52 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "climasense:TI_DBZ0003A_Reset"
+			(at 514.35 356.87 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tlv803e.pdf"
+			(at 514.35 356.87 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "3.08 V open-drain reset supervisor, 200 ms nominal delay"
+			(at 514.35 356.87 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C5218924"
+			(at 514.35 356.87 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "TLV803EA30DBZR"
+			(at 514.35 356.87 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "2"
+			(uuid "8c235802-c10b-504f-98de-969dfe9cacb5")
+		)
+		(pin "3"
+			(uuid "cced1c22-ba6d-5e4d-ba5d-08698dfeb9e7")
+		)
+		(pin "1"
+			(uuid "661b0a1d-378f-5589-baa3-5c862f943163")
+		)
+		(instances
+			(project "climasense"
+				(path "/dfa4d276-a517-5717-a14c-b60cc1522291"
+					(reference "U16")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:GND")
 		(at 180.34 134.62 0)
 		(unit 1)
@@ -18307,7 +19000,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 27.94 128.27 0)
+		(at 488.95 360.68 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -18317,7 +19010,7 @@
 		(dnp no)
 		(uuid "36ed800e-4009-596c-b159-56ecea101ab4")
 		(property "Reference" "#PWR029"
-			(at 27.94 128.27 0)
+			(at 488.95 360.68 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18328,7 +19021,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 27.94 132.08 0)
+			(at 488.95 364.49 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -18338,7 +19031,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 27.94 128.27 0)
+			(at 488.95 360.68 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18349,7 +19042,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 27.94 128.27 0)
+			(at 488.95 360.68 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18360,7 +19053,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 27.94 128.27 0)
+			(at 488.95 360.68 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26842,6 +27535,109 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:D_Schottky")
+		(at 463.55 356.87 270)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "8e308876-b6f9-5487-80cb-ae82528e87fb")
+		(property "Reference" "D6"
+			(at 467.36 355.6 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "PMEG3050EP"
+			(at 467.36 358.14 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "climasense:Nexperia_SOD128"
+			(at 463.55 356.87 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 463.55 356.87 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Schottky diode"
+			(at 463.55 356.87 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C50603"
+			(at 463.55 356.87 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "PMEG3050EP,115"
+			(at 463.55 356.87 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "c1d44eee-4a1e-533a-bb79-b8ab0a1a0f81")
+		)
+		(pin "2"
+			(uuid "486f9c8d-805c-5e5b-9a65-2eac90eb225d")
+		)
+		(instances
+			(project "climasense"
+				(path "/dfa4d276-a517-5717-a14c-b60cc1522291"
+					(reference "D6")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:+3V3")
 		(at 27.94 168.91 0)
 		(unit 1)
@@ -27853,6 +28649,83 @@
 			(project "climasense"
 				(path "/dfa4d276-a517-5717-a14c-b60cc1522291"
 					(reference "#PWR013")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 463.55 350.52 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "956332f4-38bb-5137-888b-e8979966b1a6")
+		(property "Reference" "#PWR136"
+			(at 463.55 350.52 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "+5V"
+			(at 463.55 346.964 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 463.55 350.52 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 463.55 350.52 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"+5V\""
+			(at 463.55 350.52 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "2ea39736-7799-52fb-932a-ce76db2a9b62")
+		)
+		(instances
+			(project "climasense"
+				(path "/dfa4d276-a517-5717-a14c-b60cc1522291"
+					(reference "#PWR136")
 					(unit 1)
 				)
 			)
@@ -29867,7 +30740,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "15k"
+		(property "Value" "150R"
 			(at 205.74 57.15 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29911,7 +30784,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C25756"
+		(property "LCSC" "C2693064"
 			(at 203.2 57.15 0)
 			(hide yes)
 			(show_name no)
@@ -29922,7 +30795,7 @@
 				)
 			)
 		)
-		(property "MPN" "0402WGF1502TCE"
+		(property "MPN" "PTFR0402B150RP9"
 			(at 203.2 57.15 0)
 			(hide yes)
 			(show_name no)
@@ -30358,6 +31231,83 @@
 			(project "climasense"
 				(path "/dfa4d276-a517-5717-a14c-b60cc1522291"
 					(reference "#PWR007")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+3V3")
+		(at 514.35 346.71 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "bd3a6f6a-0fce-5cf4-8c57-20351b3cac96")
+		(property "Reference" "#PWR138"
+			(at 514.35 346.71 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "+3V3"
+			(at 514.35 343.154 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 514.35 346.71 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 514.35 346.71 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"+3V3\""
+			(at 514.35 346.71 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "2cd32041-8e71-5ce4-8b8d-25ffdb6950ec")
+		)
+		(instances
+			(project "climasense"
+				(path "/dfa4d276-a517-5717-a14c-b60cc1522291"
+					(reference "#PWR138")
 					(unit 1)
 				)
 			)
@@ -31622,7 +32572,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "47k"
+		(property "Value" "470R"
 			(at 205.74 49.53 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -31666,7 +32616,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C25792"
+		(property "LCSC" "C478872"
 			(at 203.2 49.53 0)
 			(hide yes)
 			(show_name no)
@@ -31677,7 +32627,7 @@
 				)
 			)
 		)
-		(property "MPN" "0402WGF4702TCE"
+		(property "MPN" "PTFR0402B470RP9"
 			(at 203.2 49.53 0)
 			(hide yes)
 			(show_name no)
@@ -33080,7 +34030,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 27.94 124.46 0)
+		(at 488.95 356.87 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -33090,7 +34040,7 @@
 		(dnp no)
 		(uuid "dc931207-2ee2-56e9-88e9-5ae58bd36e30")
 		(property "Reference" "C7"
-			(at 31.75 123.19 0)
+			(at 492.76 355.6 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -33101,7 +34051,7 @@
 			)
 		)
 		(property "Value" "1uF"
-			(at 31.75 125.73 0)
+			(at 492.76 358.14 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -33112,7 +34062,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
-			(at 27.94 124.46 0)
+			(at 488.95 356.87 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -33123,7 +34073,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 27.94 124.46 0)
+			(at 488.95 356.87 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -33134,7 +34084,7 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor"
-			(at 27.94 124.46 0)
+			(at 488.95 356.87 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -33145,7 +34095,7 @@
 			)
 		)
 		(property "LCSC" "C52923"
-			(at 27.94 124.46 0)
+			(at 488.95 356.87 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -33156,7 +34106,7 @@
 			)
 		)
 		(property "MPN" "CL05A105KA5NQNC"
-			(at 27.94 124.46 0)
+			(at 488.95 356.87 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)

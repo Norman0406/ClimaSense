@@ -52,6 +52,8 @@ RES = {  # value -> (LCSC, MPN)
     "26.1k": ("C728557", "RT0402BRD0726K1L"),
     "33k": ("C25779", "0402WGF3302TCE"),
     "1.65k": ("C25869", "0402WGF1651TCE"),
+    "470R": ("C478872", "PTFR0402B470RP9"),
+    "150R": ("C2693064", "PTFR0402B150RP9"),
     "100R": ("C25076", "0402WGF1000TCE"),
     "330R": ("C25104", "0402WGF3300TCE"),
     "4.7k": ("C25900", "0402WGF4701TCE"),
@@ -81,10 +83,7 @@ RES = {  # value -> (LCSC, MPN)
     # 2023-12-04), the board's one 0603 resistor. Checked at JLCPCB on 2026-12-13: an extended part,
     # 11,800 in stock.
     "0.5R": ("C858654", "PT0603FR-7W0R5L"),
-    # the TPS62932's feedback divider's upper resistor, R3 (2026-12-13, the USB input like Espressif's
-    # DevKit): 47k over 15k sets 0.8 V x (1 + 47/15) = 3.307 V (TI's table 10-2: 31.3k over 10.0k, which
-    # UNI-ROYAL, the maker of the board's other 0402 resistors, does not offer at JLCPCB as 31.6k).
-    # A basic part at JLCPCB (the mirror gives no stock figure, 2026-12-13).
+    # Upper power-good divider resistor (R40). R3 now uses a precision 470 ohm part.
     "47k": ("C25792", "0402WGF4702TCE"),
 }
 RES_FOOTPRINT = {"0.5R": R0603, "1R": "Resistor_SMD:R_0805_2012Metric"}     # every other resistor is an 0402
@@ -292,7 +291,13 @@ def project_symbols(lib: Library) -> list[list]:
         datasheet="https://www.ti.com/lit/ds/symlink/tps25947.pdf",
         description="USB input breaker with reverse current blocking, latch-off and power good",
         keywords="TI eFuse VQFN-HR")
-    return [esp, sgp41, bmp581, efuse, breaker, mic, als, radar, led, *rails]
+    supervisor = box_symbol(
+        "TLV803EA30", "U", width=15.24, vpad=1,
+        top=[("3", "VDD", pwr)], right=[("2", "~{RESET}", "open_collector")],
+        bottom=[("1", "GND", pwr)], footprint="climasense:TI_DBZ0003A_Reset",
+        datasheet="https://www.ti.com/lit/ds/symlink/tlv803e.pdf",
+        description="3.08 V open-drain reset supervisor, 200 ms nominal delay")
+    return [esp, sgp41, bmp581, efuse, breaker, supervisor, mic, als, radar, led, *rails]
 
 
 # --------------------------------------------------------------------------
@@ -405,7 +410,7 @@ def build(lib: Library) -> Schematic:
     # - RT to ground: 1.2 MHz (1.0 to 1.35). EN controlled by the input switch PG;
     #   EN is rated 6 V and must never go to +5V.
     # - C1 22 uF and C37 100 nF at VIN (TI: 10 uF and 0.1 uF, 10.2.2.9); C38 100 nF from BST to SW;
-    #   C39 10 nF on SS (6.8 nF at least, about 1 ms); R3 47k over R4 15k on FB (0.8 V reference).
+    #   C39 10 nF on SS (6.8 nF at least, about 1 ms); R3 470R over R4 150R on FB (0.8 V reference).
     # - L1 Coilcraft XAL4020-222MEC, 2.2 uH (table 10-2 for 3.3 V at 1.2 MHz): saturation 5.6 A at 30 %
     #   drop against the part's 4.0 A limit, 38.7 mOhm at most (Doc 806-1).
     # - Output: C2 22 uF here and C5 10 uF at the module, about 20 uF in effect at 3.3 V: inside TI's
@@ -457,15 +462,15 @@ def build(lib: Library) -> Schematic:
     sch.power_at(x_rail, out_y, "+3V3", (0, -1))
     sch.wire((x_rail, out_y), (x_rail + 12.7, out_y))
     sch.flag_at(x_rail + 12.7, out_y)
-    r_top = res("47k", x_fb, out_y + 3.81)                   # R3
-    r_bot = res("15k", x_fb, out_y + 11.43)                  # R4
+    r_top = res("470R", x_fb, out_y + 3.81)                   # R3
+    r_bot = res("150R", x_fb, out_y + 11.43)                  # R4
     sch.power_at(*r_bot.pos(2), "GND", (0, 1))
     sch.junction(*r_top.pos(2))
     sch.label_at(*r_top.pos(2), "BUCK_FB", 180)
     sch.label(u_buck, "8", "BUCK_FB")
     c_out = cap("22uF", x_cout, out_y + 3.81)                # C2
     sch.power_at(*c_out.pos(2), "GND", (0, 1))
-    sch.text(144.78, 68.58, "VOUT = 0.8 V x (1 + 47k/15k) = 3.31 V; RT to GND: 1.2 MHz; EN from U15 PG", size=1.27)
+    sch.text(144.78, 68.58, "VOUT = 0.8 V x (1 + 470/150) = 3.31 V; RT to GND: 1.2 MHz; EN from U15 PG", size=1.27)
 
     # ======================================================================
     # 3.3 V LDO (sensor rail)
@@ -577,12 +582,13 @@ def build(lib: Library) -> Schematic:
     cap_between("22uF", 129.54, 116.84, "+3V3")
     cap_between("100nF", 144.78, 116.84, "+3V3")
 
-    # reset: RC on EN plus button
+    # reset: open-drain U16 and button share the EN pull-up
     r_en = res("10k", 27.94, 116.84)
     sch.power_at(*r_en.pos(1), "+3V3", (0, -1))
     n_en = r_en.pos(2)
-    c_en = cap("1uF", n_en[0], n_en[1] + 3.81)
-    sch.power_at(*c_en.pos(2), "GND", (0, 1))
+    # Add the supply symbol after the existing circuit to preserve its power references.
+    c_reset = cap("1uF", 488.95, 356.87)
+    sch.power_at(*c_reset.pos(2), "GND", (0, 1))
     sw_rst = sch.add("Switch:SW_Push_Shielded", "SW1", "RESET", 48.26, n_en[1],
                      footprint="climasense:Alps_SKRTLAE010_SidePush",
                      fields={"LCSC": "C110293", "MPN": "SKRTLAE010"})
@@ -1204,6 +1210,19 @@ def build(lib: Library) -> Schematic:
     sch.wire((444.5, 368.3), dc.pos(1))
     sch.power_at(*dc.pos(2), "GND", (0, 1))
     sch.text(20.32, 393.7, "TP1 measures raw USB. U15 latches off on overload. R42 sets the nominal 2 A trip.", size=1.27)
+    # See docs/research/rev-2.0-recovery.md for polarity, leakage and threshold margins.
+    sch.power_at(*c_reset.pos(1), "+3V3", (0, -1))
+    discharge = sch.add("Device:D_Schottky", "D6", "PMEG3050EP", 463.55, 356.87, 270,
+                        footprint="climasense:Nexperia_SOD128",
+                        ref_at=(3.81,-1.27,"left"), value_at=(3.81,1.27,"left"),
+                        fields={"LCSC": "C50603", "MPN": "PMEG3050EP,115"})
+    sch.power(discharge, "1", "+5V")
+    sch.power(discharge, "2", "+3V3")
+    reset = sch.add("climasense:TLV803EA30", "U16", "TLV803EA30DBZR", 514.35, 356.87,
+                    fields={"LCSC": "C5218924", "MPN": "TLV803EA30DBZR"})
+    sch.power(reset, "3", "+3V3")
+    sch.power(reset, "1", "GND")
+    sch.label(reset, "2", "EN")
     return sch
 
 

@@ -269,7 +269,9 @@ Boost and charge pump, as the specification's reference circuit (page 29): L2 fr
 | C37 | Samsung CL05B104KA5NNNC, 100 nF, 25 V, X7R, 0402 | C155422 | U2's VIN, beside the pin (TI: 0.1 µF as close as possible to VIN and GND), since 2026-12-13 |
 | C38 | Samsung CL05B104KO5NNNC, 100 nF, 16 V, 0402 | C1525 | U2's bootstrap capacitor, BST to SW, since 2026-12-13 |
 | C39 | Samsung CL05B103KA5NNNC, 10 nF, 25 V, X7R, 0402 | C318576 | U2's soft start (TI: 6.8 nF at least; about 1 ms), since 2026-12-13 |
-| R3, R4 | UniRoyal 0402WGF4702TCE 47 kΩ and 0402WGF1502TCE 15 kΩ, 1 %, 0402 | C25792, C25756 | U2's feedback divider since 2026-12-13: 0.8 V × (1 + 47/15) = 3.31 V (68 kΩ over 15 kΩ for the TPS62A01's 0.6 V before) |
+| R3, R4 | RESI PTFR0402B470RP9 470 Ω and PTFR0402B150RP9 150 Ω, 0.1 %, 0402 | C478872, C2693064 | 3.31 V feedback divider. Drains leakage during startup and preserves reset release margin. |
+| D6 | Nexperia PMEG3050EP,115, SOD128 | C50603 | [Shutdown bypass](../research/rev-2.0-recovery.md) from +3V3 to protected +5V around U2 |
+| U16 | TI TLV803EA30DBZR, SOT-23 | C5218924 | 3.08 V reset supervisor, 200 ms nominal release delay. C7 now bypasses its supply. |
 | U3 | SG Micro SGM2210-3.3XN5G/TR, SOT-23-5 | C5151474 | 300 mA sensor regulator. J6 no longer loads its output. See [supply evidence](rev-2.0-sensor-supply.md) |
 | C4, C9 | Samsung CL21A475KBQNNNE, 4.7 µF, 50 V, X5R, 0805 | C98192 | C4 at U3 OUT and C9 on the sensor island |
 | C5 | Samsung CL21A226MAQNNNE, 22 µF, 25 V, X5R, 0805 | C45783 | the module's 3.3 V supply (pin 2), since 2026-12-09 (10 µF, C15850, on revision 1.0 and until then): Espressif's module datasheet draws 22 µF and 0.1 µF there (ESP32-C6-WROOM-1 v1.4, figure 9-1); it is also the buck converter's output capacitor, where TI tests 10, 22 (its standard) and 2 × 22 µF with 1 µH and allows 10 to 47 µF (TPS62A01, SLUSEG9E, table 8-3). C1's part, the same footprint and place |
@@ -326,7 +328,7 @@ The 1.2 A USB input budget is a design target. The [routed supply analysis](rev-
 
 | Module pin | GPIO | Net | Use | In reset |
 | --- | --- | --- | --- | --- |
-| 3 | EN | `EN` | R6 10 kΩ up, C7 1 µF, RESET button (its middle terminal since 2026-12-09) | |
+| 3 | EN | `EN` | R6 10 kΩ up, U16 open-drain reset, RESET button (its middle terminal since 2026-12-09) | |
 | 4 | IO4 | `MIC_SCK` | microphone clock (U11 pin 4), through R29 (100 Ω; 33 Ω from 2026-12-09 to 2026-12-12; the pin's side is `MIC_SCK_MCU`) | an input of the microphone |
 | 5 | IO5 | `MIC_SD` | microphone data (U11 pin 6), R25 100 kΩ to ground | low by R25 |
 | 6 | IO6 | `I2C_SDA` | sensors, 4.7 kΩ to +3V3_SENS | after reset about 0.31 V until the firmware switches the sensor rail on: IO6 is MTCK, which keeps its weak pull-up (typically 45 kΩ) after reset (ESP32-C6 datasheet, table 2-1, note 5), against R12 to the rail that is off; about 66 µA, 10 to 15 mV over the SCD41's and BMP581's VDD + 0.3 V with the typical pull-up, which has no stated limits (corrected 2026-12-12, was "about 0.3 V ... within the sensors' VDD + 0.3 V"); the firmware can clear the pull-up early (risk review of 2026-12-09) |

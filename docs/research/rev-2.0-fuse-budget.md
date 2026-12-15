@@ -53,6 +53,54 @@ leaves 1534 mA input with the LD2410S and a 500 mA display step. A stronger
 source does not raise the breaker threshold. Verify voltage loss and later
 refresh peaks before clearance.
 
+### Verification of the operating combinations
+
+Run `python docs/research/rev-2.0-fuse-budget.py` for the simultaneous load,
+removal, discharge and partial fault calculations. The operating screen uses
+the pre-recovery parts list, including the 1.65 kΩ setting and latch-off
+TPS259474L. See the [revised load calculation](rev-2.0-recovery.md#leakage-reset-and-normal-operation)
+for the new feedback divider, supervisor and tighter voltage tolerance.
+
+The [panel specification, p. 10](https://evelta.com/content/datasheets/496-GDEY0213B74.pdf#page=10)
+lists 3.5 mA typical at 3 V and leaves maximum blank. The power booster
+beside the display connector (J5) draws through a 47 µH coil (L2).
+Its transistor (Q1) returns through the 2.2 Ω sense resistor (R19).
+The [SSD1680 controller, commands 0Ch and 22h](https://cdn-learn.adafruit.com/assets/assets/000/097/631/original/SSD1680_Datasheet.pdf#page=22)
+controls drive strength, minimum off time and phases. The driver leaves
+0Ch at reset defaults. Neither source gives a guaranteed sense trip voltage
+and pulse envelope. Dividing the supply voltage by R19, or treating the
+coil's thermal rating as a current limiter, cannot establish a peak.
+
+The table uses 3.868 V at the converter, near the lowest falling power-good
+threshold. Some boards shut down earlier. Both radar configurations use
+the provisional 1.772 A breaker comparison, even on a 3 A charger.
+The bare board uses the 1.5 A source. The last column repeats the 500 mA
+example with 80% efficiency and 10 mA extra input draw to test sensitivity
+to the previous efficiency assumption and omitted loads.
+
+| Assembly | Panel allowance at 82% | Input with 500 mA panel | Remaining input margin | Margin at 80% with extra draw |
+|---|---:|---:|---:|---:|
+| Bare | 586 mA | 1,406 mA | 94 mA | 54 mA |
+| 3.3 V radar | 530 mA | 1,739 mA | 33 mA | −16 mA |
+| 5 V radar | 647 mA | 1,611 mA | 161 mA | 121 mA |
+
+At 4.25 V the same original margins become 201, 169 and 268 mA.
+The 3.3 V converter (U2) would supply 1.395 A with the 3.3 V radar,
+within its 2 A rating in regulation. That says little about transient droop.
+At 4.75 V source, the modeled 3.3 V radar case reaches 4.051 V at
+0.418 Ω total path resistance, including contacts, return, cable and board.
+This is a power-good screen only. It does not establish the acceptable
+voltage at the remote radar or the sensor regulator.
+
+Duration matters. A 500 mA increment consumes 0.5 µC per microsecond.
+With the [previous rail estimates](../hardware/rev-2.0-preorder-evidence-2026-12-14.md)
+of 17.89 to 35.38 µF, each 100 mV of available droop buys 3.58 to
+7.08 µs before converter response, ignoring ESR and other load changes.
+This is charge bookkeeping, not a permitted droop or a measured pulse.
+The startup interlock helps the first refresh only. Keep live refresh as
+the goal. A better cable helps low voltage, but a larger breaker alone
+cannot prove the peak or protect against converter sag.
+
 ## Source and fault limits
 
 The script also solves a resistive cable model at 216 combinations per row, with
@@ -222,3 +270,82 @@ is measured. The source has no current clamp in this model. Do not infer
 failure probability or select another capacitor from these numbers alone.
 Bound the contact and source behavior, capacitor package and return-path
 impedance, repeated events and actual switch-pin response before clearance.
+
+## USB-C removal, faults and restart
+
+The [routed input](../images/rev-2.0/usb-input-routed.svg) and the KiCad XML
+netlist exported at `2018493` agree. The USB socket (J1) feeds raw VBUS into
+the electronic breaker (U15 pin 5). Pin 6 feeds the main converter (U2),
+sensor regulator (U3) and 5 V radar switch (U13). Pin 3 controls only U2.
+The negative clamp (D5) connects protected +5 V to ground. No diode bridges
+the main 3.3 V output and protected +5 V. The switch timer pin 10 is open.
+
+**Connection and removal.** A normal switched USB-C source checks for a
+stable attachment before supplying 5 V. See [USB Type-C 2.4, AttachWait.SRC](https://e2e.ti.com/cfs-file/__key/communityserver-discussions-components-files/196/USB-Type_2D00_C-Spec-R2.4-_2D00_-October-2024.pdf#page=186).
+This separates initial contact bounce from charging in normal use. It does
+not rule out a loose contact, a fast replug while power remains, or loaded
+removal. The six illustrative violations above assume opening at the first
+charging maximum. They are not a failure rate for USB-C.
+
+For a running board, start at constant load I and equal capacitor voltages,
+then impose a half-cosine decay of cable current over T. At the initial edge
+the falling rate contributed by the shared inductance is L I π² / (2 T²).
+For the rest of the edge add up to I/C with 2.30 µF direct capacitance
+(5.5 V curve × 0.765), ignoring the damping capacitor's assistance.
+Across 0.75, 1.5 and 1.8 A and 0.5, 1 and 2 nH, the conservative sum stays
+below 10 V/µs for 50 and 100 ns. At 1.5 A and 1 nH the initial term alone
+is 11.84 V/µs at 25 ns versus 2.96 at 50 ns. These are imposed waveforms.
+The switch's reverse blocking, package and return inductance, contact arcs
+and actual extinction time are not characterized. Keep this risk separate
+from the accepted live USB-A connection risk.
+
+**Faults.** [TI sections 6.5, 6.6 and 7.3.6–9](https://www.ti.com/lit/ds/symlink/tps25947.pdf#page=30)
+distinguish three cases. With the timer open, sustained overload uses the
+shortest blanking and latches off. The typical 2 µs response applies after
+timer expiry above 1.2 times the limit. It cannot be used as a guaranteed
+pulse allowance. A hard short can instead trigger fast trip, current limiting
+and eventual thermal shutdown. Figure 6-15 covers process, voltage and
+temperature, but the table test point is 12 V. No guaranteed clearing
+time at 5 V follows for a current-limited charger.
+
+A partial fault can stay below trip. With 5 V, 0.185 Ω total path and
+100 mA other draw, 3, 5 and 10 Ω faults on protected +5 V dissipate 7.34,
+4.62 and 2.39 W respectively. Total currents are 1.664, 1.061 and 0.589 A.
+These examples assume a stiff source and fixed fault resistance. They do
+not identify a defect on the board. A fault ahead of U15 bypasses it.
+Do not short the board to test this.
+
+**Recovery.** An ordinary undervoltage event is non-latching. A restored
+source must clear both rising thresholds above and stay up under load.
+For a latched overload or thermal fault, [TI Table 7-3 and following text](https://www.ti.com/lit/ds/symlink/tps25947.pdf#page=38)
+require a full power cycle or EN below the shutdown threshold after the
+fault clears. A dip just below undervoltage lockout or a processor reset
+cannot clear the latch. Leave the charger disconnected if a fault is suspected.
+
+On a true cold boot, [startup](../../firmware/main/main.cpp) rereads the
+dedicated charger setting and waits five seconds when saved. A valid default
+advertisement with no detected host can restore operation. The [power policy](../../firmware/components/board/include/board/source_current.h)
+restricts a second retained brownout or a software restart following loss of
+grant. Full power loss can erase this history and allow repeated cold starts
+on a weak supply. Automatic recovery is conditional on a healthy supply and
+a successful boot. The firmware cannot reset an unpowered breaker.
+
+**Most consequential remaining check.** After U2 stops regulating, the
+protected input can discharge faster than 3.3 V. [TI section 11](https://www.ti.com/lit/ds/symlink/tps62932.pdf#page=39)
+warns of possible damage if the output exceeds input by more than 0.3 V.
+Reverse blocking at the USB socket does not isolate the two other loads on
+protected +5 V. The [5 V radar switch](https://www.ti.com/lit/ds/symlink/tps25200.pdf#page=12)
+can remain enabled below 3.3 V. The [sensor regulator](https://www.sg-micro.com/rect/assets/6bb1abb1-c17e-4934-9e77-2645d4f07767/SGM2210.pdf)
+has dropout and reverse protection, so its full current cannot simply be
+assumed to persist.
+
+The script stops at the first 0.3 V crossing. Starting at 3.868 V input
+and 3.463 V output, the gap to close is 0.705 V. With 20 µF input and
+35.38 µF output, a 90 mA direct load and 17 mA output load reach it in
+175 µs. A 500 mA output load instead discharges the output faster. These
+are independent sensitivities using the radar's published average and
+an idle processor example. The actual loads through undervoltage, residual
+converter action, capacitance and shutdown timing are unknown. A crossing
+does not quantify diode current or demonstrate damage. The subsequent
+[recovery study](rev-2.0-recovery.md) compares bypass options, leakage,
+reset timing and the added load on the revised board.

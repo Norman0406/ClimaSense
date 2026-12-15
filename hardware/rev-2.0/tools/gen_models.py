@@ -473,6 +473,26 @@ def hilink_ld2410s():
     return m
 
 
+def discharge_bypass():
+    # Nexperia SOD128. Simplified terminals and cathode stripe facing USB.
+    m = Model("Nexperia_SOD128")
+    m.box("black", -1.25, -1.85, 1.25, 1.85, .1, 1.0)
+    m.box("white", -1.24, 1.15, 1.24, 1.52, 1.0, 1.01)
+    for y in (-2.35, 1.65):
+        m.box("metal", -.8, y, .8, y+.7, 0, .2)
+    return m
+
+
+def reset_supervisor():
+    # TI DBZ0003A. Simplified leads, top-right pin 1.
+    m = Model("TI_DBZ0003A_Reset")
+    m.box("black", -1.45, -.65, 1.45, .65, .1, 1.1)
+    m.prism("white", circle(.12, .95, -.35, steps=16), 1.1, 1.11)
+    for x, y in ((.95, -1.2), (-.95, -1.2), (0, .55)):
+        m.box("metal", x-.2, y, x+.2, y+.65, 0, .22)
+    return m
+
+
 def ti_rpw0010a():
     # TI 4225183/A, nominal 2 mm body, 1 mm maximum height. Simplified pin-one mark.
     m = Model("TI_RPW0010A")
@@ -485,7 +505,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for old in OUT.glob("*.wrl"):
         old.unlink()
-    models = [ti_rpw0010a(), sht4x(), sgp41(), bmp581(), scd4x(), led_19_337(), ts_1187a(), usb_c_hro(), kinghelm_fpc_24(), gdey0213b74(), alps_skrt(), fpc_tail(), ics_43434(), veml6031x00(), hilink_ld2410s()]
+    models = [discharge_bypass(), reset_supervisor(), ti_rpw0010a(), sht4x(), sgp41(), bmp581(), scd4x(), led_19_337(), ts_1187a(), usb_c_hro(), kinghelm_fpc_24(), gdey0213b74(), alps_skrt(), fpc_tail(), ics_43434(), veml6031x00(), hilink_ld2410s()]
     for m in models:
         m.write()
     print(f"{len(models)} models written to {OUT}: {', '.join(m.name for m in models)}")

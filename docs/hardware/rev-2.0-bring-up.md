@@ -93,7 +93,7 @@ The controller's UART0 shares two display lines. With the panel unplugged, TP11 
 
 - **Rail currents.** Rail commands and telemetry identify activity. A reading on the shared input alone cannot separate consumers or establish the peak of an individual rail.
 - **Radar switch faults.** Neither FAULT output is connected. Compare TP28 with TP1 for the LD2412, J6.8 with TP2 for the LD2410S. A low output does not identify the cause.
-- Reachable on the top side with the panel off, without a test pad: EN (SW1, R6, C7), BOOT (SW2, R7), `SENS_EN` (R21, U3 pin 3), the board ID (R22), CC1 and CC2 (R1, R2), `CC_SENSE` (C32), USB D+ and D− (U1's lands).
+- Reachable on the top side with the panel off, without a test pad: EN (SW1, R6, U16 pin 2), BOOT (SW2, R7), `SENS_EN` (R21, U3 pin 3), the board ID (R22), CC1 and CC2 (R1, R2), `CC_SENSE` (C32), USB D+ and D− (U1's lands).
 
 ## Results
 

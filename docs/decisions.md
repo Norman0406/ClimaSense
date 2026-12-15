@@ -2,6 +2,17 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 shutdown and reset on 2026-12-15
+
+Engineering choice for the development board. Use a Schottky bypass (D6)
+around the main converter and a 3.08 V supervisor (U16) to drive EN.
+The precise 470 Ω and 150 Ω feedback resistors drain leakage while preserving
+the original ratio. Reuse C7 at the supervisor supply. This adds two
+placements and about 5.33 mA of divider draw. The [study](research/rev-2.0-recovery.md)
+supports ordinary indoor outages. Revisit for hotter use, different loads,
+changes to supply tolerance, unexpected resets or failed restarts.
+The circuit cannot clear a latched protection fault. No new risk acceptance.
+
 ## Rev 2.0 USB suspend and downgrade risks on 2026-12-15
 
 Norman accepts two residual risks for personal use under these limits.

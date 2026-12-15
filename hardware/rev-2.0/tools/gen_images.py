@@ -79,7 +79,8 @@ def copper(name, layer):
         raise SystemExit(f"{name}: no size in millimetres to replace")
     width, height = float(size.group(1)), float(size.group(2))
     svg = svg.replace(size.group(0), f'width="{PLOT_WIDTH}" height="{round(PLOT_WIDTH * height / width)}"', 1)
-    path.write_text(svg, encoding="utf-8", newline="\n")
+    # KiCad leaves spaces after some SVG elements.
+    path.write_text(re.sub(r"[ \t]+$", "", svg, flags=re.M), encoding="utf-8", newline="\n")
 
 
 # The designator map: a copy of the board with its pours unfilled (only tracks and pads remain),

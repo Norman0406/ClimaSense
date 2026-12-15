@@ -59,6 +59,60 @@ def plug(volts, resistance, inductance, capacitance):
     return volts*(1+ratio), rise, rise*ratio
 
 
+def operating_screen():
+    """Conditional limits, not measured peaks. See the companion note for assumptions."""
+    trip = trips[1650][0]/1.016
+    buck, direct, radar_low, radar_high = cases["provisioning"]
+    for module, limit, low, high in (("bare", 1500, 0, 0), ("3V3", trip, radar_low, 0),
+                                      ("5V", trip, 0, radar_high)):
+        for vin, eff, bias in ((4.25, .82, 0), (3.868, .82, 0), (3.868, .80, 10)):
+            ratio = vin*eff/3.463
+            base = buck-500+low
+            panel = min(2000-base, (limit-direct-high-bias)*ratio-base)
+            total = demand("provisioning", module, vin, 3.463, eff)+bias
+            assert abs((limit-total)*ratio-(panel-500)) < 1e-6
+            print(module, vin, eff, bias, "panel ceiling / 500 mA input total / margin (mA)",
+                  round(panel, 1), round(total, 1), round(limit-total, 1))
+        # Solve for path resistance at the first voltage or current constraint.
+        # Treat all path loss as upstream of PGTH. Conservative for that node.
+        v = max(4.051, 3.463*(buck+low)/(.82*(limit-direct-high)))
+        i = demand("provisioning", module, v, 3.463, .82)/1000
+        print(module, "total path ohms at 4.75 V and 5 V", *[round((vs-v)/i, 3) for vs in (4.75, 5)])
+
+    # Loaded removal, initially steady. Constant sink current. Ignore the
+    # damping capacitor's support, using only C42 at 5.5 V and low scale.
+    # At t=0+ the half-cosine contributes L*I*pi^2/(2*T^2) in V/us.
+    # The capacitor contributes up to I/C later. Report the larger term
+    # separately from the conservative sum for this imposed waveform.
+    for amps, nh, ns in product((.75, 1.5, 1.8), (.5, 1, 2), (25, 50, 100)):
+        edge = nh*1e3*amps*pi**2/(2*ns**2)
+        upper = edge+amps/(3.00498*.765)
+        print("removal A/nH/ns, initial and upper V/us", amps, nh, ns, round(edge, 2), round(upper, 2))
+        if ns >= 50:
+            assert upper < 10
+        if ns == 25 and amps >= 1.5 and nh >= 1:
+            assert edge > 10
+
+    # First crossing of TI's Vout-Vin recommendation after regulation stops.
+    # Fixed currents and capacitances. Stop at the boundary, before backfeed.
+    for cin, cout, incoming, outgoing in product((10, 20, 36.9), (17.89, 35.38),
+                                                  (.09, .216, .421), (.017, .5)):
+        closing = incoming/cin-outgoing/cout
+        if closing > 0:
+            us = (3.868-3.463+.3)/closing
+            if 3.463-us*outgoing/cout > 0:
+                print("reverse screen uF/uF/A/A, crossing us", cin, cout, incoming, outgoing, round(us, 2))
+
+    # A resistive short on protected +5 V, in parallel with an illustrative
+    # 100 mA running board. A source in foldback does not follow this model.
+    for fault in (3, 5, 10):
+        path = .1+.045+.04
+        v = (5-.1*path)/(1+path/fault)
+        i = .1+v/fault
+        assert abs(v+i*path-5) < 1e-8
+        print("partial fault ohm, V, total A, fault W", fault, round(v, 3), round(i, 3), round(v*v/fault, 2))
+
+
 def input_screen():
     # As in the December 14 plug model. The three effective C values are
     # sensitivities, not guaranteed bias curves. No active source clamp or bounce.
@@ -80,6 +134,7 @@ def input_screen():
 
 
 if __name__ == "__main__":
+    operating_screen()
     input_screen()
     for name in cases:
         for module in ("bare","3V3","5V"):

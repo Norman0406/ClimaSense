@@ -1,0 +1,210 @@
+(footprint "Nexperia_SOD128"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "PMEG3050EP Schottky bypass")
+	(tags "Nexperia SOD128")
+	(property "Reference" "REF**"
+		(at 0 -3.7 0)
+		(unlocked yes)
+		(layer "F.SilkS")
+		(uuid "ed958137-3b7e-5255-9b6c-ad53399717ab")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Nexperia_SOD128"
+		(at 0 3.7 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(uuid "4959f0ae-22e5-5e85-a2a4-15fde729bbf3")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "85e845f2-ff97-5a55-8e91-9f14df65ea4c")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "41f949ed-57bd-5392-a606-65edb798b469")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_line
+		(start -0.45 3.35)
+		(end -1.05 3.35)
+		(stroke
+			(width 0.15)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "5af39772-be30-5fac-b761-ee151bca18fd")
+	)
+	(fp_line
+		(start 0.45 3.35)
+		(end 1.05 3.35)
+		(stroke
+			(width 0.15)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "286e05cc-22f6-58cb-af7b-40951d6fb970")
+	)
+	(fp_line
+		(start -1.7 -3.1)
+		(end 1.7 -3.1)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "f1e6046b-4a82-5562-941e-8cb1729a297c")
+	)
+	(fp_line
+		(start -1.7 3.1)
+		(end -1.7 -3.1)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "f56e413d-c548-5533-a766-eba465ada822")
+	)
+	(fp_line
+		(start 1.7 -3.1)
+		(end 1.7 3.1)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "e99be5a4-4634-580b-886f-8e9cc30a105a")
+	)
+	(fp_line
+		(start 1.7 3.1)
+		(end -1.7 3.1)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "7c50b1cb-fc27-52e4-b778-4276fe309403")
+	)
+	(fp_line
+		(start -1.25 -1.85)
+		(end -1.25 -1.85)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "39b74284-b70c-5256-84a6-2df187637185")
+	)
+	(fp_line
+		(start -1.25 -1.85)
+		(end 1.25 -1.85)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "abfe7389-5a12-543c-9d18-9ce31a4a072b")
+	)
+	(fp_line
+		(start -1.25 1.85)
+		(end -1.25 -1.85)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "9efb05d1-f9bf-5020-8fda-6d794944bbdb")
+	)
+	(fp_line
+		(start 1.25 -1.85)
+		(end 1.25 1.85)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "ed38d1b6-d657-537e-ae16-994455de6fa7")
+	)
+	(fp_line
+		(start 1.25 1.85)
+		(end -1.25 1.85)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "a890af9b-61c2-5703-8ca7-b5bed91a9945")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(uuid "0d7c9fbe-6b46-5de0-ab33-fd198ca8772a")
+		(effects
+			(font
+				(size 0.62 0.62)
+				(thickness 0.1)
+			)
+		)
+	)
+	(pad "1" smd rect
+		(at 0 2.2)
+		(size 2.1 1.4)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(solder_mask_margin 0.1)
+		(solder_paste_margin -0.1)
+		(uuid "bec64a23-3f04-5f44-be37-46d1ce0a23da")
+	)
+	(pad "2" smd rect
+		(at 0 -2.2)
+		(size 2.1 1.4)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(solder_mask_margin 0.1)
+		(solder_paste_margin -0.1)
+		(uuid "a30f7850-50b1-58ae-877a-52ad79f6693a")
+	)
+	(embedded_fonts no)
+	(model "${KIPRJMOD}/lib/climasense.3dshapes/Nexperia_SOD128.wrl"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

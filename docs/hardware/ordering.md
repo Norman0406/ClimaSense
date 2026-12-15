@@ -255,6 +255,8 @@ In addition to the table above (J3 and J4 do not exist on 2.0):
 | Part | What to look for |
 | --- | --- |
 | J1, USB connector (since 2026-12-11) | Its two pegs on the board's two 0.6 mm holes and its four shell legs in the slots. **The contact pads of JLCPCB's drawing do not lie on ours, and that is expected:** ours are HRO's, 1.14 mm long; JLCPCB's are 1.30 mm long, begin 0.12 mm further from the pegs and reach 0.28 mm further towards the board's middle. A J1 moved until the pads fit is 0.2 mm off its pegs |
+| D6, converter bypass (C50603) | Stripe toward the USB socket, on protected +5 V. The placement file says 90°. |
+| U16, reset supervisor below the buttons (C5218924) | Pin 1 upper right, two leads toward the buttons, single lead toward C7. The placement file says 90°. |
 | J5, display connector | Opening towards the sensors (right), pin 1 at the triangle at the lower end of its pad row |
 | SW1, SW2 | Buttons over the top edge; the two drawn holes on the board's holes |
 | Q1 (3 pins) | The single pin towards the inductor L2 on its left |

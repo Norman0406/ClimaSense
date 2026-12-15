@@ -1048,7 +1048,34 @@ def ti_rpw0010a() -> Footprint:
     return fp
 
 
-FOOTPRINTS = (ti_rpw0010a, esp32_c6_wroom_1, sgp41, bmp581, led_19_337, kinghelm_fpc_24, alps_skrtlae010, ti_drv_wson6,
+def discharge_bypass() -> Footprint:
+    """Nexperia PMEG3050EP, drawing SOD128 p. 3. Cathode toward USB."""
+    fp = Footprint("Nexperia_SOD128", "PMEG3050EP Schottky bypass", "Nexperia SOD128",
+                   ref_at=(0, -3.7), value_at=(0, 3.7))
+    for pin, y in ((1, 2.2), (2, -2.2)):
+        fp.pad(pin, 0, y, 2.1, 1.4, mask_margin=.10, paste_margin=-.10)
+    fp.model(f"{MODELS}/Nexperia_SOD128.wrl")
+    fp.body(2.5, 3.7)
+    fp.courtyard(1.7, 3.1)
+    for side in (-1, 1):
+        fp.line((side*.45, 3.35), (side*1.05, 3.35), "F.SilkS", .15)
+    return fp
+
+
+def reset_supervisor() -> Footprint:
+    """TI TLV803E, DBZ0003A drawing 4214838/F. Pin 1 is upper right."""
+    fp = Footprint("TI_DBZ0003A_Reset", "TLV803E reset supervisor", "TI DBZ0003A",
+                   ref_at=(0, -2.4), value_at=(0, 2.4))
+    for pin, x, y in ((1, .95, -1.05), (2, -.95, -1.05), (3, 0, 1.05)):
+        fp.pad(pin, x, y, .6, 1.3, mask_margin=.07, corner_r=.05)
+    fp.model(f"{MODELS}/TI_DBZ0003A_Reset.wrl")
+    fp.body(2.9, 1.3)
+    fp.courtyard(1.65, 1.95)
+    fp.line((1.7, -1.55), (1.7, -1.15), "F.SilkS", .15)
+    return fp
+
+
+FOOTPRINTS = (discharge_bypass, reset_supervisor, ti_rpw0010a, esp32_c6_wroom_1, sgp41, bmp581, led_19_337, kinghelm_fpc_24, alps_skrtlae010, ti_drv_wson6,
               vishay_veml6031x00, tdk_ics43434, hilink_ld2412_ld2410s)
 
 

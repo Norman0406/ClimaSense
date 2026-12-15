@@ -52,6 +52,10 @@ LAYERS = "F.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts"
 # KiCad footprint -> (degrees to add to the rotation, where JLCPCB's part centre lies in the
 # footprint's own frame: x to the right, y down, in mm, footprint not rotated)
 CORRECTIONS = {
+    # EasyEDA 2026-12-15. C50603 pin 1 starts left of centre, C5218924
+    # pin 1 starts bottom right. Both project footprints are drawn as placed.
+    "D6": (90, (0.0, 0.0)),
+    "U16": (90, (0.0, 0.0)),
     # U1 is TI's TPD2E2U06 in SC70-3 since 2026-12-13 (C1855726; ST's SOT-23-6 before, 270 here). Its
     # line is by reference, ahead of Q1's SOT-323 line below. Measured 2026-12-13 on JLCPCB's drawing
     # ("SC-70-3_L2.0-W1.3-P0.65-LS2.1-BL"): it has pins 1 and 2 along its lower edge, ours has them on the
