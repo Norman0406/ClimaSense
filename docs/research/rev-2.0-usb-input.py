@@ -71,7 +71,7 @@ for pin,top,bottom,tol,leak in [('UV',392,150,.0025,(-.1,.1)),('OV',43,10,.016,(
 print("nominal rise ms, capacitor current mA",5/(2000/10000),(32.2+4.7)*2000/10000)
 print("tolerance-only bulk uF",32*1.2+4.9*1.1)
 # Include C45 conservatively even though the damping resistors are in series.
-maximum = (1 + 4.7)*1.10*1.15
+maximum = (2.2 + 4.7)*1.10*1.15
 print("C42 and C45 upper screen uF", maximum, "remaining before IC and board",10-maximum)
 assert maximum < 10
 # Constant-power sensitivity, including cable and eFuse on resistance. No transient model.
@@ -150,9 +150,9 @@ parts = {f.GetReference(): f for f in board.GetFootprints()}
 # dampers must be parallel, with no DC path through them to the regulator.
 for ref, value, nets in (
         ('R34','196k',('/UV_MID','/IN_UV')), ('R44','196k',('/VBUS','/UV_MID')),
-        ('R35','150k',('/IN_UV','GND')), ('C42','1uF/50V',('/VBUS','GND')),
+        ('R35','150k',('/IN_UV','GND')), ('C42','4.7uF/50V',('/VBUS','GND')),
         ('R45','1R',('/VBUS','/USB_DAMP')), ('R46','1R',('/VBUS','/USB_DAMP')),
-        ('C45','4.7uF/50V',('/USB_DAMP','GND'))):
+        ('C45','2.2uF/50V',('/USB_DAMP','GND'))):
     f = parts[ref]
     assert f.GetValue() == value, (ref, f.GetValue())
     assert {p.GetNumber(): p.GetNetname() for p in f.Pads()} == dict(zip(('1','2'),nets)), ref

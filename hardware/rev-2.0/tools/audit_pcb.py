@@ -127,11 +127,9 @@ SUPPLY_PATHS = (
     # output and ground, and the ground returns of the buck converter, the regulators and the
     # display's boost circuit. "pour" as the far end: the way from a ground pad into the pours
     # (a pad or via counts as reaching them only where the filled pour touches it).
-    ("+5V", "J1.B4", "U2.3", "USB connector to buck converter input, pad B4"),
-    ("+5V", "J1.B9", "U2.3", "USB connector to buck converter input, pad B9"),
-    ("+5V", "J1.A9", "C1.1", "USB connector to buck input capacitor"),
-    ("+5V", "J1.A9", "C34.1", "USB connector to radar switch input cap."),
-    ("+5V", "J1.A9", "C3.1", "USB connector to sensor regulator input cap."),
+    ("+5V", "U15.6", "C1.1", "breaker to buck input capacitor"),
+    ("+5V", "U15.6", "C34.1", "breaker to radar switch input cap."),
+    ("+5V", "U15.6", "C3.1", "breaker to sensor regulator input cap."),
     ("GND", "J1.A1", "pour", "USB connector ground pin A1 into the pours"),
     ("GND", "J1.B1", "pour", "USB connector ground pin B1 into the pours"),
     ("GND!", "U2.4", "C37.2", "buck ground pin to 100 nF input cap. ground, track alone"),

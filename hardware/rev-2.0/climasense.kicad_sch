@@ -13009,7 +13009,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1uF/50V"
+		(property "Value" "4.7uF/50V"
 			(at 34.29 372.11 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13020,7 +13020,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
 			(at 30.48 370.84 0)
 			(hide yes)
 			(show_name no)
@@ -13053,7 +13053,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C15849"
+		(property "LCSC" "C98192"
 			(at 30.48 370.84 0)
 			(hide yes)
 			(show_name no)
@@ -13064,7 +13064,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL10A105KB8NNNC"
+		(property "MPN" "CL21A475KBQNNNE"
 			(at 30.48 370.84 0)
 			(hide yes)
 			(show_name no)
@@ -34101,7 +34101,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "4.7uF/50V"
+		(property "Value" "2.2uF/50V"
 			(at 448.31 377.19 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -34145,7 +34145,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C98192"
+		(property "LCSC" "C377773"
 			(at 444.5 375.92 0)
 			(hide yes)
 			(show_name no)
@@ -34156,7 +34156,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL21A475KBQNNNE"
+		(property "MPN" "CL21A225KBQNNNE"
 			(at 444.5 375.92 0)
 			(hide yes)
 			(show_name no)

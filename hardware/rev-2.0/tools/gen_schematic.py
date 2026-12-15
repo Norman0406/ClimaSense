@@ -128,6 +128,7 @@ CAP = {  # value -> (footprint, LCSC, MPN)
     #   20.5 V, at 41 % of its rating instead of 82 %.
     "10uF/25V": (C0603, "C96446", "CL10A106MA8NRNC"),
     "2.2uF/50V": (C0603, "C913904", "CL10A225KB8NNNC"),
+    ("2.2uF/50V", "0805"): (C0805, "C377773", "CL21A225KBQNNNE"),
     "4.7uF/50V": (C0805, "C98192", "CL21A475KBQNNNE"),
 }
 
@@ -314,9 +315,9 @@ def build(lib: Library) -> Schematic:
         return sch.add("Device:R", f"R{counters['R']}", value, x, y, 90 if horizontal else 0,
                        footprint=RES_FOOTPRINT.get(value, R0402), fields={"LCSC": lcsc, "MPN": mpn}, **kw)
 
-    def cap(value, x, y):
+    def cap(value, x, y, *, package=None):
         counters["C"] += 1
-        fp, lcsc, mpn = CAP[value]
+        fp, lcsc, mpn = CAP[value if package is None else (value, package)]
         return sch.add("Device:C", f"C{counters['C']}", value, x, y, footprint=fp,
                        fields={"LCSC": lcsc, "MPN": mpn},
                        ref_at=(3.81, -1.27, "left"), value_at=(3.81, 1.27, "left"))
@@ -1160,7 +1161,7 @@ def build(lib: Library) -> Schematic:
     sch.power(u, "6", "+5V")
     sch.power(u, "8", "GND")
     sch.nc(u, "10")  # open for the shortest overcurrent blanking
-    cap_net("1uF/50V", 30.48, 370.84, "VBUS")
+    cap_net("4.7uF/50V", 30.48, 370.84, "VBUS")
     for x, rail, a, b, signal in (
             (129.54, "UV_MID", "196k", "150k", "IN_UV"),
             (160.02, "VBUS", "43k", "10k", "IN_OV"),
@@ -1199,7 +1200,7 @@ def build(lib: Library) -> Schematic:
         sch.wire(damping.pos(2), (x, 368.3))
     sch.wire((419.1, 368.3), (444.5, 368.3))
     sch.label_at(419.1, 368.3, "USB_DAMP", 180)
-    dc = cap("4.7uF/50V", 444.5, 375.92)
+    dc = cap("2.2uF/50V", 444.5, 375.92, package="0805")
     sch.wire((444.5, 368.3), dc.pos(1))
     sch.power_at(*dc.pos(2), "GND", (0, 1))
     sch.text(20.32, 393.7, "TP1 measures raw USB. U15 latches off on overload. R42 sets the nominal 2 A trip.", size=1.27)
