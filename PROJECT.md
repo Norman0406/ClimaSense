@@ -26,6 +26,11 @@ REVIEW*.md  design reviews of revision 2.0 with the status of their findings
 
 ## Where things are
 
+- For Rev 2.0 engineering, start with the [system register](docs/hardware/rev-2.0-system.md).
+  Reuse checked sources for unchanged parts. Check affected limits together across power,
+  interfaces, assembly and fit. Keep the register current when these change. The live BOM
+  supplies resistor and capacitor selections. Blind reviewers still follow their private brief.
+
 - Check [decisions](docs/decisions.md) before revisiting a choice. Record consequential decisions there with assumptions, evidence and reasons to revisit. Research and alternatives live in `docs/research/`, future ideas in `docs/hardware/next-revision.md`.
 - Revision 1.0: `docs/hardware/schematic.md` (pin map, BOM with JLCPCB numbers), `layout.md` (board concept, zones, design rules, routing approach, open review findings), `footprints.md`, `ordering.md`, `rev-1.0-bring-up.md` (each board's results).
 - Revision 2.0: `docs/hardware/rev-2.0.md` (design history and context; differences from 1.0, complete pin table, test pads), `rev-2.0-history.md` (how it got there), `rev-2.0-bring-up.md`, `rev-2.0-case.md`, the last section of `ordering.md` (ordering steps), the pre-order checks `rev-2.0-preorder-check*.md` with their evidence pages (the newest one is in force), reviews in `REVIEW*.md` and `docs/hardware/rev-2.0-review-*.md`.

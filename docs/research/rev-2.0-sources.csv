@@ -1,0 +1,53 @@
+refs,file,source,pages,sha256,url
+D1,Everlight-19-337.pdf,Maker,13,20990b41beab81cbc0da25070fe15e00f4e491f6b905b12110f1e118559cee8e,https://en.everlight.com/wp-content/uploads/2021/02/19-337-R6GHBHC-A01-2T.pdf
+D2 D3 D4 D5,MBR0530T1.pdf,Maker,5,bdb4bc1d08be2d1523de26b2ae1f0b6fdfce7e2922d29a0fed7f0d71e402abb7,https://www.onsemi.com/pdf/datasheet/mbr0530t1-d.pdf
+D6,PMEG3050EP.pdf,Mirror,12,35c7ba4dff4c4e4c39da084178751e30af87fbdc4faf1d3164b67940ace4ce39,https://assets.nexperia.com/documents/data-sheet/PMEG3050EP.pdf
+J1,HRO-revA.pdf,Mirror,2,a035e379fcb676bccde9f09645c3ef1703b3f4b6d19b3efd57262fdbfa9d329a,https://www.hestore.hu/prod_getfile.php?id=21618
+J1,USB-Type-C-2.5.pdf,Standard index,442,6636cd61387a2f78b0fa96c8ea86ccc0f39ec59f98821cdb57b206d31445a328,https://www.usb.org/document-library/usb-type-cr-cable-and-connector-specification-release-25
+J5,GDEY0213B74.pdf,Maker,37,8e9cff4cebe80809db23c8779c9abfdb8a0fae708ad35708f0e543e12bed1038,https://v4.cecdn.yun300.cn/100001_1909185147/GDEY0213B74.pdf
+J5,Kinghelm-M.pdf,Maker,2,c254dce3b7a18cf44cc3b445718a5be4734d676695abded625053bebe2d8cfe0,https://www.kinghelm.com.cn/upload/file/1790586508_3178.pdf
+J5,SSD1680-v1.4.pdf,Mirror,47,0c5edac55e843d3a12e8d414f56b9c57e853ffb6c6e9eba68ea7a9dbd3185f99,https://support.newhavendisplay.com/hc/en-us/article_attachments/41741529119127
+J6,LD2410S-v1.04.pdf,Maker,19,3fc2d884ace04f86a8ea41e5c2da34f69efc0340612713b4c4f08712d792f174,https://r0.hlktech.com/download/HLK-LD2410S-24G/1/HLK-LD2410S-%E7%94%A8%E6%88%B7%E6%89%8B%E5%86%8C_V1.04%20%20.pdf
+J6,LD2412-v1.01.pdf,Mirror,18,a481ea007b18ede5f65c9ae91b2e9be2b4e0c2e08b1a22e570a1597ab9cd7757,https://storage.googleapis.com/allegro-offer-attachments/83d6940af22202d6cba24c2adc0e534026a5f0ba1474da60e9f1f1f06612f099
+L1,XAL4000.pdf,Maker,4,b26cf975bd56a807173b05665bddd49ed49323400330eb8f6fa63e24ff6d7d15,https://www.coilcraft.com/getmedia/6adcb47d-8b55-416c-976e-1e22e0d2848c/xal4000.pdf
+L2,SWPA4030S.pdf,Mirror,17,b8dce93b47f4127c607e3cd0080f25ce32798f2d4dc17d7fb8063c9297ac2b21,https://www.alfatec.de/fileadmin/productfiles/datasheets/sunlord_swpa4030s_series.pdf
+Q1,Si1308EDL.pdf,Maker,11,a86d6f766f259d8b170a01081f577055f37b527257a0f9af497c8f2c33625c9a,https://www.vishay.com/docs/63399/si1308edl.pdf
+SW1 SW2,SKRT.pdf,Maker,2,3ad21dbfcd7187004bc327875b978ca90d118e825a36a69540f0043aec83ffce,https://tech.alpsalpine.com/cms.media/product_catalog_ta_02_skrt_en_01ec237785.pdf
+SW1 SW2,SKRTLBE010.pdf,Maker,6,54c3a8b04460904608fabb655dd99a0e6322baef5d88bb96525ea2f5523157c7,https://tech.alpsalpine.com/cms.media/product_spec_skrtlbe010_en_811f572771.pdf
+U1,tpd2e2u06.pdf,Maker,23,a133b86ea3d3c3d34667339b92d3b5e98d541d10e9775d63e7cdfa153794f4ed,https://www.ti.com/lit/ds/symlink/tpd2e2u06.pdf
+U11,AN-100.pdf,Archive,13,27b580b89a239a98f545cd0f3676b60052d69518fdee49348a9661ac74c0ece0,https://d17t6iyxenbwp1.cloudfront.net/s3fs-public/2026-03/AN-100-00-MEMS-Microphone-Handling-and-Assembly-Guide-v1.5_3.pdf
+U11,AN-1003.pdf,Archive,11,5e64b5a04ed9fea9a24c49808b8b4f626015b87a19bce57ce03b455d5404cb90,https://d17t6iyxenbwp1.cloudfront.net/s3fs-public/2026-03/AN-1003%20%E2%80%93%20Recommendations%20for%20Mounting%20and%20Connecting%20InvenSense%20MEMS%20Microphones_1.pdf
+U11,AN-1124.pdf,Archive,5,58421f657cc0d3eb5d59d3b4915a0f04c3ccc57a9f163b130dab6b8c35df2c4f,https://d17t6iyxenbwp1.cloudfront.net/s3fs-public/2026-03/AN-1124%20Recommendations-for-Sealing-InvenSense-Bottom-Port_0.pdf
+U11,ICS-43434-v1.2.pdf,Maker,21,6f87312bec5078aef44866f4e765137aad0a085b144f3a4f27d697f28f68b0c8,https://product.tdk.com/system/files/dam/doc/product/sw_piezo/mic/mems-mic/data_sheet/ds-000069-ics-43434-v1.2.pdf
+U12,VEML.pdf,Maker,16,92425f2d2505978e3a69804e30708cdb86e516bd89441857c12bf222918406a1,https://www.vishay.com/docs/80007/veml6031x00.pdf
+U12,designingveml6031x00.pdf,Maker,18,e1eef148d96e8ef5ce712a0e3bcec5218a50a2d6cf3a553045f95b1a54bde98f,https://www.vishay.com/docs/80201/designingveml6031x00.pdf
+U12,sensorboardguideveml6031x00.pdf,Maker,6,a3cd3144bff4bcd41ba2f02b4c442f70cdcfe46318ba8dfb87214495e0c26a06,https://www.vishay.com/docs/80303/sensorboardguideveml6031x00.pdf
+U13 U14,SLUA271C.pdf,Maker,21,4693fd4df14f57f67088d881b9509a56db4a084a333caac53f81bc5c800b23ce,https://www.ti.com/lit/an/slua271c/slua271c.pdf
+U13 U14,tps25200.pdf,Maker,31,a73f82cc605addc515814fa83c1e629c2d7478a2d8cfd738c52d6d4810e6dd03,https://www.ti.com/lit/ds/symlink/tps25200.pdf
+U15,tps25947.pdf,Maker,75,8f96de389903091650d4f462dcfad3210071c3ae7093623a7978f34baf8a65b4,https://www.ti.com/lit/ds/symlink/tps25947.pdf
+U16,tlv803e.pdf,Maker,52,63952e401ebc990645372b4c55ca3a5235da84aa004d68fd91d1d9c42bf96a18,https://www.ti.com/lit/ds/symlink/tlv803e.pdf
+U17?,TLV3501.pdf,Proposal,33,fcfbeffce874629849fe7b2324fa40731a41453b587b8f50782f0ff42311b946,https://www.ti.com/lit/ds/symlink/tlv3501.pdf
+U2,tps62932.pdf,Maker,51,16ec2eac43c7374eb9e7edd7df7bdb24de6862f695e1582c68716ced4820e5f6,https://www.ti.com/lit/ds/symlink/tps62932.pdf
+U3,SGM2210-B2.pdf,Maker,15,a39798955b531ff73c1ccd495f4aefe4a91a5c11463a01f5f5364da9d9fd83ea,https://www.sg-micro.com/rect/assets/6bb1abb1-c17e-4934-9e77-2645d4f07767/SGM2210.pdf
+U4,ESP32-C6-TRM-v1.2.pdf,Maker,1394,e08d5b61ebcfa2a78f9735e3f721817cb1dc2df9cf05096d2f0399eaba9f1734,https://documentation.espressif.com/esp32-c6_technical_reference_manual_en.pdf
+U4,ESP32-C6-WROOM-1-v1.4.pdf,Maker,52,163020762fa6d499e0c611c5a13e78ad9d4720b421c6bc5e14e16fc748862b73,https://documentation.espressif.com/esp32-c6-wroom-1_wroom-1u_datasheet_en.pdf
+U4,ESP32-C6-design.pdf,Maker,34,42185fa6a1aae5c56b6d43cd9cbea430ae4bdf2290e352bf5edb99bf4d063b19,https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c6/esp-hardware-design-guidelines-en-master-esp32c6.pdf
+U4,ESP32-C6-errata-v1.3.pdf,Maker,16,1c08a62d9d95da99045ff7cd761ccb260bfa62a795be1b317b2e615ceba7e7b3,https://docs.espressif.com/projects/esp-chip-errata/en/latest/esp32c6/esp-chip-errata-en-master-esp32c6.pdf
+U4,ESP32-C6-packaging.pdf,Maker,20,d56fce41e16285970bafa43f66ce1a14fb4e680fe4180a2bfc69c84f07338cab,https://docs.espressif.com/projects/esp-packaging/en/latest/esp32c6/esp-packaging-en-master-esp32c6.pdf
+U4,ESP32-C6-v1.6.pdf,Maker,87,c9bf7ece109859a93be2b4d780370478655a7830c0c171cea6670caf8ab3c339,https://documentation.espressif.com/esp32-c6_datasheet_en.pdf
+U4,UM10204.pdf,Standard,62,dc91f00f65584e06ef36e26c93bf9d91a95fb3c8a1830a9223e53caf678b36af,https://www.nxp.com/docs/en/user-guide/UM10204.pdf
+U5,HT_AN_Heater_Decontamination_SHT4x.pdf,Maker,7,cfc2abf309d81c3a9b777ca0340c2fe3e8da307b5e54fdac4cf79f9d83ce6583,https://sensirion.com/media/documents/FEE9F039/65D6156F/HT_AN_Heater_Decontamination_SHT4x.pdf
+U5,HT_Handling_Instructions_SHTxx.pdf,Maker,12,80be25deb1b1539668fb7dd6b15285f6e8c8fccd0be95b71c9deb13256231060,https://sensirion.com/media/documents/6D95AA80/6840311F/HT_Handling_Instructions_SHTxx.pdf
+U5,SHT45.pdf,Maker,25,8db4a43f17149b76811cfb504caaeca4ef844ddc710cb9b45905c51c7ddfe3c2,https://sensirion.com/media/documents/33FD6951/6A7C10A0/HT_DS_Datasheet_SHT4x_V7.3.pdf
+U5,Sensirion_Guide_contamination_HT_SHT_EN.pdf,Maker,17,84a46b9af1bc03ec893c486e9b1d770908b6a8284e3cc4c9568780d9008614e8,https://sensirion.com/media/documents/D1297BA5/6B0D668A/Sensirion_Guide_contamination_HT_SHT_EN.pdf
+U5,Sensirion_Humidity_Temperature_Design_Guide_D1v2.pdf,Maker,21,b7db78c1e8a80000411c258b9a86b2c588fbf6ee5b315cc05c728f3ab2a20662,https://sensirion.com/media/documents/FC5BED84/662B494D/Sensirion_Humidity_Temperature_Design_Guide.pdf
+U6,CD_AN_Sensor_Operation_Guide_D1.pdf,Maker,15,2ce9676b091c952326bed981ea7a706a5af1b6f81729a6c5a62133bd40529ce6,https://sensirion.com/media/documents/9D6E378D/6AC75EB6/CD_AN_Sensor_Operation_Guide_D1.pdf
+U6,SCD41.pdf,Maker,30,9bbb142d27ba1b92f6701d88a3994c99b1b6a79f2036d022076f74cadc1a3f86,https://sensirion.com/media/documents/48C4B7FB/67FE0194/CD_DS_SCD4x_Datasheet_D1.pdf
+U6,Sensirion_CO2_AN_SCD4x_Handling_Instructions.pdf,Maker,8,700107ae0d8e3690843b0fe0408420934d1b1b97d3cbad14c4d53c077a07b190,https://sensirion.com/media/documents/170361AA/67AB03AA/Sensirion_CO2_AN_SCD4x_Handling_Instructions.pdf
+U6,Sensirion_CO2_Sensors_SCD4x_design-in_guide.pdf,Maker,6,3947abd60a2783bbdd6c0c1135d0e50209c13bfae2f134b180cbcede9fefd585,https://sensirion.com/media/documents/0D0C9129/623B1183/Sensirion_CO2_Sensors_SCD4x_design-in_guide.pdf
+U7,GAS_AN_SGPxx_HandlingAndAssemblyInstructions_D1.pdf,Maker,7,518092b04bf42b237fddd0675984a2b95686124b1277f0d88c370fe3d1f07259,https://sensirion.com/media/documents/C16AA7D5/6440F28E/GAS_AN_SGPxx_HandlingAndAssemblyInstructions_D1.pdf
+U7,SGP41.pdf,Maker,22,331f35ed1f027a74ec79b302763f7adb920759bc055b3d2ada17822bb0005bec,https://sensirion.com/en/media/documents/5FE8673C/61E96F50/Sensirion_Gas_Sensors_Datasheet_SGP41.pdf
+U7,Sensirion_Gas_Sensors_Datasheet_GAS_SGP4x_Design-In_Guide_D1.pdf,Maker,5,05a9d521904b7110cd1249fda444ca9662ba5f3fda939626fd5d9698d07bbb00,https://sensirion.com/media/documents/C87B1A6C/616452A3/Sensirion_Gas_Sensors_Datasheet_GAS_SGP4x_Design-In_Guide_D1.pdf
+U8,BMP581.pdf,Maker,75,ddcf4202c4fdf2ab6ad86f22b67ba4d2471d76b9ce510397cacfe398400ab439,https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp581-ds004.pdf
+U8,bst-bmp5xy-hs000.pdf,Maker,21,f551f3226712b34592c448cae77d589fdaccf9361db23eb59a0c4eca2e2c1cb3,https://www.bosch-sensortec.com/media/boschsensortec/downloads/handling_soldering_mounting_instructions/bst-bmp5xy-hs000.pdf
+U8,bst-bmp5xy-sp000-04.pdf,Maker,11,b14ae96d45a536f6ee52322206235a009c3d2593e0672ecce6b16713e70e3123,https://www.bosch-sensortec.com/media/boschsensortec/downloads/shipment_and_packaging_details/bst-bmp5xy-sp000.pdf

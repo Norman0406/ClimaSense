@@ -2,6 +2,10 @@
 
 **Rev 2.0 · Hold design · Not frozen · Not ordered**
 
+Start with the [system limits, digital audit and source library](rev-2.0-system.md).
+The board still uses the direct microphone connection. The receiver and pin swaps
+are alternatives under evaluation. None has been approved or routed.
+
 Keep all five assembled boards on hold. The [16 hardware findings](../research/rev-2.0-hardware-followup.md) have a separate development follow-up against local main 270068a. The button land conflict is corrected on the working candidate. The display fold, USB classifier and runtime shutdown handling also changed. Electrical, contact and assembly holds remain. Repeat independent verification before advancing.
 
 The firmware and [first-power procedure](rev-2.0-bring-up.md) now include development corrections for REC, ID, GAS, OFF, CAL, REFRESH and FIRST. They await verification. The previous review counts describe the reviewed candidate. No finding is closed by this edit. Recheck recovery, off-state signals, heater timing, radio and display overlap, identification and safe first power before relying on them. No owner decision is pending. No order file is approved.
