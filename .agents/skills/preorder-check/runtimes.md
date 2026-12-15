@@ -6,23 +6,24 @@ role your run needs, stop with Review incomplete "review not independent" before
 
 What every section must give:
 
-- **Start:** how Norman starts the run and how its arguments (`delta`, a base date) reach you.
+- **Start:** how Norman starts the run and how its arguments (`max`, `delta`, a base date) reach you.
 - **Subagents:** how to start a fresh agent with its own model and effort, several at once, each
   with only its brief (not a copy of your conversation).
 - **M1, M2, M3:** the real models behind `agents.md`'s roles. M1 and M2 must differ.
-- **E-max, E-high, E-std:** the real effort levels, highest first.
+- **Effort:** session and subagent settings for the profiles in `agents.md`.
 - **kicad-happy:** where its skills come from.
 - **Staying awake** and **commit attribution**, where the agent has them.
 
 ## Claude Code
 
-- **Start:** Norman types `/preorder-check` or `/preorder-check delta [<date>]` in a session on
-  Claude Fable 5.2 at effort `max`. The arguments are the text after the name. Claude Code finds
+- **Start:** Use `/preorder-check [max] [delta [<date>]]` in a Claude Fable 5.2 session.
+  Select `xhigh` for Balanced or `max` for Max. Pass the arguments after the name.
+  Claude Code finds
   the skill through `.claude/skills/preorder-check/SKILL.md`, which points here.
 - **Subagents:** the Agent tool, `subagent_type` general-purpose (never `fork`), with `model` and
   `effort` set on every call; start the agents of one phase in one message so they run in parallel.
 - **M1** `fable`, **M2** `opus`, **M3** `sonnet` (the run as tuned on 2026-12-12).
-- **E-max** `max`, **E-high** `xhigh`, **E-std** `high`.
+- **Effort:** Use the values in `agents.md` directly (`max`, `xhigh`, `high`, `medium`).
 - **kicad-happy:** the Claude Code plugin `kicad-happy`, enabled in `.claude/settings.json`; its skills
   are `kicad-happy:kicad`, `kicad-happy:emc`, `kicad-happy:spice`, `kicad-happy:lcsc`,
   `kicad-happy:datasheets`, loaded with the Skill tool.
@@ -31,8 +32,9 @@ What every section must give:
 
 ## Codex
 
-- **Start:** Norman types `$preorder-check` or `$preorder-check delta [<date>]`, or picks it in
-  `/skills`. The arguments are the words after the skill's name in his message. Codex finds the skill
+- **Start:** Use `$preorder-check [max] [delta [<date>]]` or pick the skill in `/skills`.
+  Select Extra High for `$preorder-check` or Max for `$preorder-check max`.
+  Pass the words after the name as arguments. Codex finds the skill
   in `.agents/skills/preorder-check/`; `agents/openai.yaml` keeps Codex from starting it on its own.
 - **Subagents:** Codex's subagents (`spawn_agent`), each spawned fresh with its brief, with the model
   and reasoning effort set on the spawn. If the spawn tool of your session offers no model or effort
@@ -47,10 +49,9 @@ What every section must give:
   model for everyday subagents, Luna "our most efficient model for focused, high-volume tasks"). The
   run itself is on M1. If your picker lacks one of them, take the nearest model of the same line
   (Astra, Sol, Luna) and record it in `STATE.md`; M1 and M2 must still differ.
-- **E-max** `max`, **E-high** `xhigh`, **E-std** `high` (the configuration values of Max, Extra High
-  and High); the run itself at `max`. Never `ultra`: it starts subagents of its own, outside this
-  skill's briefs. Which models accept `max` and `xhigh` is not published (only that Luna goes up to
-  Max): if a level is refused, the highest accepted, as `agents.md` says.
+- **Effort:** `max`, `xhigh`, `high` and `medium` correspond to Max, Extra High, High and
+  Medium. Use the role table in `agents.md` and its fallback for refused levels. Never use
+  `ultra`, which starts subagents outside the skill's briefs.
 - **kicad-happy:** look for installed skills under `~/.agents/skills/` or the local plugin
   `~/.claude/plugins/cache/kicad-happy/kicad-happy/<version>/skills/`. Use a single
   installed version, read the relevant skill before running its scripts and record the

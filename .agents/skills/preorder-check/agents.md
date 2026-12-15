@@ -11,16 +11,27 @@ itself uses), **M2** a second strong model that is not M1, **M3** a faster model
 prepare material. `runtimes.md` says which real model each role is in your agent. Vary them as given
 so reviewers do not think alike; "another model" means any model other than the one named.
 
-**Effort.** Set the reasoning effort explicitly on every agent (this skill asks for it, so a rule of
-your agent against choosing an effort on your own judgment does not stop you), by role (Norman,
-2026-12-12, to limit token use): **E-max**, the highest level, where one missed error kills the batch
-(the circuit and both footprint reviewers, the prosecutor); **E-high**, the level below it, for the
-other reviewers, the pre-mortem and the red team; **E-std**, the level below that, for verifiers and
-for the agents that only prepare material (source gatherers, planter, claim extractor).
-`runtimes.md` names the levels. Each heading below gives the role. Never go below it; if your agent
-refuses a level, use the highest it accepts and note it in `STATE.md`. Record in `STATE.md` the model
-and effort each agent actually ran on, as your agent reports them; where it cannot report them, say
-so. Each agent writes its result to the file named in its brief and returns a short summary; read
+## Reasoning profiles
+
+Use the selected column for the entire run. The Max column preserves the original
+per-role settings. Apply the same effort to each role's reruns and clean checks.
+
+| Role | Balanced (default) | Max |
+|---|---|---|
+| Lead (M1) | `xhigh` | `max` |
+| Circuit and power, both footprint reviewers | `max` | `max` |
+| Assembly, layout, red team | `high` | `xhigh` |
+| BOM reviewer, pre-mortem | `xhigh` | `xhigh` |
+| Source gatherers | `medium` | `high` |
+| Planter, claim extractor, claim and finding verifiers | `high` | `high` |
+| Both whole-board loss reviewers, prosecutor | `max` | `max` |
+
+Set each subagent's model and effort explicitly. If a runtime rejects a requested
+effort, use the highest accepted level and record the exception. In `STATE.md` record
+the role, requested and reported model and effort, and any settings you cannot verify.
+Keep the required model independence in `runtimes.md`.
+
+Each agent writes its result to the file named in its brief and returns a short summary; read
 the file, not only the summary.
 
 Common block, put at the top of every **blind** brief:
@@ -37,7 +48,7 @@ Common block, put at the top of every **blind** brief:
 > consistency), and the smallest fix you see. Say also what you checked and found right, and what you
 > could not check. Write it to `<RESULT>`.
 
-## Source gatherer (phase 2), model M3, effort E-std
+## Source gatherer (phase 2), model M3
 > You collect the primary sources for a group of parts of a circuit board (ClimaSense revision 2.0).
 > Parts: <reference, value, LCSC number, maker part number per line>. For each line: confirm the
 > maker part number behind the LCSC number on JLCPCB's or LCSC's part page; find and save into
@@ -55,7 +66,7 @@ Common block, put at the top of every **blind** brief:
 > documents per part to `<RUN>/datasheets/sources-<group>.md`, and return a summary of at most ten
 > lines: gaps, refusals, newer revisions found.
 
-## Planter (calibration), model M2, effort E-std
+## Planter (calibration), model M2
 > Each assigned specialist has a private copy of `<RUN>/clean/`. Modify only those
 > copies and the private key. Derive one distinct, consequential, demonstrable priority-A
 > fault per copy within that role's checklist scope, including separate footprint tests.
@@ -70,26 +81,26 @@ Common block, put at the top of every **blind** brief:
 Give the planter the role scopes and copy paths only, including in delta mode. Withhold
 the delta map, review history and expected design conclusions.
 
-## Blind reviewers (phase 4 and phase 10), model and effort as in the table
+## Blind reviewers (phase 4 and phase 10), models by area
 Supply the common block, assigned checklist text and focus only. Substitute a private
 absolute directory for `<INPUT>` and a separate output file for `<RESULT>`. Keep the
 role-to-path mapping private. The lead handles project-only checks and script runs.
 
-| Area | Model, effort | Checklist sections | Focus |
+| Area | Model | Checklist sections | Focus |
 |---|---|---|---|
-| circuit | M2, E-max | 1, 9 | Derive pin functions, current paths and operating states from hardware and firmware. Calculate limits and transitions for every configuration. |
-| footprints-1 | M2, E-max | 3, 10 | Every part: pinout, view (top or bottom), variant, lands, mask, paste, polarity, placement-file rotation against JLCPCB's footprint. Find the maker's *second* documents deliberately. |
-| footprints-2 | M1, E-max | 3, 10 | Same as footprints-1, independently. |
-| assembly | M1, E-high | 4, 5, 8, 11 | Independently reconstruct placements, rotations, mating and fit. Soldering yield, tombstoning, vias at pads, mask dams, stencil, reflow limits, washing, cracking near edges and connectors, JLCPCB's limits, the order files read independently. |
-| layout | M2, E-high | 6, 7 | Current paths, ground, decoupling, return paths, crosstalk, interference, antenna, thermal against the humidity sensor, consistency and tidiness. |
-| bom | M2, E-high | 2 | Every line: part number against value, rating, package; stock for ordered quantity plus spares, lifecycle, temperature, reflow, alternatives. Use JLCPCB's and LCSC's parts data. |
+| circuit | M2 | 1, 9 | Derive pin functions, current paths and operating states from hardware and firmware. Calculate limits and transitions for every configuration. |
+| footprints-1 | M2 | 3, 10 | Every part: pinout, view (top or bottom), variant, lands, mask, paste, polarity, placement-file rotation against JLCPCB's footprint. Find the maker's *second* documents deliberately. |
+| footprints-2 | M1 | 3, 10 | Same as footprints-1, independently. |
+| assembly | M1 | 4, 5, 8, 11 | Independently reconstruct placements, rotations, mating and fit. Soldering yield, tombstoning, vias at pads, mask dams, stencil, reflow limits, washing, cracking near edges and connectors, JLCPCB's limits, the order files read independently. |
+| layout | M2 | 6, 7 | Current paths, ground, decoupling, return paths, crosstalk, interference, antenna, thermal against the humidity sensor, consistency and tidiness. |
+| bom | M2 | 2 | Every line: part number against value, rating, package; stock for ordered quantity plus spares, lifecycle, temperature, reflow, alternatives. Use JLCPCB's and LCSC's parts data. |
 
-## Pre-mortem, model M1, effort E-high
+## Pre-mortem, model M1
 > Common block, then consider plausible assembly, startup, operational or measurement
 > failures. Trace each to the files, run the check that could disprove it and report
 > evidence, uncertainty and recoverability.
 
-## Whole-board loss reviewers (phase 10), M1 and M2, both E-max
+## Whole-board loss reviewers (phase 10), M1 and M2
 
 Start two fresh agents with the common blind block and private copies of the clean export.
 Give each only its own approach below. Both assess the complete unmodified candidate.
@@ -107,7 +118,7 @@ Give each only its own approach below. Both assess the complete unmodified candi
   Gerbers, drills, BOM, placement and order settings. Compare with package drawings,
   nets, polarity, electrical requirements and physical fit. Write `<RUN>/findings/loss-assembly.md`.
 
-## Claim extractor (phase 5), model M3, effort E-std
+## Claim extractor (phase 5), model M3
 > Read `docs/decisions.md`, `AGENTS.md`, every `REVIEW*.md`, every `docs/hardware/*.md` and the
 > relevant research, generator exceptions, firmware and actual operating paths. List every
 > technical claim required for correctness, including undocumented dependencies. Keep a
@@ -122,7 +133,7 @@ In a **delta run** give the extractor the base claim dependencies, delta map, so
 revision changes and relevant diffs. Apply phase 5 of delta mode, preserving prior IDs.
 Keep the base verdicts and reasoning out of the verifier briefs.
 
-## Claim verifier (phase 5), model M2, effort E-std
+## Claim verifier (phase 5), model M2
 > Answer each question by ID from the clean candidate in `<INPUT>`, independently found
 > primary sources and your own calculations. Record the result, limits, assumptions and
 > evidence (document, revision, page or figure, URL). State what remains unproven.
@@ -131,7 +142,7 @@ Keep the base verdicts and reasoning out of the verifier briefs.
 > "The designers said so" is not a source. Write `<RUN>/findings/claims-verified-<batch>.md`.
 > Questions: <about 15 IDs and neutral questions only>
 
-## Finding verifier (phase 7), a model other than the finders', effort E-std
+## Finding verifier (phase 7), a model other than the finders'
 > Below are 8 to 10 findings of one area about a circuit board, with the files in `<RUN>/clean/` (or the repository at
 > commit <SHA> for findings on project files). For each finding on its own, try to prove it is **not** a fault: wrong reading of
 > the document, wrong pin, wrong calculation, a case that cannot happen, a fault already prevented
@@ -144,14 +155,14 @@ Keep the base verdicts and reasoning out of the verifier briefs.
 The lead investigates uncertainties and applies the review policy after blind verification.
 Hold credible unresolved severe risks. A label alone never creates an owner decision.
 
-## Red team (phase 9), model M1, then M2 in the next round, effort E-high
+## Red team (phase 9), model M1, then M2 in the next round
 > Compare the supplied technical differences and before/after artefacts for <START>
 > and <NOW>. Investigate possible regressions without assuming one exists. Use primary
 > sources. Record checks even when no fault is found. Check effects on clearances, pad balance, return paths, heat, the case, stock, ratings, the placement file,
 > and interactions with unchanged functions. For each fault: anchor, source or calculation,
 > priority. Write `<RUN>/findings/redteam-<round>.md`.
 
-## Prosecutor (phase 11), model M2, effort E-max
+## Prosecutor (phase 11), model M2
 > You argue that the board in `hardware/rev-2.0/` at commit <NOW>, with its order files in
 > `hardware/rev-2.0/fab/`, must **not** be ordered. The draft report of the review is at <path>.
 > Find what the review missed, got wrong, waved through without evidence, or left unverified while

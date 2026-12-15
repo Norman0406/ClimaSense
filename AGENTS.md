@@ -123,6 +123,10 @@ Use the shared instructions in `.agents/skills/`. Claude Code uses `/name` and C
 | [preorder-check](.agents/skills/preorder-check/SKILL.md) | Explicit final verification, full or eligible delta, with independent models per `runtimes.md` |
 | [order-check](.agents/skills/order-check/SKILL.md) | Explicit comparison of the frozen files with supplier evidence |
 
+For `preorder-check`, resolve the worktree on `refs/heads/main` with `git worktree list --porcelain`
+before loading the workflow. Use that local checkout's instructions, skill and committed candidate
+even when the chat starts elsewhere. Stop as incomplete if local main cannot be verified.
+
 Keep [current status](docs/hardware/current-status.md) updated when the candidate changes.
 Only the final review can freeze a candidate for order preparation. A missing required
 review is incomplete. Never convert a partial review into clearance to order.

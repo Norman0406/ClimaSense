@@ -5,18 +5,42 @@ description: Explicit independent final verification of Rev 2.0 with material co
 
 # Pre-order check, revision 2.0
 
+## Resolve local main first
+
+Before selecting a profile, resuming or starting agents, run
+`python .agents/skills/preorder-check/resolve_main.py` from the launching repository root.
+Use the returned absolute root as the working directory for every repository command.
+Reload `AGENTS.md`, this skill and all companion files there. Verify the result again
+from that root. Never substitute the chat branch or `origin/main`, switch branches or pull.
+On failure stop with **Review incomplete** before spending review effort.
+
+Record the root, branch and full SHA in `STATE.md`. Build the isolated candidate from
+that exact commit. Give agents absolute input paths tied to the verified export.
+Before resuming, making corrections, committing or freezing, rerun the helper with
+`--expected <current-candidate-SHA>`. Check the root against the record. Advance the
+record only for this run's verified commits. Stop on unexpected changes. Keep isolated
+reproduction and private blind copies outside the checkout.
+
 **Runtime.** This skill is written for any coding agent that can start subagents with a chosen
 model and reasoning effort. Before phase 0, read `runtimes.md` and use the section for the agent you
 run in: it says how to start subagents, which real models the roles **M1**, **M2** and **M3** of
-`agents.md` stand for, which levels **E-max**, **E-high** and **E-std** are, and how the run's
-arguments reach you. If your agent is not listed there, or cannot start subagents with a set model
+`agents.md` stand for and how the run's arguments reach you.
+If your agent is not listed there, or cannot start subagents with a set model
 and effort, stop with **Review incomplete** "review not independent" before changing anything.
 
-**Model and effort:** Norman starts this skill in a session on the strongest model at the highest
-effort level (`runtimes.md`). Every subagent gets its model and effort set explicitly as `agents.md`
-gives it, by role: E-max where one error kills the batch, lower where it does not (Norman,
-2026-12-12, to limit token use). Never lower an effort below `agents.md`, and never skip a step to
-save tokens; save them by not reading anything twice.
+## Choosing a reasoning profile
+
+Use `preorder-check [max] [delta [<date>]]` with the runtime's command prefix.
+The default is **Balanced**. A leading `max` selects the original **Max** profile.
+Omit `delta` for a full review. For example, `max delta` requests a Max review
+against an eligible base. If a delta becomes a full run, keep the selected profile.
+
+Start on M1 at the lead effort listed in `agents.md`. Select the lead effort in
+the session before invoking the skill. The command cannot change the running session.
+Use the profile table in `agents.md` for all agents, including retries and closing
+reviews. Record the profile and actual efforts in `STATE.md` and resume with the
+same profile. Both profiles require identical models, checks, calibration, evidence,
+independence, correction permissions and verdict criteria.
 
 Read `AGENTS.md`, `docs/hardware/current-status.md`
 and `docs/hardware/review-policy.md`. The policy governs disposition and owner decisions.
@@ -49,8 +73,7 @@ about Norman **for this skill only**:
    name and package pads before saving raw JSON in the isolated copy. Repeat `check_fab.py`.
    Never spoof a browser, bypass access controls or log in. Record unresolved gaps.
 3. Keep the existing permission for local commits on `main` only, one material fix per
-   commit. Never switch branches, push or tag. On another branch do not assume permission
-   to commit. Complete available read-only work and identify any missing authorization.
+   commit. Never switch branches, push or tag. Commit only in the verified local main worktree.
 4. Reverse a refuted technical decision only within the policy's delegated authority.
    Record the reason, source and date in `docs/decisions.md`. Preserve product choices.
 5. **Correction phase only.** Until phase 8, reproduce and investigate in a disposable copy
@@ -90,12 +113,14 @@ Otherwise revert the commit (`git revert`) and report the finding with what was 
 
 ## Run folder and state
 
-- Run folder: `../climasense-preorder-<start date>/` (a delta run: `../climasense-preorder-<start date>-delta/`) next to the repository (outside it). Everything
+- Run folder: `../climasense-preorder-<start date>/` (a delta run: `../climasense-preorder-<start date>-delta/`) beside the verified local main checkout.
+  Never reuse a different run's state or outputs. For a same-day collision use a fresh
+  directory with a unique suffix and record the actual path in the report. Everything
   downloaded, exported, analysed or written by subagents goes there: `blind/`, `calibration/`,
   `datasheets/`, `jlc/`, `analysis/` (kicad-happy), `evidence/`, `pictures/`, `findings/`.
 - Keep `STATE.md` in the run folder: phase, start commit, findings with their status, commits made,
   rounds done, open items. Update it at the end of every phase and every fix. After a context
-  compaction or restart, read it first and continue from it; never start over.
+  compaction or restart, verify the recorded checkout and candidate before continuing.
 - Ask the host to stay awake if your agent has a way to (`runtimes.md`).
 - Run long commands in the background and carry on with other work meanwhile.
 - **Keep your own context lean.** The run is long and you are its only memory besides `STATE.md`.

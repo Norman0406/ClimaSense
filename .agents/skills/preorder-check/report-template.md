@@ -9,11 +9,13 @@ recommendation, cost and downside in plain language. State material residual unc
 
 ## Technical evidence
 
+Profile <Balanced / Max>. Lead effort <reported level or unknown>. Link the per-role
+settings and any exceptions in the evidence appendix.
+
 Reviewed candidate <SHA>. ZIP, BOM and CPL <filenames and SHA-256>. Freeze <yes/no>.
 Previous report <link and scope>. Keep the summary above independent of the appendix.
 
-Start commit <SHA>, end commit <SHA>. Run folder `../climasense-preorder-<date>/` (not in the
-repository). Evidence: `rev-2.0-preorder-evidence-<date>.md`.
+Local main checkout <absolute root>. Start commit <SHA>, end commit <SHA>. Run folder <absolute path>. Evidence: `rev-2.0-preorder-evidence-<date>.md`.
 
 ## Delta scope (delta runs only)
 Base: run of <date>, its end commit <SHA>, its verdict; why it is eligible. The changes since then
