@@ -705,12 +705,14 @@ TONGUE_NECK_X = tuple(_sx(x) for x in TONGUE_NECK_X)
 # router's, from the rows' ends straight to the sensor's pins: SDA's and SCL's end 0.4 mm before their
 # pins, which fixes where they run, and they lie 0.57 mm apart centre to centre. The supply's is drawn
 # by hand, 0.57 mm beside SCL's, and right 0.35 mm below the sensor's pads to the point where the
-# router joins its pin 3 and C8. Ground's lies 0.49 mm from SDA's: it cannot turn earlier, because
+# router joins pin 3 and C8. End with a 0.2 mm turn to leave at least the straight run's 0.1 mm
+# clearance to U5's maximum body (SHT4x v7.3, figures 15 and 17). The diagonal clears its corner by
+# 0.3 / sqrt(2) - 0.1 = 0.112 mm. Ground cannot turn any earlier because
 # 0.1 mm past the neck the router finds no point to join its row (the neck's fixed area takes it).
 TONGUE_TURNS = (0.2, 0.3, 0.5, 0.7)                          # past the neck: GND, SDA, SCL, supply
 TONGUE_SUPPLY_X = round(TONGUE_NECK_X[1] + TONGUE_TURNS[3], 2)   # 94.7
 TONGUE_SUPPLY_FEED = (dict(net="+3V3_SENS", tracks=(
-    (0.2, ((TONGUE_SUPPLY_X, 24.2), (round(TONGUE_SUPPLY_X + 4.2, 2), 20.0), (100.5, 20.0), (100.9, 19.6))),
+    (0.2, ((TONGUE_SUPPLY_X, 24.2), (round(TONGUE_SUPPLY_X + 4.2, 2), 20.0), (100.7, 20.0), (100.9, 19.8))),
     # its way in from the microphone's supply via over the bottom bridge, as the router drew it on
     # every board before the radar's stretch; since then it tried a way up through the island and
     # failed in every seed (2026-12-09)
@@ -4316,6 +4318,7 @@ def main():
         # With the new C40 trunk a routed EPD_VDD via at (61, 7.8) clips TP21's
         # ring. Reserve the actual outline for the router's via clearance.
         tx, ty, tr = test_pad_ring(board, "TP21")
+        x5, y5, _ = PLACEMENT["U5"]
         geo = dict(
             W=W, H=H,
             cutouts=[(SLOT_X[0], y1, SLOT_X[1], y2) for y1, y2 in SLOTS_Y] + list(TONGUE_CUTOUTS),
@@ -4345,7 +4348,12 @@ def main():
             # within 0.2 mm of the window, its vias 0.35 mm further off; the stubs drawn by hand
             # are laid regardless
             router_free=[((PLACEMENT["U8"][0] - 1.3, PLACEMENT["U8"][1] - 1.3,
-                           PLACEMENT["U8"][0] + 1.3, PLACEMENT["U8"][1] + 1.3), 0.35)],
+                           PLACEMENT["U8"][0] + 1.3, PLACEMENT["U8"][1] + 1.3), 0.35),
+                         # SHT4x v7.3, figures 15 and 17. Keep copper off the two outer
+                         # strips of the 1.60 mm maximum body. The outer pad edges are
+                         # at +/-0.55 mm. Leave the escape rows at +/-0.40 mm open.
+                         ((x5 - 0.8, y5 - 0.8, x5 + 0.8, y5 - 0.55), 0.0),
+                         ((x5 - 0.8, y5 + 0.55, x5 + 0.8, y5 + 0.8), 0.0)],
             trunks=TRUNKS, reserve_bottom=[("GND", area) for area in (BUCK_AREA, *USB_GROUND_AREAS,
                                                                                *DISPLAY_GROUND_AREAS)],
             internally_joined=INTERNALLY_JOINED,
