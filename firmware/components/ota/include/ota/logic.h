@@ -136,10 +136,10 @@ public:
 
     Verdict check(uint32_t uptime_s, bool healthy) const
     {
-        if (healthy && uptime_s >= kMinTrialS) {
-            return Verdict::Accept;
+        if (uptime_s >= kMaxTrialS) {
+            return Verdict::Reject;
         }
-        return uptime_s >= kMaxTrialS ? Verdict::Reject : Verdict::Wait;
+        return healthy && uptime_s >= kMinTrialS ? Verdict::Accept : Verdict::Wait;
     }
 };
 

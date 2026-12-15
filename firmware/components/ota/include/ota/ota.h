@@ -3,7 +3,7 @@
 // ESP-IDF when the image is finished), and unless forced only a newer version, not the running
 // one and not one that failed its trial on this board before (ota/logic.h, decide()), so a
 // retained command can name the version a board should run. A new firmware then runs on trial
-// (ota/logic.h, TrialGuard) until app_main accepts or rejects it.
+// (ota/logic.h, TrialGuard) under a supervisor independent of normal startup.
 #pragma once
 
 #include <array>
@@ -75,9 +75,10 @@ private:
 
 // True while the running firmware is a new one not yet confirmed (rollback pending).
 bool on_trial();
-// Confirms it: it stays.
-void accept();
-// Rejects it: marks it invalid and restarts into the previous firmware.
-void reject();
+// Call once before startup can enter a restricted mode or stall waiting for hardware.
+esp_err_t supervise_trial();
+// Only the normal application loop can report health. Returns true only after
+// ESP-IDF has successfully confirmed this boot.
+bool report_trial_health(bool healthy);
 
 }  // namespace ota

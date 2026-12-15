@@ -629,6 +629,19 @@ TEST(Networks, TidyKeepsTheStrongestAccessPointsSecurityAndScanOrderOnTies)
     EXPECT_FALSE(list[2].secure);
 }
 
+TEST(SettingsPage, PowerSetupKeepsSettingsButOmitsBothFirmwareRoutes)
+{
+    portal::PageModel model;
+    model.setup_only = true;
+    model.radar = true;
+    const auto page = portal::render_settings_page(model);
+    EXPECT_THAT(page, HasSubstr("name=\"no_radar\""));
+    EXPECT_THAT(page, HasSubstr("id=\"save\""));
+    EXPECT_THAT(page, Not(HasSubstr("id=\"fwfile\"")));
+    EXPECT_THAT(page, Not(HasSubstr("id=\"fwurl\"")));
+    EXPECT_THAT(page, Not(HasSubstr("/update")));
+}
+
 // --- Firmware update from a URL ------------------------------------------------------------------
 
 TEST(UrlUpdate, ReadsTheAddressAndTheForceTick)

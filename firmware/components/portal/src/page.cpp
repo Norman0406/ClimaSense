@@ -80,6 +80,10 @@ constexpr std::string_view kScript =
     "sel.value=v;if(sel.value!=v){if(v.indexOf('n:')==0){$('ssid').value=v.slice(2)}sel.value='other'}"
     "b.textContent='Scan';pick()}).catch(function(){b.textContent='Retry'})};"
     "$('f').onsubmit=function(){var b=$('save');b.disabled=true;b.textContent='Saving…'};"
+    "</script>";
+
+constexpr std::string_view kUpdateScript =
+    "<script>"
     "$('fw').onsubmit=function(e){e.preventDefault();var f=$('fwfile').files[0];if(!f)return;"
     "var m=$('fwmsg'),p=$('fwbar'),x=new XMLHttpRequest();m.hidden=p.hidden=false;p.value=0;m.className='note ok';"
     "m.textContent='Uploading, please wait…';"
@@ -548,24 +552,26 @@ std::string render_settings_page(const PageModel &m)
 
     out += "<div class=\"save\"><button type=\"submit\" id=\"save\">Save and restart</button></div></form>";
 
-    // --- Firmware update: forms of their own, outside the settings form ---
-    // From a URL (the device downloads it, so it needs its Wi-Fi), or from a file on the phone.
-    section(out, "Firmware update");
-    // The running version is in the footer.
-    out += "<div class=\"hint\">Only signed ClimaSense images are installed (climasense-X.Y.Z.bin of a release).</div>";
-    out += "<form id=\"fwu\"><label for=\"fwurl\">From a URL <span class=\"hint\">(";
-    out += m.wifi_connected ? "the device downloads it" : "needs the device on Wi-Fi";
-    out += ")</span></label><div class=\"row\"><input type=\"text\" id=\"fwurl\" inputmode=\"url\" "
-           "autocomplete=\"off\" autocapitalize=\"off\" maxlength=\"512\" "
-           "placeholder=\"https://github.com/…/climasense-X.Y.Z.bin\">"
-           "<button type=\"submit\" id=\"fwgo\">Download</button></div></form>";
-    out += "<form id=\"fw\"><label for=\"fwfile\">From a file</label>"
-           "<div class=\"row\"><input type=\"file\" id=\"fwfile\" accept=\".bin\" style=\"margin:0;flex:1;min-width:0\">"
-           "<button type=\"submit\">Upload</button></div></form>";
-    out += "<label class=\"chk\"><input type=\"checkbox\" id=\"fwforce\"><span>Install anyway <span class=\"hint\">"
-           "(an older or the same version, or one that failed before)</span></span></label>";
-    out += "<progress id=\"fwbar\" max=\"1\" value=\"0\" hidden></progress>";
-    out += "<div id=\"fwmsg\" class=\"note ok\" style=\"margin:.8rem 0 0\" hidden></div></section>";
+    if (!m.setup_only) {
+        // --- Firmware update: forms of their own, outside the settings form ---
+        // From a URL (the device downloads it, so it needs its Wi-Fi), or from a file on the phone.
+        section(out, "Firmware update");
+        // The running version is in the footer.
+        out += "<div class=\"hint\">Only signed ClimaSense images are installed (climasense-X.Y.Z.bin of a release).</div>";
+        out += "<form id=\"fwu\"><label for=\"fwurl\">From a URL <span class=\"hint\">(";
+        out += m.wifi_connected ? "the device downloads it" : "needs the device on Wi-Fi";
+        out += ")</span></label><div class=\"row\"><input type=\"text\" id=\"fwurl\" inputmode=\"url\" "
+               "autocomplete=\"off\" autocapitalize=\"off\" maxlength=\"512\" "
+               "placeholder=\"https://github.com/…/climasense-X.Y.Z.bin\">"
+               "<button type=\"submit\" id=\"fwgo\">Download</button></div></form>";
+        out += "<form id=\"fw\"><label for=\"fwfile\">From a file</label>"
+               "<div class=\"row\"><input type=\"file\" id=\"fwfile\" accept=\".bin\" style=\"margin:0;flex:1;min-width:0\">"
+               "<button type=\"submit\">Upload</button></div></form>";
+        out += "<label class=\"chk\"><input type=\"checkbox\" id=\"fwforce\"><span>Install anyway <span class=\"hint\">"
+               "(an older or the same version, or one that failed before)</span></span></label>";
+        out += "<progress id=\"fwbar\" max=\"1\" value=\"0\" hidden></progress>";
+        out += "<div id=\"fwmsg\" class=\"note ok\" style=\"margin:.8rem 0 0\" hidden></div></section>";
+    }
 
     out += "<footer>Firmware ";
     out += html_escape(m.firmware_version);
@@ -577,6 +583,9 @@ std::string render_settings_page(const PageModel &m)
     }
     out += ".<br>This setup closes by itself after 10 minutes.</footer>";
     out += kScript;
+    if (!m.setup_only) {
+        out += kUpdateScript;
+    }
     out += kTail;
     return out;
 }

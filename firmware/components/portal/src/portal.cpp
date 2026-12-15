@@ -122,7 +122,8 @@ PageModel base_model()
     m.light_sensor = g_context.light_sensor;
     m.microphone = g_context.microphone;
     m.radar = g_context.radar;
-    if (g_context.setup_only) {
+    m.setup_only = g_context.setup_only;
+    if (m.setup_only) {
         m.notice = "Setup only on 1.5 A USB-C. If the radar connector is empty, select No radar installed "
                    "under Device and save. With a radar, leave it unchecked and use 3 A USB-C or a configured "
                    "dedicated 5 V / 2 A USB-A charger.";
@@ -229,9 +230,21 @@ esp_err_t handle_save(httpd_req_t *req)
 }
 
 
+esp_err_t send_text(httpd_req_t *req, const char *status, const std::string &text)
+{
+    httpd_resp_set_type(req, "text/plain; charset=utf-8");
+    if (status != nullptr) {
+        httpd_resp_set_status(req, status);
+    }
+    return httpd_resp_sendstr(req, text.c_str());
+}
+
 // Firmware upload: the raw image as the request body (sent by the page's script).
 esp_err_t handle_update(httpd_req_t *req)
 {
+    if (g_context.setup_only) {
+        return send_text(req, "409 Conflict", "Firmware updates require normal operation. Finish power setup first.");
+    }
     char query[32] = {};
     char force_value[4] = {};
     const bool force = httpd_req_get_url_query_str(req, query, sizeof(query)) == ESP_OK &&
@@ -287,19 +300,13 @@ bool report_url_update(const std::string &json)
     return true;
 }
 
-esp_err_t send_text(httpd_req_t *req, const char *status, const std::string &text)
-{
-    httpd_resp_set_type(req, "text/plain; charset=utf-8");
-    if (status != nullptr) {
-        httpd_resp_set_status(req, status);
-    }
-    return httpd_resp_sendstr(req, text.c_str());
-}
-
 // Firmware update from a URL: the device downloads it itself, over its own Wi-Fi connection,
 // while the portal stays open; the page then asks /update_status for the progress.
 esp_err_t handle_update_url(httpd_req_t *req)
 {
+    if (g_context.setup_only) {
+        return send_text(req, "409 Conflict", "Firmware updates require normal operation. Finish power setup first.");
+    }
     std::string body;
     if (esp_err_t result = ESP_OK; !read_form(req, body, result)) {
         return result;

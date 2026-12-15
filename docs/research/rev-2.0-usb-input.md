@@ -150,13 +150,62 @@ permission. The monitor isolates I²C, microphone and radar signals and
 drives both switched supply enables low before calling restart. GPIO holds
 protect against concurrent writes until reset or explicit release after safe
 configuration. See [ESP-IDF GPIO](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32c6/api-reference/peripherals/gpio.html).
-Allowing 22 ms for the sensing filter and a nominal 10 ms poll leaves
-28 ms of a 60 ms window for scheduling, conversion, GPIO operations and load
-decay. This is a budget only. Flash stalls, a failed GPIO operation, residual
-radio and panel current and physical discharge remain unbounded. An isolated
-outlier may now cause a nuisance restart. A drop from 3 A to 1.5 A revokes normal operation with radar
-reserved. An empty-connector declaration allows service to continue. Setup
-alone never promotes itself to full operation without a new boot.
+The [USB Type-C timing requirement](https://core-electronics.com.au/attachments/localcontent/USBType-CSpecR2_109804815f5.pdf#page=237)
+allows 60 ms to adjust current after an advertisement change. The earlier
+22 ms estimate does not cover a direct drop from 3 A to default.
+
+The sensing filter at the controller ADC (R26, R27 and C32) uses two 100 kOhm
+branches and 100 nF. Screen 53.1 kOhm effective resistance with 126.5 nF
+(+10% tolerance and +15% temperature), 0.517 divider gain, +12 mV ADC
+error and a step between upper class endpoints. With CC levels and threshold
+in mV, use `tau * ln((high-low)*0.517 / (threshold-12-low*0.517))`,
+where tau is 6.717 ms. This is a sensitivity calculation, not a timing guarantee.
+
+| Change | CC step (mV) | ADC threshold (mV) | Filter (ms) | Left after one nominal 10 ms poll (ms) |
+|---|---:|---:|---:|---:|
+| 3 A to 1.5 A | 2040 to 1160 | 630 | 21.6 | 28.4 |
+| 3 A to default | 2040 to 610 | 338 | 28.5 | 21.5 |
+| 1.5 A to default | 1160 to 610 | 338 | 22.1 | 27.9 |
+
+A 3 A to 1.5 A change revokes full operation when radar is reserved. A confirmed
+empty J6 remains admitted at 1.5 A. A subsequent default advertisement cannot
+promote a USB-C session to the USB-A override. Setup only never promotes itself
+without a new boot. A failed conversion can cause a nuisance restart.
+
+The remaining time must cover scheduling, four ADC conversions and calibration,
+signal isolation, rail decay and any still-active loads. The installed ESP-IDF
+6.1.1 defaults to 100 Hz ticks and flash auto-suspend off. The project defaults
+do not override these. [Flash operations](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c6/api-reference/peripherals/spi_flash/spi_flash_concurrency.html)
+can stall the polling task despite its priority. Do not rely on auto-suspend
+without verifying the fitted flash. The default Wi-Fi driver registers
+`esp_wifi_stop` during shutdown, with no established time bound. The panel
+booster and processor remain on the main converter (U2). Turning off the sensor
+and radar supplies neither cuts panel power nor proves a current reduction
+at the socket. Firmware logs could time poll gaps and commands, but cannot
+establish physical current decay. The 60 ms response remains unverified.
+
+### USB suspend on a computer
+
+[USB-IF Type-C test 4.33](https://www.usb.org/sites/default/files/USB%20Type%20C%20Functional%20Test%20Specification%202024%2003%2003.pdf#page=25)
+distinguishes default USB power from an active 1.5 A or 3 A advertisement.
+For a suspended USB 2.0 peripheral on default power the
+[USB-IF allowance](https://compliance.usb.org/index.asp?UpdateFile=Electrical)
+is 2.5 mA. Restricted mode leaves the ESP32-C6 (U4) awake. Even the
+[typical idle figures, table 5-10](https://documentation.espressif.com/esp32-c6_datasheet_en.pdf#page=67)
+of 14 to 17 mA at 3.3 V with peripheral clocks off imply 9.2 to 11.2 mA at
+5 V with ideal conversion, before other board loads. This estimate indicates
+a likely excess. It is not a measurement of the board or ROM programmer.
+
+The ESP-IDF USB Serial/JTAG connection monitor samples start-of-frame activity
+on tick interrupts. A loss of frames cannot distinguish suspend from disconnect.
+The host-seen latch only prevents a later charger override within that boot.
+[Espressif's C6 USB guidance](https://docs.espressif.com/projects/esp-idf/en/release-v6.1/esp32c6/api-guides/usb-serial-jtag-console.html)
+warns that light sleep stops USB communication and resume may require
+reconnection. Sleeping on missing frames also risks breaking programming.
+Norman [accepted both risks](../decisions.md#rev-20-usb-suspend-and-downgrade-risks-on-2026-12-15)
+for active programming on an awake host disconnected after flashing and
+operation on a dedicated fixed-output charger of the required rating.
+Selective suspend remains possible. USB compliance is unproven.
 
 Verify the reserved release number and bootable slots per the
 [firmware instructions](../../firmware/README.md). No release has been qualified.

@@ -13,6 +13,7 @@
 #include "esp_ota_ops.h"
 #include "esp_secure_boot.h"
 #include "esp_system.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "nvs.h"
@@ -424,19 +425,61 @@ bool on_trial()
            state == ESP_OTA_IMG_PENDING_VERIFY;
 }
 
-void accept()
+namespace {
+
+// The supervisor is the only writer of the boot verdict. Consume each
+// report once so a stalled application cannot supply health indefinitely.
+std::atomic<bool> g_healthy{false};
+std::atomic<bool> g_confirmed{false};
+
+uint32_t uptime_s()
 {
-    if (esp_ota_mark_app_valid_cancel_rollback() == ESP_OK) {
-        ESP_LOGI(kTag, "firmware %s confirmed after its trial", running_version());
-        remember_failed(failed_after_confirm());
-    }
+    return static_cast<uint32_t>(esp_timer_get_time() / 1'000'000);
 }
 
-void reject()
+void trial_task(void *)
 {
-    ESP_LOGE(kTag, "firmware %s failed its trial; returning to the previous one", running_version());
-    vTaskDelay(pdMS_TO_TICKS(500));  // the log line into the ring, for the next boot report
-    esp_ota_mark_app_invalid_rollback_and_reboot();
+    for (;;) {
+        const auto now = uptime_s();
+        const auto verdict = TrialGuard{}.check(now, g_healthy.exchange(false));
+        if (verdict == TrialGuard::Verdict::Reject) {
+            // Never enable a load to recover a failed boot. Successful rollback
+            // restarts here. Don't force a reset loop if no valid slot exists.
+            const esp_err_t err = esp_ota_mark_app_invalid_rollback_and_reboot();
+            ESP_LOGE(kTag, "rollback failed: %s; check the recovery image over USB", esp_err_to_name(err));
+            vTaskDelay(pdMS_TO_TICKS(30'000));
+            continue;
+        }
+        if (verdict == TrialGuard::Verdict::Accept) {
+            const esp_err_t err = esp_ota_mark_app_valid_cancel_rollback();
+            if (err == ESP_OK) {
+                remember_failed(failed_after_confirm());
+                ESP_LOGI(kTag, "firmware %s confirmed after its trial", running_version());
+                g_confirmed = true;
+                break;
+            }
+            ESP_LOGE(kTag, "confirmation failed: %s", esp_err_to_name(err));
+        }
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+    vTaskDelete(nullptr);
+}
+
+}  // namespace
+
+esp_err_t supervise_trial()
+{
+    if (!on_trial()) {
+        return ESP_OK;
+    }
+    // Match the OTA worker's flash-operation stack. No task on ordinary boots.
+    return xTaskCreate(trial_task, "ota_trial", 8192, nullptr, 3, nullptr) == pdPASS ? ESP_OK : ESP_ERR_NO_MEM;
+}
+
+bool report_trial_health(bool healthy)
+{
+    g_healthy = healthy && uptime_s() >= TrialGuard::kMinTrialS;
+    return g_confirmed.load();
 }
 
 }  // namespace ota

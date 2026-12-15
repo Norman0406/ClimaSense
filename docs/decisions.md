@@ -2,6 +2,23 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 USB suspend and downgrade risks on 2026-12-15
+
+Norman accepts two residual risks for personal use under these limits.
+
+- Use a computer only for active programming. Disconnect after flashing and
+  before sleep. Even an awake host may selectively suspend the port. The
+  processor alone likely exceeds the 2.5 mA default-power suspend allowance.
+- Run from a dedicated fixed-output charger meeting the existing board and
+  radar requirements. Avoid multiport chargers that redistribute power.
+  If the source reduces its advertised current, the board may exceed the new
+  limit for longer than 60 ms and the source may cut power or reset the board.
+
+These limits reduce exposure. The [USB study](research/rev-2.0-usb-input.md#grant-withdrawal-and-firmware-compatibility)
+does not establish compliance. Revisit for unattended computer use, variable
+supplies, observed resets or new current and timing evidence. This acceptance
+does not cover input transients, fault protection, outage recovery or display peaks.
+
 ## Rev 2.0 display and radar power on 2026-12-15
 
 Norman approved full operation including live refresh on 1.5 A USB-C only

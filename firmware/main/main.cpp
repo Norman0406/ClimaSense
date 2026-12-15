@@ -554,6 +554,7 @@ void qualify_power(settings::NvsStore &store, bool dedicated, bool no_radar)
 
 extern "C" void app_main()
 {
+    ESP_ERROR_CHECK(ota::supervise_trial());
     diagnostics::init();
     log_banner();
     diagnostics::report_previous_boot();
@@ -810,22 +811,11 @@ extern "C" void app_main()
                          static_cast<unsigned>(net::OfflineGuard::kRestartAfterS / 60));
                 esp_restart();
             }
-            if (on_trial) {
-                switch (ota::TrialGuard{}.check(uptime_s, healthy)) {
-                case ota::TrialGuard::Verdict::Accept:
-                    ota::accept();
-                    on_trial = false;
-                    // On the broker as well: the confirmation, and the boot report without the trial.
-                    telemetry::confirm_boot_report();
-                    telemetry::publish_update_status(
-                        ota::status_json("confirmed", std::nullopt, esp_app_get_description()->version));
-                    break;
-                case ota::TrialGuard::Verdict::Reject:
-                    ota::reject();  // restarts into the previous firmware
-                    break;
-                case ota::TrialGuard::Verdict::Wait:
-                    break;
-                }
+            if (on_trial && ota::report_trial_health(healthy)) {
+                on_trial = false;
+                telemetry::confirm_boot_report();
+                telemetry::publish_update_status(
+                    ota::status_json("confirmed", std::nullopt, esp_app_get_description()->version));
             }
             if (tag_scan) {
                 // Not next to the setup portal's access point, and not during an update.

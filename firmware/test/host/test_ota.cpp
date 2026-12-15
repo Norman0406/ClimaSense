@@ -257,7 +257,9 @@ TEST(OtaTrial, RejectsWhenNotHealthyWithinTenMinutes)
     const TrialGuard guard;
     EXPECT_EQ(guard.check(TrialGuard::kMaxTrialS - 1, false), TrialGuard::Verdict::Wait);
     EXPECT_EQ(guard.check(TrialGuard::kMaxTrialS, false), TrialGuard::Verdict::Reject);
-    EXPECT_EQ(guard.check(TrialGuard::kMaxTrialS, true), TrialGuard::Verdict::Accept);  // healthy wins
+    EXPECT_EQ(guard.check(TrialGuard::kMaxTrialS - 1, true), TrialGuard::Verdict::Accept);
+    EXPECT_EQ(guard.check(TrialGuard::kMaxTrialS, true), TrialGuard::Verdict::Reject);
+    EXPECT_EQ(guard.check(TrialGuard::kMaxTrialS + 1, true), TrialGuard::Verdict::Reject);
 }
 
 TEST(OtaTrial, HealthDependsOnWhatIsConfigured)

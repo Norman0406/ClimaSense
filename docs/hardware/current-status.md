@@ -4,6 +4,14 @@
 
 Keep the five assembled boards on hold. The [full review](rev-2.0-preorder-check-2026-12-14.md) started on 14 December 2026 at `7e7fc507a7d5a76e0124d73be76c5be42b952a63`. The reviewed hardware and firmware end at **`c415074e610b6cee2f4f5755502f2dd3f9c393bf`**. See the [evidence and file hashes](rev-2.0-preorder-evidence-2026-12-14.md). The three regenerated files in `../climasense-preorder-2026-12-14/order/` are for comparison only. No order files are approved.
 
+**Recovery and USB review, 15 December.** Pending firmware now has an independent
+rollback deadline. Setup-only portal updates are disabled. Build, host tests,
+signed rollback and physical recovery remain unverified. [USB investigation](../research/rev-2.0-usb-input.md#usb-suspend-on-a-computer)
+indicates likely excess suspend current on default-power hosts. A direct
+3 A to default change leaves about 21.5 ms after filtering and polling in
+the modeled case. Actual response remains unverified. Both risks are
+[accepted within operating restrictions](../decisions.md#rev-20-usb-suspend-and-downgrade-risks-on-2026-12-15).
+
 **Development candidate, 15 December.** The [protected input](../research/rev-2.0-usb-input.md)
 and USB-A mode supersede the old direct USB connection. The full route passed ERC, DRC,
 board comparison and layout audit. The revised bracket and back passed the case check.
@@ -17,7 +25,7 @@ loads at startup and prevents subsequent refresh attempts. The development
 firmware now requests immediate load shedding and reserves 0.20.0 as the
 minimum compatible release. Verify the actual signed release and rollback slots
 before provisioning. [Radar power policy](../decisions.md#rev-20-display-and-radar-power-on-2026-12-15)
-implemented in development firmware. Verify the build, 60 ms response and
+implemented in development firmware. Verify the build and
 display demand for confirmed bare boards on 1.5 A and radar on stronger supplies. Two 196 kΩ parts
 replace the unavailable 392 kΩ footprint. All 105 supplier placements and the
 fabrication readback passed. Still verify USB-C interruptions, 5 V fault behavior,
