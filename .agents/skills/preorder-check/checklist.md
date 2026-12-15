@@ -89,6 +89,9 @@ For each part, measured on the board file (`list_pads.py`), not from the generat
 - Lands, solder-mask openings and paste apertures against **every** document of the maker; where the
   maker gives a range, the middle; where a tolerance, the nominal value; the 0.05 mm mask opening
   round the lands where the project's rule asks for it.
+- Read dimension arrows and extension lines on the actual land drawing. Distinguish centres,
+  inner gap, outer span and pad width from package dimensions. Reconstruct the span and
+  compare pad centres and terminal overlap with the PCB and fabrication outputs.
 - Paste: area ratio (≥ 0.66) and aspect ratio (≥ 1.5) on the stencil thickness the order asks for;
   windowpane paste on exposed pads (coverage the maker asks, else 50–80 %); reduced paste on 0.5 mm
   pitch; enough paste on the USB-C shell legs and the FPC connector's holding lands.
