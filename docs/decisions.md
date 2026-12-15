@@ -18,6 +18,24 @@ explicit approval. Link a replacement to the entry it supersedes. Preserve the o
 record. Apply the [review policy](hardware/review-policy.md) to older entries as they come
 up for review, without inventing missing evidence or retroactive approvals.
 
+## Rev 2.0 converter inductor land pitch
+
+2026-12-15 · [Full pre-order evidence](hardware/rev-2.0-preorder-evidence-2026-12-14.md#what-changed-in-round-one) · 68843e9
+
+- **Type and decision** — Engineering correction. Reverse the [13 December reading](#revision-20-a-usb-input-like-espressifs-devkit) of the main inductor (L1) dimensions. Keep the XAL4020-222MEC at the same centre, its lands 2.37 mm apart centre to centre and the ordinary placement comparison. Remove its special 0.48 mm allowance.
+- **Reason and evidence** — [Coilcraft 806-4, 25 Feb 2026, p4](https://www.coilcraft.com/getmedia/6adcb47d-8b55-416c-976e-1e22e0d2848c/xal4000.pdf#page=4) dimensions the two centres. Treating the dimension as a gap gave 3.35 mm pitch and 0.42 mm nominal axial contact. The corrected 1.39 mm gap gives 0.82 mm. The projected supplier offset drops from 0.4751 to 0.0149 mm per land. Both patterns have zero mean offset.
+- **Depends on** — This drawing, the symmetric underside geometry and the measured copper. Solder quality and actual placement remain unmeasured.
+- **Revisit if** — The component, drawing, library centres, supplier model, switch path or order preview changes.
+
+## Rev 2.0 humidity sensor copper clearance
+
+2026-12-15 · [Copper and offset comparison](hardware/rev-2.0-preorder-evidence-2026-12-14.md#what-changed-in-round-one) · c415074
+
+- **Type and decision** — Engineering correction. Constrain the router at the humidity sensor (U5) and shorten the supply turn. Preserve its four lands, bus and placement.
+- **Reason and evidence** — Sensirion SHT4x v7.3 pp15–16, figures 15 and 17, excludes other copper under the body. At the 1.60 mm maximum, the supply entered the corner by 0.029 mm and ground was tangent. The nearest straight traces clear by 0.100 mm and the supply diagonal clears by 0.112 mm.
+- **Depends on** — Maximum body at nominal centre and the actual filled board. Placement offset and rotation can consume this gap. The sensitivity sweep is not a production guarantee.
+- **Revisit if** — Sensor size, pads, routing grid, placement or manufacturing accuracy changes.
+
 ## Project (decided 2026-11-20)
 
 | Topic | Decision | Notes |

@@ -246,6 +246,15 @@ to `DELTA.md` with the areas its documents bear on). Full
   analyser that applies runs, and every finding cites a design anchor and a source.
 
 ### 1. Reproduce from the generators
+Before the schematic check, establish the intended connections independently of KiCad's
+export. The ignored `build/expected_netlist.json` may be missing or stale across worktrees.
+In the isolated copy derive it from the candidate's committed circuit-building functions
+in memory, without calling the schematic writer, or use a verified same-candidate copy.
+Record the source, SHA-256 and any discrepancy with cached data. Never copy the actual
+KiCad netlist into the expected file or tune the expected result to make a mismatch pass.
+Investigate differences against design intent. Missing independent evidence leaves the
+comparison incomplete. Repeat for phase 10 and after connectivity changes.
+
 Everything later is judged on files you made yourself in this run:
 `gen_footprints.py`, a full `gen_pcb.py` (no `--keep`, use the committed `ROUTE_SEED`
 without a seed sweep), `check_schematic.py`, `check_pcb.py --require-routed`,
@@ -321,6 +330,11 @@ checks. Record dependencies, evidence and any remaining gap by claim ID for late
 Reopen risks outside their accepted scope. Route refuted or unproven claims through phase 7.
 
 ### 6. Your own pass
+Audit each active exception to fabrication and placement checks against the current part
+and drawings. Record the default check result, reason and independent geometry evidence.
+A symmetric discrepancy can preserve the centroid while losing solder contact. Remove
+obsolete exceptions when correcting their cause and rerun the normal checks.
+
 Work through `checklist.md`, section by section, with the board as it is now. Every item ends as
 `verified` (with evidence class and pointer), `finding`, `not applicable` (why) or `gap` (why it
 cannot be shown here). Then read the blind findings, the decision audit and the analysers'
