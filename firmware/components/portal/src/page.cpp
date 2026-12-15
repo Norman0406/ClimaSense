@@ -63,7 +63,6 @@ constexpr std::string_view kTail = "</main></body></html>";
 // "Saving..." state, and the firmware upload (the file as the request body: no multipart parsing
 // on the device), with its progress.
 constexpr std::string_view kScript =
-    "<script>"
     "var $=function(i){return document.getElementById(i)},sel=$('network'),pw=$('password'),op=$('open');"
     "function pick(e){var o=sel.options[sel.selectedIndex];$('other').hidden=sel.value!='other';"
     "if($('keep'))$('keep').hidden=!(o&&o.hasAttribute('data-saved'));"
@@ -79,11 +78,9 @@ constexpr std::string_view kScript =
     "fetch('/networks').then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(h){sel.innerHTML=h;"
     "sel.value=v;if(sel.value!=v){if(v.indexOf('n:')==0){$('ssid').value=v.slice(2)}sel.value='other'}"
     "b.textContent='Scan';pick()}).catch(function(){b.textContent='Retry'})};"
-    "$('f').onsubmit=function(){var b=$('save');b.disabled=true;b.textContent='Saving…'};"
-    "</script>";
+    "$('f').onsubmit=function(){var b=$('save');b.disabled=true;b.textContent='Saving…'};";
 
 constexpr std::string_view kUpdateScript =
-    "<script>"
     "$('fw').onsubmit=function(e){e.preventDefault();var f=$('fwfile').files[0];if(!f)return;"
     "var m=$('fwmsg'),p=$('fwbar'),x=new XMLHttpRequest();m.hidden=p.hidden=false;p.value=0;m.className='note ok';"
     "m.textContent='Uploading, please wait…';"
@@ -108,8 +105,7 @@ constexpr std::string_view kUpdateScript =
     "fetch('/update_url',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},"
     "body:'url='+encodeURIComponent(u)+($('fwforce').checked?'&force=1':'')}).then(function(r){"
     "return r.text().then(function(t){if(r.ok)fwpoll();else{fwsay(0,t);b.disabled=false}})})"
-    ".catch(function(){fwsay(0,'The device did not answer.');b.disabled=false})};"
-    "</script>";
+    ".catch(function(){fwsay(0,'The device did not answer.');b.disabled=false})};";
 
 const FieldError *error_for(std::span<const FieldError> errors, std::string_view field)
 {
@@ -582,10 +578,12 @@ std::string render_settings_page(const PageModel &m)
         out += html_escape(m.board_revision);
     }
     out += ".<br>This setup closes by itself after 10 minutes.</footer>";
+    out += "<script>";
     out += kScript;
     if (!m.setup_only) {
         out += kUpdateScript;
     }
+    out += "</script>";
     out += kTail;
     return out;
 }
