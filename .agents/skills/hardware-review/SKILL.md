@@ -1,13 +1,14 @@
 ---
 name: hardware-review
-description: Read-only review of a ClimaSense hardware change or concern. Use for routine PCB, schematic, assembly or firmware interface reviews. Does not certify an order.
+description: Review a ClimaSense hardware change or concern without changing the design. Use for routine PCB, schematic, assembly or firmware interface reviews. Does not certify an order.
 ---
 
 # Routine hardware review
 
 Read `PROJECT.md`, `docs/hardware/current-status.md` and `docs/hardware/review-policy.md`.
-Use `PROJECT.md` for commands and constraints. No edits, regeneration
-in the checkout, commits, uploads or orders. Work in a disposable copy for checks that write.
+Use `PROJECT.md` for commands and constraints. Only the lead may update the Rev 2.0 system
+register with datasheet findings. No other edits, regeneration in the checkout, commits,
+uploads or orders. Work in a disposable copy for checks that write.
 
 1. Identify the revision, HEAD and local changes. Follow the requested scope. Without a
    scope review the local diff, or the latest hardware change if clean. Say what was covered.

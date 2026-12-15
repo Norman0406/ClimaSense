@@ -56,10 +56,19 @@ python docs/research/rev-2.0-sources.py
   functional constraints here. Check any replacement for tolerance, bias, temperature, pulse
   rating, dimensions and sourcing. The snapshot does not detect trace-only or firmware timing
   changes. Rerun routing, timing, fabrication and case checks where affected.
-- For each proposed change record the affected sources and pages, the limit and its test conditions,
-  what is calculated or assumed, and the remaining margin. Reuse verified unchanged inputs.
-  Reopen affected rows for a new article, document revision, rail, operating mode, process or
-  contradictory evidence. Independent final review still checks critical evidence from scratch.
+
+### Recording findings
+
+- Check the relevant entry first. Record **every distinct datasheet finding** as you go,
+  including matches, mismatches, missing guarantees, conflicts and rejected alternatives.
+  Before finishing, check that every finding is covered, even if no change was proposed.
+- Update the existing row once. Keep each fact short. Give the part, linked document and
+  page or figure, value with units and conditions, and consequence. Label typical values,
+  estimates and assumptions. Scope missing limits to the documents checked. Link long calculations.
+- Reuse unchanged evidence. Recheck affected facts when the part, source, operating conditions
+  or process changes, evidence conflicts or independent verification is required.
+- Blind reviewers report only in their assigned results. The lead merges their findings afterward.
+  If edits are explicitly prohibited, return concise entries for the next authorized update.
 
 ## Main component register
 
@@ -83,7 +92,7 @@ The register distinguishes requirements, typical values, calculations and missin
 | Sensor and primary source | Limits at the selected operating point |
 |---|---|
 | Temperature and humidity [U5](../../hardware/rev-2.0/build/reference/SHT45.pdf) p.9, address 0x44 | 1.08–3.6 V. Measurement ≤0.5 mA. Supply slew ≤20 V/ms within the specified range. Heater disabled. Its 100 mA upper setting plus the 205 mA CO₂ peak would already exceed 300 mA. Preserve thermal slots and [clean handling](../../hardware/rev-2.0/build/reference/HT_Handling_Instructions_SHTxx.pdf). |
-| CO₂ [U6](../../hardware/rev-2.0/build/reference/SCD41.pdf) pp.4–7, 0x62 | 2.4–5.5 V, 205 mA peak at 3.3 V, 30 mV peak-to-peak unloaded supply ripple. 30 ms power-up condition. Autonomous pulses do not follow I²C reads. [Handling](../../hardware/rev-2.0/build/reference/Sensirion_CO2_AN_SCD4x_Handling_Instructions.pdf) limits reflow to 245 °C and subsequent operations to 200 °C. Protect the vent. |
+| CO₂ [U6](../../hardware/rev-2.0/build/reference/SCD41.pdf) pp.4–7, 10, 0x62 | 2.4–5.5 V, 205 mA peak at 3.3 V, 30 mV peak-to-peak unloaded supply ripple. 30 ms power-up condition. I²C reads cannot schedule autonomous pulses. Allow 500 ms after stopping periodic measurement (§3.6.3). [Handling](../../hardware/rev-2.0/build/reference/Sensirion_CO2_AN_SCD4x_Handling_Instructions.pdf) limits reflow to 245 °C and subsequent operations to 200 °C. Protect the vent. |
 | Gas [U7](../../hardware/rev-2.0/build/reference/SGP41.pdf) pp.5, 12, 0x59 | Both supplies 1.7–3.6 V. At 3.3 V conditioning and measurement averages up to 4.6 and 3.4 mA respectively, not peak guarantees. Keep the filtered branch, conditioning and [paste restrictions](../../hardware/rev-2.0/build/reference/GAS_AN_SGPxx_HandlingAndAssemblyInstructions_D1.pdf) together. |
 | Pressure [U8](../../hardware/rev-2.0/build/reference/BMP581.pdf) pp.10–13, 0x47 | VDD 1.71–3.6 V, VDDIO 1.08–3.6 V. Both on island supply. 260 µA peak DC, 10–90% ramp 0.01–10 ms subject to table note. SDO high. [Mounting guide](../../hardware/rev-2.0/build/reference/bst-bmp5xy-hs000.pdf) and exposed copper control standoff. |
 | Microphone [U11](../../hardware/rev-2.0/build/reference/ICS-43434-v1.2.pdf) pp.4–8 | Supply 1.65–3.63 V, digital table specified only through 3.3 V. 550 µA maximum high-performance at 1.8 V unloaded cannot bound 3.3 V loaded. 85 pF maximum at 48 kHz. Bottom port, discontinued. Check [assembly](../../hardware/rev-2.0/build/reference/AN-100.pdf), [hole](../../hardware/rev-2.0/build/reference/AN-1003.pdf) and [seal](../../hardware/rev-2.0/build/reference/AN-1124.pdf). |
@@ -93,7 +102,9 @@ The register distinguishes requirements, typical values, calculations and missin
 
 | Function and sources | Shared constraints |
 |---|---|
-| Display socket [J5](../../hardware/rev-2.0/build/reference/Kinghelm-M.pdf), [panel](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf) pp.7, 10–13, 29, 35 and [SSD1680](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf) §§11–12 | Panel 2.2–3.7 V. Contact requirement 0.28–0.32 mm thick, 0.32–0.38 mm fingers. Tail 0.27–0.33 mm and 0.25 mm respectively. Thickness sorting cannot solve finger width. Correct contact compatibility before ordering. |
+| Display socket [J5](../../hardware/rev-2.0/build/reference/Kinghelm-M.pdf) p.1 and [panel](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf) p.7 | 24 contacts, 0.50 mm pitch, order and 12.50 mm nominal width agree. Socket recommends 0.28–0.32 mm thickness and 0.32–0.38 mm fingers. Tail is 0.27–0.33 mm thick with 0.25 mm fingers. Sorting thickness cannot resolve width. |
+| Rejected J5 alternative [Hirose FH34SRJ-24S](https://datasheet.lcsc.com/datasheet/pdf/b5b1193fc6596d55004598eba2d895d3.pdf?productCode=C324724#page=4) p.4 | Thickness fits. Fingers still need 0.27–0.33 mm. Lower housing changes the [fold](../research/rev-2.0-hardware-followup.md). |
+| [Panel](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf) pp.10–13, 29, 35 and [SSD1680](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf) p.23, §§11–12 | 2.2–3.7 V. [Maker](https://www.good-display.com/product/391.html) lists 10.5 mW refresh power. Neither that figure nor booster drive and off-time settings bound peak current. No guaranteed maximum sense threshold found in these sources. |
 | Display supply [Q1](../../hardware/rev-2.0/build/reference/Si1308EDL.pdf), [L2](../../hardware/rev-2.0/build/reference/SWPA4030S.pdf), [D2–D4 and input D5](../../hardware/rev-2.0/build/reference/MBR0530T1.pdf) | Display coil 47 µH, 720 mA thermal and 950 mA saturation references. Neither sets display current. Check gate drive, 2.2 Ω sense resistor RMS limit about 168 mA at nominal rated power, diode stress and charge pump capacitance under bias. D5 is outside the booster. |
 | User-installed radar J6, [LD2410S](../../hardware/rev-2.0/build/reference/LD2410S-v1.04.pdf) or [LD2412](../../hardware/rev-2.0/build/reference/LD2412-v1.01.pdf) | J6.8 supplies the first from switched 3.3 V. J6.7 supplies the second from switched 5 V. Both use nominal 3.3 V serial signals. Preserve case clearance, antenna keepout and mutually exclusive population. |
 | [Reset and setup SW1/SW2](../../hardware/rev-2.0/build/reference/SKRTLBE010.pdf), [lands](../../hardware/rev-2.0/build/reference/SKRT.pdf), [indicator D1](../../hardware/rev-2.0/build/reference/Everlight-19-337.pdf) pp.3–4 | Peg-free switches, 0.40 mm maximum travel to ON, 0.15 mm nominal case clearance. Verify printed return. Common-anode LED, 25 mA continuous rating per die at table conditions. 330 Ω red, 100 Ω green/blue. Green/blue forward voltage can exceed the supply at the data-sheet test current. Check useful brightness on a prototype. |
@@ -216,12 +227,12 @@ or independent rail collapse is outside that proof.
 | Provisioning and live display | At 3.868 V in, 80% efficiency, 10 mA bias, 3.463 V out, allowed panel steps are 543/481/602 mA bare/LD2410S/LD2412. Limits are 1.5 A bare and provisional breaker floor for radar, with a capable source. | A hypothetical 500 mA pulse misses by about 22 mA at the 3.3 V radar input budget. A receiver adds demand. Neither panel peak nor breaker operation at 5 V is established. Maintain [admission policy](../decisions.md#rev-20-display-and-radar-power-on-2026-12-15). |
 | Shared assembly process | Smallest calculated paste release area ratio is U8 at 0.780 on 0.100 mm foil and 0.650 on 0.120 mm versus 0.66 target. | Preserve 0.100 mm for evaluation. Recheck volume, registration, flux, heat profile, nozzle, shell soldering, ports and no-wash together. No approval of assembly process. |
 
-The combined screen compares a bare board and each radar option with and without a hypothetical
-5.4 mA receiver load. It uses the same provisioning case at both converter corners. The lowest
-display allowance with the 3.3 V radar falls from 480.53 to 475.13 mA. Even removing the
-receiver cannot make the assumed 500 mA pulse fit that corner. The unknown pulse envelope
-matters more than the receiver's incremental demand. These are conditional ceilings, not
-measurements or guaranteed limits.
+**Voltage sensing matters.** With LD2410S and [provisioning loads](../research/rev-2.0-hardware-followup.md),
+3.868 V at converter U2 allows 512/481 mA display current at 3.3857/3.463 V output.
+At 3.868 V on the R38 sense branch instead, estimated U2 input is
+3.868 V + 216 mA × 10.4 mΩ − 1.546 A × 19.8 mΩ ≈ 3.840 V (615c9dd copper, 35 µm assumed).
+Allowances fall to 502/470 mA, or 496/465 mA with the proposed 5.4 mA receiver.
+The assumed 500 mA pulse and 5 V trip point remain unverified.
 
 The [capacitor and load screens](../research/rev-2.0-hardware-followup.md#sensor-radar-and-panel-loads)
 give about 2.92/3.00 µF for the sensor regulator input/output after illustrative bias, tolerance

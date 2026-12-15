@@ -74,7 +74,8 @@ does not make the engineering review incomplete.
 
 ## Corrections and freeze
 
-Ordinary review is read-only. Apply changes only in a separately authorized correction task
+Ordinary review allows only the lead to record Rev 2.0 datasheet findings in the system register.
+Apply design changes only in a separately authorized correction task
 or the correction phase of an explicitly invoked `review-fix` or `preorder-check`. Compare leaving the board alone with
 the regression risk and cost of changing it. Require evidence of material benefit, check
 affected neighbours, repeat mandatory checks and review the actual diff independently.

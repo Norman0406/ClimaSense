@@ -27,9 +27,10 @@ REVIEW*.md  design reviews of revision 2.0 with the status of their findings
 ## Where things are
 
 - For Rev 2.0 engineering, start with the [system register](docs/hardware/rev-2.0-system.md).
-  Reuse checked sources for unchanged parts. Check affected limits together across power,
-  interfaces, assembly and fit. Keep the register current when these change. The live BOM
-  supplies resistor and capacitor selections. Blind reviewers still follow their private brief.
+  Reuse verified entries across power, interfaces, assembly and fit. During every investigation,
+  [record each new datasheet finding](docs/hardware/rev-2.0-system.md#recording-findings)
+  even if nothing changes. The live BOM supplies resistor and capacitor selections.
+  Blind reviewers use only their brief. The lead records their evidence after independent work.
 
 - Check [decisions](docs/decisions.md) before revisiting a choice. Record consequential decisions there with assumptions, evidence and reasons to revisit. Research and alternatives live in `docs/research/`, future ideas in `docs/hardware/next-revision.md`.
 - Revision 1.0: `docs/hardware/schematic.md` (pin map, BOM with JLCPCB numbers), `layout.md` (board concept, zones, design rules, routing approach, open review findings), `footprints.md`, `ordering.md`, `rev-1.0-bring-up.md` (each board's results).
@@ -40,7 +41,7 @@ REVIEW*.md  design reviews of revision 2.0 with the status of their findings
 
 - **No unjustified additions.** Every part, via, track width or margin beyond what the circuit needs names its source: a maker's document, a decision in `docs/decisions.md`, a calculation, or Norman's wish. None by habit. If something seems worth adding without a source, propose it with the reason and check whether the same reasoning applies elsewhere on the board.
 - **Show a proposal before routing.** For a placement change or a change to hand-drawn copper, show a to-scale before/after picture with the distances that matter and wait for a yes before a routing run (runs and the files after them take most of an hour). When asking back about alternatives, restate exactly what will be done. Check silkscreen marks against vias and pads yourself: KiCad does not report silkscreen on a covered via. Exception: an unattended run whose prompt says placement is open may place and redraw by itself, but still draws each change to scale for the report.
-- **Triage first.** Apply [review policy](docs/hardware/review-policy.md) and check [current status](docs/hardware/current-status.md). Routine reviews are read-only. Resolve technical questions independently. Escalate product, budget and material risk decisions with one recommendation.
+- **Triage first.** Apply [review policy](docs/hardware/review-policy.md) and check [current status](docs/hardware/current-status.md). Routine reviews are read-only except for recording Rev 2.0 datasheet findings in the register. Resolve technical questions independently. Escalate product, budget and material risk decisions with one recommendation.
 - **Approval records intent.** Separate product requirements, engineering decisions and accepted risks. A recorded choice or Norman's approval never proves technical correctness. Respect requirements while checking the suitability of every affected part, including ones Norman chose. Recheck conclusions when assumptions change.
 - **Explain parts by function.** In everyday discussions, design proposals, troubleshooting and reviews, introduce each relevant part by its plain-English name, what it does on this board and its reference designator in parentheses. Say where it is. When position or connections matter, show an annotated layout or schematic excerpt from the current revision highlighting the affected parts and paths. Label proposed changes clearly.
 - **Blind independent review.** A fresh reviewer gets the artefacts to judge (e.g. `list_pads.py` output and the parts list), not the documents, values or expected findings used to make them; it finds the makers' documents itself. Split by part class. Downloads still need Norman's permission.

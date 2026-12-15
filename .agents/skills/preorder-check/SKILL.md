@@ -447,6 +447,10 @@ must not be ordered. Every point with evidence goes through phase 7 (and phase 8
 every point without evidence goes into the report as a doubt weighed and rejected, with the reason.
 
 ### 12. Verdict, report, commit
+
+Reconcile every source and reviewer result with the system register per `PROJECT.md`.
+Include new findings with the documentation even for a hold or incomplete run. Keep the
+register out of blind inputs.
 Apply `docs/hardware/review-policy.md`. Use **Review incomplete** for missing required
 verification or **Hold design** for remaining material defects. Report both when applicable.
 Use **Ready to prepare order** only when all of the following hold.

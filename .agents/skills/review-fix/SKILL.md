@@ -17,6 +17,8 @@ of `agents.md` names, for the reviewers' briefs), the **keep rule**, **"Run fold
 (all in its `SKILL.md`). Where this page says something else, this page applies.
 
 You run **unattended**: decide, act, and write down what you decided and why.
+After independent work, reconcile every reviewer's datasheet findings with the system
+register per `PROJECT.md`, including findings from rejected or reverted fixes.
 
 ## Runtime: the session's own settings (Norman, 2026-12-14)
 

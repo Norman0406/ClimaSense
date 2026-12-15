@@ -32,7 +32,10 @@ the role, requested and reported model and effort, and any settings you cannot v
 Keep the required model independence in `runtimes.md`.
 
 Each agent writes its result to the file named in its brief and returns a short summary; read
-the file, not only the summary.
+the file, not only the summary. For every role consulting datasheets, include this in its brief:
+
+> In your assigned result include each distinct datasheet finding, including matches, gaps and
+> rejected options. Give the part, value or missing bound, conditions and source page or figure.
 
 ## Isolation probe (phase 0)
 
