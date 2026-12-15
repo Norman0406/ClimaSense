@@ -107,7 +107,8 @@ Use this format only when Norman needs to choose. Keep each decision to one scre
 ## Order files
 
 - `python hardware/rev-<N>/tools/gen_fab.py` writes the JLCPCB order files (Gerber archive, BOM, placement file) into `hardware/rev-<N>/fab/` after running the board check. Write them again after any change to the board. The placement file carries measured rotation and centre corrections (`CORRECTIONS`); only JLCPCB's placement preview confirms them.
-- `python hardware/rev-2.0/tools/check_fab.py` reads the order files back and compares them with the board pad by pad, and the placement file with JLCPCB's own footprints (EasyEDA data, one `<LCSC>.json` per part in the git-ignored `hardware/rev-2.0/jlc/`; a missing file fails by name). Run it after `gen_fab.py`, before anything is ordered. `fetch_jlc.py` downloads those files: ask Norman first. EasyEDA refuses plain script clients; never pose as a browser to get past that: the files can be saved by hand from a browser (`--urls`).
+- Run `python hardware/rev-2.0/tools/check_fab.py` after `gen_fab.py` and before ordering. It compares the files with the board and checks placements against JLCPCB's EasyEDA footprints.
+- With download permission, use `fetch_jlc.py`. If the script receives HTTP 403, open its `--urls` output in a real browser (`--missing` for gaps). Check each response's `result.lcsc.number`, part name and package pads before saving the original JSON as `hardware/rev-2.0/jlc/<LCSC>.json` (git-ignored). Never impersonate a browser. Repeat `check_fab.py`.
 - Ordering steps and the preview checklist: `docs/hardware/ordering.md`.
 
 ## Hardware workflows
