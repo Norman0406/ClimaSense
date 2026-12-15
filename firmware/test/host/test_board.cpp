@@ -57,13 +57,17 @@ TEST(BoardId, OnlyRevision1TakesFirmwareThatDoesNotReadTheId)
     EXPECT_EQ(board::min_firmware(Revision::Unknown), board::kFirstRevisionAwareFirmware);
 }
 
-TEST(BoardId, Revision2TakesOnlyFirmwareWithItsPinMap)
+TEST(BoardId, Revision2RequiresPowerAdmission)
 {
     EXPECT_EQ(board::min_firmware(Revision::R2_0), board::kFirstRevision2Firmware);
     // 0.9.0 to 0.14.0 read the ID but carry 2.0's map from before 2026-12-07.
     EXPECT_TRUE(ota::below_floor("0.14.0", board::min_firmware(Revision::R2_0)));
     EXPECT_TRUE(ota::below_floor("0.9.0", board::min_firmware(Revision::R2_0)));
-    EXPECT_FALSE(ota::below_floor("0.15.0", board::min_firmware(Revision::R2_0)));
+    const auto floor = board::min_firmware(Revision::R2_0);
+    EXPECT_TRUE(ota::below_floor("0.15.0", floor));
+    EXPECT_EQ(ota::decide("0.20.0", "0.19.1+abcdef", true, floor, ""), ota::Decision::BelowFloor);
+    EXPECT_EQ(ota::decide("0.20.0", "main-abcdef", true, floor, ""), ota::Decision::NotComparable);
+    EXPECT_FALSE(ota::below_floor("0.20.0", floor));
     // The first firmware that reads the ID stays what CLAUDE.md and the README say.
     EXPECT_EQ(board::kFirstRevisionAwareFirmware, "0.9.0");
 }

@@ -300,12 +300,27 @@ TEST(ApplyConfig, DedicatedUsbAOnlyOnABoardWithTheRadarSwitch)
     }
 }
 
+TEST(ConfigReport, NoRadarIsAnExplicitRevisionTwoDeclaration)
+{
+    const auto on = settings::apply_config(R"({"no_radar":true})", current(), kId, kRev2);
+    ASSERT_TRUE(on.ok());
+    EXPECT_TRUE(on.device_changed);
+    EXPECT_TRUE(on.value.device.no_radar);
+    EXPECT_THAT(on.changed, ElementsAre("no_radar"));
+    const auto off = settings::apply_config(R"({"no_radar":false})", on.value, kId, kRev2);
+    ASSERT_TRUE(off.ok());
+    EXPECT_FALSE(off.value.device.no_radar);
+    EXPECT_TRUE(has_error(settings::apply_config(R"({"no_radar":1})", current(), kId, kRev2), "no_radar"));
+    EXPECT_TRUE(has_error(settings::apply_config(R"({"no_radar":true})", current(), kId, kDisplay), "no_radar"));
+    EXPECT_THAT(settings::config_json(current(), kId), Not(HasSubstr("no_radar")));
+}
+
 TEST(ConfigReport, DedicatedUsbAOnlyOnABoardWithTheRadarSwitch)
 {
     EXPECT_THAT(settings::config_json(current(), kId), Not(HasSubstr("dedicated_usb_a")));
     EXPECT_THAT(settings::config_json(current(), kId, kDisplay), Not(HasSubstr("dedicated_usb_a")));
     const std::string with = settings::config_json(current(), kId, kRev2);
-    EXPECT_THAT(with, HasSubstr(R"("display_refresh_s":60,"dedicated_usb_a":false,"interval_s":)"));
+    EXPECT_THAT(with, HasSubstr(R"("display_refresh_s":60,"no_radar":false,"dedicated_usb_a":false,"interval_s":)"));
     EXPECT_TRUE(settings::apply_config(with, current(), kId, kRev2).ok());
     EXPECT_TRUE(settings::apply_config(with, current(), kId, kRev2).changed.empty());
 }

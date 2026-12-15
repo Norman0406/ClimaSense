@@ -131,6 +131,10 @@ std::optional<UpdateCommand> parse_update_command(std::string_view payload, bool
 Decision decide(std::string_view running, std::string_view candidate, bool force, std::string_view floor,
                 std::string_view failed)
 {
+    // A force request cannot establish compatibility for an unversioned image.
+    if (!floor.empty() && !parse_version(candidate)) {
+        return Decision::NotComparable;
+    }
     if (below_floor(candidate, floor)) {
         return Decision::BelowFloor;
     }
@@ -175,6 +179,9 @@ std::string decision_detail(Decision decision, std::string_view running, std::st
         why = "version " + std::string(candidate) + " is older than " + std::string(running);
         break;
     case Decision::NotComparable:
+        if (!floor.empty() && !parse_version(candidate)) {
+            return "this board requires a numbered release at or above " + std::string(floor);
+        }
         why = "version " + std::string(candidate) + " is not comparable with " + std::string(running);
         break;
     }

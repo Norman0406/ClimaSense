@@ -672,7 +672,7 @@ TEST(DisplaySsd1680, NoPanelIsATimeoutBeforeAnythingIsSent)
     EXPECT_EQ(bus.log, (std::vector<std::string>{"reset", "wait 1000"}));
 }
 
-TEST(DisplaySsd1680, ARefreshThatNeverEndsIsATimeoutAndNoSleepCommand)
+TEST(DisplaySsd1680, BusyAfterActivationBlocksStartupWithoutSendingSleep)
 {
     RecordingBus bus;
     bus.busy_after = 2;  // the wait after the update command
@@ -680,8 +680,21 @@ TEST(DisplaySsd1680, ARefreshThatNeverEndsIsATimeoutAndNoSleepCommand)
     Canvas picture;
     const PanelResult result = panel.show_full(picture.frame());
     ASSERT_FALSE(result);
-    EXPECT_EQ(result.error(), PanelError::Timeout);
+    EXPECT_EQ(result.error(), PanelError::PowerUnknown);
     EXPECT_EQ(bus.log.back(), "wait 15000");
+}
+
+TEST(DisplaySsd1680, UncertainActivationOrSleepBlocksFurtherRefresh)
+{
+    for (int command : {0x20, 0x10}) {
+        RecordingBus bus;
+        bus.fail_command = command;
+        Ssd1680 panel(bus);
+        Canvas picture;
+        const auto result = panel.show_partial(picture.frame(), picture.frame());
+        ASSERT_FALSE(result);
+        EXPECT_EQ(result.error(), PanelError::PowerUnknown);
+    }
 }
 
 TEST(DisplaySsd1680, StopsAtTheFirstRefusedTransfer)

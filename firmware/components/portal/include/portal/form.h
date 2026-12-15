@@ -35,6 +35,7 @@ inline constexpr std::string_view kDeviceSection = "device_form";
 inline constexpr std::string_view kDisplayRefresh = "disp_refresh";
 // Dedicated USB-A charger (settings::DeviceSettings::dedicated_usb_a): only on the page of a board
 // with the radar's switch, with its own hidden marker, so that another board's page leaves it as it is.
+inline constexpr std::string_view kNoRadar = "no_radar";
 inline constexpr std::string_view kDedicatedUsbA = "dedicated_usb_a";   // checkbox
 inline constexpr std::string_view kChargerSection = "charger_form";
 inline constexpr std::string_view kCountry = "country";

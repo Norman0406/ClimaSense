@@ -879,6 +879,18 @@ TEST(ApplyForm, DedicatedUsbACountsOnlyWithItsMarker)
     EXPECT_TRUE(r.device.dedicated_usb_a);
 }
 
+TEST(SettingsPage, EmptyRadarConnectorRequiresExplicitConfirmation)
+{
+    settings::DeviceSettings device;
+    auto confirmed = portal::apply_form("charger_form=1&no_radar=1", current_net(), device);
+    ASSERT_TRUE(confirmed.ok());
+    EXPECT_TRUE(confirmed.device.no_radar);
+    EXPECT_FALSE(confirmed.device.dedicated_usb_a);
+    EXPECT_TRUE(portal::apply_form("device_form=1", current_net(), confirmed.device).device.no_radar);
+    EXPECT_FALSE(portal::apply_form("charger_form=1", current_net(), confirmed.device).device.no_radar);
+    EXPECT_FALSE(portal::apply_form("charger_form=1&no_radar=0", current_net(), device).device.no_radar);
+}
+
 TEST(SettingsPage, RadarCheckboxOnlyOnABoardWithTheRadarSwitch)
 {
     portal::PageModel m;
@@ -888,10 +900,12 @@ TEST(SettingsPage, RadarCheckboxOnlyOnABoardWithTheRadarSwitch)
     std::string page = portal::render_settings_page(m);
     EXPECT_THAT(page, Not(HasSubstr("charger_form")));
     EXPECT_THAT(page, Not(HasSubstr("dedicated_usb_a")));
+    EXPECT_THAT(page, Not(HasSubstr("no_radar")));
 
     m.radar = true;
     page = portal::render_settings_page(m);
     EXPECT_THAT(page, HasSubstr("name=\"charger_form\""));
+    EXPECT_THAT(page, HasSubstr("name=\"no_radar\" value=\"1\">"));
     EXPECT_THAT(page, HasSubstr("name=\"dedicated_usb_a\" value=\"1\">"));  // off by default: not ticked
     device.dedicated_usb_a = true;
     page = portal::render_settings_page(m);

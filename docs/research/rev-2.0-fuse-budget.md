@@ -33,9 +33,25 @@ The 500 mA panel step is an imposed sensitivity case. The 720 mA figure is a coi
 thermal reference. Neither is a measured peak. A 1 A breaker has just 39 mA to its
 low threshold at 811 mA, before the larger step. A 2 A breaker covers the provisioning
 example but could trip in the last row. At a 1.5 A source budget the provisioning
-case allows only 397 mA for the display with the 3.3 V radar or 496 mA with the 5 V
+case allows 702 mA without radar, 397 mA for the display with the 3.3 V radar or 496 mA with the 5 V
 radar, before bias and uncertainty. The startup sequence separates the first refresh.
 Later radio retries, autonomous CO₂ pulses and panel refresh can still coincide.
+
+### Approved operating configurations
+
+Allow normal operation on a 1.5 A advertisement only with J6 confirmed empty.
+Reserve 3 A USB-C or the configured dedicated 5 V / 2 A USB-A charger for
+either radar. The 5 V radar enable is refused when J6 is declared empty.
+The 3.3 V module follows sensor power, so this declaration must match assembly.
+No change to the CO2 schedule or refresh interval.
+
+For the provisioning row, available panel current in mA equals
+`(1500 - 216 - radar_5V) * Vin * 0.82 / 3.463 - 590 - radar_3V3`.
+At 3.868 V this gives 586 mA bare, 281 mA with the LD2410S and 398 mA
+with the LD2412, before omitted loads. Removing the 205 mA CO2 pulse still
+leaves 1534 mA input with the LD2410S and a 500 mA display step. A stronger
+source does not raise the breaker threshold. Verify voltage loss and later
+refresh peaks before clearance.
 
 ## Source and fault limits
 
@@ -97,16 +113,16 @@ the USB input charge and cable assumptions before changing the BOM.
 
 ## Damping branch and repeat verification
 
-![Proposed land positions near USB](../images/rev-2.0/usb-damping-proposal.svg)
+![Routed input and damping paths](../images/rev-2.0/usb-input-routed.svg)
 
-The direct input capacitor (C42) stays at 1 µF beside the breaker.
+The direct input capacitor (C42) is now 4.7 µF beside the breaker.
 [TI sections 8.3–8.4](https://www.ti.com/lit/ds/symlink/tps25947.pdf)
 recommend a local ceramic directly across IN and ground. A separate path from
-VBUS through two parallel 1 Ω resistors (R45 and R46) and then a 4.7 µF
+VBUS through two parallel 1 Ω resistors (R45 and R46) and then a 2.2 µF
 capacitor (C45) to ground dissipates the cable's ringing energy. Neither
-resistor carries steady board current. The initial capacitor sum is 5.7 µF,
-or 7.211 µF at +10% tolerance and +15% temperature variation. This leaves
-2.789 µF below the 10 µF attachment budget before other direct capacitance.
+resistor carries steady board current. The initial capacitor sum is 6.9 µF,
+or 8.729 µF at +10% tolerance and +15% temperature variation. This leaves
+1.271 µF below the 10 µF attachment budget before other direct capacitance.
 The switch's timing and downstream charge still need separate verification.
 
 The board uses two [Yageo 196 kΩ resistors](https://www.lcsc.com/product-detail/C852585.html)
@@ -121,20 +137,20 @@ with 0.95 × 1.45 mm lands and a 1.00 mm gap. Supplier pad centres differ
 by 0.025 mm. All three part types have matching EasyEDA records.
 
 Run `python docs/research/rev-2.0-input-transient.py` with NumPy. The
-[direct capacitor](https://product.samsungsem.com/mlcc/CL10A105KB8NNN.do)
-and [damping capacitor](https://product.samsungsem.com/mlcc/CL21A475KBQNNN.do)
+[direct capacitor](https://product.samsungsem.com/mlcc/CL21A475KBQNNN.do)
+and [damping capacitor](https://product.samsungsem.com/mlcc/CL21A225KBQNNN.do)
 use Samsung's typical 25 °C DC bias curves sampled every 0.5 V. Treat each as
-differential capacitance. At 5 V the modeled values are 0.656 and 3.20 µF.
+differential capacitance. At 5 V the modeled values are 3.20 and 2.02 µF.
 The test integrates cable current and both capacitor voltages for 100 µs
 with a 4 ns midpoint step. Halving the step from 8 ns changes the maxima by
 less than 0.5%. The earlier constant-capacitance results omit bias loss.
 
 | Cold connection model | Cases | Highest input | Fastest rise | Fastest fall | Above 10 V/µs falling |
 |---|---:|---:|---:|---:|---:|
-| C42 alone with bias loss | 144 | 14.77 V | 38.13 V/µs | 36.23 V/µs | 40 |
-| C42 plus damping branch | 576 | 10.35 V | 14.23 V/µs | 4.42 V/µs | 0 |
-| Extended sensitivity | 1056 | 10.86 V | 15.24 V/µs | 4.73 V/µs | 0 |
-| With branch impedance | 432 | 10.81 V | 17.00 V/µs | 5.58 V/µs | 0 |
+| C42 alone with bias loss | 144 | 14.12 V | 13.31 V/µs | 11.82 V/µs | 1 |
+| C42 plus damping branch | 576 | 12.37 V | 8.90 V/µs | 4.87 V/µs | 0 |
+| Extended sensitivity | 1056 | 12.63 V | 9.81 V/µs | 5.41 V/µs | 0 |
+| With branch impedance | 432 | 12.61 V | 9.97 V/µs | 5.54 V/µs | 0 |
 
 The main sweep varies the source from 4.75 to 5.5 V, resistance from 40 to
 500 mΩ, inductance from 0.1 to 3 µH, each capacitance independently from
@@ -145,12 +161,64 @@ The last sweep adds 10 or 40 mΩ and 5, 15 or 30 nH in series with the
 damping branch at the two extreme capacitance factors. These values test
 sensitivity to the loop, without claiming a field extraction. For scale,
 15 mm of 0.4 mm wide 35 µm copper at 17.2 nΩ·m gives about 18 mΩ.
-The 2 ns and 4 ns results agree within 0.5%. All runs exclude contact
-bounce, active source behavior and loads after turn-on. The curves are typical small-signal data.
+The 2 ns and 4 ns results agree within 0.5%. Cold connections exclude contact bounce, active source behavior and loads after turn-on. The curves are typical small-signal data.
 
-The extended screen reaches 46.03 W peak and 51.70 µJ per resistor.
+The combined cold screens reach 37.53 W peak and 47.10 µJ per resistor.
 These are below a 100 W, 1 µs comparison pulse on Vishay's single-pulse
 graph (page 5). This comparison screens peak and energy only. It cannot
 qualify repetitive hot plugs, a sustained fault or a different resistor.
 The full board and supplier placement checks passed on the damped circuit.
 The electronic breaker remains subject to the other load and fault limits above.
+
+
+### Interrupted contact
+
+The original direct 1 µF and damped 4.7 µF combination passed cold starts but
+allowed a charged damping branch to pull the input down too quickly when cable
+current stopped. At 5 V, 40 mΩ and 0.1 µH, opening at 0.760 µs over 200 ns
+gives 12.38 V/µs before and 0.934 V/µs after the change. The 2,952 nominal
+single openings span 4.75, 5 and 5.5 V, 40 and 120 mΩ, 0.1 and 0.2 µH,
+50–4000 ns start times and 50, 100 and 200 ns linear current extinction.
+The worst fall drops from 20.90 to 4.64 V/µs rounded up. Halving 1 ns steps
+to 0.5 ns confirms the new result.
+
+Separately, remove positive cable current instantaneously at each sampled
+cold-start state, leaving the damping current unchanged at that instant.
+The maximum initial fall is 8.725 V/µs including the branch impedance sweep.
+This does not bound subsequent arcs, reconnection, reverse cable current,
+repetitive resistor heating or active loads. The larger direct capacitor
+raises the modeled cold peak. Recheck input charge and downstream startup.
+
+Both ceramics use Samsung 2012 ±0.15 mm bodies with the same board land rule
+(0.95 × 1.35 mm on 1.81 mm centres). The new damping part is
+[CL21A225KBQNNNE](https://www.lcsc.com/product-detail/C377773.html).
+The 0.30 mm protected trace is centred between the input and slew timing
+capacitor pads with 0.17 mm clearance on each side.
+
+### Breaker input tap
+
+The capacitor-node tests above do not establish compliance at the protection
+switch (U15). Its input branches at (39.6, 26.4) mm, about 1.576 mm of
+0.4 mm trace from the direct capacitor (C42). The [simulation](rev-2.0-input-transient.py)
+now includes a lumped shared inductance between this junction and the capacitor
+network. With the breaker open, the tap voltage is the capacitor voltage plus
+L times the rate of change of cable current. A fast change in that rate can
+dominate the slew at the tap.
+
+Use 5 V, 0.1 uH cable inductance and a half-cosine decay from the first
+current maximum. Include the shared inductance in the initial charging loop.
+At an illustrative 1 nH the maximum falling rates in V/us are
+
+| Resistance | Initial current | 50 ns | 100 ns | 200 ns |
+|---|---:|---:|---:|---:|
+| 0.50 ohm | 8.54 A | 15.30 | 2.65 | 0.26 |
+| 0.04 ohm | 28.79 A | 50.57 | 7.95 | 1.59 |
+
+Across 0, 0.5, 1 and 2 nH, six of 24 cases exceed the 10 V/us limit.
+Steps of 0.1 and 0.2 ns agree within the script tolerance. The assumed
+waveform has a finite jump in its second derivative at the opening edge.
+This is a stress screen. Neither the waveform nor the effective inductance
+is measured. The source has no current clamp in this model. Do not infer
+failure probability or select another capacitor from these numbers alone.
+Bound the contact and source behavior, capacitor package and return-path
+impedance, repeated events and actual switch-pin response before clearance.

@@ -60,8 +60,9 @@ bool radar_supply_on();
 // Unknown elsewhere or if measurement fails. Sampled every nominal 10 ms.
 SourceCurrent source_current();
 // Call once after observing the host and loading the stored permission.
-PowerMode admit_power(bool dedicated);
+PowerMode admit_power(bool dedicated, bool no_radar);
 PowerMode active_power();
 bool load_power_allowed();
+bool radar_power_allowed();
 
 }  // namespace board

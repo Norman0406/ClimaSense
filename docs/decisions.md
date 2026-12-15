@@ -2,6 +2,24 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 display and radar power on 2026-12-15
+
+Norman approved full operation including live refresh on 1.5 A USB-C only
+with no radar installed. Either radar requires a 3 A USB-C advertisement or
+the dedicated 5 V / 2 A USB-A override. Default USB host operation stays
+programming-only. Keep the CO2 measurement schedule unchanged.
+
+The [budget](research/rev-2.0-fuse-budget.md) estimates 1.30 A without radar
+and 1.50 to 1.60 A with radar at 4.25 V in the 500 mA panel example.
+The panel peak is unknown. Stopping CO2 measurement alone still leaves
+1.534 A with the 3.3 V radar at 3.868 V in that example.
+
+The 3.3 V radar shares sensor enable. Reserve radar power until the operator
+confirms empty J6, and block the separate 5 V radar command while so configured.
+A 1.5 A source can run setup without powering the display or switched loads.
+Revisit for a changed panel, radar, measured peak or supply behavior. This
+requirement does not certify the load estimates, breaker or response time.
+
 ## Rev 2.0 USB power redesign on 2026-12-15
 
 Norman authorized developing a protected USB input and coordinated load control following
@@ -23,12 +41,31 @@ current setting and power-good control of the main converter. Firmware recovery
 after an outage cannot clear a persistent hardware overload. The display reset and
 busy spans and CC2 via changed with approval. The bracket post and rear support
 moved to clear D5. Norman approved the local reroute and four added placements.
-Keep the direct 1 µF bypass (C42) and damp ringing with two pulse-rated 1 Ω
-resistors in parallel feeding 4.7 µF (R45, R46 and C45). Two 196 kΩ resistors
+After the interruption screen exceeded the breaker limit, Norman approved
+a 4.7 µF direct bypass (C42), two parallel pulse-rated 1 Ω resistors feeding
+2.2 µF (R45, R46 and C45), and centring the protected trace between C42 and
+the timing capacitor (C43). Two 196 kΩ resistors
 in series (R44 and R34) preserve the original 392 kΩ enable resistance with
 verified supplier footprints. The [plug-in study](research/rev-2.0-fuse-budget.md#damping-branch-and-repeat-verification)
 supersedes the direct-capacitor estimate. Recheck it after any changes to input
 parts, loop routing or source assumptions. Repeated attachment remains unproven.
+
+### Rev 2.0 USB-A connection risk accepted on 2026-12-15
+
+Norman accepts the residual risk of live USB-A insertion for this hobby build.
+Keep the existing input protection switch (U15) beside the USB socket (J1).
+For normal use connect the cable with the dedicated 5 V, 2 A or stronger
+USB-A charger unpowered, then energize the charger. Leave it connected through
+outages. Prefer USB-C for programming. The USB-A override remains off for hosts.
+
+An already live cable can make and break contact while the input capacitors
+charge. The [breaker input study](research/rev-2.0-fuse-budget.md#breaker-input-tap)
+shows possible stress beyond the chip's limit. Damage could affect any board.
+No failure rate or immunity is established. This handling precaution suits a
+fixed wall installation and avoids another redesign. Revisit for routine live
+connection, a different input circuit or evidence of damage. This acceptance
+does not cover faults, source overload, USB-C transients or failed recovery
+after an outage and grants no order clearance.
 
 ## Recording consequential decisions
 

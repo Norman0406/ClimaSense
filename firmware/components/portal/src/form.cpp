@@ -164,6 +164,8 @@ FormResult apply_form(std::string_view body, const net::NetSettings &current_net
         r.device.mqtt_config = form_value(body, field::kMqttConfig).status == FieldStatus::Present;
     }
     if (form_value(body, field::kChargerSection).status == FieldStatus::Present) {
+        const auto empty = form_value(body, field::kNoRadar);
+        r.device.no_radar = empty.status == FieldStatus::Present && empty.value == "1";
         r.device.dedicated_usb_a = form_value(body, field::kDedicatedUsbA).status == FieldStatus::Present;
     }
     FormValue refresh = form_value(body, field::kDisplayRefresh);

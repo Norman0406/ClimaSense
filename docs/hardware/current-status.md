@@ -8,9 +8,19 @@ Keep the five assembled boards on hold. The [full review](rev-2.0-preorder-check
 and USB-A mode supersede the old direct USB connection. The full route passed ERC, DRC,
 board comparison and layout audit. The revised bracket and back passed the case check.
 The [input study](../research/rev-2.0-fuse-budget.md#damping-branch-and-repeat-verification)
-found no input slew violations across 2,064 damped cold starts. Two 196 kΩ parts
+passed 2,064 cold starts and 2,952 interruptions at the capacitor node.
+At the breaker tap, [6 of 24 illustrative cases](../research/rev-2.0-fuse-budget.md#breaker-input-tap)
+exceeded the falling limit. [Live USB-A insertion](../decisions.md#rev-20-usb-a-connection-risk-accepted-on-2026-12-15)
+is an accepted residual risk. Connect before energizing the charger. USB-C
+transients and outage recovery remain open. A panel timeout after activation now blocks other
+loads at startup and prevents subsequent refresh attempts. The development
+firmware now requests immediate load shedding and reserves 0.20.0 as the
+minimum compatible release. Verify the actual signed release and rollback slots
+before provisioning. [Radar power policy](../decisions.md#rev-20-display-and-radar-power-on-2026-12-15)
+implemented in development firmware. Verify the build, 60 ms response and
+display demand for confirmed bare boards on 1.5 A and radar on stronger supplies. Two 196 kΩ parts
 replace the unavailable 392 kΩ footprint. All 105 supplier placements and the
-fabrication readback passed. Still verify contact bounce, 5 V fault behavior,
+fabrication readback passed. Still verify USB-C interruptions, 5 V fault behavior,
 load overlap and recovery, then repeat independent review. No order clearance.
 
 ## Findings on 15 December 2026

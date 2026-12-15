@@ -42,6 +42,8 @@ struct DeviceSettings {
     // Opt in only for an installed 5 V / 2 A USB-A charger. Never migrate
     // the old radar-only permission to a whole-device power grant.
     bool dedicated_usb_a = false;
+    // Explicit confirmation that J6 is empty. Erased settings reserve radar power.
+    bool no_radar = false;
 };
 
 enum class DeviceProblem : uint8_t {

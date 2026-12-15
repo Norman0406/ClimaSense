@@ -30,7 +30,7 @@ did not establish safe recovery, reverse blocking and controlled input charging 
 
 | Input protection switch (U15) pin | Connection and design purpose |
 |---|---|
-| 5 IN | USB socket (J1) VBUS only, 1 µF 50 V ceramic (C42, C15849) to ground. R45 and R46 (1 Ω each in parallel) feed a second 4.7 µF capacitor (C45, C98192) to ground. |
+| 5 IN | USB socket (J1) VBUS only, 4.7 µF 50 V ceramic (C42, C98192) to ground. R45 and R46 (1 Ω each in parallel) feed a second 2.2 µF capacitor (C45, C377773) to ground. |
 | 6 OUT | Protected +5V to existing main converter (U2), sensor regulator (U3) and 5 V radar switch (U13), including all their input capacitors. Add local 4.7 µF 50 V (C44, C98192) and negative spike clamp (D5, anode to ground, cathode OUT, MBR0530T1G C82046). |
 | 1 EN/UVLO | VBUS through 392 kΩ (R44 and R34, each 196 kΩ), 150 kΩ to ground (R35). |
 | 2 OVLO | VBUS through 43 kΩ (R36), 10 kΩ to ground (R37). |
@@ -56,7 +56,7 @@ typical internal pull-up. TI specifies PG low up to 1 V in its weak and strong
 pull-up tests with the input absent, below the 1.10 V falling EN threshold.
 Static checks cannot establish discharge or fast reconnection behavior.
 
-C42 and C45 total 5.7 µF nominal, 7.211 µF with the upper temperature and tolerance factors. Verify the remaining direct
+C42 and C45 total 6.9 µF nominal, 8.729 µF with the upper temperature and tolerance factors. Verify the remaining direct
 capacitance and connector charge against USB Type-C Release 2.5 Table 4-3, including
 source rise, attach timing and bounce. Behind the switch, 36.9 µF nominal at 0.2 V/ms
 (TI Eq. 4) implies 7.38 mA over about 25 ms at 5 V, excluding active loads. This is
@@ -77,10 +77,11 @@ operation or treats a saved override as evidence of available current.
    Account for the low-power radar switch (U14) whenever IO10 is asserted. Reserve
    autonomous CO₂ pulses and Wi-Fi retries for their entire active intervals. A mutex
    around software commands cannot prevent these loads from overlapping.
-3. On continuous qualified 1.5 A or 3 A advertising, enable sensors first, then
-   admit radio, display and the optional radar within those bounds. Defer refresh
-   if overlap cannot be bounded. On default USB or USB-A, allow only individually
-   proven combinations. Validate the configured charger override separately.
+3. Require a continuous 3 A USB-C advertisement or the configured dedicated
+   5 V / 2 A USB-A override with either radar. At 1.5 A require confirmed
+   empty J6 for normal startup, otherwise permit only setup. Complete the first
+   display cycle before starting sensors and then Wi-Fi. Verify later refreshes
+   against the operating envelope for each supported configuration.
 4. ADC failure, stale task, reset, detach or downgrade must revoke excess demand
    within 60 ms including filtering and physical decay. Test scheduler stalls and
    latched loads. Require hardware interlocking if software cannot guarantee removal.
@@ -101,7 +102,9 @@ with KiCad 10 Python. It extracts the old board from Git. Run the
 [load budget](rev-2.0-fuse-budget.py) with ordinary Python and the
 [nonlinear input sweep](rev-2.0-input-transient.py) with NumPy. The drawing
 script also compares the actual board nets and values to the modeled input.
-See the [damping layout](../images/rev-2.0/usb-damping-proposal.svg) for the
+The planning outlines show the earlier proposal. Use the [routed board](../images/rev-2.0/usb-input-routed.svg)
+for the larger direct capacitor beside the socket. Its courtyard has 0.035 mm
+to the socket and 0.050 mm to the slew timing capacitor. See the [damping layout](../images/rev-2.0/usb-damping-proposal.svg) for the
 approved additions. The final R45/R46 courtyard gap measures 0.26 mm in KiCad,
 0.04 mm less than the planning estimate.
 
@@ -127,14 +130,33 @@ approved additions. The final R45/R46 courtyard gap measures 0.26 mm in KiCad,
 - The old bracket post overlapped D5 by 10.44 mm³ in the courtyard model.
   Moving that post and its matching rear support leaves 0.34 mm minimum
   bracket clearance to small components. Use the new bracket and back together.
-- The full route has 270 vias. All 105 placements across 50 part types passed
+- The full route has 270 vias. All 105 placements across 51 part types passed
   the supplier comparison, including R34 and R44. The fabrication readback
   matched 378 paste apertures, both masks, copper, holes, outline, BOM and archive.
   Confirm supplier stock and the placement preview again before ordering.
 - The [repeat input sweep](rev-2.0-fuse-budget.md#damping-branch-and-repeat-verification)
   passed the falling slew limit for all 2,064 damped cases. The largest modeled
-  drop was 5.585 V/µs against 10 V/µs. This closes the original cold-step
-  comparison within its modeled range. Contact bounce and real hardware are untested.
+  drop was 5.537 V/µs against 10 V/µs. This closes the original cold-step
+  comparison within its modeled range. The instantaneous interruption screen reached 8.725 V/µs. Repeated bounce and hardware behavior remain unverified.
 - **Order remains on hold.** Verify the discharge clamp duration, output capacitance
   under bias, converter backfeed, 5 V fault behavior and source budget including
   later refreshes. No firmware, bench or independent pre-order clearance.
+
+
+### Grant withdrawal and firmware compatibility
+
+A failed conversion or the first poll outside the active mode withdraws
+permission. The monitor isolates I²C, microphone and radar signals and
+drives both switched supply enables low before calling restart. GPIO holds
+protect against concurrent writes until reset or explicit release after safe
+configuration. See [ESP-IDF GPIO](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32c6/api-reference/peripherals/gpio.html).
+Allowing 22 ms for the sensing filter and a nominal 10 ms poll leaves
+28 ms of a 60 ms window for scheduling, conversion, GPIO operations and load
+decay. This is a budget only. Flash stalls, a failed GPIO operation, residual
+radio and panel current and physical discharge remain unbounded. An isolated
+outlier may now cause a nuisance restart. A drop from 3 A to 1.5 A revokes normal operation with radar
+reserved. An empty-connector declaration allows service to continue. Setup
+alone never promotes itself to full operation without a new boot.
+
+Verify the reserved release number and bootable slots per the
+[firmware instructions](../../firmware/README.md). No release has been qualified.

@@ -36,6 +36,7 @@ std::atomic<bool> g_radar_supply_on{false};
 std::mutex g_radar_mutex;  // serialize changes to the switched radar output
 std::atomic<SourceCurrent> g_source{SourceCurrent::Unknown};
 std::atomic<PowerMode> g_mode{PowerMode::Restricted};
+std::atomic<bool> g_no_radar{false};
 std::atomic<bool> g_host_seen{false};
 // No flash writes on a collapsing supply. Only trust retained tags on the matching reset path.
 RTC_NOINIT_ATTR PowerHistory g_power_history;
@@ -120,8 +121,11 @@ esp_err_t read_cc_mv(int &mv)
     for (int i = 0; i < 4; ++i) {
         int raw = 0;
         int v = 0;
-        ESP_RETURN_ON_ERROR(adc_oneshot_read(g_adc, g_cc_channel, &raw), kTag, "CC_SENSE read");
-        ESP_RETURN_ON_ERROR(adc_cali_raw_to_voltage(g_adc_cali, raw, &v), kTag, "CC_SENSE calibration");
+        // Never block on a logger before withdrawing power.
+        if (adc_oneshot_read(g_adc, g_cc_channel, &raw) != ESP_OK ||
+            adc_cali_raw_to_voltage(g_adc_cali, raw, &v) != ESP_OK) {
+            return ESP_FAIL;
+        }
         sum += v;
     }
     mv = sum / 4;
@@ -133,6 +137,31 @@ constexpr TickType_t kSourcePeriod = pdMS_TO_TICKS(10) > 0 ? pdMS_TO_TICKS(10) :
 
 esp_err_t set_radar_supply_locked(bool on);
 
+// Rev 2.0 only. Isolate peripheral outputs before removing their supplies.
+// Hold the pads against in-flight drivers and restart handlers. Do not wait
+// on a peripheral mutex, print diagnostics or abandon the other rail on error.
+constexpr int kSwitchedSignals[] = {
+    kPinsRev2_0.i2c_sens_sda, kPinsRev2_0.i2c_sens_scl,
+    kPinsRev2_0.mic_sck, kPinsRev2_0.mic_ws, kPinsRev2_0.mic_sd,
+    kPinsRev2_0.radar_tx, kPinsRev2_0.radar_rx,
+};
+
+[[noreturn]] void shed_and_restart()
+{
+    g_mode = PowerMode::Restricted;
+    g_power_history = PowerHistory::LostGrant;
+    for (int pin : kSwitchedSignals) {
+        gpio_set_direction(gpio(pin), GPIO_MODE_INPUT);
+        gpio_set_pull_mode(gpio(pin), GPIO_FLOATING);
+        gpio_hold_en(gpio(pin));
+    }
+    gpio_set_level(gpio(g_pins->radar_en), 0);
+    gpio_set_level(gpio(g_pins->sens_en), 0);
+    gpio_hold_en(gpio(g_pins->radar_en));
+    gpio_hold_en(gpio(g_pins->sens_en));
+    esp_restart();
+}
+
 // A suspended host can stop sending frames. Remember any host seen since reset.
 void watch_source_once()
 {
@@ -141,18 +170,12 @@ void watch_source_once()
     }
     int mv = 0;
     const auto reading = read_cc_mv(mv) == ESP_OK ? classify_cc_mv(mv) : SourceCurrent::Unknown;
-    const auto now = g_tracker.feed(reading);
-    const auto before = g_source.exchange(now);
+    const auto now = qualified_source(g_tracker.feed(reading), reading);
+    g_source = now;
     const auto mode = g_mode.load();
-    if (mode != PowerMode::Restricted && !still_powered(mode, now, g_host_seen.load())) {
-        // Re-enter the restricted boot path. Do not cut an active sensor bus from
-        // another task. Restart latency and physical load decay need verification.
-        g_mode = PowerMode::Restricted;
-        g_power_history = PowerHistory::LostGrant;
-        esp_restart();
-    }
-    if (now != before) {
-        ESP_LOGW(kTag, "USB source %.*s", static_cast<int>(to_string(now).size()), to_string(now).data());
+    // Qualification is debounced. Withdrawal acts on the first unsafe poll.
+    if (mode != PowerMode::Restricted && !still_powered(mode, now, g_host_seen.load(), g_no_radar.load())) {
+        shed_and_restart();
     }
 }
 
@@ -172,7 +195,7 @@ void start_source_watch()
     g_recovery = recovery_required(g_power_history, reason == ESP_RST_BROWNOUT, reason == ESP_RST_SW);
     g_power_history = reason == ESP_RST_BROWNOUT ? PowerHistory::Brownout : PowerHistory::Clear;
     if (setup_cc_adc() != ESP_OK ||
-        xTaskCreate(source_task, "usb_source", 3072, nullptr, 5, nullptr) != pdPASS) {
+        xTaskCreate(source_task, "usb_source", 3072, nullptr, configMAX_PRIORITIES - 2, nullptr) != pdPASS) {
         ESP_LOGE(kTag, "USB source monitor unavailable, staying in programming mode");
     }
 }
@@ -276,6 +299,12 @@ esp_err_t init()
     }
 
     if (switched) {
+        // Release any retained holds only after configuring safe boot levels.
+        for (int pin : kSwitchedSignals) {
+            ESP_RETURN_ON_ERROR(gpio_hold_dis(gpio(pin)), kTag, "release signal");
+        }
+        ESP_RETURN_ON_ERROR(gpio_hold_dis(gpio(g_pins->sens_en)), kTag, "release sensor enable");
+        ESP_RETURN_ON_ERROR(gpio_hold_dis(gpio(g_pins->radar_en)), kTag, "release radar enable");
         start_source_watch();
     }
     return ESP_OK;
@@ -327,10 +356,16 @@ bool qwiic_rail_on() { return g_qwiic_rail_on; }
 
 SourceCurrent source_current() { return g_source.load(); }
 
-PowerMode admit_power(bool dedicated)
+PowerMode admit_power(bool dedicated, bool no_radar)
 {
-    const auto mode = power_mode(g_source.load(), dedicated, g_host_seen.load(), g_recovery);
+    g_no_radar = no_radar;
+    const auto mode = power_mode(g_source.load(), dedicated, g_host_seen.load(), g_recovery, no_radar);
     g_mode = mode;
+    // A poll may have withdrawn the source between the initial read and publication.
+    if (!still_powered(mode, g_source.load(), g_host_seen.load(), no_radar)) {
+        g_mode = PowerMode::Restricted;
+        return PowerMode::Restricted;
+    }
     return mode;
 }
 
@@ -338,7 +373,12 @@ PowerMode active_power() { return g_mode.load(); }
 
 bool load_power_allowed()
 {
-    return still_powered(g_mode.load(), g_source.load(), g_host_seen.load());
+    return permits_loads(g_mode.load(), g_source.load(), g_host_seen.load(), g_no_radar.load(), false);
+}
+
+bool radar_power_allowed()
+{
+    return permits_loads(g_mode.load(), g_source.load(), g_host_seen.load(), g_no_radar.load(), true);
 }
 
 esp_err_t set_radar_supply(bool on)
@@ -347,7 +387,7 @@ esp_err_t set_radar_supply(bool on)
         return ESP_ERR_NOT_SUPPORTED;
     }
     std::lock_guard lock(g_radar_mutex);
-    if (on && !load_power_allowed()) {
+    if (on && !radar_power_allowed()) {
         ESP_LOGW(kTag, "radar 5 V denied by USB power policy");
         return ESP_ERR_INVALID_STATE;
     }

@@ -411,7 +411,7 @@ void handle_rails_request(const telemetry::RailsRequest &request, bool board_kno
                                .qwiic = board::pins().qwiic_en != board::kNoPin,
                                .radar = board::pins().radar_en != board::kNoPin,
                                .display = display::working(),
-                               .radar_power = board::load_power_allowed(),
+                               .radar_power = board::radar_power_allowed(),
                                .source = board::to_string(board::source_current())});
     if (!command) {
         const settings::ConfigError &first = command.error().front();
@@ -485,10 +485,41 @@ void handle_led_request(const telemetry::LedRequest &request, bool board_known, 
     telemetry::publish_led(settings::led_json(*mode));
 }
 
+// There is no presence pin on J6. Allow a bare board to be commissioned
+// without energizing a possible 3.3 V radar. Saving the form restarts the
+// device, so only a fresh admission can enable either rail or the display.
+void setup_only(const portal::Context &context)
+{
+    ESP_LOGW(kTag, "1.5 A USB-C: setup only. Confirm empty J6 in the portal or use a stronger supply");
+    if (net::wifi_configured(context.net)) {
+        // Never reopen a configured device's portal without a physical request.
+        while (board::button::wait(portMAX_DELAY) != board::ButtonEvent::LongPress) {
+        }
+    }
+    auto wifi = context.net;
+    wifi.ssid = {};
+    wifi.password = {};
+    ESP_ERROR_CHECK(net::start(wifi));
+    for (;;) {
+        if (const esp_err_t err = portal::open(context); err != ESP_OK) {
+            ESP_LOGE(kTag, "setup portal not opened: %s", esp_err_to_name(err));
+        }
+        for (;;) {
+            const auto event = board::button::wait(portMAX_DELAY);
+            if (event == board::ButtonEvent::LongPress) {
+                break;
+            }
+            if (event == board::ButtonEvent::ShortPress && portal::is_open()) {
+                portal::close();
+            }
+        }
+    }
+}
+
 // Give the USB monitor time to see a host. Five seconds when the override is saved
 // also leaves time for a three-second BOOT press after reset (not during strapping).
 // A quiet port cannot prove that a charger is attached.
-void qualify_power(settings::NvsStore &store, bool dedicated)
+void qualify_power(settings::NvsStore &store, bool dedicated, bool no_radar)
 {
     const auto cancel = [&] {
         if (store.set(settings::key::kDedicatedUsbA, "0") && store.commit()) {
@@ -509,7 +540,7 @@ void qualify_power(settings::NvsStore &store, bool dedicated)
     } else {
         vTaskDelay(pdMS_TO_TICKS(200));  // CC settling and five 10 ms samples, with scheduling slack
     }
-    if (board::admit_power(dedicated) == board::PowerMode::Restricted) {
+    if (board::admit_power(dedicated, no_radar) == board::PowerMode::Restricted) {
         ESP_LOGW(kTag, "USB programming only: check source or previous power fault, then reset");
         for (;;) {
             if (board::button::wait(portMAX_DELAY) == board::ButtonEvent::LongPress && dedicated) {
@@ -545,11 +576,40 @@ extern "C" void app_main()
     const auto device = settings::load_device(store, settings::DeviceSettings{});
     log_loaded("device", device);
     if (board::pins().cc_sense != board::kNoPin) {
-        qualify_power(store, device.value.dedicated_usb_a && !device.store_failed);
+        const bool valid = !device.store_failed && !device.rejected;
+        qualify_power(store, valid && device.value.dedicated_usb_a, valid && device.value.no_radar);
     }
     ESP_LOGI(kTag, "device %s, name \"%.*s\"", net::device_id(),
              static_cast<int>(settings::display_name(device.value, net::device_id()).size()),
              settings::display_name(device.value, net::device_id()).data());
+    const auto network = settings::load_net(store, net::default_settings());
+    log_loaded("network", network);
+    const auto mqtt = settings::load_mqtt(store, telemetry::default_settings());
+    log_loaded("MQTT", mqtt);
+    const auto sensor_settings = settings::load_sensors(store, sensors::SensorSettings{});
+    log_loaded("sensor", sensor_settings);
+    const board::BoardParts parts = board::parts(board::revision());
+    const bool has_radar_switch = board::pins().radar_en != board::kNoPin;
+    static portal::Context portal_context;
+    portal_context.store = &store;
+    portal_context.net = network.value;
+    portal_context.device = device.value;
+    portal_context.mqtt = mqtt.value;
+    portal_context.sensors = sensor_settings.value;
+    portal_context.mqtt_connected = telemetry::connected;
+    portal_context.display_present = display::working;  // false on a board without, or with no panel plugged in
+    portal_context.firmware_version = esp_app_get_description()->version;
+    portal_context.build_id = diagnostics::build_id();
+    portal_context.board_revision = board::to_string(board::revision()).data();  // a string literal
+    portal_context.light_sensor = parts.light_sensor;
+    portal_context.microphone = parts.microphone;
+    portal_context.radar = has_radar_switch;
+    portal_context.pressure_sensor = parts.pressure_sensor.data();  // a string literal
+    if (board::active_power() == board::PowerMode::SetupOnly) {
+        portal_context.setup_only = true;
+        setup_only(portal_context);
+        return;
+    }
     // The e-paper display, on a board that has one: the start screen until the first values.
     bool has_display = false;
     if (const esp_err_t err = display::start(display::Settings{device.value.display_refresh_s}); err == ESP_OK) {
@@ -561,12 +621,16 @@ extern "C" void app_main()
         // The two reset waits and full refresh allow 17 s in total. Use the
         // configured 20 s task watchdog interval as an outer bound for a stalled bus.
         const int64_t deadline = esp_timer_get_time() + CONFIG_ESP_TASK_WDT_TIMEOUT_S * 1000000LL;
-        while (!display::first_attempt_finished()) {
+        while (display::startup() == display::Startup::Pending) {
             if (esp_timer_get_time() >= deadline) {
                 ESP_LOGE(kTag, "display task stalled, leaving radio and sensors off");
                 return;
             }
             vTaskDelay(pdMS_TO_TICKS(20));
+        }
+        if (display::startup() == display::Startup::PowerUnknown) {
+            ESP_LOGE(kTag, "display shutdown uncertain, leaving radio and sensors off");
+            return;
         }
     } else if (err != ESP_ERR_NOT_SUPPORTED) {
         ESP_LOGE(kTag, "display not started: %s", esp_err_to_name(err));
@@ -575,12 +639,6 @@ extern "C" void app_main()
         ESP_ERROR_CHECK(board::set_sensor_rail(true));
         vTaskDelay(pdMS_TO_TICKS(1000));  // SCD41 power-up before Wi-Fi startup
     }
-    const auto network = settings::load_net(store, net::default_settings());
-    log_loaded("network", network);
-    const auto mqtt = settings::load_mqtt(store, telemetry::default_settings());
-    log_loaded("MQTT", mqtt);
-    const auto sensor_settings = settings::load_sensors(store, sensors::SensorSettings{});
-    log_loaded("sensor", sensor_settings);
     // The sensor task also checks time since rail enable on later restarts.
     if (board_known) {
         ESP_ERROR_CHECK(sensors::start_task(sensor_settings.value));
@@ -600,8 +658,6 @@ extern "C" void app_main()
     // is not known this early).
     // The light sensor's and the microphone's settings by the board's revision, not by whether the
     // parts answer: a broken part can still be switched off (board::parts()).
-    const board::BoardParts parts = board::parts(board::revision());
-    const bool has_radar_switch = board::pins().radar_en != board::kNoPin;
     const auto features = [parts, has_radar_switch](bool display) {
         return settings::BoardFeatures{.display = display, .light_sensor = parts.light_sensor,
                                        .microphone = parts.microphone, .radar = has_radar_switch};
@@ -648,21 +704,6 @@ extern "C" void app_main()
 
     // Setup mode (captive portal): on first boot, i.e. with no network configured, and on a long
     // press of the BOOT button; a short press closes it.
-    static portal::Context portal_context;
-    portal_context.store = &store;
-    portal_context.net = network.value;
-    portal_context.device = device.value;
-    portal_context.mqtt = mqtt.value;
-    portal_context.sensors = sensor_settings.value;
-    portal_context.mqtt_connected = telemetry::connected;
-    portal_context.display_present = display::working;  // false on a board without, or with no panel plugged in
-    portal_context.firmware_version = esp_app_get_description()->version;
-    portal_context.build_id = diagnostics::build_id();
-    portal_context.board_revision = board::to_string(board::revision()).data();  // a string literal
-    portal_context.light_sensor = parts.light_sensor;
-    portal_context.microphone = parts.microphone;
-    portal_context.radar = has_radar_switch;
-    portal_context.pressure_sensor = parts.pressure_sensor.data();  // a string literal
     const auto open_portal = [] {
         if (const esp_err_t err = portal::open(portal_context); err != ESP_OK) {
             ESP_LOGE(kTag, "setup portal not opened: %s", esp_err_to_name(err));

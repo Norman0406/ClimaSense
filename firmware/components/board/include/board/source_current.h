@@ -4,7 +4,7 @@
 //
 // The node is 0.512 (0.507 to 0.517) of the voltage on the CC line that faces the source (USB Type-C
 // R2.0, table 4-36, the sink's voltage ranges for each Rp). The board's limits follow from it
-// (docs/hardware/rev-2.0.md, "Power budget"): only from 1.5 A on may the board draw its whole budget.
+// (docs/hardware/rev-2.0.md, "Power budget"): 1.5 A supports normal operation only without radar.
 #pragma once
 
 #include <cstdint>
@@ -43,24 +43,55 @@ constexpr bool recovery_required(PowerHistory previous, bool brownout, bool soft
 
 // An A-to-C cable advertises Default. Missing CC never enables the override.
 // Only select the override at startup, never on a downgrade from USB-C.
-enum class PowerMode : uint8_t { Restricted, TypeC, DedicatedUsbA };
+enum class PowerMode : uint8_t { Restricted, SetupOnly, TypeC, DedicatedUsbA };
 
-constexpr PowerMode power_mode(SourceCurrent current, bool dedicated, bool host_seen, bool recovery)
+// The 3.3 V radar shares the sensor enable. A missing declaration must
+// reserve power for it, even before any serial communication is possible.
+constexpr PowerMode power_mode(SourceCurrent current, bool dedicated, bool host_seen, bool recovery, bool no_radar)
 {
     if (recovery) {
         return PowerMode::Restricted;
     }
-    if (current == SourceCurrent::A1_5 || current == SourceCurrent::A3_0) {
+    if (current == SourceCurrent::A3_0 || (current == SourceCurrent::A1_5 && no_radar)) {
         return PowerMode::TypeC;
+    }
+    if (current == SourceCurrent::A1_5) {
+        return PowerMode::SetupOnly;
     }
     return dedicated && !host_seen && current == SourceCurrent::Default
                ? PowerMode::DedicatedUsbA : PowerMode::Restricted;
 }
 
-constexpr bool still_powered(PowerMode mode, SourceCurrent current, bool host_seen)
+constexpr bool still_powered(PowerMode mode, SourceCurrent current, bool host_seen, bool no_radar)
 {
+    // An upgrade never starts loads mid-session. A downgrade cannot fall back to USB-A.
+    if (mode == PowerMode::SetupOnly) {
+        return current == SourceCurrent::A1_5 || current == SourceCurrent::A3_0;
+    }
     return mode != PowerMode::Restricted &&
-           power_mode(current, mode == PowerMode::DedicatedUsbA, host_seen, false) == mode;
+           power_mode(current, mode == PowerMode::DedicatedUsbA, host_seen, false, no_radar) == mode;
+}
+
+constexpr bool permits_loads(PowerMode mode, SourceCurrent current, bool host_seen, bool no_radar, bool radar)
+{
+    return mode != PowerMode::SetupOnly && !(radar && no_radar) &&
+           still_powered(mode, current, host_seen, no_radar);
+}
+
+// Do not publish stale permission between a raw drop and tracker settlement.
+// Never turn an unconfirmed change into permission for the USB-A override.
+constexpr SourceCurrent qualified_source(SourceCurrent settled, SourceCurrent reading)
+{
+    if (settled == reading) {
+        return settled;
+    }
+    if (settled == SourceCurrent::A1_5 && reading == SourceCurrent::A3_0) {
+        return settled;
+    }
+    if (settled == SourceCurrent::A3_0 && reading == SourceCurrent::A1_5) {
+        return reading;
+    }
+    return SourceCurrent::Unknown;
 }
 
 // One reading every 10 ms or so. A lower class (or first default) is taken after two equal readings:

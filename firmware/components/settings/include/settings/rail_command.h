@@ -37,7 +37,7 @@ struct RailFeatures {
     bool qwiic = false;    // a Qwiic rail (revision 1.0)
     bool radar = false;    // a switched radar supply (revision 2.0)
     bool display = false;  // a working display (display::working())
-    // Whether the USB-C source offers enough for the radar (board::load_power_allowed(): 1.5 A or more,
+    // Whether the USB-C source offers enough for the radar (board::radar_power_allowed(): radar reserved, 3 A USB-C
     // or a qualified dedicated USB-A charger), and
     // what it offers, for the refusal's message (board::to_string(SourceCurrent)). "radar":true is
     // refused below it; "radar":false always passes.

@@ -122,6 +122,11 @@ PageModel base_model()
     m.light_sensor = g_context.light_sensor;
     m.microphone = g_context.microphone;
     m.radar = g_context.radar;
+    if (g_context.setup_only) {
+        m.notice = "Setup only on 1.5 A USB-C. If the radar connector is empty, select No radar installed "
+                   "under Device and save. With a radar, leave it unchecked and use 3 A USB-C or a configured "
+                   "dedicated 5 V / 2 A USB-A charger.";
+    }
     m.pressure_sensor = g_context.pressure_sensor;
     m.mqtt_password_stored = !g_context.mqtt.password.empty();
     m.password_stored = !g_context.net.password.empty();

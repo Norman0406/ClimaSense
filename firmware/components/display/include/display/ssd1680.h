@@ -26,6 +26,7 @@
 namespace display {
 
 enum class PanelError : uint8_t {
+    PowerUnknown,  // activation attempted, shutdown sequence incomplete
     Bus,      // the SPI driver refused a transfer
     Timeout,  // BUSY stayed high: no panel plugged in, or the controller hangs
 };
@@ -33,6 +34,7 @@ enum class PanelError : uint8_t {
 constexpr const char *to_string(PanelError error)
 {
     switch (error) {
+    case PanelError::PowerUnknown: return "panel shutdown uncertain";
     case PanelError::Bus:     return "SPI error";
     case PanelError::Timeout: return "busy timeout";
     }

@@ -391,6 +391,10 @@ std::string render_settings_page(const PageModel &m)
              "settings, except Wi-Fi and broker)</span>");
     if (m.radar) {
         out += "<input type=\"hidden\" name=\"charger_form\" value=\"1\">";
+        checkbox(out, field::kNoRadar, m.device != nullptr && m.device->no_radar,
+                 "No radar installed <span class=\"hint\">(only when J6 is empty). Enables normal use on "
+                 "1.5 A USB-C and disables the 5 V radar output. Clear before fitting either radar, then "
+                 "use 3 A USB-C or a dedicated 5 V / 2 A USB-A charger.</span>");
         checkbox(out, field::kDedicatedUsbA, m.device != nullptr && m.device->dedicated_usb_a,
                  "Dedicated USB-A charger <span class=\"hint\">(Rev 2.0, verified 5 V / 2 A or higher only). "
                  "Restarts automatically after power loss. Disable before moving to a computer or another "

@@ -108,14 +108,12 @@ PanelResult Ssd1680::update(uint8_t sequence, uint32_t timeout_ms)
     if (auto r = send(kDisplayUpdateControl2, {sequence}); !r) {
         return r;
     }
-    if (auto r = send(kMasterActivation); !r) {
-        return r;
+    // Even a failed SPI transfer might have delivered the activation command.
+    // Never issue sleep while BUSY is high. Sleep mode 1 holds BUSY high until reset.
+    if (!send(kMasterActivation) || !bus_.wait_idle(timeout_ms) || !send(kDeepSleepMode, {0x01})) {
+        return std::unexpected(PanelError::PowerUnknown);
     }
-    if (!bus_.wait_idle(timeout_ms)) {
-        return std::unexpected(PanelError::Timeout);
-    }
-    // Deep sleep mode 1. BUSY stays high from here until the next reset.
-    return send(kDeepSleepMode, {0x01});
+    return {};
 }
 
 PanelResult Ssd1680::show_full(const Frame &picture)

@@ -34,13 +34,14 @@ void show(const Screen &screen);
 // rails"). Does nothing before start() or without a working display. Thread-safe.
 void refresh_full();
 
-// True on a board with a display whose panel has not been given up (three refreshes failed in a
+// True on a board with a display whose panel has not been given up (shutdown uncertain or three setup attempts failed in a
 // row): false before start(), on a board without display lines, and from then on with no panel
 // plugged in, which is known about two minutes after the start. Settings that only make sense
 // with a display are offered while this is true. Thread-safe.
 bool working();
 
-// True after the first panel update completes or fails, including with an absent panel.
-bool first_attempt_finished();
+// A missing panel times out before activation and does not block startup.
+enum class Startup { Pending, Ready, PowerUnknown };
+Startup startup();
 
 }  // namespace display

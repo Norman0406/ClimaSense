@@ -543,7 +543,19 @@ TEST(DeviceSettings, SettingsStoredBeforeTheDisplayExistedStillLoad)
     EXPECT_FALSE(loaded.value.dedicated_usb_a);    // nor this
 }
 
-// --- The radar on any USB supply (risk review, 2026-12-09) ----------------------------------------
+TEST(DeviceSettings, EmptyRadarConnectorRequiresValidStoredConfirmation)
+{
+    FakeStore store;
+    DeviceSettings d;
+    EXPECT_FALSE(settings::load_device(store, d).value.no_radar);
+    d.no_radar = true;
+    EXPECT_FALSE(settings::save_device(store, d));
+    EXPECT_TRUE(settings::load_device(store, DeviceSettings{}).value.no_radar);
+    store.committed[key::kNoRadar] = "yes";
+    const auto bad = settings::load_device(store, DeviceSettings{});
+    EXPECT_TRUE(bad.rejected);
+    EXPECT_FALSE(bad.value.no_radar);
+}
 
 TEST(DeviceSettings, DedicatedUsbAIsOffByDefaultAndRoundTrips)
 {

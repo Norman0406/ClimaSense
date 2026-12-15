@@ -50,18 +50,58 @@ TEST(SourceCurrent, ChargerOverrideIsSpecificToDefaultWithoutAHost)
     using board::PowerMode;
     for (auto source : {SourceCurrent::Unknown, SourceCurrent::None, SourceCurrent::Default,
                         SourceCurrent::A1_5, SourceCurrent::A3_0}) {
-        EXPECT_EQ(board::power_mode(source, true, false, true), PowerMode::Restricted);
+        EXPECT_EQ(board::power_mode(source, true, false, true, true), PowerMode::Restricted);
         const bool high = source == SourceCurrent::A1_5 || source == SourceCurrent::A3_0;
-        EXPECT_EQ(board::power_mode(source, true, true, false),
+        EXPECT_EQ(board::power_mode(source, true, true, false, true),
                   high ? PowerMode::TypeC : PowerMode::Restricted);
-        EXPECT_EQ(board::power_mode(source, false, false, false),
+        EXPECT_EQ(board::power_mode(source, false, false, false, true),
                   high ? PowerMode::TypeC : PowerMode::Restricted);
-        EXPECT_EQ(board::still_powered(PowerMode::DedicatedUsbA, source, false),
+        EXPECT_EQ(board::still_powered(PowerMode::DedicatedUsbA, source, false, true),
                   source == SourceCurrent::Default);
     }
-    EXPECT_FALSE(board::still_powered(PowerMode::TypeC, SourceCurrent::Default, false));
-    EXPECT_FALSE(board::still_powered(PowerMode::DedicatedUsbA, SourceCurrent::Default, true));
-    EXPECT_TRUE(board::still_powered(PowerMode::TypeC, SourceCurrent::A1_5, true));
+    EXPECT_FALSE(board::still_powered(PowerMode::TypeC, SourceCurrent::Default, false, true));
+    EXPECT_FALSE(board::still_powered(PowerMode::DedicatedUsbA, SourceCurrent::Default, true, true));
+    EXPECT_TRUE(board::still_powered(PowerMode::TypeC, SourceCurrent::A1_5, true, true));
+}
+
+TEST(SourceCurrent, RadarReservationSurvivesBootAndDowngrade)
+{
+    using board::PowerMode;
+    using enum board::SourceCurrent;
+    for (bool dedicated : {false, true}) {
+        EXPECT_EQ(board::power_mode(A1_5, dedicated, false, false, false), PowerMode::SetupOnly);
+        EXPECT_EQ(board::power_mode(A1_5, dedicated, false, false, true), PowerMode::TypeC);
+        EXPECT_EQ(board::power_mode(A3_0, dedicated, false, false, false), PowerMode::TypeC);
+        EXPECT_EQ(board::power_mode(A1_5, dedicated, false, true, false), PowerMode::Restricted);
+    }
+    const auto drop = board::qualified_source(A3_0, A1_5);
+    EXPECT_FALSE(board::still_powered(PowerMode::TypeC, drop, false, false));
+    EXPECT_TRUE(board::still_powered(PowerMode::TypeC, drop, false, true));
+    EXPECT_FALSE(board::still_powered(PowerMode::SetupOnly, Default, false, false));
+    for (auto source : {A1_5, A3_0}) {
+        EXPECT_TRUE(board::still_powered(PowerMode::SetupOnly, source, false, false));
+        EXPECT_FALSE(board::permits_loads(PowerMode::SetupOnly, source, false, false, false));
+        EXPECT_FALSE(board::permits_loads(PowerMode::SetupOnly, source, false, false, true));
+        EXPECT_TRUE(board::permits_loads(PowerMode::TypeC, source, false, true, false));
+        EXPECT_FALSE(board::permits_loads(PowerMode::TypeC, source, false, true, true));
+    }
+    EXPECT_TRUE(board::permits_loads(PowerMode::TypeC, A3_0, false, false, true));
+    EXPECT_TRUE(board::permits_loads(PowerMode::DedicatedUsbA, Default, false, false, true));
+    EXPECT_FALSE(board::permits_loads(PowerMode::DedicatedUsbA, Default, false, true, true));
+    EXPECT_FALSE(board::permits_loads(PowerMode::DedicatedUsbA, Default, true, false, true));
+}
+
+TEST(SourceTracker, AdmissionCannotOutliveAnUnsafeSample)
+{
+    using enum board::SourceCurrent;
+    EXPECT_EQ(board::qualified_source(A3_0, A1_5), A1_5);
+    EXPECT_EQ(board::qualified_source(A1_5, A3_0), A1_5);
+    EXPECT_EQ(board::qualified_source(A1_5, Default), Unknown);
+    EXPECT_EQ(board::qualified_source(Default, None), Unknown);
+    EXPECT_EQ(board::qualified_source(Default, A1_5), Unknown);
+    EXPECT_EQ(board::qualified_source(A3_0, Unknown), Unknown);
+    EXPECT_EQ(board::qualified_source(Unknown, A3_0), Unknown);
+    EXPECT_EQ(board::qualified_source(Default, Default), Default);
 }
 
 TEST(SourceTracker, FirstHighClassNeedsFiveEqualReadings)
@@ -117,7 +157,7 @@ TEST(SourceTracker, ReadFailureRevokesAndRequiresFreshQualification)
         }
         EXPECT_EQ(t.feed(SourceCurrent::A1_5), SourceCurrent::A1_5);
         EXPECT_EQ(t.feed(SourceCurrent::Unknown), SourceCurrent::Unknown);
-        EXPECT_FALSE(board::still_powered(board::PowerMode::DedicatedUsbA, t.settled(), false));
+        EXPECT_FALSE(board::still_powered(board::PowerMode::DedicatedUsbA, t.settled(), false, true));
     }
 }
 
