@@ -112,6 +112,25 @@ SensorResult<bool> Scd41::automatic_self_calibration_enabled()
     return w[0] != 0;
 }
 
+SensorResult<void> Scd41::ensure_asc(bool enabled)
+{
+    auto current = automatic_self_calibration_enabled();
+    if (!current) {
+        return std::unexpected(current.error());
+    }
+    if (*current == enabled) {
+        return {};
+    }
+    if (auto r = write_word(kCmdSetAscEnabled, enabled ? 1 : 0); !r) {
+        return r;
+    }
+    current = automatic_self_calibration_enabled();
+    if (!current || *current != enabled) {
+        return std::unexpected(current ? SensorError::NotReady : current.error());
+    }
+    return {};
+}
+
 SensorResult<int32_t> Scd41::temperature_offset_mc()
 {
     std::array<uint16_t, 1> w{};

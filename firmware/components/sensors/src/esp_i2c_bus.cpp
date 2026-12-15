@@ -49,17 +49,22 @@ esp_err_t EspI2cBus::open(const Config &config)
     return ESP_OK;
 }
 
-void EspI2cBus::close()
+esp_err_t EspI2cBus::close()
 {
     if (bus_ == nullptr) {
-        return;
+        return ESP_OK;
     }
-    for (std::size_t i = 0; i < device_count_; ++i) {
-        i2c_master_bus_rm_device(devices_[i].handle);
+    while (device_count_ > 0) {
+        if (auto err = i2c_master_bus_rm_device(devices_[device_count_ - 1].handle); err != ESP_OK) {
+            return err;
+        }
+        --device_count_;
     }
-    device_count_ = 0;
-    i2c_del_master_bus(bus_);
+    if (auto err = i2c_del_master_bus(bus_); err != ESP_OK) {
+        return err;
+    }
     bus_ = nullptr;
+    return ESP_OK;
 }
 
 i2c_master_dev_handle_t EspI2cBus::device(uint8_t address)

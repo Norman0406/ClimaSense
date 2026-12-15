@@ -26,7 +26,7 @@ namespace sensors {
 enum class Scd41Mode : uint8_t {
     Off,         // idle, no measurements: no CO2
     SingleShot,  // one measurement every scd41_interval_s (15 s unless set otherwise), its
-                 // self-calibration scaled to the interval (scd41_asc_periods)
+                 // automatic calibration disabled below five minutes, otherwise scaled
     LowPower,    // low-power periodic measurement: a value every 30 s, about 10 mW; the default
     Periodic,    // periodic measurement: a value every 5 s, about 50 mW; the mode that warms the
                  // SHT45 most (docs/research/self-heating-compensation.md)

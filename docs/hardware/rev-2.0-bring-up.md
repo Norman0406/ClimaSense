@@ -1,6 +1,6 @@
 # Bringing up revision 2.0
 
-**Hold design · Review incomplete.** No board has been tested. These checks are for the first unit of a future cleared design. Do not power this candidate. Check the [full review](rev-2.0-preorder-check-2026-12-14.md) and [bounded prototype tests](rev-2.0-preorder-evidence-2026-12-14.md#bounded-checks-on-a-first-unit) before use. The first-power conditions must match the hardware and firmware actually cleared. A multimeter and diagnostic logs cannot exclude transients or prove damage limits.
+**Hold design · Corrections pending verification.** No board has been tested. These checks are for the first unit of a future cleared design. Do not power this candidate. Check the [full review](rev-2.0-preorder-check-2026-12-15.md) and [bounded prototype tests](rev-2.0-preorder-evidence-2026-12-15.md#bounded-checks-after-design-clearance) before use. The first-power conditions must match the hardware and firmware actually cleared. A multimeter and diagnostic logs cannot exclude transients or prove damage limits.
 
 What is different from revision 1.0:
 
@@ -36,7 +36,12 @@ Measure against TP4 (GND, middle of the board) or TP13. All test pads are on the
    - At the USB socket (J1), inspect the sixteen contacts for alignment, wetting and bridges. The maker’s short toe allowance leaves little solder visible beyond a tip.
    - Inspect all 24 contacts of the display socket (J5) for wetting and bridges. Refer any doubtful contact for continuity verification or supplier disposition before fitting the panel.
    - Check solder on all four J1 shell legs in their plated slots. Stop for a loose leg or suspect joint. Do not hand-repair the sockets.
-2. **Resistance with all sources disconnected.** Allow the capacitors to discharge. Check TP4 to TP1 (VBUS), TP2 (3V3), TP3 (sensor supply), J6.8, TP28, TP18, TP20 and TP27. Check TP1 to TP2. A stable near-short needs investigation before power. The direct path of concern is VIN to SW (U2 pins 3 and 5) through the low resistance of L1 to TP2. A bridge from pin 2 to pin 3 is EN to VIN. A clean resistance check cannot rule out an open feedback path or incorrect regulation.
+2. **Unpowered screening only, pending engineering qualification.** Disconnect all sources and allow stored charge to dissipate. Record both meter polarities and settling behaviour for each unit. Stop on a stable near-short, unexpected open or unclear reading. Ask the assembler to verify inaccessible joints.
+   - Check ground (TP4) against the raw USB input (TP1), protected +5 V, main 3.3 V (TP2), sensor supply (TP3), J6.8, TP28, TP18, TP20 and TP27.
+   - Keep the TP1 to TP2 check for upstream faults. The USB protection switch (U15) beside the socket can be open with no power. It separates TP1 from the converter input, so this check can miss a short inside the main converter (U2).
+   - Separately compare protected +5 V (input capacitor C1 pad 1 or bypass diode D6 pad 1) with TP2. A short between converter input pin 3 and switching pin 5 connects through inductor L1 to TP2. D6 can conduct from TP2 back to +5 V in one polarity. A diode reading alone does not establish a short.
+   - Verify the feedback path from TP2 through the upper divider resistor (R3, 470 Ω) to U2 pin 8 and the lower resistor (R4, 150 Ω) to ground. Check the connection to the pin itself. Parallel paths can change meter readings. A resistance reading alone cannot prove regulation.
+   - Before the first application boot or after erasing storage, verify the board ID pull-down (R22, 4.7 kΩ beside the processor) from BOARD_ID to ground, including continuity to the module. An open joint can select the legacy pin map even with repeated reads. Require a verified Rev 2.0 ID on every unit before commissioning.
 3. **First-power hold.** The former 3.5 V, 100 mA test cannot validate the TPS62932 regulator. Its specified input starts at 3.8 V (TI SLUSEA4D §§8.3–8.5). It could stay off or drop out. Increasing to 5 V with an open feedback path or shorted switch could expose the controller to more than 3.6 V. Current limiting alone cannot protect against that voltage. Stop until engineering has qualified safe first power for the cleared design, including the response to feedback and switch faults. Do not substitute a PC port, feed a downstream rail or improvise a bridge.
 
 4. **After first-power clearance only**, use a source, cable and operating configuration within the verified budget. Leave the panel and radar disconnected. Stop at unexpected voltage, heating or repeated resets.
@@ -54,7 +59,7 @@ Measure against TP4 (GND, middle of the board) or TP13. All test pads are on the
 
    | Line | Means |
    | --- | --- |
-   | `board ID (IO2): low with pull-up, low with pull-down: revision 2.0` | R22 is there. Read as 1.0: stop and check R22 under [fault isolation](#fault-isolation) |
+   | `board ID (IO2): low with pull-up, low with pull-down: revision 2.0` | Require both ID reads to agree with the inspected board. Any mismatch, unknown result or storage failure means stop and check R22 under [fault isolation](#fault-isolation) |
    | `USB-C source offers ...` | Compare with the approved source and the powered reading. The log alone does not grant the advertised current. |
    | `radar 5 V off (RADAR_EN IO3, ...)` | U13 off |
    | `microphone: SCK IO4 and WS IO0 held low, SD IO5 an input` | |
@@ -77,7 +82,7 @@ Measure against TP4 (GND, middle of the board) or TP13. All test pads are on the
 
     **Case materials.** Before enclosing the unit, record the print, foam and any adhesive, check compatibility and allow curing away from sensors. Compare conditioned VOC and NOₓ raw signals and humidity bare, housed and bare again at matched temperature and exposure with another board as a control. Stop for persistent bias. Remove the suspect material and retest without heat treatment.
 
-11. **Boards 2 to 5.** Proceed only after board 1 passes. Repeat the checks on each unit. See the [safe fallbacks for fit, temperature and radio range](rev-2.0-preorder-evidence-2026-12-14.md#bounded-checks-on-a-first-unit).
+11. **Boards 2 to 5.** Proceed only after board 1 passes. Repeat the checks on each unit. See the [safe fallbacks for fit, temperature and radio range](rev-2.0-preorder-evidence-2026-12-15.md#bounded-checks-after-design-clearance).
 
 ## If USB does not work
 
@@ -109,3 +114,10 @@ The controller's UART0 shares two display lines. With the panel unplugged, TP11 
 | 8 Supply, recovery and empty-header baseline | | | | | |
 | 9 Panel, orientation | | | | | |
 | 10 Radar (which module) | | | | | |
+
+## Recovery checks after design and first-power clearance
+
+- Use only the qualified fixed supplies and configurations above. Check normal power restoration with the cable left connected. Verify a fresh boot report, resumed measurements and publishing. Do not create contact bounce, shorts or brownouts on the board.
+- Exercise grant changes, stalls and failures in software before hardware use. After withdrawal require five stable seconds before a retry. Confirm USB-C cannot fall back to USB-A, a detected host vetoes the override, cancellation works and a second loss locks out. A fully interrupted supply may lose retained history. A latched breaker needs separate investigation.
+- Verify panel sleep after a late BUSY release. A stuck controller or uncertain sleep must keep startup loads off. Check five partial updates followed by a full update on the next change, plus the static-image wake.
+- Before enabling the gas sensor, verify default conditioning inputs, elapsed transition, failed writes, missed deadlines and forced shutdown. Verify microphone stop and bus release failures inhibit commanded shutdown. Confirm fast CO₂ shots require calibration disabled, and normal periodic operation restores calibration. Stop on any discrepancy.

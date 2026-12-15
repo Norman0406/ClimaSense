@@ -92,15 +92,22 @@ esp_err_t create_channel(uint32_t rate_hz)
 
 // Stops the clock and holds SCK and WS low as plain outputs. The level is set before the direction, so
 // the pins go low at once; gpio_reset_pin() is not used, it would switch the pull-up on.
-void stop_clocks()
+bool stop_clocks()
 {
+    bool safe = true;
     if (const esp_err_t err = i2s_channel_disable(g_rx); err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
+        safe = false;
         ESP_LOGW(kTag, "channel not stopped: %s", esp_err_to_name(err));
     }
     for (const gpio_num_t pin : {g_gpio.bclk, g_gpio.ws}) {
-        gpio_set_level(pin, 0);
-        gpio_set_direction(pin, GPIO_MODE_OUTPUT);
+        if (gpio_set_level(pin, 0) != ESP_OK) {
+            safe = false;
+        }
+        if (gpio_set_direction(pin, GPIO_MODE_OUTPUT) != ESP_OK) {
+            safe = false;
+        }
     }
+    return safe;
 }
 
 // Attaches the pins to the I2S peripheral again and starts the clock.
@@ -147,12 +154,14 @@ public:
             }
             // The clocks are stopped and held low from here: for a rail cycle, or because the microphone
             // is missing (then it is tried again after 5 minutes, or after the next rail cycle).
-            stop_clocks();
+            const bool safe = stop_clocks();
             if (!g_stop_requested.load()) {
                 ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(MicHealth::kRetryMissingMs));
             }
             if (g_stop_requested.load()) {
-                xSemaphoreGive(g_stopped);
+                if (safe) {
+                    xSemaphoreGive(g_stopped);
+                }
                 while (g_stop_requested.load()) {  // until after_rail_on()
                     ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
                 }
@@ -261,10 +270,11 @@ esp_err_t start(const SensorSettings &settings)
 
 bool running() { return g_running; }
 
-void before_rail_off()
+bool before_rail_off()
 {
     if (!g_running) {
-        return;
+        // A partially initialized channel may have claimed the pins.
+        return g_rx == nullptr || stop_clocks();
     }
     xSemaphoreTake(g_stopped, 0);  // a stale give from before
     g_stop_requested = true;
@@ -272,8 +282,10 @@ void before_rail_off()
     // stopped for a missing microphone, as soon as this notification wakes it.
     xTaskNotifyGive(g_task);
     if (xSemaphoreTake(g_stopped, pdMS_TO_TICKS(kStopWaitMs)) != pdTRUE) {
-        ESP_LOGW(kTag, "clocks not confirmed stopped before the sensor rail goes off");
+        ESP_LOGE(kTag, "clock shutdown unconfirmed, keep sensor power on");
+        return false;
     }
+    return true;
 }
 
 void after_rail_on()

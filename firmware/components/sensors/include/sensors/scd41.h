@@ -3,7 +3,7 @@
 //
 // Used in low-power periodic mode by default (a value every 30 s; decided 2026-12-11,
 // sensors/settings.h). Periodic measurement every 5 s and single shots can be chosen in the settings; in single-shot mode
-// its automatic self-calibration (on by default) is told periods scaled to the interval
+// automatic calibration is disabled for fast shots, otherwise scaled to the interval
 // (scd41_asc_periods in sensors/settings.h). Commands are 16-bit words; responses and
 // arguments are Sensirion words with CRC (sensirion.h). Commands that take 1 ms before the
 // response can be read wait through the delay function passed in; the long waits (stop:
@@ -40,6 +40,7 @@ public:
     static constexpr uint16_t kCmdReadMeasurement = 0xEC05;
     static constexpr uint16_t kCmdSetAmbientPressure = 0xE000;
     static constexpr uint16_t kCmdGetSerialNumber = 0x3682;
+    static constexpr uint16_t kCmdSetAscEnabled = 0x2416;
     static constexpr uint16_t kCmdGetAscEnabled = 0x2313;
     static constexpr uint16_t kCmdSetTemperatureOffset = 0x241D;
     static constexpr uint16_t kCmdGetTemperatureOffset = 0x2318;
@@ -67,6 +68,8 @@ public:
 
     SensorResult<uint64_t> read_serial();  // 48 bits
     SensorResult<bool> automatic_self_calibration_enabled();
+    // Volatile only. Confirm the sensor actually accepted the requested mode.
+    SensorResult<void> ensure_asc(bool enabled);
 
     // The self-calibration's initial and standard period in hours (multiples of 4; in single-shot
     // mode counted in shots of an assumed 5 minutes: sensors::scd41_asc_periods). SCD41 only, only

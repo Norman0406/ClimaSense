@@ -15,6 +15,7 @@
 #include "esp_check.h"
 #include "esp_log.h"
 #include "esp_system.h"
+#include "esp_rtc_time.h"
 #include "esp_task_wdt.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -97,7 +98,9 @@ board::BoardParts g_parts;
 constexpr uint32_t kRailOffMs = 1000;
 
 // The sensor rail as set_sensor_rail() wants it: off only for measuring its current.
-std::atomic<bool> g_rail_wanted{true};
+RailRequest g_rail;
+std::atomic<bool> g_rail_fault{false};
+bool g_mic_start_attempted = false;  // sensor task only
 
 // The VOC algorithm's learned state (sensors/voc_baseline.h), in RTC memory, which keeps it
 // across a software reset.
@@ -233,8 +236,7 @@ void log_scan(const ScanResult &result)
 
 void wait_for_power_up()
 {
-    // From when the application switched the rail on (revision 2.0's is off until then, 1.0's is on
-    // from power-up).
+    // Count from the last enable, including the Rev 1 startup power cycle.
     const int64_t ready_us = board::sensor_rail_on_since_us() + static_cast<int64_t>(kPowerUpMs) * 1000;
     const int64_t now_us = esp_timer_get_time();
     if (now_us < ready_us) {
@@ -314,11 +316,13 @@ void init_scd41(Scd41 &scd, Scd41AscPeriods asc_periods)
     } else {
         ESP_LOGW(kTag, "SCD41: serial number read failed: %s", to_string(serial.error()));
     }
-    if (const auto asc = scd.automatic_self_calibration_enabled()) {
-        if (*asc) {
-            ESP_LOGI(kTag, "SCD41: automatic self-calibration on");
+    if (g_settings.scd41 != Scd41Mode::Off) {
+        const bool enable = g_settings.scd41 != Scd41Mode::SingleShot ||
+                            g_settings.scd41_interval_s >= kScd41AscShotIntervalS;
+        if (auto r = scd.ensure_asc(enable); !r) {
+            ESP_LOGW(kTag, "SCD41: calibration mode unconfirmed: %s", to_string(r.error()));
         } else {
-            ESP_LOGW(kTag, "SCD41: automatic self-calibration is OFF (factory default is on)");
+            ESP_LOGI(kTag, "SCD41: automatic self-calibration %s", enable ? "on" : "off for fast shots");
         }
     }
     // Scaled to the single shot's interval (sensors/settings.h, scd41_asc_periods).
@@ -369,6 +373,14 @@ void step_scd41(Scd41 &scd, SingleShotSchedule &schedule, Health &health, uint32
     case SingleShotSchedule::Step::Wait:
         return;
     case SingleShotSchedule::Step::Start:
+        // A sensor reset can restore factory ASC without resetting the processor.
+        if (g_settings.scd41_interval_s < kScd41AscShotIntervalS) {
+            if (auto r = scd.ensure_asc(false); !r) {
+                schedule.start_failed(tick);
+                health.failed(r.error());
+                return;
+            }
+        }
         if (pressure_milli_pa > 0) {
             if (auto r = scd.set_ambient_pressure(pressure_milli_pa); !r) {
                 ESP_LOGW(kTag, "SCD41: pressure compensation not set: %s", to_string(r.error()));
@@ -480,43 +492,100 @@ void init_sgp41(Sgp41 &sgp)
     }
 }
 
-// The SGP41's part of a tick: conditioning for its first 10 ticks, then one raw measurement,
-// fed to both gas index algorithms. Must run every tick: the algorithms assume 1 s samples.
-// `sht` is this tick's SHT45 reading, for compensation (null if there is none: defaults). True
-// if the algorithms got a sample.
-bool step_sgp41(Sgp41 &sgp, GasIndex &voc, GasIndex &nox, Health &health, uint32_t &conditioning_left,
+esp_timer_handle_t g_cutoff = nullptr;
+std::atomic<bool> g_cutoff_tripped{false};
+
+// A normal software restart discards the timer. Cut power first if the
+// heater could still be conditioning. Panic resets bypass shutdown handlers.
+void stop_conditioning_on_restart()
+{
+    if (esp_timer_is_active(g_cutoff)) {
+        board::inhibit_sensor_rail();
+    }
+}
+
+void conditioning_timeout(void *)
+{
+    g_cutoff_tripped = true;
+    board::inhibit_sensor_rail();
+}
+
+// Arm before issuing the first command. Even an unacknowledged transaction
+// may have started heating. A failed heater-off leaves the timer armed.
+bool step_sgp41(Sgp41 &sgp, GasIndex &voc, GasIndex &nox, Health &health, Conditioning &state,
                 const Sht45Reading *sht, esp_log_level_t level)
 {
-    const uint16_t rh = sht ? Sgp41::humidity_ticks(sht->humidity_mpercent) : Sgp41::kDefaultHumidityTicks;
-    const uint16_t t = sht ? Sgp41::temperature_ticks(sht->temperature_mc) : Sgp41::kDefaultTemperatureTicks;
-
-    if (conditioning_left > 0) {
-        --conditioning_left;
-        if (auto r = sgp.start_conditioning(rh, t); !r) {
-            health.failed(r.error());
+    const auto fail = [&](SensorError error) {
+        state.failed = true;
+        if (sgp.turn_heater_off()) {
+            wait_ms(Sgp41::kHeaterOffMs);
+            esp_timer_stop(g_cutoff);
+        }
+        health.failed(error);
+        return false;
+    };
+    if (state.failed) {
+        health.failed(SensorError::NotReady);
+        return false;
+    }
+    const int64_t now = esp_timer_get_time();
+    const auto step = state.next(now);
+    if (step == Conditioning::Step::Abort) {
+        return fail(SensorError::Timeout);
+    }
+    if (step == Conditioning::Step::Start) {
+        state.start_us = now;
+        if (esp_timer_start_once_at(g_cutoff, now + Conditioning::kCutoffUs) != ESP_OK) {
+            state.failed = true;
+            health.failed(SensorError::Bus);
             return false;
+        }
+    }
+    if (step != Conditioning::Step::Measure) {
+        if (auto r = sgp.start_conditioning(Sgp41::kDefaultHumidityTicks, Sgp41::kDefaultTemperatureTicks); !r) {
+            return fail(r.error());
         }
         wait_ms(Sgp41::kCommandMs);
         if (auto r = sgp.read_conditioning(); !r) {
-            health.failed(r.error());
-            return false;
+            return fail(r.error());
         }
         health.ok();
-        if (conditioning_left == 0) {
-            ESP_LOGI(kTag, "SGP41: conditioning done, measuring");
-        }
         return false;
     }
 
+    if (!state.measuring) {
+        const int64_t remaining = state.start_us + Conditioning::kMeasureUs - esp_timer_get_time();
+        if (remaining > 0) {
+            wait_ms(static_cast<uint32_t>(remaining / 1000));
+        }
+        if (g_cutoff_tripped.load() || state.next(esp_timer_get_time()) == Conditioning::Step::Abort) {
+            return fail(SensorError::Timeout);
+        }
+    }
+    const uint16_t rh = sht ? Sgp41::humidity_ticks(sht->humidity_mpercent) : Sgp41::kDefaultHumidityTicks;
+    const uint16_t t = sht ? Sgp41::temperature_ticks(sht->temperature_mc) : Sgp41::kDefaultTemperatureTicks;
     if (auto r = sgp.start_measurement(rh, t); !r) {
+        if (!state.measuring) {
+            return fail(r.error());
+        }
         health.failed(r.error());
         return false;
     }
     wait_ms(Sgp41::kCommandMs);
     const auto raw = sgp.read_measurement();
     if (!raw) {
+        if (!state.measuring) {
+            return fail(raw.error());
+        }
         health.failed(raw.error());
         return false;
+    }
+    if (!state.measuring) {
+        if (g_cutoff_tripped.load() || state.next(esp_timer_get_time()) == Conditioning::Step::Abort) {
+            return fail(SensorError::Timeout);
+        }
+        esp_timer_stop(g_cutoff);
+        state.measuring = true;
     }
     health.ok();
     const int32_t voc_index = voc.process(raw->voc);
@@ -585,7 +654,7 @@ struct Bus {
 
     Sgp41 sgp41{bus};
     Health sgp41_health{"SGP41", RailRecovery::kStuckReadings};
-    uint32_t sgp41_conditioning_left = Sgp41::kConditioningSeconds;
+    Conditioning conditioning;
 
     // Revision 2.0's light sensor (only used where board::parts() has it).
     Veml6031 veml6031{bus};
@@ -667,7 +736,17 @@ struct Bus {
     }
 };
 
-void open_bus(EspI2cBus &bus)
+void start_microphone(const Bus &b)
+{
+    if (b.mic_wanted() && !g_mic_start_attempted) {
+        g_mic_start_attempted = true;
+        if (const auto err = mic::start(g_settings); err != ESP_OK) {
+            ESP_LOGE(kTag, "microphone initialization failed: %s", esp_err_to_name(err));
+        }
+    }
+}
+
+bool open_bus(EspI2cBus &bus)
 {
     const esp_err_t err = bus.open({
         .port = LP_I2C_NUM_0,
@@ -677,11 +756,15 @@ void open_bus(EspI2cBus &bus)
     });
     if (err != ESP_OK) {
         ESP_LOGE(kTag, "cannot open the sensor bus: %s", esp_err_to_name(err));
-        return;
+        return false;
     }
     ESP_LOGI(kTag, "sensor bus open (LP I2C, IO%d/IO%d, %" PRIu32 " kHz)",
              board::pins().i2c_sens_sda, board::pins().i2c_sens_scl, kSensorBusHz / 1000);
-    log_scan(scan_bus(bus));
+    const auto scan = scan_bus(bus);
+    log_scan(scan);
+    const auto expected = expected_devices();
+    return !scan.fault && std::any_of(expected.begin(), expected.end(),
+                                     [&](auto device) { return scan.found(device.address); });
 }
 
 // Sets up the sensors after power-up, as far as they are switched on (sensors/settings.h). The SGP41
@@ -702,7 +785,11 @@ void init_sensors(Bus &b)
     if (!g_settings.sgp41) {
         switch_off_sgp41(b.sgp41);
     }
-    b.sgp41_conditioning_left = Sgp41::kConditioningSeconds;
+    b.conditioning = {};
+    // Avoid arming a rail cutoff for a physically missing sensor.
+    if (g_settings.sgp41 && !b.bus.probe(kSgp41.address)) {
+        b.conditioning.failed = true;
+    }
 
     // The light sensor starts at its least sensitive range after every power-up (Vishay's application
     // note 80201), first trigger in the next tick (Vishay's example waits 1 s after switching on).
@@ -721,15 +808,41 @@ void init_sensors(Bus &b)
     }
 }
 
-// Releases the bus and switches the sensor rail off (board.h: the bus driver must be gone before the
-// rail goes off).
+// Leave the actual rail state alone if a transition failed. Do not retry it blindly.
+[[noreturn]] void stop_sensing(const char *reason)
+{
+    g_rail_fault = true;
+    g_working = false;
+    SensorStatus failed{SensorState::Failed, SensorState::Failed, SensorState::Failed,
+                        SensorState::Failed, std::nullopt, std::nullopt};
+    if (g_parts.light_sensor) {
+        failed.veml6031 = SensorState::Failed;
+    }
+    if (g_parts.microphone) {
+        failed.ics43434 = SensorState::Failed;
+    }
+    g_status = pack(failed);
+    ESP_LOGE(kTag, "%s, sensing suspended until reset", reason);
+    for (;;) {
+        esp_task_wdt_reset();
+        vTaskDelay(kTick);
+    }
+}
+
 void switch_rail_off(Bus &b)
 {
     // The microphone's clocks first: stopped and held low before its supply goes (sensors/microphone.h).
-    mic::before_rail_off();
-    b.bus.close();
+    if (!mic::before_rail_off()) {
+        stop_sensing("microphone stop failed");
+    }
+    if (b.bus.close() != ESP_OK) {
+        stop_sensing("sensor bus release failed");
+    }
     if (const esp_err_t err = board::set_sensor_rail(false); err != ESP_OK) {
-        ESP_LOGE(kTag, "sensor rail not switched off: %s", esp_err_to_name(err));
+        stop_sensing("sensor rail disable failed");
+    }
+    if (g_cutoff) {
+        esp_timer_stop(g_cutoff);
     }
 }
 
@@ -739,14 +852,21 @@ void switch_rail_off(Bus &b)
 void switch_rail_on(Bus &b)
 {
     if (const esp_err_t err = board::set_sensor_rail(true); err != ESP_OK) {
-        ESP_LOGE(kTag, "sensor rail not switched on: %s", esp_err_to_name(err));
+        stop_sensing("sensor rail enable failed");
     }
     wait_ms(kPowerUpMs);
     esp_task_wdt_reset();
-    mic::after_rail_on();
-    open_bus(b.bus);
+    const bool responding = open_bus(b.bus);
     if (b.bus.is_open()) {
         init_sensors(b);
+    }
+    if (b.mic_watched() && !responding) {
+        stop_sensing("sensor supply unconfirmed after restart");
+    }
+    if (b.mic_watched()) {
+        mic::after_rail_on();
+    } else if (responding) {
+        start_microphone(b);
     }
     for (Health *h : b.watched()) {
         h->rail_cycled();
@@ -755,16 +875,20 @@ void switch_rail_on(Bus &b)
 }
 
 // Recovery: switches the sensor rail off and on, and sets everything up again. Takes about 2.5 s.
-void cycle_rail(Bus &b)
+bool cycle_rail(Bus &b)
 {
     switch_rail_off(b);
     wait_ms(kRailOffMs);
     esp_task_wdt_reset();
+    if (!g_rail.wanted()) {
+        return false;
+    }
     switch_rail_on(b);
+    return true;
 }
 
 // Logs which sensors are stuck, then cycles the rail.
-void recover(Bus &b, const RailRecovery &recovery)
+bool recover(Bus &b, const RailRecovery &recovery)
 {
     char names[80] = {};
     std::size_t used = 0;
@@ -779,7 +903,7 @@ void recover(Bus &b, const RailRecovery &recovery)
     }
     ESP_LOGW(kTag, "recovery %" PRIu32 ": %s not working; switching the sensor rail off and on",
              recovery.count(), b.bus.is_open() ? names : "sensor bus");
-    cycle_rail(b);
+    return cycle_rail(b);
 }
 
 // RTC memory survives a software reset, panic and watchdog reset, but not a power cut or
@@ -797,9 +921,10 @@ public:
     // At start, before the first sample: takes over the state from before a software reset.
     void start(GasIndex &voc)
     {
-        const std::optional<GasIndexState> kept = rtc_memory_survived() ? unseal(g_rtc_voc) : std::nullopt;
+        const std::optional<GasIndexState> kept = rtc_memory_survived() ? unseal(g_rtc_voc, esp_rtc_get_time_us()) : std::nullopt;
         if (kept) {
             // The copy stays as it is until the first sample, should the device reset again.
+            last_sample_us_ = g_rtc_voc.sampled_us;
             voc.restore(*kept);
             keeper_.restored();
             ESP_LOGI(kTag, "SGP41: VOC baseline taken over from before the reset");
@@ -809,23 +934,34 @@ public:
         ESP_LOGI(kTag, "SGP41: no saved VOC baseline; learning the room (about 3 hours)");
     }
 
+    void expire(GasIndex &voc, GasIndex &nox, uint64_t now_us)
+    {
+        if (!expired_ && voc_expired(last_sample_us_, now_us)) {
+            voc = GasIndex(GasIndex::Kind::Voc);
+            nox = GasIndex(GasIndex::Kind::Nox);
+            keeper_ = {};
+            g_rtc_voc = {};
+            expired_ = true;
+        }
+    }
+
     // Once a tick. `sampled`: the algorithm got a sample this tick.
-    void tick(GasIndex &voc, bool sampled, uint32_t uptime_s)
+    void tick(GasIndex &voc, bool sampled, uint64_t now_us)
     {
         if (sampled) {
+            expired_ = false;
             keeper_.sample();
-            last_sample_s_ = uptime_s;
+            last_sample_us_ = now_us;
             if (keeper_.mature()) {
-                g_rtc_voc = seal(voc.state());
+                g_rtc_voc = seal(voc.state(), now_us);
             }
-        } else if (uptime_s - last_sample_s_ > kVocMaxGapS) {
-            g_rtc_voc = RtcVocBaseline{};  // no samples for 10 minutes: no longer resumable
         }
     }
 
 private:
+    bool expired_ = false;
     VocBaselineKeeper keeper_;
-    uint32_t last_sample_s_ = 0;
+    uint64_t last_sample_us_ = 0;
 };
 
 // The ESP32-C6's own temperature sensor: how warm the main heat source on the board runs, next to
@@ -994,9 +1130,9 @@ bool measure(Bus &b, uint32_t tick)
     step_veml6031(b, tick, level);
 
     // After the SHT45, whose reading of this tick compensates it.
-    const bool sampled = g_settings.sgp41 && step_sgp41(b.sgp41, g_voc_index, g_nox_index, b.sgp41_health,
-                                                        b.sgp41_conditioning_left,
-                                                        sht_ok ? &sht_reading : nullptr, level);
+    const bool sampled = g_settings.sgp41 &&
+                         step_sgp41(b.sgp41, g_voc_index, g_nox_index, b.sgp41_health, b.conditioning,
+                                    sht_ok ? &sht_reading : nullptr, level);
 
     // Last in the tick, so that even the first shot gets the pressure just read.
     switch (g_settings.scd41) {
@@ -1035,7 +1171,11 @@ void task(void *)
                  format_offset_db(g_settings.ics43434_offset_tenths_db).text);
     }
 
-    open_bus(g_bus.bus);
+    const bool responding = open_bus(g_bus.bus);
+    // A response is evidence of island power, not proof of the microphone's local supply.
+    if (responding) {
+        start_microphone(g_bus);
+    }
     if (g_bus.bus.is_open()) {
         init_sensors(g_bus);
     }
@@ -1043,12 +1183,15 @@ void task(void *)
     g_chip_temperature.start();
 
     TickType_t last_wake = xTaskGetTickCount();
-    bool rail_on = true;  // switched off only by set_sensor_rail(); a recovery leaves it on
+    bool rail_on = true;
     for (uint32_t tick = 1;; ++tick) {
         vTaskDelayUntil(&last_wake, kTick);
         esp_task_wdt_reset();
 
-        if (const bool wanted = g_rail_wanted; wanted != rail_on) {
+        if (g_cutoff_tripped.load()) {
+            stop_sensing("conditioning cutoff tripped");
+        }
+        if (const bool wanted = g_rail.wanted(); wanted != rail_on) {
             rail_on = wanted;
             if (wanted) {
                 ESP_LOGI(kTag, "sensor rail on again (measuring command); setting the sensors up");
@@ -1060,8 +1203,10 @@ void task(void *)
             last_wake = xTaskGetTickCount();  // no burst of ticks to catch up afterwards
         }
 
+        g_rail.complete(rail_on);
+        g_voc_keeper.expire(g_voc_index, g_nox_index, esp_rtc_get_time_us());
         const bool sampled = rail_on && g_bus.bus.is_open() && measure(g_bus, tick);
-        g_voc_keeper.tick(g_voc_index, sampled, uptime_s());
+        g_voc_keeper.tick(g_voc_index, sampled, esp_rtc_get_time_us());
         if (const auto chip_mc = g_chip_temperature.read()) {
             std::lock_guard<std::mutex> lock(g_snapshot_lock);
             g_snapshot.add_chip_temperature(*chip_mc);
@@ -1085,7 +1230,7 @@ void task(void *)
         g_working = !stuck && !g_bus.any_missing();
         g_status = pack(g_bus.status());
         if (g_recovery.due(uptime_s(), stuck, g_bus.all_working())) {
-            recover(g_bus, g_recovery);
+            rail_on = recover(g_bus, g_recovery);
             last_wake = xTaskGetTickCount();  // no burst of ticks to catch up afterwards
         }
     }
@@ -1095,9 +1240,11 @@ void task(void *)
 
 bool working() { return g_working; }
 
-void set_sensor_rail(bool on) { g_rail_wanted = on; }
+void set_sensor_rail(bool on) { g_rail.request(on); }
 
-bool sensor_rail_wanted() { return g_rail_wanted; }
+bool sensor_rail_applied(bool actual) { return g_rail.applied(actual); }
+
+bool rail_fault() { return g_rail_fault || g_cutoff_tripped; }
 
 SensorSnapshot take_snapshot()
 {
@@ -1126,14 +1273,12 @@ esp_err_t start_task(const SensorSettings &settings)
         std::lock_guard<std::mutex> lock(g_snapshot_lock);
         g_snapshot.set_co2_max_age(co2_max_age_s(g_settings));
     }
-    // The microphone before the sensor task, so that the sensor task's rail cycles find it either
-    // running or not started, never in between.
-    if (g_parts.microphone && g_settings.ics43434) {
-        // A microphone that cannot start costs only its levels; its state is then "failed", and it
-        // counts as a sensor fault.
-        if (const esp_err_t err = mic::start(g_settings); err != ESP_OK) {
-            ESP_LOGE(kTag, "ICS-43434: not started: %s", esp_err_to_name(err));
-        }
+    if (g_settings.sgp41) {
+        esp_timer_create_args_t args{};
+        args.callback = conditioning_timeout;
+        args.name = "sgp_cutoff";
+        ESP_RETURN_ON_ERROR(esp_timer_create(&args, &g_cutoff), kTag, "heater cutoff");
+        ESP_RETURN_ON_ERROR(esp_register_shutdown_handler(stop_conditioning_on_restart), kTag, "heater shutdown");
     }
     const BaseType_t ok = xTaskCreate(task, "sensors", kStackBytes, nullptr, kPriority, nullptr);
     ESP_RETURN_ON_FALSE(ok == pdPASS, ESP_ERR_NO_MEM, kTag, "task create");

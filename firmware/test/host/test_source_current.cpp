@@ -173,10 +173,64 @@ TEST(SourceTracker, TwoWeakReadingsRevokeEvenAcrossThreshold)
 
 TEST(SourceCurrent, RecoveryOnlyTrustsMatchingRetainedResetHistory)
 {
-    using board::PowerHistory;
-    EXPECT_FALSE(board::recovery_required(PowerHistory::Clear, true, false));
-    EXPECT_TRUE(board::recovery_required(PowerHistory::Brownout, true, false));
-    EXPECT_FALSE(board::recovery_required(PowerHistory::Brownout, false, false));
-    EXPECT_TRUE(board::recovery_required(PowerHistory::LostGrant, false, true));
-    EXPECT_FALSE(board::recovery_required(PowerHistory::LostGrant, false, false));
+    using enum board::PowerHistory;
+    EXPECT_EQ(board::recovery_state(Clear, true, false), Clear);
+    EXPECT_EQ(board::recovery_state(Brownout, true, false), Lockout);
+    EXPECT_EQ(board::recovery_state(Brownout, false, false), Clear);
+    EXPECT_EQ(board::recovery_state(LostGrant, false, true), LostGrant);
+    EXPECT_EQ(board::recovery_state(LostGrant, false, false), Clear);
+    EXPECT_EQ(board::recovery_state(Lockout, false, true), Lockout);
+}
+
+TEST(SourceCurrent, RestoredSupplyCannotGrantADifferentSource)
+{
+    using enum board::PowerHistory;
+    using enum board::SourceCurrent;
+    using enum board::PowerMode;
+    EXPECT_EQ(board::restored_mode(LostGrant, A3_0, false, false, false), TypeC);
+    EXPECT_EQ(board::restored_mode(LostGrant, A1_5, true, false, false), SetupOnly);
+    EXPECT_EQ(board::restored_mode(LostGrant, Default, true, false, true), Restricted);
+    EXPECT_EQ(board::restored_mode(LostDedicated, Default, true, false, true), DedicatedUsbA);
+    EXPECT_EQ(board::restored_mode(LostDedicated, Default, true, true, true), Restricted);
+    EXPECT_EQ(board::restored_mode(LostDedicated, Default, false, false, true), Restricted);
+    EXPECT_EQ(board::restored_mode(Lockout, A3_0, true, false, true), Restricted);
+}
+
+TEST(SourceCurrent, RecoveryRestartsWindowAfterGlitchOrStall)
+{
+    using enum board::SourceCurrent;
+    board::RecoveryWindow window;
+    for (int t = 0; t < 5'000'000; t += 10'000) {
+        ASSERT_EQ(window.feed(A3_0, t), Unknown);
+    }
+    EXPECT_EQ(window.feed(A3_0, 5'000'000), A3_0);
+    EXPECT_EQ(window.feed(A3_0, 5'100'000), Unknown);
+    EXPECT_EQ(window.feed(Default, 5'110'000), Unknown);
+    EXPECT_EQ(window.feed(A3_0, 5'120'000), Unknown);
+}
+
+TEST(SourceCurrent, WithdrawalLimitsRetriesAndRemembersHostVeto)
+{
+    using enum board::PowerHistory;
+    using enum board::PowerMode;
+    EXPECT_EQ(board::on_withdrawal(Clear, DedicatedUsbA, true), Lockout);
+    EXPECT_EQ(board::on_withdrawal(Clear, DedicatedUsbA, false), LostDedicated);
+    EXPECT_EQ(board::on_withdrawal(LostDedicated, DedicatedUsbA, false), Lockout);
+    EXPECT_EQ(board::on_withdrawal(Clear, TypeC, false), LostGrant);
+    EXPECT_EQ(board::on_withdrawal(LostGrant, TypeC, false), Lockout);
+}
+
+TEST(PowerRecovery, RollbackDoesNotRenewTheRetryOrPermitChargerFallback)
+{
+    using enum board::PowerHistory;
+    for (auto tag : {LostGrant, LostDedicated, Lockout}) {
+        auto rtc = tag;
+        for (int boot = 0; boot < 3; ++boot) {
+            const auto state = board::recovery_state(rtc, false, true);
+            EXPECT_EQ(state, tag);
+            rtc = board::retain_history(state, false);
+        }
+    }
+    EXPECT_EQ(board::retain_history(board::recovery_state(Brownout, true, false), true), Lockout);
+    EXPECT_EQ(board::recovery_state(Lockout, true, false), Lockout);
 }

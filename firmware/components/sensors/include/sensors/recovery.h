@@ -10,9 +10,28 @@
 #pragma once
 
 #include <algorithm>
+#include <atomic>
 #include <cstdint>
 
 namespace sensors {
+
+// The app serializes commands. Only the sensor task can acknowledge one,
+// after it has finished switching and initializing the rail.
+class RailRequest {
+public:
+    void request(bool on) { state_ = on ? Enable : Disable; }
+    bool wanted() const { return (state_.load() & 1u) != 0; }
+    void complete(bool on)
+    {
+        unsigned expected = on ? Enable : Disable;
+        state_.compare_exchange_strong(expected, on ? On : Off);
+    }
+    bool applied(bool actual) const { return state_.load() == (actual ? On : Off); }
+
+private:
+    enum : unsigned { Off = 0, On = 1, Disable = 2, Enable = 3 };
+    std::atomic<unsigned> state_{On};
+};
 
 // A sensor as the state message reports it (`<sensor>_state`, the names in state_name()).
 enum class SensorState : uint8_t {

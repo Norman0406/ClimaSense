@@ -28,6 +28,17 @@ std::vector<int> used_pins(const PinMap &m)
 
 // --- The board ID ---------------------------------------------------------------------------------
 
+TEST(BoardId, RejectAmbiguousAndChangedIdentityBeforeSelectingPins)
+{
+    using enum board::Revision;
+    EXPECT_TRUE(board::valid_identity(R1_0, R1_0, 0));
+    EXPECT_TRUE(board::valid_identity(R2_0, R2_0, static_cast<uint8_t>(R2_0)));
+    EXPECT_FALSE(board::valid_identity(R1_0, R1_0, static_cast<uint8_t>(R2_0)));
+    EXPECT_FALSE(board::valid_identity(R2_0, R1_0, 0));
+    EXPECT_FALSE(board::valid_identity(Unknown, Unknown, 0));
+    EXPECT_FALSE(board::valid_identity(R2_0, R2_0, 255));
+}
+
 TEST(BoardId, OpenPinIsRevision1)
 {
     EXPECT_EQ(board::classify_board_id(true, false), Revision::R1_0);

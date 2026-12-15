@@ -32,12 +32,18 @@ struct RtcVocBaseline {
     int32_t mean;
     int32_t std;
     uint32_t check;
+    uint64_t sampled_us;
 };
 static_assert(std::is_trivially_default_constructible_v<RtcVocBaseline>);
 
-RtcVocBaseline seal(const GasIndexState &state);
+RtcVocBaseline seal(const GasIndexState &state, uint64_t sampled_us);
 // The state, if the copy is intact and plausible.
-std::optional<GasIndexState> unseal(const RtcVocBaseline &copy);
+std::optional<GasIndexState> unseal(const RtcVocBaseline &copy, uint64_t now_us);
+
+constexpr bool voc_expired(uint64_t sampled_us, uint64_t now_us)
+{
+    return now_us < sampled_us || now_us - sampled_us > kVocMaxGapS * 1'000'000ULL;
+}
 
 // Counts how long the algorithm has been learning, and says when its state may be kept.
 class VocBaselineKeeper {

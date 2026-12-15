@@ -14,6 +14,7 @@
 #include "esp_log.h"
 #include "esp_rom_sys.h"
 #include "esp_timer.h"
+#include "nvs.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -29,7 +30,8 @@ constexpr uint32_t kIdSettleUs = 100;
 
 Revision g_revision = Revision::Unknown;
 const PinMap *g_pins = &kPinsUnknown;
-bool g_sensor_rail_on = true;
+std::atomic<bool> g_sensor_rail_on{false};
+std::atomic<bool> g_sensor_inhibited{false};
 int64_t g_sensor_rail_on_since_us = 0;
 bool g_qwiic_rail_on = false;
 std::atomic<bool> g_radar_supply_on{false};
@@ -40,7 +42,9 @@ std::atomic<bool> g_no_radar{false};
 std::atomic<bool> g_host_seen{false};
 // No flash writes on a collapsing supply. Only trust retained tags on the matching reset path.
 RTC_NOINIT_ATTR PowerHistory g_power_history;
-bool g_recovery = false;
+PowerHistory g_recovery = PowerHistory::Clear;
+RecoveryWindow g_window;  // owned by the source task
+std::atomic<SourceCurrent> g_stable{SourceCurrent::Unknown};
 adc_oneshot_unit_handle_t g_adc = nullptr;
 adc_cali_handle_t g_adc_cali = nullptr;
 adc_channel_t g_cc_channel{};
@@ -148,8 +152,9 @@ constexpr int kSwitchedSignals[] = {
 
 [[noreturn]] void shed_and_restart()
 {
-    g_mode = PowerMode::Restricted;
-    g_power_history = PowerHistory::LostGrant;
+    const auto previous = g_mode.exchange(PowerMode::Restricted);
+    // Only one retry per power cycle. Never transfer a USB-C grant to a default port.
+    g_power_history = on_withdrawal(g_recovery, previous, g_host_seen.load());
     for (int pin : kSwitchedSignals) {
         gpio_set_direction(gpio(pin), GPIO_MODE_INPUT);
         gpio_set_pull_mode(gpio(pin), GPIO_FLOATING);
@@ -171,6 +176,7 @@ void watch_source_once()
     int mv = 0;
     const auto reading = read_cc_mv(mv) == ESP_OK ? classify_cc_mv(mv) : SourceCurrent::Unknown;
     const auto now = qualified_source(g_tracker.feed(reading), reading);
+    g_stable = g_window.feed(now == reading ? now : SourceCurrent::Unknown, esp_timer_get_time());
     g_source = now;
     const auto mode = g_mode.load();
     // Qualification is debounced. Withdrawal acts on the first unsafe poll.
@@ -192,8 +198,8 @@ void source_task(void *)
 void start_source_watch()
 {
     const auto reason = esp_reset_reason();
-    g_recovery = recovery_required(g_power_history, reason == ESP_RST_BROWNOUT, reason == ESP_RST_SW);
-    g_power_history = reason == ESP_RST_BROWNOUT ? PowerHistory::Brownout : PowerHistory::Clear;
+    g_recovery = recovery_state(g_power_history, reason == ESP_RST_BROWNOUT, reason == ESP_RST_SW);
+    g_power_history = retain_history(g_recovery, reason == ESP_RST_BROWNOUT);
     if (setup_cc_adc() != ESP_OK ||
         xTaskCreate(source_task, "usb_source", 3072, nullptr, configMAX_PRIORITIES - 2, nullptr) != pdPASS) {
         ESP_LOGE(kTag, "USB source monitor unavailable, staying in programming mode");
@@ -236,24 +242,45 @@ esp_err_t init()
 {
     Revision revision = Revision::Unknown;
     ESP_RETURN_ON_ERROR(detect(revision), kTag, "board ID");
+    Revision repeated = Revision::Unknown;
+    ESP_RETURN_ON_ERROR(detect(repeated), kTag, "repeat board ID");
+    // Bind this installation before driving any revision-specific outputs.
+    nvs_handle_t handle{};
+    ESP_RETURN_ON_ERROR(nvs_open("hardware", NVS_READWRITE, &handle), kTag, "hardware identity");
+    uint8_t stored = 0;
+    esp_err_t err = nvs_get_u8(handle, "revision", &stored);
+    const bool fresh = err == ESP_ERR_NVS_NOT_FOUND;
+    if (fresh) {
+        err = ESP_OK;
+    }
+    if (err == ESP_OK && ((!fresh && stored == 0) || !valid_identity(revision, repeated, stored))) {
+        err = ESP_ERR_INVALID_STATE;
+    }
+    if (err == ESP_OK && fresh) {
+        err = nvs_set_u8(handle, "revision", static_cast<uint8_t>(revision));
+        if (err == ESP_OK) {
+            err = nvs_commit(handle);
+        }
+    }
+    nvs_close(handle);
+    ESP_RETURN_ON_ERROR(err, kTag, "board identity unverified");
     g_revision = revision;
     g_pins = &pin_map(revision);
-    if (revision == Revision::Unknown) {
-        // Nothing but the LED and the button: on a board this firmware does not know, any other pin
-        // may be something else than it is on 1.0 or 2.0. The rails stay as their resistors hold them.
-        ESP_LOGE(kTag, "board ID not known to this firmware: sensors and rails left alone; "
-                       "install a newer firmware");
-        return ESP_OK;
-    }
-
     // Rev 2.0 must qualify the source before enabling the sensors and 3.3 V radar.
     const bool switched = g_pins->cc_sense != kNoPin;
-    ESP_RETURN_ON_ERROR(config_output(g_pins->sens_en, !switched), kTag, "SENS_EN");
-    g_sensor_rail_on = !switched;
-    if (switched) {
-        ESP_RETURN_ON_ERROR(release_pins(g_pins->i2c_sens_sda, g_pins->i2c_sens_scl), kTag, "sensor bus");
-    } else {
-        g_sensor_rail_on_since_us = esp_timer_get_time();
+    ESP_RETURN_ON_ERROR(config_output(g_pins->sens_en, false), kTag, "SENS_EN");
+    if (!switched) {
+        // Release any emergency holds left by the gas conditioning deadline.
+        for (int pin : {g_pins->i2c_sens_sda, g_pins->i2c_sens_scl, g_pins->sens_en}) {
+            ESP_RETURN_ON_ERROR(gpio_hold_dis(gpio(pin)), kTag, "release sensor pin");
+        }
+    }
+    ESP_RETURN_ON_ERROR(release_pins(g_pins->i2c_sens_sda, g_pins->i2c_sens_scl), kTag, "sensor bus");
+    if (!switched) {
+        // Rev 1 pulls SENS_EN high during reset. End any interrupted heater
+        // cycle with the same off interval as a sensor recovery before reuse.
+        vTaskDelay(pdMS_TO_TICKS(1000) + 1);
+        ESP_RETURN_ON_ERROR(set_sensor_rail(true), kTag, "sensor power after reset");
     }
     // The Qwiic bus's pins (revision 1.0) and the radar's serial lines (2.0) as plain inputs, as
     // set_qwiic_rail(false) and set_radar_supply(false) leave them. They are among IO18 to IO23, which
@@ -314,8 +341,34 @@ Revision revision() { return g_revision; }
 
 const PinMap &pins() { return *g_pins; }
 
+void inhibit_sensor_rail()
+{
+    // The timer task cannot wait for the bus or microphone tasks. Like source
+    // withdrawal, isolate even an active peripheral before disabling its rail.
+    g_sensor_inhibited = true;
+    for (int pin : {g_pins->i2c_sens_sda, g_pins->i2c_sens_scl, g_pins->mic_sck,
+                    g_pins->mic_ws, g_pins->mic_sd, g_pins->radar_tx, g_pins->radar_rx}) {
+        if (pin != kNoPin) {
+            gpio_set_direction(gpio(pin), GPIO_MODE_INPUT);
+            gpio_set_pull_mode(gpio(pin), GPIO_FLOATING);
+            gpio_hold_en(gpio(pin));
+        }
+    }
+    if (g_pins->radar_en != kNoPin) {
+        gpio_set_level(gpio(g_pins->radar_en), 0);
+        gpio_hold_en(gpio(g_pins->radar_en));
+        g_radar_supply_on = false;
+    }
+    gpio_set_level(gpio(g_pins->sens_en), 0);
+    gpio_hold_en(gpio(g_pins->sens_en));
+    g_sensor_rail_on = false;
+}
+
 esp_err_t set_sensor_rail(bool on)
 {
+    if (g_sensor_inhibited.load()) {
+        return ESP_ERR_INVALID_STATE;
+    }
     if (g_pins->sens_en == kNoPin) {
         return ESP_ERR_NOT_SUPPORTED;
     }
@@ -359,7 +412,9 @@ SourceCurrent source_current() { return g_source.load(); }
 PowerMode admit_power(bool dedicated, bool no_radar)
 {
     g_no_radar = no_radar;
-    const auto mode = power_mode(g_source.load(), dedicated, g_host_seen.load(), g_recovery, no_radar);
+    const auto mode = g_recovery == PowerHistory::Clear
+                          ? power_mode(g_source.load(), dedicated, g_host_seen.load(), false, no_radar)
+                          : restored_mode(g_recovery, g_stable.load(), dedicated, g_host_seen.load(), no_radar);
     g_mode = mode;
     // A poll may have withdrawn the source between the initial read and publication.
     if (!still_powered(mode, g_source.load(), g_host_seen.load(), no_radar)) {
@@ -367,6 +422,11 @@ PowerMode admit_power(bool dedicated, bool no_radar)
         return PowerMode::Restricted;
     }
     return mode;
+}
+
+bool awaiting_restoration()
+{
+    return g_recovery == PowerHistory::LostGrant || g_recovery == PowerHistory::LostDedicated;
 }
 
 PowerMode active_power() { return g_mode.load(); }
@@ -378,7 +438,8 @@ bool load_power_allowed()
 
 bool radar_power_allowed()
 {
-    return permits_loads(g_mode.load(), g_source.load(), g_host_seen.load(), g_no_radar.load(), true);
+    return !g_sensor_inhibited.load() &&
+           permits_loads(g_mode.load(), g_source.load(), g_host_seen.load(), g_no_radar.load(), true);
 }
 
 esp_err_t set_radar_supply(bool on)

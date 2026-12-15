@@ -110,7 +110,11 @@ PanelResult Ssd1680::update(uint8_t sequence, uint32_t timeout_ms)
     }
     // Even a failed SPI transfer might have delivered the activation command.
     // Never issue sleep while BUSY is high. Sleep mode 1 holds BUSY high until reset.
-    if (!send(kMasterActivation) || !bus_.wait_idle(timeout_ms) || !send(kDeepSleepMode, {0x01})) {
+    // Allow one extra reset-timeout window for a late BUSY release within
+    // the 20 s startup budget. Never repeat activation or sleep blindly.
+    if (!send(kMasterActivation) ||
+        (!bus_.wait_idle(timeout_ms) && !bus_.wait_idle(kResetTimeoutMs)) ||
+        !send(kDeepSleepMode, {0x01})) {
         return std::unexpected(PanelError::PowerUnknown);
     }
     return {};

@@ -226,3 +226,21 @@ TEST(SensorHealth, FailuresTotalOnlyEverGrows)
     EXPECT_EQ(h.failures(), 2u);
     EXPECT_EQ(h.failures_total(), 4u);
 }
+
+TEST(RailRequest, RecoveryPauseCannotAcknowledgeAnOffCommand)
+{
+    sensors::RailRequest rail;
+    EXPECT_TRUE(rail.applied(true));
+    EXPECT_FALSE(rail.applied(false));
+    rail.request(false);
+    EXPECT_FALSE(rail.wanted());
+    EXPECT_FALSE(rail.applied(false));
+    rail.complete(true);
+    EXPECT_FALSE(rail.applied(true));
+    rail.complete(false);
+    EXPECT_TRUE(rail.applied(false));
+    rail.request(true);
+    EXPECT_FALSE(rail.applied(true));
+    rail.complete(true);
+    EXPECT_TRUE(rail.applied(true));
+}

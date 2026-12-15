@@ -32,32 +32,45 @@ uint16_t signal(uint32_t t, int32_t mean)
 
 TEST(VocBaselineRtc, SealedStateComesBackUnchanged)
 {
-    const std::optional<GasIndexState> back = unseal(seal(kState));
+    const std::optional<GasIndexState> back = unseal(seal(kState, 100), 101);
     ASSERT_TRUE(back.has_value());
     EXPECT_EQ(*back, kState);
 }
 
+TEST(VocBaselineRtc, RestoringWithoutSamplingNeverExtendsTheDeadline)
+{
+    constexpr uint64_t start = 12'000'000'000ULL;
+    auto copy = seal(kState, start);
+    EXPECT_TRUE(unseal(copy, start + 360'000'000));
+    EXPECT_TRUE(unseal(copy, start + 600'000'000));
+    EXPECT_FALSE(unseal(copy, start + 600'000'001));
+    EXPECT_FALSE(unseal(copy, start + 720'000'000));
+    EXPECT_FALSE(unseal(copy, start - 1));
+    copy.sampled_us += 1;
+    EXPECT_FALSE(unseal(copy, start + 2));
+}
+
 TEST(VocBaselineRtc, GarbageIsRejected)
 {
-    EXPECT_FALSE(unseal(RtcVocBaseline{}).has_value());  // cleared
+    EXPECT_FALSE(unseal(RtcVocBaseline{}, 101).has_value());  // cleared
 
-    RtcVocBaseline copy = seal(kState);
+    RtcVocBaseline copy = seal(kState, 100);
     copy.mean ^= 1;  // one bit flipped
-    EXPECT_FALSE(unseal(copy).has_value());
+    EXPECT_FALSE(unseal(copy, 101).has_value());
 
-    copy = seal(kState);
+    copy = seal(kState, 100);
     copy.magic ^= 0x100;
-    EXPECT_FALSE(unseal(copy).has_value());
+    EXPECT_FALSE(unseal(copy, 101).has_value());
 
-    copy = seal(kState);
+    copy = seal(kState, 100);
     copy.check += 1;
-    EXPECT_FALSE(unseal(copy).has_value());
+    EXPECT_FALSE(unseal(copy, 101).has_value());
 }
 
 TEST(VocBaselineRtc, ImplausibleStateIsRejectedEvenWithAValidChecksum)
 {
-    EXPECT_FALSE(unseal(seal(GasIndexState{0, 100})).has_value());
-    EXPECT_FALSE(unseal(seal(GasIndexState{100, -1})).has_value());
+    EXPECT_FALSE(unseal(seal(GasIndexState{0, 100}, 100), 101).has_value());
+    EXPECT_FALSE(unseal(seal(GasIndexState{100, -1}, 100), 101).has_value());
 }
 
 TEST(VocBaselineKeeper, MatureAfterThreeHoursOfSamples)

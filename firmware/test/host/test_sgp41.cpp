@@ -201,3 +201,19 @@ TEST_F(Sgp41Test, TurnHeaterOffSendsItsCommand)
     EXPECT_CALL(bus, write(0x59, Bytes({0x36, 0x15}))).WillOnce(Return(kOk));
     EXPECT_TRUE(sgp.turn_heater_off());
 }
+
+TEST(Sgp41Conditioning, DeadlineUsesElapsedTimeEvenWithFailedOrDelayedTicks)
+{
+    using sensors::Conditioning;
+    using enum Conditioning::Step;
+    Conditioning phase;
+    EXPECT_EQ(phase.next(100), Start);
+    phase.start_us = 100;
+    EXPECT_EQ(phase.next(8'000'100), Condition);
+    EXPECT_EQ(phase.next(9'000'100), Measure);
+    EXPECT_EQ(phase.next(9'500'100), Abort);
+    phase.measuring = true;
+    EXPECT_EQ(phase.next(15'000'100), Measure);
+    phase.failed = true;
+    EXPECT_EQ(phase.next(15'000'100), Abort);
+}

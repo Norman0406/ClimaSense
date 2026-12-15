@@ -29,11 +29,13 @@ SensorSnapshot take_snapshot();
 // it at its next tick, within a second. Off: it stops the microphone's clocks, closes the bus and
 // switches the rail off, then reads only the chip's own temperature, reports every sensor as "off",
 // counts no sensor fault and recovers nothing. On: it switches the rail on and, after the sensors'
-// power-up time, sets them up again as after a recovery (the SGP41 conditions for 10 s again, the SCD41
-// starts a new shot; the gas index algorithms keep what they learned). Not stored: the rail is on after
+// power-up time, sets them up again as after a recovery (the SGP41 conditions again, the SCD41
+// starts a new shot; gaps over ten minutes reset the gas algorithms). Not stored: the rail is on after
 // every start. Thread-safe.
 void set_sensor_rail(bool on);
-// What set_sensor_rail() asked for last; true until it is called. Thread-safe.
-bool sensor_rail_wanted();
+// True after the sensor task has applied the request and the GPIO agrees.
+bool sensor_rail_applied(bool actual);
+// Latched when the sensor task can no longer perform rail commands safely.
+bool rail_fault();
 
 }  // namespace sensors

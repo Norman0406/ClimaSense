@@ -434,14 +434,15 @@ TEST(DisplayRefresh, FirstPictureIsAFullRefresh)
     EXPECT_FALSE(policy.shown());
 }
 
-TEST(DisplayRefresh, NothingToDoForTheScreenThatIsShown)
+TEST(DisplayRefresh, StaticImageHasAWakeupEvenAcrossClockWrap)
 {
     RefreshPolicy policy(kRefreshS);
     const Screen screen = values_screen("a", usual_values(), Notice::None);
-    policy.done(screen, Refresh::Full, 100);
-    const auto decision = policy.decide(screen, 100'000);
-    EXPECT_EQ(decision.refresh, Refresh::None);
-    EXPECT_EQ(decision.retry_in_s, 0u);  // however long ago: no refresh without a change
+    constexpr uint32_t start = UINT32_MAX - 100;
+    policy.done(screen, Refresh::Full, start);
+    constexpr uint32_t due = start + RefreshPolicy::kStaticIntervalS;
+    EXPECT_EQ(policy.decide(screen, due - 1).retry_in_s, 1u);
+    EXPECT_EQ(policy.decide(screen, due).refresh, Refresh::Full);
 }
 
 TEST(DisplayRefresh, AnotherKindOfScreenIsAFullRefreshAtOnce)
@@ -491,14 +492,13 @@ TEST(DisplayRefresh, TheRefreshIntervalIsTheOneGiven)
     }
 }
 
-TEST(DisplayRefresh, FullRefreshOnceTheLastOneIsAnHourAgo)
+TEST(DisplayRefresh, SixthChangeIsFullAndResetsTheCount)
 {
     RefreshPolicy policy(kRefreshS);
     Values values = usual_values();
     policy.done(values_screen("a", values, Notice::None), Refresh::Full, 1000);
     uint32_t now = 1000;
-    // A partial refresh every minute does not move the hour.
-    for (int minute = 1; minute < 60; ++minute) {
+    for (int minute = 1; minute <= 5; ++minute) {
         now += 60;
         values.co2_ppm = 600 + minute;
         const Screen wanted = values_screen("a", values, Notice::None);
@@ -561,6 +561,7 @@ class RecordingBus : public PanelBus {
 public:
     std::vector<std::string> log;
     int fail_command = -1;  // this command byte is refused
+    int late_once = -1;
     int busy_after = -1;    // BUSY never falls after this many waits
 
     void know(const Frame &frame, int number) { frames_.push_back({&frame, number}); }
@@ -592,7 +593,8 @@ public:
     bool wait_idle(uint32_t timeout_ms) override
     {
         log.push_back("wait " + std::to_string(timeout_ms));
-        return waits_++ != busy_after;
+        const int index = waits_++;
+        return index != late_once && (busy_after < 0 || index < busy_after);
     }
 
     void delay_ms(uint32_t ms) override { log.push_back("delay " + std::to_string(ms)); }
@@ -681,7 +683,18 @@ TEST(DisplaySsd1680, BusyAfterActivationBlocksStartupWithoutSendingSleep)
     const PanelResult result = panel.show_full(picture.frame());
     ASSERT_FALSE(result);
     EXPECT_EQ(result.error(), PanelError::PowerUnknown);
-    EXPECT_EQ(bus.log.back(), "wait 15000");
+    EXPECT_EQ(bus.log.back(), "wait 1000");
+}
+
+TEST(DisplaySsd1680, LateReleaseStillCompletesSleepWithoutReactivation)
+{
+    RecordingBus bus;
+    bus.late_once = 2;
+    Ssd1680 panel(bus);
+    Canvas picture;
+    ASSERT_TRUE(panel.show_full(picture.frame()));
+    EXPECT_EQ(bus.log.back(), "10 01");
+    EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "20"), 1);
 }
 
 TEST(DisplaySsd1680, UncertainActivationOrSleepBlocksFurtherRefresh)

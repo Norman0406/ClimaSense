@@ -43,7 +43,7 @@ bool running();
 
 // Called by the sensor task around a rail cycle; return at once if the task does not run.
 // before_rail_off() waits until the clocks are stopped and held low (at most 500 ms).
-void before_rail_off();
+[[nodiscard]] bool before_rail_off();
 void after_rail_on();
 
 // For the sensor task's recovery rule and the state message. Thread-safe.

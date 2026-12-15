@@ -88,19 +88,6 @@ void log_banner()
              diagnostics::reset_reason_name(esp_reset_reason()));
 }
 
-// NVS holds Wi-Fi's calibration data and, from step 7 on, the settings entered in the portal.
-// A full or outdated NVS partition is erased and set up again, as ESP-IDF recommends.
-esp_err_t init_nvs()
-{
-    esp_err_t err = nvs_flash_init();
-    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
-        ESP_LOGW(kTag, "NVS partition unusable (%s), erasing it", esp_err_to_name(err));
-        ESP_ERROR_CHECK(nvs_flash_erase());
-        err = nvs_flash_init();
-    }
-    return err;
-}
-
 // Logs where a settings record came from.
 template <typename Settings>
 void log_loaded(const char *what, const settings::Loaded<Settings> &loaded)
@@ -395,6 +382,31 @@ board::Rgb mode_colour(settings::LedMode mode)
 // sensor task), the Qwiic rail (revision 1.0) and the radar's 5 V (2.0), starts a full refresh of the
 // display, and answers on <base>/<id>/rails
 // with the rails as they are now switched. Nothing is stored.
+// App task only. Leave subsequent requests queued until this one completes.
+bool g_rail_reply_pending = false;
+bool g_pending_refresh = false;
+
+void publish_rail_result()
+{
+    if (sensors::rail_fault()) {
+        telemetry::publish_rails(settings::config_result_json("failed", {}, {}, "sensor rail fault, check board"));
+        g_rail_reply_pending = false;
+        return;
+    }
+    const bool sensors_on = board::sensor_rail_on();
+    if (!sensors::sensor_rail_applied(sensors_on)) {
+        return;
+    }
+    g_rail_reply_pending = false;
+    const std::optional<bool> qwiic_on =
+        board::pins().qwiic_en != board::kNoPin ? std::optional<bool>(board::qwiic_rail_on()) : std::nullopt;
+    const std::optional<bool> radar_on =
+        board::pins().radar_en != board::kNoPin ? std::optional<bool>(board::radar_supply_on()) : std::nullopt;
+    const std::string_view source =
+        board::pins().cc_sense != board::kNoPin ? board::to_string(board::source_current()) : std::string_view{};
+    telemetry::publish_rails(settings::rails_json(sensors_on, qwiic_on, radar_on, g_pending_refresh, source));
+}
+
 void handle_rails_request(const telemetry::RailsRequest &request, bool board_known)
 {
     // A retained command would switch the rails again at every connection, also after a restart.
@@ -419,6 +431,11 @@ void handle_rails_request(const telemetry::RailsRequest &request, bool board_kno
         telemetry::publish_rails(settings::config_result_json("refused", {}, command.error()));
         return;
     }
+    if (sensors::rail_fault() && (command->sensors || command->qwiic.value_or(false) ||
+                                  command->radar.value_or(false) || command->display_refresh)) {
+        telemetry::publish_rails(settings::config_result_json("refused", {}, {}, "sensor rail fault, check board"));
+        return;
+    }
     if (command->qwiic) {
         if (const esp_err_t err = board::set_qwiic_rail(*command->qwiic); err != ESP_OK) {
             ESP_LOGE(kTag, "Qwiic rail not switched: %s", esp_err_to_name(err));
@@ -441,23 +458,11 @@ void handle_rails_request(const telemetry::RailsRequest &request, bool board_kno
     if (command->display_refresh) {
         display::refresh_full();
     }
-    const bool sensors_on = sensors::sensor_rail_wanted();
-    const std::optional<bool> qwiic_on =
-        board::pins().qwiic_en != board::kNoPin ? std::optional<bool>(board::qwiic_rail_on()) : std::nullopt;
-    const std::optional<bool> radar_on =
-        board::pins().radar_en != board::kNoPin ? std::optional<bool>(board::radar_supply_on()) : std::nullopt;
-    if (command->sensors || command->qwiic || command->radar) {
-        // A warning, so that it reaches the log on MQTT next to the values it explains.
-        ESP_LOGW(kTag, "rail command over MQTT: sensor rail %s%s%s (not stored)", sensors_on ? "on" : "off",
-                 qwiic_on ? (*qwiic_on ? ", Qwiic rail on" : ", Qwiic rail off") : "",
-                 radar_on ? (*radar_on ? ", radar 5 V on" : ", radar 5 V off") : "");
-    }
-    if (command->display_refresh) {
-        ESP_LOGI(kTag, "rail command over MQTT: full refresh of the display");
-    }
-    const std::string_view source =
-        board::pins().cc_sense != board::kNoPin ? board::to_string(board::source_current()) : std::string_view{};
-    telemetry::publish_rails(settings::rails_json(sensors_on, qwiic_on, radar_on, command->display_refresh, source));
+    // The sensor task owns the actual transition. Acknowledge it only
+    // after the command reaches the GPIO, without blocking OTA supervision.
+    g_pending_refresh = command->display_refresh;
+    g_rail_reply_pending = true;
+    publish_rail_result();
 }
 
 // The LED mode (settings/led_command.h): sets `led_mode`, which the app task's loop shows, and
@@ -541,10 +546,16 @@ void qualify_power(settings::NvsStore &store, bool dedicated, bool no_radar)
         vTaskDelay(pdMS_TO_TICKS(200));  // CC settling and five 10 ms samples, with scheduling slack
     }
     if (board::admit_power(dedicated, no_radar) == board::PowerMode::Restricted) {
-        ESP_LOGW(kTag, "USB programming only: check source or previous power fault, then reset");
+        const bool retry = board::awaiting_restoration();
+        ESP_LOGW(kTag, "USB programming only: %s", retry ? "waiting for stable source" : "check source and reset");
         for (;;) {
-            if (board::button::wait(portMAX_DELAY) == board::ButtonEvent::LongPress && dedicated) {
+            const auto wait = retry ? pdMS_TO_TICKS(100) : portMAX_DELAY;
+            if (board::button::wait(wait) == board::ButtonEvent::LongPress && dedicated) {
                 cancel();
+                dedicated = false;
+            }
+            if (retry && board::admit_power(dedicated, no_radar) != board::PowerMode::Restricted) {
+                return;
             }
         }
     }
@@ -559,13 +570,17 @@ extern "C" void app_main()
     log_banner();
     diagnostics::report_previous_boot();
 
-    ESP_ERROR_CHECK(board::init());  // reads the board ID: first, before any other pin is set up
+    // Never auto-erase the enrolled identity on NVS errors. Keep USB flashing
+    // available without enabling revision-specific outputs, Wi-Fi or the portal.
+    if (nvs_flash_init() != ESP_OK || board::init() != ESP_OK) {
+        ESP_LOGE(kTag, "storage or board initialization failed, check hardware before programming");
+        return;
+    }
     const bool board_known = board::revision() != board::Revision::Unknown;
     // No update older than the first firmware that knows this board, not even a forced one.
     ota::set_version_floor(board::min_firmware(board::revision()));
     ESP_ERROR_CHECK(board::led::init());
     ESP_ERROR_CHECK(board::button::init());
-    ESP_ERROR_CHECK(init_nvs());
     // A version that failed its trial is remembered, before the first update command can arrive.
     ota::init();
 
@@ -619,7 +634,7 @@ extern "C" void app_main()
                                             esp_app_get_description()->version));
         // The panel driver bounds each attempt. Do not overlap the first boost
         // cycle with charging the sensor and radar rails or starting the radio.
-        // The two reset waits and full refresh allow 17 s in total. Use the
+        // The reset waits, full refresh and late BUSY check allow 18 s in total. Use the
         // configured 20 s task watchdog interval as an outer bound for a stalled bus.
         const int64_t deadline = esp_timer_get_time() + CONFIG_ESP_TASK_WDT_TIMEOUT_S * 1000000LL;
         while (display::startup() == display::Startup::Pending) {
@@ -796,7 +811,9 @@ extern "C" void app_main()
                 }
             }
             // The measuring command for the rails: also while a restart is waiting, it changes nothing stored.
-            if (const auto request = telemetry::take_rails_request()) {
+            if (g_rail_reply_pending) {
+                publish_rail_result();
+            } else if (const auto request = telemetry::take_rails_request()) {
                 handle_rails_request(*request, board_known);
             }
             if (const auto request = telemetry::take_led_request()) {

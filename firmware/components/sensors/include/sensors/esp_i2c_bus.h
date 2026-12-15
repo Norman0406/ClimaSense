@@ -29,7 +29,7 @@ public:
 
     // Removes all devices and deletes the bus, which frees the pins. Must happen before the
     // bus's supply rail is switched off.
-    void close();
+    esp_err_t close();
 
     bool is_open() const { return bus_ != nullptr; }
 

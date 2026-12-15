@@ -2,7 +2,7 @@
 
 **Rev 2.0 · Hold design · Not frozen · Not ordered**
 
-Keep all five assembled boards on hold. Start with voltage stress at the USB input switch and recovery after a supply interruption. No owner decision is pending. No order file is approved.
+Keep all five assembled boards on hold. The firmware and [first-power procedure](rev-2.0-bring-up.md) now include development corrections for REC, ID, GAS, OFF, CAL, REFRESH and FIRST. They await verification. The previous review counts describe the reviewed candidate. No finding is closed by this edit. Recheck recovery, off-state signals, heater timing, radio and display overlap, identification and safe first power before relying on them. No owner decision is pending. No order file is approved.
 
 The [full review of 15 December 2026](rev-2.0-preorder-check-2026-12-15.md) covers `78f6f6d172e47ac7d2fa830f282007a4d2a3ef73`. Its [evidence and comparison hashes](rev-2.0-preorder-evidence-2026-12-15.md) cover regenerated hardware and the corrected fabrication instruction. The [open causes](rev-2.0-preorder-evidence-2026-12-15.md#disposition-by-root-cause) include source and reset limits, partially powered interfaces, gas conditioning, display demand, microphone logic levels, the display tail and assembly tolerances. An interruption can leave the system offline. The model shows possible stress. Its frequency is unknown.
 

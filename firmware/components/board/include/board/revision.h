@@ -10,8 +10,8 @@ namespace board {
 
 enum class Revision : uint8_t {
     Unknown,  // an ID this firmware does not know: only what is the same on every board is used
-    R1_0,
-    R2_0,
+    R1_0 = 1,  // persisted in the hardware identity record
+    R2_0 = 2,
 };
 
 // IO2 is the board ID. It is read twice at start, with the chip's internal pull-up and with its
@@ -21,6 +21,14 @@ enum class Revision : uint8_t {
 //   high both times                        pulled high: a later board  unknown
 //   low with the pull-up, high with the pull-down: not a board         unknown
 Revision classify_board_id(bool high_with_pull_up, bool high_with_pull_down);
+
+// A missing ID resistor on 2.0 is electrically identical to a legacy 1.0.
+// First installation still needs an unpowered inspection before enrollment.
+constexpr bool valid_identity(Revision first, Revision second, uint8_t enrolled)
+{
+    return first != Revision::Unknown && first == second &&
+           (enrolled == 0 || enrolled == static_cast<uint8_t>(first));
+}
 
 // The parts a revision carries beyond revision 1.0's four sensors, known from the board ID alone
 // (like the display's lines: whether a part answers is found out later, by its driver). Revision 2.0

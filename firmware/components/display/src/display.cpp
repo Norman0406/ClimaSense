@@ -80,7 +80,9 @@ void task(void *)
         const RefreshPolicy::Decision decision = policy.decide(wanted, uptime_s());
         if (decision.refresh == Refresh::None) {
             if (decision.retry_in_s > 0) {
-                wait = pdMS_TO_TICKS(decision.retry_in_s * 1000);
+                // Bound the millisecond-to-tick multiplication on 32-bit targets.
+                const uint32_t seconds = decision.retry_in_s > 3600 ? 3600 : decision.retry_in_s;
+                wait = pdMS_TO_TICKS(seconds * 1000);
             }
             continue;
         }

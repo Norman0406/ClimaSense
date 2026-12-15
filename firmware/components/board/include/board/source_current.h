@@ -33,13 +33,48 @@ SourceCurrent classify_cc_mv(int node_mv);
 std::string_view to_string(SourceCurrent current);
 
 // RTC memory can be lost on complete power removal. Never use it to grant power.
-enum class PowerHistory : uint32_t { Clear = 0, Brownout = 0x42524f57, LostGrant = 0x4c4f5354 };
+enum class PowerHistory : uint32_t {
+    Clear = 0, Brownout = 0x42524f57, LostGrant = 0x4c4f5354,
+    LostDedicated = 0x44454449, Lockout = 0x4c4f434b,
+};
 
-constexpr bool recovery_required(PowerHistory previous, bool brownout, bool software_reset)
+constexpr PowerHistory recovery_state(PowerHistory previous, bool brownout, bool software_reset)
 {
-    return (brownout && previous == PowerHistory::Brownout) ||
-           (software_reset && previous == PowerHistory::LostGrant);
+    if (brownout && previous == PowerHistory::Brownout) {
+        return PowerHistory::Lockout;
+    }
+    if ((software_reset || brownout) && (previous == PowerHistory::LostGrant ||
+                           previous == PowerHistory::LostDedicated || previous == PowerHistory::Lockout)) {
+        return previous;
+    }
+    return PowerHistory::Clear;
 }
+
+// Keep a pending restriction through rollback and subsequent software resets.
+constexpr PowerHistory retain_history(PowerHistory recovery, bool brownout)
+{
+    return recovery == PowerHistory::Clear && brownout ? PowerHistory::Brownout : recovery;
+}
+
+// Require five uninterrupted seconds of the same observed class (the existing
+// charger cancellation window). Break continuity after two missed 10 ms polls.
+class RecoveryWindow {
+public:
+    SourceCurrent feed(SourceCurrent sample, int64_t now_us)
+    {
+        if (sample != last_ || now_us - previous_us_ > 30'000) {
+            since_us_ = now_us;
+        }
+        previous_us_ = now_us;
+        last_ = sample;
+        return now_us - since_us_ >= 5'000'000 ? sample : SourceCurrent::Unknown;
+    }
+
+private:
+    SourceCurrent last_ = SourceCurrent::Unknown;
+    int64_t previous_us_ = 0;
+    int64_t since_us_ = 0;
+};
 
 // An A-to-C cable advertises Default. Missing CC never enables the override.
 // Only select the override at startup, never on a downgrade from USB-C.
@@ -60,6 +95,30 @@ constexpr PowerMode power_mode(SourceCurrent current, bool dedicated, bool host_
     }
     return dedicated && !host_seen && current == SourceCurrent::Default
                ? PowerMode::DedicatedUsbA : PowerMode::Restricted;
+}
+
+constexpr PowerHistory on_withdrawal(PowerHistory history, PowerMode previous, bool host_seen)
+{
+    if (history != PowerHistory::Clear || previous == PowerMode::Restricted) {
+        return PowerHistory::Lockout;
+    }
+    if (previous == PowerMode::DedicatedUsbA) {
+        return host_seen ? PowerHistory::Lockout : PowerHistory::LostDedicated;
+    }
+    return PowerHistory::LostGrant;
+}
+
+constexpr PowerMode restored_mode(PowerHistory history, SourceCurrent stable, bool dedicated,
+                                  bool host_seen, bool no_radar)
+{
+    const auto mode = power_mode(stable, dedicated, host_seen, false, no_radar);
+    if (history == PowerHistory::LostDedicated && mode == PowerMode::DedicatedUsbA) {
+        return mode;
+    }
+    if (history == PowerHistory::LostGrant && (mode == PowerMode::TypeC || mode == PowerMode::SetupOnly)) {
+        return mode;
+    }
+    return PowerMode::Restricted;
 }
 
 constexpr bool still_powered(PowerMode mode, SourceCurrent current, bool host_seen, bool no_radar)

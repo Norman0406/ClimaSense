@@ -157,6 +157,26 @@ TEST_F(Scd41Test, SerialNumberIsThreeWords)
     EXPECT_EQ(*serial, 0x123456789ABCull);
 }
 
+TEST_F(Scd41Test, FastShotsRequireVerifiedVolatileDisable)
+{
+    InSequence order;
+    EXPECT_CALL(bus, write(0x62, Bytes({0x23, 0x13}))).WillOnce(Return(kOk));
+    EXPECT_CALL(bus, read(0x62, SizeIs(3))).WillOnce(respond({0x00, 0x01, 0xB0}));
+    EXPECT_CALL(bus, write(0x62, Bytes({0x24, 0x16, 0, 0, 0x81}))).WillOnce(Return(kOk));
+    EXPECT_CALL(bus, write(0x62, Bytes({0x23, 0x13}))).WillOnce(Return(kOk));
+    EXPECT_CALL(bus, read(0x62, SizeIs(3))).WillOnce(respond({0x00, 0x01, 0xB0}));
+    const auto result = scd.ensure_asc(false);
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.error(), SensorError::NotReady);
+}
+
+TEST_F(Scd41Test, AlreadyDisabledNeedsNoWrite)
+{
+    EXPECT_CALL(bus, write(0x62, Bytes({0x23, 0x13}))).WillOnce(Return(kOk));
+    EXPECT_CALL(bus, read(0x62, SizeIs(3))).WillOnce(respond({0, 0, 0x81}));
+    EXPECT_TRUE(scd.ensure_asc(false));
+}
+
 TEST_F(Scd41Test, SelfCalibrationEnabledIsReadAsAWord)
 {
     InSequence order;

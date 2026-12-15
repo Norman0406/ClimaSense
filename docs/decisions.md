@@ -2,6 +2,32 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Firmware corrections after the 15 December 2026 pre-order review
+
+Development choices for the [open causes](hardware/rev-2.0-preorder-evidence-2026-12-15.md#disposition-by-root-cause).
+No change to the USB operating agreement, order hold or accepted risks.
+
+- REC and ID. Permit one recovery attempt after withdrawal with fresh eligible readings
+  for the existing five-second observation window. A gap over 30 ms breaks continuity
+  at the nominal 10 ms poll rate. Preserve the charger class and host veto. A repeated
+  loss locks out. A valid first installation records the revision in NVS. Confirm the
+  physical ID before enrollment because an open resistor can look like a legacy board.
+  Revisit after reset tests, flash stalls, storage migration or bootloader changes.
+- GAS and OFF. Use the [gas sensor conditioning defaults and ten-second ceiling](https://sensirion.com/en/media/documents/5FE8673C/61E96F50/Sensirion_Gas_Sensors_Datasheet_SGP41.pdf#page=9).
+  Target the transition one sampling interval early. Reserve half that interval for
+  a separate software timer to isolate the rail if the transition fails. Stop normal
+  rail cycling on a failed clock or bus release. Verify timer latency, pin states and
+  supply decay separately. No software timer guarantees cutoff during a processor stall.
+- CAL. Keep the default periodic CO₂ schedule. For single shots faster than the
+  [five-minute calibration reference](hardware/rev-2.0-preorder-evidence-2026-12-15.md#decision-audit),
+  require volatile automatic calibration off and read it back. Revisit if long-term
+  accuracy requires calibration in fast mode or the sensor changes.
+- REFRESH. Enforce the panel's five-partial limit and schedule static maintenance
+  one maximum refresh interval before 24 hours. Recheck the higher frequency of full
+  refreshes against the display power budget and actual optical performance.
+- FIRST. Keep first power blocked pending qualified screening across the protected
+  input and converter feedback path. See the [unpowered checks](hardware/rev-2.0-bring-up.md).
+
 ## Rev 2.0 shutdown and reset on 2026-12-15
 
 Engineering choice for the development board. Use a Schottky bypass (D6)
