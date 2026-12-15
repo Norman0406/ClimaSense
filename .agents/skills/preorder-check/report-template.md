@@ -72,5 +72,9 @@ Which ran, which did not and why; their findings and how each was settled (false
 For each prototype test give the expected result, safe procedure, fallback and bring-up link.
 
 ## For Norman at the order
+For each mandatory stop, identify the source or approved requirement, concrete loss it
+prevents and minimum practical proof. Separate normal supplier checks from optional
+assurances. Distinguish what is available before payment, before production release
+and on receipt. Never silently expand an accepted risk or invent supplier obligations.
 For each supplier condition give the evidence required, deadline and stop rule. Cover JLCPCB's placement preview and production file; order options and remarks;
 pre-order parts.
