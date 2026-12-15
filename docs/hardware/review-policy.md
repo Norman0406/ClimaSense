@@ -111,7 +111,7 @@ Apply these project checks after independent review. Record sources and challeng
 assumptions when the package, process or evidence changes. Keep discrepancies visible.
 
 - Rev 1.0 had open pressure-sensor joints after a second mounting drawing was missed.
-  Apply the maker-document rule in `AGENTS.md` to every part, including nominal values
+  Apply the maker-document rule in `PROJECT.md` to every part, including nominal values
   and midpoints. Check the 0.05 mm mask expansion where the project rule applies.
 - Check stencil area ratio ≥ 0.66 and aspect ratio ≥ 1.5, exposed-pad windowing and
   maker coverage (50–80% screening range where unspecified), paste reduction at

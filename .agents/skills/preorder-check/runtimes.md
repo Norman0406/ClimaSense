@@ -36,8 +36,10 @@ What every section must give:
   Select Extra High for `$preorder-check` or Max for `$preorder-check max`.
   Pass the words after the name as arguments. Codex finds the skill
   in `.agents/skills/preorder-check/`; `agents/openai.yaml` keeps Codex from starting it on its own.
-- **Subagents:** Codex's subagents (`spawn_agent`), each spawned fresh with its brief, with the model
-  and reasoning effort set on the spawn. If the spawn tool of your session offers no model or effort
+- **Subagents:** Codex's subagents (`spawn_agent`), each spawned with `fork_turns="none"` and only its private brief, with the model
+  and reasoning effort set on the spawn. Project instructions may still be auto-loaded.
+  Check the launching checkout as well as local main. If the launcher provides older
+  instructions, restart in a fresh session on the verified main checkout. If the spawn tool of your session offers no model or effort
   field, define one custom agent per role in `.codex/agents/` (a TOML file with `model` and
   `model_reasoning_effort`) and ask Norman to add them before the run: they are configuration, not
   part of the run. Codex has been reported to ignore a subagent's configured model and effort on

@@ -5,8 +5,8 @@ description: Read-only review of a ClimaSense hardware change or concern. Use fo
 
 # Routine hardware review
 
-Read `AGENTS.md`, `docs/hardware/current-status.md` and `docs/hardware/review-policy.md`.
-Use `AGENTS.md` for commands and constraints. No edits, regeneration
+Read `PROJECT.md`, `docs/hardware/current-status.md` and `docs/hardware/review-policy.md`.
+Use `PROJECT.md` for commands and constraints. No edits, regeneration
 in the checkout, commits, uploads or orders. Work in a disposable copy for checks that write.
 
 1. Identify the revision, HEAD and local changes. Follow the requested scope. Without a

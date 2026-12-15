@@ -5,7 +5,7 @@ description: Guide the JLCPCB order for a frozen ClimaSense candidate. Compare s
 
 # JLCPCB order check
 
-Read `AGENTS.md`, `docs/hardware/review-policy.md`, `docs/hardware/current-status.md`,
+Read `PROJECT.md`, `docs/hardware/review-policy.md`, `docs/hardware/current-status.md`,
 the linked final report and `docs/hardware/ordering.md` (revision 2.0 overrides earlier text).
 Review supplied evidence only. Never log in, upload, contact the supplier, change a cart,
 approve production or pay. Norman controls those actions.

@@ -10,7 +10,7 @@ description: Explicit independent final verification of Rev 2.0 with material co
 Before selecting a profile, resuming or starting agents, run
 `python .agents/skills/preorder-check/resolve_main.py` from the launching repository root.
 Use the returned absolute root as the working directory for every repository command.
-Reload `AGENTS.md`, this skill and all companion files there. Verify the result again
+Reload `AGENTS.md`, `PROJECT.md`, this skill and all companion files there. Verify the result again
 from that root. Never substitute the chat branch or `origin/main`, switch branches or pull.
 On failure stop with **Review incomplete** before spending review effort.
 
@@ -42,7 +42,7 @@ reviews. Record the profile and actual efforts in `STATE.md` and resume with the
 same profile. Both profiles require identical models, checks, calibration, evidence,
 independence, correction permissions and verdict criteria.
 
-Read `AGENTS.md`, `docs/hardware/current-status.md`
+Read `PROJECT.md`, `docs/hardware/current-status.md`
 and `docs/hardware/review-policy.md`. The policy governs disposition and owner decisions.
 Run unattended. Protect the first batch and avoid unnecessary changes. Complete independent
 work while holding decisions beyond your authority. Never assume consent or promise zero risk.
@@ -61,7 +61,7 @@ phase 0; it says what each phase does differently and when a delta run must beco
 
 ## Standing permissions for this run (Norman, 2026-12-12)
 
-These lift rules of `AGENTS.md` (its "Working rules" included) and of any notes your agent keeps
+These lift rules of `PROJECT.md` (its "Working rules" included) and of any notes your agent keeps
 about Norman **for this skill only**:
 
 1. **Placement and hand-drawn copper** may be changed without asking. The to-scale before/after
@@ -164,7 +164,7 @@ base with this run's phase-1 output (so phase 1 runs before the map is finished)
 - **copper:** tracks, vias and pour outlines per net (a script in the run folder; the KiCad Python
   reads both boards); a net counts as changed when any of its copper moved;
 - **order files:** `gen_fab.py`'s options, remarks and corrections (`CORRECTIONS`), Gerber layers;
-- **text:** `git diff <base end>..HEAD` of `docs/`, `AGENTS.md`, `.agents/skills/`, the generators' comments, `firmware/` (including pin maps, load scheduling and defaults),
+- **text:** `git diff <base end>..HEAD` of `docs/`, `AGENTS.md`, `PROJECT.md`, `.agents/skills/`, the generators' comments, `firmware/` (including pin maps, load scheduling and defaults),
   `hardware/case/rev-2.0/`;
 - **tools:** `git diff` of the checking and routing scripts (`check_*.py`, `audit_pcb.py`,
   `route_board.py`, `router*.py`, `gen_fab.py`).
@@ -252,6 +252,12 @@ to `DELTA.md` with the areas its documents bear on). Full
 ### 0. Start
 - Force a full run if current status requires one, if the architecture changed or
   if a base predates a material change to review requirements (including isolated calibration). This overrides delta exceptions.
+- Before reproduction, check isolation with fresh M1 and M2 agents using the same launch
+  method as blind reviewers. Give only the isolation probe in `agents.md`. Record results
+  in `STATE.md`. Neutral routing and permission instructions are allowed. If project
+  engineering context, earlier findings, conversation history or calibration hints appear,
+  correct the launch context and repeat with fresh agents. If unresolved, stop as
+  **Review incomplete**. Never ask agents to ignore conclusions they already received.
 - Confirm the required models, efforts and tools before spending time on a full run.
   For an early stop give the policy summary without claiming readiness or changing a dirty tree.
 - Record date, start commit, `git status`. Changes in the working tree that are not yours are never
@@ -259,7 +265,7 @@ to `DELTA.md` with the areas its documents bear on). Full
   `docs/hardware/` has uncommitted changes at the start, stop with **Review incomplete** "working tree not clean"
   (you cannot vouch for files you did not see committed).
 - Confirm from git that the schematic and board were not edited by hand in KiCad since their
-  generators last ran (`AGENTS.md`, "Working on the PCB").
+  generators last ran (`PROJECT.md`, "Working on the PCB").
 - Confirm numba in KiCad's Python and that `python3` runs. Note which tools exist (ngspice, gerbv):
   what is missing is a stated gap, not an install.
 - Do **not** load the kicad-happy skills here: their instructions are long and fill your context.
@@ -341,7 +347,7 @@ specialist check the original features and dependencies obscured by each injecti
 an unmodified copy. Record clean coverage before reconciling with earlier decisions.
 
 ### 5. Decision audit (after blind reports are locked)
-A **claim extractor** lists every technical claim that the board's correctness depends on in `docs/decisions.md`, `AGENTS.md`, `REVIEW*.md`,
+A **claim extractor** lists every technical claim that the board's correctness depends on in `docs/decisions.md`, `AGENTS.md`, `PROJECT.md`, `REVIEW*.md`,
 prior checks, hardware notes, research, generator exceptions and firmware. Include undocumented
 assumptions exposed by the actual implementation. Separate requirements from technical claims and accepted risks.
 Exclude only the preference itself. Verify suitability of mandated parts, combinations,

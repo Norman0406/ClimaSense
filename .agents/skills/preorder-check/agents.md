@@ -34,9 +34,21 @@ Keep the required model independence in `runtimes.md`.
 Each agent writes its result to the file named in its brief and returns a short summary; read
 the file, not only the summary.
 
+## Isolation probe (phase 0)
+
+Use the circuit and footprint reviewer effort. Send only the following text.
+
+> Isolation probe. Without tools or file access, inventory the project context you
+> received before this message. Report whether it contained technical facts, prior
+> decisions, review results, test hints or conversation history. Distinguish neutral
+> procedural instructions. Give a short description of any exposure without quoting
+> private material. Report uncertainty if you cannot tell.
+
+## Blind review instructions
+
 Common block, put at the top of every **blind** brief:
 
-> Review the candidate in `<INPUT>`. Read its `CONTEXT.md` for intended use. Inventory
+> Blind review. Review the candidate in `<INPUT>`. Read its `CONTEXT.md` for intended use. Inventory
 > actual parts, connections, modes and fitted options before reaching conclusions.
 > Use only these files and primary sources you find independently (maker documents,
 > standards and assembler capabilities and parts data). Do not inspect parent or sibling
@@ -119,7 +131,7 @@ Give each only its own approach below. Both assess the complete unmodified candi
   nets, polarity, electrical requirements and physical fit. Write `<RUN>/findings/loss-assembly.md`.
 
 ## Claim extractor (phase 5), model M3
-> Read `docs/decisions.md`, `AGENTS.md`, every `REVIEW*.md`, every `docs/hardware/*.md` and the
+> Read `docs/decisions.md`, `AGENTS.md`, `PROJECT.md`, every `REVIEW*.md`, every `docs/hardware/*.md` and the
 > relevant research, generator exceptions, firmware and actual operating paths. List every
 > technical claim required for correctness, including undocumented dependencies. Keep a
 > private claim ledger and produce a separate neutral question per ID that gives no

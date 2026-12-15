@@ -5,7 +5,7 @@ description: Explicit independent review of Rev 2.0 with bounded material correc
 
 # Review and fix, revision 2.0
 
-Read `AGENTS.md`, `docs/hardware/current-status.md` and `docs/hardware/review-policy.md`.
+Read `PROJECT.md`, `docs/hardware/current-status.md` and `docs/hardware/review-policy.md`.
 Use this explicit workflow for independent investigation and corrections within delegated
 authority. Ordinary reviews use `hardware-review`. Never certify order readiness here.
 
@@ -35,7 +35,7 @@ independent.
 
 ## Standing permissions for this run (Norman, 2026-12-14)
 
-They lift rules of `AGENTS.md` (its "Working rules" included) and of any notes your agent keeps
+They lift rules of `PROJECT.md` (its "Working rules" included) and of any notes your agent keeps
 about Norman, **for this skill only**:
 
 1. **Placement and hand-drawn copper** may be changed without asking. The to-scale before/after
