@@ -104,3 +104,19 @@ Group resolved work, supplier checks, prototype tests and deferrals by count whe
 Include any significant residual uncertainty. Link the evidence if available. Keep the
 summary under one screen whenever possible. Leave severity lists and rejected alternatives
 in the evidence. Never hide a material risk to meet a length target.
+
+## Rev 2.0 manufacturing checks for the pre-order lead
+
+Apply these project checks after independent review. Record sources and challenge
+assumptions when the package, process or evidence changes. Keep discrepancies visible.
+
+- Rev 1.0 had open pressure-sensor joints after a second mounting drawing was missed.
+  Apply the maker-document rule in `AGENTS.md` to every part, including nominal values
+  and midpoints. Check the 0.05 mm mask expansion where the project rule applies.
+- Check stencil area ratio ≥ 0.66 and aspect ratio ≥ 1.5, exposed-pad windowing and
+  maker coverage (50–80% screening range where unspecified), paste reduction at
+  0.5 mm pitch and solder volume at connector anchors. Check ENIG where flatness requires it.
+- Check long-edge clearance of 1.0 mm for pours and 0.4 mm for other copper. Check ceramic
+  capacitors for orientation parallel to bend lines and soft termination at 1206 and above.
+- Confirm the actual assembly profile against each part's limits, substitution disabled,
+  placement confirmation enabled and all required handling and conditioning instructions.

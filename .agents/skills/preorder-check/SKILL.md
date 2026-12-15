@@ -44,9 +44,10 @@ about Norman **for this skill only**:
    picture is still drawn for every such change and linked from the report.
 2. **Network:** fetch JLCPCB/LCSC part data (stock, pricing tier, lifecycle), JLCPCB's footprints
    (`fetch_jlc.py`, all part numbers, fresh) and any maker datasheet, application note, mounting or
-   handling instruction you need. Requests carry part numbers and document names only. Never pose as
-   a browser (no faked user agent, no cookies, no CAPTCHA): when a site refuses a script, use another
-   source or record the gap.
+   handling instruction you need. Requests carry part numbers and document names only. On a `fetch_jlc.py` 403, open its
+   `--urls` output in a real browser (`--missing` for gaps). Verify `result.lcsc.number`, part
+   name and package pads before saving raw JSON in the isolated copy. Repeat `check_fab.py`.
+   Never spoof a browser, bypass access controls or log in. Record unresolved gaps.
 3. Keep the existing permission for local commits on `main` only, one material fix per
    commit. Never switch branches, push or tag. On another branch do not assume permission
    to commit. Complete available read-only work and identify any missing authorization.
@@ -64,13 +65,13 @@ ordering, uploading, logging in or creating accounts; pushing or tagging; changi
 installing software; relaxing any of the project's checking rules (the makers'-lands rule, the mask
 rule, the "named source" rule may only be applied more strictly).
 
-**Product choices (never changed, only reported):** the parts chosen for a function (ESP32-C6 module,
-SHT45, SCD41, SGP41, BMP581, ICS-43434, VEML6031, the GDEY0213B74 panel, the LD2412/LD2410S radar
-footprint and its hand soldering by Norman), the board's outline and size, the wall
-orientation with USB down, USB-C power, JLCPCB as fab with five boards all assembled. A part that is
-wrong for its job (rating, availability, a fatal defect) is a finding with a proposed replacement in
-the report, and a design hold if the board cannot work with it; you may change a part *number* for the same
-function (another value, rating, package of the same chip) when the keep rule holds.
+**Scope and authority.** The lead records current requirements and approval boundaries
+from Norman's instructions, project rules and decision log with their sources. Preserve
+mandated parts and functions, outline, installation, supply and assembly requirements,
+order quantity and budget. Report unsuitable mandated parts with a proposed alternative.
+Same-function value, rating or package changes still require the keep rule. A recorded
+engineering choice can be challenged. Approval establishes intent, never correctness.
+Keep prior conclusions, risk acceptances and proposed solutions out of blind briefs.
 
 ## The keep rule (how aggressive you may be)
 
@@ -149,10 +150,10 @@ Map each row to the reviewer areas of `agents.md` and the checklist sections:
 | connection, value, pin map, a part's function | circuit, bom, layout (its nets) | 1, 2, 6, 9 |
 | part number, package, BOM line | bom, footprints-1, footprints-2, assembly | 2, 3, 4, 10 |
 | land, mask, paste, footprint, placement-file line | footprints-1, footprints-2, assembly | 3, 4, 8, 10 |
-| part position, rotation or side | layout, assembly, footprints-1 (placement file) | 4, 5, 6, 7, 11 |
+| part position, rotation or side | layout, assembly, both footprint reviewers | 4, 5, 6, 7, 11 |
 | copper of a net | layout; assembly if within 0.5 mm of a land | 6, 7 (4) |
 | order options, remarks, corrections | assembly | 8 |
-| case | none (your own pass) | 11 |
+| case | assembly and any affected areas | 5, 11 |
 | claim or dependency changed, including firmware timing, loading, module options or assembly process | decision audit and every affected area | sections that depend on the change |
 | checking or routing script | your own pass: does it check at least what it did at the base? | the sections it serves |
 
@@ -179,9 +180,7 @@ from the map and written into `STATE.md` and the report's "Delta scope" with the
   six touched, phase 4 is that of a full run, pre-mortem included), with a planted fault in each;
   what the run inherits is what phases 2, 5 and 6 inherit.
 Why: a new part touches all six areas by its kind (circuit, BOM, both footprint reviews, assembly,
-layout) however local it is, and the review that finds faults stays complete. The first case was
-C36 and R31 on +5V: two parts added and U3's line in the placement file, 4 of 55 nets (GND, +3V3,
-+5V, 5V_DAMP) against the base of 2026-12-12.
+layout) however local it is, and the review that finds faults stays complete.
 
 ### What each phase does in a delta run
 - **0.** As full, plus the base, its eligibility and `DELTA.md`. Copy the base's open findings,
@@ -226,8 +225,8 @@ to `DELTA.md` with the areas its documents bear on). Full
 ## Phases
 
 ### 0. Start
-- Force a full run if current status requires one, if the power architecture changed or
-  if a base predates a material change to review requirements. This overrides delta exceptions.
+- Force a full run if current status requires one, if the architecture changed or
+  if a base predates a material change to review requirements (including isolated calibration). This overrides delta exceptions.
 - Confirm the required models, efforts and tools before spending time on a full run.
   For an early stop give the policy summary without claiming readiness or changing a dirty tree.
 - Record date, start commit, `git status`. Changes in the working tree that are not yours are never
@@ -258,26 +257,21 @@ comparison incomplete. Repeat for phase 10 and after connectivity changes.
 Everything later is judged on files you made yourself in this run:
 `gen_footprints.py`, a full `gen_pcb.py` (no `--keep`, use the committed `ROUTE_SEED`
 without a seed sweep), `check_schematic.py`, `check_pcb.py --require-routed`,
-`audit_pcb.py`, `fetch_jlc.py` for every part number (fresh), `gen_fab.py`, `check_fab.py`. Never run
+`audit_pcb.py`, `gen_fab.py`, `fetch_jlc.py` for every current BOM number (fresh), `check_fab.py`. Never run
 `gen_schematic.py`. Compare the results with what is committed; a difference you cannot explain is a
 finding. Save every output in `evidence/`.
 
 ### 2. Gather sources and independent analyses
-- **Reuse before fetching.** Earlier runs kept their documents with SHA-256 sums
-  (`../climasense-preorder-2026-12-07/docs/`, `SHA256SUMS.txt`; older run folders beside it). Give
-  each gatherer the list of copies that exist for its parts: it checks on the maker's site whether a
-  copy is still the newest revision, hashes it into `datasheets/` and reads it only where the
-  project's docs do not already cite the same revision; a newer revision is fetched and read.
-- **Sources, by agents.** Split the BOM lines into five to eight groups of related parts (for
-  example: passives; regulators and the protection switch; the sensors; the microphone and the light
-  sensor; connectors, switches and the LED; the module and the display circuit; the radar
-  footprints). Start one **source gatherer** (`agents.md`) per group in parallel batches. Each finds,
-  for every line of its group, the maker part number, the newest datasheet and every other document
+- Group the actual parts inventory by function and package, including options fitted later.
+  Start one **source gatherer** (`agents.md`) per group in parallel batches. Reuse cached
+  primary documents only after checking revision and hash. Read applicable documents even
+  when project notes already cite them. Keep these notes and analyses out of blind reviews.
+  For every line the gatherer finds the maker part number, the newest datasheet and every other document
   of the maker that bears on it (land pattern, mounting, soldering, handling, reflow, application
   note, errata, a newer datasheet of the same package), saves them into `datasheets/`, records URL,
   revision, date and SHA-256, compares them with the copies the docs cite, and reads stock,
   basic/extended, pre-order, lifecycle, temperature range, reflow limit and moisture level. Each
-  writes `datasheets/sources-<group>.md`. You read those tables, not the documents.
+  writes `datasheets/sources-<group>.md`. Check disputed and critical details in the originals.
 - kicad-happy analysers into `analysis/`, run by you with its `kicad` skill loaded now (load its
   `emc` and `spice` skills only for their own commands), or by one agent that loads
   them and writes its triage to `analysis/TRIAGE.md`: `analyze_schematic`, `analyze_pcb --full --schematic`
@@ -286,21 +280,20 @@ finding. Save every output in `evidence/`.
   simulator runs, `fab_release_gate`. Triage their false alarms in writing; none is dropped silently.
 
 ### 3. Blind export and calibration
-- Export into `clean/` only artefacts, no reasoning: the schematic as PDF and as netlist, a copy of
-  the board file and of `lib/climasense.pretty`, the Gerbers and drill files, BOM and placement
-  file, `list_pads.py`'s output, a parts table (reference, value, LCSC number, maker part number),
-  the panel's specification from `docs/datasheets/`, the order settings as a bare list (board
-  options, assembly options, remarks; no reasons), and `blind/CONTEXT.md` with the product facts
-  only (what the board is, where it hangs and how, USB-C power, five boards assembled at JLCPCB,
-  supported radar options and hand assembly, the panel on the component side with its tail folded into J5).
-  For timing or load assumptions include the relevant firmware pin map, defaults and scheduling
-  excerpts as bare implementation evidence. Strip commentary about prior decisions or reviews.
-  Nothing from `docs/` except the panel specification, nothing from `AGENTS.md` or `CLAUDE.md`, no
-  generator code.
-- Copy `clean/` to `blind/`. Calibration: a **planter** agent (`agents.md`, "Planter") puts one
-  clear priority-A fault per specialist brief (six for a full run) into `blind/` only and writes the key to `calibration/KEY.md`, which no reviewer is told
-  about. The reviewers review the planted set; afterwards the planted faults are taken out of
-  their findings and counted.
+- Create an immutable `clean/` export from the reproduced candidate. Record commit, file
+  hashes and any redactions in a private manifest. Include schematic PDF, netlist, PCB,
+  footprint library, pad measurements, Gerbers, drills, BOM, placement file, part identifiers,
+  order settings and remarks, mechanical geometry, mating parts and enclosure clearances.
+  Include the firmware implementation and defaults needed to follow §9 end to end. Exclude
+  secrets, history, review notes, generator rationale and comments giving expected answers.
+  Preserve technical content and traceability. Missing evidence is a gap.
+- Write `clean/CONTEXT.md` before hashing. Give only intended functions, use conditions,
+  supported configurations, installation, assembly responsibilities and order constraints.
+  Keep engineering explanations, previous failures and accepted risks private.
+- Give the planter a separate working copy under `blind/<opaque-id>/` per assigned specialist
+  (six in full). Keep the key and hashes in `calibration/`. Give every blind agent only its
+  own directory, neutral brief and output path. Use identical directory conventions for
+  unmodified copies. Never use calibration files for fixes, fabrication or release.
 
 ### 4. Blind review (parallel)
 **Self-check first:** this phase and phases 5, 7, 9, 10 and 11 are agents' work by design, because
@@ -310,21 +303,27 @@ result file).
 
 Start the blind reviewers of `agents.md` in parallel batches: circuit and power, footprints and pinouts
 (twice, on two different models), assembly and manufacturability, layout electrical, BOM and
-sourcing, pre-mortem. Subagents may see the project's instructions (`AGENTS.md`, `CLAUDE.md`) in
-their context: their brief tells them they hold claims, not evidence. Score each test only
-against its assigned reviewer. Another area catching it never clears a miss. If a planted
-fault is missed, run that area again blind on the same isolated test with a fresh agent on another
-model; if it is still missed, the review of that area is not proven and the verdict is **Review incomplete** for
-that reason.
+sourcing. Run the pre-mortem on an unmodified copy. Record any inherited context. If a
+reviewer receives previous conclusions or test hints, repeat with a fresh isolated reviewer.
+If independence cannot be established, report **Review incomplete**.
 
-### 5. Decision audit (parallel with 4)
+Lock reports before opening the key. Score detection of the actual fault by its assigned
+reviewer only. Replace invalid, leaked or unobservable tests with fresh blind tests.
+For a miss, repeat the same private test once with a fresh reviewer on another model
+without feedback. A second miss makes the review **incomplete**. Retain both results.
+Check each real finding against `clean/`. Exclude synthetic effects. Have a fresh blind
+specialist check the original features and dependencies obscured by each injection on
+an unmodified copy. Record clean coverage before reconciling with earlier decisions.
+
+### 5. Decision audit (after blind reports are locked)
 A **claim extractor** lists every technical claim that the board's correctness depends on in `docs/decisions.md`, `AGENTS.md`, `REVIEW*.md`,
-the pre-order checks, `docs/hardware/*.md` and the comments of the generators, one claim per line,
-without its reasoning. Separate requirements from technical claims and accepted risks.
+prior checks, hardware notes, research, generator exceptions and firmware. Include undocumented
+assumptions exposed by the actual implementation. Separate requirements from technical claims and accepted risks.
 Exclude only the preference itself. Verify suitability of mandated parts, combinations,
 assembly choices and operating assumptions, even when Norman approved them. Link direct
 measurements to the facts they establish. Verify the assumptions behind their limits separately.
-**Claim verifiers** (batches of about 15) return confirmed / refuted / unproven with evidence.
+Give **claim verifiers** neutral questions by ID in batches of about 15. Lock independent
+answers before the lead compares them to the claims and records confirmed / refuted / unproven.
 For critical claims apply the review policy's independent methods rule, including scripted
 checks. Record dependencies, evidence and any remaining gap by claim ID for later deltas.
 Reopen risks outside their accepted scope. Route refuted or unproven claims through phase 7.
@@ -334,6 +333,10 @@ Audit each active exception to fabrication and placement checks against the curr
 and drawings. Record the default check result, reason and independent geometry evidence.
 A symmetric discrepancy can preserve the centroid while losing solder contact. Remove
 obsolete exceptions when correcting their cause and rerun the normal checks.
+
+Apply the Rev 2.0 manufacturing checks in `docs/hardware/review-policy.md` to the
+clean candidate. Verify their applicability against current primary evidence. Record
+conflicts and check that required handling steps reach ordering and bring-up instructions.
 
 Work through `checklist.md`, section by section, with the board as it is now. Every item ends as
 `verified` (with evidence class and pointer), `finding`, `not applicable` (why) or `gap` (why it
@@ -386,16 +389,15 @@ belong to the order check. Priority alone never authorizes a change.
   each other, stop changes at that spot: revert to the better state and report it as open.
 
 ### 9. Red team the fixes
-When a round's fixes are in, a **red-team** agent gets only the difference between the start commit
-and now (netlist diff, placement diff, pad-list diff, the pictures, the commits' file diffs), not your
-reasoning, and the task to find the fault the changes introduced. Its findings go through phase 7.
+Give the red team technical differences and matching before/after artefacts without
+rationale or verdicts. Investigate possible regressions. Route findings through phase 7.
 
 ### 10. Closing run
 In an isolated copy of the last candidate commit, run full `gen_pcb.py` without `--keep` (committed `ROUTE_SEED`, no sweep), `check_schematic.py`,
 `check_pcb.py --require-routed`, `audit_pcb.py`, a look at a KiCad plot of every area changed and of
 every leadless part, `gen_images.py`, `gen_fab.py`, `check_fab.py`, kicad-happy `analyze_gerbers` and
 `fab_release_gate` on the new files, the case script. Then a **final blind review**: a fresh `clean/` export
-of the final files, copied to `blind/` with no planted faults, to fresh reviewers **only for the areas
+of the final files (archive earlier exports first), copied privately without planted faults, to fresh reviewers **only for the areas
 the fixes touched** (map each changed file, part and net to the reviewer areas of `agents.md`;
 footprints count as touched when any land, mask, paste or placement-file line changed). An area no fix
 touched keeps its phase 4 review; say so in the report.
@@ -424,13 +426,13 @@ Use **Ready to prepare order** only when all of the following hold.
 - Both whole-board loss reviews cover this exact candidate. Every critical claim has
   independent checks or a documented reason a second method is unavailable and an
   evidence-based disposition under the policy. Missing required reviews mean **Review incomplete**.
-- Every assigned calibration test passed in its own area, including any required rerun. Independent reviews, claim verification, red team where
+- Clean coverage is documented and every assigned calibration test passed in its own area, including any required rerun. Independent reviews, claim verification, red team where
   applicable and prosecutor are complete, with all findings triaged.
 - All mandatory closing checks pass against the final committed candidate, including
   `check_fab.py`. Compare the final regenerated board and order files with the reviewed
   versions. Investigate unexplained differences and re-review changed areas. Never replace
   files merely because archive metadata or ordering changed.
-- Check sourcing for five boards plus spares. A known shortage without a viable plan
+- Check sourcing for the approved quantity plus spares. A known shortage without a viable plan
   holds the design. Reconfirm live quantities and any pre-order terms at order time.
 
 Write `docs/hardware/rev-2.0-preorder-check-<start date>.md` using `report-template.md` and

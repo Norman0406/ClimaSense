@@ -42,25 +42,29 @@ One row per checklist item: verified (evidence class, pointer) / finding (ID) / 
 / gap (why).
 
 ## Footprints, one row per part type
-| Part | LCSC / maker number | Documents (revision) | Pinout and view | Lands, mask, paste against the maker | JLCPCB footprint | Rev-1.0 proof | Verdict |
+| Part | LCSC / maker number | Documents (revision) | Pinout and view | Lands, mask, paste against the maker | JLCPCB footprint | Prior observations and limits | Verdict |
 |---|---|---|---|---|---|---|---|
 
 ## Power budget and current paths
-Rail, worst-case current with sources, rating, margin; path, narrowest width, vias, drop at peak.
+For each configuration and operating state record source limits, concurrent loads and
+duration, margins, path widths, vias, drop and recovery. Distinguish guaranteed limits,
+assumptions and measurements. Link firmware controls, failure paths and timing evidence.
 
 ## Strapping pins and power-up states
 Pin, what drives it during reset and boot, level, required level.
 
 ## Bill of materials
-Line, part number, stock on <date> against five boards plus spares, basic/extended, lifecycle,
+Line, part number, stock on <date> against ordered quantity plus spares, basic/extended, lifecycle,
 temperature range, reflow limit, alternative.
 
 ## Independent analyses (kicad-happy)
 Which ran, which did not and why; their findings and how each was settled (false alarms named).
 
 ## Review quality
-- Calibration: planted faults, found by whom, missed ones and the re-run.
-- Blind findings and how each was settled.
+- Candidate inventory, supported modes, export hashes and any evidence gaps.
+- Per specialist record private test, detection, rerun, isolation issues and clean coverage
+  of affected features. Separate synthetic effects from real findings.
+- Link locked blind reports and subsequent reconciliation with the clean files and history.
 - Decision audit by claim ID, including mandated parts and accepted risks. Link the
   dependencies, invalidation conditions, verdict and evidence in the evidence appendix.
 - For critical claims record the independent methods, shared assumptions, conflicts and

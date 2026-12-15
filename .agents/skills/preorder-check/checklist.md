@@ -2,11 +2,9 @@
 
 Questions, not answers: this file may be handed to blind reviewers. Every item ends as `verified`
 (evidence class and pointer), `finding`, `not applicable` (why) or `gap` (why). "Each part" means
-every BOM line and every unpopulated footprint that will be soldered later (the radar footprints).
-Where an item names a tool, its output is evidence; where it names none, derive it yourself.
-
-First inventory the actual schematic, BOM, PCB and unfitted options. Reconcile examples
-below with that inventory. Include new parts and record removed functions as superseded.
+every BOM line and each option fitted later. Inventory the actual files and supported combinations
+first. Blind reviewers use supplied artefacts and independent sources. The lead runs project scripts,
+checks project records and applies project-specific limits separately in phase 6.
 
 ## 0. Repeatability and consistency of the files
 - Do the generators reproduce the committed footprints, board and order files? Is every difference
@@ -14,93 +12,64 @@ below with that inventory. Include new parts and record removed functions as sup
 - Were the order files made from the final board with freshly filled pours?
 - Do KiCad's design rules in the board file match JLCPCB's published capabilities as of today? Is
   every DRC and ERC exclusion or waiver justified? (A waived error is a hidden one.)
-- Do the schematic, `docs/hardware/rev-2.0.md`, `docs/hardware/schematic.md` and
-  `firmware/components/board/include/board/pins.h` agree on every pin and on the board ID level?
-- Do the BOM, the placement file and the board list the same placed references, and are the
-  unfitted ones (J6, the radar module) absent from both?
+- Do schematic, board, firmware and documented interfaces agree on pin functions and revision ID?
+- Do BOM, placement and PCB agree for every fitted and omitted part in each assembly variant?
 
 ## 1. Circuit
 - ERC clean; KiCad's netlist equal to the intended one (`check_schematic.py`).
 - Each IC: every pin's function from the datasheet against its net; power, ground and exposed pad;
   every unused pin handled as the maker asks; the required external parts of the maker's
   application circuit present with values in range.
-- ESP32-C6: the level of every strapping pin at reset and boot, set by everything on that line
-  (pull resistors, the parts' own pins, a rail that is off); IO18 to IO23 high and IO10/IO11
-  floating during reset: what does each line switch or enable during that time?
-- Default states at power-up: every switched rail (sensor rail, each radar supply, display) off until
-  firmware turns it on; every MOSFET gate defined.
-- Power tree: every rail's source, voltage, worst-case current (Wi-Fi bursts, SCD41 peak, SHT45
-  heater if enabled, display refresh, radar, LED) against each converter's and regulator's
-  rating, the inductors' saturation and heating currents, each radar switch's limit at its tolerance
-  corners, and 500 mA from USB. Start-up order and inrush.
-- Regulator stability and outputs: feedback dividers give the intended voltage at tolerance corners;
-  output capacitance after DC-bias loss within the maker's stable range.
-- USB-C: CC1/CC2 each with 5.1 kΩ; D+/D− not swapped; both rows joined;
-  USB current detection and firmware load limits across source types. Check total VBUS
-  capacitance, startup and inrush against applicable limits.
-- Trace VBUS directly through +5V and all branches. Assess fault currents without board-wide
-  input limiting. Check plug-in, contact interruption and reconnection, sag, load steps and
-  recovery against every affected rating, including downstream sensor rails. Vary cable,
-  source, component and timing assumptions. Identify model limits and unresolved exposure.
-- Verify U1 data-line protection, U2 feedback and switching loop, L1 ratings and placement,
-  U3 effective capacitance and dropout recovery, and all radar switches against current
-  maker documents. Confirm placement exceptions against maker and assembler drawings.
-- For each supported radar configuration and the bare board, verify U3 local bypass
-  separately from total effective capacitance. Bound module capacitance and peak loads,
-  including timing overlap with U6, other loads and regulator recovery. Distinguish the
-  guaranteed regulation range from current limiting. Do not infer instability or brownout
-  from a recommendation gap or coincident current sum alone.
-- Trace each radar supply from USB to module and back. Distinguish required source capacity,
-  measured peaks and guaranteed switch limits. Include concurrent loads on shared upstream
-  supplies, supply variation at the sensors, enable thresholds, discharge and restart timing,
-  backfeed over serial pins and load steps during startup. Verify the actual routed paths.
-- Rails fed through signal lines: with each switched rail off and the others on, does any pull-up,
-  I2C, I2S, UART or GPIO line power a part through its protection diodes?
-- Logic levels between every pair of parts that talk (the radar's UART and supply included).
-- I2C: no address clash on any bus; rise time from pull-ups and bus capacitance (parts, tracks,
-  vias, test pads) against the specification at the speed the firmware uses.
-- Passives: every value's purpose and result (LED currents, RC constants, limit resistors, the IO1
-  current-sense divider against the ADC's input); every capacitor's voltage rating and its value
-  under DC bias; dielectric where it matters.
-- The display's boost circuit: voltage and current on the inductor, the MOSFET, the diodes and every
-  capacitor against their ratings (about ±20 V and more), against the panel maker's reference.
-- ESD protection at every connector a person touches (USB-C, buttons, FPC while plugging).
-- SPICE or a calculation for every divider, filter, feedback network and limit setting, with
-  `what_if` tolerance corners.
+- Derive boot straps, reset levels, internal pulls, gate drive and rail states from every device
+  sharing each line. Check sequencing, slow ramps and partial power in both directions.
+- Trace each input to every load and back through routed copper. Identify bypasses and
+  protection actually present. Check polarity, connector orientations, data mapping, source
+  identification, allowed current, suspend, inrush and total input capacitance by source type.
+- Check attachment, contact interruption, repeated reconnection, source downgrade, outages,
+  shorts and sustained partial faults. Bound pin voltage, slew, current, energy, heating,
+  trip time and recovery. Include source and cable variation, parasitics and model limitations.
+- For each mode in §9 calculate coincident peaks, duration, duty cycle and steady demand at
+  each shared supply. Separate guaranteed operation, protection thresholds, typical loads
+  and hypothetical stress cases. Quantify missing bounds and distinguish predictions from
+  measurements. Check efficiency, voltage drops, thermal limits and component tolerances.
+- For every converter, regulator and switch check feedback, enable thresholds, dropout,
+  discharge, restart, reverse current, loop layout, stability and transient recovery. Check
+  local bypass separately from total capacitance including modules, bias, ageing and ESR.
+  Check inductor saturation and heating, switching devices, rectifiers and capacitors under
+  peak stress against ratings and the applicable reference circuit.
+- Check signal backfeed with each rail off, logic margins, bus addresses, pull-ups, rise
+  times and loading at actual speeds. Include test pads, connectors and external modules.
+- Verify every passive's function, working voltage, pulse rating and dielectric as applicable.
+  Calculate or simulate dividers, ADC loading, filters, feedback and limits at tolerance corners.
+- Check accessible interfaces for ESD exposure, protection placement and discharge paths.
 
 ## 2. Parts and BOM
 - Each line: LCSC number present; the maker part number behind it matches value, tolerance, voltage
   rating, dielectric, package and footprint.
-- Stock at JLCPCB for five boards plus JLCPCB's spare parts per line; basic or extended; pre-order;
+- Stock at JLCPCB for the order quantity plus JLCPCB's spare parts per line; basic or extended; pre-order;
   lifecycle (active, NRND, end of life); an alternative named for every line that is low, a
   pre-order, extended-only or single-source.
 - Temperature range of each part against the room and the board's self-heating.
 - Each part's maximum reflow temperature and moisture sensitivity level against JLCPCB's lead-free
-  process (SAC305, peak about 245–250 °C); parts that need baking or special handling.
-- The order's settings: part substitution off, placement confirmation on, surface finish, board
+  process and actual profile limits; parts that need baking or special handling.
+- The order's settings: substitution and placement approval controls, surface finish, board
   thickness, stencil, the remarks.
 
-## 3. Footprints and pinouts (the deadliest area)
+## 3. Footprints and pinouts
 For each part, measured on the board file (`list_pads.py`), not from the generator or the docs:
 - Pad number to pin function to net, from the datasheet's pinout. Is the maker's drawing a top or a
   bottom view? Is the footprint mirrored?
 - The exact package variant of the exact part number (SOT-23/-5/-6 pinout variants, exposed-pad
   size, suffixes).
-- Lands, solder-mask openings and paste apertures against **every** document of the maker; where the
-  maker gives a range, the middle; where a tolerance, the nominal value; the 0.05 mm mask opening
-  round the lands where the project's rule asks for it.
+- Lands, solder-mask openings and paste apertures against **every** applicable maker drawing.
+  Report ranges, nominal dimensions, departures and conflicts.
 - Read dimension arrows and extension lines on the actual land drawing. Distinguish centres,
   inner gap, outer span and pad width from package dimensions. Reconstruct the span and
   compare pad centres and terminal overlap with the PCB and fabrication outputs.
-- Paste: area ratio (≥ 0.66) and aspect ratio (≥ 1.5) on the stencil thickness the order asks for;
-  windowpane paste on exposed pads (coverage the maker asks, else 50–80 %); reduced paste on 0.5 mm
-  pitch; enough paste on the USB-C shell legs and the FPC connector's holding lands.
-- Polarity and orientation: diodes, the LED's pin order and type (common anode or cathode), ICs'
-  pin 1, the USB-C connector, the switches (their pins are joined in pairs inside: a turn by 90°
-  makes a switch that is always pressed).
-- The FPC connector: contact side (top or bottom) against the tail's fold direction; panel pin N on
-  connector pin N after the fold.
-- Radar header pinouts as seen from the side the cable or module plugs in.
+- Calculate aperture area and aspect ratios at the ordered stencil thickness. Verify
+  exposed pad coverage, fine-pitch release and solder volume on mechanical anchors.
+- Reconstruct polarity, pin one, internal switch contacts and mating pin order from the
+  installed side. Check flex contact side and pin mapping after folding and insertion.
 - The placement file: rotation and centre of each part against JLCPCB's own footprint (fresh files
   from `fetch_jlc.py`), every one of JLCPCB's pads landing on our pad with the same number
   (`check_fab.py`, and an independent re-derivation for the parts with corrections).
@@ -109,25 +78,22 @@ For each part, measured on the board file (`list_pads.py`), not from the generat
 ## 4. Soldering and assembly
 - Tombstoning and skew: for every two-terminal part and every leadless part, the copper joining
   each pad (pour with how many spokes, solid, track widths), the copper within about 1 mm, the
-  nearest via and the mask between; the two ends must match. (`audit_pcb.py`, "Pad balance".)
+  nearest via and the mask between; assess the effect of imbalance. (`audit_pcb.py`, "Pad balance".)
 - Vias in or next to pads that draw solder away; tented or not.
 - Solder-mask dams between fine-pitch pads against JLCPCB's minimum; mask-defined against
   copper-defined lands as each maker asks.
-- Sensors and the microphone: no washing, no solvents, no coating; the microphone port free of paste
-  and of mask edge; the port hole's size and plating as the maker draws it; recovery and
-  conditioning times after reflow written into the bring-up notes.
-- Surface finish: ENIG where LGA, DFN or fine-pitch parts need a flat finish.
+- Verify cleaning, solvent, coating, exposure and post-reflow conditioning limits for each
+  sensitive part. Check ports, holes, plating, mask and paste against maker drawings.
+- Does the ordered finish meet package flatness and solderability requirements?
 - Heavy or tall parts and their position against the reflow and against the rails.
 
 ## 5. Mechanical
-- Ceramic capacitors near the long edges where JLCPCB's rails are V-cut or broken off, near screw
-  holes, and next to the USB and FPC connectors that flex the board when plugged: distance and
-  orientation (long axis parallel to the edge or bend line); case size 1206 and above only with
-  soft termination.
+- Check ceramic capacitor size, termination, orientation and distance to flex zones
+  at depanelisation lines, mounting holes and connectors against maker guidance.
 - Board thickness against the USB-C connector's pegs and the FPC connector; connector bodies flush
   with the edge; mounting holes clear of parts and copper for screw head and washer.
-- Nothing nearer than the project's limits to the long edges (pours 1.0 mm, copper 0.4 mm).
-- Heights against the frame, the panel's bracket and the case (low priority).
+- Measure edge clearances for pours and other copper against the actual separation process.
+- Heights against the frame, the panel's bracket and the case.
 
 ## 6. Layout, electrical
 - DRC clean, zero open connections, board against schematic (`check_pcb.py --require-routed`).
@@ -135,19 +101,15 @@ For each part, measured on the board file (`list_pads.py`), not from the generat
   hole to copper, copper to edge, slots, mask dams, silkscreen width and height, silkscreen on pads.
 - Current capacity (IPC-2152) and voltage drop of every supply path and its return at peak current;
   vias and spokes in series; ground islands joined by one neck or one via.
-- Decoupling: each capacitor's distance to its pin and its via; the buck converter's input loop and
-  inductor; the boost converter's loop.
-- Return paths: no fast signal crosses a gap in its reference plane; the USB pair runs together,
-  similar length, no stub, through the protection part in order.
-- Crosstalk: the I2S clocks beside the I2C lines and beside IO1 (coupled glitch against the inputs'
-  thresholds and hysteresis); anything beside `EN`, `BOOT`, the strapping pins, MOSFET gates.
-- Interference: the buck converter's switching frequency and harmonics against the microphone's
-  audio band and supply filtering; rail dips from Wi-Fi bursts and radar pulses against brownout
-  and the sensors' minimum supply.
-- Antenna: the module's keep-out met in 3D, with the panel, its metal backing, the frame, screws and
-  the radar module nearby; the radar's field of view free of copper and other obstacles.
-- Thermal: hot parts (module, regulators, the radar) against the SHT45, with the board on the wall
-  and heat rising; kicad-happy `analyze_thermal`.
+- Decoupling: each capacitor's distance to its pin and its via; high-current loops and
+  inductor placement for each switching stage.
+- Return paths: no fast signal crosses a gap in its reference plane; check differential pairs for
+  coupling, skew, stubs and protection routing.
+- Trace aggressors beside sensitive analogue, clock, reset, strap and control lines. Bound
+  coupled glitches against thresholds and hysteresis, switching noise against signal bands
+  and supply dips against operating and reset limits.
+- Verify antenna keep-outs and fields of view in 3D with installed accessories and enclosure.
+- Check heat paths to environmental sensors in the installed orientation (`analyze_thermal`).
 - EMC pre-compliance: kicad-happy `analyze_emc`, every finding triaged.
 - Test pads for every rail and bring-up signal, reachable on the back.
 
@@ -168,24 +130,29 @@ For each part, measured on the board file (`list_pads.py`), not from the generat
 ## 8. Order files
 - `gen_fab.py` then `check_fab.py` pass.
 - Independent reading of the Gerbers and drill files (kicad-happy `analyze_gerbers`): closed outline,
-  two copper layers, mask polarity, plated against unplated holes, slots, drill units, the
-  microphone's port hole, drills inside their pads, nothing mirrored or missing.
-- The order remarks in `docs/hardware/ordering.md` agree with the files (stencil, mask openings,
-  J1 placed by its pegs, no substitution); where JLCPCB's order number is printed.
+  layer stack against the order, mask polarity, plated against unplated holes, slots, drill units, all
+  functional openings, drills inside their pads, nothing mirrored or missing.
+- Compare order settings and remarks to actual openings, finish, stencil, placement datums,
+  substitutions, markings and any exceptions. Independently reconstruct each placement from
+  supplier pads and fabrication data, including rotation, mirror, offset and mating direction.
 
 ## 9. Firmware fit (read only)
-- The firmware's power-up defaults match the hardware's: every switched rail off, the radar's 5 V
-  off, the panel's reset held, until each is wanted.
-- The pin map's board ID and the map in `pins.h` match the board.
+- Compare revision detection, pin maps and reset defaults with physical connections.
+- Build a state table from reachable code for boot, programming, setup, normal operation,
+  sleep, source changes, faults, restart and power restoration. Check ambiguous detection,
+  persistent overrides, lost history, disabled loads and recovery with each supported source.
+- Trace concurrent autonomous loads, scheduled work, manual and remote requests, retries,
+  timeouts and failed shutdown. Verify interlocks on every path. Bound response through
+  filters, polling, scheduling, flash stalls and actual load removal against applicable limits.
+- Check update entry points, forced installs, trial deadlines, rollback and every bootable
+  image against required hardware behaviour. Record missing build or installation evidence.
 
-## 10. Lessons of revision 1.0 (inventory every leadless part from the actual board, including all power switches)
-Board 2's BMP580 had open joints: its lands were the package pad size from one figure while a second
-document of the maker asked for larger ones. For each leadless part: was every document of the maker
-found and read? Land size, paste release (area ratio on the real stencil), mask (defined or not, the
-dam), unequal copper on the pads, vias near pads, placement shift, bending at the rails: each either
-ruled out or fixed.
+## 10. Leadless joint failure prevention
+Inventory every leadless package independently. Seek additional mounting documents even
+when the datasheet includes a drawing. Check terminal overlap, paste release, mask dams,
+copper balance, vias, placement tolerance and board flex for open or weak joints.
 
 ## 11. Case (hold if a board change is essential)
 - `gen_case.py`'s collision check passes with `LOW_PARTS` in line with the board.
-- The light sensor's window, the microphone's port and the SCD41's vent line up with the case.
+- Check all windows, ports, vents, connectors and access paths against the assembled case.
 - Only what a new print cannot absorb is raised to A.

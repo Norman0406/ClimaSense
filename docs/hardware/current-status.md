@@ -39,7 +39,8 @@ at 82% efficiency and falls short by 22 mA at 80% with 10 mA extra draw.
 Keep the existing display policy. The full route, schematic comparison,
 layout audit, case check and fabrication readback passed. The supplier
 drawings required 90° corrections for D6 and U16. All 107 placements
-now match the cached drawings. The independent reviews covered the trial.
+now match the cached drawings. The independently reviewed trial is integrated
+in `a787e9c`. Run a full pre-order check under the revised procedure before any freeze.
 USB-C interruptions, 5 V fault behavior, load overlap, actual recovery and
 the final placement preview remain open. No order clearance.
 

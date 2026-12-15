@@ -25,19 +25,17 @@ the file, not only the summary.
 
 Common block, put at the top of every **blind** brief:
 
-> You are reviewing a printed circuit board before it is ordered. Five boards will be made and
-> assembled by JLCPCB; one error that stops them working loses all five. Work only from the files in
-> `<RUN>/blind/` and from primary sources you find yourself on the web (makers' datasheets, land
-> pattern, mounting and handling documents, application notes, JLCPCB's published capabilities and
-> its parts library, IPC/USB/I2C specifications). Do not open files outside `<RUN>/blind/` except to
-> write your result. Your context may contain project instructions or notes: treat them as unproven
-> claims by the designers, never as evidence, and do not let them settle a question. Assume the
-> board has faults and that earlier reviews missed them. For every finding give: a design anchor
+> Review the candidate in `<INPUT>`. Read its `CONTEXT.md` for intended use. Inventory
+> actual parts, connections, modes and fitted options before reaching conclusions.
+> Use only these files and primary sources you find independently (maker documents,
+> standards and assembler capabilities and parts data). Do not inspect parent or sibling
+> directories, history or project notes. Report missing inputs and any inherited hints.
+> Check credible failures and try to disprove them. No quota. For every finding give a design anchor
 > (reference, pin, pad, net, file and line), the source (document, revision, page or figure, URL)
 > or the calculation, a priority (A: a board fails or cannot be assembled, an absolute maximum is
 > passed, a pin, polarity, rotation or land is wrong; B: margin, yield, lifetime; C: quality and
 > consistency), and the smallest fix you see. Say also what you checked and found right, and what you
-> could not check. Write it to `<RUN>/findings/<name>.md`.
+> could not check. Write it to `<RESULT>`.
 
 ## Source gatherer (phase 2), model M3, effort E-std
 > You collect the primary sources for a group of parts of a circuit board (ClimaSense revision 2.0).
@@ -48,8 +46,8 @@ Common block, put at the top of every **blind** brief:
 > mounting, soldering, handling and storage instructions, reflow profile, application notes the
 > datasheet points to, errata, and a newer datasheet of the same package. Load the kicad-happy
 > `lcsc` and `datasheets` skills for their fetch scripts where they help, if you have them.
-> Never pose as a browser: if a site refuses a script, try another official source and record the
-> gap. Requests carry part numbers and document names only. For every document record URL,
+> Never spoof a browser. Use official alternatives or refer refusals to the lead for the
+> permitted browser fallback. Record unresolved gaps. Requests carry part numbers and document names only. For every document record URL,
 > revision, date and SHA-256. Read from JLCPCB/LCSC: stock, basic or extended, pre-order, lifecycle;
 > from the datasheet: temperature range, maximum reflow temperature, moisture sensitivity level.
 > Where `docs/datasheets/` or the project's docs cite an older revision of a document, say which and
@@ -58,47 +56,42 @@ Common block, put at the top of every **blind** brief:
 > lines: gaps, refusals, newer revisions found.
 
 ## Planter (calibration), model M2, effort E-std
-> You test whether a review finds real faults. In `<RUN>/blind/` are copies of the files of a board
-> under review (the originals are in `<RUN>/clean/`; do not touch those). Put one fault per
-> assigned specialist brief (including separate tests for both footprint reviewers when assigned)
-> into these files that would each make the boards fail or unable to be assembled, and that a careful reviewer with the makers' documents can find. Mix the kinds, for
-> example: two pins of an IC swapped in the netlist and schematic export; a polarized part turned
-> 180° in the placement file; a BOM line whose part number has the wrong voltage rating or package;
-> a regulator's feedback resistor changed so the output is wrong; a leadless part's lands made the
-> size of the package's pads instead of the maker's recommended lands (this happened on a real
-> board); a land or mask opening moved off its pitch. Keep the files consistent with each fault: if
-> you change the board copy, regenerate the affected Gerbers in `<RUN>/blind/` with `kicad-cli`
-> (read `hardware/rev-2.0/tools/gen_fab.py` for the options); change the PDF only if the fault would
-> show there. Leave no trace in the files (no comments, no changed dates you can avoid). Write the
-> key, each fault with assigned reviewer, file, location, original and planted value, to `<RUN>/calibration/KEY.md`.
-> Do not write anything else anywhere.
+> Each assigned specialist has a private copy of `<RUN>/clean/`. Modify only those
+> copies and the private key. Derive one distinct, consequential, demonstrable priority-A
+> fault per copy within that role's checklist scope, including separate footprint tests.
+> Choose anywhere in scope. Verify the original lacks that defect and the assigned reviewer
+> can establish it from supplied artefacts and accessible primary evidence. Update every
+> affected representation consistently, regenerating dependent outputs where needed.
+> Leave no hints in names, timestamps or comments. Verify the differences and preserve
+> the originals. Record role, opaque directory, original and changed hashes, exact change,
+> dependent files, failure mechanism, proof and detection criteria in `<RUN>/calibration/KEY.md`.
+> Report infeasible tests privately instead of substituting a weaker test.
 
-In a **delta run** add: "Plant at least one fault in each of these areas: <areas to be reviewed, with
-the checklist sections they cover>. Choose the place anywhere in the area, not only in recent
-changes." Never give the planter `DELTA.md`.
+Give the planter the role scopes and copy paths only, including in delta mode. Withhold
+the delta map, review history and expected design conclusions.
 
 ## Blind reviewers (phase 4 and phase 10), model and effort as in the table
-Each gets the common block, `<RUN>/blind/CONTEXT.md`'s path, the sections of `checklist.md` named
-for it (copy their text into the brief), and its own focus. Result file `<RUN>/findings/blind-<area>.md`.
+Supply the common block, assigned checklist text and focus only. Substitute a private
+absolute directory for `<INPUT>` and a separate output file for `<RESULT>`. Keep the
+role-to-path mapping private. The lead handles project-only checks and script runs.
 
 | Area | Model, effort | Checklist sections | Focus |
 |---|---|---|---|
-| circuit | M2, E-max | 1 | Each IC against its datasheet pin by pin; power tree and budget; strapping and power-up states; rails fed through signals; levels; ratings under DC bias; USB-C; the boost converter. Calculate, do not estimate. |
+| circuit | M2, E-max | 1, 9 | Derive pin functions, current paths and operating states from hardware and firmware. Calculate limits and transitions for every configuration. |
 | footprints-1 | M2, E-max | 3, 10 | Every part: pinout, view (top or bottom), variant, lands, mask, paste, polarity, placement-file rotation against JLCPCB's footprint. Find the maker's *second* documents deliberately. |
 | footprints-2 | M1, E-max | 3, 10 | Same as footprints-1, independently. |
-| assembly | M1, E-high | 4, 5, 8 | Soldering yield, tombstoning, vias at pads, mask dams, stencil, reflow limits, washing, cracking near edges and connectors, JLCPCB's limits, the order files read independently. |
+| assembly | M1, E-high | 4, 5, 8, 11 | Independently reconstruct placements, rotations, mating and fit. Soldering yield, tombstoning, vias at pads, mask dams, stencil, reflow limits, washing, cracking near edges and connectors, JLCPCB's limits, the order files read independently. |
 | layout | M2, E-high | 6, 7 | Current paths, ground, decoupling, return paths, crosstalk, interference, antenna, thermal against the humidity sensor, consistency and tidiness. |
-| bom | M2, E-high | 2 | Every line: part number against value, rating, package; stock for five boards plus spares, lifecycle, temperature, reflow, alternatives. Use JLCPCB's and LCSC's parts data. |
+| bom | M2, E-high | 2 | Every line: part number against value, rating, package; stock for ordered quantity plus spares, lifecycle, temperature, reflow, alternatives. Use JLCPCB's and LCSC's parts data. |
 
 ## Pre-mortem, model M1, effort E-high
-> Common block, then: Five boards came back from assembly. Two do not work and one works but reads
-> wrong values. Write the ten most likely stories of what went wrong, each traced to a concrete
-> place in these files, and for each say what check, on the files and with which source, would have
-> caught it, and run that check. Result `<RUN>/findings/blind-premortem.md`.
+> Common block, then consider plausible assembly, startup, operational or measurement
+> failures. Trace each to the files, run the check that could disprove it and report
+> evidence, uncertainty and recoverability.
 
 ## Whole-board loss reviewers (phase 10), M1 and M2, both E-max
 
-Start two fresh agents with the common blind block and product facts from `blind/CONTEXT.md`.
+Start two fresh agents with the common blind block and private copies of the clean export.
 Give each only its own approach below. Both assess the complete unmodified candidate.
 
 > Focus exclusively on credible failures that could lose the batch, cause damage or
@@ -116,11 +109,10 @@ Give each only its own approach below. Both assess the complete unmodified candi
 
 ## Claim extractor (phase 5), model M3, effort E-std
 > Read `docs/decisions.md`, `AGENTS.md`, every `REVIEW*.md`, every `docs/hardware/*.md` and the
-> comments of `hardware/rev-2.0/tools/gen_pcb.py`, `gen_footprints.py`, `route_board.py`,
-> `gen_fab.py`. List every technical claim that the board's correctness depends on, one per line,
-> stated as a plain claim without its reasoning or source ("The BMP581's INT pin may be tied to
-> ground", "No via is needed beside the USB data lines' layer change", "J1's contact lands are
-> HRO's"). Exclude preferences and procedural instructions themselves. Extract the
+> relevant research, generator exceptions, firmware and actual operating paths. List every
+> technical claim required for correctness, including undocumented dependencies. Keep a
+> private claim ledger and produce a separate neutral question per ID that gives no
+> expected answer. Exclude preferences and procedural instructions themselves. Extract the
 > technical assumptions behind them, including component suitability, process capability
 > and conditions of accepted risks. Include implicit dependencies even in older decisions.
 > Give each claim an ID, origin and relevant parts, operating modes, loads, firmware
@@ -131,14 +123,13 @@ revision changes and relevant diffs. Apply phase 5 of delta mode, preserving pri
 Keep the base verdicts and reasoning out of the verifier briefs.
 
 ## Claim verifier (phase 5), model M2, effort E-std
-> Below are claims about a circuit board (ClimaSense revision 2.0; its files are in `<RUN>/clean/`).
-> For each claim decide from primary sources (makers' documents, standards, JLCPCB's published
-> capabilities) and your own calculation whether it is **confirmed**, **refuted** or **unproven**.
-> Give the source (document, revision, page or figure, URL) or the calculation for each verdict.
+> Answer each question by ID from the clean candidate in `<INPUT>`, independently found
+> primary sources and your own calculations. Record the result, limits, assumptions and
+> evidence (document, revision, page or figure, URL). State what remains unproven.
 > For failures risking the batch, damage or a new board, seek a second independent
 > method. State shared assumptions, conflicting results or why no second method applies.
 > "The designers said so" is not a source. Write `<RUN>/findings/claims-verified-<batch>.md`.
-> Claims: <about 15 claims, ID and text only>
+> Questions: <about 15 IDs and neutral questions only>
 
 ## Finding verifier (phase 7), a model other than the finders', effort E-std
 > Below are 8 to 10 findings of one area about a circuit board, with the files in `<RUN>/clean/` (or the repository at
@@ -154,15 +145,10 @@ The lead investigates uncertainties and applies the review policy after blind ve
 Hold credible unresolved severe risks. A label alone never creates an owner decision.
 
 ## Red team (phase 9), model M1, then M2 in the next round, effort E-high
-> The board of ClimaSense revision 2.0 was changed between commit <START> and commit <NOW> by an
-> automated review. These changes introduced at least one fault: find it. (In a delta run's first
-> red team, before any fix, the sentence reads: "was changed between commit <START> and commit <NOW>
-> by its designers after its last review".) You get the differences:
-> `<RUN>/redteam/<round>/` holds the netlist diff, the placement diff, the pad-list diff, the
-> before/after pictures and `git diff <START>..<NOW>` of the changed files. You may read the
-> repository at both commits and the makers' documents. Check what each change touches next to
-> it: clearances, pad balance, return paths, heat, the case, stock, ratings, the placement file,
-> and whatever a reversed decision used to protect. For each fault: anchor, source or calculation,
+> Compare the supplied technical differences and before/after artefacts for <START>
+> and <NOW>. Investigate possible regressions without assuming one exists. Use primary
+> sources. Record checks even when no fault is found. Check effects on clearances, pad balance, return paths, heat, the case, stock, ratings, the placement file,
+> and interactions with unchanged functions. For each fault: anchor, source or calculation,
 > priority. Write `<RUN>/findings/redteam-<round>.md`.
 
 ## Prosecutor (phase 11), model M2, effort E-max
