@@ -25,7 +25,7 @@ struct PinMap {
     int i2c_qwiic_sda = kNoPin;
     int i2c_qwiic_scl = kNoPin;
     // Sensor rail enable: high = on. Revision 1.0: held high by a pull-up (R5), so the rail is on
-    // during reset. Revision 2.0: held low by R21, so the rail is off until init() switches it on.
+    // during reset. Revision 2.0: held low by R21, so the rail is off until power admission.
     int sens_en = kNoPin;
     // USB-C source's current advertisement (revision 2.0), an ADC input: CC1 and CC2 each through
     // 100 kOhm to one node with 100 nF to ground. The node shows 0.512 of the voltage on the CC line
@@ -104,7 +104,7 @@ inline constexpr PinMap kPinsRev1_0{
 // high.
 inline constexpr PinMap kPinsRev2_0{
     .i2c_sens_sda = 6, .i2c_sens_scl = 7,
-    .sens_en = 10,  // R21 pull-down: the sensor rail is off until init() switches it on
+    .sens_en = 10,  // R21 pull-down: the sensor rail is off until power admission
     .cc_sense = 1,  // ADC1 channel 1
     .radar_tx = 18, .radar_rx = 19,
     .radar_en = 3,  // R15 pull-down

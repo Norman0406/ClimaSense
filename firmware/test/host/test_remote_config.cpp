@@ -274,38 +274,38 @@ TEST(ApplyConfig, DisplayRefreshOnlyOnABoardWithADisplay)
     EXPECT_TRUE(none.value.sensors.sgp41);
 }
 
-TEST(ApplyConfig, RadarAnySourceOnlyOnABoardWithTheRadarSwitch)
+TEST(ApplyConfig, DedicatedUsbAOnlyOnABoardWithTheRadarSwitch)
 {
     // With the switch: taken both ways, a device change (the board restarts with it).
-    const auto on = settings::apply_config(R"({"radar_any_source":true})", current(), kId, kRev2);
+    const auto on = settings::apply_config(R"({"dedicated_usb_a":true})", current(), kId, kRev2);
     ASSERT_TRUE(on.ok());
-    EXPECT_TRUE(on.value.device.radar_any_source);
-    EXPECT_THAT(on.changed, ElementsAre("radar_any_source"));
+    EXPECT_TRUE(on.value.device.dedicated_usb_a);
+    EXPECT_THAT(on.changed, ElementsAre("dedicated_usb_a"));
     EXPECT_TRUE(on.device_changed);
     AllSettings was_on = current();
-    was_on.device.radar_any_source = true;
-    const auto off = settings::apply_config(R"({"radar_any_source":false})", was_on, kId, kRev2);
+    was_on.device.dedicated_usb_a = true;
+    const auto off = settings::apply_config(R"({"dedicated_usb_a":false})", was_on, kId, kRev2);
     ASSERT_TRUE(off.ok());
-    EXPECT_FALSE(off.value.device.radar_any_source);
-    EXPECT_THAT(off.changed, ElementsAre("radar_any_source"));
-    EXPECT_TRUE(has_error(settings::apply_config(R"({"radar_any_source":"yes"})", current(), kId, kRev2),
-                          "radar_any_source"));
+    EXPECT_FALSE(off.value.device.dedicated_usb_a);
+    EXPECT_THAT(off.changed, ElementsAre("dedicated_usb_a"));
+    EXPECT_TRUE(has_error(settings::apply_config(R"({"dedicated_usb_a":"yes"})", current(), kId, kRev2),
+                          "dedicated_usb_a"));
 
     // Without (revision 1.0, or a board with a display but no radar switch): refused, and nothing else
     // of the command is applied.
     for (const settings::BoardFeatures f : {settings::BoardFeatures{}, kDisplay}) {
-        const auto none = settings::apply_config(R"({"radar_any_source":false,"sgp41":false})", current(), kId, f);
-        EXPECT_TRUE(has_error(none, "radar_any_source"));
+        const auto none = settings::apply_config(R"({"dedicated_usb_a":false,"sgp41":false})", current(), kId, f);
+        EXPECT_TRUE(has_error(none, "dedicated_usb_a"));
         EXPECT_TRUE(none.value.sensors.sgp41);
     }
 }
 
-TEST(ConfigReport, RadarAnySourceOnlyOnABoardWithTheRadarSwitch)
+TEST(ConfigReport, DedicatedUsbAOnlyOnABoardWithTheRadarSwitch)
 {
-    EXPECT_THAT(settings::config_json(current(), kId), Not(HasSubstr("radar_any_source")));
-    EXPECT_THAT(settings::config_json(current(), kId, kDisplay), Not(HasSubstr("radar_any_source")));
+    EXPECT_THAT(settings::config_json(current(), kId), Not(HasSubstr("dedicated_usb_a")));
+    EXPECT_THAT(settings::config_json(current(), kId, kDisplay), Not(HasSubstr("dedicated_usb_a")));
     const std::string with = settings::config_json(current(), kId, kRev2);
-    EXPECT_THAT(with, HasSubstr(R"("display_refresh_s":60,"radar_any_source":false,"interval_s":)"));
+    EXPECT_THAT(with, HasSubstr(R"("display_refresh_s":60,"dedicated_usb_a":false,"interval_s":)"));
     EXPECT_TRUE(settings::apply_config(with, current(), kId, kRev2).ok());
     EXPECT_TRUE(settings::apply_config(with, current(), kId, kRev2).changed.empty());
 }

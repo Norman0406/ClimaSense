@@ -13,8 +13,8 @@ namespace board {
 
 // Call once at start-up, before any other pin is used (the LED, the button and the sensor bus
 // take their pins from pins()). Reads the board ID (board/revision.h) and then, on a known board,
-// drives SENS_EN high (sensor rail on: on revision 1.0 its pull-up already holds it on, on 2.0 it
-// is off until here, held low by its pull-down since 2026-12-09), on revision 1.0 QWIIC_EN low
+// keeps SENS_EN low until power admission on 2.0. On 1.0 drives SENS_EN high
+// (the pull-up already holds it on) and QWIIC_EN low
 // (Qwiic rail off, its bus pins plain inputs without the pull-ups they have from reset), on revision
 // 2.0 RADAR_EN low (the LD2412's 5 V off, the radar's serial lines plain inputs likewise) and, on revision 1.0,
 // puts the internal pull-down on the BMP580 interrupt line, which floats until the BMP580 is set
@@ -38,7 +38,7 @@ const PinMap &pins();
 esp_err_t set_sensor_rail(bool on);
 bool sensor_rail_on();
 // When the sensor rail was last switched on, in esp_timer microseconds since boot: the sensors'
-// start-up time counts from there. Revision 2.0's rail is off until init() switches it on (R21);
+// start-up time counts from there. Revision 2.0's rail is off until the app switches it on (R21);
 // on 1.0 it is on from power-up (R5), and init()'s time is a safe, slightly late value for it.
 int64_t sensor_rail_on_since_us();
 
@@ -57,17 +57,11 @@ esp_err_t set_radar_supply(bool on);
 bool radar_supply_on();
 
 // What the USB-C source offers (board/source_current.h), on a board with CC_SENSE (revision 2.0);
-// Unknown elsewhere. init() reads it before it switches any rail on and then watches it every 10 ms
-// in a task of its own; when it drops below 1.5 A that task switches the radar's 5 V off at once
-// (within the 60 ms USB Type-C gives a sink), and set_radar_supply(true) is refused with
-// ESP_ERR_INVALID_STATE while it is below. Thread-safe.
+// Unknown elsewhere or if measurement fails. Sampled every nominal 10 ms.
 SourceCurrent source_current();
-
-// The device setting radar_any_source (settings/device.h): with it, the radar's 5 V is also allowed on
-// USB's default and on a supply without CC lines (board::radar_allowed). Set once from the stored
-// settings at start (a change restarts the board); off until then. Thread-safe.
-void set_radar_any_source(bool on);
-// Whether the radar's 5 V may be on now: what the source offers, with the setting above.
-bool radar_power_allowed();
+// Call once after observing the host and loading the stored permission.
+PowerMode admit_power(bool dedicated);
+PowerMode active_power();
+bool load_power_allowed();
 
 }  // namespace board

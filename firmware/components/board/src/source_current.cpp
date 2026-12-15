@@ -47,10 +47,20 @@ std::string_view to_string(SourceCurrent current)
 
 SourceCurrent SourceTracker::feed(SourceCurrent reading)
 {
-    if (reading == SourceCurrent::Unknown || reading == settled_) {
+    if (reading == SourceCurrent::Unknown) {
+        // A failed conversion revokes the grant immediately, even with the charger override.
+        *this = SourceTracker{};
+        return settled_;
+    }
+    if (reading == settled_) {
         count_ = 0;
         candidate_ = SourceCurrent::Unknown;
         return settled_;
+    }
+    // Two consecutive weak readings must revoke a high grant even when the
+    // voltage alternates between "default" and "none" during unplugging.
+    if (rank(settled_) > 1 && rank(reading) == 1 && rank(candidate_) == 1) {
+        candidate_ = reading;
     }
     if (reading == candidate_) {
         ++count_;
@@ -58,7 +68,7 @@ SourceCurrent SourceTracker::feed(SourceCurrent reading)
         candidate_ = reading;
         count_ = 1;
     }
-    const bool raises = settled_ != SourceCurrent::Unknown && rank(reading) > rank(settled_);
+    const bool raises = rank(reading) > 1 && rank(reading) > rank(settled_);
     if (count_ >= (raises ? kReadingsToRaise : kReadingsToLower)) {
         settled_ = reading;
         candidate_ = SourceCurrent::Unknown;

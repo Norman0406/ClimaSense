@@ -1,5 +1,6 @@
 // What the USB-C source offers, from the CC node's voltage (board/source_current.h).
 #include <gtest/gtest.h>
+#include <initializer_list>
 
 #include "board/source_current.h"
 
@@ -44,29 +45,31 @@ TEST(SourceCurrent, EachSourceStaysInItsClassWithTheAdcsError)
     }
 }
 
-TEST(SourceCurrent, RadarOnlyFromOnePointFiveAmps)
+TEST(SourceCurrent, ChargerOverrideIsSpecificToDefaultWithoutAHost)
 {
-    EXPECT_FALSE(board::radar_allowed(SourceCurrent::Unknown));
-    EXPECT_FALSE(board::radar_allowed(SourceCurrent::None));
-    EXPECT_FALSE(board::radar_allowed(SourceCurrent::Default));
-    EXPECT_TRUE(board::radar_allowed(SourceCurrent::A1_5));
-    EXPECT_TRUE(board::radar_allowed(SourceCurrent::A3_0));
+    using board::PowerMode;
+    for (auto source : {SourceCurrent::Unknown, SourceCurrent::None, SourceCurrent::Default,
+                        SourceCurrent::A1_5, SourceCurrent::A3_0}) {
+        EXPECT_EQ(board::power_mode(source, true, false, true), PowerMode::Restricted);
+        const bool high = source == SourceCurrent::A1_5 || source == SourceCurrent::A3_0;
+        EXPECT_EQ(board::power_mode(source, true, true, false),
+                  high ? PowerMode::TypeC : PowerMode::Restricted);
+        EXPECT_EQ(board::power_mode(source, false, false, false),
+                  high ? PowerMode::TypeC : PowerMode::Restricted);
+        EXPECT_EQ(board::still_powered(PowerMode::DedicatedUsbA, source, false),
+                  source == SourceCurrent::Default);
+    }
+    EXPECT_FALSE(board::still_powered(PowerMode::TypeC, SourceCurrent::Default, false));
+    EXPECT_FALSE(board::still_powered(PowerMode::DedicatedUsbA, SourceCurrent::Default, true));
+    EXPECT_TRUE(board::still_powered(PowerMode::TypeC, SourceCurrent::A1_5, true));
 }
 
-TEST(SourceCurrent, RadarOnAnyReadableSourceWithTheSetting)  // radar_any_source, settings/device.h
-{
-    EXPECT_FALSE(board::radar_allowed(SourceCurrent::Unknown, true));  // never while not read
-    EXPECT_TRUE(board::radar_allowed(SourceCurrent::None, true));
-    EXPECT_TRUE(board::radar_allowed(SourceCurrent::Default, true));
-    EXPECT_TRUE(board::radar_allowed(SourceCurrent::A1_5, true));
-    EXPECT_TRUE(board::radar_allowed(SourceCurrent::A3_0, true));
-    EXPECT_FALSE(board::radar_allowed(SourceCurrent::Default, false));
-}
-
-TEST(SourceTracker, FirstClassAfterTwoEqualReadings)
+TEST(SourceTracker, FirstHighClassNeedsFiveEqualReadings)
 {
     SourceTracker t;
-    EXPECT_EQ(t.feed(SourceCurrent::A3_0), SourceCurrent::Unknown);
+    for (int i = 1; i < 5; ++i) {
+        EXPECT_EQ(t.feed(SourceCurrent::A3_0), SourceCurrent::Unknown);
+    }
     EXPECT_EQ(t.feed(SourceCurrent::A3_0), SourceCurrent::A3_0);
 }
 
@@ -84,8 +87,10 @@ TEST(SourceTracker, AMomentsReadingChangesNothing)
 TEST(SourceTracker, LowerAfterTwoReadingsHigherAfterFive)
 {
     SourceTracker t;
-    t.feed(SourceCurrent::A3_0);
-    t.feed(SourceCurrent::A3_0);
+    for (int i = 0; i < 5; ++i) {
+        t.feed(SourceCurrent::A3_0);
+    }
+    ASSERT_EQ(t.settled(), SourceCurrent::A3_0);
     EXPECT_EQ(t.feed(SourceCurrent::Default), SourceCurrent::A3_0);
     EXPECT_EQ(t.feed(SourceCurrent::Default), SourceCurrent::Default);  // 20 ms: within tSinkAdj
     for (int i = 0; i < 4; ++i) {
@@ -103,11 +108,35 @@ TEST(SourceTracker, NoPullUpAndDefaultAreTheSameLimit)
     EXPECT_EQ(t.feed(SourceCurrent::None), SourceCurrent::None);  // not a raise: two readings
 }
 
-TEST(SourceTracker, AnUnknownReadingIsIgnored)
+TEST(SourceTracker, ReadFailureRevokesAndRequiresFreshQualification)
 {
     SourceTracker t;
-    t.feed(SourceCurrent::A1_5);
-    EXPECT_EQ(t.feed(SourceCurrent::Unknown), SourceCurrent::Unknown);
-    EXPECT_EQ(t.feed(SourceCurrent::A1_5), SourceCurrent::Unknown);  // the count started again
-    EXPECT_EQ(t.feed(SourceCurrent::A1_5), SourceCurrent::A1_5);
+    for (int pass = 0; pass < 2; ++pass) {
+        for (int i = 1; i < 5; ++i) {
+            EXPECT_EQ(t.feed(SourceCurrent::A1_5), SourceCurrent::Unknown);
+        }
+        EXPECT_EQ(t.feed(SourceCurrent::A1_5), SourceCurrent::A1_5);
+        EXPECT_EQ(t.feed(SourceCurrent::Unknown), SourceCurrent::Unknown);
+        EXPECT_FALSE(board::still_powered(board::PowerMode::DedicatedUsbA, t.settled(), false));
+    }
+}
+
+TEST(SourceTracker, TwoWeakReadingsRevokeEvenAcrossThreshold)
+{
+    SourceTracker t;
+    for (int i = 0; i < 5; ++i) {
+        t.feed(SourceCurrent::A1_5);
+    }
+    EXPECT_EQ(t.feed(SourceCurrent::Default), SourceCurrent::A1_5);
+    EXPECT_EQ(t.feed(SourceCurrent::None), SourceCurrent::None);
+}
+
+TEST(SourceCurrent, RecoveryOnlyTrustsMatchingRetainedResetHistory)
+{
+    using board::PowerHistory;
+    EXPECT_FALSE(board::recovery_required(PowerHistory::Clear, true, false));
+    EXPECT_TRUE(board::recovery_required(PowerHistory::Brownout, true, false));
+    EXPECT_FALSE(board::recovery_required(PowerHistory::Brownout, false, false));
+    EXPECT_TRUE(board::recovery_required(PowerHistory::LostGrant, false, true));
+    EXPECT_FALSE(board::recovery_required(PowerHistory::LostGrant, false, false));
 }

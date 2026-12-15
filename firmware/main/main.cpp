@@ -195,6 +195,10 @@ std::string boot_report(const std::string &display_name)
     info.board_revision = board::to_string(board::revision());
     info.build_id = diagnostics::build_id();
     info.reset_reason = diagnostics::reset_reason_name(esp_reset_reason());
+    if (board::pins().cc_sense != board::kNoPin) {
+        info.usb_source = board::to_string(board::source_current());
+        info.power_mode = board::active_power() == board::PowerMode::DedicatedUsbA ? "dedicated_usb_a" : "usb_c";
+    }
     info.previous_log = diagnostics::previous_log();
     info.on_trial = ota::on_trial();
     const auto crash = diagnostics::crash_summary();
@@ -407,7 +411,7 @@ void handle_rails_request(const telemetry::RailsRequest &request, bool board_kno
                                .qwiic = board::pins().qwiic_en != board::kNoPin,
                                .radar = board::pins().radar_en != board::kNoPin,
                                .display = display::working(),
-                               .radar_power = board::radar_power_allowed(),
+                               .radar_power = board::load_power_allowed(),
                                .source = board::to_string(board::source_current())});
     if (!command) {
         const settings::ConfigError &first = command.error().front();
@@ -481,6 +485,40 @@ void handle_led_request(const telemetry::LedRequest &request, bool board_known, 
     telemetry::publish_led(settings::led_json(*mode));
 }
 
+// Give the USB monitor time to see a host. Five seconds when the override is saved
+// also leaves time for a three-second BOOT press after reset (not during strapping).
+// A quiet port cannot prove that a charger is attached.
+void qualify_power(settings::NvsStore &store, bool dedicated)
+{
+    const auto cancel = [&] {
+        if (store.set(settings::key::kDedicatedUsbA, "0") && store.commit()) {
+            ESP_LOGW(kTag, "dedicated USB-A charger mode cleared");
+            esp_restart();
+        }
+        ESP_LOGE(kTag, "could not clear charger mode, keep this device on a rated supply");
+    };
+    if (dedicated) {
+        const int64_t end = esp_timer_get_time() + 5000000;
+        while (esp_timer_get_time() < end) {
+            if (board::button::wait(pdMS_TO_TICKS(50)) == board::ButtonEvent::LongPress) {
+                cancel();
+                dedicated = false;
+                break;
+            }
+        }
+    } else {
+        vTaskDelay(pdMS_TO_TICKS(200));  // CC settling and five 10 ms samples, with scheduling slack
+    }
+    if (board::admit_power(dedicated) == board::PowerMode::Restricted) {
+        ESP_LOGW(kTag, "USB programming only: check source or previous power fault, then reset");
+        for (;;) {
+            if (board::button::wait(portMAX_DELAY) == board::ButtonEvent::LongPress && dedicated) {
+                cancel();
+            }
+        }
+    }
+}
+
 }  // namespace
 
 extern "C" void app_main()
@@ -506,9 +544,8 @@ extern "C" void app_main()
     }
     const auto device = settings::load_device(store, settings::DeviceSettings{});
     log_loaded("device", device);
-    // The radar on any USB supply (revision 2.0; a change restarts the board, so once is enough).
-    if (board::pins().radar_en != board::kNoPin) {
-        board::set_radar_any_source(device.value.radar_any_source);
+    if (board::pins().cc_sense != board::kNoPin) {
+        qualify_power(store, device.value.dedicated_usb_a && !device.store_failed);
     }
     ESP_LOGI(kTag, "device %s, name \"%.*s\"", net::device_id(),
              static_cast<int>(settings::display_name(device.value, net::device_id()).size()),
@@ -519,8 +556,24 @@ extern "C" void app_main()
         has_display = true;
         display::show(display::start_screen(settings::display_name(device.value, net::device_id()),
                                             esp_app_get_description()->version));
+        // The panel driver bounds each attempt. Do not overlap the first boost
+        // cycle with charging the sensor and radar rails or starting the radio.
+        // The two reset waits and full refresh allow 17 s in total. Use the
+        // configured 20 s task watchdog interval as an outer bound for a stalled bus.
+        const int64_t deadline = esp_timer_get_time() + CONFIG_ESP_TASK_WDT_TIMEOUT_S * 1000000LL;
+        while (!display::first_attempt_finished()) {
+            if (esp_timer_get_time() >= deadline) {
+                ESP_LOGE(kTag, "display task stalled, leaving radio and sensors off");
+                return;
+            }
+            vTaskDelay(pdMS_TO_TICKS(20));
+        }
     } else if (err != ESP_ERR_NOT_SUPPORTED) {
         ESP_LOGE(kTag, "display not started: %s", esp_err_to_name(err));
+    }
+    if (board::pins().cc_sense != board::kNoPin) {
+        ESP_ERROR_CHECK(board::set_sensor_rail(true));
+        vTaskDelay(pdMS_TO_TICKS(1000));  // SCD41 power-up before Wi-Fi startup
     }
     const auto network = settings::load_net(store, net::default_settings());
     log_loaded("network", network);
@@ -528,8 +581,7 @@ extern "C" void app_main()
     log_loaded("MQTT", mqtt);
     const auto sensor_settings = settings::load_sensors(store, sensors::SensorSettings{});
     log_loaded("sensor", sensor_settings);
-    // After the settings: they say which sensors run. The task waits for the sensors' power-up time
-    // since boot anyway, so starting it here costs nothing.
+    // The sensor task also checks time since rail enable on later restarts.
     if (board_known) {
         ESP_ERROR_CHECK(sensors::start_task(sensor_settings.value));
     }

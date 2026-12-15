@@ -4,6 +4,9 @@
 #include <mutex>
 
 #include "driver/gpio.h"
+#include "driver/usb_serial_jtag.h"
+#include "esp_attr.h"
+#include "esp_system.h"
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_adc/adc_oneshot.h"
@@ -30,9 +33,13 @@ bool g_sensor_rail_on = true;
 int64_t g_sensor_rail_on_since_us = 0;
 bool g_qwiic_rail_on = false;
 std::atomic<bool> g_radar_supply_on{false};
-std::mutex g_radar_mutex;  // set_radar_supply() runs in the app task and in the source watch
+std::mutex g_radar_mutex;  // serialize changes to the switched radar output
 std::atomic<SourceCurrent> g_source{SourceCurrent::Unknown};
-std::atomic<bool> g_radar_any_source{false};  // the device setting radar_any_source
+std::atomic<PowerMode> g_mode{PowerMode::Restricted};
+std::atomic<bool> g_host_seen{false};
+// No flash writes on a collapsing supply. Only trust retained tags on the matching reset path.
+RTC_NOINIT_ATTR PowerHistory g_power_history;
+bool g_recovery = false;
 adc_oneshot_unit_handle_t g_adc = nullptr;
 adc_cali_handle_t g_adc_cali = nullptr;
 adc_channel_t g_cc_channel{};
@@ -121,68 +128,52 @@ esp_err_t read_cc_mv(int &mv)
     return ESP_OK;
 }
 
-SourceTracker g_tracker;  // the first reading in init(), then only the watch task
+SourceTracker g_tracker;  // owned by the watch task
 constexpr TickType_t kSourcePeriod = pdMS_TO_TICKS(10) > 0 ? pdMS_TO_TICKS(10) : 1;
 
 esp_err_t set_radar_supply_locked(bool on);
 
-// Takes one reading into the tracker; on a new class, logs it and, below 1.5 A, takes the radar's
-// 5 V off.
+// A suspended host can stop sending frames. Remember any host seen since reset.
 void watch_source_once()
 {
+    if (usb_serial_jtag_is_connected()) {
+        g_host_seen = true;
+    }
     int mv = 0;
-    if (read_cc_mv(mv) != ESP_OK) {
-        return;
+    const auto reading = read_cc_mv(mv) == ESP_OK ? classify_cc_mv(mv) : SourceCurrent::Unknown;
+    const auto now = g_tracker.feed(reading);
+    const auto before = g_source.exchange(now);
+    const auto mode = g_mode.load();
+    if (mode != PowerMode::Restricted && !still_powered(mode, now, g_host_seen.load())) {
+        // Re-enter the restricted boot path. Do not cut an active sensor bus from
+        // another task. Restart latency and physical load decay need verification.
+        g_mode = PowerMode::Restricted;
+        g_power_history = PowerHistory::LostGrant;
+        esp_restart();
     }
-    const SourceCurrent before = g_source.load();
-    const SourceCurrent now = g_tracker.feed(classify_cc_mv(mv));
-    if (now == before) {
-        return;
-    }
-    g_source.store(now);
-    ESP_LOGW(kTag, "USB-C source now offers %.*s (CC node %d mV)", static_cast<int>(to_string(now).size()),
-             to_string(now).data(), mv);
-    if (!radar_allowed(now, g_radar_any_source.load())) {
-        std::lock_guard lock(g_radar_mutex);
-        if (g_radar_supply_on) {
-            ESP_LOGW(kTag, "radar 5 V off: the source offers less than 1.5 A");
-            set_radar_supply_locked(false);
-        }
+    if (now != before) {
+        ESP_LOGW(kTag, "USB source %.*s", static_cast<int>(to_string(now).size()), to_string(now).data());
     }
 }
 
 void source_task(void *)
 {
-    TickType_t last = xTaskGetTickCount();
     for (;;) {
-        vTaskDelayUntil(&last, kSourcePeriod);
+        // Do not count a burst of catch-up polls as independent samples after a stall.
+        vTaskDelay(kSourcePeriod);
         watch_source_once();
     }
 }
 
-// Reads what the source offers before any rail is switched on (at most 200 ms), then leaves the
-// watching to a task. A failure leaves the source Unknown: the board runs, the radar stays off.
+// Never publish a grant if the monitor could not be started.
 void start_source_watch()
 {
-    if (const esp_err_t err = setup_cc_adc(); err != ESP_OK) {
-        ESP_LOGE(kTag, "CC_SENSE (IO%d) not set up: %s; the radar stays off", g_pins->cc_sense, esp_err_to_name(err));
-        return;
-    }
-    int mv = 0;
-    for (int i = 0; i < 20 && g_tracker.settled() == SourceCurrent::Unknown; ++i) {
-        if (read_cc_mv(mv) == ESP_OK) {
-            g_tracker.feed(classify_cc_mv(mv));
-        }
-        if (g_tracker.settled() == SourceCurrent::Unknown) {
-            vTaskDelay(kSourcePeriod);
-        }
-    }
-    g_source.store(g_tracker.settled());
-    ESP_LOGI(kTag, "USB-C source offers %.*s (CC_SENSE IO%d, node %d mV)",
-             static_cast<int>(to_string(g_tracker.settled()).size()), to_string(g_tracker.settled()).data(),
-             g_pins->cc_sense, mv);
-    if (xTaskCreate(source_task, "usb_source", 3072, nullptr, 5, nullptr) != pdPASS) {
-        ESP_LOGE(kTag, "USB-C source watch not started: the class read at start stays");
+    const auto reason = esp_reset_reason();
+    g_recovery = recovery_required(g_power_history, reason == ESP_RST_BROWNOUT, reason == ESP_RST_SW);
+    g_power_history = reason == ESP_RST_BROWNOUT ? PowerHistory::Brownout : PowerHistory::Clear;
+    if (setup_cc_adc() != ESP_OK ||
+        xTaskCreate(source_task, "usb_source", 3072, nullptr, 5, nullptr) != pdPASS) {
+        ESP_LOGE(kTag, "USB source monitor unavailable, staying in programming mode");
     }
 }
 
@@ -232,15 +223,15 @@ esp_err_t init()
         return ESP_OK;
     }
 
-    // What the USB-C source offers, read before any rail is switched on (revision 2.0).
-    if (g_pins->cc_sense != kNoPin) {
-        start_source_watch();
+    // Rev 2.0 must qualify the source before enabling the sensors and 3.3 V radar.
+    const bool switched = g_pins->cc_sense != kNoPin;
+    ESP_RETURN_ON_ERROR(config_output(g_pins->sens_en, !switched), kTag, "SENS_EN");
+    g_sensor_rail_on = !switched;
+    if (switched) {
+        ESP_RETURN_ON_ERROR(release_pins(g_pins->i2c_sens_sda, g_pins->i2c_sens_scl), kTag, "sensor bus");
+    } else {
+        g_sensor_rail_on_since_us = esp_timer_get_time();
     }
-    // Sensor power is independent of the source check. On 2.0 this also enables U14 from +3V3.
-    // Coincident peaks can exceed default USB current. R21 holds SENS_EN low on 2.0 until
-    // this point. On 1.0 R5 holds it on from power-up.
-    ESP_RETURN_ON_ERROR(config_output(g_pins->sens_en, true), kTag, "SENS_EN");
-    g_sensor_rail_on_since_us = esp_timer_get_time();
     // The Qwiic bus's pins (revision 1.0) and the radar's serial lines (2.0) as plain inputs, as
     // set_qwiic_rail(false) and set_radar_supply(false) leave them. They are among IO18 to IO23, which
     // the chip pulls up while it is held in reset (about 45 kOhm; ESP32-C6 datasheet, table 2-1:
@@ -260,7 +251,6 @@ esp_err_t init()
         ESP_LOGI(kTag, "radar 5 V off (RADAR_EN IO%d, serial IO%d/IO%d inputs)", g_pins->radar_en,
                  g_pins->radar_tx, g_pins->radar_rx);
     }
-    g_sensor_rail_on = true;
     g_qwiic_rail_on = false;
     g_radar_supply_on = false;
 
@@ -285,7 +275,9 @@ esp_err_t init()
                  g_pins->mic_ws, g_pins->mic_sd);
     }
 
-    ESP_LOGI(kTag, "sensor rail on (SENS_EN IO%d)", g_pins->sens_en);
+    if (switched) {
+        start_source_watch();
+    }
     return ESP_OK;
 }
 
@@ -297,6 +289,9 @@ esp_err_t set_sensor_rail(bool on)
 {
     if (g_pins->sens_en == kNoPin) {
         return ESP_ERR_NOT_SUPPORTED;
+    }
+    if (on && g_pins->cc_sense != kNoPin && !load_power_allowed()) {
+        return ESP_ERR_INVALID_STATE;
     }
     if (!on) {
         ESP_RETURN_ON_ERROR(release_pins(g_pins->i2c_sens_sda, g_pins->i2c_sens_scl), kTag, "release sensor bus");
@@ -332,16 +327,19 @@ bool qwiic_rail_on() { return g_qwiic_rail_on; }
 
 SourceCurrent source_current() { return g_source.load(); }
 
-void set_radar_any_source(bool on)
+PowerMode admit_power(bool dedicated)
 {
-    g_radar_any_source.store(on);
-    if (on) {
-        ESP_LOGW(kTag, "radar 5 V allowed on any USB source (setting radar_any_source): the supply must "
-                       "be rated 1.2 A or more");
-    }
+    const auto mode = power_mode(g_source.load(), dedicated, g_host_seen.load(), g_recovery);
+    g_mode = mode;
+    return mode;
 }
 
-bool radar_power_allowed() { return radar_allowed(g_source.load(), g_radar_any_source.load()); }
+PowerMode active_power() { return g_mode.load(); }
+
+bool load_power_allowed()
+{
+    return still_powered(g_mode.load(), g_source.load(), g_host_seen.load());
+}
 
 esp_err_t set_radar_supply(bool on)
 {
@@ -349,10 +347,8 @@ esp_err_t set_radar_supply(bool on)
         return ESP_ERR_NOT_SUPPORTED;
     }
     std::lock_guard lock(g_radar_mutex);
-    if (on && !radar_allowed(g_source.load(), g_radar_any_source.load())) {
-        ESP_LOGW(kTag, "radar 5 V not switched on: the USB-C source offers %.*s, the radar needs 1.5 A "
-                       "(or the setting radar_any_source)",
-                 static_cast<int>(to_string(g_source.load()).size()), to_string(g_source.load()).data());
+    if (on && !load_power_allowed()) {
+        ESP_LOGW(kTag, "radar 5 V denied by USB power policy");
         return ESP_ERR_INVALID_STATE;
     }
     return set_radar_supply_locked(on);

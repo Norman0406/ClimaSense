@@ -163,6 +163,15 @@ TEST(DiagnosticsPayload, BootReportWithoutCrash)
               "\"build\":\"0123456789abcdef\",\"reset_reason\":\"power-on\"}");
 }
 
+TEST(DiagnosticsPayload, BootReportSeparatesSourceFromChargerPermission)
+{
+    telemetry::BootInfo info;
+    info.usb_source = "default";
+    info.power_mode = "dedicated_usb_a";
+    const auto json = telemetry::boot_json(info);
+    EXPECT_NE(json.find(R"("usb_source":"default","power_mode":"dedicated_usb_a")"), std::string::npos);
+}
+
 TEST(DiagnosticsPayload, BootReportNamesTheBoardRevision)
 {
     telemetry::BootInfo info;

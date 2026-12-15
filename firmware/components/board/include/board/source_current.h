@@ -14,8 +14,8 @@ namespace board {
 
 enum class SourceCurrent : uint8_t {
     Unknown,  // not read (yet), or a board without CC_SENSE (revision 1.0)
-    None,     // no pull-up on CC: a supply without CC lines; treated as USB's default
-    Default,  // USB's default: 500 mA from a USB 2.0 port (900 mA or 1.5 A from USB 3.2, not told apart)
+    None,     // missing CC, no grant
+    Default,  // default advertisement, no guaranteed host allocation
     A1_5,     // 1.5 A
     A3_0,     // 3.0 A
 };
@@ -32,23 +32,41 @@ SourceCurrent classify_cc_mv(int node_mv);
 
 std::string_view to_string(SourceCurrent current);
 
-// The LD2412's 5 V (up to 0.3 A at its switch's limit) only from 1.5 A on: on USB's default the board
-// keeps within 500 mA (docs/hardware/rev-2.0.md, "Firmware"). Not while the source is unknown.
-// `any_source` (the device setting radar_any_source, off by default; Norman, 2026-12-09, risk review):
-// also on USB's default and on a supply without CC lines, for a USB-A charger rated 1.2 A or more,
-// which the CC lines cannot tell from a PC's port. At the user's risk; still not while unknown.
-constexpr bool radar_allowed(SourceCurrent current, bool any_source = false)
+// RTC memory can be lost on complete power removal. Never use it to grant power.
+enum class PowerHistory : uint32_t { Clear = 0, Brownout = 0x42524f57, LostGrant = 0x4c4f5354 };
+
+constexpr bool recovery_required(PowerHistory previous, bool brownout, bool software_reset)
 {
-    if (current == SourceCurrent::A1_5 || current == SourceCurrent::A3_0) {
-        return true;
-    }
-    return any_source && (current == SourceCurrent::Default || current == SourceCurrent::None);
+    return (brownout && previous == PowerHistory::Brownout) ||
+           (software_reset && previous == PowerHistory::LostGrant);
 }
 
-// One reading every 10 ms or so. A lower class (or the first one) is taken after two equal readings:
+// An A-to-C cable advertises Default. Missing CC never enables the override.
+// Only select the override at startup, never on a downgrade from USB-C.
+enum class PowerMode : uint8_t { Restricted, TypeC, DedicatedUsbA };
+
+constexpr PowerMode power_mode(SourceCurrent current, bool dedicated, bool host_seen, bool recovery)
+{
+    if (recovery) {
+        return PowerMode::Restricted;
+    }
+    if (current == SourceCurrent::A1_5 || current == SourceCurrent::A3_0) {
+        return PowerMode::TypeC;
+    }
+    return dedicated && !host_seen && current == SourceCurrent::Default
+               ? PowerMode::DedicatedUsbA : PowerMode::Restricted;
+}
+
+constexpr bool still_powered(PowerMode mode, SourceCurrent current, bool host_seen)
+{
+    return mode != PowerMode::Restricted &&
+           power_mode(current, mode == PowerMode::DedicatedUsbA, host_seen, false) == mode;
+}
+
+// One reading every 10 ms or so. A lower class (or first default) is taken after two equal readings:
 // the source waits tRpValueChange (10 to 20 ms) before the new value counts, and the sink must be
 // within it 60 ms after the change (USB Type-C R2.0, tables 4-29 and 4-31, section 4.5.2.3). A higher
-// class only after five equal readings, so that a moment's reading cannot raise the limits.
+// class needs five equal readings even on startup. A failed sample immediately revokes the grant.
 inline constexpr uint8_t kReadingsToLower = 2;
 inline constexpr uint8_t kReadingsToRaise = 5;
 

@@ -40,4 +40,7 @@ void refresh_full();
 // with a display are offered while this is true. Thread-safe.
 bool working();
 
+// True after the first panel update completes or fails, including with an absent panel.
+bool first_attempt_finished();
+
 }  // namespace display

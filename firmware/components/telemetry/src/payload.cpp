@@ -510,6 +510,10 @@ std::string boot_json(const BootInfo &info)
     }
     add_string(out, "build", info.build_id);
     add_string(out, "reset_reason", info.reset_reason);
+    if (!info.usb_source.empty()) {
+        add_string(out, "usb_source", info.usb_source);
+        add_string(out, "power_mode", info.power_mode);
+    }
     if (info.on_trial) {
         out += ",\"on_trial\":true";
     }

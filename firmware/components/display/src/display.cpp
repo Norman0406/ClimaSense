@@ -42,6 +42,7 @@ bool g_has_wanted = false;
 
 TaskHandle_t g_task = nullptr;
 std::atomic<bool> g_working{false};
+std::atomic<bool> g_first_finished{false};
 std::atomic<bool> g_full_requested{false};  // refresh_full()
 
 uint32_t uptime_s() { return static_cast<uint32_t>(esp_timer_get_time() / 1'000'000); }
@@ -89,6 +90,7 @@ void task(void *)
         const int64_t started = esp_timer_get_time();
         const PanelResult result =
             full ? g_panel.show_full(g_canvas.frame()) : g_panel.show_partial(g_canvas.frame(), g_shown_frame);
+        g_first_finished = true;
         const auto took_ms = static_cast<uint32_t>((esp_timer_get_time() - started) / 1000);
         if (result) {
             failures = 0;
@@ -168,5 +170,6 @@ void refresh_full()
 }
 
 bool working() { return g_working; }
+bool first_attempt_finished() { return g_first_finished; }
 
 }  // namespace display

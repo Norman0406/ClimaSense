@@ -161,6 +161,8 @@ struct BootInfo {
     std::string_view previous_log;  // the log lines kept from before the reset; may be empty
     bool on_trial = false;          // a new firmware not yet confirmed after an update
     std::optional<CrashInfo> crash;
+    std::string_view usb_source{};
+    std::string_view power_mode{};
 };
 
 // The boot report: published once per start (QoS 1, retained), on <base>/<id>/boot. Register

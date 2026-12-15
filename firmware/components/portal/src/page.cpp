@@ -390,11 +390,11 @@ std::string render_settings_page(const PageModel &m)
              "Configuration over MQTT <span class=\"hint\">(anyone who can reach the broker can change these "
              "settings, except Wi-Fi and broker)</span>");
     if (m.radar) {
-        out += "<input type=\"hidden\" name=\"radar_form\" value=\"1\">";
-        checkbox(out, field::kRadarAnySource, m.device != nullptr && m.device->radar_any_source,
-                 "Radar on any USB supply <span class=\"hint\">(also on a USB-A charger, which the board "
-                 "reads as 0.5 A: only with one rated 1.2 A or more; a PC's port or a weaker charger can cut "
-                 "the board off)</span>");
+        out += "<input type=\"hidden\" name=\"charger_form\" value=\"1\">";
+        checkbox(out, field::kDedicatedUsbA, m.device != nullptr && m.device->dedicated_usb_a,
+                 "Dedicated USB-A charger <span class=\"hint\">(Rev 2.0, verified 5 V / 2 A or higher only). "
+                 "Restarts automatically after power loss. Disable before moving to a computer or another "
+                 "supply. A sleeping host or charge-only cable may go undetected.</span>");
     }
     out += "</section>";
 

@@ -233,7 +233,7 @@ void log_scan(const ScanResult &result)
 
 void wait_for_power_up()
 {
-    // From when board::init() switched the rail on (revision 2.0's is off until then, 1.0's is on
+    // From when the application switched the rail on (revision 2.0's is off until then, 1.0's is on
     // from power-up).
     const int64_t ready_us = board::sensor_rail_on_since_us() + static_cast<int64_t>(kPowerUpMs) * 1000;
     const int64_t now_us = esp_timer_get_time();
