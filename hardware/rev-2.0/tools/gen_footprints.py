@@ -1013,7 +1013,42 @@ def hilink_ld2412_ld2410s() -> Footprint:
     return fp
 
 
-FOOTPRINTS = (esp32_c6_wroom_1, sgp41, bmp581, led_19_337, kinghelm_fpc_24, alps_skrtlae010, ti_drv_wson6,
+def ti_rpw0010a() -> Footprint:
+    """TI TPS259474L, SLVSFC9C pp.73-74, drawing 4225183/A (RPW0010A)."""
+    assert STENCIL == 0.10
+    fp = Footprint("TI_RPW0010A", "TPS259474L VQFN-HR, TI 4225183/A, 0.10 mm stencil",
+                   "TI TPS259474L eFuse", ref_at=(0,-2.1), value_at=(0,2.1))
+    # Corner toes are L-shaped. Stroke the inset polygon with 0.1 mm for R0.05.
+    # Copper toe ends at y=.85, paste at .825. The vertical legs share the inner edge.
+    for n, sx, sy in ((1,-1,-1),(4,-1,1),(7,1,1),(10,1,-1)):
+        fp.pad_numbers.append(str(n))
+        for paste in (False,True):
+            outer = .825 if paste else .85
+            points = [(.65,.60),(1.15,.60),(1.15,outer-.05),
+                      (outer-.05,outer-.05),(outer-.05,1.15),(.65,1.15)]
+            xy = [S("xy",round(sx*(x-.9),5),round(sy*(y-.7),5)) for x,y in points]
+            pad = S("pad", "" if paste else str(n), Sym("smd"), Sym("custom"),
+                    S("at",sx*.9,sy*.7), S("size",.15,.15),
+                    S("layers","F.Paste") if paste else S("layers","F.Cu","F.Mask"),
+                    S("options", S("clearance",Sym("outline")), S("anchor",Sym("circle"))),
+                    S("primitives", S("gr_poly", S("pts",*xy), S("width",.1), S("fill",Sym("yes")))))
+            if not paste:
+                pad.append(S("solder_mask_margin",.05))
+            fp.items.append(pad+[S("uuid",fp._uid())])
+    for n,x,y in ((2,-.9,-.225),(3,-.9,.225),(8,.9,.225),(9,.9,-.225)):
+        fp.pad(n,x,y,.6,.25,corner_r=.05,mask_margin=.05)
+    for n,x in ((5,-.25),(6,.25)):
+        fp.pad(n,x,0,.30,2.40,paste=False,corner_r=.05,mask_margin=.05)
+        for y in (-.63,.63):
+            fp.paste(x,y,.28,1.06,corner_r=.05)
+    fp.body(2,2,chamfer=.4)
+    fp.courtyard(1.45,1.45)
+    fp.pin1_triangle(-1.5,-.7)
+    fp.model(f"{MODELS}/TI_RPW0010A.wrl")
+    return fp
+
+
+FOOTPRINTS = (ti_rpw0010a, esp32_c6_wroom_1, sgp41, bmp581, led_19_337, kinghelm_fpc_24, alps_skrtlae010, ti_drv_wson6,
               vishay_veml6031x00, tdk_ics43434, hilink_ld2412_ld2410s)
 
 

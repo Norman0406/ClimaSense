@@ -878,7 +878,7 @@ FRAME_FEET = ((10.7, 0.6, 14.6, 5.6),      # top left, under the panel's corner 
               (63.8, 0.6, 69.6, 7.4),      # top right, above J5
               (60.8, 26.4, 64.4, 31.4),    # bottom right, below J5 (the sensor regulator has the corner; from x 60.7 until D3 lay down, 2026-12-08)
               (27.0, 9.0, 32.4, 17.0),     # middle, between the module and the buck converter
-              (45.8, 21.2, 48.4, 27.4),    # below the display lines, left of the boost converter (from x 44.6 until 2026-12-05: R23's lands)
+              (46.5, 17.7, 49.1, 21.9),    # above the USB clamp D5, aligned with rear support
               (19.8, 0.6, 23.4, 3.9))      # top edge, between the LED resistors and the BOOT switch
 # Two 2.2 mm holes locate the frame, one in the bottom left foot and one in the top right one,
 # far apart and on a diagonal: the bracket's 2.0 mm pins go into them (docs/hardware/rev-2.0-case.md).
@@ -1513,7 +1513,7 @@ TP_LABELS = {
     # USB right of its pad, under the fuse, where the RST line and the fuse's pads leave no room for a
     # via anyway. (Left of the pad the name touched the RST line's via and lay over the protection part
     # U1; below it, it had a via of the USB data line in it. Both vias are drawn by hand.)
-    "TP23": ("USB", "right"), "TP24": ("VDD", "below"), "TP25": ("3VQ", "right"),
+    "TP23": ("USB", "below", (0.7, 0.0)), "TP24": ("VDD", "below"), "TP25": ("3VQ", "right"),
 }
 # their hand-placed labels from before go: every test pad is on the back now, so no label on the
 # component side names one (the 3V3 and 5V pads moved, and their old labels had stayed behind)
@@ -2436,7 +2436,10 @@ LANDS = {
     "C45783": (0.95, 0.905, 0.95, 1.35), "C1779": (0.95, 0.905, 0.95, 1.35), "C98192": (0.95, 0.905, 0.95, 1.35),   # 2012 +-0.15
     "C15850": (0.95, 0.92, 0.96, 1.40),                                                       # 2012 +-0.20 (C9)
     "C82046": (1.65, 1.635, 0.91, 1.22),                                                      # onsemi MBR0530T1G
+    # Yageo RT0402 (mounting table 1).
+    **{code: (0.51, 0.50, 0.50, 0.60) for code in ("C852585", "C852538", "C728557", "C190095")},
     "C226973": (0.51, 0.50, 0.50, 0.60),                                                      # Yageo AC0402 (R19)
+    "C313850": (0.9125, 0.975, 0.95, 1.45),  # Vishay 20115, CRCW0805-HP reflow
     "C858654": (0.825, 0.85, 0.90, 0.80),                                                     # Yageo PT0603 (R31)
 }
 UNI_ROYAL_0402 = (0.51, 0.475, 0.45, 0.50)
@@ -2490,7 +2493,8 @@ MASK_DEFINED = {"C6.1", "U3.2", "U1.3"}
 PART_MASK = {"U5": "Sensor_Humidity:Sensirion_DFN-4_1.5x1.5mm_P0.8mm_SHT4x_NoCentralPad",
              "L1": "Inductor_SMD:L_Coilcraft_XAL4020-XXX", "L2": "Inductor_SMD:L_Sunlord_SWPA4030S"}
 LAND_FOOTPRINTS = {"Capacitor_SMD:C_0402_1005Metric", "Capacitor_SMD:C_0603_1608Metric", "Capacitor_SMD:C_0805_2012Metric",
-                   "Resistor_SMD:R_0402_1005Metric", "Resistor_SMD:R_0603_1608Metric", "Diode_SMD:D_SOD-123"}
+                   "Resistor_SMD:R_0402_1005Metric", "Resistor_SMD:R_0603_1608Metric",
+                   "Resistor_SMD:R_0805_2012Metric", "Diode_SMD:D_SOD-123"}
 # The two SOT-23 parts: KiCad's row centre from the part's middle, the row now, land length and width,
 # corner radius (None: KiCad's quarter). U3: TI's DBV0005A land pattern example, 1.1 x 0.6 with
 # R0.05, rows 2.6 mm apart. U1: ST's SOT23-6L footprint (DS4260), 1.20 x 0.60, rows 2.30 mm apart.
@@ -2768,22 +2772,42 @@ L1_FEED = (dict(net="+3V3", tracks=((0.4, ((35.26, 12.015), (37.715, 12.015), (3
                                      (0.4, ((38.6, 12.9), (38.6, 14.1), (38.8, 14.3))),
                                      (0.2, ((38.8, 14.3), (39.05, 14.55), (39.05, 15.0))))),)
 del TP_LABELS["TP23"]
-TP_LABELS["TP1"] = ("5V", "right")    # where TP23's name stood
+TP_LABELS["TP1"] = ("USB", "below", (0.7, 0.0))
+TP_LABELS["TP12"] = ("BCK", "above", (-0.55, 0.0))
+TP_LABELS["TP4"] = ("GND", "right")
+GROUND_OFF_POUR += ("R35", "R37", "R39", "R41", "R42", "C43")
+POWER_NETS += ("/VBUS",)
+# Protected input. Keep J1 contact feed and U2's local bypass loop, cut the
+# old through path at TP1. TI RPW0010A centre strips face the two rails.
+PLACEMENT.update({
+    "U15": (41.75,24.65,0), "C42": (40.15,27.85,0),
+    "C43": (42.95,27.4,0), "C44": (44.45,24.65,90), "D5": (46.95,24.65,90),
+    "R34": (36.7,20.75,0), "R35": (38.8,20.75,0),
+    "R36": (36.6,21.95,0), "R37": (38.8,21.95,0),
+    "R38": (36.6,23.15,0), "R39": (38.8,23.15,0),
+    "R40": (41.65,20.75,0), "R41": (41.65,21.95,0),
+    "R44": (34.72,20.8,0), "R45": (39.35,31.65,270),
+    "R46": (41.6,31.65,270), "C45": (44.32,31.65,90),
+    "R42": (44.25,20.75,0), "R43": (44.25,21.95,0),
+})
 PREROUTED = PREROUTED + (
-    # +5V from the connector's four VBUS pins to the converter, U3's feed and TP1. Left pair: as VBUS ran
-    # before (round the connector's left side and along the bottom layer to the via at 39.6 / 26.4);
-    # right pair: straight past the ground via to the same via; on right along y 26.4, up into the via
-    # to the converter (bottom layer, as from U10's output before) and down into U3's feed.
-    dict(net="+5V", pads=("J1.A4", "J1.B9", "J1.A9", "J1.B4", "TP1.1", "C37.1", "C1.1", "U2.3"),
-         vias=((30.1, 19.0), (39.6, 26.4), (44.5, 22.5), (42.7, 17.1)), tracks=(
-        (0.4, ((30.65, 27.13), (30.65, 24.75), (30.1, 24.2), (30.1, 19.0))),
-        (0.4, ((30.1, 19.0), (37.0, 19.0), (39.6, 21.6), (39.6, 26.4)), "bottom"),
-        # one width, 0.4 mm, from the connector to the converter, U3's feed and C1 (Norman, 2026-12-13: no
-        # steps in width, which show as knobs); 0.3 mm only into U2's VIN, starting in C37's land
-        (0.4, ((35.45, 27.13), (35.45, 24.85), (35.85, 24.45), (37.65, 24.45), (39.6, 26.4), (43.5, 26.4))),
-        (0.4, ((43.5, 26.4), (43.5, 23.5), (44.5, 22.5))),
-        (0.4, ((43.5, 26.4), (43.5, 27.5), (46.0, 30.0))),
-        (0.4, ((44.5, 22.5), (44.5, 21.3), (44.0, 20.8), (42.7, 19.5), (42.7, 17.1)), "bottom"),
+    dict(net="VBUS", pads=("J1.A4","J1.B9","J1.A9","J1.B4","TP1.1","U15.5","C42.1","R45.1","R46.1"),
+         vias=((30.1,19.0),(39.6,26.4)), tracks=(
+        (0.4, ((30.65,27.13),(30.65,24.75),(30.1,24.2),(30.1,19.0))),
+        (0.4, ((30.1,19.0),(39.6,19.0),(40.9,20.3),(40.9,25.1),(39.6,26.4)), "bottom"),
+        (0.4, ((35.45,27.13),(35.45,24.85),(35.8,24.5),(37.7,24.5),(39.6,26.4))),
+        (0.4, ((39.6,26.4),(39.6,27.68),(39.43,27.85))),
+        # Same 0.4 mm width as the USB feed for the charging pulse.
+        (0.4, ((39.43,27.85),(39.43,28.35),(39.35,28.43),(39.35,30.675),(41.6,30.675))),
+        (0.4, ((39.6,26.4),(41.2,26.4),(41.5,26.1))),
+        (0.3, ((41.5,26.1),(41.5,24.65))),)),
+    dict(net="+5V", pads=("U15.6","C37.1","C1.1","U2.3","D5.1","C44.1"),
+         vias=((42.0,22.7),(42.7,17.1)), tracks=(
+        (0.3, ((42.0,22.7),(42.0,26.4),(41.8,26.6),(41.8,27.7),(42.3,28.2))),
+        (0.4, ((42.3,28.2),(44.9,28.2))),
+        (0.4, ((44.45,25.555),(45.18,26.285),(46.95,26.285))),
+        (0.4, ((44.45,25.555),(44.9,26.005),(44.9,28.2),(44.9,28.9),(46.0,30.0))),
+        (0.4, ((42.0,22.7),(42.7,22.0),(42.7,17.1)), "bottom"),
         (0.4, ((42.7, 17.1), (37.9, 17.1))),                     # through C37's land
         (0.3, ((37.9, 17.1), (36.74, 17.1))),                    # into VIN
         (0.4, ((40.4, 17.1), (40.4, 18.7))),                     # C1 on its branch
@@ -2850,6 +2874,89 @@ PREROUTED += (
         (0.4, ((76.6, 6.6), (79.5, 6.6), (91.68, 18.78), (96.46, 18.78))),)),
     dict(net="GND", pads=("C41.2",), vias=((76.6, 8.6),),
          tracks=((0.4, ((76.6, 7.56), (76.6, 8.6))),)),
+)
+
+
+# Open the two fixed display spans across the input dividers.
+def input_escape(group):
+    net = group["net"]
+    if net == "USB_DN" and "U4.13" in group["pads"]:
+        # Land directly on the ESD diode trace below U1.1, clear of R44.
+        return (dict(net=net, pads=group["pads"], vias=(group["vias"][0], (33.15,21.15)),
+                     tracks=(group["tracks"][0],
+                             (0.2, (group["vias"][0],(26.83,20.5),(32.5,20.5),(33.15,21.15)), "bottom"),
+                             (0.2, ((33.15,21.15),(33.15,20.1))))),)
+    if net == "CC2":
+        return (dict(net=net, pads=group["pads"], vias=((35.5,22.5),(29.4,21.6)), tracks=(
+            (0.2, ((34.8,27.13),(34.8,23.11),(35.19,23.11),(35.5,22.8),(35.5,22.5))),
+            (0.2, ((35.5,22.5),(35.0,22.0),(29.8,22.0),(29.4,21.6)), "bottom"),
+            group["tracks"][2])),)
+    if net not in ("EPD_RST", "EPD_BUSY"):
+        return (group,)
+    t, v, pads = group["tracks"], group["vias"], group["pads"]
+    right = t[3:]
+    if net == "EPD_RST":
+        right = ((0.2, ((42.7,18.9),(52.5,18.9))),) + right
+    return (dict(net=net, pads=pads[:-2], vias=v[:1], tracks=(t[0], (0.2,t[1][1][:-1],"bottom"))),
+            dict(net=net, pads=pads[-2:], vias=v[2:], tracks=right))
+
+
+PREROUTED = tuple(g for old in PREROUTED for g in input_escape(old))
+
+
+PREROUTED += (
+    # Keep the limit reference return outside TP8's rear silkscreen ring.
+    dict(net="GND", pads=("R42.2",), vias=((44.25,19.95),), tracks=(
+        (0.2, ((44.725,20.75),(44.725,20.425),(44.25,19.95))),)),
+    dict(net="IN_LIM", pads=("U15.9","R42.1"), tracks=(
+        (0.2, ((42.65,24.425),(43.025,24.425),(43.25,24.2),(43.25,21.275),(43.775,20.75))),)),
+    dict(net="GND", pads=("U15.8","C44.2"), vias=((43.5,24.75),), tracks=(
+        (0.2, ((42.65,24.875),(43.375,24.875),(43.5,24.75))),
+        (0.3, ((43.5,24.75),(44.45,23.8),(44.45,23.745))),)),
+    dict(net="IN_SLEW", pads=("U15.7","R43.1"), vias=((43.5,26.5),(43.9,22.75)), tracks=(
+        (0.2, ((42.65,25.35),(42.65,25.65),(43.5,26.5))),
+        (0.2, ((43.5,26.5),(43.5,26.0),(42.8,25.3),(42.8,23.85),(43.9,22.75)), "bottom"),
+        (0.2, ((43.9,22.75),(43.775,22.625),(43.775,21.95))),)),
+    dict(net="IN_UV", pads=("R34.2","R35.1","U15.1"), tracks=(
+        (0.2, ((37.2,20.75),(38.3,20.75),(38.9,21.35),(40.25,21.35),(40.6,21.7),(40.6,23.7),(40.85,23.95))),)),
+    dict(net="IN_OV", pads=("R36.2","R37.1","U15.2"), tracks=(
+        (0.2, ((37.075,21.95),(38.325,21.95),(38.925,22.55),(39.85,22.55),(40.1,22.8),(40.1,24.075),(40.45,24.425),(40.85,24.425))),)),
+    dict(net="PG_SENSE", pads=("R38.2","R39.1","U15.4"), tracks=(
+        (0.2, ((37.1,23.15),(38.3,23.15),(38.3,24.2),(39.45,25.35),(40.85,25.35))),)),
+    dict(net="UV_MID", pads=("R44.2","R34.1"), tracks=(
+        (0.2, ((35.22,20.8),(36.15,20.8),(36.2,20.75))),)),
+    dict(net="VBUS", pads=("R44.1","R36.1"), vias=((35.43,21.55),), tracks=(
+        (0.2, ((34.22,20.8),(34.22,21.05),(34.72,21.55),(35.43,21.55),(35.725,21.55),(36.125,21.95))),
+        (0.2, ((35.43,21.55),(37.0,19.98),(37.0,19.0)), "bottom"))),
+    dict(net="USB_DAMP", pads=("R45.2","R46.2","C45.1"), tracks=(
+        (0.4, ((39.35,32.625),(41.6,32.625),(44.25,32.625),(44.32,32.555))),)),
+    dict(net="GND", pads=("C42.2","C45.2"), vias=((43.2,30.4),), tracks=(
+        (0.4, ((40.87,27.85),(40.87,28.77),(41.45,29.35),(42.15,29.35),
+               (43.2,30.4),(43.975,30.4),(44.32,30.745))),)),
+)
+
+
+PREROUTED += (
+    dict(net="SLEW_CAP", pads=("R43.2","C43.1"), vias=((44.9,22.8),(42.6,26.5)), tracks=(
+        (0.2, ((44.725,21.95),(44.725,22.625),(44.9,22.8))),
+        (0.2, ((44.9,22.8),(45.7,23.6),(45.7,25.9),(44.9,26.7),(44.1,26.7),(43.7,27.1),(43.2,27.1),(42.6,26.5)), "bottom"),
+        (0.2, ((42.6,26.5),(42.6,27.285),(42.485,27.4))),)),
+    dict(net="GND", pads=("C43.2",), vias=((44.2,27.4),), tracks=((0.2, ((43.415,27.4),(44.2,27.4))),)),
+    dict(net="BUCK_EN", pads=("U15.3","R41.1","R40.2","U2.2"),
+         vias=((39.7,24.7),(40.2,20.7),(39.6,16.4),(41.4,18.2)), tracks=(
+        # Route EN out between the regulator pad rows, then behind the input capacitors.
+        (0.2, ((36.74,17.6),(36.1,17.6),(36.0,17.5),(36.0,16.3),(37.6,14.7),
+               (38.2,14.7),(38.5,15.0),(38.5,15.6),(39.3,16.4),(39.6,16.4))),
+        (0.2, ((39.6,16.4),(41.4,18.2)), "bottom"),
+        (0.2, ((41.4,18.2),(42.125,18.925),(42.125,20.75),(42.125,21.0),(41.175,21.95))),
+        (0.2, ((39.7,24.7),(40.0,24.4),(40.0,23.5),(39.3,22.8),(39.3,21.6),(40.2,20.7)), "bottom"),
+        (0.2, ((40.2,20.7),(41.175,21.675),(41.175,21.95))),
+        (0.2, ((40.85,24.875),(39.875,24.875),(39.7,24.7))),)),
+    dict(net="GND", pads=("R37.2",), vias=((40.0,21.95),), tracks=((0.2, ((39.275,21.95),(40.0,21.95))),)),
+    dict(net="GND", pads=("R39.2",), vias=((39.3,23.95),), tracks=((0.2, ((39.3,23.15),(39.3,23.95))),)),
+    dict(net="+5V", pads=("R38.1",), vias=((36.6,23.82),(44.9,28.2)), tracks=(
+        (0.2, ((36.1,23.15),(36.1,23.32),(36.6,23.82))),
+        (0.2, ((36.6,23.82),(36.6,25.1),(39.7,28.2),(44.9,28.2)), "bottom"))),
 )
 
 
@@ -4020,11 +4127,13 @@ def main():
                 assert lib_id == "Resistor_SMD:R_0402_1005Metric" and fields["MPN"].startswith("0402WG"), \
                     f"{ref} ({fields['LCSC']}, {fields['MPN']}): no maker's land in LANDS"
                 was, at, length, width = UNI_ROYAL_0402
+            # KiCad caps the radius of its 1.025 mm R0805 pad at 0.25 mm.
+            radius_ratio = 0.243902 if lib_id == "Resistor_SMD:R_0805_2012Metric" else 0.25
             for pad in fp.Pads():
                 rel = pad.GetFPRelativePosition()
                 x = pcbnew.ToMM(rel.x)
                 assert (abs(abs(x) - was) < 0.001 and rel.y == 0 and pad.GetShape(pcbnew.F_Cu) == pcbnew.PAD_SHAPE_ROUNDRECT
-                        and abs(pad.GetRoundRectRadiusRatio(pcbnew.F_Cu) - 0.25) < 0.001), f"{ref}: {lib_id} is not KiCad's any more"
+                        and abs(pad.GetRoundRectRadiusRatio(pcbnew.F_Cu) - radius_ratio) < 0.001), f"{ref}: {lib_id} is not KiCad's any more"
                 pad.SetFPRelativePosition(VECTOR2I(FromMM(math.copysign(at, x)), 0))
                 pad.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(length), FromMM(width)))
                 assert pad.GetLocalSolderMaskMargin() is None, f"{ref}: {lib_id} has a mask margin of its own"
@@ -4371,7 +4480,7 @@ def main():
             # with its two vias, pin 5 into the centre land.
             # The small parts of GROUND_OFF_POUR: their ground land takes only the router's 0.2 mm track to
             # its via.
-            no_pour_pads={"U10", "U13", "U14", *GROUND_OFF_POUR},
+            no_pour_pads={"U10", "U13", "U14", "U15", *GROUND_OFF_POUR},
             stitch_pitch=STITCH_PITCH, stitch_subgrid=STITCH_SUBGRID, stitch_clear=STITCH_CLEAR, stitch_apart=STITCH_APART,
             stitch_extra=STITCH_EXTRA, stitch_avoid=stitch_avoid(), stitch_prefer=STITCH_PREFER,
             stitch_under=(MODULE[0] - 12.75, ROW_TOP + 1.05, MODULE[0] + 12.75, ROW_BOTTOM - 1.05) if STITCH_UNDER_MODULE else None,

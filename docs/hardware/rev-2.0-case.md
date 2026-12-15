@@ -111,7 +111,7 @@ On a desk the SCD41 stands in the breath of whoever sits there and reads more CO
 | Lip over the glass, skirt beside it | 0.25, 0.20 | |
 | Front shell to the tail's fold | 0.50 | the fold reaches about 5.35 mm, the glass's top 5.75 mm; `gen_case.py` measures 0.50 on the boards of 2026-12-11 and 12 (0.35 on the board of 2026-12-07, before the front went from 7.5 to 7.8 mm; the row was not brought along, found on 2026-12-12) |
 | Bracket over the switches, the module, USB-C | 0.25, 0.30, 0.29 | tallest parts under the panel |
-| Bracket's post beside C29, the protection switch's input capacitor | 0.32 | the post on the frame foot below the display lines. That foot begins at x 45.8 since 2026-12-05 (44.6 before), so its post is 2.0 mm wide instead of 3.2 mm. It was narrowed for the 2512 series resistor that stood here until 2026-12-06; C29's courtyard now ends just before the foot, its pads 0.35 mm before it |
+| Bracket to small parts | 0.34 | The old sixth post intersected the USB clamp diode (D5). Its foot now spans x 46.5–49.1, y 17.7–21.9 mm on the same rib. The matching rear support is at 48.3 / 19.9 to clear the display test pads. Print the bracket and back together. |
 | Bracket to the fold, to the LED tube | 0.20 | |
 | Back shell's posts and walls under the board | 0.10, 0.30 | board 1.6 mm ± 10 %; the microphone channel's walls lie on the board (0, since 2026-12-08) |
 | Hood and wedge to the island's small parts | 0.10 | courtyards as 1.45 mm boxes (the parts are 0.35 to 0.6 mm high): the hood's closed wall to C10, the wedge to C31 and U12 |

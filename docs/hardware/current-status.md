@@ -4,7 +4,14 @@
 
 Keep the five assembled boards on hold. The [full review](rev-2.0-preorder-check-2026-12-14.md) started on 14 December 2026 at `7e7fc507a7d5a76e0124d73be76c5be42b952a63`. The reviewed hardware and firmware end at **`c415074e610b6cee2f4f5755502f2dd3f9c393bf`**. See the [evidence and file hashes](rev-2.0-preorder-evidence-2026-12-14.md). The three regenerated files in `../climasense-preorder-2026-12-14/order/` are for comparison only. No order files are approved.
 
-**One decision for Norman.** Authorize a protected USB input and load-control redesign that keeps ordinary host programming and the intended sensor, display and radar options. The socket sees 32.2 µF nominal before the controller can act, against 10 µF allowed before attachment. The simultaneous load and restart checks leave credible failures across all five boards. Extra parts and board space are likely. Actual resets, damage and their frequency have not been observed on Rev 2.0.
+**Development candidate, 15 December.** The [protected input](../research/rev-2.0-usb-input.md)
+and USB-A mode supersede the old direct USB connection. The full route passed ERC, DRC,
+board comparison and layout audit. The revised bracket and back passed the case check.
+The [input study](../research/rev-2.0-fuse-budget.md#damping-branch-and-repeat-verification)
+found no input slew violations across 2,064 damped cold starts. Two 196 kΩ parts
+replace the unavailable 392 kΩ footprint. All 105 supplier placements and the
+fabrication readback passed. Still verify contact bounce, 5 V fault behavior,
+load overlap and recovery, then repeat independent review. No order clearance.
 
 ## Findings on 15 December 2026
 

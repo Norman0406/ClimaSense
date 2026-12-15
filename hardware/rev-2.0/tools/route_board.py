@@ -52,8 +52,8 @@ MASK_TO_COPPER = 0.09    # JLCPCB: from a solder mask opening to other copper (a
 # its solder mask guide (tented vias "0.35 mm to pads"). The parts are audit_pcb.py's BALANCE_LEADLESS;
 # the module's lands are not among them.
 DRILL_TO_LEADLESS = 0.35
-LEADLESS = ("D1", "U2", "U5", "U6", "U7", "U8", "U11", "U12", "U13", "U14")
-WIDE_NETS = {"GND", "+5V", "+3V3", "+3V3_SENS", "+3V3_QWIIC", "/BUCK_SW"}    # VBUS is +5V since 2026-12-13
+LEADLESS = ("D1", "U2", "U5", "U6", "U7", "U8", "U11", "U12", "U13", "U14", "U15")
+WIDE_NETS = {"/VBUS", "GND", "+5V", "+3V3", "+3V3_SENS", "+3V3_QWIIC", "/BUCK_SW"}
 ISLAND_GND = "GND (island)"
 MAX_ATTEMPTS = 16
 SEARCH_LIMIT = 300000

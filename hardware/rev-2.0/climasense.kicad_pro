@@ -360,6 +360,10 @@
       {
         "netclass": "Power",
         "pattern": "/RADAR_3V3"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/VBUS"
       }
     ]
   },

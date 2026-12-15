@@ -2,6 +2,34 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 USB power redesign on 2026-12-15
+
+Norman authorized developing a protected USB input and coordinated load control following
+[the review](hardware/rev-2.0-preorder-check-2026-12-14.md). Preserve ordinary host programming,
+sensors, display and both radar choices. This reopens the direct VBUS decision of 13 December
+because input capacitance exceeds the attachment limit and simultaneous demand can exceed
+a host grant. Norman approved the [placement](research/rev-2.0-usb-input.md) subject to engineering
+verification. Keep CC sensing. The [one-pin study](research/rev-2.0-usb-detection.md)
+did not establish reliable automatic charger detection. Norman accepted a dedicated
+5 V / 2 A USB-A mode with automatic recovery and manual clearing. A sleeping host
+can go undetected. Disable the mode before moving to another source. Revisit if the
+supply changes or reset history proves unreliable. The [fuse sizing](research/rev-2.0-fuse-budget.md)
+is provisional and does not increase the available source current.
+Revisit the circuit if source detection, load shedding, inrush, recovery or fit cannot be proven.
+No waiver of those risks or approval to order.
+
+The 15 December development layout uses a latching TPS259474L (U15), 1.65 kΩ
+current setting and power-good control of the main converter. Firmware recovery
+after an outage cannot clear a persistent hardware overload. The display reset and
+busy spans and CC2 via changed with approval. The bracket post and rear support
+moved to clear D5. Norman approved the local reroute and four added placements.
+Keep the direct 1 µF bypass (C42) and damp ringing with two pulse-rated 1 Ω
+resistors in parallel feeding 4.7 µF (R45, R46 and C45). Two 196 kΩ resistors
+in series (R44 and R34) preserve the original 392 kΩ enable resistance with
+verified supplier footprints. The [plug-in study](research/rev-2.0-fuse-budget.md#damping-branch-and-repeat-verification)
+supersedes the direct-capacitor estimate. Recheck it after any changes to input
+parts, loop routing or source assumptions. Repeated attachment remains unproven.
+
 ## Recording consequential decisions
 
 Keep entries brief. For a new or changed decision, record the date, revision and scope,

@@ -44,6 +44,14 @@ RES = {  # value -> (LCSC, MPN)
     "4.7R": ("C25121", "0402WGF470KTCE"),
     # the LED's green and blue, R10 / R11, and since the pre-order check of 2026-12-12 the microphone's
     # clock and word select, R29 / R30 (33 ohm, C25105, before): a basic part at JLCPCB
+    # Input protection. Tight tolerance for UV and PG, see the input budget.
+    "196k": ("C852585", "RT0402BRD07196KL"),
+    "1R": ("C313850", "CRCW08051R00FKEAHP"),
+    "150k": ("C852538", "RT0402BRD07150KL"),
+    "43k": ("C8329", "0402WGF4302TCE"),
+    "26.1k": ("C728557", "RT0402BRD0726K1L"),
+    "33k": ("C25779", "0402WGF3302TCE"),
+    "1.65k": ("C25869", "0402WGF1651TCE"),
     "100R": ("C25076", "0402WGF1000TCE"),
     "330R": ("C25104", "0402WGF3300TCE"),
     "4.7k": ("C25900", "0402WGF4701TCE"),
@@ -79,7 +87,7 @@ RES = {  # value -> (LCSC, MPN)
     # A basic part at JLCPCB (the mirror gives no stock figure, 2026-12-13).
     "47k": ("C25792", "0402WGF4702TCE"),
 }
-RES_FOOTPRINT = {"0.5R": R0603}     # every other resistor is an 0402
+RES_FOOTPRINT = {"0.5R": R0603, "1R": "Resistor_SMD:R_0805_2012Metric"}     # every other resistor is an 0402
 C0603 = "Capacitor_SMD:C_0603_1608Metric"
 CAP = {  # value -> (footprint, LCSC, MPN)
     "100nF": (C0402, "C1525", "CL05B104KO5NNNC"),
@@ -271,7 +279,19 @@ def project_symbols(lib: Library) -> list[list]:
                 p[2] = f'Power symbol creates a global label with name \\"{name}\\" ({what})'
         rails.append(rail)
 
-    return [esp, sgp41, bmp581, efuse, mic, als, radar, led, *rails]
+    # TI SLVSFC9C Table 5-1, 474L circuit breaker variant with power good.
+    breaker = box_symbol(
+        "TPS259474L", "U", width=27.94, vpad=1,
+        left=[("5","IN",pwr), None, ("1","EN/UVLO","input"), ("2","OVLO","input"),
+              None, ("7","dVdt",pas)],
+        right=[("6","OUT",pas), None, ("3","PG","open_collector"), ("4","PGTH","input"),
+               ("9","ILM",pas), ("10","ITIMER",pas)],
+        bottom=[("8","GND",pwr)],
+        footprint="climasense:TI_RPW0010A",
+        datasheet="https://www.ti.com/lit/ds/symlink/tps25947.pdf",
+        description="USB input breaker with reverse current blocking, latch-off and power good",
+        keywords="TI eFuse VQFN-HR")
+    return [esp, sgp41, bmp581, efuse, breaker, mic, als, radar, led, *rails]
 
 
 # --------------------------------------------------------------------------
@@ -286,6 +306,9 @@ def build(lib: Library) -> Schematic:
     def res(value, x, y, horizontal=False):
         counters["R"] += 1
         lcsc, mpn = RES[value]
+        if counters["R"] == 39:
+            assert value == "10k"
+            lcsc, mpn = "C190095", "RT0402BRD0710KL"
         kw = dict(ref_at=(-3.81, -2.54, "left"), value_at=(2.54, -2.54, "left")) if horizontal else \
             dict(ref_at=(2.54, -2.54, "left"), value_at=(2.54, 0, "left"))
         return sch.add("Device:R", f"R{counters['R']}", value, x, y, 90 if horizontal else 0,
@@ -323,14 +346,12 @@ def build(lib: Library) -> Schematic:
     j1 = sch.add("Connector:USB_C_Receptacle_USB2.0_16P", "J1", "USB-C", 38.1, 53.34,
                  footprint="Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12",
                  fields={"LCSC": "C165948", "MPN": "TYPE-C-31-M-12"})
-    # The connector's VBUS is +5V itself since 2026-12-13 (Norman: a USB input like Espressif's
-    # ESP32-C6-DevKitC-1, docs/research/usb-input-simple.md): no protection switch, no fuse; every
-    # part on +5V is rated 20 V or more, so the cable's ringing (14 V at plug-in from a 5.5 V source
-    # by the model) needs no part to stop it. Until then +5V was the rail behind the switch U10.
+    # Raw USB input, with C42 directly across VBUS and a separate damping branch.
     vb = j1.pos("A4")
     n_raw = (vb[0] + 5.08, vb[1])
     sch.wire(vb, n_raw)
-    sch.power_at(*n_raw, "+5V", (0, -1))
+    sch.label_at(*n_raw, "VBUS", 90)
+    sch.flag_at(*n_raw)
     sch.label(j1, "A5", "CC1")
     sch.label(j1, "B5", "CC2")
     # D+ / D- appear on both rows of the connector; join each pair
@@ -355,8 +376,8 @@ def build(lib: Library) -> Schematic:
 
     # TI TPD2E2U06DCKR (2026-12-13, with the USB input like Espressif's DevKit): two diodes from the
     # data lines to ground, no supply pin, breakdown 6.5 to 8.5 V, 1.5 pF (SLLSEG9C, 6.5). It replaces
-    # ST's USBLC6-2SC6Y, whose supply pin sat on +5V (2026-12-08 to 2026-12-13), which is the
-    # connector's VBUS now and rings above that part's 6 V. An extended part at JLCPCB, 1,378 in stock
+    # ST's USBLC6-2SC6Y, whose supply pin sat on +5V (2026-12-08 to 2026-12-13), which was then
+    # tied to raw VBUS and could ring above that part's 6 V. An extended part at JLCPCB, 1,378 in stock
     # (2026-12-13).
     u_esd = sch.add("Power_Protection:TPD2E2U06DCK", "U1", "TPD2E2U06DCKR", 109.22, 48.26,
                     fields={"LCSC": "C1855726", "MPN": "TPD2E2U06DCKR"},
@@ -380,7 +401,7 @@ def build(lib: Library) -> Schematic:
     # TPS62A01 (VIN 6.5 V at most). The 2 A part rather than the 3 A TPS62933 on the same pins: TI asks
     # for an inductor whose saturation current is at least the high-side limit, 4.0 A at most here
     # against 5.8 A. An extended part at JLCPCB, 907 in stock (2026-12-13).
-    # - RT to ground: 1.2 MHz (1.0 to 1.35). EN open: its 0.7 uA pull-up turns the part on (9.3.4);
+    # - RT to ground: 1.2 MHz (1.0 to 1.35). EN controlled by the input switch PG;
     #   EN is rated 6 V and must never go to +5V.
     # - C1 22 uF and C37 100 nF at VIN (TI: 10 uF and 0.1 uF, 10.2.2.9); C38 100 nF from BST to SW;
     #   C39 10 nF on SS (6.8 nF at least, about 1 ms); R3 47k over R4 15k on FB (0.8 V reference).
@@ -404,7 +425,7 @@ def build(lib: Library) -> Schematic:
     sch.power_at(*c_hf.pos(2), "GND", (0, 1))
     sch.power(u_buck, "4", "GND")
     sch.power(u_buck, "1", "GND")                            # RT: 1.2 MHz
-    sch.nc(u_buck, "2")                                      # EN: open, the internal pull-up enables
+    sch.label(u_buck, "2", "BUCK_EN")
     sch.label(u_buck, "7", "BUCK_SS")
     c_ss = sch.add("Device:C", "C39", "10nF", 157.48, 66.04, footprint=CAP["10nF"][0],
                    fields={"LCSC": CAP["10nF"][1], "MPN": CAP["10nF"][2]},
@@ -443,7 +464,7 @@ def build(lib: Library) -> Schematic:
     sch.label(u_buck, "8", "BUCK_FB")
     c_out = cap("22uF", x_cout, out_y + 3.81)                # C2
     sch.power_at(*c_out.pos(2), "GND", (0, 1))
-    sch.text(144.78, 68.58, "VOUT = 0.8 V x (1 + 47k/15k) = 3.31 V; RT to GND: 1.2 MHz; EN open", size=1.27)
+    sch.text(144.78, 68.58, "VOUT = 0.8 V x (1 + 47k/15k) = 3.31 V; RT to GND: 1.2 MHz; EN from U15 PG", size=1.27)
 
     # ======================================================================
     # 3.3 V LDO (sensor rail)
@@ -602,10 +623,13 @@ def build(lib: Library) -> Schematic:
     # are on USB.)
     # test pads for a multimeter on the three supplies and ground (revision 2.0: every test and
     # probe pad is KiCad's 1.0 mm one, decided 2026-11-22)
-    for i, net in enumerate(("+5V", "+3V3", "+3V3_SENS", "GND")):
+    for i, net in enumerate(("VBUS", "+3V3", "+3V3_SENS", "GND")):
         tp = sch.add("Connector:TestPoint", f"TP{i + 1}", net.lstrip("+"), 157.48 + i * 7.62, 132.08,
                      footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
-        sch.power(tp, "1", net)
+        if i == 0:
+            sch.label(tp, "1", net)
+        else:
+            sch.power(tp, "1", net)
     # Revision 2.0: small probe pads (1.0 mm, copper only) for a logic analyser on the display's
     # SPI lines and BUSY, and on the sensors' I2C bus, which 1.0 brought out on the sensor header J4.
     # The display's pads sit in line on the hand-drawn display tracks (gen_pcb.py, EPD_LINES).
@@ -640,7 +664,7 @@ def build(lib: Library) -> Schematic:
     # fuse (with the 5V pad it shows the board's current) and the panel's 1.8 V (is its controller
     # powered, does the tail sit in J5). TP25, the Qwiic supply's, went with the port on 2026-12-09:
     # the radar's supply is on the module's own pin, reachable from the back.
-    # TP23, the connector's supply, went on 2026-12-13: the connector's VBUS is +5V since, and TP1 sits
+    # TP23, the connector's supply, went on 2026-12-13: TP1 monitors raw USB and sits
     # where TP23 was (gen_pcb.py). Its number stays free.
     tp = sch.add("Connector:TestPoint", "TP24", "EPD_VDD", 157.48 + 7 * 7.62, 106.68,
                  footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
@@ -654,7 +678,7 @@ def build(lib: Library) -> Schematic:
                      footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
         sch.label(tp, "1", net)
     # Two more (2026-12-09, Norman): VSH2, the one driving voltage without a pad, whose capacitor C20 the
-    # panel covers while it runs; and the radar's switched 5 V, U13's output, which TP1 (its input) does
+    # panel covers while it runs; and the radar's switched 5 V, U13's output, which TP1 (raw USB) does
     # not show: off until RADAR_EN, lower when U13 limits, and U13's FAULT is not connected.
     tp = sch.add("Connector:TestPoint", "TP27", "EPD_VSH2", 157.48 + 8 * 7.62, 106.68,
                  footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
@@ -1048,7 +1072,7 @@ def build(lib: Library) -> Schematic:
     r_rlim = res("330k", 287.02, 233.68)                       # R28
     sch.label_at(*r_rlim.pos(1), "RADAR_ILIM", 180)
     sch.power_at(*r_rlim.pos(2), "GND", (0, 1))
-    cap_between("100nF/25V", 220.98, 220.98, "+5V")           # C34 (25 V since 2026-12-13: +5V is VBUS)
+    cap_between("100nF/25V", 220.98, 220.98, "+5V")           # C34 (25 V retained from the direct-input design)
     j_r = sch.add("climasense:HLK-LD2412_LD2410S", "J6", "HLK-LD2412 or HLK-LD2410S", 345.44, 226.06,
                   in_bom=False, ref_at=(-12.7, -14.61, "left"), value_at=(-12.7, -12.07, "left"))
     sch.label(j_r, "1", "RADAR_TX")
@@ -1124,6 +1148,61 @@ def build(lib: Library) -> Schematic:
     sch.text(393.7, 254.0,
              "SENS_EN switches U3 and U14 together. Only U14 supplies J6 pin 8.\\n"
              "R32 and R33 set a nominal 390 mA limit. J6 pin 7 remains on U13.", size=1.27)
+    # Use a separate strip at the bottom of the A2 sheet. Preserve existing references.
+    assert counters == {"C": 41, "R": 33}
+    title(20.32, 340.36, "USB INPUT PROTECTION - POWER GOOD ENABLES THE 3V3 CONVERTER")
+    u = sch.add("climasense:TPS259474L", "U15", "TPS259474LRPWR", 76.2, 368.3,
+                fields={"LCSC": "C2864845", "MPN": "TPS259474LRPWR"},
+                ref_at=(-12.7, -12.7, "left"), value_at=(0, -12.7, "left"))
+    for pin, signal in (("1","IN_UV"), ("2","IN_OV"), ("3","BUCK_EN"), ("4","PG_SENSE"),
+                        ("5","VBUS"), ("7","IN_SLEW"), ("9","IN_LIM")):
+        sch.label(u, pin, signal)
+    sch.power(u, "6", "+5V")
+    sch.power(u, "8", "GND")
+    sch.nc(u, "10")  # open for the shortest overcurrent blanking
+    cap_net("1uF/50V", 30.48, 370.84, "VBUS")
+    for x, rail, a, b, signal in (
+            (129.54, "UV_MID", "196k", "150k", "IN_UV"),
+            (160.02, "VBUS", "43k", "10k", "IN_OV"),
+            (190.5, "+5V", "26.1k", "10k", "PG_SENSE"),
+            (220.98, "+5V", "47k", "33k", "BUCK_EN")):
+        top, bottom = res(a,x,360.68), res(b,x,375.92)
+        if rail in ("VBUS", "UV_MID"):
+            sch.label_at(*top.pos(1), rail, 90)
+        else:
+            sch.power_at(*top.pos(1), rail, (0,-1))
+        sch.wire(top.pos(2), (x,368.3), bottom.pos(1))
+        sch.label_at(x,368.3,signal,180)
+        sch.power_at(*bottom.pos(2),"GND",(0,1))
+    limit = res("1.65k", 251.46, 373.38)
+    sch.label_at(*limit.pos(1),"IN_LIM",90)
+    sch.power_at(*limit.pos(2),"GND",(0,1))
+    slew = res("100R",281.94,360.68)
+    sch.label_at(*slew.pos(1),"IN_SLEW",90)
+    cd = cap("10nF",281.94,375.92)
+    sch.wire(slew.pos(2),cd.pos(1))
+    sch.label_at(*cd.pos(1),"SLEW_CAP",180)
+    sch.power_at(*cd.pos(2),"GND",(0,1))
+    cap_between("4.7uF/50V",312.42,369.57,"+5V")
+    clamp = sch.add("Diode:MBR0530", "D5", "MBR0530", 342.9, 369.57, 270,
+                    ref_at=(3.81,-1.27,"left"), value_at=(3.81,1.27,"left"),
+                    fields={"LCSC":"C82046", "MPN":"MBR0530T1G"})
+    sch.power_at(*clamp.pos(1),"+5V",(0,-1))
+    sch.power_at(*clamp.pos(2),"GND",(0,1))
+    # Keep 392k total above EN. The resistor pair in the damping leg shares pulse energy.
+    upper = res("196k", 378.46, 368.3)
+    sch.label_at(*upper.pos(1), "VBUS", 90)
+    sch.label_at(*upper.pos(2), "UV_MID", 270)
+    for x in (419.1, 444.5):
+        damping = res("1R", x, 360.68)
+        sch.label_at(*damping.pos(1), "VBUS", 90)
+        sch.wire(damping.pos(2), (x, 368.3))
+    sch.wire((419.1, 368.3), (444.5, 368.3))
+    sch.label_at(419.1, 368.3, "USB_DAMP", 180)
+    dc = cap("4.7uF/50V", 444.5, 375.92)
+    sch.wire((444.5, 368.3), dc.pos(1))
+    sch.power_at(*dc.pos(2), "GND", (0, 1))
+    sch.text(20.32, 393.7, "TP1 measures raw USB. U15 latches off on overload. R42 sets the nominal 2 A trip.", size=1.27)
     return sch
 
 

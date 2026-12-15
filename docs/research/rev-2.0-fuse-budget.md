@@ -1,0 +1,156 @@
+﻿# Rev 2.0 USB input breaker budget · 15 December 2026
+
+**Reject the original 1 A setting. Carry 2 A forward for verification.** The electronic
+breaker (U15) sits beside the USB-C connector (J1), upstream of both voltage
+regulators and the 5 V radar path. The [placement](rev-2.0-usb-input.md) is unchanged.
+The new circuit and its rating remain provisional.
+
+[TI SLVSFC9C §6.5, pp. 9–10](https://www.ti.com/lit/ds/symlink/tps25947.pdf#page=9)
+lists 0.850–1.150 A with 3.32 kΩ and 1.800–2.200 A with 1.65 kΩ. The proposed
+current-setting resistor (R42) is [UNI-ROYAL 0402WGF1651TCE, C25869](https://www.lcsc.com/product-detail/C25869.html).
+With 1% and 100 ppm/K over 60 K, inverse sensitivity gives 1.772–2.236 A.
+These are comparison points at TI's 12 V test conditions. The 5 V trip band, blanking
+time, current-setting resistor land and sourcing remain unverified. Changing this
+resistor does not increase the capacity of the charger, cable or 3.3 V converter.
+
+## Can it carry the loads?
+
+Run [the budget script](rev-2.0-fuse-budget.py) with Python 3.10 or newer. It uses the
+[previous power study](../hardware/rev-2.0-preorder-evidence-2026-12-14.md) and
+[radar switch limits](../hardware/rev-2.0-sensor-supply.md). Each board has at most
+one radar. Input current equals direct current plus converter output power divided by
+efficiency and local input voltage. Excludes small bias currents. Values below are
+mA at **4.25 V at the converter, 3.463 V out, 82% efficiency**.
+
+| Simultaneous assumptions | No radar | 3.3 V radar | 5 V radar |
+|---|---:|---:|---:|
+| Wi-Fi transmit, CO₂ pulse, typical panel current | 619 | 738 | 811 |
+| Same with 500 mA display supply step | 1112 | 1232 | 1304 |
+| 500 mA radio provision, 90 mA other, 500 mA display, radar provision | 1299 | 1602 | 1504 |
+| 720 mA display and radar switch upper limits | 1518 | 1975 | 1873 |
+
+The 500 mA panel step is an imposed sensitivity case. The 720 mA figure is a coil
+thermal reference. Neither is a measured peak. A 1 A breaker has just 39 mA to its
+low threshold at 811 mA, before the larger step. A 2 A breaker covers the provisioning
+example but could trip in the last row. At a 1.5 A source budget the provisioning
+case allows only 397 mA for the display with the 3.3 V radar or 496 mA with the 5 V
+radar, before bias and uncertainty. The startup sequence separates the first refresh.
+Later radio retries, autonomous CO₂ pulses and panel refresh can still coincide.
+
+## Source and fault limits
+
+The script also solves a resistive cable model at 216 combinations per row, with
+4.75/5/5.5 V sources, four external resistances from 0.05 to 0.50 Ω, three output
+voltages, two efficiencies and the three assemblies. Include 45 mΩ for the switch
+and 40 mΩ as a common path approximation from the old board. The new copper audit gives
+13.9 or 39.6 mΩ from the two USB feeds to the breaker and 20.6 mΩ onward to
+the converter. The 40 mΩ example is not a worst case. Check unequal sharing,
+ground return and contacts separately. At nominal 5 V, 0.10 Ω and 90%, the 5 V radar example is 713 mA.
+The highest provisioning result above the proposed falling power-good threshold
+is 1616 mA. Eighteen of 216 provisioning points fall below 4.051 V or lack a valid
+solution. A powered-down rail cannot be counted as a pass. The stress maximum in
+the remaining range is 2057 mA, above even a 2 A USB-A adapter rating.
+
+At 45 mΩ the switch alone dissipates about 115 mW at 1.60 A, 180 mW at 2 A and
+225 mW at 2.236 A. This is steady conduction only. A 3 Ω partial fault at 5 V
+could draw about 1.67 A and dissipate 8.33 W in the fault with an ideal source,
+below even the proposed lower breaker threshold. No protection against every partial
+fault is implied. Do not create a short on a prototype.
+
+Before release, bound the panel pulse height and duration against the 1.5 A limit,
+verify the breaker at 5 V including startup and reattachment, and check fault heat,
+copper, connector, cable and the converter. A stronger fuse cannot resolve a weak
+source. Keep the order on hold. The firmware has no direct input-current measurement.
+Verify ordinary host, suspend, ROM flashing, late host detection, brownout retention,
+reset latency including shutdown handlers, and the exact OTA fallback image before
+release. The 60 ms downgrade target is unproven.
+
+## Live insertion with the new input capacitor
+
+The step response uses the December 14 study's three source voltages, four
+loop resistances and four inductances (0.10–3 µH). It assumes an initially
+discharged capacitor, an open breaker, lumped linear elements and a source able
+to accept reverse current. This deliberately tests an abrupt contact, without
+a source current clamp. It does not model contact bounce or active protection.
+
+| Effective C42 | Peak V | Fastest rise (V/µs) | Fastest fall (V/µs) | Falls above 10 V/µs |
+|---|---:|---:|---:|---:|
+| 0.30 µF | 10.89 | 30.11 | 27.00 | 14/48 |
+| 0.90 µF | 10.81 | 16.74 | 13.86 | 3/48 |
+| 1.10 µF | 10.80 | 15.01 | 12.18 | 3/48 |
+
+[TI §6.1](https://www.ti.com/lit/ds/symlink/tps25947.pdf#page=7) allows
+28 V absolute maximum, 100 V/µs rising and **10 V/µs falling** at IN.
+The 5.5 V, 40 mΩ, 0.10 µH corner exceeds the falling limit even at 1.10 µF.
+These are sensitivity cases, not measured failures or probabilities. Verify
+source impedance and bias-dependent capacitance, then evaluate damping or a
+larger input capacitor within the USB attachment budget before release.
+Firmware cannot intervene at initial contact. Separately, D5's 430 mV maximum
+forward voltage at 0.5 A exceeds the 300 mV steady negative output allowance.
+The 800 mV exception lasts less than 1 µs. The transient duration remains open.
+
+At 1.50 µF **effective** the maximum modeled fall drops to 9.91 V/µs, and
+at 2.20 µF to 7.59 V/µs. Check an alternative in the same footprint first.
+A nominal 2.2 µF marking alone does not establish that result. Require a
+bias curve through the peak, tolerance and temperature bounds, then recheck
+the USB input charge and cable assumptions before changing the BOM.
+
+## Damping branch and repeat verification
+
+![Proposed land positions near USB](../images/rev-2.0/usb-damping-proposal.svg)
+
+The direct input capacitor (C42) stays at 1 µF beside the breaker.
+[TI sections 8.3–8.4](https://www.ti.com/lit/ds/symlink/tps25947.pdf)
+recommend a local ceramic directly across IN and ground. A separate path from
+VBUS through two parallel 1 Ω resistors (R45 and R46) and then a 4.7 µF
+capacitor (C45) to ground dissipates the cable's ringing energy. Neither
+resistor carries steady board current. The initial capacitor sum is 5.7 µF,
+or 7.211 µF at +10% tolerance and +15% temperature variation. This leaves
+2.789 µF below the 10 µF attachment budget before other direct capacitance.
+The switch's timing and downstream charge still need separate verification.
+
+The board uses two [Yageo 196 kΩ resistors](https://www.lcsc.com/product-detail/C852585.html)
+in series (R34 and R44) for the 392 kΩ upper enable leg. Both have ±0.1%
+initial tolerance and ±25 ppm/K TCR. Independent extremes over 60 K preserve
+the previous 4.220–4.474 V rising and 3.835–4.086 V falling ranges, including
+leakage. The minimum combined resistance is 391.02 kΩ. The supplier's R0402
+pad centres are 0.067 mm from the Yageo land centres. The [1 Ω pulse
+resistors](https://www.lcsc.com/product-detail/C313850.html) use the
+[CRCW0805-HP reflow drawing](https://www.vishay.com/docs/20115/crcwhp.pdf)
+with 0.95 × 1.45 mm lands and a 1.00 mm gap. Supplier pad centres differ
+by 0.025 mm. All three part types have matching EasyEDA records.
+
+Run `python docs/research/rev-2.0-input-transient.py` with NumPy. The
+[direct capacitor](https://product.samsungsem.com/mlcc/CL10A105KB8NNN.do)
+and [damping capacitor](https://product.samsungsem.com/mlcc/CL21A475KBQNNN.do)
+use Samsung's typical 25 °C DC bias curves sampled every 0.5 V. Treat each as
+differential capacitance. At 5 V the modeled values are 0.656 and 3.20 µF.
+The test integrates cable current and both capacitor voltages for 100 µs
+with a 4 ns midpoint step. Halving the step from 8 ns changes the maxima by
+less than 0.5%. The earlier constant-capacitance results omit bias loss.
+
+| Cold connection model | Cases | Highest input | Fastest rise | Fastest fall | Above 10 V/µs falling |
+|---|---:|---:|---:|---:|---:|
+| C42 alone with bias loss | 144 | 14.77 V | 38.13 V/µs | 36.23 V/µs | 40 |
+| C42 plus damping branch | 576 | 10.35 V | 14.23 V/µs | 4.42 V/µs | 0 |
+| Extended sensitivity | 1056 | 10.86 V | 15.24 V/µs | 4.73 V/µs | 0 |
+| With branch impedance | 432 | 10.81 V | 17.00 V/µs | 5.58 V/µs | 0 |
+
+The main sweep varies the source from 4.75 to 5.5 V, resistance from 40 to
+500 mΩ, inductance from 0.1 to 3 µH, each capacitance independently from
+76.5% to 126.5% of the curve and damping resistance from 0.49 to 0.51 Ω.
+The extended sweep checks 33 inductances at 5.5 V and 40 mΩ, down to 65%
+capacitance and with 0.47–0.53 Ω damping. These are sensitivity bounds.
+The last sweep adds 10 or 40 mΩ and 5, 15 or 30 nH in series with the
+damping branch at the two extreme capacitance factors. These values test
+sensitivity to the loop, without claiming a field extraction. For scale,
+15 mm of 0.4 mm wide 35 µm copper at 17.2 nΩ·m gives about 18 mΩ.
+The 2 ns and 4 ns results agree within 0.5%. All runs exclude contact
+bounce, active source behavior and loads after turn-on. The curves are typical small-signal data.
+
+The extended screen reaches 46.03 W peak and 51.70 µJ per resistor.
+These are below a 100 W, 1 µs comparison pulse on Vishay's single-pulse
+graph (page 5). This comparison screens peak and energy only. It cannot
+qualify repetitive hot plugs, a sustained fault or a different resistor.
+The full board and supplier placement checks passed on the damped circuit.
+The electronic breaker remains subject to the other load and fault limits above.

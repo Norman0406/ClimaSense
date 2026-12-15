@@ -41,7 +41,7 @@ HOLES = ((3.5, 3.5), (3.5, 30.5), (123.5, 3.5), (123.5, 30.5))    # H1..H4, 3.2 
 FRAME_HOLES = ((15.5, 31.3), (66.5, 4.0))                          # FH1, FH2, 2.2 mm (FH1 at y 30.8 until 2026-12-07)
 # spots kept free of parts for the bracket's posts (FRAME_FEET)
 FRAME_FEET = ((10.7, 0.6, 14.6, 5.6), (12.6, 28.6, 18.2, 33.4), (63.8, 0.6, 69.6, 7.4), (60.8, 26.4, 64.4, 31.4),
-              (27.0, 9.0, 32.4, 17.0), (45.8, 21.2, 48.4, 27.4), (19.8, 0.6, 23.4, 3.9))   # the sixth from x 44.6 until 2026-12-05 (the 2512 resistor's lands; C29 stands there since 2026-12-06)
+              (27.0, 9.0, 32.4, 17.0), (46.5, 17.7, 49.1, 21.9), (19.8, 0.6, 23.4, 3.9))   # sixth post above D5 on the same rib
 SW_BOOT, SW_RESET = (28.0, 1.83), (36.0, 1.83)   # Alps SKRTLAE010, guide bosses on y 1.83, button up
 LED = (8.3, 5.6)             # beside the panel's left edge: 8.3 since 2026-12-07 (9.2 from 2026-12-04, 8.9 / 2.0 before)
 USB_X = 33.05                # the Qwiic connector J2 at x 43.5 is gone (2026-12-09: the radar has its pins)
@@ -157,6 +157,26 @@ LOW_PARTS = {
     # (the microphone's series resistors) and C10 0.1 mm lower, the sensor rail's R21 and C32: compared with the
     # board of 2026-12-09 (C31 along the edge) by courtyard
     "C35": (94.0, 27.47, 97.5, 29.53), "R29": (19.83, 30.78, 21.78, 31.81), "R30": (13.92, 27.58, 15.88, 28.61),
+    # USB input protection, board courtyard bounds in mm.
+    "C42": (38.625, 27.075, 41.675, 28.625),
+    "C43": (41.995, 26.895, 43.905, 27.905),
+    "C44": (43.425, 22.905, 45.475, 26.395),
+    "D5": (45.755, 22.255, 48.145, 27.045),
+    "R34": (35.725, 20.235, 37.675, 21.265),
+    "R35": (37.825, 20.235, 39.775, 21.265),
+    "R36": (35.625, 21.435, 37.575, 22.465),
+    "R37": (37.825, 21.435, 39.775, 22.465),
+    "R38": (35.625, 22.635, 37.575, 23.665),
+    "R39": (37.825, 22.635, 39.775, 23.665),
+    "R40": (40.675, 20.235, 42.625, 21.265),
+    "R41": (40.675, 21.435, 42.625, 22.465),
+    "R42": (43.275, 20.235, 45.225, 21.265),
+    "R43": (43.275, 21.435, 45.225, 22.465),
+    "U15": (40.255, 23.155, 43.245, 26.145),
+    "R44": (33.745, 20.285, 35.695, 21.315),
+    "R45": (38.355, 29.925, 40.345, 33.375),
+    "R46": (40.605, 29.925, 42.595, 33.375),
+    "C45": (43.295, 29.905, 45.345, 33.395),
 }
 LOW_HEIGHT = 1.45
 
@@ -296,7 +316,7 @@ POST_MAX, POST_INSET = 3.6, 0.3
 PIN_D, PIN_LEN = 2.0, 1.2                      # in the 2.2 mm holes, ending 0.4 mm short of the back
 
 # posts of the back shell under the board, behind the bracket's posts where no test pad is in the way
-SUPPORTS = FRAME_HOLES + ((29.7, 13.0), (47.2, 25.0), (62.5, 28.9), (21.6, 2.4))
+SUPPORTS = FRAME_HOLES + ((29.7, 13.0), (48.3, 19.9), (62.5, 28.9), (21.6, 2.4))
 SUPPORT_D = 3.0
 
 # Microphone U11 (2026-12-08): its port (the board's 0.5 mm hole, 112.8 / 29.25) opens into a channel in the back

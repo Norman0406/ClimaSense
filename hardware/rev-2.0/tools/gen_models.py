@@ -473,11 +473,19 @@ def hilink_ld2410s():
     return m
 
 
+def ti_rpw0010a():
+    # TI 4225183/A, nominal 2 mm body, 1 mm maximum height. Simplified pin-one mark.
+    m = Model("TI_RPW0010A")
+    m.box("black", -1, -1, 1, 1, 0, .995)
+    m.prism("white", circle(.12, -.65, -.65, steps=16), .995, 1)
+    return m
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for old in OUT.glob("*.wrl"):
         old.unlink()
-    models = [sht4x(), sgp41(), bmp581(), scd4x(), led_19_337(), ts_1187a(), usb_c_hro(), kinghelm_fpc_24(), gdey0213b74(), alps_skrt(), fpc_tail(), ics_43434(), veml6031x00(), hilink_ld2410s()]
+    models = [ti_rpw0010a(), sht4x(), sgp41(), bmp581(), scd4x(), led_19_337(), ts_1187a(), usb_c_hro(), kinghelm_fpc_24(), gdey0213b74(), alps_skrt(), fpc_tail(), ics_43434(), veml6031x00(), hilink_ld2410s()]
     for m in models:
         m.write()
     print(f"{len(models)} models written to {OUT}: {', '.join(m.name for m in models)}")
