@@ -169,8 +169,8 @@ colors = {"/VBUS": red, "+5V": green, "/BUCK_EN": blue, "/IN_PAIR": red, "/DAMP_
 svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="520" viewBox="0 0 1050 520">',
        '<rect width="1050" height="520" fill="#102132"/>']
 label(20,33,'Rev 2.0   /   USB input   ·   top view',21,green,'start')
-svg.append('<svg x="20" y="50" width="616" height="440" viewBox="25 14 28 20" overflow="hidden">')
-rect((25,14,53,34),'#20394a')
+svg.append('<svg x="20" y="50" width="616" height="440" viewBox="25 14 30 21.43" overflow="hidden">')
+rect((25,14,55,34),'#20394a')
 shown = set(new) | {'R44','R45','R46','C45','C46','C47','U2','C1','J1','U1','L2','R1','R2','C28'}
 boxes = {}
 for r in shown:
@@ -180,14 +180,26 @@ for r in sorted(shown):
     rect(boxes[r],'#36556b','#7999ad')
     for pad in parts[r].Pads():
         if pad.GetNumber():
-            rect(bounds(pad.GetBoundingBox()),colors.get(pad.GetNetname(),'#577489'))
+            color = colors.get(pad.GetNetname(),'#577489')
+            if r == 'C47' and pad.GetNetname() == 'GND':
+                color = gold
+            rect(bounds(pad.GetBoundingBox()),color)
 for t in board.GetTracks():
     color = colors.get(t.GetNetname())
-    if not color:
-        continue
     x,y = t.GetStart()
     u,v = t.GetEnd()
     x,y,u,v = [round(n/1e6-o,4) for n,o in zip((x,y,u,v),(100,60,100,60))]
+    if t.GetNetname() == 'GND' and (53.7,31.5) in ((x,y),(u,v)):
+        color = gold
+    if not color:
+        continue
+    # Keep off-board continuations out of the legend in viewers that ignore
+    # a nested SVG viewport. The only long feed crossing this edge is horizontal.
+    if min(x,u) >= 55:
+        continue
+    if max(x,u) > 55:
+        assert y == v
+        x,u = min(x,55), min(u,55)
     if t.GetClass() == 'PCB_VIA':
         svg.append(f'<circle cx="{x}" cy="{y}" r=".3" fill="{color}"/>')
     else:

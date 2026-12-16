@@ -11,8 +11,11 @@ The [CO₂ sensor stencil](rev-2.0-system.md#assembly-margins-at-the-sensor-isla
 now moves two equal-area prints away from the relief. Fabrication readback confirms
 both openings. Production stencil conformance and solder and flux spread remain open.
 
-The [four-capacitor USB input](../research/rev-2.0-usb-input.md#verification) is routed.
-Local checks passed. USB-C interruptions, attach charge and fault behaviour remain open.
+The [USB damping resistors and capacitors](../research/rev-2.0-usb-input.md#verification)
+now run parallel to the edge with 1.475 and 1.825 mm minimum pad clearance
+respectively. Local and full routing, enclosure and fabrication checks passed.
+Keep the 28–57 mm no-tab
+span. USB-C interruptions, attach charge and fault behaviour remain open.
 
 [Overnight engineering report](rev-2.0-engineering-2026-12-15.md) covers the working
 tree over e9f9e9a, the separate fresh route, firmware verification and remaining limits.

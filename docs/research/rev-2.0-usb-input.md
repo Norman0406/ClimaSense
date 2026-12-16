@@ -97,7 +97,68 @@ These are demand estimates before tripping. The breaker cannot enforce a host gr
 
 ## Verification
 
-**Four-capacitor layout.** The [actual board](../images/rev-2.0/usb-input-routed.svg)
+**16 December 2026 · horizontal damping resistors.** R45 and R46 now sit
+one above the other beside C45. The closest pad is 1.475 mm from the bottom
+edge, up from 0.70 mm. Their courtyards clear each other by 0.060 mm and
+R45 clears C28 by 0.045 mm. The filled top ground reaches below R46 and
+under both centres on the same polygon as the C46 return via. Under each
+nominal body the overlap remains 0.751 mm² of 2.50 mm². The expected
+mechanical benefit comes from orientation and edge distance. Strain is unknown.
+
+- Compared with the capacitor-only change below, only these two placements
+  and three local routes changed. All 269 vias stayed fixed. The 0.40 mm
+  protected supply detour adds 0.234 mm and clears R45 and C28 by 0.175
+  and 0.170 mm. From (41.07, 28.35) to C45.1, track length along either
+  resistor path falls from 8.08 to 7.03 mm, excluding the resistor itself.
+- ERC, intended netlist, routed DRC, board comparison, layout audit,
+  enclosure fit and system checks passed. The separate default full route
+  also passed DRC and audit. Both had zero opens and only library configuration
+  warnings in DRC. Fabrication readback matched all 110 placements, 385 paste
+  apertures and 11 archive files on the local route. Both resistors have
+  full paste and 0° placement. Supplier preview and real soldering remain open.
+- The circuit and assumed parasitic ranges are unchanged. Repeating the
+  standard short-cable simulation gave 0/1,104 falling-limit violations at
+  40 mΩ and 64/1,104 at 20 mΩ. These are simulated cases, not failure rates.
+  The wider sensitivity study below and the USB hold still apply.
+
+**Earlier capacitor-only change over 2d209fd.** Only C45 and C47
+moved. Both now run parallel to the edge at 0°, with 1.825 mm instead of
+0.770 mm from copper to the bottom edge. The closest courtyard gap is
+0.060 mm to R46 and 0.110 mm between the capacitors. The gap to the 5 V
+track is 0.625 mm. Keep the [panel and handling precautions](../hardware/rev-2.0-system.md#power-capacitor-flex--16-december-rotated-pair-over-2d209fd).
+
+![Rotated USB input pair on the routed board](../images/rev-2.0/usb-input-routed.svg)
+
+- Four local track segments changed. R46 to C45, midpoint and C47 to via
+  total 5.23 mm instead of 5.88 mm of 0.40 mm copper. The old via at
+  (48.775, 32.2) was the only via in a small rear pour between microphone
+  signals. That pour disappeared. The existing via at (53.7, 31.5) now
+  connects C47 directly to the rear pour containing the C46 return via.
+  C47 copper to via clearance is 0.22 mm and mask to via is 0.17 mm.
+  The automatic fill also replaced two ground stitches with three near
+  x 56–67 mm. Total 269 vias. No other signal tracks changed.
+- Check C47 wetting during assembly. Its two copper entry widths measure
+  0.40 and 1.00 mm in the audit, at the 2.5 ratio threshold. Both pads
+  have full paste. No production wetting or mechanical strain was measured.
+  The enclosure check passed, including 1.70 mm minimum clearance at the
+  rotated pair with the taller 1.85 mm sensitivity envelope.
+- ERC, netlist, routed DRC, schematic comparison, layout audit, system
+  register and fabrication readback passed. Only library configuration
+  warnings in ERC/DRC. Zero open connections after fill. All 110 placements,
+  385 paste apertures and 11 archive members checked. A repeat with
+  `--keep` reproduced tracks and vias. Separate full routing trials
+  without `--keep` passed DRC and audit for seeds 1 and 4. Use 1 by default.
+  Seeds 6 and 8 stopped at a TP8 silk/via conflict. The order files use
+  the local route, not either full reroute.
+- The [transient sweep](rev-2.0-input-transient.py) still uses assumed
+  branch impedance. To stress the changed return, extend the branch grid
+  in `sweep` to 10/40/80 mΩ and 5/15/30/60 nH. At 5.5 V with a 40 mΩ
+  ideal step source, 0 of 2,208 cases exceeded 10 V/µs falling (8.005 peak).
+  At 20 mΩ, 138 of 2,208 exceeded it (14.167 peak). Both counts held
+  at 2 and 1 ns integration steps. These sensitivities apply to either
+  layout. They do not establish actual parasitics or connector behaviour.
+
+**Earlier four-capacitor layout.** The [actual board](../images/rev-2.0/usb-input-routed.svg)
 matches both isolated series midpoints and the parallel resistors. At the USB step, compared with
 e9f9e9a only VBUS, USB_DAMP, the two new midpoints and local ground tracks/vias changed.
 The later [SDA and BUSY swap](../images/rev-2.0/sensor-reset.svg) also changed processor-area stitching. The protected supply and microphone routes stayed intact. Adjusted the rear BCK label

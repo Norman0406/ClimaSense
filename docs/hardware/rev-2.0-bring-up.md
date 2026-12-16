@@ -38,6 +38,7 @@ Measure against TP4 (GND, middle of the board) or TP13. All test pads are on the
    - (C36 and R31, the damped capacitor on +5V of the morning of 2026-12-13, went the same day with the USB input like Espressif's DevKit; their check here went with them.)
    - check for bridges around the converter (U2) and USB data protector (U1). On U2, VIN is pin 3, EN is pin 2 and SW is pin 5. Inspect the feedback path through R3 and R4 as well.
    - Inspect both capacitor pairs beside the USB socket for cracks or solder bridges. A single short in a pair can be invisible at TP1. Check across C42, C46, C45 and C47 individually during the unpowered screening below. The two middle connections must be separate. R45 and R46 intentionally measure about 0.5 Ω in parallel before lead resistance.
+   - Check both ends of the [rightmost damping capacitor (C47)](../images/rev-2.0/usb-input-routed.svg) for wetting and lifting. Its ground end connects to more copper. Avoid pressing on the back of the board beneath the pair during probing.
    - At the USB socket (J1), inspect the sixteen contacts for alignment, wetting and bridges. The maker’s short toe allowance leaves little solder visible beyond a tip.
    - Inspect all 24 contacts of the display socket (J5) for wetting and bridges. Refer any doubtful contact for continuity verification or supplier disposition before fitting the panel.
    - Check solder on all four J1 shell legs in their plated slots. Stop for a loose leg or suspect joint. Do not hand-repair the sockets.

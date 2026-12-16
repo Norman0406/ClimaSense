@@ -228,10 +228,11 @@ continued service after failure. Common flex stress and actual loop inductance r
   if reverse polarity is credible. D5 clamps the protected side only.
 - [Land rules](footprints.md) for C15850 give 0.96 × 1.40 mm on 1.84 mm centres.
   Cached supplier centres differ by 0.08 mm per pad. Routed centres in board mm
-  are C42/C46 at x 40.15, y 27.85/30.05 and R45/R46/C45/C47 at x 43.15/45.40/47.65/49.90,
-  y 31.85. Case model clears by ≥0.70 mm at these six parts. The 0.30 mm protected trace clears C42 by 0.20 mm.
+  are C42/C46 at x 40.15, y 27.85/30.05 and R45/R46 at x 43.925,
+  y 29.75/31.80, both 0°. C45/C47 sit at x 48.20/51.80, y 31.50, both 0°.
+  The 0.30 mm protected trace clears C42 by 0.20 mm.
   The closest new ground via clears the C46 mask by 0.09 mm. The direct pair midpoint
-  is 2.2 mm and the return to pour 1.0 mm. Damped pair lengths are 2.2 and 0.8 mm.
+  is 2.2 mm and the return to pour 1.0 mm. Damped midpoint and track to via are 1.790 and 0.995 mm.
   Both midpoints are isolated. Lengths exclude the ground plane.
 - The two pairs total 7.35 µF nominal, 9.298 µF at ×1.10 ×1.15. Only 0.702 µF remains
   for other exposed loads. A short in either pair raises the upper screen to 15.62 or
@@ -245,6 +246,86 @@ continued service after failure. Common flex stress and actual loop inductance r
   The 0.95 × 1.45 mm lands, 1 mm gap and 100 W for 1 µs comparison still apply.
   The single-pulse curve requires negligible duty and fewer than 1,000 pulses.
   Peak and energy alone cannot qualify the waveform or repetition.
+
+#### Fault isolation and restart · 16 December, 2d209fd
+
+Fresh schematic export matched 140 numbered pin connections on 30 PCB parts.
+The [older fault study](../research/rev-2.0-fuse-budget.md#usb-c-removal-faults-and-restart)
+predates D6 and the series pairs. Use the [outage model](../research/rev-2.0-recovery.md)
+for D6. Its 299.88 mV stress result excludes hard shorts and the late tail.
+
+- [U15 pp.9–11, 31–34, 38, 60](../../hardware/rev-2.0/build/reference/tps25947.pdf#page=33).
+  Open timer selects minimum delay. Startup actively limits immediately.
+  Severe shorts can cause fast cutoff then a current-limited retry after
+  ~30 µs, even on the latch version. Persistent breaker or thermal trips
+  latch. The 154 °C typical shutdown senses the switch die only. The 12 V
+  test table gives no guaranteed 5 V clearing time on a folding source.
+  D5 follows TI's output clamp advice. [D5 p.2](../../hardware/rev-2.0/build/reference/MBR0530T1.pdf#page=2)
+  allows 430 mV at 0.5 A, 25 °C. Protection to −300 mV remains unproven.
+- Ordinary undervoltage can recover. Static worst rising thresholds are
+  4.474 V raw and 4.439 V protected, before path loss. A latched trip needs
+  IN at zero or EN below shutdown (0.45 V min, 0.74 V typical). At 392/150 kΩ
+  ±0.25% and ±100 nA the 0.45 V crossing is 1.58–1.67 V raw. Do not rely
+  on a shallow dip or RESET. Leave suspected faults disconnected.
+  ESP-IDF 6.1.1 C6 maps chip power-on and chip brownout code 0x01 to POWERON.
+  Only recognized [brownout or software resets](../../firmware/components/board/include/board/source_current.h#L37)
+  can retain restrictions. A weak source can cycle repeatedly.
+- [U2 p.16](../../hardware/rev-2.0/build/reference/tps62932.pdf#page=16)
+  retries following overcurrent below 65% output for ~256 µs. [U3 p.5](../../hardware/rev-2.0/build/reference/SGM2210-B2.pdf#page=5)
+  gives typical 600 mA into a short, 155 °C shutdown and 20 °C hysteresis.
+  [U13/U14 p.12](../../hardware/rev-2.0/build/reference/tps25200.pdf#page=12)
+  can cycle at ~135 °C in current limit after ~20 °C cooling. Both fault pins
+  are disconnected. A healthy processor or USB voltage cannot exclude this.
+- **Partial heating remains open.** At 5 V, 0.185 Ω total path, 100 mA other
+  load, a 10 Ω protected fault draws 0.589 A total. It dissipates 2.39 W
+  versus ~16 mW in a 45 mΩ breaker. Even a 1 A setting can miss it.
+  At 82% efficiency a 3.3 Ω main-rail fault dissipates 3.30 W at 3.3 V
+  with only 0.934 A total input. Unloaded radar outputs at 5 V/24 Ω and
+  3.3 V/12 Ω could sustain ~1.04/0.91 W below minimum switch limits.
+  These are resistive examples, no measured defect or temperature.
+  [Cracked ceramics can leak](https://www.murata.com/en-eu/support/faqs/capacitor/ceramiccapacitor/mnt/0028).
+  Confirm [routed tab exclusions](ordering.md) and repeat [unpowered checks](rev-2.0-bring-up.md)
+  after handling and radar soldering. Screening cannot exclude latent faults.
+
+#### Power capacitor flex · 16 December, rotated pair over 2d209fd
+
+All 42 capacitor centres and axes match the placement file. Distances below
+are nominal pad bounding-box gaps in mm. [Samsung MLCC handling §§4-10-3–5](https://uploadcdn.oneyac.com/attachments/files/brand_pdf/samsung/16/0A/specsheet_CL10B392KB8NNN.pdf#page=29)
+flags connector insertion, lead fitting and screw loads. [Murata layout guidance](https://www.murata.com/en-global/support/faqs/capacitor/ceramiccapacitor/mnt/0027)
+favours low-bending locations. These are general precautions. No verified
+strain limit or flexible termination credit for the fitted parts.
+
+- **Socket load.** C42/C46 run parallel to the bottom edge, 0.88/0.91 from
+  J1 shell lands. Support the socket area and avoid cable leverage. C45/C47
+  now run parallel, both 1.825 from the edge (1.625 with 0.20 inward routing).
+  Keep the [28–57 no-tab span and supported cutting](ordering.md). Nearest
+  permitted tab regions start about 7.64/4.23 away respectively before tolerances.
+  Verify the actual panel. No snapping or scoring.
+- **Shared bend.** Each pair has parallel axes at 2.20 or 3.60 centre spacing.
+  One bend could crack both. Two hard shorts in the damped pair bypass U15.
+  At sustained 2 A each 1 Ω resistor dissipates 1 W versus 0.5 W rated.
+  Two shorts in the direct pair rely on upstream protection alone.
+  Retain individual [unpowered checks](rev-2.0-bring-up.md). Avoid loading
+  rear microphone pad TP15 behind part of C45 pad 2.
+- **Damping resistors.** Rotating in place would overlap courtyards by 1.20.
+  Stacking R45 above R46 parallel to the edge increases minimum pad distance
+  from 0.70 to 1.475 within the no-tab span. Connected top ground extends
+  below both lower pads. Coverage under each nominal body stays near 30%.
+  See [routed checks](../research/rev-2.0-usb-input.md#verification).
+  [Vishay 20043 p.8](../../hardware/rev-2.0/build/reference/crcwhpe3.pdf#page=8)
+  specifies three 2 mm substrate bends, no visible damage or open circuit
+  while bent and ±(0.25% R + 0.05 Ω) resistance change. This fixture test
+  gives no permissible deflection for this PCB. Turning C25 in place
+  overlaps L2's courtyard by 0.44. Keep the short feed and check case fit.
+- **Case.** [CAD](../../hardware/case/rev-2.0/gen_case.py) checks passed.
+  Even at an illustrative 1.85 mounted height the four USB courtyards clear
+  the shells and bracket by ≥1.70. Display bypass C25 is 0.92 from the
+  front post and 0.14 from the projected rear support rim across the PCB.
+  Post centres differ by 0.51 to clear test pads. Nominal rear gap 0.10
+  can disappear with ±0.16 board thickness variation. Check flat seating,
+  plug alignment and absence of forced bow on the first print. No strain
+  measurement or verified cable restraint. Revisit placement or flexible
+  terminations if handling, panel or case constraints cannot be met.
 
 ### Pressure sensor assembly margin
 
