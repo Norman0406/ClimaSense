@@ -358,6 +358,13 @@ def check_gerbers(pads, rest):
     front = [p for p in pads if "F.Cu" in p["layers"] or "F.Paste" in p["layers"] or "F.Mask" in p["layers"]]
     # 1. paste
     flashes, regions = gerber_flashes(g / "climasense-F_Paste.gtp")
+    # Independent of board matching: a generator regression could restore
+    # centred prints on both the board and film beside the SCD41 relief.
+    for pin, expected in [(10, (104.95, 10.00, 1.10, 0.625)),
+                          (11, (106.50, 11.55, 0.625, 1.10))]:
+        if sum((round(x - ORIGIN[0], 5), round(-y - ORIGIN[1], 5), round(w, 5), round(h, 5))
+               == expected for x, y, w, h, *_ in flashes) != 1:
+            problem(f"U6.{pin}: expected one relief-safe print at board x, y, width, height {expected} mm")
     want = [p for p in pads if "F.Paste" in p["layers"]]
     left, worst = match(flashes, want, "paste_x", "paste_y", "paste")
     for f in left:

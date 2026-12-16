@@ -4050,7 +4050,8 @@ def main():
             # second pre-order check, 2026-12-07, by the rule that a leadless part's land pattern
             # follows its maker): lands 1.5 x 0.8 mm centred 4.0 mm from the middle (figure 4a), the
             # pins' solder mask 0.1 mm larger than each land a side (4c: 1.7 x 1.0; the centre land
-            # below), paste 1.25 x 0.55 mm on each land (4b). KiCad's footprint has 1.9 x 0.85 mm
+            # below), paste 1.25 x 0.55 mm (4b) except the two equal-area relief prints below.
+            # KiCad's footprint has 1.9 x 0.85 mm
             # lands centred at 4.15 with the mask on the land; revision
             # 1.0 carries those, and its two boards soldered them, so this pattern is not proven
             # on hardware. The new lands lie inside the old ones: every hand-drawn track still ends
@@ -4082,7 +4083,12 @@ def main():
                     else:
                         pad.SetShape(pcbnew.F_Cu, pcbnew.PAD_SHAPE_RECT)
                     pad.SetLocalSolderMaskMargin(FromMM(0.1))
-                    pad.SetLocalSolderPasteMargin(FromMM(-0.125))
+                    if pad.GetNumber() in ("10", "11"):
+                        layers = pad.GetLayerSet()
+                        layers.RemoveLayer(pcbnew.F_Paste)
+                        pad.SetLayerSet(layers)
+                    else:
+                        pad.SetLocalSolderPasteMargin(FromMM(-0.125))
                 elif pad.GetNumber() and pad.IsOnLayer(pcbnew.F_Cu):
                     # The centre land: 0.1 mm a side (5.0 mm square), as figure 4c (since 2026-12-08, the
                     # independent review's B1; 0.05 before, because the supply link round it was 0.4 mm
@@ -4103,6 +4109,23 @@ def main():
                 rel = pad.GetFPRelativePosition()
                 pad.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(1.8), FromMM(1.8)))
                 pad.SetFPRelativePosition(VECTOR2I(FromMM(1.25 if rel.x > 0 else -1.25), FromMM(1.25 if rel.y > 0 else -1.25)))
+            # SCD4x fig. 4b allows process adaptation. Keep the same print area
+            # but pull the inner ends 0.125 mm back from the Ø0.60 relief.
+            # See rev-2.0-system.md, Assembly margins at the sensor island.
+            for number, x, y, w, h in (("10", 2.5, 4.05, 0.625, 1.10),
+                                       ("11", 4.05, 2.5, 1.10, 0.625)):
+                land = fp.FindPadByNumber(number)
+                assert land.GetFPRelativePosition() == VECTOR2I(FromMM(min(x, 4.0)), FromMM(min(y, 4.0)))
+                aperture = pcbnew.PAD(fp)
+                aperture.SetAttribute(pcbnew.PAD_ATTRIB_SMD)
+                layers = pcbnew.LSET()
+                layers.AddLayer(pcbnew.F_Paste)
+                aperture.SetLayerSet(layers)
+                aperture.SetShape(pcbnew.F_Cu, pcbnew.PAD_SHAPE_RECT)
+                aperture.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(w), FromMM(h)))
+                aperture.SetOrientation(fp.GetOrientation())
+                aperture.SetFPRelativePosition(VECTOR2I(FromMM(x), FromMM(y)))
+                fp.Add(aperture)
         if ref == "U2":
             # TPS62932 (SOT-583-8, TI's DRL0008A; 2026-12-13): KiCad's SOT-583-8 has TI's lands, 0.67 x
             # 0.30 mm with R0.05 corners, rows 1.48 mm apart, pitch 0.5 (SLUSEA4D, DRL0008A "Example board

@@ -2,7 +2,7 @@
 Run from the repository root with Python 3.10+. See rev-2.0-hardware-followup.md.
 """
 from itertools import product
-from math import hypot, pi, sqrt
+from math import cos, hypot, pi, radians, sin, sqrt
 from pathlib import Path
 import csv
 
@@ -98,8 +98,18 @@ def loads():
 
 
 def assembly():
-    print("U6 nominal, adverse print and nominal metal gaps mm",
-          hypot(.435, .165)-.3, hypot(.335, .065)-.3, hypot(.31, .04)-.3)
+    # SCD4x figs. 3–4. Mirrored prints exchange axes, so sweep both signs.
+    print("U6 nominal metal gap mm", hypot(.31, .04)-.3)
+    for angle, shift, tol in [(0, 0, 0), (0, 0, .1), (.5, .025, .1), (1, .05, .1), (2, .05, .1)]:
+        gap = float("inf")
+        for step in range(-int(angle*100), int(angle*100)+1):
+            a = radians(step/100)
+            for x, y in product((2.94-tol, 2.94+tol), repeat=2):
+                u, v = x*cos(a)-y*sin(a), x*sin(a)+y*cos(a)
+                dx = max(0, abs(4.05-u)-1.10/2-shift)
+                dy = max(0, abs(2.50-v)-.625/2-shift)
+                gap = min(gap, hypot(dx, dy)-.30)
+        print("U6 hole ±mm, rotation ±deg, offset ±mm, print gap µm", tol, angle, shift, round(1000*gap, 1))
     for foil in (.10, .12):
         print("U8 foil mm, area ratio", foil, .30*.325/(2*(.30+.325)*foil))
     for threshold in (217, 220, 230, 235):

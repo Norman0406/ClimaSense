@@ -2,6 +2,10 @@
 
 **Rev 2.0 · Hold design · Not frozen · Not ordered**
 
+The [CO₂ sensor stencil](rev-2.0-system.md#assembly-margins-at-the-sensor-island)
+now moves two equal-area prints away from the relief. Fabrication readback confirms
+both openings. Production stencil conformance and solder and flux spread remain open.
+
 The [four-capacitor USB input](../research/rev-2.0-usb-input.md#verification) is routed.
 Local checks passed. USB-C interruptions, attach charge and fault behaviour remain open.
 

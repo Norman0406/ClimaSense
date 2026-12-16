@@ -187,6 +187,50 @@ The film estimate spreads metal over all exposed copper. Actual joint shape, pas
 transfer and metal content are unknown. Keep the maker drawing until the assembler's
 combined placement, rotation and mask tolerance and resulting height are established.
 
+### Assembly margins at the sensor island
+
+- [CO₂ U6, figs. 3–4](../../hardware/rev-2.0/build/reference/SCD41.pdf#page=24).
+  Keep solder and flux out of Ø0.60 mm around the Ø0.25 relief at 2.94 ±0.10 mm
+  on each axis. In board coordinates its nominal centre is (106.06, 10.44) mm.
+  [Actual lands](../research/rev-2.0-lands.csv) 10 and 11 clear that circle by
+  only 13 µm nominally. Copper overlap alone does not establish contamination.
+- **Implemented 16 December.** On those two lands move the print 0.050 mm away
+  from the package centre along each [printed long axis](../../hardware/rev-2.0/fab/gerbers/climasense-F_Paste.gtp#L134)
+  (10 to 104.95, 10.00 and 11 to 106.50, 11.55 in board mm).
+  Change 0.550 × 1.250 to 0.625 × 1.100 mm. Both print 0.06875 mm³ on
+  0.100 mm foil before transfer losses. Nearest copper edge allowance drops
+  from 125 to 87.5 µm. Wetting and flux spread remain unverified.
+
+| U6 relief to nearest paste edge, µm | Previous | Implemented |
+|---|---:|---:|
+| Nominal | 165 | 274 |
+| Hole tolerance alone | 41 | 161 |
+| Plus 0.5° and 25 µm per axis | −14 | 110 |
+| Plus 1° and 50 µm per axis | −64 | 61 |
+| Plus 2° and 50 µm per axis | −112 | 13 |
+
+[Each trial](../research/rev-2.0-hardware-bounds.py) uses all four hole tolerance corners, ±rotation about package centre
+in 0.01° steps and adverse combined print-to-part offset. Subtract 300 µm from
+point-to-rectangle distance. Negative means overlap. These are sensitivity cases,
+not supplier tolerances, measured defects or bounds on liquid flux.
+
+- [Humidity U5 p.5](../../hardware/rev-2.0/build/reference/HT_Handling_Instructions_SHTxx.pdf#page=5)
+  and [gas U7 pp.2–3](../../hardware/rev-2.0/build/reference/GAS_AN_SGPxx_HandlingAndAssemblyInstructions_D1.pdf#page=2)
+  target 50–75 µm body clearance. A uniform 50 µm film over U5's 0.160 mm²
+  exposed per pin and U7's 2.080 mm² centre would require 53% and 54% of
+  theoretical paste volume as retained metal. Actual joint shapes determine height.
+  Keep [U5 centre bare, fig.17](../../hardware/rev-2.0/build/reference/SHT45.pdf#page=16).
+- [U7 p.19](../../hardware/rev-2.0/build/reference/SGP41.pdf#page=19) recommends
+  125–150 µm foil and no-clean Type 3 (25–45 µm). U5 permits ≥3.
+  [Microphone U11 p.1](../../hardware/rev-2.0/build/reference/AN-100.pdf#page=1)
+  suggests 75 µm laser-cut foil and Type 4. [Scaled apertures](../research/rev-2.0-hardware-followup.md)
+  match nominal volumes only. The [five-ball screen](https://jlcpcb.com/blog/solder-paste-types-viscosity-mesh-size)
+  for Type 3 gives 225 µm, exactly the narrow arm of the [U15 corner print](../../hardware/rev-2.0/tools/gen_footprints.py#L969).
+  Check actual stencil, powder and print inspection together. SAC305 specifies alloy only.
+- [U6 handling p.4](../../hardware/rev-2.0/build/reference/Sensirion_CO2_AN_SCD4x_Handling_Instructions.pdf#page=4)
+  uses a plastic face centred on the membrane, OD <4.4 mm, typically <5 N, no mark.
+  U7 instead excludes contact over central Ø1.5 mm and recommends nozzle ID >2 mm.
+
 ### Right-hand sensor island
 
 | Sensor and primary source | Limits at the selected operating point |

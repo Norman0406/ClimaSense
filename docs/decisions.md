@@ -2,6 +2,13 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 CO₂ sensor stencil on 16 December 2026
+
+Use [two equal-area offset openings](hardware/rev-2.0-system.md#assembly-margins-at-the-sensor-island)
+beside the SCD41 relief to increase paste clearance while preserving copper and nominal
+volume. Recheck if the assembler recentres or resizes either print, changes foil thickness
+or cannot keep solder and flux clear. This decision covers geometry only.
+
 ## Rev 2.0 microphone data on 16 December 2026
 
 Norman accepts the [digital level uncertainty](hardware/rev-2.0-system.md#microphone-data-damping)

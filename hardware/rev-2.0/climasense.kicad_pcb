@@ -16147,6 +16147,20 @@
 			(roundrect_rratio 0.129534)
 			(uuid "15c3b927-0814-4d7b-8638-f70bbccf01b8")
 		)
+		(pad "" smd rect
+			(at 2.5 4.05 270)
+			(size 0.625 1.1)
+			(layers "F.Paste")
+			(thermal_bridge_angle 45)
+			(uuid "ed82c3d6-4e92-4eb3-91ca-5565cf5cebb2")
+		)
+		(pad "" smd rect
+			(at 4.05 2.5 270)
+			(size 1.1 0.625)
+			(layers "F.Paste")
+			(thermal_bridge_angle 45)
+			(uuid "16bd9c02-6167-449a-af15-9dcf514e9f37")
+		)
 		(pad "1" smd roundrect
 			(at -4 -2.5 270)
 			(size 1.5 0.8)
@@ -16228,18 +16242,16 @@
 		(pad "10" smd rect
 			(at 2.5 4 270)
 			(size 0.8 1.5)
-			(layers "F.Cu" "F.Mask" "F.Paste")
+			(layers "F.Cu" "F.Mask")
 			(net "/I2C_SDA")
 			(solder_mask_margin 0.1)
-			(solder_paste_margin -0.125)
 			(uuid "5af04f20-ee86-43fc-bf3a-39226f938a9b")
 		)
 		(pad "11" smd rect
 			(at 4 2.5 270)
 			(size 1.5 0.8)
-			(layers "F.Cu" "F.Mask" "F.Paste")
+			(layers "F.Cu" "F.Mask")
 			(solder_mask_margin 0.1)
-			(solder_paste_margin -0.125)
 			(uuid "caec16d2-437b-4c58-b797-94356c296f0a")
 		)
 		(pad "12" smd rect
