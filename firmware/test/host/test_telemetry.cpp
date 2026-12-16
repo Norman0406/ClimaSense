@@ -573,6 +573,20 @@ TEST(Payload, SystemStatsComeLast)
                                "\"stack_free_tmr_svc_bytes\":1204,\"stack_free_idle_bytes\":772}"));
 }
 
+TEST(Payload, UsbDiagnosticsOmitAbsentPhasesAndInvalidVoltages)
+{
+    sensors::SensorSnapshot s;
+    telemetry::StateMeta meta{"id", "n", "", std::nullopt};
+    EXPECT_THAT(telemetry::diag_json(s, meta), Not(HasSubstr("cc_startup")));
+    meta.cc.startup = {10, 0, 1, 475, 496};
+    meta.cc.wifi.errors = 2;
+    const auto json = telemetry::diag_json(s, meta);
+    EXPECT_THAT(json, HasSubstr(R"("cc_startup_min_mv":475,"cc_startup_max_mv":496)"));
+    EXPECT_THAT(json, HasSubstr(R"("cc_wifi_polls":0,"cc_wifi_errors":2)"));
+    EXPECT_THAT(json, Not(HasSubstr("cc_wifi_min_mv")));
+    EXPECT_THAT(telemetry::state_json(s, meta), Not(HasSubstr("cc_startup")));
+}
+
 TEST(Payload, SystemStatsWithoutLoadOrTasks)
 {
     diagnostics::SystemStats sys;  // the first sample after start, or more tasks than the table holds
@@ -931,6 +945,13 @@ TEST(PortalPage, FooterNamesTheBoardRevision)
     EXPECT_THAT(portal::render_settings_page(model), Not(HasSubstr("board revision")));
     model.board_revision = "2.0";
     EXPECT_THAT(portal::render_settings_page(model), HasSubstr("Firmware 0.9.0, build 0123, board revision 2.0."));
+    model.setup_only = true;
+    model.cc.wifi = {12, 0, 0, 472, 488};
+    model.previous_cc_withdrawal = "wifi <unknown>";
+    const auto page = portal::render_settings_page(model);
+    EXPECT_THAT(page, HasSubstr("USB sensing since Wi-Fi start 472-488 mV"));
+    EXPECT_THAT(page, HasSubstr("wifi &lt;unknown&gt;"));
+    EXPECT_THAT(page, Not(HasSubstr("USB sensing before Wi-Fi")));
 }
 
 TEST(PortalMqtt, PageShowsBrokerButNeverItsPassword)

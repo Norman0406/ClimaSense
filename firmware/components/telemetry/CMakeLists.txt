@@ -4,6 +4,6 @@ idf_component_register(
         "src/mqtt_settings.cpp"
         "src/payload.cpp"
     INCLUDE_DIRS "include"
-    REQUIRES ble diagnostics net sensors
+    REQUIRES ble board diagnostics net sensors
     PRIV_REQUIRES mqtt
 )

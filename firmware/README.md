@@ -413,6 +413,22 @@ The fields ending in `_total` are counters (after 0.16.0; written, not run on a 
 
 The last group is the firmware's own use of the chip (from 0.16.0, on both revision 1.0 boards since 2026-12-11). `heap_free_bytes` is the free heap at the moment of the message, `heap_min_free_bytes` the least it has been since start (a value that keeps falling over days is a leak) and `heap_largest_block_bytes` the largest piece that can still be allocated (far below the free heap: the heap is fragmented). `cpu_load_pct` is the share of the time since the last message in which the processor did anything but idle, with one decimal; the first message after a start has none. `stack_free_<task>_bytes` is the least a task's stack has had free since the task started, one field per task, ESP-IDF's own tasks included: `main` is the app task, `sensors`, `display`, `mic` and `usb_source` the firmware's others (the last three on revision 2.0), `tcpip` (the network stack), `mqtt_task`, `nimble_host`, `esp_timer`, `sys_evt`, `tmr_svc` and `idle` come from ESP-IDF and FreeRTOS, as do the tasks of the Wi-Fi and Bluetooth drivers, and `httpd`, `portal_dns` and `ota` exist only while the setup portal is open or an update runs (the names are the tasks' own, in lower case, anything but a letter or digit as `_`). The two revision 1.0 boards report nine with 0.16.0: `main`, `sensors`, `wifi`, `tcpip`, `mqtt_task`, `esp_timer`, `sys_evt`, `tmr_svc` and `idle`, with the idle task's 1232 bytes as the smallest, 3556 of the app task's 8192 bytes never used, about 210 KB of heap free and a CPU load of 1.6 % (two minutes after their start); the others in this list are read from the source. `stack_min_free_bytes` is the smallest of them, the one to set an alert on: release 0.11.0 crashed at every start because the app task's stack was too small, and this number shows such a stack getting tight before it overflows. In Home Assistant the heap values, the load and `stack_min_free_bytes` are diagnostic entities, switched off until enabled; the per-task fields are for Prometheus only.
 
+On Rev 2.0, compare USB charger sensing on the same supply and cable in both plug orientations.
+The setup page footer shows a snapshot on reload. MQTT `<base>/<id>/diag` reports two cumulative
+ranges since boot. `cc_startup_*` covers polls begun before Wi-Fi initialization and `cc_wifi_*`
+covers everything since that call, including setup, connection attempts and idle time.
+Compare `min_mv` and `max_mv` during setup and sustained traffic. These are calibrated voltages
+at the processor's sensing pin, not USB supply voltage or current. `polls` counts complete groups
+of four, including `ambiguous` groups with conflicting or out-of-band readings. `errors` counts
+incomplete groups, excluded from both extrema. Empty phases and unavailable voltages are omitted.
+
+A poll that triggers USB shutdown is saved separately after switching off the loads. On the next
+software restart, check the serial log, setup footer or MQTT `<base>/<id>/boot` field
+`previous_cc_withdrawal` for the phase, prior power mode, USB host history, raw poll class,
+successful conversion count and individual mV readings. Fewer than four indicates an ADC or
+calibration failure. A restart in programming-only mode has only the serial log. Power loss
+can erase the record. Compare like-for-like runs before attributing a shift to Wi-Fi.
+
 The status LED's green flash follows the broker's acknowledgement of the diagnostic message, so it works with the state message off.
 
 mqtt-exporter turns every number into a Prometheus metric, labelled with the topic (so with the device ID). Home Assistant, with the switch on, finds the device with all values and units by itself: the room's values are read from `state`, each sensor's own readings (diagnostic, switched off until enabled), the board's diagnostics and the sensor states from `diag`. With the state message off, Home Assistant's room values stop updating.

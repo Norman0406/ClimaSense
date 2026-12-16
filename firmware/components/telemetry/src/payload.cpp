@@ -128,7 +128,7 @@ constexpr std::array<sensors::SensorState, 5> kStates{sensors::SensorState::Unkn
                                                       sensors::SensorState::Retrying, sensors::SensorState::Failed,
                                                       sensors::SensorState::Off};
 
-void add_number(std::string &out, const char *key, const std::string &value)
+void add_number(std::string &out, std::string_view key, const std::string &value)
 {
     out += ",\"";
     out += key;
@@ -412,6 +412,18 @@ std::string diag_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     add_number(out, "mqtt_disconnects_total", std::to_string(meta.mqtt_disconnects));
     if (meta.rssi_dbm) add_number(out, "rssi_dbm", std::to_string(*meta.rssi_dbm));
     add_number(out, "uptime_s", std::to_string(meta.uptime_s));
+    const auto add_cc = [&](const std::string &prefix, const board::CcRange &r) {
+        if (!r.polls && !r.errors) return;
+        add_number(out, prefix + "_polls", std::to_string(r.polls));
+        add_number(out, prefix + "_errors", std::to_string(r.errors));
+        add_number(out, prefix + "_ambiguous", std::to_string(r.ambiguous));
+        if (r.polls) {
+            add_number(out, prefix + "_min_mv", std::to_string(r.min_mv));
+            add_number(out, prefix + "_max_mv", std::to_string(r.max_mv));
+        }
+    };
+    add_cc("cc_startup", meta.cc.startup);
+    add_cc("cc_wifi", meta.cc.wifi);
     if (meta.system != nullptr) {
         const diagnostics::SystemStats &sys = *meta.system;
         add_number(out, "heap_free_bytes", std::to_string(sys.heap_free_bytes));
@@ -513,6 +525,9 @@ std::string boot_json(const BootInfo &info)
     if (!info.usb_source.empty()) {
         add_string(out, "usb_source", info.usb_source);
         add_string(out, "power_mode", info.power_mode);
+        if (!info.previous_cc_withdrawal.empty()) {
+            add_string(out, "previous_cc_withdrawal", info.previous_cc_withdrawal);
+        }
     }
     if (info.on_trial) {
         out += ",\"on_trial\":true";

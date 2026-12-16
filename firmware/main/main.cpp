@@ -138,7 +138,8 @@ bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display
                                     static_cast<uint32_t>(esp_timer_get_time() / 1'000'000),
                                     &g_system_stats,
                                     net::connection_losses(),
-                                    telemetry::connection_losses()};
+                                    telemetry::connection_losses(),
+                                    board::cc_diagnostics()};
     if (state_message) {
         const std::string json = telemetry::state_json(snapshot, meta);
         if (telemetry::publish_state(json)) {
@@ -185,6 +186,7 @@ std::string boot_report(const std::string &display_name)
     if (board::pins().cc_sense != board::kNoPin) {
         info.usb_source = board::to_string(board::source_current());
         info.power_mode = board::to_string(board::active_power());
+        info.previous_cc_withdrawal = board::previous_cc_withdrawal();
     }
     info.previous_log = diagnostics::previous_log();
     info.on_trial = ota::on_trial();
@@ -537,6 +539,7 @@ void setup_only(const portal::Context &context)
     auto wifi = context.net;
     wifi.ssid = {};
     wifi.password = {};
+    board::mark_wifi_start();
     ESP_ERROR_CHECK(net::start(wifi));
     for (;;) {
         if (const esp_err_t err = portal::open(context); err != ESP_OK) {
@@ -708,6 +711,7 @@ extern "C" void app_main()
     }
     const settings::AllSettings all_settings{network.value, device.value, mqtt.value, sensor_settings.value};
 
+    board::mark_wifi_start();
     const esp_err_t wifi = net::start(network.value);
     if (wifi != ESP_OK) {
         ESP_LOGE(kTag, "Wi-Fi not started: %s", esp_err_to_name(wifi));  // the sensors keep running

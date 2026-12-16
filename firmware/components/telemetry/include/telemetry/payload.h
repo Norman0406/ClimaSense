@@ -48,6 +48,7 @@
 #include <vector>
 
 #include "ble/sightings.h"
+#include "board/cc_diagnostics.h"
 #include "diagnostics/log_line.h"
 #include "diagnostics/system_stats.h"
 #include "sensors/snapshot.h"
@@ -102,6 +103,7 @@ struct StateMeta {
     // Connections lost since start (net::connection_losses(), telemetry::connection_losses()).
     uint32_t wifi_disconnects = 0;
     uint32_t mqtt_disconnects = 0;
+    board::CcDiagnostics cc{};
 };
 
 // The fields of the state message besides id, name and time, in its order: the room's values.
@@ -163,6 +165,7 @@ struct BootInfo {
     std::optional<CrashInfo> crash;
     std::string_view usb_source{};
     std::string_view power_mode{};
+    std::string_view previous_cc_withdrawal{};
 };
 
 // The boot report: published once per start (QoS 1, retained), on <base>/<id>/boot. Register

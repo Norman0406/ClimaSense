@@ -577,7 +577,21 @@ std::string render_settings_page(const PageModel &m)
         out += ", board revision ";
         out += html_escape(m.board_revision);
     }
-    out += ".<br>This setup closes by itself after 10 minutes.</footer>";
+    out += ".";
+    const auto show_cc = [&](const char *label, const board::CcRange &r) {
+        if (!r.polls && !r.errors) return;
+        out += "<br>USB sensing ";
+        out += label;
+        if (r.polls) out += " " + std::to_string(r.min_mv) + "-" + std::to_string(r.max_mv) + " mV";
+        out += " (" + std::to_string(r.polls) + " polls, " + std::to_string(r.ambiguous)
+               + " ambiguous, " + std::to_string(r.errors) + " errors)";
+    };
+    show_cc("before Wi-Fi", m.cc.startup);
+    show_cc("since Wi-Fi start", m.cc.wifi);
+    if (!m.previous_cc_withdrawal.empty()) {
+        out += "<br>Previous USB shutdown " + html_escape(m.previous_cc_withdrawal);
+    }
+    out += "<br>This setup closes by itself after 10 minutes.</footer>";
     out += "<script>";
     out += kScript;
     if (!m.setup_only) {

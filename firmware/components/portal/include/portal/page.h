@@ -8,6 +8,7 @@
 #include <string>
 #include <string_view>
 
+#include "board/cc_diagnostics.h"
 #include "net/networks.h"
 #include "net/settings.h"
 #include "portal/form.h"
@@ -21,6 +22,8 @@ struct PageModel {
     std::string_view device_id;
     std::string_view firmware_version;
     std::string_view build_id;
+    board::CcDiagnostics cc{};
+    std::string_view previous_cc_withdrawal{};
     std::string_view board_revision;  // left out of the footer if empty
     bool wifi_connected = false;
     const net::NetSettings *net = nullptr;          // values to show (the password is not)

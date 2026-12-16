@@ -2,10 +2,56 @@
 #include <gtest/gtest.h>
 #include <initializer_list>
 
+#include "board/cc_diagnostics.h"
 #include "board/source_current.h"
 
 using board::SourceCurrent;
 using board::SourceTracker;
+
+TEST(CcDiagnostics, IncompletePollRevokesWithoutInventingZeroVolts)
+{
+    board::CcRange range;
+    const board::CcPoll complete{{477, 480, 482, 479}, 4};
+    ASSERT_EQ(complete.reading(), SourceCurrent::A1_5);
+    range.record(complete, complete.reading());
+    for (unsigned n = 0; n < 4; ++n) {
+        const board::CcPoll failed{{490, 490, 490, 0}, n};
+        EXPECT_EQ(failed.reading(), SourceCurrent::Unknown);
+        range.record(failed, failed.reading());
+    }
+    EXPECT_EQ(range.polls, 1u);
+    EXPECT_EQ(range.errors, 4u);
+    EXPECT_EQ(range.ambiguous, 0u);
+    EXPECT_EQ(range.min_mv, 477);
+    EXPECT_EQ(range.max_mv, 482);
+}
+
+TEST(CcDiagnostics, KeepsMixedSamplesAndSeparatePhaseExtrema)
+{
+    board::CcDiagnostics cc;
+    const board::CcPoll start{{850, 851, 852, 850}, 4};
+    const board::CcPoll mixed{{840, 850, 621, 860}, 4};
+    cc.startup.record(start, start.reading());
+    cc.wifi.record(mixed, mixed.reading());
+    EXPECT_EQ(mixed.reading(), SourceCurrent::Unknown);
+    EXPECT_EQ(cc.wifi.ambiguous, 1u);
+    EXPECT_EQ(cc.wifi.min_mv, 621);
+    EXPECT_EQ(cc.wifi.max_mv, 860);
+    EXPECT_EQ(cc.startup.min_mv, 850);
+    EXPECT_EQ(cc.startup.max_mv, 852);
+}
+
+TEST(CcDiagnostics, OnlyRecognizesMatchingSoftwareRestartRecord)
+{
+    board::CcWithdrawal saved{};
+    EXPECT_FALSE(saved.valid(true));
+    saved.tag = board::CcWithdrawal::kTag;
+    saved.mode = board::PowerMode::TypeC;
+    EXPECT_TRUE(saved.valid(true));
+    EXPECT_FALSE(saved.valid(false));
+    saved.poll.count = 5;
+    EXPECT_FALSE(saved.valid(true));
+}
 
 TEST(SourceCurrent, ReportsAdmissionSeparatelyFromTheConnectorClass)
 {

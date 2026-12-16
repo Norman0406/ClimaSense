@@ -18,6 +18,7 @@
 #include "lwip/sockets.h"
 #include <unistd.h>
 
+#include "board/board.h"
 #include "net/wifi.h"
 #include "portal/dns_answer.h"
 #include "portal/form.h"
@@ -112,6 +113,8 @@ PageModel base_model()
     m.firmware_version = g_context.firmware_version;
     m.build_id = g_context.build_id;
     m.board_revision = g_context.board_revision;
+    m.cc = board::cc_diagnostics();
+    m.previous_cc_withdrawal = board::previous_cc_withdrawal();
     m.wifi_connected = net::connected();
     m.net = &g_context.net;
     m.device = &g_context.device;

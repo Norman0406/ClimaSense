@@ -5,7 +5,7 @@ idf_component_register(
         "src/page.cpp"
         "src/portal.cpp"
     INCLUDE_DIRS "include"
-    REQUIRES net settings telemetry
+    REQUIRES board net settings telemetry
     PRIV_REQUIRES ota
     PRIV_REQUIRES esp_http_server esp_timer lwip
 )

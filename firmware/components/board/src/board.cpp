@@ -2,6 +2,9 @@
 #include "board/load_interlock.h"
 
 #include <atomic>
+#include <cstddef>
+#include <cstdio>
+#include <type_traits>
 #include <mutex>
 
 #include "driver/gpio.h"
@@ -43,7 +46,20 @@ std::atomic<PowerMode> g_mode{PowerMode::Restricted};
 std::atomic<bool> g_no_radar{false};
 std::atomic<bool> g_host_seen{false};
 // No flash writes on a collapsing supply. Only trust retained tags on the matching reset path.
-RTC_NOINIT_ATTR PowerHistory g_power_history;
+// Older rollback images read the first word. Separate RTC variables can be
+// reordered by the compiler, so append diagnostics inside the same allocation.
+struct RetainedPower {
+    PowerHistory history;
+    CcWithdrawal withdrawal;
+};
+static_assert(std::is_trivially_default_constructible_v<RetainedPower> &&
+              std::is_trivially_copyable_v<RetainedPower> && std::is_standard_layout_v<RetainedPower>);
+static_assert(offsetof(RetainedPower, history) == 0 && offsetof(RetainedPower, withdrawal) == 4);
+RTC_NOINIT_ATTR RetainedPower g_retained_power;
+char g_previous_cc[160]{};
+std::atomic<bool> g_wifi_started{false};
+portMUX_TYPE g_cc_lock = portMUX_INITIALIZER_UNLOCKED;
+CcDiagnostics g_cc;
 PowerHistory g_recovery = PowerHistory::Clear;
 RecoveryWindow g_window;  // owned by the source task
 std::atomic<SourceCurrent> g_stable{SourceCurrent::Unknown};
@@ -93,7 +109,7 @@ esp_err_t release_pins(int sda, int scl)
 }
 
 // CC_SENSE: ADC1 at 2.5 dB of attenuation, the chip's range of 0 to 1.3 V with a total error of
-// +-12 mV (ESP32-C6 datasheet v1.6, table 5-6, ATTEN1); the node reaches 1.055 V at most. The
+// +-12 mV under the Wi-Fi-off conditions of ESP32-C6 v1.6 table 5-6, ATTEN1. The
 // thresholds in source_current.h are laid out for this range. Not the next one (6 dB, 0 to 1.9 V,
 // +-23 mV, set until 2026-12-12): with it a source at the edge of its class can read as the
 // neighbouring one. The same value goes to the channel and to the calibration. Readings in mV
@@ -120,17 +136,18 @@ esp_err_t setup_cc_adc()
 }
 
 // Never average different classes into an apparently valid advertisement.
-SourceCurrent read_cc()
+CcPoll read_cc()
 {
-    std::array<int, 4> samples{};
-    for (int &mv : samples) {
+    CcPoll poll{};
+    for (int &mv : poll.mv) {
         int raw = 0;
         if (adc_oneshot_read(g_adc, g_cc_channel, &raw) != ESP_OK ||
             adc_cali_raw_to_voltage(g_adc_cali, raw, &mv) != ESP_OK) {
-            return SourceCurrent::Unknown;
+            break;
         }
+        ++poll.count;
     }
-    return classify_cc_poll(samples);
+    return poll;
 }
 
 SourceTracker g_tracker;  // owned by the watch task
@@ -147,11 +164,11 @@ constexpr int kSwitchedSignals[] = {
     kPinsRev2_0.radar_tx, kPinsRev2_0.radar_rx,
 };
 
-[[noreturn]] void shed_and_restart()
+[[noreturn]] void shed_and_restart(const CcPoll &poll, bool wifi)
 {
     const auto previous = g_mode.exchange(PowerMode::Restricted);
     // Only one retry per power cycle. Never transfer a USB-C grant to a default port.
-    g_power_history = on_withdrawal(g_recovery, previous, g_host_seen.load());
+    g_retained_power.history = on_withdrawal(g_recovery, previous, g_host_seen.load());
     for (int pin : kSwitchedSignals) {
         gpio_set_direction(gpio(pin), GPIO_MODE_INPUT);
         gpio_set_pull_mode(gpio(pin), GPIO_FLOATING);
@@ -161,6 +178,8 @@ constexpr int kSwitchedSignals[] = {
     gpio_set_level(gpio(g_pins->sens_en), 0);
     gpio_hold_en(gpio(g_pins->radar_en));
     gpio_hold_en(gpio(g_pins->sens_en));
+    // Save only after both rails have been commanded off. Format on the next boot.
+    g_retained_power.withdrawal = {CcWithdrawal::kTag, poll, wifi, g_host_seen.load(), previous};
     esp_restart();
 }
 
@@ -170,15 +189,20 @@ void watch_source_once()
     if (usb_serial_jtag_is_connected()) {
         g_host_seen = true;
     }
-    const auto reading = read_cc();
+    const bool wifi = g_wifi_started.load();
+    const auto poll = read_cc();
+    const auto reading = poll.reading();
     const auto now = qualified_source(g_tracker.feed(reading), reading);
     g_stable = g_window.feed(now == reading ? now : SourceCurrent::Unknown, esp_timer_get_time());
     g_source = now;
     const auto mode = g_mode.load();
     // Qualification is debounced. Withdrawal acts on the first unsafe poll.
     if (mode != PowerMode::Restricted && !still_powered(mode, now, g_host_seen.load(), g_no_radar.load())) {
-        shed_and_restart();
+        shed_and_restart(poll, wifi);
     }
+    portENTER_CRITICAL(&g_cc_lock);
+    (wifi ? g_cc.wifi : g_cc.startup).record(poll, reading);
+    portEXIT_CRITICAL(&g_cc_lock);
 }
 
 void source_task(void *)
@@ -194,8 +218,25 @@ void source_task(void *)
 void start_source_watch()
 {
     const auto reason = esp_reset_reason();
-    g_recovery = recovery_state(g_power_history, reason == ESP_RST_BROWNOUT, reason == ESP_RST_SW);
-    g_power_history = retain_history(g_recovery, reason == ESP_RST_BROWNOUT);
+    g_recovery = recovery_state(g_retained_power.history, reason == ESP_RST_BROWNOUT, reason == ESP_RST_SW);
+    g_retained_power.history = retain_history(g_recovery, reason == ESP_RST_BROWNOUT);
+    const auto saved = g_retained_power.withdrawal;
+    g_retained_power.withdrawal.tag = 0;
+    if (saved.valid(reason == ESP_RST_SW)) {
+        const auto mode = to_string(saved.mode);
+        const auto reading = to_string(saved.poll.reading());
+        char values[52]{};  // four signed 32-bit readings plus separators
+        int used = 0;
+        for (unsigned i = 0; i < saved.poll.count; ++i) {
+            used += snprintf(values + used, sizeof(values) - used, "%s%d", i ? "," : "", saved.poll.mv[i]);
+        }
+        snprintf(g_previous_cc, sizeof(g_previous_cc),
+                 "%s mode=%.*s host=%u poll=%.*s valid=%u/4 mV=[%s]",
+                 saved.wifi ? "wifi" : "startup", static_cast<int>(mode.size()), mode.data(),
+                 static_cast<unsigned>(saved.host), static_cast<int>(reading.size()), reading.data(),
+                 saved.poll.count, values);
+        ESP_LOGW(kTag, "Previous USB withdrawal: %s", g_previous_cc);
+    }
     if (setup_cc_adc() != ESP_OK ||
         xTaskCreate(source_task, "usb_source", 3072, nullptr, configMAX_PRIORITIES - 2, nullptr) != pdPASS) {
         ESP_LOGE(kTag, "USB source monitor unavailable, staying in programming mode");
@@ -469,6 +510,18 @@ bool awaiting_restoration()
 {
     return g_recovery == PowerHistory::LostGrant || g_recovery == PowerHistory::LostDedicated;
 }
+
+void mark_wifi_start() { g_wifi_started = true; }
+
+CcDiagnostics cc_diagnostics()
+{
+    portENTER_CRITICAL(&g_cc_lock);
+    const auto snapshot = g_cc;
+    portEXIT_CRITICAL(&g_cc_lock);
+    return snapshot;
+}
+
+std::string_view previous_cc_withdrawal() { return g_previous_cc; }
 
 PowerMode active_power() { return g_mode.load(); }
 

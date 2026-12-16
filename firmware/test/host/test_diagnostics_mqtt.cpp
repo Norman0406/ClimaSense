@@ -168,6 +168,10 @@ TEST(DiagnosticsPayload, BootReportSeparatesSourceFromChargerPermission)
     telemetry::BootInfo info;
     info.usb_source = "default";
     info.power_mode = "dedicated_usb_a";
+    EXPECT_EQ(telemetry::boot_json(info).find("previous_cc_withdrawal"), std::string::npos);
+    info.previous_cc_withdrawal = "wifi valid=0/4 mV=[]";
+    EXPECT_NE(telemetry::boot_json(info).find(R"("previous_cc_withdrawal":"wifi valid=0/4 mV=[]")"),
+              std::string::npos);
     const auto json = telemetry::boot_json(info);
     EXPECT_NE(json.find(R"("usb_source":"default","power_mode":"dedicated_usb_a")"), std::string::npos);
 }

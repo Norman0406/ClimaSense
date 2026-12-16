@@ -7,7 +7,7 @@
 
 #include "board/pins.h"
 #include "board/revision.h"
-#include "board/source_current.h"
+#include "board/cc_diagnostics.h"
 
 namespace board {
 
@@ -67,6 +67,11 @@ bool radar_supply_on();
 // What the USB-C source offers (board/source_current.h), on a board with CC_SENSE (revision 2.0);
 // Unknown elsewhere or if measurement fails. Sampled every nominal 10 ms.
 SourceCurrent source_current();
+
+// Mark the start of Wi-Fi initialization, including setup-only operation.
+void mark_wifi_start();
+CcDiagnostics cc_diagnostics();
+std::string_view previous_cc_withdrawal();
 // Retry only while restricted after withdrawal of an earlier grant.
 bool awaiting_restoration();
 PowerMode admit_power(bool dedicated, bool no_radar);
