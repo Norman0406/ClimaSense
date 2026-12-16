@@ -2,6 +2,17 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 unpowered charger sensing on 16 December 2026
+
+Norman accepts the [unpowered GPIO1 exposure](hardware/rev-2.0-system.md#usb-source-and-recovery-checks)
+for five prototypes with the existing 100 kΩ sensing arms, 100 nF filter and
+470 Ω / 150 Ω feedback path. Keep the circuit. The available steady current
+is small, but Espressif gives no verified off-state injection allowance here.
+Local pin damage remains possible during attachment, rail loss or a latched fault.
+This covers only that pin exposure. Powered classification, source overload,
+USB transients and recovery remain separate. Revisit on circuit or processor
+changes, anomalous readings, damage, new device limits or a larger batch.
+
 ## Rev 2.0 CO₂ sensor stencil on 16 December 2026
 
 Use [two equal-area offset openings](hardware/rev-2.0-system.md#assembly-margins-at-the-sensor-island)

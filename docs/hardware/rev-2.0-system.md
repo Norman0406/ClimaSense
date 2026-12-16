@@ -83,6 +83,67 @@ The register distinguishes requirements, typical values, calculations and missin
 
 ### USB source and recovery checks
 
+- [Type-C 2.5 pp.185–187,247,250](../../hardware/rev-2.0/build/reference/USB-Type-C-2.5.pdf#page=186).
+  Ordinary source attachment waits for safe-low VBUS and stable single CC
+  (100–200 ms debounce). The 0–275 ms turn-on window does not set a minimum
+  voltage rise time. A loose VBUS contact with CC intact can reconnect live.
+  [TI TPS25810 p.7](https://www.ti.com/lit/ds/symlink/tps25810.pdf#page=7)
+  gives 1.2–2.5 ms 10–90% at 5 V, 1 µF, 100 Ω. Example source only.
+- **Sense pin during power loss.** Table 4-36's 2.042 V example, inactive CC
+  through 5.1 kΩ and nominal 100 kΩ arms give 1.046 V at GPIO1 unloaded.
+  C32 (100 nF) sees 51.24 kΩ, τ 5.12 ms. It can charge before VBUS.
+  A hypothetical 0.30 V clamp sees up to 14.89 µA steady in the existing
+  tolerance screen. On rail collapse the capacitor itself holds about 75 nC
+  above 0.30 V in the nominal example, with no series resistor to GPIO1.
+  [ESP32-C6 pp.64–65](../../hardware/rev-2.0/build/reference/ESP32-C6-v1.6.pdf#page=64)
+  gives powered input levels, no off-state injection guarantee in those tables.
+  Do not infer peak current, damage or immunity from the steady estimate.
+- **CC alone cannot sustain a normal boot in the intact divider model.**
+  At 2.042 V on one contact, 98.4 kΩ limits available DC to 20.76 µA.
+  Even assigning it all to +3V3 gives ≤12.90 mV across R3 + R4 (621.55 Ω
+  upper screen). This excludes other feeds and says nothing about internal
+  pad domains. At 1.063 V and illustrative 126.5 nF, C32 stores 71.5 nJ.
+  Dumping all charge into 17.89 µF would add 7.52 mV. [Recovery model](../research/rev-2.0-recovery.py)
+  capacitance is a scenario. For a conducting clamp the extra current scales
+  as C32 × rail fall rate. A 1 V/ms fall contributes 127 µA at that corner.
+- **Powered sensing.** [ESP32-C6 pp.65–66](../../hardware/rev-2.0/build/reference/ESP32-C6-v1.6.pdf#page=65)
+  characterizes ADC with 100 nF, DC, 25 °C, Wi-Fi off. ATTEN0/1 ±12 mV
+  to 1.0/1.3 V for date code ≥212023 or both barcode codes ≥2321.
+  The 50 nA digital input figure does not bound ADC loading. In the
+  [single-contact sweep](../research/rev-2.0-hardware-bounds.py), allowing
+  0.5 mV for rounding, about +137 nA total into the node could promote
+  default to 1.5 A, +229 nA could promote 1.5 to 3 A. Four readings cannot
+  remove systematic error. Check loading and noise with the radio active.
+- **Wi-Fi active.** No published active-radio error bound found. C32 and four
+  samples follow [Espressif's noise guidance](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-reference/peripherals/adc/adc_calibration.html#minimize-noise).
+  [Startup](../../firmware/main/main.cpp#L641) fixes the mode before Wi-Fi.
+  [Monitoring](../../firmware/components/board/src/board.cpp#L169) cannot promote
+  setup to full operation. One mixed or failed poll can restart a running unit.
+  At simultaneous upper corners including +50 nA and +12 mV, default and
+  1.5 A read 333.06 and 620.33 mV. An extra sustained ~5 or ~10 mV respectively
+  could hide a downgrade at the [338 and 630 mV thresholds](../../firmware/components/board/src/source_current.cpp#L22)
+  before rounding. The 3 A low corner is 630.02 mV. These are sensitivities.
+  Compare pre-radio and live min/max readings and failed polls on each prototype.
+- **Alternatives screened, unchanged board.** A 4.7 kΩ resistor after C32
+  limits an illustrative 1.064 V discharge into 0 V to 230 µA at −1.6%.
+  It leaves DC coupling and separates the [ADC filter](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c6/schematic-checklist.html#adc)
+  from the pin. An 18 kΩ shunt reduces the intact unloaded maximum to
+  ~0.28 V but overlaps all adjacent powered charger classes with ±12 mV error.
+  An open shunt could falsely elevate a grant with rescaled thresholds.
+- [TI TMUX1511 p.6](https://www.ti.com/lit/ds/symlink/tmux1511.pdf#page=6)
+  operates at 1.5–5.5 V. At 0 V supply, leakage is ±10 nA at 25 °C to 3 V
+  but ±2 µA across temperature to 3.6 V with drain grounded. On leakage
+  ±50 nA under stated tests. A 100 kΩ bleed at the ADC would materially
+  rescale readings. Intermediate supply behaviour needs qualification.
+  [TS5A3166 p.2](https://www.ti.com/lit/ds/symlink/ts5a3166.pdf#page=2)
+  removed its power-off isolation claim.
+- [TI TUSB320LAI pp.4–6,12,14](https://www.ti.com/lit/ds/symlink/tusb320lai.pdf#page=12)
+  supports 2.7–5 V and dead-battery Rd (5.1 kΩ ±20%). Replace external
+  terminations. Use local pull-ups and 855–920 kΩ to VBUS_DET. Non-failsafe
+  pins can back-drive it. Open-drain OUT1/2 encode HH unattached, HL default,
+  LH 1.5 A, LL 3 A. A simple two-shunt ADC ladder lacked separated windows
+  with 0–0.4 V low sensitivity (0.4 V at 1.6 mA). A digital interface would
+  require a new pin or bus plan. No replacement selected.
 - [Type-C 2.5 p.254](../../hardware/rev-2.0/build/reference/USB-Type-C-2.5.pdf#page=254)
   gives 0.746–1.164 V for 1.5 A. With 940 mV at CC1, an open R27 and no other
   load, GPIO1 sees ~940 mV instead of ~482 mV. The [classifier](../../firmware/components/board/src/source_current.cpp#L18)
@@ -146,6 +207,25 @@ continued service after failure. Common flex stress and actual loop inductance r
   At 2 µs rise the worst cold fall is 3.71 V/µs. These are sensitivities. At the switch
   pin the [1 nH, 50 ns opening](../research/rev-2.0-fuse-budget.md#breaker-input-tap)
   still gives 53.07 V/µs at 40 mΩ. At 2 nH this reaches 111.18 V/µs. No measured waveform or new risk acceptance.
+- **Finite-source screen, 16 December, 8d111b0.** Switch open, equal parts per
+  string, existing nonlinear curves, 0.5/2 nH shared, 20 mΩ regulator impedance
+  behind the source capacitor. At 5.5 V with an empty 10/47 µF source and
+  1.5/3/5 A replenishment, 2,304 cases peaked at 0.2774 V/µs falling. Some
+  reached 6.88 V, sufficient to investigate overvoltage lockout separately.
+  With 1 µF and a 100 µs linear reference ramp the worst fall was 0.0281 V/µs.
+- **Live reconnection.** Precharged 10/47/120/470 µF, 3 A replenishment,
+  5/5.5 V, 20/40/120 mΩ loop, 20–3000 nH, first 12 µs. 85/11,520 exceeded
+  10 V/µs, all at 20 mΩ. A finer 6,336-case search found crossings only at
+  ≤28 mΩ, ≤30 nH and ≥47.95 A peak within that grid. Worst 12.60 V/µs.
+  Stored energy bypasses the regulator limit. These are illustrative scenarios,
+  neither cable specifications nor probabilities. Loaded opening is a separate risk.
+- [U15 pp.7–11](../../hardware/rev-2.0/build/reference/tps25947.pdf#page=7).
+  IN rising/falling absolute limits 100/10 V/µs. OVLO recommended 0.5–1.5 V,
+  absolute −0.3 to 6.5 V. With 43/10 kΩ ±1.6%, 1.5 V can occur near 7.75 V
+  raw ignoring leakage. Crossing a static threshold does not establish a trip
+  (1.2 µs typical response). The 392 kΩ EN pull-up meets §6.3 note 2.
+  The 43 kΩ OVLO arm does not meet §6.1 note 2's 350 kΩ recommendation
+  if reverse polarity is credible. D5 clamps the protected side only.
 - [Land rules](footprints.md) for C15850 give 0.96 × 1.40 mm on 1.84 mm centres.
   Cached supplier centres differ by 0.08 mm per pad. Routed centres in board mm
   are C42/C46 at x 40.15, y 27.85/30.05 and R45/R46/C45/C47 at x 43.15/45.40/47.65/49.90,
