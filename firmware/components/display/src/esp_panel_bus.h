@@ -22,10 +22,12 @@ public:
 
     void reset() override;
     bool command(uint8_t command, std::span<const uint8_t> data) override;
-    bool wait_idle(uint32_t timeout_ms) override;
+    bool wait_idle(uint32_t timeout_ms) override { return wait_level(0, timeout_ms); }
+    bool wait_busy(uint32_t timeout_ms) override { return wait_level(1, timeout_ms); }
     void delay_ms(uint32_t ms) override;
 
 private:
+    bool wait_level(int level, uint32_t timeout_ms);
     bool transmit(std::span<const uint8_t> bytes);
 
     spi_device_handle_t device_ = nullptr;

@@ -563,6 +563,8 @@ public:
     int fail_command = -1;  // this command byte is refused
     int late_once = -1;
     int busy_after = -1;    // BUSY never falls after this many waits
+    int missing_high = -1;  // 0 = activation, 1 = sleep
+    int assertions = 0;
 
     void know(const Frame &frame, int number) { frames_.push_back({&frame, number}); }
 
@@ -588,6 +590,12 @@ public:
         }
         log.push_back(line);
         return command != fail_command;
+    }
+
+    bool wait_busy(uint32_t timeout_ms) override
+    {
+        log.push_back("busy " + std::to_string(timeout_ms));
+        return assertions++ != missing_high;
     }
 
     bool wait_idle(uint32_t timeout_ms) override
@@ -637,8 +645,8 @@ TEST(DisplaySsd1680, FullRefreshWritesThePictureToBothRamsAndSleeps)
     EXPECT_EQ(bus.log, plus(setup_with_border("3C 05"), {
                                 "4E 00", "4F 00 00", "26 <picture 1>",
                                 "4E 00", "4F 00 00", "24 <picture 1>",
-                                "22 F7", "20", "wait 15000",
-                                "10 01",
+                                "22 F7", "20", "busy 250", "wait 15000",
+                                "10 01", "busy 250",
                             }));
 }
 
@@ -657,8 +665,8 @@ TEST(DisplaySsd1680, PartialRefreshGivesTheControllerTheShownPictureToo)
     EXPECT_EQ(bus.log, plus(setup_with_border("3C 80"), {
                                 "4E 00", "4F 00 00", "26 <picture 1>",
                                 "4E 00", "4F 00 00", "24 <picture 2>",
-                                "22 FF", "20", "wait 5000",
-                                "10 01",
+                                "22 FF", "20", "busy 250", "wait 5000",
+                                "10 01", "busy 250",
                             }));
 }
 
@@ -672,6 +680,25 @@ TEST(DisplaySsd1680, NoPanelIsATimeoutBeforeAnythingIsSent)
     ASSERT_FALSE(result);
     EXPECT_EQ(result.error(), PanelError::Timeout);
     EXPECT_EQ(bus.log, (std::vector<std::string>{"reset", "wait 1000"}));
+}
+
+TEST(DisplaySsd1680, MissingBusyAssertionOrSleepConfirmationFailsClosed)
+{
+    for (bool full : {true, false}) {
+        for (int missing : {0, 1}) {
+            RecordingBus bus;
+            bus.missing_high = missing;
+            Ssd1680 panel(bus);
+            Canvas picture;
+            const auto result = full ? panel.show_full(picture.frame())
+                                     : panel.show_partial(picture.frame(), picture.frame());
+            ASSERT_FALSE(result);
+            EXPECT_EQ(result.error(), PanelError::PowerUnknown);
+            EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "20"), 1);
+            EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "10 01"), missing);
+            EXPECT_EQ(bus.log.back(), "busy 250");
+        }
+    }
 }
 
 TEST(DisplaySsd1680, BusyAfterActivationBlocksStartupWithoutSendingSleep)
@@ -693,7 +720,8 @@ TEST(DisplaySsd1680, LateReleaseStillCompletesSleepWithoutReactivation)
     Ssd1680 panel(bus);
     Canvas picture;
     ASSERT_TRUE(panel.show_full(picture.frame()));
-    EXPECT_EQ(bus.log.back(), "10 01");
+    EXPECT_EQ(bus.log.back(), "busy 250");
+    EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "10 01"), 1);
     EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "20"), 1);
 }
 

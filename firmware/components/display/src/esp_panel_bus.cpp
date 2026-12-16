@@ -120,14 +120,14 @@ bool EspPanelBus::command(uint8_t command, std::span<const uint8_t> data)
     return transmit(data);
 }
 
-bool EspPanelBus::wait_idle(uint32_t timeout_ms)
+bool EspPanelBus::wait_level(int level, uint32_t timeout_ms)
 {
-    // BUSY rises a moment after the command that starts the work: look only after one poll period.
+    // Sample after a poll interval so reset has time to assert BUSY.
     const TickType_t start = xTaskGetTickCount();
     const TickType_t limit = pdMS_TO_TICKS(timeout_ms);
     do {
         sleep_ms(kBusyPollMs);
-        if (gpio_get_level(gpio(busy_)) == 0) {
+        if (gpio_get_level(gpio(busy_)) == level) {
             return true;
         }
     } while (xTaskGetTickCount() - start < limit);

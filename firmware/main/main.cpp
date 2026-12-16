@@ -681,7 +681,7 @@ extern "C" void app_main()
                                             esp_app_get_description()->version));
         // The panel driver bounds each attempt. Do not overlap the first boost
         // cycle with charging the sensor and radar rails or starting the radio.
-        // The reset waits, full refresh and late BUSY check allow 18 s in total. Use the
+        // Reset, activation, refresh, late release and sleep waits allow 18.5 s total. Use the
         // configured 20 s task watchdog interval as an outer bound for a stalled bus.
         const int64_t deadline = esp_timer_get_time() + CONFIG_ESP_TASK_WDT_TIMEOUT_S * 1000000LL;
         while (display::startup() == display::Startup::Pending) {

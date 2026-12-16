@@ -25,6 +25,9 @@ public:
     // or no panel is plugged in (the line is then held high by the chip's pull-up).
     virtual bool wait_idle(uint32_t timeout_ms) = 0;
 
+    // Wait for BUSY high after activation or entry into deep sleep.
+    virtual bool wait_busy(uint32_t timeout_ms) = 0;
+
     virtual void delay_ms(uint32_t ms) = 0;
 
 protected:
