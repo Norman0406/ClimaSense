@@ -100,7 +100,9 @@ Take out the planted faults and count them. Give every remaining finding a prior
 finding goes to a finding verifier. Defer C unless material evidence warrants escalation.
 Group related concerns by failure mode. Assess the entire affected system and distinguish
 optional configurations. Check primary evidence, challenge assumptions and give each cause
-one policy disposition. Missing data is an investigation task. Do not ask Norman to pick
+one policy disposition. Apply the policy's proportionate fault protection test before
+fixing anything. Defer redundancy for isolated, safe loss of function. Investigate
+credible hazards and shared causes. Missing data is an investigation task. Do not ask Norman to pick
 a component value. Document unresolved evidence and the next technical step.
 
 ### 4. Fix

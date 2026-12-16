@@ -28,6 +28,9 @@ checks project records and applies project-specific limits separately in phase 6
 - Check attachment, contact interruption, repeated reconnection, source downgrade, outages,
   shorts and sustained partial faults. Bound pin voltage, slew, current, energy, heating,
   trip time and recovery. Include source and cable variation, parasitics and model limitations.
+- For credible component faults and foreseeable misuse, what can still supply energy?
+  Can the unit stop safely? Distinguish isolated loss of function from hazardous heating,
+  secondary damage and failures that share a design or assembly cause.
 - For each mode in §9 calculate coincident peaks, duration, duty cycle and steady demand at
   each shared supply. Separate guaranteed operation, protection thresholds, typical loads
   and hypothetical stress cases. Quantify missing bounds and distinguish predictions from

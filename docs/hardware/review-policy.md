@@ -44,6 +44,25 @@ resolve disagreements from evidence and never settle them by vote. If a second m
 is unavailable, state why and what remains uncertain. Hold if the gap could hide a material
 failure. Keep this evidence in the technical appendix.
 
+## Proportionate fault protection
+
+Require reliable normal operation and reasonable protection against foreseeable misuse.
+For a component fault, ask what caused it and what happens next.
+
+- **Hold** a credible unresolved hazard such as sustained overheating, injury or damage
+  beyond the failed part. Trace the energy source, duration and actual protection.
+  A safe shutdown may be sufficient even if the unit never works again.
+- **Defer** extra redundancy when a random component failure leaves just one unit
+  inoperable without further harm. Record the reason once. No owner decision or test
+  of continued operation is needed solely for that case.
+- Check for a shared cause such as overstress, board flex or an assembly defect before
+  calling a fault isolated. Keep mandatory limits, batch risks and required recovery checks.
+  Combine faults when there is a credible link or a requirement to do so.
+
+Compare protection with leaving the design alone. Weigh the harm prevented against
+new failure modes, operating margins, cost and assembly complexity. Keep a safeguard
+when the evidence shows a net benefit. Revisit deferred cases on material new evidence.
+
 ## Triage before proposing changes
 
 Start with errors repeated across every board, assembly mistakes, damage in normal or

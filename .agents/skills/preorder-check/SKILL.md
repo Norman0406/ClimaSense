@@ -103,6 +103,8 @@ A change stays only when all of these hold:
 1. **Named reason:** a maker's document (number, revision, page or figure), a standard (IPC, USB,
    I2C), JLCPCB's published capability, or a measured defect (a script's output). Never "to be safe".
 2. **Compare the whole design.** Prove material benefit with before/after metrics (phase 8).
+   Apply the review policy's proportionate fault protection test to safeguards. Compare
+   consequences, new failure modes, cost and assembly impact with leaving the design alone.
    Never trade away a mandatory limit or introduce a credible new failure. If a margin falls,
    quantify the remaining worst-case margin and justify it independently. If the bounds are
    unknown, investigate or hold. Do not veto a safe fix solely because a secondary metric
@@ -380,15 +382,17 @@ Give every finding, from any source, a priority first (below). Every **A and B**
 8 to 10 findings of one area, on a model other than the one of the findings' finders. A **C** finding
 is deferred. Reclassify and verify it if there is a material consequence. A finding stands only with a design anchor (part, pin, net, pad, line of a file) and a source
 or a calculation. Priorities:
-- **A** — a board or the batch does not work or cannot be assembled; an absolute maximum is passed;
-  a pin, polarity, rotation or land is wrong.
+- **A** — a credible hazard, design or assembly failure, exceeded absolute maximum,
+  or incorrect pin, polarity, rotation or land.
 - **B** — margin, yield or lifetime: tombstoning or skew risk, a value on a range's limit, a stressed
   part, current density, cracking risk, a weak ground link, crosstalk into a sensitive line.
 - **C** — quality and consistency: widths, pad entries, alignment, silkscreen, tidiness.
 Case fit is C unless only the board can solve it (then A).
 
 Before phase 8 merge duplicates, resolve conflicts and assign each cause one disposition
-from the review policy. Independently investigate uncertain high-impact claims. Keep a
+from the review policy. Defer extra redundancy for isolated safe loss of function after
+a random part failure. Check for shared causes and hazards first. Independently investigate
+uncertain high-impact claims. Keep a
 credible unresolved severe risk on hold. Supplier confirmations with defined pass criteria
 belong to the order check. Priority alone never authorizes a change.
 

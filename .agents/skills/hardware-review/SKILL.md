@@ -18,7 +18,8 @@ uploads or orders. Work in a disposable copy for checks that write.
    decisions, even when the decision text and component are unchanged. Run applicable schematic, routed
    board, audit and fabrication checks where possible. Record missing inputs and skipped checks.
 3. Try to disprove each consequential concern with an independent calculation, drawing or
-   file comparison. Merge duplicates and apply the policy. State whether the change invalidates
+   file comparison. Merge duplicates and apply the policy's proportionate fault protection
+   test. Compare each safeguard with leaving the design unchanged. State whether the change invalidates
    a freeze. A local review cannot grant or restore order readiness.
 4. Lead with **Keep this change**, **Correct before proceeding** or **Review incomplete**.
    Give the policy summary, including a single preferred correction for any material issue.

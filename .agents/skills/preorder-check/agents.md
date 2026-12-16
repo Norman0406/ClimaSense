@@ -56,9 +56,12 @@ Common block, put at the top of every **blind** brief:
 > Use only these files and primary sources you find independently (maker documents,
 > standards and assembler capabilities and parts data). Do not inspect parent or sibling
 > directories, history or project notes. Report missing inputs and any inherited hints.
-> Check credible failures and try to disprove them. No quota. For every finding give a design anchor
+> Check credible failures and try to disprove them. Separate normal use, foreseeable misuse
+> and component faults. Identify hazards and shared causes even if the unit stops working.
+> Isolated safe loss of function after a random part failure alone does not require redundancy.
+> No quota. For every finding give a design anchor
 > (reference, pin, pad, net, file and line), the source (document, revision, page or figure, URL)
-> or the calculation, a priority (A: a board fails or cannot be assembled, an absolute maximum is
+> or the calculation, a priority (A: credible hazard, design or assembly failure, an absolute maximum is
 > passed, a pin, polarity, rotation or land is wrong; B: margin, yield, lifetime; C: quality and
 > consistency), and the smallest fix you see. Say also what you checked and found right, and what you
 > could not check. Write it to `<RESULT>`.
@@ -164,7 +167,8 @@ Keep the base verdicts and reasoning out of the verifier briefs.
 > elsewhere. Verdict: **confirmed** (with anchor and source or calculation you checked yourself),
 > **rejected** (with the proof), or **uncertain** (what would settle it). Then give the priority
 > (A/B/C, definitions as in the finding) and whether the proposed fix is the smallest that solves it
-> over all tolerances. Write `<RUN>/findings/verify-<area>-<batch>.md`, one section per finding.
+> over all tolerances. For safeguards, check the consequences without the fix and any new
+> failure paths it creates. Write `<RUN>/findings/verify-<area>-<batch>.md`, one section per finding.
 > Findings: <each finding as written by its finder, with its ID, without your opinion>
 
 The lead investigates uncertainties and applies the review policy after blind verification.
