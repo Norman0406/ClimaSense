@@ -17,7 +17,7 @@ inline constexpr int kBoardIdPin = 2;
 
 struct PinMap {
     // Sensor bus: SHT45, SCD41, SGP41, BMP58x (and on revision 2.0 the light sensor VEML6031X00) and
-    // nothing else. IO6/IO7 are the C6's low-power I2C pins. Pull-ups (4.7 kOhm) go to the switchable
+    // nothing else. Rev 1 uses LP I2C. Rev 2 uses the GPIO matrix. Pull-ups (4.7 kOhm) go to the switchable
     // sensor rail +3V3_SENS.
     int i2c_sens_sda = kNoPin;
     int i2c_sens_scl = kNoPin;
@@ -99,8 +99,9 @@ inline constexpr PinMap kPinsRev1_0{
 // held low by R21, and the panel's reset on IO8, held high by R8 (and the strapping pin high, as before). The console is on USB
 // Serial/JTAG; IO16 (DC here) is UART0's TX, which the start-up code's messages toggle while CS is
 // high.
+// Rev 2 swaps IO6 and IO11 to keep MTCK's reset pull off the unpowered sensors.
 inline constexpr PinMap kPinsRev2_0{
-    .i2c_sens_sda = 6, .i2c_sens_scl = 7,
+    .i2c_sens_sda = 11, .i2c_sens_scl = 7,
     .sens_en = 10,  // R21 pull-down: the sensor rail is off until power admission
     .cc_sense = 1,  // ADC1 channel 1
     .radar_tx = 18, .radar_rx = 19,
@@ -108,7 +109,7 @@ inline constexpr PinMap kPinsRev2_0{
     .mic_sck = 4, .mic_ws = 0, .mic_sd = 5,
     .led_g = 21, .led_r = 22, .led_b = 23,
     .button = 9,
-    .epd_mosi = 20, .epd_sck = 15, .epd_cs = 17, .epd_dc = 16, .epd_rst = 8, .epd_busy = 11,  // RST: R8 pull-up
+    .epd_mosi = 20, .epd_sck = 15, .epd_cs = 17, .epd_dc = 16, .epd_rst = 8, .epd_busy = 6,  // RST: R8 pull-up
 };
 
 constexpr const PinMap &pin_map(Revision revision)

@@ -1,5 +1,14 @@
 ﻿# Rev 2.0 USB input breaker budget · 15 December 2026
 
+**Four-capacitor update.** The [current input](rev-2.0-usb-input.md#verification) supersedes
+the older capacitor and tap results below. The direct pad now sits 1.45 mm from the
+branch at (41.07, 26.40) mm. The [model](rev-2.0-input-transient.py) uses equal,
+initially empty pairs. Across 2,064 cold cases the input reaches 11.835 V and
+4.495 V/µs falling. Instantaneous cable removal gives 5.618 V/µs and the separate
+2,952 linear openings reach 3.292 V/µs. Six of 24 illustrative pin cases exceed
+10 V/µs. See [short cable and fault limits](../hardware/rev-2.0-system.md#usb-input-fault-protection).
+These screens leave contact timing, fault heat and restart open.
+
 **Reject the original 1 A setting. Carry 2 A forward for verification.** The electronic
 breaker (U15) sits beside the USB-C connector (J1), upstream of both voltage
 regulators and the 5 V radar path. The [placement](rev-2.0-usb-input.md) is unchanged.
@@ -246,7 +255,7 @@ capacitor pads with 0.17 mm clearance on each side.
 ### Breaker input tap
 
 The capacitor-node tests above do not establish compliance at the protection
-switch (U15). Its input branches at (39.6, 26.4) mm, about 1.576 mm of
+switch (U15). The earlier two-capacitor layout branched at (39.6, 26.4) mm, about 1.576 mm of
 0.4 mm trace from the direct capacitor (C42). The [simulation](rev-2.0-input-transient.py)
 now includes a lumped shared inductance between this junction and the capacitor
 network. With the breaker open, the tap voltage is the capacitor voltage plus

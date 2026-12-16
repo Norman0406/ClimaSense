@@ -2,7 +2,11 @@
 
 **Keep all five units on hold.** This work starts at local main `270068a`. The [formal record](../hardware/rev-2.0-preorder-evidence-2026-12-15.md#disposition-by-root-cause) applies to its original board. This is a development assessment of the sixteen hardware causes. No risk acceptance, quantity, release or operating requirement has changed.
 
-**What to tackle next.** Resolve the microphone and switched sensor interface together before spending time on a full reroute. The direct data connection lacks guaranteed logic levels, the current microphone is discontinued and its acoustic port constrains production. Qualifying a replacement can change all three. Keep the USB protection as a comparison circuit and resolve the upstream fault path in parallel. A new cable sweep without a defensible contact or charger model adds little.
+**Later corrections.** The [working candidate](../hardware/rev-2.0-engineering-2026-12-15.md)
+supersedes the earlier SDA and raw capacitor descriptions below. See also the
+[display cable decision](../decisions.md#rev-20-display-cable-acceptance-on-15-december-2026).
+
+**Earlier priorities.** Resolve the microphone and switched sensor interface together before spending time on a full reroute. The direct data connection lacks guaranteed logic levels, the current microphone is discontinued and its acoustic port constrains production. Qualifying a replacement can change all three. Keep the USB protection as a comparison circuit and resolve the upstream fault path in parallel. A new cable sweep without a defensible contact or charger model adds little.
 
 Run [the BOM-checked calculations](rev-2.0-hardware-bounds.py) from the repository root. Numbers below are conditional design checks. A supplier window is only usable when the exact process can meet it before payment. Hardware failures here could repeat across all five assemblies and require supplier rework or new boards. No failed physical unit has been observed.
 

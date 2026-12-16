@@ -7,6 +7,17 @@
 using board::SourceCurrent;
 using board::SourceTracker;
 
+TEST(SourceCurrent, ReportsAdmissionSeparatelyFromTheConnectorClass)
+{
+    using enum board::PowerMode;
+    EXPECT_EQ(board::to_string(Restricted), "restricted");
+    EXPECT_EQ(board::to_string(SetupOnly), "setup_only");
+    EXPECT_EQ(board::to_string(TypeC), "usb_c");
+    EXPECT_EQ(board::to_string(DedicatedUsbA), "dedicated_usb_a");
+    EXPECT_EQ(board::to_string(SourceCurrent::A1_5), "1.5A");
+    EXPECT_EQ(board::to_string(SourceCurrent::A3_0), "3.0A");
+}
+
 TEST(SourceCurrent, ClassesAtTheThresholds)  // docs/hardware/rev-2.0.md, "Firmware"
 {
     EXPECT_EQ(board::classify_cc_mv(0), SourceCurrent::None);

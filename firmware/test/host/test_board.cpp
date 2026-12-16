@@ -135,10 +135,10 @@ TEST(PinMap, Revision2AsOnTheBoard)  // docs/hardware/rev-2.0.md, "Pin map"
     EXPECT_EQ(m.epd_cs, 17);
     EXPECT_EQ(m.epd_dc, 16);
     EXPECT_EQ(m.epd_rst, 8);   // IO10 until 2026-12-09
-    EXPECT_EQ(m.epd_busy, 11);
+    EXPECT_EQ(m.epd_busy, 6);
+    EXPECT_EQ(m.i2c_sens_sda, 11);
     // the rest as on 1.0
     const PinMap &r1 = board::pin_map(Revision::R1_0);
-    EXPECT_EQ(m.i2c_sens_sda, r1.i2c_sens_sda);
     EXPECT_EQ(m.i2c_sens_scl, r1.i2c_sens_scl);
     EXPECT_EQ(m.led_g, r1.led_g);
     EXPECT_EQ(m.led_r, r1.led_r);

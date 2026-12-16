@@ -2,13 +2,22 @@
 
 **Rev 2.0 · Hold design · Not frozen · Not ordered**
 
+The [four-capacitor USB input](../research/rev-2.0-usb-input.md#verification) is routed.
+Local checks passed. USB-C interruptions, attach charge and fault behaviour remain open.
+
+[Overnight engineering report](rev-2.0-engineering-2026-12-15.md) covers the working
+tree over e9f9e9a, the separate fresh route, firmware verification and remaining limits.
+
 Start with the [system limits, digital audit and source library](rev-2.0-system.md).
-The board still uses the direct microphone connection. The receiver and pin swaps
-are alternatives under evaluation. None has been approved or routed.
+The [sensor reset correction](../images/rev-2.0/sensor-reset.svg) moves sensor data to
+GPIO11 and panel BUSY to GPIO6. The controller, pin map and board changed together.
+Rev 1 retains its existing bus. Norman [accepted the microphone data-level risk](../decisions.md#rev-20-microphone-data-on-16-december-2026)
+for five prototypes. [R47](rev-2.0-system.md#microphone-data-damping) is routed and included
+in the regenerated fabrication files. Timing, availability and assembly remain separate checks.
 
-Keep all five assembled boards on hold. The [16 hardware findings](../research/rev-2.0-hardware-followup.md) have a separate development follow-up against local main 270068a. The button land conflict is corrected on the working candidate. The display fold, USB classifier and runtime shutdown handling also changed. Electrical, contact and assembly holds remain. Repeat independent verification before advancing.
+Keep all five assembled boards on hold. The [16 hardware findings](../research/rev-2.0-hardware-followup.md) have a separate development follow-up against local main 270068a. The button land conflict is corrected on the working candidate. The display fold, USB classifier and runtime shutdown handling also changed. The [J5 mating risk](../decisions.md#rev-20-display-cable-acceptance-on-15-december-2026) is accepted for the current pair. Electrical and assembly holds remain. Repeat independent verification before advancing.
 
-The firmware and [first-power procedure](rev-2.0-bring-up.md) now include development corrections for REC, ID, GAS, OFF, CAL, REFRESH and FIRST. They await verification. The previous review counts describe the reviewed candidate. No finding is closed by this edit. Recheck recovery, off-state signals, heater timing, radio and display overlap, identification and safe first power before relying on them. No owner decision is pending. No order file is approved.
+The firmware and [first-power procedure](rev-2.0-bring-up.md) now include development corrections for REC, ID, GAS, OFF, CAL, REFRESH and FIRST. The current firmware builds and 571 host tests pass. Physical checks and independent re-verification remain. The previous review counts describe the reviewed candidate. No finding is closed by this edit. Recheck recovery, off-state signals, heater timing, radio and display overlap, identification and safe first power before relying on them. No owner decision is pending. No order file is approved.
 
 The [full review of 15 December 2026](rev-2.0-preorder-check-2026-12-15.md) covers `78f6f6d172e47ac7d2fa830f282007a4d2a3ef73`. Its [evidence and comparison hashes](rev-2.0-preorder-evidence-2026-12-15.md) cover regenerated hardware and the corrected fabrication instruction. The [open causes](rev-2.0-preorder-evidence-2026-12-15.md#disposition-by-root-cause) include source and reset limits, partially powered interfaces, gas conditioning, display demand, microphone logic levels, the display tail and assembly tolerances. An interruption can leave the system offline. The model shows possible stress. Its frequency is unknown.
 

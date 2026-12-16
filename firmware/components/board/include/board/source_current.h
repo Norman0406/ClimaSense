@@ -76,6 +76,8 @@ private:
 // Only select the override at startup, never on a downgrade from USB-C.
 enum class PowerMode : uint8_t { Restricted, SetupOnly, TypeC, DedicatedUsbA };
 
+std::string_view to_string(PowerMode mode);
+
 // The 3.3 V radar shares the sensor enable. A missing declaration must
 // reserve power for it, even before any serial communication is possible.
 constexpr PowerMode power_mode(SourceCurrent current, bool dedicated, bool host_seen, bool recovery, bool no_radar)

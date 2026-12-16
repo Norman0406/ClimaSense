@@ -202,7 +202,9 @@ def keep_previous(geo, pads, npth, R, nid, log):
     changed_gnd = {k for k in old_pads if (k[0], k[1]) in gnd_redo}
 
     island_x = geo["bridge_x"][1]
-    if "GND" in dirty:
+    # A changed ground pad also puts GND in dirty. Its connected copper is
+    # invalidated below, without disturbing a separate sensor-island tree.
+    if "GND" in reroute or (old_hand is not None and old_hand.get("GND") != hashes.get("GND")):
         # the ground track on the bridge changed (or ground is named in --reroute): the island's
         # ground, which hangs on that track, is made anew
         changed_gnd |= {k for k, d in old_pads.items() if d[0] == "GND" and d[1] > island_x}

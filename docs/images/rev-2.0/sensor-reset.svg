@@ -1,0 +1,241 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="520" viewBox="0 0 1100 520"><rect width="1100" height="520" fill="#102132"/>
+<text x="23" y="34" fill="#eef6ff" font-size="18" font-family="Segoe UI, sans-serif">Rev 2.0   /   Processor (U4) lower edge   /   equal scale, top view</text>
+<text x="20" y="72" fill="#eef6ff" font-size="18" font-family="Segoe UI, sans-serif">Before   /   reset pull on sensor data</text>
+<svg x="20" y="93" width="515" height="329" viewBox="11 19 17 10.86"><rect x="11" y="19" width="17" height="11" fill="#203848"/>
+<path d="M21.44,27.95 L22.3,27.95" stroke="#3c5365" stroke-width="0.3" />
+<path d="M23.12,27.95 L22.3,27.95" stroke="#3c5365" stroke-width="0.3" />
+<circle cx="25.2" cy="27.5" r=".3" fill="#3c5365"/>
+<circle cx="12.7" cy="22.0" r=".3" fill="#3c5365"/>
+<circle cx="17.2" cy="27.5" r=".3" fill="#3c5365"/>
+<circle cx="13.51" cy="19.13" r=".3" fill="#3c5365"/>
+<circle cx="22.3" cy="27.95" r=".3" fill="#3c5365"/>
+<circle cx="17.7" cy="21.0" r=".3" fill="#3c5365"/>
+<circle cx="14.135" cy="19.755" r=".3" fill="#3c5365"/>
+<circle cx="12.885" cy="19.755" r=".3" fill="#3c5365"/>
+<circle cx="26.2" cy="24.0" r=".3" fill="#3c5365"/>
+<circle cx="15.7" cy="24.0" r=".3" fill="#3c5365"/>
+<circle cx="22.2" cy="20.0" r=".3" fill="#3c5365"/>
+<circle cx="12.26" cy="19.13" r=".3" fill="#3c5365"/>
+<circle cx="14.76" cy="19.13" r=".3" fill="#3c5365"/>
+<path d="M27.6,28.7 L26.4,29.9" stroke="#3c5365" stroke-width="0.6" />
+<path d="M27.6,18.8 L27.6,28.7" stroke="#3c5365" stroke-width="0.6" />
+<path d="M16.2,29.6 L12.6,29.6" stroke="#3c5365" stroke-width="0.6" />
+<path d="M19.2,29.2 L19.2,29.9" stroke="#3c5365" stroke-width="0.2" />
+<path d="M16.5,29.9 L16.2,29.6" stroke="#3c5365" stroke-width="0.6" />
+<path d="M19.2,29.9 L16.5,29.9" stroke="#3c5365" stroke-width="0.6" />
+<path d="M11.5,29.2 L11.5,30.2" stroke="#3c5365" stroke-width="0.2" />
+<path d="M26.4,29.9 L19.2,29.9" stroke="#3c5365" stroke-width="0.6" />
+<path d="M12.6,29.6 L12.0,30.2" stroke="#3c5365" stroke-width="0.6" />
+<path d="M11.6,25.75 L11.6,26.95" stroke="#3c5365" stroke-width="0.2" />
+<circle cx="11.6" cy="26.95" r=".3" fill="#3c5365"/>
+<path d="M17.8,29.8 L19.3,31.3" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M12.6,29.8 L17.8,29.8" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M11.6,28.8 L12.6,29.8" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M11.6,26.95 L11.6,28.8" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M20.49,25.75 L20.49,27.95" stroke="#3c5365" stroke-width="0.2" />
+<circle cx="20.49" cy="27.1" r=".3" fill="#3c5365"/>
+<path d="M20.49,28.4 L21.09,29.0" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M20.49,27.1 L20.49,28.4" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M21.09,29.0 L53.4,29.0" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M19.22,24.3 L19.22,25.75" stroke="#3c5365" stroke-width="0.2" />
+<path d="M19.22,25.75 L19.22,28.225" stroke="#3c5365" stroke-width="0.2" />
+<circle cx="19.22" cy="24.3" r=".3" fill="#3c5365"/>
+<path d="M19.22,24.3 L23.82,19.7" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M26.2,19.7 L26.2,18.8" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M23.82,19.7 L26.2,19.7" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M11.53,27.83 L10.33,26.63" stroke="#3c5365" stroke-width="0.2" />
+<path d="M11.53,28.2 L11.53,27.83" stroke="#3c5365" stroke-width="0.2" />
+<path d="M15.41,25.75 L15.41,26.95" stroke="#3c5365" stroke-width="0.2" />
+<circle cx="15.41" cy="26.95" r=".3" fill="#3c5365"/>
+<path d="M15.41,27.8 L15.81,28.2" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M15.41,26.95 L15.41,27.8" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M19.8,29.4 L56.4,29.4" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M18.6,28.2 L19.8,29.4" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M15.81,28.2 L18.6,28.2" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M23.03,25.75 L23.03,24.3" stroke="#3c5365" stroke-width="0.2" />
+<circle cx="23.03" cy="24.3" r=".3" fill="#3c5365"/>
+<path d="M26.83,20.5 L32.5,20.5" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M23.03,24.3 L26.83,20.5" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M24.3,25.75 L24.3,24.3" stroke="#3c5365" stroke-width="0.2" />
+<circle cx="24.3" cy="24.3" r=".3" fill="#3c5365"/>
+<path d="M24.3,24.3 L27.7,20.9" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M27.7,20.9 L30.4,20.9" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M12.87,25.75 L12.87,26.95" stroke="#3c5365" stroke-width="0.2" />
+<circle cx="12.87" cy="26.95" r=".3" fill="#3c5365"/>
+<path d="M12.87,29.0 L13.27,29.4" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M13.27,29.4 L18.0,29.4" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M18.0,29.4 L19.2,30.6" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M12.87,26.95 L12.87,29.0" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M17.95,25.75 L17.95,26.95" stroke="#3c5365" stroke-width="0.2" />
+<path d="M24.05,27.1 L24.05,27.95" stroke="#3c5365" stroke-width="0.2" />
+<circle cx="17.95" cy="26.95" r=".3" fill="#3c5365"/>
+<circle cx="24.05" cy="27.1" r=".3" fill="#3c5365"/>
+<path d="M18.35,25.4 L24.05,25.4" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M17.95,25.8 L18.35,25.4" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M17.95,26.95 L17.95,25.8" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M24.05,25.4 L27.04,25.4" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M27.04,25.4 L29.4,23.04" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M24.05,25.4 L24.05,27.1" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M16.68,27.1 L15.68,28.1" stroke="#3c5365" stroke-width="0.2" />
+<path d="M16.68,25.75 L16.68,27.1" stroke="#3c5365" stroke-width="0.2" />
+<path d="M15.68,28.1 L15.375,28.1" stroke="#3c5365" stroke-width="0.2" />
+<path d="M13.7,28.1 L13.5,27.9" stroke="#3c5365" stroke-width="0.2" />
+<path d="M14.425,28.1 L13.7,28.1" stroke="#3c5365" stroke-width="0.2" />
+<circle cx="13.5" cy="27.9" r=".3" fill="#3c5365"/>
+<path d="M13.9,29.0 L18.2,29.0" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M13.5,28.6 L13.9,29.0" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M13.5,27.9 L13.5,28.6" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M18.2,29.0 L19.4,30.2" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M14.14,25.75 L14.14,26.95" stroke="#66e1c5" stroke-width="0.2" />
+<circle cx="14.14" cy="26.95" r=".3" fill="#66e1c5"/>
+<path d="M18.4,28.6 L19.6,29.8" stroke="#66e1c5" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M14.14,26.95 L14.14,28.2" stroke="#66e1c5" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M14.54,28.6 L18.4,28.6" stroke="#66e1c5" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M14.14,28.2 L14.54,28.6" stroke="#66e1c5" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M19.6,29.8 L50.4,29.8" stroke="#66e1c5" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M26.2,19.7 L26.8,19.1" stroke="#ff996c" stroke-width="0.2" />
+<path d="M26.2,20.3 L26.2,19.7" stroke="#ff996c" stroke-width="0.2" />
+<path d="M21.76,25.75 L21.76,24.3" stroke="#ff996c" stroke-width="0.2" />
+<circle cx="26.2" cy="20.3" r=".3" fill="#ff996c"/>
+<circle cx="26.8" cy="19.1" r=".3" fill="#ff996c"/>
+<circle cx="21.76" cy="24.3" r=".3" fill="#ff996c"/>
+<path d="M26.2,20.1 L26.2,20.3" stroke="#ff996c" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M25.96,20.1 L26.2,20.1" stroke="#ff996c" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M21.76,24.3 L25.96,20.1" stroke="#ff996c" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M26.8,19.1 L27.5,18.4" stroke="#ff996c" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<rect x="11.15" y="25.0" width="0.9" height="1.5" fill="#657889"/>
+<rect x="12.42" y="25.0" width="0.9" height="1.5" fill="#657889"/>
+<rect x="13.690000000000001" y="25.0" width="0.9" height="1.5" fill="#66e1c5"/>
+<text x="13.83" y="25.92" fill="#102132" font-size="0.49" font-family="Segoe UI, sans-serif">6</text>
+<rect x="14.96" y="25.0" width="0.9" height="1.5" fill="#657889"/>
+<rect x="16.23" y="25.0" width="0.9" height="1.5" fill="#657889"/>
+<rect x="17.5" y="25.0" width="0.9" height="1.5" fill="#657889"/>
+<rect x="18.77" y="25.0" width="0.9" height="1.5" fill="#657889"/>
+<rect x="20.04" y="25.0" width="0.9" height="1.5" fill="#657889"/>
+<rect x="21.310000000000002" y="25.0" width="0.9" height="1.5" fill="#ff996c"/>
+<text x="21.450000000000003" y="25.92" fill="#102132" font-size="0.49" font-family="Segoe UI, sans-serif">11</text>
+<rect x="22.580000000000002" y="25.0" width="0.9" height="1.5" fill="#657889"/>
+<rect x="23.85" y="25.0" width="0.9" height="1.5" fill="#657889"/>
+</svg>
+<text x="20" y="453" fill="#66e1c5" font-size="18" font-family="Segoe UI, sans-serif">GPIO6   /   Sensor data (SDA)</text>
+<text x="20" y="478" fill="#ff996c" font-size="18" font-family="Segoe UI, sans-serif">GPIO11   /   Display status (BUSY)</text>
+<text x="565" y="72" fill="#eef6ff" font-size="18" font-family="Segoe UI, sans-serif">Rerouted   /   reset pull on display status</text>
+<svg x="565" y="93" width="515" height="329" viewBox="11 19 17 10.86"><rect x="11" y="19" width="17" height="11" fill="#203848"/>
+<path d="M19.2,29.2 L19.2,29.9" stroke="#3c5365" stroke-width="0.2" />
+<path d="M27.6,18.8 L27.6,28.7" stroke="#3c5365" stroke-width="0.6" />
+<path d="M11.5,29.2 L11.5,30.2" stroke="#3c5365" stroke-width="0.2" />
+<path d="M16.5,29.9 L16.2,29.6" stroke="#3c5365" stroke-width="0.6" />
+<path d="M27.6,28.7 L26.4,29.9" stroke="#3c5365" stroke-width="0.6" />
+<path d="M19.2,29.9 L16.5,29.9" stroke="#3c5365" stroke-width="0.6" />
+<path d="M12.6,29.6 L12.0,30.2" stroke="#3c5365" stroke-width="0.6" />
+<path d="M26.4,29.9 L19.2,29.9" stroke="#3c5365" stroke-width="0.6" />
+<path d="M16.2,29.6 L12.6,29.6" stroke="#3c5365" stroke-width="0.6" />
+<path d="M17.95,25.75 L17.95,26.95" stroke="#3c5365" stroke-width="0.2" />
+<path d="M24.05,27.1 L24.05,27.95" stroke="#3c5365" stroke-width="0.2" />
+<circle cx="24.05" cy="27.1" r=".3" fill="#3c5365"/>
+<circle cx="17.95" cy="26.95" r=".3" fill="#3c5365"/>
+<path d="M27.04,25.4 L29.4,23.04" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M17.95,25.8 L18.35,25.4" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M17.95,26.95 L17.95,25.8" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M24.05,25.4 L24.05,27.1" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M18.35,25.4 L24.05,25.4" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M24.05,25.4 L27.04,25.4" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M11.53,28.2 L11.53,27.83" stroke="#3c5365" stroke-width="0.2" />
+<path d="M11.53,27.83 L10.33,26.63" stroke="#3c5365" stroke-width="0.2" />
+<path d="M19.22,25.75 L19.22,28.225" stroke="#3c5365" stroke-width="0.2" />
+<path d="M19.22,24.3 L19.22,25.75" stroke="#3c5365" stroke-width="0.2" />
+<circle cx="19.22" cy="24.3" r=".3" fill="#3c5365"/>
+<path d="M23.82,19.7 L26.2,19.7" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M26.2,19.7 L26.2,18.8" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M19.22,24.3 L23.82,19.7" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M15.41,25.75 L15.41,26.95" stroke="#3c5365" stroke-width="0.2" />
+<circle cx="15.41" cy="26.95" r=".3" fill="#3c5365"/>
+<path d="M19.8,29.4 L56.4,29.4" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M15.81,28.2 L18.6,28.2" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M15.41,27.8 L15.81,28.2" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M15.41,26.95 L15.41,27.8" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M18.6,28.2 L19.8,29.4" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M11.6,25.75 L11.6,26.95" stroke="#3c5365" stroke-width="0.2" />
+<circle cx="11.6" cy="26.95" r=".3" fill="#3c5365"/>
+<path d="M12.6,29.8 L17.8,29.8" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M17.8,29.8 L19.3,31.3" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M11.6,28.8 L12.6,29.8" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M11.6,26.95 L11.6,28.8" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M12.87,25.75 L12.87,26.95" stroke="#3c5365" stroke-width="0.2" />
+<circle cx="12.87" cy="26.95" r=".3" fill="#3c5365"/>
+<path d="M12.87,26.95 L12.87,29.0" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M18.0,29.4 L19.2,30.6" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M12.87,29.0 L13.27,29.4" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M13.27,29.4 L18.0,29.4" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M14.425,28.1 L13.7,28.1" stroke="#3c5365" stroke-width="0.2" />
+<path d="M13.7,28.1 L13.5,27.9" stroke="#3c5365" stroke-width="0.2" />
+<circle cx="13.5" cy="27.9" r=".3" fill="#3c5365"/>
+<path d="M13.9,29.0 L18.2,29.0" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M18.2,29.0 L19.4,30.2" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M13.5,28.6 L13.9,29.0" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M13.5,27.9 L13.5,28.6" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M16.68,25.75 L16.68,27.1" stroke="#3c5365" stroke-width="0.2" />
+<path d="M16.68,27.1 L15.68,28.1" stroke="#3c5365" stroke-width="0.2" />
+<path d="M15.68,28.1 L15.375,28.1" stroke="#3c5365" stroke-width="0.2" />
+<path d="M20.49,25.75 L20.49,27.95" stroke="#3c5365" stroke-width="0.2" />
+<circle cx="20.49" cy="27.1" r=".3" fill="#3c5365"/>
+<path d="M20.49,27.1 L20.49,28.4" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M21.09,29.0 L53.4,29.0" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M20.49,28.4 L21.09,29.0" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M23.03,25.75 L23.03,24.3" stroke="#3c5365" stroke-width="0.2" />
+<circle cx="23.03" cy="24.3" r=".3" fill="#3c5365"/>
+<path d="M23.03,24.3 L26.83,20.5" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M26.83,20.5 L32.5,20.5" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M24.3,25.75 L24.3,24.3" stroke="#3c5365" stroke-width="0.2" />
+<circle cx="24.3" cy="24.3" r=".3" fill="#3c5365"/>
+<path d="M27.7,20.9 L30.4,20.9" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M24.3,24.3 L27.7,20.9" stroke="#3c5365" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M23.12,27.95 L22.3,27.95" stroke="#3c5365" stroke-width="0.3" />
+<path d="M21.44,27.95 L22.3,27.95" stroke="#3c5365" stroke-width="0.3" />
+<circle cx="17.7" cy="21.0" r=".3" fill="#3c5365"/>
+<circle cx="12.7" cy="22.0" r=".3" fill="#3c5365"/>
+<circle cx="22.3" cy="27.95" r=".3" fill="#3c5365"/>
+<circle cx="14.135" cy="19.755" r=".3" fill="#3c5365"/>
+<circle cx="12.885" cy="19.755" r=".3" fill="#3c5365"/>
+<circle cx="22.2" cy="20.0" r=".3" fill="#3c5365"/>
+<circle cx="12.26" cy="19.13" r=".3" fill="#3c5365"/>
+<circle cx="25.2" cy="27.5" r=".3" fill="#3c5365"/>
+<circle cx="13.51" cy="19.13" r=".3" fill="#3c5365"/>
+<circle cx="14.76" cy="19.13" r=".3" fill="#3c5365"/>
+<circle cx="26.2" cy="24.0" r=".3" fill="#3c5365"/>
+<path d="M14.14,25.75 L14.14,24.3" stroke="#ff996c" stroke-width="0.2" />
+<circle cx="14.14" cy="24.3" r=".3" fill="#ff996c"/>
+<path d="M18.0,24.3 L18.65,24.95" stroke="#ff996c" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M14.14,24.3 L18.0,24.3" stroke="#ff996c" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M18.65,24.95 L21.11,24.95" stroke="#ff996c" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M21.11,24.95 L25.96,20.1" stroke="#ff996c" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M25.96,20.1 L29.5,20.1" stroke="#ff996c" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M21.76,24.3 L20.96,23.5" stroke="#66e1c5" stroke-width="0.2" />
+<path d="M21.76,25.75 L21.76,24.3" stroke="#66e1c5" stroke-width="0.2" />
+<path d="M20.96,23.5 L13.4,23.5" stroke="#66e1c5" stroke-width="0.2" />
+<circle cx="13.4" cy="23.5" r=".3" fill="#66e1c5"/>
+<path d="M13.4,25.4 L14.14,26.14" stroke="#66e1c5" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M13.4,23.5 L13.4,25.4" stroke="#66e1c5" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M14.14,26.14 L14.14,28.2" stroke="#66e1c5" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M14.54,28.6 L18.4,28.6" stroke="#66e1c5" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M19.6,29.8 L50.4,29.8" stroke="#66e1c5" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M14.14,28.2 L14.54,28.6" stroke="#66e1c5" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<path d="M18.4,28.6 L19.6,29.8" stroke="#66e1c5" stroke-width="0.2" stroke-dasharray=".28 .15"/>
+<rect x="11.15" y="25.0" width="0.9" height="1.5" fill="#657889"/>
+<rect x="12.42" y="25.0" width="0.9" height="1.5" fill="#657889"/>
+<rect x="13.690000000000001" y="25.0" width="0.9" height="1.5" fill="#ff996c"/>
+<text x="13.83" y="25.92" fill="#102132" font-size="0.49" font-family="Segoe UI, sans-serif">6</text>
+<rect x="14.96" y="25.0" width="0.9" height="1.5" fill="#657889"/>
+<rect x="16.23" y="25.0" width="0.9" height="1.5" fill="#657889"/>
+<rect x="17.5" y="25.0" width="0.9" height="1.5" fill="#657889"/>
+<rect x="18.77" y="25.0" width="0.9" height="1.5" fill="#657889"/>
+<rect x="20.04" y="25.0" width="0.9" height="1.5" fill="#657889"/>
+<rect x="21.310000000000002" y="25.0" width="0.9" height="1.5" fill="#66e1c5"/>
+<text x="21.450000000000003" y="25.92" fill="#102132" font-size="0.49" font-family="Segoe UI, sans-serif">11</text>
+<rect x="22.580000000000002" y="25.0" width="0.9" height="1.5" fill="#657889"/>
+<rect x="23.85" y="25.0" width="0.9" height="1.5" fill="#657889"/>
+</svg>
+<text x="565" y="453" fill="#66e1c5" font-size="18" font-family="Segoe UI, sans-serif">GPIO6 to GPIO11   /   Sensor data (SDA)</text>
+<text x="565" y="478" fill="#ff996c" font-size="18" font-family="Segoe UI, sans-serif">GPIO11 to GPIO6   /   Display status (BUSY)</text>
+<text x="20" y="507" fill="#bbcdda" font-size="15" font-family="Segoe UI, sans-serif">Solid front   /   dashed back     /     1.27 mm pin pitch     /     0.20 mm traces     /     same number of signal vias at the processor</text>
+</svg>

@@ -7,13 +7,37 @@ import numpy as np
 
 # Samsung 25 C, 1 kHz, 1 Vrms curves resampled at 0.5 V steps.
 OLD_DIRECT = [1.0, 1.00156, 0.99377, 0.96831, 0.93605, 0.89306, 0.84512, 0.79651, 0.74776, 0.70042, 0.6557, 0.61336, 0.57351, 0.53745, 0.50363, 0.47209, 0.4433, 0.41313, 0.38631, 0.36669, 0.35032, 0.335, 0.31973, 0.30476, 0.29023, 0.27632, 0.26311, 0.25059, 0.23874, 0.22766, 0.21769, 0.20845, 0.19992, 0.19261, 0.18569, 0.17926, 0.17341, 0.16776, 0.16263, 0.15767, 0.15302]
-DIRECT = [4.7, 4.71541, 4.69584, 4.59938, 4.46617, 4.27985, 4.06959, 3.8539, 3.62968, 3.41165, 3.20352, 3.00498, 2.817, 2.64622, 2.48543, 2.33492, 2.19703, 2.0522, 1.92274, 1.82707, 1.74671, 1.67109, 1.59555, 1.52136, 1.44923, 1.38006, 1.31432, 1.25193, 1.19287, 1.13755, 1.08765, 1.04145, 0.99868, 0.96189, 0.92703, 0.8945, 0.86482, 0.83608, 0.80993, 0.78456, 0.7608]
+CAP_4U7 = [4.7, 4.71541, 4.69584, 4.59938, 4.46617, 4.27985, 4.06959, 3.8539, 3.62968, 3.41165, 3.20352, 3.00498, 2.817, 2.64622, 2.48543, 2.33492, 2.19703, 2.0522, 1.92274, 1.82707, 1.74671, 1.67109, 1.59555, 1.52136, 1.44923, 1.38006, 1.31432, 1.25193, 1.19287, 1.13755, 1.08765, 1.04145, 0.99868, 0.96189, 0.92703, 0.8945, 0.86482, 0.83608, 0.80993, 0.78456, 0.7608]
 
-DAMPED = [2.2, 2.22814, 2.25097, 2.2617, 2.2595, 2.23916, 2.20718, 2.16813, 2.1226, 2.07252, 2.01837, 1.96194, 1.90416, 1.84643, 1.78856, 1.73063, 1.67278, 1.60684, 1.54142, 1.48851, 1.44215, 1.39747, 1.35228, 1.30741, 1.26332, 1.2205, 1.17928, 1.13965, 1.10163, 1.06545, 1.03195, 1.0003, 0.97038, 0.9432, 0.91681, 0.89137, 0.86718, 0.84342, 0.82088, 0.79877, 0.7775]
+# CL21A106KAYNNNE, Samsung typical DC-bias curve, 0.25 V steps (0 to 10 V).
+# https://product.samsungsem.com/mlcc/CL21A106KAYNNN.do
+CAP_10U = [10.0, 9.97753, 9.9428, 9.88599, 9.73241, 9.5149, 9.27408, 9.01252,
+          8.72752, 8.40875, 8.06651, 7.71391, 7.36192, 7.02205, 6.6851, 6.35718,
+          6.05004, 5.75716, 5.47555, 5.21184, 4.96852, 4.73994, 4.52119, 4.31499,
+          4.12307, 3.94655, 3.78252, 3.62745, 3.48099, 3.34201, 3.21098, 3.08754,
+          2.97115, 2.84764, 2.72414, 2.60846, 2.51518, 2.43743, 2.37032, 2.30983, 2.25326]
 BIAS = np.arange(0, 20.1, .5)
+# Equal initially discharged parts in each string. Independent branch corners.
+DIRECT = np.array(CAP_10U) / 2
+DAMPED = np.interp(BIAS / 2, BIAS, CAP_4U7) / 2
 
 
-def sweep(dt, damped=True, stress=False, branch=False):
+def attach_charge():
+    """Ceramics alone, quasi-static Q(V) in uC. No source, switch or cable model."""
+    for voltage in (4.75, 5., 5.5):
+        x = np.append(BIAS[BIAS < voltage], voltage)
+
+        def charge(curve):
+            # DIRECT and DAMPED already include the series factor and voltage split.
+            c = np.interp(x, BIAS, curve)
+            return np.sum(np.diff(x)*(c[:-1]+c[1:])/2)
+
+        direct, damped = charge(DIRECT), charge(DAMPED)
+        print("Ceramics V, direct/damped/total typical uC, upper constant-C screen uC",
+              voltage, direct, damped, direct+damped, voltage*7.35*1.10*1.15)
+
+
+def sweep(dt, damped=True, stress=False, branch=False, short_source=None):
     # Independent initial tolerance and X5R temperature extremes.
     scales = (.90*.85, 1.10*1.15)
     sources = (4.75, 5., 5.5), (.04, .12, .25, .50), (.1, .2, .5, 1., 1.5, 3.)
@@ -29,8 +53,9 @@ def sweep(dt, damped=True, stress=False, branch=False):
     if branch:
         # Include finite loop impedance as a sensitivity, not extracted parasitics.
         # Sweep intermediate cable inductances and the extremes of both ceramics.
+        cable = np.geomspace(.1, 3, 9) if short_source is None else np.geomspace(.02, 3, 23)
         vs, r, l, a, b, rd, rb, lb = np.array(list(product(
-            (5.5,), (.04,), np.geomspace(.1, 3, 9), (.65,1.265), (.65,1.265),
+            (5.5,), (.04 if short_source is None else short_source,), cable, (.65,1.265), (.65,1.265),
             damping, (.01,.04), (.005,.015,.030)
         ))).T
     v = i = w = j = np.zeros_like(l)
@@ -73,7 +98,7 @@ def sweep(dt, damped=True, stress=False, branch=False):
 def bounce(dt, old=False):
     # Open during first charge. Linear current extinction, then no source.
     # Explicit midpoint, us. Include the two independent review examples.
-    direct, damped = (OLD_DIRECT, DIRECT) if old else (DIRECT, DAMPED)
+    direct, damped = (OLD_DIRECT, CAP_4U7) if old else (DIRECT, DAMPED)
     vs, r, l, start, duration = np.array(list(product(
         (4.75, 5., 5.5), (.04, .12), (.1, .2),
         np.r_[np.arange(1, 81)*.05, .760, 1.247], (.05, .1, .2)))).T
@@ -142,6 +167,7 @@ def pin_interruption(dt):
 
 
 if __name__ == '__main__':
+    attach_charge()
     pins = pin_interruption(.0001)
     assert np.allclose(pins, pin_interruption(.0002), atol=.005, rtol=.005)
     print("Tap sensitivity: ohm, nH, ns, peak A, max falling V/us")
@@ -167,11 +193,15 @@ if __name__ == '__main__':
     print('EN rising/falling V', extrema)
     assert extrema[0][1] < 4.5 and extrema[1][0] > 3.8
     assert 196*2*.9975 > 350
-    assert (2.2+4.7)*1.10*1.15 < 10
+    assert (10 + 4.7)/2*1.10*1.15 < 10
     extra = sweep(.004, stress=True)
     print('Extended sensitivity', extra)
     routed = sweep(.002, stress=True, branch=True)
     print('Branch impedance sensitivity', routed)
+    # Deliberately severe ideal step sources. Report failures separately.
+    for resistance in (.04, .02):
+        print('Short cable, ohm', resistance,
+              sweep(.002, stress=True, branch=True, short_source=resistance))
     assert np.allclose(routed, sweep(.004, stress=True, branch=True), rtol=.005)
     for result in (fine, extra, routed):
         assert result[0] < 28 and result[1] < 100 and result[2] < 10 and result[5] < 10

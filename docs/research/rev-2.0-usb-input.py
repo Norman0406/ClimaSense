@@ -70,9 +70,9 @@ for pin,top,bottom,tol,leak in [('UV',392,150,.0025,(-.1,.1)),('OV',43,10,.016,(
 # TI Eq. 4, nominal only. C42 stays on VBUS. C44 joins the four old capacitors.
 print("nominal rise ms, capacitor current mA",5/(2000/10000),(32.2+4.7)*2000/10000)
 print("tolerance-only bulk uF",32*1.2+4.9*1.1)
-# Include C45 conservatively even though the damping resistors are in series.
-maximum = (2.2 + 4.7)*1.10*1.15
-print("C42 and C45 upper screen uF", maximum, "remaining before IC and board",10-maximum)
+# Include both series strings, even the one behind the damping resistors.
+maximum = (10 + 4.7)/2*1.10*1.15
+print("Both input pairs upper screen uF", maximum, "remaining before IC and board",10-maximum)
 assert maximum < 10
 # Constant-power sensitivity, including cable and eFuse on resistance. No transient model.
 # Inputs from rev-2.0-preorder-evidence-2026-12-14, 3.3 V and two linear branches.
@@ -150,25 +150,28 @@ parts = {f.GetReference(): f for f in board.GetFootprints()}
 # dampers must be parallel, with no DC path through them to the regulator.
 for ref, value, nets in (
         ('R34','196k',('/UV_MID','/IN_UV')), ('R44','196k',('/VBUS','/UV_MID')),
-        ('R35','150k',('/IN_UV','GND')), ('C42','4.7uF/50V',('/VBUS','GND')),
+        ('R35','150k',('/IN_UV','GND')), ('C42','10uF/25V',('/VBUS','/IN_PAIR')),
+        ('C46','10uF/25V',('/IN_PAIR','GND')),
         ('R45','1R',('/VBUS','/USB_DAMP')), ('R46','1R',('/VBUS','/USB_DAMP')),
-        ('C45','2.2uF/50V',('/USB_DAMP','GND'))):
+        ('C45','4.7uF/50V',('/USB_DAMP','/DAMP_PAIR')),
+        ('C47','4.7uF/50V',('/DAMP_PAIR','GND'))):
     f = parts[ref]
     assert f.GetValue() == value, (ref, f.GetValue())
     assert {p.GetNumber(): p.GetNetname() for p in f.Pads()} == dict(zip(('1','2'),nets)), ref
 for net, expected in [('/VBUS', 'J1 TP1 U15 R36 R44 C42 R45 R46'),
+                      ('/IN_PAIR','C42 C46'), ('/DAMP_PAIR','C45 C47'),
                       ('/USB_DAMP','R45 R46 C45'), ('/UV_MID','R34 R44')]:
     refs = {ref for ref,f in parts.items() for pad in f.Pads() if pad.GetNetname()==net}
     assert refs == set(expected.split()), (net, refs)
 print('Board input network matches the transient model')
 gold = '#ffce6c'
-colors = {"/VBUS": red, "+5V": green, "/BUCK_EN": blue, "/USB_DAMP": gold, "/UV_MID": red}
+colors = {"/VBUS": red, "+5V": green, "/BUCK_EN": blue, "/IN_PAIR": red, "/DAMP_PAIR": gold, "/USB_DAMP": gold, "/UV_MID": red}
 svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="520" viewBox="0 0 1050 520">',
        '<rect width="1050" height="520" fill="#102132"/>']
 label(20,33,'Rev 2.0   /   USB input   ·   top view',21,green,'start')
 svg.append('<svg x="20" y="50" width="616" height="440" viewBox="25 14 28 20" overflow="hidden">')
 rect((25,14,53,34),'#20394a')
-shown = set(new) | {'R44','R45','R46','C45','U2','C1','J1','U1','L2','R1','R2','C28'}
+shown = set(new) | {'R44','R45','R46','C45','C46','C47','U2','C1','J1','U1','L2','R1','R2','C28'}
 boxes = {}
 for r in shown:
     c = parts[r].GetCourtyard(k.F_Cu)
@@ -197,12 +200,12 @@ for r in sorted(shown):
     label(a,b+size*.34,r,size)
 svg.append('</svg>')
 for i,(title,detail,color) in enumerate([
-    ('USB socket (J1)','Raw 5 V reaches the input capacitor (C42).',red),
+    ('USB socket (J1)','Raw 5 V feeds the C42/C46 series pair.',red),
     ('Electronic breaker (U15)','Cuts power after a sustained overload.',green),
     ('Startup resistors (R44, R34, R35)','Set the minimum input voltage.',red),
     ('Main converter (U2)','Waits for power good, then makes 3.3 V.',blue),
     ('Clamp diode (D5)','Limits negative spikes on the output.',green),
-    ('Damping branch (R45, R46, C45)','Reduces ringing when USB is plugged in.',gold)]):
+    ('Damping branch (R45, R46, C45, C47)','Reduces ringing when USB is plugged in.',gold)]):
     label(660,75+70*i,title,18,color,'start')
     label(660,99+70*i,detail,15,'#d6e4ef','start')
 label(660,485,'Solid tracks on front   /   dashed on back',15,'#d6e4ef','start')

@@ -184,7 +184,7 @@ std::string boot_report(const std::string &display_name)
     info.reset_reason = diagnostics::reset_reason_name(esp_reset_reason());
     if (board::pins().cc_sense != board::kNoPin) {
         info.usb_source = board::to_string(board::source_current());
-        info.power_mode = board::active_power() == board::PowerMode::DedicatedUsbA ? "dedicated_usb_a" : "usb_c";
+        info.power_mode = board::to_string(board::active_power());
     }
     info.previous_log = diagnostics::previous_log();
     info.on_trial = ota::on_trial();
@@ -578,7 +578,17 @@ void qualify_power(settings::NvsStore &store, bool dedicated, bool no_radar)
     } else {
         vTaskDelay(pdMS_TO_TICKS(200));  // CC settling and five 10 ms samples, with scheduling slack
     }
-    if (board::admit_power(dedicated, no_radar) == board::PowerMode::Restricted) {
+    // Report startup and successful restoration from the app task, never the
+    // time-critical source monitor. The CC class is a snapshot, not a current reading.
+    const auto log_power = [](board::PowerMode mode) {
+        const auto source = board::to_string(board::source_current());
+        const auto policy = board::to_string(mode);
+        ESP_LOGI(kTag, "USB class %.*s, mode %.*s", static_cast<int>(source.size()), source.data(),
+                 static_cast<int>(policy.size()), policy.data());
+    };
+    const auto initial = board::admit_power(dedicated, no_radar);
+    log_power(initial);
+    if (initial == board::PowerMode::Restricted) {
         const bool retry = board::awaiting_restoration();
         ESP_LOGW(kTag, "USB programming only: %s", retry ? "waiting for stable source" : "check source and reset");
         for (;;) {
@@ -587,8 +597,12 @@ void qualify_power(settings::NvsStore &store, bool dedicated, bool no_radar)
                 cancel();
                 dedicated = false;
             }
-            if (retry && board::admit_power(dedicated, no_radar) != board::PowerMode::Restricted) {
-                return;
+            if (retry) {
+                const auto restored = board::admit_power(dedicated, no_radar);
+                if (restored != board::PowerMode::Restricted) {
+                    log_power(restored);
+                    return;
+                }
             }
         }
     }

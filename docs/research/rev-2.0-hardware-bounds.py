@@ -18,8 +18,8 @@ def verify_bom():
         ("R45 R46", "CRCW08051R00FKEAHP"), ("R34 R44", "RT0402BRD07196KL"),
         ("R35", "RT0402BRD07150KL"), ("R36", "0402WGF4302TCE"), ("R37", "0402WGF1002TCE"),
         ("R28 R32", "0402WGF3303TCE"), ("R33", "0402WGF1004TCE"),
-        ("C3", "CL10A106MA8NRNC"), ("C4 C42", "CL21A475KBQNNNE"),
-        ("C45", "CL21A225KBQNNNE"), ("R19", "AC0402FR-072R2L"),
+        ("C3", "CL10A106MA8NRNC"), ("C4 C45 C47", "CL21A475KBQNNNE"),
+        ("C42 C46", "CL21A106KAYNNNE"), ("R19", "AC0402FR-072R2L"),
         ("U3", "SGM2210-3.3XN5G/TR"), ("U11", "ICS-43434"),
         ("U13 U14", "TPS25200DRVR"), ("U15", "TPS259474LRPWR"),
     ):
@@ -40,7 +40,7 @@ def cc():
     # Two contacts actively driven to 500 mV give 500 mV on the shared node.
     assert 338 < (500 + 500)/2 < 621
     print("Unpowered IO1, clamp assumed at 300 mV, uA", (2042-300)/98.4 - 300/(105.1*1.016))
-    print("SDA min internal pull kOhm ignoring leakage and discharge resistance",
+    print("Former GPIO6 SDA min internal pull kOhm ignoring leakage and discharge resistance",
           [r*1.016*(3.6/.3-1) for r in (4.7, 2.2)])
 
 

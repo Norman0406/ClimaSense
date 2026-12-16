@@ -100,7 +100,7 @@ CAP = {  # value -> (footprint, LCSC, MPN)
     "10nF": (C0402, "C318576", "CL05B103KA5NNNC"),
     "1uF": (C0402, "C52923", "CL05A105KA5NQNC"),
     "2.2uF": (C0402, "C12530", "CL05A225MQ5NSNC"),
-    "10uF": (C0805, "C15850", "CL21A106KAYNNNE"),
+    ("10uF/25V", "0805"): (C0805, "C15850", "CL21A106KAYNNNE"),
     # (Samsung lists this 22 uF part as not recommended for new designs and names CL21A226MAYNNNE,
     # C602037, as its replacement: same value, 25 V, X5R, 0805. Not changed (2026-11-25, Norman):
     # this one is a basic part at JLCPCB with 4.5 million in stock, the replacement an extended
@@ -127,7 +127,6 @@ CAP = {  # value -> (footprint, LCSC, MPN)
     #   20.5 V, at 41 % of its rating instead of 82 %.
     "10uF/25V": (C0603, "C96446", "CL10A106MA8NRNC"),
     "2.2uF/50V": (C0603, "C913904", "CL10A225KB8NNNC"),
-    ("2.2uF/50V", "0805"): (C0805, "C377773", "CL21A225KBQNNNE"),
     "4.7uF/50V": (C0805, "C98192", "CL21A475KBQNNNE"),
 }
 
@@ -352,7 +351,7 @@ def build(lib: Library) -> Schematic:
     j1 = sch.add("Connector:USB_C_Receptacle_USB2.0_16P", "J1", "USB-C", 38.1, 53.34,
                  footprint="Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12",
                  fields={"LCSC": "C165948", "MPN": "TYPE-C-31-M-12"})
-    # Raw USB input, with C42 directly across VBUS and a separate damping branch.
+    # Raw USB input. Both series pairs are ahead of the breaker.
     vb = j1.pos("A4")
     n_raw = (vb[0] + 5.08, vb[1])
     sch.wire(vb, n_raw)
@@ -523,9 +522,9 @@ def build(lib: Library) -> Schematic:
                     fields={"LCSC": "C5366877", "MPN": "ESP32-C6-WROOM-1-N8"})
     mcu_nets = {
         "3": "EN", "15": "BOOT", "13": "USB_DN", "14": "USB_DP",
-        # The sensor bus stays on IO6 / IO7: the firmware runs it on the low-power I2C controller,
-        # which only these two pins reach (the normal one is free: no other I2C bus since 2026-12-09).
-        "6": "I2C_SDA", "7": "I2C_SCL",
+        # IO6 has a possible reset pull-up. Keep it on the main-powered display.
+        # Standard I2C routes sensor data through IO11 and clock through IO7.
+        "6": "EPD_BUSY", "7": "I2C_SCL",
         "19": "LED_G", "20": "LED_R", "21": "LED_B",
         # Re-assigned on 2026-12-07 (Norman), so that the board can be routed with the microphone's
         # clocks (docs/hardware/rev-2.0-mic-light-check.md): every line to the sensor island leaves
@@ -535,7 +534,7 @@ def build(lib: Library) -> Schematic:
         # Lower row: the microphone on IO4 (SCK), IO5 (SD) and IO0 (WS), the source's current reading
         # on IO1, the panel's reset on IO8 (R8 holds it high, as the start-up configuration needs),
         # SENS_EN on IO10 (floats in reset, so R21 holds it low: the sensor rail is off until the
-        # firmware switches it on, since 2026-12-09, Norman) and BUSY, driven by the panel, on IO11. The microphone's three take the pins in the
+        # firmware switches it on, since 2026-12-09, Norman) and BUSY, driven by the panel, on IO6. The microphone's three take the pins in the
         # order their lanes to the island need (2026-12-07, evening, Norman: all six lines to the
         # island on the bottom layer; the leftmost pin takes the lowest lane, and the microphone's
         # lines run below the I2C pair): SCK pin 4, SD pin 5, WS pin 8. IO4 and IO5 are start-up
@@ -549,7 +548,7 @@ def build(lib: Library) -> Schematic:
         # (2026-12-08 to 09: SENS_EN on IO8 with R8 as its pull-up, the panel's reset on IO10 with R21
         # as its pull-up; swapped so that the sensor rail is off by default.)
         "4": "MIC_SCK_MCU", "5": "MIC_SD", "8": "MIC_WS_MCU", "9": "CC_SENSE", "10": "EPD_RST",
-        "11": "SENS_EN", "12": "EPD_BUSY",
+        "11": "SENS_EN", "12": "I2C_SDA",
         # Upper row: MOSI on IO20 and the radar's serial port on IO18 / IO19 (pulled up in reset: harmless
         # on an idle data line with CS high; into an unpowered radar module's pin about 60 uA through the
         # chip's weak pull-up), SCK on IO15 (a start-up configuration pin,
@@ -722,13 +721,13 @@ def build(lib: Library) -> Schematic:
     sch.text(20.32, 226.06,
              "Boot: IO9 low at reset enters download mode (IO8 must be high).\\n"
              "USB D+/D- go straight to the ESP32-C6 USB Serial/JTAG controller.\\n"
-             "IO6/IO7 are the LP I2C pins, usable from the low-power core.\\n"
+             "IO11/IO7 use standard I2C. IO6 reads panel BUSY.\\n"
              "IO2 is the board ID: R22 pulls it to ground (revision 1.0 leaves it open).", size=1.27)
 
     # ======================================================================
     # Sensors (I2C, powered from +3V3_SENS)
     # ======================================================================
-    title(213.36, 96.52, "SENSORS - I2C ON +3V3_SENS (IO6 / IO7)")
+    title(213.36, 96.52, "SENSORS - I2C ON +3V3_SENS (IO11 / IO7)")
     pullup("4.7k", 220.98, 116.84, "+3V3_SENS", "I2C_SDA")
     pullup("4.7k", 238.76, 116.84, "+3V3_SENS", "I2C_SCL")
 
@@ -997,12 +996,12 @@ def build(lib: Library) -> Schematic:
     sch.label(u_mic, "4", "MIC_SCK")
     sch.label(u_mic, "1", "MIC_WS")
     sch.power(u_mic, "2", "GND")
-    sch.label(u_mic, "6", "MIC_SD")
+    sch.label(u_mic, "6", "MIC_SD_SRC")
     sch.power(u_mic, "5", "+3V3_SENS")
     sch.power(u_mic, "3", "GND")
     cap_between("100nF", 266.7, 297.18, "+3V3_SENS")        # C30
     r_sd = res("100k", 281.94, 297.18)                        # R25
-    sch.label_at(*r_sd.pos(1), "MIC_SD", 0)
+    sch.label_at(*r_sd.pos(1), "MIC_SD_SRC", 0)
     sch.power_at(*r_sd.pos(2), "GND", (0, 1))
     # VEML6031X00 on the sensor bus at 0x29 (fixed). Both ground pins to ground; INT is an open-drain
     # output and has no free GPIO: left open, the firmware polls. 100 nF at VDD (datasheet page 6).
@@ -1167,7 +1166,8 @@ def build(lib: Library) -> Schematic:
     sch.power(u, "6", "+5V")
     sch.power(u, "8", "GND")
     sch.nc(u, "10")  # open for the shortest overcurrent blanking
-    cap_net("4.7uF/50V", 30.48, 370.84, "VBUS")
+    direct = cap("10uF/25V", 30.48, 360.68, package="0805")
+    sch.label_at(*direct.pos(1), "VBUS", 90)
     for x, rail, a, b, signal in (
             (129.54, "UV_MID", "196k", "150k", "IN_UV"),
             (160.02, "VBUS", "43k", "10k", "IN_OV"),
@@ -1206,9 +1206,15 @@ def build(lib: Library) -> Schematic:
         sch.wire(damping.pos(2), (x, 368.3))
     sch.wire((419.1, 368.3), (444.5, 368.3))
     sch.label_at(419.1, 368.3, "USB_DAMP", 180)
-    dc = cap("2.2uF/50V", 444.5, 375.92, package="0805")
+    dc = cap("4.7uF/50V", 444.5, 375.92)
     sch.wire((444.5, 368.3), dc.pos(1))
-    sch.power_at(*dc.pos(2), "GND", (0, 1))
+    # Keep both midpoints floating so a single capacitor short leaves a DC block.
+    for first, second, name in (
+            (direct, cap("10uF/25V", 30.48, 375.92, package="0805"), "IN_PAIR"),
+            (dc, cap("4.7uF/50V", 444.5, 388.62), "DAMP_PAIR")):
+        sch.wire(first.pos(2), second.pos(1))
+        sch.label_at(*second.pos(1), name, 180)
+        sch.power_at(*second.pos(2), "GND", (0, 1))
     sch.text(20.32, 393.7, "TP1 measures raw USB. U15 latches off on overload. R42 sets the nominal 2 A trip.", size=1.27)
     # See docs/research/rev-2.0-recovery.md for polarity, leakage and threshold margins.
     sch.power_at(*c_reset.pos(1), "+3V3", (0, -1))
@@ -1223,6 +1229,10 @@ def build(lib: Library) -> Schematic:
     sch.power(reset, "3", "+3V3")
     sch.power(reset, "1", "GND")
     sch.label(reset, "2", "EN")
+    # R47 damps the data edge at U11. R25 stays on the source side, TP14 on the MCU side.
+    data = res("100R", 260.35, 313.69, horizontal=True)
+    sch.label_at(*data.pos(1), "MIC_SD", 180)
+    sch.label_at(*data.pos(2), "MIC_SD_SRC", 0)
     return sch
 
 

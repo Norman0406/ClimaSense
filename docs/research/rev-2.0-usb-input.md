@@ -30,7 +30,7 @@ did not establish safe recovery, reverse blocking and controlled input charging 
 
 | Input protection switch (U15) pin | Connection and design purpose |
 |---|---|
-| 5 IN | USB socket (J1) VBUS only, 4.7 µF 50 V ceramic (C42, C98192) to ground. R45 and R46 (1 Ω each in parallel) feed a second 2.2 µF capacitor (C45, C377773) to ground. |
+| 5 IN | USB socket (J1) VBUS only, two series 10 µF 25 V capacitors (C42/C46, C15850) to ground. R45 and R46 (1 Ω each in parallel) feed two series 4.7 µF 50 V capacitors (C45/C47, C98192) to ground. |
 | 6 OUT | Protected +5V to existing main converter (U2), sensor regulator (U3) and 5 V radar switch (U13), including all their input capacitors. Add local 4.7 µF 50 V (C44, C98192) and negative spike clamp (D5, anode to ground, cathode OUT, MBR0530T1G C82046). |
 | 1 EN/UVLO | VBUS through 392 kΩ (R44 and R34, each 196 kΩ), 150 kΩ to ground (R35). |
 | 2 OVLO | VBUS through 43 kΩ (R36), 10 kΩ to ground (R37). |
@@ -56,7 +56,7 @@ typical internal pull-up. TI specifies PG low up to 1 V in its weak and strong
 pull-up tests with the input absent, below the 1.10 V falling EN threshold.
 Static checks cannot establish discharge or fast reconnection behavior.
 
-C42 and C45 total 6.9 µF nominal, 8.729 µF with the upper temperature and tolerance factors. Verify the remaining direct
+The two branches total 7.35 µF nominal, 9.298 µF with the upper temperature and tolerance factors. Verify the remaining direct
 capacitance and connector charge against USB Type-C Release 2.5 Table 4-3, including
 source rise, attach timing and bounce. Behind the switch, 36.9 µF nominal at 0.2 V/ms
 (TI Eq. 4) implies 7.38 mA over about 25 ms at 5 V, excluding active loads. This is
@@ -96,6 +96,17 @@ would demand 1353 mA even in the first source case, above the original 1 A break
 These are demand estimates before tripping. The breaker cannot enforce a host grant.
 
 ## Verification
+
+**Four-capacitor layout.** The [actual board](../images/rev-2.0/usb-input-routed.svg)
+matches both isolated series midpoints and the parallel resistors. At the USB step, compared with
+e9f9e9a only VBUS, USB_DAMP, the two new midpoints and local ground tracks/vias changed.
+The later [SDA and BUSY swap](../images/rev-2.0/sensor-reset.svg) also changed processor-area stitching. The protected supply and microphone routes stayed intact. Adjusted the rear BCK label
+and clipped two capacitor outlines clear of the return via. The enclosure check passed.
+ERC, netlist, DRC, board comparison and open connections passed with library configuration
+warnings. 269 vias, 109 placements, 383 paste apertures and 11 archive files checked.
+See the [electrical limits](../hardware/rev-2.0-system.md#usb-input-fault-protection).
+
+### Earlier placement and verification history
 
 Run [the drawing and divider sweep](rev-2.0-usb-input.py) from the repository root
 with KiCad 10 Python. It extracts the old board from Git. Run the

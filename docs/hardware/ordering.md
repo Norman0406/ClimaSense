@@ -102,6 +102,11 @@ Quote of 2026-11-20 for 5 boards with ENIG, 2 of them assembled: boards 21.20 US
 
 **Start with [current hardware status](current-status.md).** Use the reviewed candidate and
 its supplier conditions for the [order check](../../.agents/skills/order-check/SKILL.md).
+For the [pressure sensor](rev-2.0-system.md#pressure-sensor-assembly-margin), obtain the
+actual mask and placement tolerance stack including rotation, the stencil apertures
+and evidence for ≥25 µm solder height. A generic placement accuracy number alone
+does not establish these conditions. Keep the maker window pending evidence.
+
 Older reports and examples below describe earlier designs. Resolve discrepancies against
 the current BOM, board and placement file before payment.
 
@@ -130,7 +135,7 @@ Use `fetch_jlc.py` during the authorized review to request current drawings for 
 
 **Stock on the day.** Recheck every line for five sets plus actual assembly losses and any minimum or advance terms. The [review snapshot](rev-2.0-preorder-evidence-2026-12-14.md) covers the planning quantities only. Pay particular attention to the discontinued microphone (U11), USB protector (U1), converter (U2), CO₂ sensor (U6) and display socket (J5). No allocation is assumed.
 
-**Capacitor identity.** Compare every capacitor row directly with the frozen BOM, including the two 100 nF USB input bypasses C34 and C37 and soft-start capacitor C39. Stop on a mismatch pending review of fit, voltage, dielectric and effective capacitance. The ten pairs at this review were C45783 CL21A226MAQNNNE, C96446 CL10A106MA8NRNC, C98192 CL21A475KBQNNNE, C1525 CL05B104KO5NNNC, C52923 CL05A105KA5NQNC, C15849 CL10A105KB8NNNC, C913904 CL10A225KB8NNNC, C1779 CL21A475KAQNNNE, C155422 CL05B104KA5NNNC, C318576 CL05B103KA5NNNC.
+**Capacitor identity.** Compare every capacitor row directly with the frozen BOM, including the two 100 nF USB input bypasses C34 and C37 and soft-start capacitor C39. Stop on a mismatch pending review of fit, voltage, dielectric and effective capacitance. Check the series pairs C42/C46 and C45/C47 separately. The eleven pairs are C15850 CL21A106KAYNNNE, C45783 CL21A226MAQNNNE, C96446 CL10A106MA8NRNC, C98192 CL21A475KBQNNNE, C1525 CL05B104KO5NNNC, C52923 CL05A105KA5NQNC, C15849 CL10A105KB8NNNC, C913904 CL10A225KB8NNNC, C1779 CL21A475KAQNNNE, C155422 CL05B104KA5NNNC, C318576 CL05B103KA5NNNC.
 
 **Choose a uniform 0.10 mm stencil.** This is Norman’s 14 December decision. Keep the remark and verify the production file. At 0.12 mm the pressure sensor (U8) aperture area ratio falls from 0.78 to 0.65, below the 0.66 working target. The selected thickness alone cannot qualify all joints.
 

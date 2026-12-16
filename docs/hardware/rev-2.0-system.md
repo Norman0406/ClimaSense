@@ -1,7 +1,7 @@
 # Rev 2.0 system limits and digital interface audit
 
 **Development hold · 15 December 2026.** Use this register to compare changes across the whole board.
-The baseline is local 270068a including working button, case and firmware corrections. The proposed
+The working candidate includes the USB pairs and reset pin change over e9f9e9a. The proposed
 microphone receiver is absent. The [order status](current-status.md) and [owner decisions](../decisions.md)
 remain separate. No physical fault was observed. The same circuit is planned for all five units.
 
@@ -13,19 +13,13 @@ or batch risks stay open. Among feasible combinations prefer fewer placements an
 then more margin at the limiting operating point. A typical value cannot clear a maximum.
 Compare one change against every affected state before routing.
 
-1. **Remove the sensor bus reset pull without tying it to the audio choice.** Evaluate swapping
-   GPIO6 with the display busy input GPIO11. Both are below the processor. GPIO11 has no reset
-   pull. The panel shares main power and its busy input already uses a firmware pull-up.
-   This costs no parts. Verify both possible boot maps, the new pull load, ROM, reset holds,
-   bus timing, flash recovery and routing past USB first. Never change firmware alone.
-2. **Keep the microphone question separate.** No adjustment of the two supplies can guarantee
-   its present output levels. A compliant replacement would also address obsolescence.
-   The [receiver proposal](../research/rev-2.0-sensor-interface.md) costs seven placements,
-   consumes host current and leaves the sound port and discontinued part. It is an alternative,
-   not the baseline. Without a supported output envelope the direct link remains open.
-3. **Check the combined load and process before spending on another layout.** The display
-   contact geometry and upstream short protection can each require a different PCB even if
-   the data paths work. Recheck those before a full reroute. See [fit, power and fault evidence](../research/rev-2.0-hardware-followup.md).
+1. **Keep the [reset pin change](../images/rev-2.0/sensor-reset.svg).** Sensor data now uses
+   GPIO11, display BUSY uses GPIO6. Verify both boot slots and board identity before power.
+2. **Microphone data levels accepted for five prototypes.** [Decision](../decisions.md#rev-20-microphone-data-on-16-december-2026).
+   No rail adjustment guarantees both levels. Check timing, availability, port and assembly separately.
+   The [active receiver](../research/rev-2.0-sensor-interface.md) remains an alternative.
+3. **Check the combined load and process before spending on another layout.** Check upstream
+   short protection and socket soldering before a full reroute. The [display mating risk](#display-cable-fit) is accepted. See [fit, power and fault evidence](../research/rev-2.0-hardware-followup.md).
 
 ## How to use the register
 
@@ -80,12 +74,100 @@ The register distinguishes requirements, typical values, calculations and missin
 | Function and source | Design limits and dependencies |
 |---|---|
 | Lower USB socket [J1](../../hardware/rev-2.0/build/reference/HRO-revA.pdf), [Type-C 2.5](../../hardware/rev-2.0/build/reference/USB-Type-C-2.5.pdf), [data protection U1](../../hardware/rev-2.0/build/reference/tpd2e2u06.pdf) | Two 5.1 kΩ terminations. U1 is a ground-referenced two-line clamp, 1.5 pF typical per line. HRO drawing p.2 shell ring 0.15 mm conflicts with assembler 0.18 minimum. Board 0.20. Peg fit and shell soldering remain open. |
-| Input breaker [U15](../../hardware/rev-2.0/build/reference/tps25947.pdf), pp.7–10 | IN falling limit 10 V/µs. 1.65 kΩ gives 1.8–2.2 A at TI's 12 V test point. Neither the 5 V trip point nor 1.5 A source protection follows. Upstream 4.7 µF direct and 2.2 µF damped are outside protection. A sustained 2 A short of the latter puts 1 W into each 0.5 W resistor. Verify fault clearing and [connection envelope](../research/rev-2.0-usb-input.md). |
+| Input breaker [U15](../../hardware/rev-2.0/build/reference/tps25947.pdf), pp.7–10 | IN falling limit 10 V/µs. 1.65 kΩ gives 1.8–2.2 A at TI's 12 V test point. Neither the 5 V trip point nor 1.5 A source protection follows. Both [series pairs](#usb-input-fault-protection) precede U15. A sustained 2 A short across the whole damped pair puts 1 W into each 0.5 W resistor. Verify fault clearing and [connection envelope](../research/rev-2.0-usb-input.md). |
 | Main converter [U2](../../hardware/rev-2.0/build/reference/tps62932.pdf), pp.3–7 and [inductor L1](../../hardware/rev-2.0/build/reference/XAL4000.pdf) | 3.8–30 V operating, 2 A output. 2.2 µH, 38.7 mΩ maximum DCR. At 3.868 V input only 68 mV remains above minimum before further dip. Enable is driven by power good. Ignore obsolete floating-enable descriptions. |
 | Recovery bypass [D6](../../hardware/rev-2.0/build/reference/PMEG3050EP.pdf), pp.7–8 and [reset supervisor U16](../../hardware/rev-2.0/build/reference/tlv803e.pdf), p.8 | Anode main, cathode protected 5 V. Check hot reverse leakage against divider drain and discharge on outage. Supervisor 3.08 V nominal, ±2%, 200 ms nominal delay. Open drain shares 10 kΩ reset pull-up. [Recovery model and limitations](../research/rev-2.0-recovery.md). |
 | Main processor [U4 module](../../hardware/rev-2.0/build/reference/ESP32-C6-WROOM-1-v1.4.pdf) p.11, [chip](../../hardware/rev-2.0/build/reference/ESP32-C6-v1.6.pdf) pp.16–18, 33–36, 64–65 | 3.0–3.6 V. Inputs high ≥0.75 and low ≤0.25 times rail. Outputs high ≥0.8 and low ≤0.1 at high impedance. The 500 mA provisioning allocation is a budget. Reset pulls are not guaranteed precision resistors. See [TRM](../../hardware/rev-2.0/build/reference/ESP32-C6-TRM-v1.2.pdf), [errata](../../hardware/rev-2.0/build/reference/ESP32-C6-errata-v1.3.pdf) and [layout guidance](../../hardware/rev-2.0/build/reference/ESP32-C6-design.pdf). |
 | Sensor regulator [U3](../../hardware/rev-2.0/build/reference/SGM2210-B2.pdf), electrical characteristics and application circuit | 300 mA. Enable ≥1.3 V high and ≤0.4 V low. At least 1 µF input and 1.5–22 µF output effective. Separate from radar current. Check charge time, dropout, 30 mV unloaded ripple and thermal duty together. |
 | Optional radar switches [U13 and U14](../../hardware/rev-2.0/build/reference/tps25200.pdf) pp.4–6, 16, [attachment](../../hardware/rev-2.0/build/reference/SLUA271C.pdf) | Enable 1.9 V high, 0.6 V low. Calculated limit bands 236–355 mA at 5 V and 326–460 mA at 3.3 V. Lower ends constrain startup, upper ends constrain faults. U14 shares the sensor enable but draws from the main converter. Fit only one radar. |
+
+### USB input fault protection
+
+**Previous circuit.** The single direct capacitor (C42) and damped branch (R45/R46, C45)
+at the USB socket precede U15. Its switch and firmware cannot disconnect either short.
+At 2 A through a shorted C45 the two 1 Ω parts each dissipate 1 W vs 0.5 W rated.
+An upstream fuse sized for normal radar demand cannot reliably clear a sustained 1.5 A fault.
+
+| Evidence | Implication |
+|---|---|
+| [TI U15](../../hardware/rev-2.0/build/reference/tps25947.pdf) pp.7, 60–61 | IN maximum 28 V, rise 100 and fall 10 V/µs. Remote supply bypass >0.1 µF. TI illustrates 1 µF input rated ≥2× supply and >1 µF low-ESR at OUT. Check slew at IN including the return path. |
+| [USB Type-C 2.5](../../hardware/rev-2.0/build/reference/USB-Type-C-2.5.pdf) p.153 | 10 µF maximum across receptacle VBUS and ground outside Attached.SNK. Include other exposed capacitance. |
+| [TDK flex cracking guide](https://product.tdk.com/en/techlibrary/solutionguide/mlcc_flex-crack.html) and circuit analysis | Series elements limit the consequence of a single short. Use independent midpoints, full voltage rating on each and avoid common bending stress. An open loses a branch. Board shorts and correlated failures remain possible. |
+| [Existing 4.7 µF](https://product.samsungsem.com/mlcc/CL21A475KBQNNN.do), C98192 | Rejected alternative with two parallel strings of two, replacing the four input parts. 4.7 µF nominal, 5.95 µF upper screen, 8.92 µF upper with one short. After one open only 2.35 µF nominal remains. Centre spacing at R45 vs J1 leaves essentially no courtyard gap for the wider replacement. Recheck placement and fixed copper. |
+| [Samsung 10 µF](https://product.samsungsem.com/mlcc/CL21A106KAYNNN.do), [C15850](https://jlcpcb.com/partdetail/CL21A106KAYNNNE/C15850) | 25 V X5R ±10%, 0805 ±0.20 mm, typical 8.07 µF at 2.5 V, 4.97 at 5 V (25 °C, 1 kHz, 1 Vrms). One series pair alone misses the short-cable sweep. Keeping the resistors with this pair direct and two 4.7 µF damped adds two placements, 9.30 µF upper healthy, 15.62 µF upper with one direct short. |
+
+**Screen, not qualification.** Reuse the [plug model](../research/rev-2.0-input-transient.py)
+with independent equal pairs, each represented by C(V/2)/2. Four 4.7 µF parts without
+resistors peak at 11.62 V and 6.49 V/µs falling in 144 cold cases. At 5.5 V, 40 mΩ,
+0.02–3 µH and 0.65–1.265× capacitance the worst fall is 9.04 V/µs. At 20 mΩ it reaches
+15.49 V/µs. One open reaches 10.67 V/µs even in the original cold sweep. Two direct pairs
+plus a damped pair improve the 20 mΩ result to 10.67 V/µs but add four placements.
+Fast contact opening at the breaker tap still exceeds the limit in illustrative cases.
+Keep the [fault and recovery checks](../research/rev-2.0-fuse-budget.md#usb-c-removal-faults-and-restart)
+open. These alternatives were not routed.
+
+**Damping tradeoff.** In the same 72 nominal cold cases, last excursions outside ±10%
+of source were 126 µs on the old circuit, 350 µs with two direct series pairs and 80 µs with one
+pair behind R45/R46 (all 4.7 µF). Worst at 3 µH. Removing 40 mΩ cases gives 73/114/57 µs.
+Open breaker, 400 µs window, 5 and 10 ns steps. This compares ringing only.
+The all-4.7 µF damped alternative adds two placements and reaches 10.84 V/µs on the
+instantaneous cable-current removal screen at 5.5 V, 40 mΩ, 0.02–3 µH, vs 9.39 previously.
+
+#### Four capacitors with damping · routed
+
+The board uses two 10 µF C15850 in series directly (C42/C46) and two 4.7 µF C98192 in series
+after the existing parallel 1 Ω resistors (C45/C47). Two more placements, no DC series
+drop. Separate midpoints block sustained current from a single short in either pair.
+An open loses that branch. A short can exceed the USB capacitance limit. No claim of
+continued service after failure. Common flex stress and actual loop inductance remain uncertain.
+
+- The [plug model](../research/rev-2.0-input-transient.py) sweeps 5.5 V, 23 log-spaced
+  0.02–3 µH points, branch 10/40 mΩ and 5/15/30 nH, capacitance 0.65/1.265× and
+  damping 0.47/0.53 Ω. At 40 mΩ source, worst cold fall in V/µs is 10.46 for the previous design,
+  11.08 with four 4.7 µF, 7.35 as routed. Instantaneous removal estimate 6.19.
+  Separate unequal-capacitance sweep uses equal integrated charge per pair starting empty.
+- At 20 mΩ source 64/1,104 ideal steps exceed 10 V/µs, reaching 13.14 V/µs. Across both resistances,
+  failing step and 0.5 µs ramp cases peak above 47 A with unlimited source current.
+  At 2 µs rise the worst cold fall is 3.71 V/µs. These are sensitivities. At the switch
+  pin the [1 nH, 50 ns opening](../research/rev-2.0-fuse-budget.md#breaker-input-tap)
+  still gives 53.07 V/µs at 40 mΩ. At 2 nH this reaches 111.18 V/µs. No measured waveform or new risk acceptance.
+- [Land rules](footprints.md) for C15850 give 0.96 × 1.40 mm on 1.84 mm centres.
+  Cached supplier centres differ by 0.08 mm per pad. Routed centres in board mm
+  are C42/C46 at x 40.15, y 27.85/30.05 and R45/R46/C45/C47 at x 43.15/45.40/47.65/49.90,
+  y 31.85. Case model clears by ≥0.70 mm at these six parts. The 0.30 mm protected trace clears C42 by 0.20 mm.
+  The closest new ground via clears the C46 mask by 0.09 mm. The direct pair midpoint
+  is 2.2 mm and the return to pour 1.0 mm. Damped pair lengths are 2.2 and 0.8 mm.
+  Both midpoints are isolated. Lengths exclude the ground plane.
+- The two pairs total 7.35 µF nominal, 9.298 µF at ×1.10 ×1.15. Only 0.702 µF remains
+  for other exposed loads. A short in either pair raises the upper screen to 15.62 or
+  12.27 µF respectively. Integrating the pair curves gives 34.86/37.89 µC at
+  5/5.5 V versus 46.49/51.14 µC at constant upper capacitance. This omits
+  switch charge and any enabled load. Verify total attach charge, repeats and recovery.
+- [Routed check](../research/rev-2.0-usb-input.md#verification) covers placement, case,
+  current paths and pin sensitivity. The severe cold sweep reaches 58.78 W and 57.29 µJ
+  per resistor. Compare with the [Vishay single pulse](https://www.vishay.com/docs/20115/crcwhp.pdf)
+  p.5, 100 W for 1 µs. Peak and energy alone cannot qualify the waveform or repetition.
+
+### Pressure sensor assembly margin
+
+[BMP581 pp.69,71](../../hardware/rev-2.0/build/reference/BMP581.pdf) specifies +25 µm per
+land edge, ≥200 µm spacing, no mask under the package, 20 µm horizontal clearance and
+≥25 µm solder height after reflow. MSL 1, room-temperature storage at 20 °C before
+soldering, Pb-free, tested up to three cycles. Avoid excess paste. The [family guide
+p.5](../../hardware/rev-2.0/build/reference/bst-bmp5xy-hs000.pdf) names BMP580 for
+≥60 µm foil and six cycles. Keep the BMP581-specific limits.
+
+[Actual copper and opening](../research/rev-2.0-land-exposure.py) at 2.10 mm maximum
+body size, combined lateral offset left after rotation and 20 µm clearance per side.
+
+| Mask opening | 0° | 1° | 2° | Extra exposed copper | Uniform 25 µm film / nominal print volume |
+|---|---:|---:|---:|---:|---:|
+| 2.20 mm as drawn | 30 µm | 11.8 µm | −6.0 µm | 0.350 mm² | 34.0% |
+| 2.30 mm comparison | 80 µm | 61.8 µm | 44.0 µm | 0.450 mm² | 36.5% |
+
+The film estimate spreads metal over all exposed copper. Actual joint shape, paste
+transfer and metal content are unknown. Keep the maker drawing until the assembler's
+combined placement, rotation and mask tolerance and resulting height are established.
 
 ### Right-hand sensor island
 
@@ -102,12 +184,36 @@ The register distinguishes requirements, typical values, calculations and missin
 
 | Function and sources | Shared constraints |
 |---|---|
-| Display socket [J5](../../hardware/rev-2.0/build/reference/Kinghelm-M.pdf) p.1 and [panel](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf) p.7 | 24 contacts, 0.50 mm pitch, order and 12.50 mm nominal width agree. Socket recommends 0.28–0.32 mm thickness and 0.32–0.38 mm fingers. Tail is 0.27–0.33 mm thick with 0.25 mm fingers. Sorting thickness cannot resolve width. |
-| Rejected J5 alternative [Hirose FH34SRJ-24S](https://datasheet.lcsc.com/datasheet/pdf/b5b1193fc6596d55004598eba2d895d3.pdf?productCode=C324724#page=4) p.4 | Thickness fits. Fingers still need 0.27–0.33 mm. Lower housing changes the [fold](../research/rev-2.0-hardware-followup.md). |
+| Central display socket [J5](../../hardware/rev-2.0/build/reference/Kinghelm-M.pdf) rev M p.1 and [panel](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf) p.7 | Dual contact, 24 positions, 0.50 mm pitch, pin order and 12.50 mm nominal cable width agree. Tail thickness 0.27–0.33 mm vs recommended 0.28–0.32. Drawn finger 0.25 mm vs recommended 0.35 ±0.03. [Mating risk accepted](#display-cable-fit). |
 | [Panel](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf) pp.10–13, 29, 35 and [SSD1680](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf) p.23, §§11–12 | 2.2–3.7 V. [Maker](https://www.good-display.com/product/391.html) lists 10.5 mW refresh power. Neither that figure nor booster drive and off-time settings bound peak current. No guaranteed maximum sense threshold found in these sources. |
 | Display supply [Q1](../../hardware/rev-2.0/build/reference/Si1308EDL.pdf), [L2](../../hardware/rev-2.0/build/reference/SWPA4030S.pdf), [D2–D4 and input D5](../../hardware/rev-2.0/build/reference/MBR0530T1.pdf) | Display coil 47 µH, 720 mA thermal and 950 mA saturation references. Neither sets display current. Check gate drive, 2.2 Ω sense resistor RMS limit about 168 mA at nominal rated power, diode stress and charge pump capacitance under bias. D5 is outside the booster. |
 | User-installed radar J6, [LD2410S](../../hardware/rev-2.0/build/reference/LD2410S-v1.04.pdf) or [LD2412](../../hardware/rev-2.0/build/reference/LD2412-v1.01.pdf) | J6.8 supplies the first from switched 3.3 V. J6.7 supplies the second from switched 5 V. Both use nominal 3.3 V serial signals. Preserve case clearance, antenna keepout and mutually exclusive population. |
 | [Reset and setup SW1/SW2](../../hardware/rev-2.0/build/reference/SKRTLBE010.pdf), [lands](../../hardware/rev-2.0/build/reference/SKRT.pdf), [indicator D1](../../hardware/rev-2.0/build/reference/Everlight-19-337.pdf) pp.3–4 | Peg-free switches, 0.40 mm maximum travel to ON, 0.15 mm nominal case clearance. Verify printed return. Common-anode LED, 25 mA continuous rating per die at table conditions. 330 Ω red, 100 Ω green/blue. Green/blue forward voltage can exceed the supply at the data-sheet test current. Check useful brightness on a prototype. |
+
+### Display cable fit
+
+**[Mating risk accepted](../decisions.md#rev-20-display-cable-acceptance-on-15-december-2026) for this pair.** The [socket drawing](../../hardware/rev-2.0/build/reference/Kinghelm-M.pdf)
+p.1 gives no minimum contact overlap. The 0.15 mm solder tail cannot establish the internal
+contact width. A centred 0.25 mm finger leaves 0.05 mm less per side than the recommended
+nominal. Recheck on a changed tail or socket. Solder quality remains separate.
+
+| Check | Evidence and consequence |
+|---|---|
+| Entry | Socket dimension B is 12.55 ±0.05 mm. Against nominal 12.50 mm cable that leaves 0–0.10 mm total if B guides it. The [panel](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf) p.7 gives only general ±0.2 mm for unmarked dimensions. Side play and contact alignment remain unbounded by this comparison. |
+| Insertion | Socket depth 2.1 mm. Exposed length 3.66 ±0.30 and stiffener 6.0 ±0.5 mm exceed recommended minima 2.5 and 4.5 mm. Never close the empty lock. Rated 0.5 A per pin, 50 V, initial resistance ≤30 mΩ, ≥20 mating cycles. |
+| Fold | [PCB](../../hardware/rev-2.0/tools/gen_pcb.py) pin 1 at bottom, opening right. Socket centre y 16.75 vs free tail 16.80 mm. Flex can shift before seating. [Fold model](../../hardware/rev-2.0/tools/gen_models.py) at 14.0/14.3/14.6 mm length × 5.5/6/6.5 mm stiffener leaves ≥0.20 mm straight before stiffener and ≥0.60 mm beyond p.35 rear glue. Assumes 1.15 mm entry height and nominal case. |
+| Assembly | Rev M agrees with [26 PCB lands](footprints.md#kinghelm-kh-fpc05-h20smt-24p-qchf-j5-the-display-connector). Signal lands 0.25 × 1.30 mm, anchors 1.60 × 2.80 mm on 15.50 mm centres. Coplanarity limit equals 0.10 mm foil thickness. [Wetting remains open](ordering.md). |
+| Alternatives | [Hirose FH34SRJ-24S p.4](https://datasheet.lcsc.com/datasheet/pdf/b5b1193fc6596d55004598eba2d895d3.pdf?productCode=C324724#page=4) fits thickness but recommends 0.27–0.33 mm fingers and changes fold height. [FH12 p.10](https://atta.szlcsc.com/upload/public/pdf/source/20230906/D29E035364BF07B39CCB7BCC0D9E11CC.pdf#page=10) and [FH19SC p.5](https://datasheet.lcsc.com/lcsc/1912111437_HRS-Hirose-FH19C-6S-0-5SH-10_C424651.pdf#page=5) recommend 0.32–0.38 mm FPC fingers. FH12 also recommends 3.5 mm exposed minimum and 0.15 mm foil. [Molex 52746 p.2](https://www.molex.com/content/dam/molex/molex-dot-com/products/automated/en-us/salesdrawingpdf/527/52746/527460970_sd.pdf#page=2) shows 0.32–0.39 or 0.27–0.33 mm. None covers 0.25 mm. |
+
+Further J5 candidates screened against the **flex cable**, in mm. A stencil aperture or
+flat ribbon cable (FFC) width cannot qualify a printed flex (FPC).
+
+| Candidate and drawing | Reason to keep the current layout |
+|---|---|
+| [Omron XF2M-2415-1A p.1](https://omronfs.omron.com/en_US/ecb/products/pdf/xf2m.pdf) | Dual contact, 2.1 insertion and 0.25–0.35 thickness fit. FPC fingers still 0.32–0.38. Different lands (1.1 long, anchors 14.1 apart). |
+| [Kinghelm H1.0 QCHF p.2, 24-pin row](https://uploadcdn.oneyac.com/attachments/files/brand_pdf/kinghelm/DB/56/KH-FPC0.5-H1.0SMT-32P-QCHF.pdf#page=2) | 0.27–0.33 thickness fits. Fingers 0.27–0.33. The 0.25 callout is for paste. New footprint and fold. |
+| [JST FHY p.1](https://xonstorage.z8.web.core.windows.net/pdf/jst_10fhyrsm1gantflfsn_xonlink.pdf#page=1) and [Panasonic Y5BW, recommended FPC](https://uploadcdn.oneyac.com/attachments/files/brand_pdf/panasonic/con_eng_y5bw-1075794.pdf) | FHY specifies 0.35 conductors. Y5BW expects a shaped tail of width A + 2 (13.5 at 11.5 span), not the panel's straight 12.5 end. |
+| Würth WR-FPC, recommended FFC p.1 | [68712414522](https://www.we-online.com/components/products/datasheet/68712414522.pdf) shows 0.28–0.32 conductors. [149022](https://www.we-online.com/components/products/datasheet/687124149022.pdf), [182122](https://www.we-online.com/components/products/datasheet/687124182122.pdf), [183722](https://www.we-online.com/components/products/datasheet/687124183722.pdf) and [183622](https://www.we-online.com/components/products/datasheet/687124183622.pdf) in the same 687124 range show 0.27–0.33. No 0.25 FPC approval established. |
 
 ## Digital audit on the working board
 
@@ -118,7 +224,7 @@ for connectivity. The values below are electrical comparisons, not guaranteed wa
 
 ### Shared sensor bus
 
-At equal 3.3 V rails GPIO6 and GPIO7 accept a low up to 0.825 V and require a high of 2.475 V.
+At equal 3.3 V rails GPIO11 and GPIO7 accept a low up to 0.825 V and require a high of 2.475 V.
 The five [addresses](../../firmware/components/sensors/include/sensors/devices.h) are distinct.
 With 4.7 kΩ ±1.6% each line needs at most 0.725 mA sink at 3.3495 V. The high settles toward
 the island voltage. At 3.463 V main and 3.2505 V island the ideal high margin is 653 mV
@@ -141,23 +247,23 @@ and acknowledgements share the line limits. The ESP output table is high impedan
 Its typical 28 mA sink at 0.495 V and strongest drive is reassuring but does not prove VOL
 at every setting. Standard-mode 100 kHz permits 1 µs rise. Worst pull gives 247 pF by
 0.8473 RC. At a hypothetical 100 pF the rise is 405 ns. A change to 400 kHz would reduce
-the ceiling to 74 pF. Actual load is unextracted. SDA/SCL have 200.5/194.9 mm total copper
+the ceiling to 74 pF. Actual load is unextracted. SDA/SCL have 213.2/194.9 mm total copper
 and 158.8 mm parallelism reported by the audit. Retain 100 kHz and check all five identities,
 repeated reads, CRC where available and recovery under concurrent radio, audio and refresh.
 
-**Hold at reset.** The rail switches off while GPIO6 can acquire a pull-up before firmware.
-A typical 45 kΩ pull, 4.7 kΩ external and 95 Ω discharge at 3.307 V give 0.312 V above the
-island. That exceeds a 0.30 V pin limit in this simplified case. Leakage could change it.
-At 3.6 V keeping the difference within 0.30 V requires at least 52.53 kΩ internal ignoring
-discharge. Even 2.2 kΩ external requires 24.59 kΩ without a specified minimum. A stronger pull
-does not settle reset safety. [Firmware](../../firmware/components/board/src/board.cpp) releases
-the bus, disables internal pulls and holds switched signals on emergency shutdown. ESP-IDF
-6.1.1 gpio.c output disable selects GPIO control. A new reset, a failed call, flash delay
-or independent rail collapse is outside that proof.
+**Reset pull removed from SDA.** [C6 table 2-1 and note 5](../../hardware/rev-2.0/build/reference/ESP32-C6-v1.6.pdf)
+give GPIO11 no reset pull. GPIO6's optional MTCK pull formerly produced 0.312 V above the
+off rail at 3.307 V with typical 45 kΩ, R12 and 95 Ω discharge. Without it, aggregate
+injection must stay below 62.8 µA through 4.7 kΩ +1.6% for a 0.30 V difference.
+ESP-IDF 6.1.1 `i2c_common.c` configures standard I²C open drain with pulls disabled
+for this driver. [Rev 2 uses the GPIO matrix](../../firmware/components/sensors/src/sensor_task.cpp).
+Rev 1 retains LP I²C on GPIO6/7. Do not select pad JTAG. [Shutdown](../../firmware/components/board/src/board.cpp)
+uses the mapped pins. Verify ROM, restart, aggregate leakage, independent rail collapse
+and flash stalls separately. No eFuse change.
 
 ### Audio, display and radar
 
-- **Audio, hold.** GPIO4 and GPIO0 drive bit and word clocks through 100 Ω. Nominal high/low
+- **Audio, DC risk accepted, timing open.** GPIO4 and GPIO0 drive bit and word clocks through 100 Ω. Nominal high/low
   margins are 330/660 mV with the high-impedance output model. At 16 and 48 kHz with 64 clocks
   per frame, 40% of a bit leaves 390.6 and 130.2 ns, respectively. Subtract 75 ns data valid
   before flight and setup. [I²S driver](../../firmware/components/sensors/src/microphone.cpp)
@@ -165,14 +271,16 @@ or independent rail collapse is outside that proof.
   on the long clock lanes. Data shares 88.5 mm with WS and 64.9 mm with SCK. Only the selected
   slot is valid. Stop clocks low before rail removal. An extra delay cannot restore DC levels.
   Data into GPIO5 needs main/island ≤0.867 for high and ≥1.4 for low. Both margins are −330 mV
-  at equal 3.3 V. The 100 kΩ load is light but no lighter-load guarantee was found. Failure
-  could affect sound on all boards. No bit errors have been observed or ruled out.
+  at equal 3.3 V. The 100 kΩ load is light but no lighter-load guarantee was found. [Knowles SPH0645LM4H-B](https://www.knowles.com/docs/default-source/model-downloads/sph0645lm4h-b-datasheet-rev-c.pdf#page=3)
+  gives 0.70/0.30 in table 3 at 1.8 V. Even applying those ratios at equal 3.3 V would
+  miss both by 165 mV. Keep the [alternatives](../research/rev-2.0-sensor-interface.md) separate.
+  Failure could affect sound on all boards. No bit errors have been observed or ruled out.
 - **Display, narrow high margin.** GPIO20/15/17/16/8 drive data, clock, select, command and
   reset. The high guarantee and requirement both equal 0.8 times main, leaving zero specified
   margin even before ground offset. Low margin is 330 mV nominal. This warrants checking
-  powered operation and noise, not an automatic buffer. BUSY into GPIO11 has nominal 495 mV
+  powered operation and noise, not an automatic buffer. BUSY into GPIO6 has nominal 495 mV
   both ways at ±100 µA. The typical internal pull draws 73 µA when low, with no guaranteed minimum
-  resistance. A swap must keep total pull resistance ≥33 kΩ at 3.3 V for that test current
+  resistance. Keep total pull resistance ≥33 kΩ at 3.3 V for that test current
   and preserve the missing-panel timeout. The GPIO6 reset pull and firmware pull are settings
   of the same pad, not two resistors in parallel.
 - [SPI](../../firmware/components/display/src/esp_panel_bus.cpp) writes mode 0 at 4 MHz.
@@ -195,7 +303,7 @@ or independent rail collapse is outside that proof.
 
 - **Identification and straps.** GPIO2 with 4.7 kΩ to ground reads about 0.312 V with
   a typical 45 kΩ pull. Two reads and stored identity reject changes after enrollment.
-  A missing resistor on first boot can still select Rev 1 and drive BUSY. Keep the
+  A missing resistor on first boot can still select Rev 1 and drive BUSY as SDA, with IO11 configured as Qwiic enable. Keep the
   [unpowered verification on every unit](rev-2.0-bring-up.md). GPIO8 pulled high through
   10 kΩ supports GPIO9 low for download. Hold BOOT through reset sampling. GPIO4/5 affect
   unused SDIO timing. GPIO15 JTAG selection depends on fuses. Preserve default USB debug.
@@ -217,11 +325,72 @@ or independent rail collapse is outside that proof.
   consistent samples. Keep powered-off injection and withdrawal timing separate from packet integrity.
   GPIO21/22/23 drive green/red/blue with inverted 4 kHz PWM. Reset pulls point toward off.
 
+### Microphone data damping
+
+**16 December · R47 fitted in the design.** [TDK AN-000088 Fig. 1](https://invensense.tdk.com/wp-content/uploads/2016/02/AN-000088-I2S-Output-MEMS-Microphone-Flex-EVB.pdf#page=1)
+(online only, download failed) shows a direct flex output with only supply bypass.
+[AN-1003 p.5](../../hardware/rev-2.0/build/reference/AN-1003.pdf#page=5) addresses long PDM clock wires.
+[Adafruit](https://github.com/adafruit/Adafruit-I2S-MEMS-Microphone-Breakout-PCB/blob/main/Adafruit%20I2S%20MEMS%20Microphone%20Breakout%20-%20ICS-43434.sch)
+uses 68 Ω series and 47 kΩ to ground on the mic side. [C6 field report](https://github.com/tphakala/birdnet-go/discussions/1260#discussioncomment-17639583)
+supports feasibility only. TDK Table 5 gives neither SD output resistance nor SD edge time.
+
+U11.6 → R25 pull-down node → R47.2 is 2.63 mm. R47.1 → U4.5 includes TP14,
+111.77 mm of 0.20 mm track (109.42 mm back) and two vias. The original direct
+connection was 113.10 mm. [Source damping](https://www.ti.com/lit/an/scaa045a/scaa045a.pdf#page=5)
+targets driver plus resistor near line impedance. [Lossless line sweep](../research/rev-2.0-mic-line.py)
+uses 65–150 Ω, 0.6–0.8 ns one way, 15–200 Ω driver, 0.5–30 ns full ramp,
+3–20 pF endpoint. These bracket scenarios around the [clock estimates](rev-2.0.md#microphone-and-light-sensor),
+not extracted data-line limits. For direct/33/68/100 Ω, 36/2/0/0 of 288 cases
+recrossed 75% of a full step. Maximum extra settling to that threshold was
+0/1.58/3.07/4.67 ns. Halving 10 ps steps changed crossings by ≤5 ps.
+At 48 kHz, 130.2 ns less TDK's 75 ns leaves 55.2 ns before clock travel,
+data return, setup and uncertainty. Early recrossing alone proves no sampled error.
+
+R47 uses the same 100 Ω C25076 as the clocks. Lowest modeled peak of
+the four, one extra placement. Unknown drive, losses, clamps,
+clock coupling and idle periods limit inference. No series value fixes DC levels.
+
+Local route check against the pre-R47 working board preserved all 269 vias and
+145 existing footprints. Only the data traces and ground bend changed. ERC,
+DRC, schematic comparison, PCB audit, system register, enclosure and fabrication
+readback passed with library configuration warnings. 110 placements, 385 paste
+apertures. Repeat the full route and final checks before ordering.
+
+### Microphone alternatives
+
+**16 December 2026 · keep the ICS-43434 for five prototypes.** No verified drop-in found.
+[TDK pp.12–15](../../hardware/rev-2.0/build/reference/ICS-43434-v1.2.pdf#page=12)
+Fig. 8 connects two mics directly to a generic controller. Rev 2 uses the left one
+(L/R grounded). SD releases after bit 24. R25 discharges idle SD (100 kΩ, 33 µA
+at 3.3 V, 10 kΩ optional for faster discharge). Neither value restores driven levels.
+The 85 pF limit includes routing and inputs at 48 kHz (another idle mic adds ~6 pF).
+Fig. 12 short, same-layer, via-free connections apply to the 100 nF X7R or better
+bypass (C30), near supply and ground, plane connections beyond the capacitor.
+Keep clocks low when unpowered. Wake data starts after 32,768 clocks (32/10.7 ms
+at 16/48 kHz). Table 5 separately lists 20 ms to settled sensitivity.
+[ESP32-C6 p.65](../../hardware/rev-2.0/build/reference/ESP32-C6-v1.6.pdf#page=65)
+requires 0.75/0.25 high/low vs 0.65/0.35 output in TDK Table 5 (1.8 < VDD < 3.3 V).
+Equal 3.3 V is an illustrative comparison. No measured error rate or full rail guarantee.
+
+High/low below are fractions of supply. JLCPCB availability is a snapshot.
+Current ICS-43434 [C5656610](https://jlcpcb.com/partdetail/TDKInvenSense-ICS43434/C5656610) listed in stock. No reservation.
+
+| Alternative and evidence | Screening result |
+| --- | --- |
+| [INMP441](../../hardware/rev-2.0/build/reference/INMP441-v1.1.pdf#page=5) pp.4–5, 8, 10, 17 · [TDK](https://product.tdk.com/system/files/dam/doc/product/sw_piezo/mic/mems-mic/data_sheet/inmp441.pdf#page=5) | 3.3 V at 0.5 mA gives 0.90/0.10 (+495 mV both), at 1.7 mA only 0.70/0.30. Characterized only. 0.5–3.2 MHz covers both rates. Startup 2¹⁸ clocks, standby exit 2¹⁴. New 4.72 × 3.76 mm eight-pad layout with CHIPEN, 0.25 mm port and 0.5–1 mm board hole. [C5438445](https://jlcpcb.com/partdetail/TDKInvenSense-INMP441/C5438445) unavailable. |
+| [ICS-43432](../../hardware/rev-2.0/build/reference/ICS-43432-v1.0.pdf#page=5) p.5 · [v1.3](https://product.tdk.com/system/files/dam/doc/product/sw_piezo/mic/mems-mic/data_sheet/ics-43432-data-sheet-v1.3.pdf#page=5) | 0.70/0.25 leaves −165/0 mV nominal, despite 150 pF at 3.072 MHz. 0.46–3.379 MHz, new 4 × 3 mm body. [C574021](https://jlcpcb.com/partdetail/TDKInvenSense-ICS43432/C574021) listed. Use v1.3 for corrected labels. |
+| [MSM261S3526Z0CM](../../hardware/rev-2.0/build/reference/MSM261S3526Z0CM.pdf#page=2) and [MSM261S4030H0R](../../hardware/rev-2.0/build/reference/MSM261S4030H0R.pdf#page=2) pp.2–4 | 1.6–3.6 V, normal 1–4 MHz. 3.5 × 2.65 mm gives 0.70/0.30. 4 × 3 mm lists both 0.90/0.10 and 0.70/0.30 without separating load conditions. [C966933](https://jlcpcb.com/partdetail/MEMS-MSM261S3526Z0CM/C966933) and [C2840615](https://jlcpcb.com/partdetail/3020642-MSM261S4030H0R/C2840615) unavailable. |
+| Same Sky [3526](../../hardware/rev-2.0/build/reference/CMM-3526D-261-I2S-TR.pdf) and [4030](../../hardware/rev-2.0/build/reference/CMM-4030D-261-I2S-TR.pdf) pp.1–2 | Both discontinued, 1.6–3.6 V, normal 1–4 MHz, 0.70/0.30. |
+| [Knowles Rev B](../../hardware/rev-2.0/build/reference/SPH0645LM4H-B-RevB.pdf#page=3) and [T5848](https://datasheet.lcsc.com/datasheet/pdf/d238399e4bf2efa674db85db7a27f06b.pdf?productCode=C20344623#page=7) | Knowles Rev C limits above, [C2686054](https://jlcpcb.com/partdetail/Knowles-SPH0645LM4HB/C2686054) unavailable. T5848 [C20344623](https://jlcpcb.com/partdetail/TDKInvenSense-T5848/C20344623) listed but 1.62–1.98 V needs new supply and translation. |
+| Infineon [IM69D130](../../hardware/rev-2.0/build/reference/IM69D130.pdf#page=7) and [IM72D128V01](../../hardware/rev-2.0/build/reference/IM72D128V01.pdf#page=7) pp.7–8 | 1.62–3.6 V, 0.70/0.30, 13 ns clock edges. [C6 raw PDM reception](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-reference/peripherals/i2s.html) adds software conversion without closing margins. |
+
+ICS-43432 v1.3, Knowles Rev C and T5848 remain online only after download failures.
+
 ## Combined operating envelope
 
 | State | What limits it | Consequence for changes |
 |---|---|---|
-| Connection and outage | 4.7 µF directly at USB, 2.2 µF via damping, 36.9 µF nominal on protected 5 V, 51.8 µF on main, before switched branches | Do not sum all as USB attach capacitance. Recheck breaker slew, hot leakage, reset timing and stored energy separately. |
+| Connection and outage | 5 µF directly at USB, 2.35 µF via damping, 36.9 µF nominal on protected 5 V, 51.8 µF on main, before switched branches | Do not sum all as USB attach capacitance. Recheck breaker slew, hot leakage, reset timing and stored energy separately. |
 | Sensor startup | 11 µF nominal directly on island and 1 µF through 4.7 Ω. At 20 V/ms the linear approximation needs 240 mA, leaving 60 mA before loads. 10–90% of 3.3 V at that slope takes 0.132 ms. | Fits pressure ramp window on paper. Verify actual slope over the humidity sensor range and load startup. A 1 s firmware wait cannot change electrical rise. |
 | Sensing | CO₂ pulse leaves 95 mA of regulator rating. The 100 mA humidity heater would break the budget. | Keep [heater disabled](../../firmware/components/sensors/include/sensors/sht45.h). Do not treat gas average or light typical as peak bounds. |
 | Provisioning and live display | At 3.868 V in, 80% efficiency, 10 mA bias, 3.463 V out, allowed panel steps are 543/481/602 mA bare/LD2410S/LD2412. Limits are 1.5 A bare and provisional breaker floor for radar, with a capable source. | A hypothetical 500 mA pulse misses by about 22 mA at the 3.3 V radar input budget. A receiver adds demand. Neither panel peak nor breaker operation at 5 V is established. Maintain [admission policy](../decisions.md#rev-20-display-and-radar-power-on-2026-12-15). |
@@ -243,20 +412,18 @@ and [recovery calculation](../research/rev-2.0-recovery.py) intentionally test d
 
 ## Verification boundary
 
-In a disposable copy ERC and intended netlist agreed on 135 parts and 65 nets. Routed DRC had
+On the four-capacitor board ERC and intended netlist agreed on 137 parts and 67 nets. Routed DRC had
 zero errors, zero opens and zero schematic differences. Library configuration warnings remain.
-Layout audit and fabrication readback passed, including 107 placements, 379 paste apertures and
+Layout audit and fabrication readback passed, including 109 placements, 383 paste apertures and
 11 archive files. Pin mapping was compared using module table 3-1, netlist, PCB pads and firmware.
 These checks share design inputs and do not independently prove the component models.
 In-memory changes to the audio pin assignment, microphone land width and sensor data pull-up
-were detected separately. All 52 PDFs matched their manifest hashes. The online addresses
+were detected separately. All 52 original PDFs matched their manifest hashes. The online addresses
 are retrieval leads and may now serve another revision. The assembly review still needs the
 display socket process envelope. The separate Nexperia SOD128 drawing could not be archived
 from its [public link](https://assets.nexperia.com/documents/package-information/SOD128.pdf).
 The diode data sheet includes the package and soldering figures on p.8.
-No change to the board, firmware, enclosure, operating restrictions or order status in this audit.
-No reroute, live firmware run, fresh enclosure generation, oscilloscope, equipment or supplier
-approval assumed. Physical signal integrity, actual failure rate and the open bounds above remain
+The USB and reset changes passed local design checks. No hardware run or supplier approval. Physical signal integrity, actual failure rate and the open bounds above remain
 unknown. No freeze exists to invalidate.
 
 ## Local document index
@@ -292,6 +459,15 @@ the manufacturer's document through another host. The receiver is only a compari
 | U13 U14 | [SLUA271C](../../hardware/rev-2.0/build/reference/SLUA271C.pdf) | [Maker](https://www.ti.com/lit/an/slua271c/slua271c.pdf) | 21 |
 | U13 U14 | [tps25200](../../hardware/rev-2.0/build/reference/tps25200.pdf) | [Maker](https://www.ti.com/lit/ds/symlink/tps25200.pdf) | 31 |
 | U15 | [tps25947](../../hardware/rev-2.0/build/reference/tps25947.pdf) | [Maker](https://www.ti.com/lit/ds/symlink/tps25947.pdf) | 75 |
+| U11 alternative | [INMP441-v1.1](../../hardware/rev-2.0/build/reference/INMP441-v1.1.pdf) | [Mirror](https://raw.githubusercontent.com/SebGalina/FPVSoundLogger/main/resources/datasheet/INMP441.pdf) | 21 |
+| U11 alternative | [ICS-43432-v1.0](../../hardware/rev-2.0/build/reference/ICS-43432-v1.0.pdf) | [Mirror](https://atta.szlcsc.com/upload/public/pdf/source/20200601/C574021_122940D3829D056FB6264B5378355D36.pdf) | 20 |
+| U11 alternative | [SPH0645LM4H-B-RevB](../../hardware/rev-2.0/build/reference/SPH0645LM4H-B-RevB.pdf) | [Mirror](https://cdn-shop.adafruit.com/product-files/3421/i2S+Datasheet.PDF) | 12 |
+| U11 alternative | [MSM261S3526Z0CM](../../hardware/rev-2.0/build/reference/MSM261S3526Z0CM.pdf) | [Mirror](https://atta.szlcsc.com/upload/public/pdf/source/20210104/C966933_3269232C81BB891E12095FC7E88FC637.pdf) | 13 |
+| U11 alternative | [MSM261S4030H0R](../../hardware/rev-2.0/build/reference/MSM261S4030H0R.pdf) | [Mirror](https://dfimg.dfrobot.com/wiki/19409/SEN0526_i2s-mems-microphone_datasheet_v1.0.pdf) | 12 |
+| U11 alternative | [CMM-3526D-261-I2S-TR](../../hardware/rev-2.0/build/reference/CMM-3526D-261-I2S-TR.pdf) | [Maker](https://www.sameskydevices.com/product/resource/cmm-3526d-261-i2s-tr.pdf) | 8 |
+| U11 alternative | [CMM-4030D-261-I2S-TR](../../hardware/rev-2.0/build/reference/CMM-4030D-261-I2S-TR.pdf) | [Maker](https://www.sameskydevices.com/product/resource/cmm-4030d-261-i2s-tr.pdf) | 8 |
+| U11 alternative | [IM69D130](../../hardware/rev-2.0/build/reference/IM69D130.pdf) | [Maker](https://www.infineon.com/assets/row/public/documents/30/49/infineon-im69d130-datasheet-en.pdf) | 16 |
+| U11 alternative | [IM72D128V01](../../hardware/rev-2.0/build/reference/IM72D128V01.pdf) | [Maker](https://www.infineon.com/assets/row/public/documents/30/49/infineon-im72d128-datasheet-en.pdf) | 18 |
 | U16 | [tlv803e](../../hardware/rev-2.0/build/reference/tlv803e.pdf) | [Maker](https://www.ti.com/lit/ds/symlink/tlv803e.pdf) | 52 |
 | U17? | [TLV3501](../../hardware/rev-2.0/build/reference/TLV3501.pdf) | [Proposal](https://www.ti.com/lit/ds/symlink/tlv3501.pdf) | 33 |
 | U2 | [tps62932](../../hardware/rev-2.0/build/reference/tps62932.pdf) | [Maker](https://www.ti.com/lit/ds/symlink/tps62932.pdf) | 51 |

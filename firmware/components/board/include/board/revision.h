@@ -58,14 +58,14 @@ std::string_view to_string(Revision revision);
 inline constexpr std::string_view kFirstRevisionAwareFirmware = "0.9.0";
 
 // Reserve for the first signed release with Rev 2.0 power admission. Verify the
-// actual tag before release. Through 0.19.1 even the correct pin map is unsafe.
+// actual tag before release. Through 0.19.1 the SDA and BUSY pins are incompatible.
 inline constexpr std::string_view kFirstRevision2Firmware = "0.20.0";
 
 // The oldest release a board takes as an update, even a forced one (ota::set_version_floor):
 // nothing on revision 1.0; on revision 2.0 the first release with power admission; on a board this
 // firmware does not know, the first firmware that reads the board ID. Revision 1.0 firmware on a
-// 2.0 board drives IO11 (the panel's BUSY output there) and IO18 (the radar's serial input, whose
-// module may be unpowered) as outputs.
+// 2.0 board can drive the panel's BUSY output on IO6 and unpowered sensors on IO11,
+// as well as the radar input on IO18.
 std::string_view min_firmware(Revision revision);
 
 }  // namespace board

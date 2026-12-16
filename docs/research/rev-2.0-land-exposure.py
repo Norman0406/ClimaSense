@@ -4,12 +4,13 @@ Measure intersections of copper outside nominal lands with the plotted mask
 openings at three devices. Report the distance to other tracks, vias and
 filled GND, excluding pads (checked separately by DRC). Distances in mm.
 """
+from math import cos, radians, sin
 from pathlib import Path
-
-import pcbnew as pcb
 import wx
 
 wx.DisableAsserts()
+import pcbnew as pcb
+
 board = pcb.LoadBoard(str(Path(__file__).resolve().parents[2] / "hardware/rev-2.0/climasense.kicad_pcb"))
 front = pcb.F_Cu
 
@@ -50,6 +51,24 @@ for ref in ("U2", "U5", "U8"):
     extra = combine(fills + [poly(t) for t in local])
     extra.BooleanSubtract(combine(poly(pad) for pad in pads))
     print(ref, "total exposed additional copper mm2", area(mask, extra))
+    if ref == "U8":
+        # Compare the actual opening with a 50 um per-edge expansion, in memory.
+        # BMP581 pp.69,71. The volume equivalent is NOT an achieved joint height.
+        windows = [pad for pad in footprint.Pads() if pad.IsOnLayer(pcb.F_Mask)]
+        assert len(windows) == 1 and len(pads) == 10
+        width = windows[0].GetSize().x/1e6
+        assert windows[0].GetSize().y == windows[0].GetSize().x
+        lands = sum(poly(pad).Area() for pad in pads)/1e12
+        deposits = sum(poly(pad, pcb.F_Paste).Area() for pad in pads)/1e12
+        for expansion in (0, 50000):
+            opening = poly(windows[0], pcb.F_Mask, expansion)
+            span = width + 2*expansion/1e6
+            margins = [span/2 - 1.05*(cos(radians(a))+sin(radians(a))) - .020
+                       for a in (0, 1, 2)]
+            wet = lands + area(opening, extra)
+            print("U8 opening mm", round(span, 3), "remaining offset um at 0/1/2 deg",
+                  [round(1000*m, 2) for m in margins], "exits mm2", area(opening, extra),
+                  "uniform 25 um film / 100 um print", round(.025*wet/(.100*deposits), 4))
     for pad in pads:
         # U8 has a combined opening. Clip each of its ten 0.175 mm exits
         # separately. The total above always uses the actual mask polygon.

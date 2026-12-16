@@ -51,3 +51,12 @@ U7,Sensirion_Gas_Sensors_Datasheet_GAS_SGP4x_Design-In_Guide_D1.pdf,Maker,5,05a9
 U8,BMP581.pdf,Maker,75,ddcf4202c4fdf2ab6ad86f22b67ba4d2471d76b9ce510397cacfe398400ab439,https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp581-ds004.pdf
 U8,bst-bmp5xy-hs000.pdf,Maker,21,f551f3226712b34592c448cae77d589fdaccf9361db23eb59a0c4eca2e2c1cb3,https://www.bosch-sensortec.com/media/boschsensortec/downloads/handling_soldering_mounting_instructions/bst-bmp5xy-hs000.pdf
 U8,bst-bmp5xy-sp000-04.pdf,Maker,11,b14ae96d45a536f6ee52322206235a009c3d2593e0672ecce6b16713e70e3123,https://www.bosch-sensortec.com/media/boschsensortec/downloads/shipment_and_packaging_details/bst-bmp5xy-sp000.pdf
+U11 alternative,INMP441-v1.1.pdf,Mirror,21,ddcc8ac55f9ff15e93760b5d01814bccbef0cebbb3857e0fb3954b2b4973d150,https://raw.githubusercontent.com/SebGalina/FPVSoundLogger/main/resources/datasheet/INMP441.pdf
+U11 alternative,ICS-43432-v1.0.pdf,Mirror,20,23c10eae2133eeababd8d149750f662a7a63d5767c549b946253f6496af7aad3,https://atta.szlcsc.com/upload/public/pdf/source/20200601/C574021_122940D3829D056FB6264B5378355D36.pdf
+U11 alternative,SPH0645LM4H-B-RevB.pdf,Mirror,12,02c785f8df691fab61f9ba8419483a1ea7f17d7f2d9aa22977b8e962c875f25f,https://cdn-shop.adafruit.com/product-files/3421/i2S+Datasheet.PDF
+U11 alternative,MSM261S3526Z0CM.pdf,Mirror,13,9d1df51d2098050d9a23601e55294d4cdc7c52b8a8c5c24a290996cb06150443,https://atta.szlcsc.com/upload/public/pdf/source/20210104/C966933_3269232C81BB891E12095FC7E88FC637.pdf
+U11 alternative,MSM261S4030H0R.pdf,Mirror,12,bd2a5507eea390942ea60707b418bcfddb3ff41e561ed2e69c63a80ca2390cd5,https://dfimg.dfrobot.com/wiki/19409/SEN0526_i2s-mems-microphone_datasheet_v1.0.pdf
+U11 alternative,CMM-3526D-261-I2S-TR.pdf,Maker,8,10f4f08ac3c3840efa81fb876e32e03a92fe0d690fa89c5ebbd85477f49d12f5,https://www.sameskydevices.com/product/resource/cmm-3526d-261-i2s-tr.pdf
+U11 alternative,CMM-4030D-261-I2S-TR.pdf,Maker,8,4ec53cb0fde9393c22949458cab9d929ebb43a91265456badc4d3edccdaa111e,https://www.sameskydevices.com/product/resource/cmm-4030d-261-i2s-tr.pdf
+U11 alternative,IM69D130.pdf,Maker,16,7d6c2bebd1da22cec7376747a6cad97b2d1548825e917f51ba3b73939bd8b541,https://www.infineon.com/assets/row/public/documents/30/49/infineon-im69d130-datasheet-en.pdf
+U11 alternative,IM72D128V01.pdf,Maker,18,234f5b161f207b36ffd072b143e29fe1ad869cccf8b1de98520ebdcbdc5c2492,https://www.infineon.com/assets/row/public/documents/30/49/infineon-im72d128-datasheet-en.pdf

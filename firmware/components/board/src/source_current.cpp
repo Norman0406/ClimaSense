@@ -59,6 +59,17 @@ std::string_view to_string(SourceCurrent current)
     return "unknown";
 }
 
+std::string_view to_string(PowerMode mode)
+{
+    switch (mode) {
+    case PowerMode::Restricted: return "restricted";
+    case PowerMode::SetupOnly: return "setup_only";
+    case PowerMode::TypeC: return "usb_c";
+    case PowerMode::DedicatedUsbA: return "dedicated_usb_a";
+    }
+    return "unknown";
+}
+
 SourceCurrent SourceTracker::feed(SourceCurrent reading)
 {
     if (reading == SourceCurrent::Unknown) {

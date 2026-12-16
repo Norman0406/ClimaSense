@@ -2,6 +2,46 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 microphone data on 16 December 2026
+
+Norman accepts the [digital level uncertainty](hardware/rev-2.0-system.md#microphone-data-damping)
+for five prototypes. Keep the ICS-43434 microphone (U11) and ESP32-C6 (U4)
+without an active receiver. Both nominal worst-case margins are −330 mV.
+Sound readings could be unreliable on every board. Similar builds work, but
+no ClimaSense board has been measured. Use 100 Ω at the microphone to damp
+reflections on the 113 mm data path. It cannot restore voltage margins.
+
+Test both rates on each board with quiet and repeatable sound. Disable capture
+on failure. Revisit for errors, a changed part, supply or route, or a larger batch.
+This acceptance excludes clock timing, unpowered operation, assembly and port fit.
+
+## Rev 2.0 reset pull on 15 December 2026
+
+Under delegated engineering authority, [exchange sensor data and display BUSY](images/rev-2.0/sensor-reset.svg)
+at the processor. GPIO6 can enable a pull before software runs. The panel shares
+main power and already needs a pull-up. GPIO11 has no documented reset pull.
+Use standard I²C at 100 kHz on Rev 2 only. No new parts or eFuse changes.
+Revisit for changed reset defaults, external JTAG, controller use or panel pull load.
+Verify R22 and every image before boot. See the [register](hardware/rev-2.0-system.md#shared-sensor-bus).
+
+## Rev 2.0 series USB input capacitors on 15 December 2026
+
+Norman approved the [pictured layout and local reroute](images/rev-2.0/usb-input-routed.svg).
+Keep damping and use separate series pairs before the input breaker. Two extra
+placements interrupt the sustained fault path from any one shorted capacitor.
+Revisit for changed parts, flex, source or contact assumptions. This does not accept
+USB-C transients, excess fault capacitance, a short across a pair or repeated pulse stress.
+See the [register](hardware/rev-2.0-system.md#usb-input-fault-protection).
+
+## Rev 2.0 display cable acceptance on 15 December 2026
+
+Norman accepts the [mating risk](hardware/rev-2.0-system.md#display-cable-fit) for all five
+GDEY0213B74 panels with Kinghelm KH-FPC0.5-H2.0SMT-24P-QCHF (J5). The fingers are narrower
+than recommended and thickness ranges only partly overlap. Intermittent or absent display
+contact may require a board revision. Keep this pair because the alternatives checked
+also miss the drawn width. This covers FLEX mating uncertainty only. Keep solder, assembly
+and fold checks. Reopen on a part, drawing or geometry change, damage, binding or actual failures.
+
 ## Rev 2.0 button, cable and power follow-up on 15 December 2026
 
 The [hardware follow-up](research/rev-2.0-hardware-followup.md) records the calculations and limits. Use the approved peg-free Alps SKRTLBE010 pair 0.07 mm farther inward, full lands and a reinforced case tab. Revisit on a switch substitution, an assembly change or a failed travel check. Model a free tail bend that preserves the stiffener. Do not infer contact compatibility from this model.

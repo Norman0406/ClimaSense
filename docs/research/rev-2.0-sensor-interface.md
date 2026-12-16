@@ -1,5 +1,7 @@
 # Rev 2.0 microphone and sensor interface proposal
 
+Historical proposal. GPIO6 now carries display BUSY. See the [current microphone comparison](../hardware/rev-2.0-system.md#microphone-alternatives).
+
 Engineering proposal for MIC and SDA from the [hardware follow-up](rev-2.0-hardware-followup.md).
 The numbers below describe a proposed change to the board based on 270068a. They do
 not qualify the existing layout. Run [the corner checks](rev-2.0-sensor-interface.py)
@@ -84,6 +86,6 @@ on during programming. It cannot establish suspend compliance.
 
 The [INMP441](https://jlcpcb.com/partdetail/TDKInvenSense-INMP441/C5438445)
 had no indicated stock and would change the port. The [T5848](https://datasheet.lcsc.com/datasheet/pdf/d238399e4bf2efa674db85db7a27f06b.pdf?productCode=C20344623#page=7)
-and [SPH0645](https://datasheet.lcsc.com/datasheet/pdf/3a28cfcba86d55eac4233da6e21d4721.pdf?productCode=C22444462)
+and [SPH0645](https://www.knowles.com/docs/default-source/model-downloads/sph0645lm4h-b-datasheet-rev-c.pdf#page=3)
 give 0.7 times supply high, still short of 0.75. Retaining the discontinued
 microphone leaves stock, acoustic port and assembly process checks open.

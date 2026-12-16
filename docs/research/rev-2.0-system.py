@@ -65,9 +65,9 @@ def register(pads, *, full=False):
 def pin_check(pads):
     # ESP32-C6-WROOM-1 v1.4 table 3-1. Order is module pins 4..27, excluding NC 22.
     gpio = [4, 5, 6, 7, 0, 1, 8, 10, 11, 12, 13, 9, 18, 19, 20, 21, 22, 23, 15, 17, 16, 3, 2]
-    fields = ("mic_sck mic_sd i2c_sens_sda i2c_sens_scl mic_ws cc_sense epd_rst sens_en epd_busy "
+    fields = ("mic_sck mic_sd epd_busy i2c_sens_scl mic_ws cc_sense epd_rst sens_en i2c_sens_sda "
               "usb_dn usb_dp button radar_tx radar_rx epd_mosi led_g led_r led_b epd_sck epd_cs epd_dc radar_en id").split()
-    nets = ("MIC_SCK_MCU MIC_SD I2C_SDA I2C_SCL MIC_WS_MCU CC_SENSE EPD_RST SENS_EN EPD_BUSY "
+    nets = ("MIC_SCK_MCU MIC_SD EPD_BUSY I2C_SCL MIC_WS_MCU CC_SENSE EPD_RST SENS_EN I2C_SDA "
             "USB_DN USB_DP BOOT RADAR_RX RADAR_TX EPD_MOSI LED_G LED_R LED_B EPD_SCK EPD_CS EPD_DC RADAR_EN BOARD_ID").split()
     text = (ROOT / "firmware/components/board/include/board/pins.h").read_text(encoding="utf8")
     block = text.split("PinMap kPinsRev2_0{")[1].split("};")[0]
@@ -88,11 +88,14 @@ def check_roles(by_ref):
         ("R14", "4.7R", "+3V3_SENS SGP_VDD"), ("C11", "1uF", "SGP_VDD GND"),
         ("R15", "100k", "RADAR_EN GND"), ("R20", "100k", "+3V3 EPD_CS"),
         ("R21", "100k", "SENS_EN GND"), ("R22", "4.7k", "BOARD_ID GND"),
-        ("R25", "100k", "MIC_SD GND"), ("R29", "100R", "MIC_SCK_MCU MIC_SCK"),
+        ("R25", "100k", "MIC_SD_SRC GND"), ("R47", "100R", "MIC_SD MIC_SD_SRC"),
+        ("R29", "100R", "MIC_SCK_MCU MIC_SCK"),
         ("R30", "100R", "MIC_WS_MCU MIC_WS"), ("R38", "26.1k", "+5V PG_SENSE"),
         ("R39", "10k", "PG_SENSE GND"), ("R40", "47k", "+5V BUCK_EN"),
         ("R41", "33k", "BUCK_EN GND"), ("R42", "1.65k", "IN_LIM GND"),
         ("R45", "1R", "VBUS USB_DAMP"), ("R46", "1R", "VBUS USB_DAMP"),
+        ("C42", "10uF/25V", "VBUS IN_PAIR"), ("C46", "10uF/25V", "IN_PAIR GND"),
+        ("C45", "4.7uF/50V", "USB_DAMP DAMP_PAIR"), ("C47", "4.7uF/50V", "DAMP_PAIR GND"),
     ):
         rows = by_ref.get(ref, [])
         if sorted(p["net"].lstrip("/") for p in rows) != sorted(pair.split()) or rows[0]["value"] != value:
@@ -129,6 +132,19 @@ def screens(pads):
         node = " to ".join(sorted(p["net"].lstrip("/") for p in rows if p["net"] != "GND"))
         caps[node] = caps.get(node, 0) + float(number) * (.001 if unit == "n" else 1)
     print("Nominal uF by node or floating pair", {k: round(v, 4) for k, v in sorted(caps.items())})
+    # A third terminal at either midpoint invalidates the series and fault model.
+    for node, pair in (("IN_PAIR", {"C42", "C46"}), ("DAMP_PAIR", {"C45", "C47"})):
+        if {p["ref"] for p in pads if p["net"].lstrip("/") == node} != pair:
+            raise ValueError(f"Unexpected connection at {node}")
+    direct, damped = caps["IN_PAIR"], caps["DAMP_PAIR"]
+    other = caps.get("VBUS", 0) + caps.get("USB_DAMP", 0)
+    for case, a, b in (("healthy", 2, 2), ("direct short", 1, 2), ("damped short", 2, 1)):
+        nominal = direct/a + damped/b + other
+        upper = nominal * 1.10 * 1.15
+        print(case, "USB ceramics nominal / upper uF, residual to 10 uF",
+              *(round(x, 4) for x in (nominal, upper, 10-upper)))
+        if case == "healthy" and upper >= 10:
+            raise ValueError("No margin for other exposed capacitance")
     apertures = [p for p in pads if p.get("area_ratio")]
     for thickness in (FOIL, .12):
         worst = min(apertures, key=lambda p: p["area_ratio"])
@@ -143,8 +159,8 @@ def screens(pads):
                                           .8*main-.7*island, .3*island-.1*main)])
     # Reducing pull-up resistance improves off-state voltage but costs sink current.
     for r in (4700, 3300, 2200):
-        print(r, "ohm: max pF at 1 us, mA at zero, required minimum reset pull kOhm",
-              round(min(400, 1e6/(.8473*1.016*r)), 1), round(3349.5/(.984*r), 3), round(11*r*1.016/1000, 2))
+        print(r, "ohm: max pF at 1 us, mA at zero, off-state uA at 0.30 V",
+              round(min(400, 1e6/(.8473*1.016*r)), 1), round(3349.5/(.984*r), 3), round(3e5/(r*1.016), 2))
     # Linear full-rail equivalent. The SHT45 constraint is local to its operating range.
     c = caps["+3V3_SENS"] + caps["SGP_VDD"]
     print("Island linear ramp at 20 V/ms: 10-90% ms, capacitive mA, remaining mA before load",
