@@ -83,6 +83,18 @@ The register distinguishes requirements, typical values, calculations and missin
 
 ### USB source and recovery checks
 
+- [J1 drawing p.2](../../hardware/rev-2.0/build/reference/HRO-revA.pdf#page=2).
+  Peg pitch 5.78 mm, row to edge 5.79 mm nominal. Board 5.78 and 5.80 mm.
+  Check the placement preview against both holes and all four shell lands.
+  The CPL origin is 1.394 mm above the board footprint origin.
+- [Type-C 2.5 p.153](../../hardware/rev-2.0/build/reference/USB-Type-C-2.5.pdf#page=153).
+  Receptacle VBUS to GND ≤10 µF outside Attached.SNK. The 9.298 µF
+  capacitor screen below excludes other exposed loads and switch turn-on.
+- [U15 pp.9–10](../../hardware/rev-2.0/build/reference/tps25947.pdf#page=9).
+  Typical rising/falling 1.20/1.09 V gives raw enable 4.34/3.94 V,
+  output power good 4.33/3.93 V and raw overvoltage 6.36/5.78 V.
+  Use the [corner limits and ramp calculation](../research/rev-2.0-usb-input.md)
+  for startup. At 0.2 V/ms, 36.9 µF draws 7.38 mA before active loads.
 - [Type-C 2.5 pp.185–187,247,250](../../hardware/rev-2.0/build/reference/USB-Type-C-2.5.pdf#page=186).
   Ordinary source attachment waits for safe-low VBUS and stable single CC
   (100–200 ms debounce). The 0–275 ms turn-on window does not set a minimum
