@@ -817,13 +817,9 @@ PLACEMENT.update({
     "D2": (54.9, 22.4, 270),      # switch node to VGH, upright: anode down on the switch node, cathode up
     "C26": (54.9, 27.0, 270),     # 4.7 uF charge pump capacitor, upright: switch node up, pump node down
     "Q1": (57.8, 25.0, 180),      # MOSFET: drain left, source top right, gate bottom right
-    # 2.2 ohm sense resistor, upright, right of the source pin: sense pad level with that pin,
-    # ground pad and its via above.
-    "R19": (59.9, 23.84, 90),
-    # 1 Mohm gate pull-down, upright, on the gate line below R19: gate pad on the line, ground pad
-    # and its via below. It only holds the gate low while the panel does not drive it. At x 60.0, 0.1 mm
-    # right of R19, since 2026-12-08: D3's ground land stands below its via (see D3).
-    "R18": (60.0, 26.16, 270),
+    # Larger display booster lands clear the bracket post and the two ground vias.
+    "R19": (61.075, 22.875, 90),
+    "R18": (60.90, 25.50, 0),
     # VGL to the charge pump, under the inductor: pump node right, VGL left. At y 28.8 since 2026-12-08
     # (Norman), with D3 and C28: their lands 0.4 mm from +5V's straight run at y 30.0 (0.2 at y 29.0);
     # its courtyard stays 0.32 mm clear of L2's.
@@ -834,7 +830,7 @@ PLACEMENT.update({
     # +5V: its ground land lay below +5V on the top layer and its via below the six lines to the island
     # on the bottom, and its ground reached the converter's input capacitor C25 only by 31 mm round +5V's
     # corner (13.7 mm since). x 58.35 keeps its courtyard 0.03 mm clear of C26's; that puts the ground
-    # land at x 60.0, hence R18 there.
+    # land at x 60.0, directly below the shared ground via.
     "D3": (58.35, 28.8, 180),
     # The seven 1 uF capacitors of J5's upper pins in a row along the top, 1.6 mm apart, the pad
     # that carries the voltage towards the pins. From the left in the order of their pins from the
@@ -1139,8 +1135,8 @@ PREROUTED = PREROUTED + EPD_LINES
 # board; drawn again on 2026-11-24 for its place below the display lines).
 # Input: C25's supply pad drops straight into the inductor's. Switch node: 0.3 mm wide, straight
 # from the inductor into the MOSFET's drain along y 25.0, with a stub of 0.95 mm up into the
-# diode D2 and one of 1.05 mm down into the charge pump capacitor C26. Source: 1.2 mm into the
-# sense resistor R19, whose ground pad has its via right above it; C25's ground pad has its via
+# diode D2 and one of 1.05 mm down into the charge pump capacitor C26. Source: 2.59 mm into the
+# sense resistor R19, whose ground via is to its left; C25's ground pad has its via
 # beside it. The bottom layer under the switch node, the MOSFET and R19 stays ground
 # (DISPLAY_GROUND_AREAS).
 # Sense line (no current) and gate line run from R19 and from the gate pin to the right, then up
@@ -1170,17 +1166,20 @@ BOOST = (
         (0.3, ((54.9, 25.0), (54.9, 26.05))),
     )),
     dict(net="EPD_RESE", pads=("Q1.2", "R19.1", "J5.3"), tracks=(
-        (0.3, ((58.69, 24.35), (59.9, 24.35))),
-        (0.2, ((59.9, 24.35), (60.3, 24.35), (60.5, 24.15), (60.5, 21.8), (60.8, 21.5), (_J5, 21.5))),
+        (0.3, ((58.69, 24.35), (59.4, 24.35), (59.9, 23.85), (61.075, 23.85))),
+        (0.2, ((61.075, 23.85), (61.8, 23.85), (62.1, 23.55), (62.1, 21.8), (62.4, 21.5), (_J5, 21.5))),
     )),
-    dict(net="GND", pads=("R19.2",), vias=((59.9, 22.5),), tracks=((0.3, ((59.9, 23.33), (59.9, 22.5))),)),
+    dict(net="GND", pads=("R19.2",), vias=((59.6, 22.8),), tracks=(
+        (0.3, ((59.6, 22.8), (60.775, 22.8), (61.075, 22.5), (61.075, 21.9))),
+    )),
     dict(net="EPD_GDR", pads=("Q1.1", "R18.1", "J5.2"), tracks=(
-        (0.2, ((58.69, 25.65), (60.0, 25.65))),
-        (0.2, ((60.0, 25.65), (60.6, 25.65), (60.9, 25.35), (60.9, 22.3), (61.2, 22.0), (_J5, 22.0))),
+        (0.2, ((58.69, 25.65), (59.45, 25.65), (59.6, 25.5), (60.05, 25.5))),
+        (0.2, ((60.05, 25.5), (60.05, 25.1), (60.35, 24.8), (62.1, 24.8),
+               (62.5, 24.4), (62.5, 22.3), (62.8, 22.0), (_J5, 22.0))),
     )),
     # R18's ground via, which D3's ground land joins from below (2026-12-08)
     dict(net="GND", pads=("R18.2", "D3.1"), vias=((60.0, 27.6),), tracks=(
-        (0.3, ((60.0, 26.67), (60.0, 27.6))),
+        (0.3, ((61.75, 25.5), (61.75, 26.95), (61.1, 27.6), (60.0, 27.6))),
         (0.4, ((60.0, 28.8), (60.0, 27.6))),
     )),
     dict(net="EPD_PUMP", pads=("C26.2", "D3.2", "D4.1"), tracks=(
@@ -2416,7 +2415,7 @@ PREROUTED = PREROUTED + C17_FEED
 #   sheets and catalogues carry the table.
 # - onsemi, MBR0530T1G, case 425 (SOD-123) issue H, "Recommended mounting footprint": 0.91 x 1.22, the
 #   centres 3.27 mm apart; KiCad's 0.90 x 1.20, 3.30 apart.
-# - Yageo, AC0402 (R19), "Chip resistors mounting", table 1: 0.50 x 0.60, gap 0.50.
+# - Yageo RC0603 (R18), "Chip resistors mounting", table 1: 0.90 x 0.80, gap 0.80.
 # - Yageo, PT0603 (R31, 2026-12-13), the same table (V.10 of 2018-02-13, reflow; the PT series' data
 #   sheet V.3 refers to it): 0603 A 2.6 over all, B 0.8 gap, C 0.9 land length, D 0.8 width: 0.90 x
 #   0.80, centres 1.70 mm apart; KiCad's 0.80 x 0.95, gap 0.85, 2.45 over all.
@@ -2440,8 +2439,9 @@ LANDS = {
     "C82046": (1.65, 1.635, 0.91, 1.22),                                                      # onsemi MBR0530T1G
     # Yageo RT0402 (mounting table 1).
     **{code: (0.51, 0.50, 0.50, 0.60) for code in ("C852585", "C852538", "C728557", "C190095")},
-    "C226973": (0.51, 0.50, 0.50, 0.60),                                                      # Yageo AC0402 (R19)
-    "C313850": (0.9125, 0.975, 0.95, 1.45),  # Vishay 20115, CRCW0805-HP reflow
+    "C105578": (0.825, 0.85, 0.90, 0.80),    # Yageo RC0603, mounting table 1
+    "C2078808": (0.9125, 0.975, 0.95, 1.45),  # Vishay 20043 p.9, CRCW0805-HP e3
+    "C313850": (0.9125, 0.975, 0.95, 1.45),  # Vishay 20043 p.9, CRCW0805-HP e3 reflow
     "C858654": (0.825, 0.85, 0.90, 0.80),                                                     # Yageo PT0603 (R31)
 }
 UNI_ROYAL_0402 = (0.51, 0.475, 0.45, 0.50)
@@ -2582,7 +2582,6 @@ for _ref, _was, _now in (("R1", (31.8, 24.5), (31.8, 24.535)), ("R2", (34.8, 22.
                          ("R4", (38.0, 17.3), (38.0, 17.275)), ("R7", (24.3, 5.4), (24.3, 5.435)),
                          ("R9", (17.95, 5.4), (17.95, 5.375)), ("R10", (19.22, 5.4), (19.22, 5.375)),
                          ("R11", (16.68, 5.4), (16.68, 5.375)), ("R15", (75.9, 29.5), (75.9, 29.535)),
-                         ("R18", (60.0, 26.16), (60.0, 26.125)), ("R19", (59.9, 23.84), (59.9, 23.85)),
                          ("R20", (39.49, 15.0), (39.525, 15.0)), ("R21", (21.0, 27.95), (20.965, 27.95)),
                          ("R22", (11.0, 6.6), (10.975, 6.6)), ("R23", (42.34, 21.9), (42.375, 21.9)),
                          ("R24", (41.0, 25.89), (41.0, 25.85)), ("R25", (113.31, 25.7), (113.3, 25.7)),
@@ -2633,8 +2632,7 @@ for _net, _pad, _a, _b in (
         ("EPD_PUMP", "D4.1", (52.85, 28.8), (52.835, 28.8)), ("EPD_VGL", "D4.2", (49.55, 28.8), (49.565, 28.8)),
         ("Net-(U2-FB)", "R3.2", (38.0, 15.4), (38.0, 15.35)), ("EPD_RST", "R8.2", (19.22, 28.19), (19.22, 28.225)),
         ("I2C_SDA", "R12.2", (107.79, 27.4), (107.825, 27.4)), ("I2C_SCL", "R13.2", (104.11, 25.2), (104.075, 25.2)),
-        ("GND", "R15.2", (75.9, 28.99), (75.9, 29.06)), ("GND", "R18.2", (60.0, 26.67), (60.0, 26.6)),
-        ("GND", "R19.2", (59.9, 23.33), (59.9, 23.35)), ("GND", "R21.2", (21.51, 27.95), (21.44, 27.95)),
+        ("GND", "R15.2", (75.9, 28.99), (75.9, 29.06)), ("GND", "R21.2", (21.51, 27.95), (21.44, 27.95)),
         ("GND", "R22.2", (11.5, 6.6), (11.45, 6.6)), ("VBUS", "R24.1", (41.0, 26.4), (41.0, 26.325)),
         ("CC_SENSE", "R26.2", (28.45, 23.48), (28.45, 23.55)), ("CC_SENSE", "R27.2", (28.45, 22.62), (28.45, 22.55)),
         ("GND", "R28.2", (76.93, 27.9), (77.0, 27.9)),
@@ -3361,6 +3359,11 @@ def stitch_avoid(labels=None):
     within 1 mm of a test pad's edge (2026-11-22, Norman). `labels`: the labels' boxes, if they are
     not those of the board this process has drawn (LABEL_BOXES)."""
     out = [(x0 - 0.3, y0 - 0.3, x1 + 0.3, y1 + 0.3) for x0, y0, x1, y1 in (LABEL_BOXES if labels is None else labels)]
+    # The display connector's pin 1 triangle is a custom mark, never clipped.
+    # Its rotated bounds plus half the 0.12 stroke and 0.10 silk clearance.
+    # The stitching and patch searches add the via radius.
+    out.append((J5_X - 2.97 - 0.16, J5_Y + 6.20 - 0.16,
+                J5_X - 2.37 + 0.16, J5_Y + 6.60 + 0.16))
     # nor in the strips along the long edges that the pours leave free (POUR_EDGE)
     out += [(0, 0, W, POUR_EDGE + PATCH_VIA_EDGE), (0, H - POUR_EDGE - PATCH_VIA_EDGE, W, H)]
     for ref, (x, y, _) in PLACEMENT.items():
@@ -3989,20 +3992,21 @@ def main():
                             ends += 1
             assert ends == 4 and abs(bar - 2.37) < 1e-9, f"the SOD-123's silkscreen is not KiCad's any more ({ends} ends, bar {bar})"
         if first(comp, "footprint")[1] == "Package_TO_SOT_SMD:SOT-323_SC-70":
-            # Q1's pin-1 mark: KiCad draws the triangle between pins 1 and 2, at their outer ends. Vishay's
-            # lands leave 0.686 mm between the two, 0.586 mm between their solder mask openings (CHIP_MASK
-            # round each since 2026-12-12), and the mark, 0.34 mm high with its line, cannot keep SILK_TO_PAD
-            # from both: clear_silk stopped the run. It stands 0.46 mm further out, beyond the lands' ends,
-            # at the same height and still pointing at pin 1's side.
-            outer = (1.143 + 0.648) / 2 + 0.648 / 2          # the two lands' outer ends from the part's middle
-            out = math.ceil((outer + CHIP_MASK + SILK_TO_PAD + SILK_LINE_MIN / 2 + 2 * pcbnew.ToMM(_ARC_ERR) - 1.04) * 100 - 1e-6) / 100
+            # Below Q1 pin 1, pointing up after the 180 degree placement. The old
+            # position beside the pin overlaps the new gate resistor land.
             marks = [g for g in fp.GraphicalItems() if g.GetClass() == "PCB_SHAPE" and g.GetLayer() == pcbnew.F_SilkS
                      and g.GetShape() == pcbnew.SHAPE_T_POLY]
-            assert len(marks) == 1 and abs(out - 0.46) < 1e-9, f"the SOT-323's silkscreen is not KiCad's any more ({len(marks)} marks, {out})"
+            assert len(marks) == 1
             corners = marks[0].GetPolyShape().Outline(0)
             xs = sorted(round(pcbnew.ToMM(corners.CPoint(i).x), 3) for i in range(corners.PointCount()))
             assert xs == [-1.32, -1.18, -1.04], f"the SOT-323's pin-1 mark is not where KiCad drew it ({xs})"
-            marks[0].Move(VECTOR2I(FromMM(-out), 0))
+            if ref == "Q1":
+                marks[0].SetPolyPoints([VECTOR2I(FromMM(x), FromMM(y)) for x, y in
+                                        ((-0.90, -1.24), (-0.76, -1.43), (-1.04, -1.43))])
+            else:
+                # U1 retains the original outward shift beyond the ends of its lands.
+                assert ref == "U1"
+                marks[0].Move(VECTOR2I(FromMM(-0.46), 0))
         if first(comp, "footprint")[1] == "Inductor_SMD:L_Sunlord_SWPA4030S":
             # L2's two silkscreen lines: KiCad draws them 0.26 mm beyond the lands' ends, 0.185 mm from them at
             # the 0.15 mm the lines are drawn with here. With the solder mask opened 0.05 mm round the lands

@@ -26128,7 +26128,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
 			(at 469.9 96.52 0)
 			(hide yes)
 			(show_name no)
@@ -26161,7 +26161,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C226973"
+		(property "LCSC" "C2078808"
 			(at 469.9 96.52 0)
 			(hide yes)
 			(show_name no)
@@ -26172,7 +26172,7 @@
 				)
 			)
 		)
-		(property "MPN" "AC0402FR-072R2L"
+		(property "MPN" "CRCW08052R20FKEAHP"
 			(at 469.9 96.52 0)
 			(hide yes)
 			(show_name no)
@@ -28712,7 +28712,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
 			(at 444.5 96.52 0)
 			(hide yes)
 			(show_name no)
@@ -28745,7 +28745,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C26083"
+		(property "LCSC" "C105578"
 			(at 444.5 96.52 0)
 			(hide yes)
 			(show_name no)
@@ -28756,7 +28756,7 @@
 				)
 			)
 		)
-		(property "MPN" "0402WGF1004TCE"
+		(property "MPN" "RC0603FR-071ML"
 			(at 444.5 96.52 0)
 			(hide yes)
 			(show_name no)

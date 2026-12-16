@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 550" width="760" height="550" font-family="Arial,sans-serif">
+<title>Rev 2.0 USB resistance checks on the unpowered board</title>
+<rect width="760" height="550" fill="#102335"/>
+<g fill="#edf6ff"><text x="24" y="33" font-size="21" font-weight="bold">USB current sensing · no cable or power</text>
+<text x="24" y="59" font-size="16">Component side, socket down · touch the three gold dots · common lead on ground</text></g>
+<g transform="translate(20 82) scale(36) translate(-20 -19)" stroke-linejoin="round">
+<rect x="20" y="19" width="20" height="12.2" rx=".25" fill="#174347"/>
+<rect x="28.58" y="27.5" width="8.94" height="3.7" fill="#77919b"/>
+<rect x="31.5" y="20.55" width="2" height="1.3" fill="#102335"/>
+<g transform="translate(28.45 22.075) rotate(0)"><rect x="-.25" y="-.7" width=".5" height="1.4" rx=".05" fill="#0e2134"/><path stroke="#b9cecf" stroke-width=".5" d="M0 -.7V-.25M0 .25V.7"/></g><g transform="translate(28.45 24.025) rotate(0)"><rect x="-.25" y="-.7" width=".5" height="1.4" rx=".05" fill="#0e2134"/><path stroke="#b9cecf" stroke-width=".5" d="M0 -.7V-.25M0 .25V.7"/></g><g transform="translate(31.8 24.535) rotate(0)"><rect x="-.25" y="-.7" width=".5" height="1.4" rx=".05" fill="#0e2134"/><path stroke="#b9cecf" stroke-width=".5" d="M0 -.7V-.25M0 .25V.7"/></g><g transform="translate(34.8 22.635) rotate(0)"><rect x="-.25" y="-.7" width=".5" height="1.4" rx=".05" fill="#0e2134"/><path stroke="#b9cecf" stroke-width=".5" d="M0 -.7V-.25M0 .25V.7"/></g><g transform="translate(23.585 27.95) rotate(-90)"><rect x="-.25" y="-.7" width=".5" height="1.4" rx=".05" fill="#0e2134"/><path stroke="#b9cecf" stroke-width=".5" d="M0 -.7V-.25M0 .25V.7"/></g>
+<g fill="#ffca58" stroke="#102335" stroke-width=".04"><circle cx="31.8" cy="25.01" r=".19"/><circle cx="34.8" cy="23.11" r=".19"/><circle cx="24.05" cy="27.95" r=".19"/></g></g>
+<g fill="#e1eff0" font-size="16"><text x="275" y="198">R27</text><text x="275" y="266">R26</text><text x="463" y="167">U1</text><text x="488" y="460" text-anchor="middle" font-weight="bold">J1 · USB-C</text>
+<text x="43" y="113">Selected parts only</text><text x="43" y="138">R26 and R27 are landmarks</text></g>
+<g stroke="#ffca58" stroke-width="1.7" fill="none"><path d="M165.8 404.2L220 350H283M444.8 298.36L475 332H510M552.8 229.96L584 201H613"/></g>
+<g font-size="17" fill="#ffda8b" font-weight="bold"><text x="226" y="341">C32 · right</text><text x="226" y="374">52.55 kΩ</text><text x="516" y="334">R1 · lower</text><text x="516" y="357">4.98 kΩ</text><text x="617" y="201">R2 · lower</text><text x="617" y="225">4.98 kΩ</text></g>
+<text x="25" y="542" font-size="15" fill="#cde0e6">Nominal readings after settling · USB shell only after confirming continuity to TP4</text>
+</svg>

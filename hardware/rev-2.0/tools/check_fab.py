@@ -35,6 +35,10 @@ stale file cannot go unnoticed. Written for the pre-order check of 2026-12-04.
    count like pads (2026-12-11). One part is judged by its holes alone, the USB connector: its
    lands are its maker's on our board and JLCPCB's own on JLCPCB's drawing (JLC_OWN_LANDS).
 
+When a direct record is missing, jlc/jlcsearch/<LCSC>.json may hold the original
+response from https://jlcsearch.tscircuit.com/api/easyeda_components/<LCSC>.
+Check the part and package before saving. Refresh direct data on the order day.
+
 It fails on any difference. Needs KiCad's Python for the board data (called by itself).
 """
 import csv
@@ -484,13 +488,25 @@ def turn(p, deg):
     return (p[0] * math.cos(a) + p[1] * math.sin(a), -p[0] * math.sin(a) + p[1] * math.cos(a))
 
 
-def jlc_footprint(folder, lcsc):
+def jlc_footprint(folder, lcsc, mpn):
     """JLCPCB's drawing of a part number: its title, its pads (number, x, y) and its unplated holes
     (x, y, diameter), from the drawing's origin in mm. None if the folder has no file of the number."""
     path = Path(folder) / f"{lcsc}.json"
-    if not path.exists():
-        return None
-    data = json.loads(path.read_text(encoding="utf-8"))["result"]["packageDetail"]
+    if path.exists():
+        data = json.loads(path.read_text(encoding="utf-8"))["result"]["packageDetail"]
+    else:
+        # A direct download always takes priority. Keep the original JLC Search
+        # response separate so fetch_jlc.py --missing still retries EasyEDA.
+        cached = Path(folder) / "jlcsearch" / path.name
+        if not cached.exists():
+            return None
+        record = json.loads(cached.read_text(encoding="utf-8"))["easyeda_component_details"]
+        component = record["easyeda_json"]
+        if (f"C{record['lcsc']}" != lcsc or component["lcsc"]["number"] != lcsc
+                or component["title"] != mpn or component["uuid"] != record["easyeda_uuid"]):
+            raise ValueError(f"{cached}: cached EasyEDA identity does not match {lcsc} / {mpn}")
+        print(f"  placement: {lcsc} ({mpn}) via JLC Search, EasyEDA record fetched {record['fetched_at']}")
+        data = component["packageDetail"]
     ox, oy = float(data["dataStr"]["head"]["x"]), float(data["dataStr"]["head"]["y"])
     out, holes = [], []
     for s in data["dataStr"]["shape"]:
@@ -507,6 +523,7 @@ def check_parts(pads, rest, jlc):
         bom = list(csv.DictReader(f))
     refs = [r for row in bom for r in row["Designator"].split(",")]
     lcsc = {r: row["LCSC Part #"].strip() for row in bom for r in row["Designator"].split(",")}
+    mpns = {r: row["Comment"].strip() for row in bom for r in row["Designator"].split(",")}
     placed = {p["ref"] for p in rest["parts"] if not (p["dnp"] or p["no_bom"] or p["board_only"])}
     for ref, n in Counter(refs).items():
         if n > 1:
@@ -544,7 +561,7 @@ def check_parts(pads, rest, jlc):
         ref, number = row["Designator"], lcsc[row["Designator"]]
         x, y = float(row["Mid X"].rstrip("m")) - ORIGIN[0], -float(row["Mid Y"].rstrip("m")) - ORIGIN[1]
         rot = float(row["Rotation"])
-        drawing = jlc_footprint(jlc, number)
+        drawing = jlc_footprint(jlc, number, mpns[ref])
         if drawing is None:
             no_file[number].append(ref)
             continue
@@ -640,7 +657,7 @@ def check_parts(pads, rest, jlc):
 
 def main():
     jlc = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--jlc=")), None)
-    if jlc is None and any(JLC.glob("C*.json")):
+    if jlc is None and (any(JLC.glob("C*.json")) or any((JLC / "jlcsearch").glob("C*.json"))):
         jlc = JLC
     if not FAB.exists():
         raise SystemExit("no fab/ folder: run gen_fab.py first")

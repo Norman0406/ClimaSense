@@ -19,7 +19,7 @@ def verify_bom():
         ("R35", "RT0402BRD07150KL"), ("R36", "0402WGF4302TCE"), ("R37", "0402WGF1002TCE"),
         ("R28 R32", "0402WGF3303TCE"), ("R33", "0402WGF1004TCE"),
         ("C3", "CL10A106MA8NRNC"), ("C4 C45 C47", "CL21A475KBQNNNE"),
-        ("C42 C46", "CL21A106KAYNNNE"), ("R19", "AC0402FR-072R2L"),
+        ("C42 C46", "CL21A106KAYNNNE"), ("R18", "RC0603FR-071ML"), ("R19", "CRCW08052R20FKEAHP"),
         ("U3", "SGM2210-3.3XN5G/TR"), ("U11", "ICS-43434"),
         ("U13 U14", "TPS25200DRVR"), ("U15", "TPS259474LRPWR"),
     ):
@@ -28,6 +28,10 @@ def verify_bom():
 
 
 def cc():
+    # Unplugged, settled, neglect ADC/clamp leakage. Values in kOhm.
+    rd, sense = 5.1, 100
+    print("CC to ground, ADC to ground, one sense open at ADC, one Rd open at CC",
+          [round(x, 3) for x in (1/(1/rd + 1/(2*sense+rd)), (sense+rd)/2, sense+rd, 2*sense+rd)])
     # mV, kOhm, uA. One active contact, unused pin open through grounded.
     # Digital input leakage is a sensitivity, not an ADC loading guarantee.
     for low, high in [(250, 612), (700, 1164), (1310, 2042)]:
@@ -74,7 +78,15 @@ def loads():
             display = (limit-216-10-high)*3.868*.8/rail - (590+low+extra)
             print(rail, name, "display allowance mA", round(display, 2),
                   "input margin at 500 mA", round((display-500)*rail/(3.868*.8), 2))
-    print("R19 RMS ceiling A at nominal 62.5 mW", sqrt(.0625/2.222))
+    # Illustrative switch current, independent of the total display input step above.
+    # Rectangular pulses, upper 1% resistance, no drift or thermal derating.
+    sense_max = 2.2 * 1.01
+    peak_w = .5**2 * sense_max
+    print("R18 at assumed 12 V, lower 1% resistance, mW", 1000*12**2/990000)
+    print("R19 at assumed 0.5 A, W and Q1 Vgs for 3.35 V gate", peak_w, 3.35-.5*sense_max)
+    for watts in (.0625, .1, .25, .5):
+        print("R19 rated W, RMS mA, duty % by average power alone", watts,
+              round(1000*sqrt(watts/sense_max), 1), round(100*watts/peak_w, 1))
     # Samsung DCBias chart brackets, 25 C and 1 kHz, 1 Vrms.
     for name, nom, v, x1, y1, x2, y2, tol in (
         ("C3", 10, 5.5, 5.4792, -56.86718, 5.60625, -57.86501, .20),

@@ -189,7 +189,7 @@ the previous 4.220–4.474 V rising and 3.835–4.086 V falling ranges, includin
 leakage. The minimum combined resistance is 391.02 kΩ. The supplier's R0402
 pad centres are 0.067 mm from the Yageo land centres. The [1 Ω pulse
 resistors](https://www.lcsc.com/product-detail/C313850.html) use the
-[CRCW0805-HP reflow drawing](https://www.vishay.com/docs/20115/crcwhp.pdf)
+[CRCW0805-HP e3 reflow drawing](https://www.vishay.com/docs/20043/crcwhpe3.pdf#page=9)
 with 0.95 × 1.45 mm lands and a 1.00 mm gap. Supplier pad centres differ
 by 0.025 mm. All three part types have matching EasyEDA records.
 

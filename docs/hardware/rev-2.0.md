@@ -239,8 +239,8 @@ Boost and charge pump, as the specification's reference circuit (page 29): L2 fr
 | Q1 | Vishay SI1308EDL-T1-GE3, SOT-323 | C469327 | 1 gate, 2 source, 3 drain |
 | D2–D4 | onsemi MBR0530T1G, SOD-123 | C82046 | pad 1 is the cathode |
 | L2 | Sunlord SWPA4030S470MT, 47 µH, 4 × 4 mm, 0.72 A (saturation 0.95 A) | C54731 | |
-| R18 | 1 MΩ, 0402 | C26083 | |
-| R19 | 2.2 Ω, 0402 | C226973 | |
+| R18 | 1 MΩ, 0603 | C105578 | Gate pull-down, 100 mW |
+| R19 | 2.2 Ω, 0805 | C2078808 | [Current sense, 500 mW](../research/rev-2.0-display-booster.md) |
 | R20 | 100 kΩ, 0402 | C25741 | `EPD_CS` pull-up; not in the reference circuit |
 | R21 | 100 kΩ, 0402 | C25741 | `SENS_EN` pull-down below module pin 11 (since 2026-12-09; the panel reset's pull-up before) |
 | R22 | 4.7 kΩ, 0402 | C25900 | board ID on IO2, not part of the display; the same part as the I2C pull-ups, so no new BOM line. In the top left corner above the LED (8.4 / 2.6), between the mounting hole's keep-out and the frame foot; its line runs down the LED's left side into pin 27 |

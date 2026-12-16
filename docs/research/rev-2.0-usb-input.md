@@ -131,7 +131,7 @@ approved additions. The final R45/R46 courtyard gap measures 0.26 mm in KiCad,
 - TI drawing 4225183/A, pages 72–74, sets the switch outline, corner lands,
   split paste and 0.10 mm stencil. R34, R35, R38, R39 and R44 follow Yageo
   mounting table 1 with 0.50 × 0.60 mm lands and a 0.50 mm gap.
-  R45 and R46 follow Vishay 20115, CRCW0805-HP reflow. The other input
+  R45 and R46 follow [Vishay 20043, CRCW0805-HP e3 reflow](https://www.vishay.com/docs/20043/crcwhpe3.pdf#page=9). The other input
   resistors use the existing UNI-ROYAL rules.
 - ERC and board comparison agree for 133 components and 65 schematic nets.
   KiCad reports zero DRC errors and zero open connections after filling, despite

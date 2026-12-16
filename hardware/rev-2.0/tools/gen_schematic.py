@@ -63,7 +63,7 @@ RES = {  # value -> (LCSC, MPN)
     "68k": ("C36871", "0402WGF6802TCE"),
     "100k": ("C25741", "0402WGF1003TCE"),
     # revision 2.0, display boost circuit (checked at LCSC on 2026-11-22, at JLCPCB on 2026-11-23)
-    "2.2R": ("C226973", "AC0402FR-072R2L"),
+    "2.2R": ("C2078808", "CRCW08052R20FKEAHP"),
     "1M": ("C26083", "0402WGF1004TCE"),
     # the protection switch's enable pull-up, the value TI draws (checked at JLCPCB on 2026-12-06:
     # a preferred extended part, 1.8 million in stock)
@@ -86,7 +86,8 @@ RES = {  # value -> (LCSC, MPN)
     # Upper power-good divider resistor (R40). R3 now uses a precision 470 ohm part.
     "47k": ("C25792", "0402WGF4702TCE"),
 }
-RES_FOOTPRINT = {"0.5R": R0603, "1R": "Resistor_SMD:R_0805_2012Metric"}     # every other resistor is an 0402
+RES_FOOTPRINT = {"0.5R": R0603, "1R": "Resistor_SMD:R_0805_2012Metric",
+                 "2.2R": "Resistor_SMD:R_0805_2012Metric"}
 C0603 = "Capacitor_SMD:C_0603_1608Metric"
 CAP = {  # value -> (footprint, LCSC, MPN)
     "100nF": (C0402, "C1525", "CL05B104KO5NNNC"),
@@ -311,13 +312,17 @@ def build(lib: Library) -> Schematic:
     def res(value, x, y, horizontal=False):
         counters["R"] += 1
         lcsc, mpn = RES[value]
+        footprint = RES_FOOTPRINT.get(value, R0402)
+        if counters["R"] == 18:
+            assert value == "1M"
+            lcsc, mpn, footprint = "C105578", "RC0603FR-071ML", R0603
         if counters["R"] == 39:
             assert value == "10k"
             lcsc, mpn = "C190095", "RT0402BRD0710KL"
         kw = dict(ref_at=(-3.81, -2.54, "left"), value_at=(2.54, -2.54, "left")) if horizontal else \
             dict(ref_at=(2.54, -2.54, "left"), value_at=(2.54, 0, "left"))
         return sch.add("Device:R", f"R{counters['R']}", value, x, y, 90 if horizontal else 0,
-                       footprint=RES_FOOTPRINT.get(value, R0402), fields={"LCSC": lcsc, "MPN": mpn}, **kw)
+                       footprint=footprint, fields={"LCSC": lcsc, "MPN": mpn}, **kw)
 
     def cap(value, x, y, *, package=None):
         counters["C"] += 1

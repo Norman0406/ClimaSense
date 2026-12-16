@@ -81,6 +81,21 @@ The register distinguishes requirements, typical values, calculations and missin
 | Sensor regulator [U3](../../hardware/rev-2.0/build/reference/SGM2210-B2.pdf), electrical characteristics and application circuit | 300 mA. Enable ≥1.3 V high and ≤0.4 V low. At least 1 µF input and 1.5–22 µF output effective. Separate from radar current. Check charge time, dropout, 30 mV unloaded ripple and thermal duty together. |
 | Optional radar switches [U13 and U14](../../hardware/rev-2.0/build/reference/tps25200.pdf) pp.4–6, 16, [attachment](../../hardware/rev-2.0/build/reference/SLUA271C.pdf) | Enable 1.9 V high, 0.6 V low. Calculated limit bands 236–355 mA at 5 V and 326–460 mA at 3.3 V. Lower ends constrain startup, upper ends constrain faults. U14 shares the sensor enable but draws from the main converter. Fit only one radar. |
 
+### USB source and recovery checks
+
+- [Type-C 2.5 p.254](../../hardware/rev-2.0/build/reference/USB-Type-C-2.5.pdf#page=254)
+  gives 0.746–1.164 V for 1.5 A. With 940 mV at CC1, an open R27 and no other
+  load, GPIO1 sees ~940 mV instead of ~482 mV. The [classifier](../../firmware/components/board/src/source_current.cpp#L18)
+  reads 3 A. Mirror for CC2/R26. Four identical readings cannot reject a steady fault.
+  Unpowered and unplugged, expect ~4.98 kΩ per CC to ground and ~52.55 kΩ
+  at C32.1 to ground (~105 kΩ with either sensing resistor open). Allow settling
+  and pin leakage. Verify known sources in both orientations before fitting radar.
+- [U15 pp.4, 11, 41](../../hardware/rev-2.0/build/reference/tps25947.pdf#page=41)
+  TPS259474L latches on persistent overload. Reverse blocking can pull PG low
+  after 12 µs typical and disable U2 through BUCK_EN. Reset depends on 3.3 V
+  droop. [U16 p.9](../../hardware/rev-2.0/build/reference/tlv803e.pdf#page=9)
+  A delay 130–270 ms under test conditions. Logs can show resets but cannot bound dips.
+
 ### USB input fault protection
 
 **Previous circuit.** The single direct capacitor (C42) and damped branch (R45/R46, C45)
@@ -145,8 +160,11 @@ continued service after failure. Common flex stress and actual loop inductance r
   switch charge and any enabled load. Verify total attach charge, repeats and recovery.
 - [Routed check](../research/rev-2.0-usb-input.md#verification) covers placement, case,
   current paths and pin sensitivity. The severe cold sweep reaches 58.78 W and 57.29 µJ
-  per resistor. Compare with the [Vishay single pulse](https://www.vishay.com/docs/20115/crcwhp.pdf)
-  p.5, 100 W for 1 µs. Peak and energy alone cannot qualify the waveform or repetition.
+  per resistor. [Vishay 20043](../../hardware/rev-2.0/build/reference/crcwhpe3.pdf#page=5)
+  pp.3, 5, 9 covers lead-free EAHP. Document 20115 covers the lead-bearing family.
+  The 0.95 × 1.45 mm lands, 1 mm gap and 100 W for 1 µs comparison still apply.
+  The single-pulse curve requires negligible duty and fewer than 1,000 pulses.
+  Peak and energy alone cannot qualify the waveform or repetition.
 
 ### Pressure sensor assembly margin
 
@@ -189,6 +207,59 @@ combined placement, rotation and mask tolerance and resulting height are establi
 | Display supply [Q1](../../hardware/rev-2.0/build/reference/Si1308EDL.pdf), [L2](../../hardware/rev-2.0/build/reference/SWPA4030S.pdf), [D2–D4 and input D5](../../hardware/rev-2.0/build/reference/MBR0530T1.pdf) | Display coil 47 µH, 720 mA thermal and 950 mA saturation references. Neither sets display current. Check gate drive, 2.2 Ω sense resistor RMS limit about 168 mA at nominal rated power, diode stress and charge pump capacitance under bias. D5 is outside the booster. |
 | User-installed radar J6, [LD2410S](../../hardware/rev-2.0/build/reference/LD2410S-v1.04.pdf) or [LD2412](../../hardware/rev-2.0/build/reference/LD2412-v1.01.pdf) | J6.8 supplies the first from switched 3.3 V. J6.7 supplies the second from switched 5 V. Both use nominal 3.3 V serial signals. Preserve case clearance, antenna keepout and mutually exclusive population. |
 | [Reset and setup SW1/SW2](../../hardware/rev-2.0/build/reference/SKRTLBE010.pdf), [lands](../../hardware/rev-2.0/build/reference/SKRT.pdf), [indicator D1](../../hardware/rev-2.0/build/reference/Everlight-19-337.pdf) pp.3–4 | Peg-free switches, 0.40 mm maximum travel to ON, 0.15 mm nominal case clearance. Verify printed return. Common-anode LED, 25 mA continuous rating per die at table conditions. 330 Ω red, 100 Ω green/blue. Green/blue forward voltage can exceed the supply at the data-sheet test current. Check useful brightness on a prototype. |
+
+### Display boost and shutdown
+
+- [Panel p.29](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf#page=29)
+  specifies 0603/0805, 1%, ≥50 mW for both resistors. R18 is now 0603 and R19 is 0805.
+  R19 sees 0.55 W at an illustrative 0.5 A. No guaranteed current pulse follows
+  from the 500 mA coil reference. [Q1 p.2](../../hardware/rev-2.0/build/reference/Si1308EDL.pdf#page=2)
+  gives 185 mΩ maximum at 2.5 V gate drive, 0.5 A. A 3.35 V gate minus
+  1.10 V sense drop gives 2.25 V. [D2–D4 p.2](../../hardware/rev-2.0/build/reference/MBR0530T1.pdf#page=2)
+  meet the 430 mV reference at 0.5 A, 25 °C only as characterized there.
+- [SSD1680 pp.22, 24, 28](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf#page=24)
+  asserts BUSY during activation and holds it high in deep sleep until hardware reset.
+  At 4cde877 a simulated permanently low BUSY let [full refresh](../../firmware/components/display/src/ssd1680.cpp#L115)
+  report success after one 10 ms poll following activation. A successful SPI write
+  cannot confirm sleep. The revised driver requires high → low → high, with 250 ms
+  allowed for each assertion. A missing panel still times out before activation.
+  Host tests cover both refresh paths. Physical timing remains unverified.
+
+**Replacement screen, 16 December.** Keep values and 1% tolerance. At an assumed
+12 V the gate pull-down R18 dissipates 0.146 mW or less at room temperature.
+Installed [1 MΩ C105578](https://jlcpcb.com/partdetail/YAGEO-RC0603FR071ML/C105578),
+0603, 100 mW at 70 °C. For R19 the [calculation](../research/rev-2.0-hardware-bounds.py)
+uses 2.222 Ω, before temperature drift and derating. Stock is a snapshot.
+
+| Sense resistor | Rated power at 70 °C | RMS at that power | Screening result |
+|---|---:|---:|---|
+| Previous 0402 | 62.5 mW | 168 mA | Smaller than panel reference |
+| [RC0603 C112307](https://jlcpcb.com/partdetail/YAGEO-RC0603FR072R2L/C112307) | 100 mW | 212 mA | Stocked, repetitive pulses unqualified |
+| [SR0603 C5901262](https://jlcpcb.com/partdetail/YAGEO-SR0603FR7T2R2L/C5901262) | 250 mW | 335 mA | Unavailable |
+| [CRCW08052R20FKEAHP C2078808](https://jlcpcb.com/partdetail/VishayIntertech-CRCW08052R20FKEAHP/C2078808) | 500 mW | 474 mA | Selected, stocked, continuous pulse curve p.5 |
+
+At an illustrative 0.5 A rectangular switch pulse the 0805 sees 556 mW.
+Average power alone allows ~90% duty vs ~11% for the 0402. Verify width,
+repetition, terminal temperature and actual board cooling. Switch current differs
+from [total panel input](#combined-operating-envelope). Larger resistors add no source headroom.
+At the former R19 centre the 0805 ground pad would cover the via at (59.9, 22.5)
+and cross RESE at x 60.5 mm. The [Yageo 0603 reference](footprints.md) for R18
+spans 2.60 mm. Its ground pad would reach the via at (60, 27.6) and its gate
+pad would overlap the new sense pad by 0.475 mm along y.
+
+**[Implemented placement and routing](../research/rev-2.0-display-booster.md)** moves
+both parts and one ground via. Reflow lands below are in mm along × across the
+part. The routed board matches both drawings on readback.
+
+| Part | Each pad | Gap | Span | Drawing |
+|---|---|---|---|---|
+| R18 RC0603FR-071ML | 0.90 × 0.80 | 0.80 | 2.60 | [RC p.6](../../hardware/rev-2.0/build/reference/Yageo-RC.pdf#page=6) → [mounting p.4 table 1](../../hardware/rev-2.0/build/reference/Yageo-mount.pdf#page=4), placement ±0.25 mm |
+| R19 CRCW08052R20FKEAHP | 0.95 × 1.45 | 1.00 | 2.90 | [Vishay 20043 p.9](../../hardware/rev-2.0/build/reference/crcwhpe3.pdf#page=9), body 2.0 ±0.15 × 1.25 ±0.15 × 0.50 ±0.10 mm |
+
+Neither land table specifies a separate stencil or mask pattern. The board uses
+0.05 mm mask expansion per side and full paste on a 0.10 mm stencil
+(calculated aperture area ratios 2.24 and 3.02). Exact [cached EasyEDA overlays](../research/rev-2.0-display-booster.md#geometry-and-supplier-checks)
+passed with zero mean offset for both parts. The 0.12 mm comparison in `list_pads.py` gives 1.87 and 2.52.
 
 ### Display cable fit
 
@@ -446,6 +517,12 @@ the manufacturer's document through another host. The receiver is only a compari
 | L1 | [XAL4000](../../hardware/rev-2.0/build/reference/XAL4000.pdf) | [Maker](https://www.coilcraft.com/getmedia/6adcb47d-8b55-416c-976e-1e22e0d2848c/xal4000.pdf) | 4 |
 | L2 | [SWPA4030S](../../hardware/rev-2.0/build/reference/SWPA4030S.pdf) | [Mirror](https://www.alfatec.de/fileadmin/productfiles/datasheets/sunlord_swpa4030s_series.pdf) | 17 |
 | Q1 | [Si1308EDL](../../hardware/rev-2.0/build/reference/Si1308EDL.pdf) | [Maker](https://www.vishay.com/docs/63399/si1308edl.pdf) | 11 |
+| R18 study | [RC0603FR-071ML](../../hardware/rev-2.0/build/reference/RC0603FR-071ML.pdf) | [Maker](https://www.yageogroup.com/component-documentation/download/specsheet/RC0603FR-071ML) | 1 |
+| R19 study | [RC0603FR-072R2L](../../hardware/rev-2.0/build/reference/RC0603FR-072R2L.pdf) | [Maker](https://www.yageogroup.com/component-documentation/download/specsheet/RC0603FR-072R2L) | 1 |
+| R19 study | [SR0603FR-7T2R2L](../../hardware/rev-2.0/build/reference/SR0603FR-7T2R2L.pdf) | [Maker](https://www.yageogroup.com/component-documentation/download/specsheet/SR0603FR-7T2R2L) | 1 |
+| R45, R46 and R19 study | [CRCW-HP e3](../../hardware/rev-2.0/build/reference/crcwhpe3.pdf) | [Maker](https://www.vishay.com/docs/20043/crcwhpe3.pdf) | 11 |
+| R18 study | [RC series](../../hardware/rev-2.0/build/reference/Yageo-RC.pdf) | [Maker](https://yageogroup.com/content/datasheet/asset/file/PYU-RC_GROUP_51_ROHS_L) | 11 |
+| R18 study | [Chip resistor mounting](../../hardware/rev-2.0/build/reference/Yageo-mount.pdf) | [Maker](https://yageogroup.com/content/Resource%20Library/Product%20Guide-Catalog/yageo_PYu-R_Mount_10_19050818_343.pdf) | 8 |
 | SW1 SW2 | [SKRT](../../hardware/rev-2.0/build/reference/SKRT.pdf) | [Maker](https://tech.alpsalpine.com/cms.media/product_catalog_ta_02_skrt_en_01ec237785.pdf) | 2 |
 | SW1 SW2 | [SKRTLBE010](../../hardware/rev-2.0/build/reference/SKRTLBE010.pdf) | [Maker](https://tech.alpsalpine.com/cms.media/product_spec_skrtlbe010_en_811f572771.pdf) | 6 |
 | U1 | [tpd2e2u06](../../hardware/rev-2.0/build/reference/tpd2e2u06.pdf) | [Maker](https://www.ti.com/lit/ds/symlink/tpd2e2u06.pdf) | 23 |
