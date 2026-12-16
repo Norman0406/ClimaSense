@@ -204,7 +204,7 @@ combined placement, rotation and mask tolerance and resulting height are establi
 |---|---|
 | Central display socket [J5](../../hardware/rev-2.0/build/reference/Kinghelm-M.pdf) rev M p.1 and [panel](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf) p.7 | Dual contact, 24 positions, 0.50 mm pitch, pin order and 12.50 mm nominal cable width agree. Tail thickness 0.27–0.33 mm vs recommended 0.28–0.32. Drawn finger 0.25 mm vs recommended 0.35 ±0.03. [Mating risk accepted](#display-cable-fit). |
 | [Panel](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf) pp.10–13, 29, 35 and [SSD1680](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf) p.23, §§11–12 | 2.2–3.7 V. [Maker](https://www.good-display.com/product/391.html) lists 10.5 mW refresh power. Neither that figure nor booster drive and off-time settings bound peak current. No guaranteed maximum sense threshold found in these sources. |
-| Display supply [Q1](../../hardware/rev-2.0/build/reference/Si1308EDL.pdf), [L2](../../hardware/rev-2.0/build/reference/SWPA4030S.pdf), [D2–D4 and input D5](../../hardware/rev-2.0/build/reference/MBR0530T1.pdf) | Display coil 47 µH, 720 mA thermal and 950 mA saturation references. Neither sets display current. Check gate drive, 2.2 Ω sense resistor RMS limit about 168 mA at nominal rated power, diode stress and charge pump capacitance under bias. D5 is outside the booster. |
+| Display supply [Q1](../../hardware/rev-2.0/build/reference/Si1308EDL.pdf), [L2](../../hardware/rev-2.0/build/reference/SWPA4030S.pdf), [D2–D4 and input D5](../../hardware/rev-2.0/build/reference/MBR0530T1.pdf) | Display coil 47 µH, 720 mA thermal and 950 mA saturation references. Neither sets display current. [R19](#display-boost-and-shutdown) screens at 474 mA RMS at 500 mW and 2.222 Ω before derating. Check gate drive, 30 V switch and diode stress and charge pump capacitance under bias. D5 is outside the booster. |
 | User-installed radar J6, [LD2410S](../../hardware/rev-2.0/build/reference/LD2410S-v1.04.pdf) or [LD2412](../../hardware/rev-2.0/build/reference/LD2412-v1.01.pdf) | J6.8 supplies the first from switched 3.3 V. J6.7 supplies the second from switched 5 V. Both use nominal 3.3 V serial signals. Preserve case clearance, antenna keepout and mutually exclusive population. |
 | [Reset and setup SW1/SW2](../../hardware/rev-2.0/build/reference/SKRTLBE010.pdf), [lands](../../hardware/rev-2.0/build/reference/SKRT.pdf), [indicator D1](../../hardware/rev-2.0/build/reference/Everlight-19-337.pdf) pp.3–4 | Peg-free switches, 0.40 mm maximum travel to ON, 0.15 mm nominal case clearance. Verify printed return. Common-anode LED, 25 mA continuous rating per die at table conditions. 330 Ω red, 100 Ω green/blue. Green/blue forward voltage can exceed the supply at the data-sheet test current. Check useful brightness on a prototype. |
 
@@ -217,6 +217,11 @@ combined placement, rotation and mask tolerance and resulting height are establi
   gives 185 mΩ maximum at 2.5 V gate drive, 0.5 A. A 3.35 V gate minus
   1.10 V sense drop gives 2.25 V. [D2–D4 p.2](../../hardware/rev-2.0/build/reference/MBR0530T1.pdf#page=2)
   meet the 430 mV reference at 0.5 A, 25 °C only as characterized there.
+- **Common electrode (J5 pin 24).** The [panel p.29](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf#page=29)
+  shows C12 at 1 µF, 25 V. [SSD1680 rev 1.4 p.44](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf#page=44)
+  lists C8 at 0.47 or 1 µF, X5R/X7R, 25 V, dependent on panel loading.
+  Board C24 is 2.2 µF, 50 V for DC bias loss. The [older 0.25 µF at 18 V screen](rev-2.0-preorder-evidence-2026-12-15.md#display-capacitor-at-the-common-electrode)
+  gives 0.373 µF typical, without guaranteeing a minimum or 18 V on this node.
 - [SSD1680 pp.22, 24, 28](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf#page=24)
   asserts BUSY during activation and holds it high in deep sleep until hardware reset.
   At 4cde877 a simulated permanently low BUSY let [full refresh](../../firmware/components/display/src/ssd1680.cpp#L115)
@@ -239,6 +244,8 @@ uses 2.222 Ω, before temperature drift and derating. Stock is a snapshot.
 | [CRCW08052R20FKEAHP C2078808](https://jlcpcb.com/partdetail/VishayIntertech-CRCW08052R20FKEAHP/C2078808) | 500 mW | 474 mA | Selected, stocked, continuous pulse curve p.5 |
 
 At an illustrative 0.5 A rectangular switch pulse the 0805 sees 556 mW.
+For a zero-to-0.5 A linear ramp over a whole period the average is 185 mW
+at 2.222 Ω (peak power divided by three). Neither waveform is established.
 Average power alone allows ~90% duty vs ~11% for the 0402. Verify width,
 repetition, terminal temperature and actual board cooling. Switch current differs
 from [total panel input](#combined-operating-envelope). Larger resistors add no source headroom.
