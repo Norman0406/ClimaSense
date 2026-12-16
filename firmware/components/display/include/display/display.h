@@ -24,6 +24,9 @@ struct Settings {
 // next start (the panel must not be plugged in with power on).
 esp_err_t start(const Settings &settings);
 
+// Release startup retries only after the admitted sensor and radio startup sequence.
+void runtime_ready();
+
 // The screen to show from now on. Returns at once; the task refreshes the panel as soon as the
 // refresh rules allow, and only the latest screen counts. Does nothing before start() or on a
 // board without a display. Thread-safe.

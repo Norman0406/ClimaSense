@@ -802,6 +802,7 @@ extern "C" void app_main()
     // for longer than CONFIG_ESP_TASK_WDT_TIMEOUT_S.
     ESP_ERROR_CHECK(esp_task_wdt_add(nullptr));
 
+    display::runtime_ready();
     for (;;) {
         esp_task_wdt_reset();
         const int64_t now = esp_timer_get_time();

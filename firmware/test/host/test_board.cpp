@@ -4,12 +4,39 @@
 
 #include <gtest/gtest.h>
 
+#include "board/load_interlock.h"
 #include "board/pins.h"
 #include "board/revision.h"
 #include "ota/logic.h"
 
 using board::PinMap;
 using board::Revision;
+
+TEST(LoadInterlock, OrderlyStopAllowsPeripheralCleanupUntilForced)
+{
+    board::LoadInterlock loads;
+    EXPECT_FALSE(loads.blocked());
+    EXPECT_FALSE(loads.forced());
+    loads.block();
+    EXPECT_TRUE(loads.blocked());
+    EXPECT_FALSE(loads.forced());
+    loads.force();
+    EXPECT_TRUE(loads.blocked());
+    EXPECT_TRUE(loads.forced());
+}
+
+TEST(LoadInterlock, DirectCutoffSurvivesLateStopRequestsAndIsolationRetries)
+{
+    board::LoadInterlock loads;
+    loads.force();
+    EXPECT_TRUE(loads.blocked());
+    EXPECT_TRUE(loads.forced());
+    loads.block();
+    EXPECT_TRUE(loads.forced());
+    loads.force();
+    EXPECT_TRUE(loads.blocked());
+    EXPECT_TRUE(loads.forced());
+}
 
 namespace {
 

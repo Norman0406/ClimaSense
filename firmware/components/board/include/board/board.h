@@ -36,8 +36,14 @@ const PinMap &pins();
 // the sensors need their start-up time (SCD41: 1 s) before the first command.
 // ESP_ERR_NOT_SUPPORTED on a board whose ID is not known.
 esp_err_t set_sensor_rail(bool on);
-// Emergency heater deadline only. Isolate drivers and latch the rail off until reset.
-void inhibit_sensor_rail();
+// Refuse both optional enables until reset, including automatic recovery.
+// Normal off commands still work while the owners release their peripherals.
+void block_load_enables();
+// Emergency heater or panel deadline. False if any GPIO operation failed.
+enum class CutoffReason { HeaterDeadline, PanelFault };
+bool inhibit_sensor_rail(CutoffReason reason);
+// Published before emergency isolation. Latched until reset, independent of GPIO success.
+bool sensor_cutoff_requested();
 bool sensor_rail_on();
 // When the sensor rail was last switched on, in esp_timer microseconds since boot: the sensors'
 // start-up time counts from there. Revision 2.0's rail is off until the app switches it on (R21);

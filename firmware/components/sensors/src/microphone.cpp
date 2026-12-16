@@ -90,14 +90,37 @@ esp_err_t create_channel(uint32_t rate_hz)
     return ESP_OK;
 }
 
-// Stops the clock and holds SCK and WS low as plain outputs. The level is set before the direction, so
-// the pins go low at once; gpio_reset_pin() is not used, it would switch the pull-up on.
+bool disable_channel()
+{
+    if (const esp_err_t err = i2s_channel_disable(g_rx); err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
+        ESP_LOGW(kTag, "channel not stopped: %s", esp_err_to_name(err));
+        return false;
+    }
+    return true;
+}
+
+// The board owns the held pads during a forced cutoff. Stop DMA without
+// reconfiguring the pins or waiting for the sensor task to request a stop.
+void park_if_cutoff(bool stopped = false)
+{
+    if (!board::sensor_cutoff_requested()) {
+        return;
+    }
+    while (!stopped && !disable_channel()) {
+        vTaskDelay(pdMS_TO_TICKS(kStopWaitMs));
+    }
+    for (;;) {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+    }
+}
+
+// Normal rail cycle only. Set the level before the direction so SCK and WS
+// go low at once. A GPIO reset would switch the pull-up on.
 bool stop_clocks()
 {
-    bool safe = true;
-    if (const esp_err_t err = i2s_channel_disable(g_rx); err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
-        safe = false;
-        ESP_LOGW(kTag, "channel not stopped: %s", esp_err_to_name(err));
+    bool safe = disable_channel();
+    if (board::sensor_cutoff_requested()) {
+        return false;
     }
     for (const gpio_num_t pin : {g_gpio.bclk, g_gpio.ws}) {
         if (gpio_set_level(pin, 0) != ESP_OK) {
@@ -132,6 +155,9 @@ esp_err_t start_clocks()
     for (const gpio_num_t pin : {g_gpio.bclk, g_gpio.ws}) {
         ESP_RETURN_ON_ERROR(gpio_set_drive_capability(pin, GPIO_DRIVE_CAP_1), kTag, "drive strength IO%d", pin);
     }
+    if (board::sensor_cutoff_requested()) {
+        return ESP_ERR_INVALID_STATE;
+    }
     ESP_RETURN_ON_ERROR(i2s_channel_enable(g_rx), kTag, "enable");
     return ESP_OK;
 }
@@ -145,6 +171,7 @@ public:
     void run()
     {
         for (;;) {
+            park_if_cutoff();
             if (const esp_err_t err = start_clocks(); err != ESP_OK) {
                 ESP_LOGW(kTag, "ICS-43434: clock not started: %s", esp_err_to_name(err));
                 health_.start_failed();
@@ -154,16 +181,26 @@ public:
             }
             // The clocks are stopped and held low from here: for a rail cycle, or because the microphone
             // is missing (then it is tried again after 5 minutes, or after the next rail cycle).
+            park_if_cutoff();
             const bool safe = stop_clocks();
+            park_if_cutoff(safe);
             if (!g_stop_requested.load()) {
-                ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(MicHealth::kRetryMissingMs));
+                // If stopping failed, keep checking for an emergency even
+                // while the sensor owner is unable to send a notification.
+                const auto start = xTaskGetTickCount();
+                const auto retry = pdMS_TO_TICKS(MicHealth::kRetryMissingMs);
+                while (!g_stop_requested.load() && xTaskGetTickCount() - start < retry) {
+                    ulTaskNotifyTake(pdTRUE, safe ? retry : pdMS_TO_TICKS(kStopWaitMs));
+                    park_if_cutoff(safe);
+                }
             }
             if (g_stop_requested.load()) {
                 if (safe) {
                     xSemaphoreGive(g_stopped);
                 }
                 while (g_stop_requested.load()) {  // until after_rail_on()
-                    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+                    ulTaskNotifyTake(pdTRUE, safe ? portMAX_DELAY : pdMS_TO_TICKS(kStopWaitMs));
+                    park_if_cutoff(safe);
                 }
                 log(health_.rail_cycled());
             }
@@ -180,12 +217,15 @@ private:
         stream_.restart();
         uint32_t overruns_seen = g_overruns.load();
         for (;;) {
-            if (g_stop_requested.load()) {
+            if (g_stop_requested.load() || board::sensor_cutoff_requested()) {
                 return;
             }
             size_t bytes = 0;
             const esp_err_t err =
                 i2s_channel_read(g_rx, buffer_.data(), frames_ * sizeof(int32_t), &bytes, kReadTimeoutMs);
+            if (board::sensor_cutoff_requested()) {
+                return;  // discard a buffer completed across isolation
+            }
             if (err != ESP_OK && err != ESP_ERR_TIMEOUT) {
                 ESP_LOGW(kTag, "read failed: %s", esp_err_to_name(err));
             }
@@ -248,7 +288,7 @@ void task(void *arg)
 
 esp_err_t start(const SensorSettings &settings)
 {
-    if (g_running) {
+    if (g_running || board::sensor_cutoff_requested()) {
         return ESP_ERR_INVALID_STATE;
     }
     const board::PinMap &pins = board::pins();
@@ -272,6 +312,9 @@ bool running() { return g_running; }
 
 bool before_rail_off()
 {
+    if (board::sensor_cutoff_requested()) {
+        return false;
+    }
     if (!g_running) {
         // A partially initialized channel may have claimed the pins.
         return g_rx == nullptr || stop_clocks();
@@ -290,7 +333,7 @@ bool before_rail_off()
 
 void after_rail_on()
 {
-    if (!g_running) {
+    if (!g_running || board::sensor_cutoff_requested()) {
         return;
     }
     g_stop_requested = false;

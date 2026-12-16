@@ -493,21 +493,19 @@ void init_sgp41(Sgp41 &sgp)
 }
 
 esp_timer_handle_t g_cutoff = nullptr;
-std::atomic<bool> g_cutoff_tripped{false};
 
 // A normal software restart discards the timer. Cut power first if the
 // heater could still be conditioning. Panic resets bypass shutdown handlers.
 void stop_conditioning_on_restart()
 {
     if (esp_timer_is_active(g_cutoff)) {
-        board::inhibit_sensor_rail();
+        board::inhibit_sensor_rail(board::CutoffReason::HeaterDeadline);
     }
 }
 
 void conditioning_timeout(void *)
 {
-    g_cutoff_tripped = true;
-    board::inhibit_sensor_rail();
+    board::inhibit_sensor_rail(board::CutoffReason::HeaterDeadline);
 }
 
 // Arm before issuing the first command. Even an unacknowledged transaction
@@ -524,7 +522,7 @@ bool step_sgp41(Sgp41 &sgp, GasIndex &voc, GasIndex &nox, Health &health, Condit
         health.failed(error);
         return false;
     };
-    if (state.failed) {
+    if (state.failed || board::sensor_cutoff_requested()) {
         health.failed(SensorError::NotReady);
         return false;
     }
@@ -558,7 +556,7 @@ bool step_sgp41(Sgp41 &sgp, GasIndex &voc, GasIndex &nox, Health &health, Condit
         if (remaining > 0) {
             wait_ms(static_cast<uint32_t>(remaining / 1000));
         }
-        if (g_cutoff_tripped.load() || state.next(esp_timer_get_time()) == Conditioning::Step::Abort) {
+        if (board::sensor_cutoff_requested() || state.next(esp_timer_get_time()) == Conditioning::Step::Abort) {
             return fail(SensorError::Timeout);
         }
     }
@@ -581,7 +579,7 @@ bool step_sgp41(Sgp41 &sgp, GasIndex &voc, GasIndex &nox, Health &health, Condit
         return false;
     }
     if (!state.measuring) {
-        if (g_cutoff_tripped.load() || state.next(esp_timer_get_time()) == Conditioning::Step::Abort) {
+        if (board::sensor_cutoff_requested() || state.next(esp_timer_get_time()) == Conditioning::Step::Abort) {
             return fail(SensorError::Timeout);
         }
         esp_timer_stop(g_cutoff);
@@ -1190,8 +1188,8 @@ void task(void *)
         vTaskDelayUntil(&last_wake, kTick);
         esp_task_wdt_reset();
 
-        if (g_cutoff_tripped.load()) {
-            stop_sensing("conditioning cutoff tripped");
+        if (board::sensor_cutoff_requested()) {
+            stop_sensing("emergency sensor cutoff");
         }
         if (const bool wanted = g_rail.wanted(); wanted != rail_on) {
             rail_on = wanted;
@@ -1205,9 +1203,15 @@ void task(void *)
             last_wake = xTaskGetTickCount();  // no burst of ticks to catch up afterwards
         }
 
+        if (board::sensor_cutoff_requested()) {
+            stop_sensing("emergency sensor cutoff during rail transition");
+        }
         g_rail.complete(rail_on);
         g_voc_keeper.expire(g_voc_index, g_nox_index, esp_rtc_get_time_us());
         const bool sampled = rail_on && g_bus.bus.is_open() && measure(g_bus, tick);
+        if (board::sensor_cutoff_requested()) {
+            stop_sensing("emergency sensor cutoff during measurement");
+        }
         g_voc_keeper.tick(g_voc_index, sampled, esp_rtc_get_time_us());
         if (const auto chip_mc = g_chip_temperature.read()) {
             std::lock_guard<std::mutex> lock(g_snapshot_lock);
@@ -1240,13 +1244,13 @@ void task(void *)
 
 }  // namespace
 
-bool working() { return g_working; }
+bool working() { return g_working && !board::sensor_cutoff_requested(); }
 
 void set_sensor_rail(bool on) { g_rail.request(on); }
 
 bool sensor_rail_applied(bool actual) { return g_rail.applied(actual); }
 
-bool rail_fault() { return g_rail_fault || g_cutoff_tripped; }
+bool rail_fault() { return g_rail_fault || board::sensor_cutoff_requested(); }
 
 SensorSnapshot take_snapshot()
 {
@@ -1256,7 +1260,7 @@ SensorSnapshot take_snapshot()
         s = g_snapshot.take(uptime_s());
         s.counters = g_counters;
     }
-    if (mic::running()) {
+    if (mic::running() && !board::sensor_cutoff_requested()) {
         const mic::SoundLevels levels = mic::take_levels();
         s.sound_leq_mdb = levels.leq_mdb;
         s.sound_max_mdb = levels.max_mdb;

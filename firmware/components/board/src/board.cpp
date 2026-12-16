@@ -1,4 +1,5 @@
 #include "board/board.h"
+#include "board/load_interlock.h"
 
 #include <atomic>
 #include <mutex>
@@ -31,7 +32,8 @@ constexpr uint32_t kIdSettleUs = 100;
 Revision g_revision = Revision::Unknown;
 const PinMap *g_pins = &kPinsUnknown;
 std::atomic<bool> g_sensor_rail_on{false};
-std::atomic<bool> g_sensor_inhibited{false};
+LoadInterlock g_loads;
+portMUX_TYPE g_enable_lock = portMUX_INITIALIZER_UNLOCKED;
 int64_t g_sensor_rail_on_since_us = 0;
 bool g_qwiic_rail_on = false;
 std::atomic<bool> g_radar_supply_on{false};
@@ -335,32 +337,81 @@ Revision revision() { return g_revision; }
 
 const PinMap &pins() { return *g_pins; }
 
-void inhibit_sensor_rail()
+void block_load_enables()
+{
+    portENTER_CRITICAL(&g_enable_lock);
+    g_loads.block();
+    portEXIT_CRITICAL(&g_enable_lock);
+}
+
+namespace {
+
+// The last permission check and the GPIO write must be indivisible with
+// respect to a fault. Never wait for the radar mutex in an emergency.
+esp_err_t drive_enable(int pin, bool on, std::atomic<bool> &state)
+{
+    portENTER_CRITICAL(&g_enable_lock);
+    const esp_err_t err = on && g_loads.blocked() ? ESP_ERR_INVALID_STATE : gpio_set_level(gpio(pin), on ? 1 : 0);
+    if (err == ESP_OK) {
+        if (on && pin == g_pins->sens_en && !state.load()) {
+            g_sensor_rail_on_since_us = esp_timer_get_time();
+        }
+        state = on;
+    }
+    portEXIT_CRITICAL(&g_enable_lock);
+    return err;
+}
+
+bool isolate_pin(int pin)
+{
+    if (pin == kNoPin) {
+        return true;
+    }
+    // On this single-core target no task may reconfigure the pad between
+    // making it high impedance and holding that configuration.
+    portENTER_CRITICAL(&g_enable_lock);
+    const bool ok = gpio_set_direction(gpio(pin), GPIO_MODE_INPUT) == ESP_OK &&
+                    gpio_set_pull_mode(gpio(pin), GPIO_FLOATING) == ESP_OK && gpio_hold_en(gpio(pin)) == ESP_OK;
+    portEXIT_CRITICAL(&g_enable_lock);
+    return ok;
+}
+
+}  // namespace
+
+bool sensor_cutoff_requested() { return g_loads.forced(); }
+
+bool inhibit_sensor_rail(CutoffReason reason)
 {
     // The timer task cannot wait for the bus or microphone tasks. Like source
     // withdrawal, isolate even an active peripheral before disabling its rail.
-    g_sensor_inhibited = true;
+    portENTER_CRITICAL(&g_enable_lock);
+    g_loads.force();
+    portEXIT_CRITICAL(&g_enable_lock);
+    bool isolated = true;
     for (int pin : {g_pins->i2c_sens_sda, g_pins->i2c_sens_scl, g_pins->mic_sck,
-                    g_pins->mic_ws, g_pins->mic_sd, g_pins->radar_tx, g_pins->radar_rx}) {
-        if (pin != kNoPin) {
-            gpio_set_direction(gpio(pin), GPIO_MODE_INPUT);
-            gpio_set_pull_mode(gpio(pin), GPIO_FLOATING);
-            gpio_hold_en(gpio(pin));
-        }
+                    g_pins->mic_ws, g_pins->mic_sd}) {
+        isolated = isolate_pin(pin) && isolated;
     }
-    if (g_pins->radar_en != kNoPin) {
-        gpio_set_level(gpio(g_pins->radar_en), 0);
-        gpio_hold_en(gpio(g_pins->radar_en));
-        g_radar_supply_on = false;
+    // The 3.3 V radar shares SENS_EN. Its serial lines must be safe for
+    // either supply. Preserve the heater's existing hard cutoff on error.
+    const bool tx = isolate_pin(g_pins->radar_tx);
+    const bool rx = isolate_pin(g_pins->radar_rx);
+    const bool heater = reason == CutoffReason::HeaterDeadline;
+    bool radar_off = g_pins->radar_en == kNoPin;
+    if (!radar_off && (heater || (tx && rx))) {
+        radar_off = drive_enable(g_pins->radar_en, false, g_radar_supply_on) == ESP_OK &&
+                    gpio_hold_en(gpio(g_pins->radar_en)) == ESP_OK;
     }
-    gpio_set_level(gpio(g_pins->sens_en), 0);
-    gpio_hold_en(gpio(g_pins->sens_en));
-    g_sensor_rail_on = false;
+    if (!heater && !(isolated && tx && rx)) {
+        return false;
+    }
+    return drive_enable(g_pins->sens_en, false, g_sensor_rail_on) == ESP_OK &&
+           gpio_hold_en(gpio(g_pins->sens_en)) == ESP_OK && radar_off && isolated && tx && rx;
 }
 
 esp_err_t set_sensor_rail(bool on)
 {
-    if (g_sensor_inhibited.load()) {
+    if (on && g_loads.blocked()) {
         return ESP_ERR_INVALID_STATE;
     }
     if (g_pins->sens_en == kNoPin) {
@@ -372,11 +423,7 @@ esp_err_t set_sensor_rail(bool on)
     if (!on) {
         ESP_RETURN_ON_ERROR(release_pins(g_pins->i2c_sens_sda, g_pins->i2c_sens_scl), kTag, "release sensor bus");
     }
-    ESP_RETURN_ON_ERROR(gpio_set_level(gpio(g_pins->sens_en), on ? 1 : 0), kTag, "SENS_EN");
-    if (on && !g_sensor_rail_on) {
-        g_sensor_rail_on_since_us = esp_timer_get_time();
-    }
-    g_sensor_rail_on = on;
+    ESP_RETURN_ON_ERROR(drive_enable(g_pins->sens_en, on, g_sensor_rail_on), kTag, "SENS_EN");
     ESP_LOGI(kTag, "sensor rail %s", on ? "on" : "off");
     return ESP_OK;
 }
@@ -432,7 +479,7 @@ bool load_power_allowed()
 
 bool radar_power_allowed()
 {
-    return !g_sensor_inhibited.load() &&
+    return !g_loads.blocked() &&
            permits_loads(g_mode.load(), g_source.load(), g_host_seen.load(), g_no_radar.load(), true);
 }
 
@@ -456,8 +503,7 @@ esp_err_t set_radar_supply_locked(bool on)
     if (!on) {
         ESP_RETURN_ON_ERROR(release_pins(g_pins->radar_tx, g_pins->radar_rx), kTag, "release radar serial");
     }
-    ESP_RETURN_ON_ERROR(gpio_set_level(gpio(g_pins->radar_en), on ? 1 : 0), kTag, "RADAR_EN");
-    g_radar_supply_on = on;
+    ESP_RETURN_ON_ERROR(drive_enable(g_pins->radar_en, on, g_radar_supply_on), kTag, "RADAR_EN");
     ESP_LOGI(kTag, "radar 5 V %s", on ? "on" : "off");
     return ESP_OK;
 }

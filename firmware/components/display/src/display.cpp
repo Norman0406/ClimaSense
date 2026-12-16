@@ -12,9 +12,11 @@
 
 #include "board/board.h"
 #include "display/canvas.h"
+#include "display/recovery.h"
 #include "display/refresh_policy.h"
 #include "display/ssd1680.h"
 #include "esp_panel_bus.h"
+#include "sensors/sensor_task.h"
 
 namespace display {
 
@@ -26,7 +28,6 @@ constexpr uint32_t kStackBytes = 4096;  // drawing, log formatting, two screens;
 constexpr UBaseType_t kPriority = 2;
 // After a failed refresh the next attempt comes this much later; after kMaxFailures in a row the
 // panel counts as missing.
-constexpr uint32_t kRetryAfterS = 60;
 constexpr int kMaxFailures = 3;
 
 EspPanelBus g_bus;
@@ -39,6 +40,7 @@ Settings g_settings;  // set by start(), before the task exists
 std::mutex g_lock;
 Screen g_wanted;
 bool g_has_wanted = false;
+int64_t g_runtime_us = -1;  // protected by g_lock
 
 TaskHandle_t g_task = nullptr;
 std::atomic<bool> g_working{false};
@@ -58,9 +60,35 @@ const char *to_string(ScreenKind kind)
     return "?";
 }
 
+// The app requests an orderly stop. Supervise it here, independently of
+// both the app and sensor task. No more SPI transactions after this fault.
+void supervise_shutdown(int64_t started)
+{
+    for (;;) {
+        const auto action = shutdown_action(esp_timer_get_time() - started, sensors::rail_fault(),
+                                            sensors::sensor_rail_applied(false), board::sensor_rail_on(),
+                                            board::radar_supply_on());
+        if (action == ShutdownAction::Complete) {
+            return;
+        }
+        if (action == ShutdownAction::Isolate) {
+            if (!board::inhibit_sensor_rail(board::CutoffReason::PanelFault)) {
+                ESP_LOGE(kTag, "optional supply isolation failed, retrying");
+                do {
+                    vTaskDelay(pdMS_TO_TICKS(100));
+                } while (!board::inhibit_sensor_rail(board::CutoffReason::PanelFault));
+            }
+            ESP_LOGE(kTag, "optional supplies forced off until reset");
+            return;
+        }
+        vTaskDelay(pdMS_TO_TICKS(20));
+    }
+}
+
 void task(void *)
 {
     RefreshPolicy policy(g_settings.refresh_interval_s);
+    RetryGate retry;
     TickType_t wait = portMAX_DELAY;
     int failures = 0;
     for (;;) {
@@ -70,6 +98,14 @@ void task(void *)
         {
             std::lock_guard<std::mutex> lock(g_lock);
             if (!g_has_wanted) {
+                continue;
+            }
+            const int64_t remaining = retry.wait_us(esp_timer_get_time(), g_runtime_us);
+            if (remaining != 0) {
+                if (remaining > 0) {
+                    const auto ms = static_cast<uint32_t>((remaining + 999) / 1000);
+                    wait = pdMS_TO_TICKS(ms) + 1;
+                }
                 continue;
             }
             wanted = g_wanted;
@@ -94,8 +130,13 @@ void task(void *)
             full ? g_panel.show_full(g_canvas.frame()) : g_panel.show_partial(g_canvas.frame(), g_shown_frame);
         // All update sources, including manual refresh and retries, converge here.
         if (!result && result.error() == PanelError::PowerUnknown) {
+            const int64_t fault_at = esp_timer_get_time();
+            board::block_load_enables();
             g_working = false;
-            g_startup = Startup::PowerUnknown;
+            const auto previous = g_startup.exchange(Startup::PowerUnknown);
+            if (previous == Startup::Ready) {
+                supervise_shutdown(fault_at);
+            }
             ESP_LOGE(kTag, "panel shutdown uncertain, no further refresh until reset");
             for (;;) {
                 ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
@@ -124,9 +165,10 @@ void task(void *)
                 ulTaskNotifyTake(pdTRUE, portMAX_DELAY);  // nothing more to do; the task stays, idle
             }
         }
-        ESP_LOGW(kTag, "panel: %s after %" PRIu32 " ms; next attempt in %" PRIu32 " s", to_string(result.error()),
-                 took_ms, kRetryAfterS);
-        wait = pdMS_TO_TICKS(kRetryAfterS * 1000);
+        retry.failed(esp_timer_get_time());
+        ESP_LOGW(kTag, "panel: %s after %" PRIu32 " ms; retry after at least 60 s", to_string(result.error()), took_ms);
+        // Re-enter the gate to calculate the wait even without another notification.
+        wait = 0;
     }
 }
 
@@ -153,6 +195,17 @@ esp_err_t start(const Settings &settings)
              pins.epd_sck, pins.epd_mosi, pins.epd_cs, pins.epd_dc, pins.epd_rst, pins.epd_busy,
              static_cast<unsigned>(settings.refresh_interval_s));
     return ESP_OK;
+}
+
+void runtime_ready()
+{
+    if (g_task) {
+        {
+            std::lock_guard<std::mutex> lock(g_lock);
+            g_runtime_us = esp_timer_get_time();
+        }
+        xTaskNotifyGive(g_task);
+    }
 }
 
 void show(const Screen &screen)

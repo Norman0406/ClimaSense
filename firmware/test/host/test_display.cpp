@@ -14,6 +14,7 @@
 #include "display/canvas.h"
 #include "display/font.h"
 #include "display/panel_bus.h"
+#include "display/recovery.h"
 #include "display/refresh_policy.h"
 #include "display/screen.h"
 #include "display/ssd1680.h"
@@ -471,6 +472,49 @@ TEST(DisplayRefresh, NewValuesWaitForTheRefreshIntervalThenRefreshPartially)
 
     // A notice counts like a value: the same kind of screen.
     EXPECT_EQ(policy.decide(values_screen("a", usual_values(), Notice::NoWifi), 200).refresh, Refresh::Partial);
+}
+
+TEST(DisplayRecovery, LateStartupAndNotificationsCannotAdvanceRetry)
+{
+    display::RetryGate retry;
+    EXPECT_EQ(retry.wait_us(0, -1), 0);  // first screen must run before the app starts
+    retry.failed(1'000'000);
+    EXPECT_EQ(retry.wait_us(90'000'000, -1), -1);
+    constexpr int64_t ready = 100'000'000;
+    for (int64_t t : {ready, ready + 1, ready + 59'999'999}) {
+        EXPECT_EQ(retry.wait_us(t, ready), ready + 60'000'000 - t);
+    }
+    EXPECT_EQ(retry.wait_us(ready + 60'000'000, ready), 0);
+}
+
+TEST(DisplayRecovery, ManualRequestAndNewScreenWaitForEachFailureDeadline)
+{
+    display::RefreshPolicy policy(3600);
+    display::RetryGate retry;
+    const auto screen = values_screen("latest", usual_values(), Notice::None);
+    for (int64_t t : {100'000'000LL, 160'000'001LL}) {
+        policy.failed();
+        retry.failed(t);
+        policy.request_full();
+        EXPECT_GT(retry.wait_us(t + 1, 0), 0);
+        EXPECT_EQ(retry.wait_us(t + 59'999'999, 0), 1);
+        EXPECT_EQ(retry.wait_us(t + 60'000'000, 0), 0);
+        EXPECT_EQ(policy.decide(screen, 200).refresh, Refresh::Full);
+    }
+}
+
+TEST(DisplayRecovery, ShutdownNeedsOwnerAcknowledgementAndBothCommandsOff)
+{
+    using display::shutdown_action;
+    using display::ShutdownAction;
+    EXPECT_EQ(shutdown_action(0, false, true, false, false), ShutdownAction::Complete);
+    EXPECT_EQ(shutdown_action(0, true, false, true, false), ShutdownAction::Isolate);
+    EXPECT_EQ(shutdown_action(0, true, true, false, false), ShutdownAction::Isolate);
+    EXPECT_EQ(shutdown_action(1'999'999, false, false, false, false), ShutdownAction::Wait);
+    EXPECT_EQ(shutdown_action(2'000'000, false, false, false, false), ShutdownAction::Isolate);
+    EXPECT_EQ(shutdown_action(2'000'000, false, true, true, false), ShutdownAction::Isolate);
+    EXPECT_EQ(shutdown_action(2'000'000, false, true, false, true), ShutdownAction::Isolate);
+    EXPECT_EQ(shutdown_action(2'000'000, false, true, false, false), ShutdownAction::Complete);
 }
 
 TEST(DisplayRefresh, TheRefreshIntervalIsTheOneGiven)

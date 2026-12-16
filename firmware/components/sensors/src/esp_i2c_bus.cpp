@@ -2,6 +2,7 @@
 
 #include "esp_check.h"
 #include "esp_log.h"
+#include "board/board.h"
 
 namespace sensors {
 
@@ -25,6 +26,7 @@ I2cResult to_result(esp_err_t err)
 
 esp_err_t EspI2cBus::open(const Config &config)
 {
+    ESP_RETURN_ON_FALSE(!board::sensor_cutoff_requested(), ESP_ERR_INVALID_STATE, kTag, "sensor cutoff");
     ESP_RETURN_ON_FALSE(bus_ == nullptr, ESP_ERR_INVALID_STATE, kTag, "already open");
 
     i2c_master_bus_config_t cfg{};
@@ -69,6 +71,9 @@ esp_err_t EspI2cBus::close()
 
 i2c_master_dev_handle_t EspI2cBus::device(uint8_t address)
 {
+    if (board::sensor_cutoff_requested()) {
+        return nullptr;
+    }
     for (std::size_t i = 0; i < device_count_; ++i) {
         if (devices_[i].address == address) {
             return devices_[i].handle;
@@ -91,7 +96,7 @@ i2c_master_dev_handle_t EspI2cBus::device(uint8_t address)
 
 I2cResult EspI2cBus::probe(uint8_t address)
 {
-    if (bus_ == nullptr) {
+    if (bus_ == nullptr || board::sensor_cutoff_requested()) {
         return std::unexpected(I2cError::Other);
     }
     return to_result(i2c_master_probe(bus_, address, kTimeoutMs));
