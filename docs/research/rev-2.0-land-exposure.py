@@ -69,6 +69,17 @@ for ref in ("U2", "U5", "U8"):
             print("U8 opening mm", round(span, 3), "remaining offset um at 0/1/2 deg",
                   [round(1000*m, 2) for m in margins], "exits mm2", area(opening, extra),
                   "uniform 25 um film / 100 um print", round(.025*wet/(.100*deposits), 4))
+            if expansion == 0:
+                # BMP5xy §7.1.7 fig. 11 omits the pad stack. Count no terminal
+                # protrusion or finish. A raised local PCB surface reduces the
+                # step available below the solder. These are scenarios, not specs.
+                for step_um in (35, 25, 0):
+                    joint_um = max(25, 50 - step_um)
+                    print("U8 effective step um", step_um, "required solder um", joint_um,
+                          "uniform film / nominal print", round(joint_um*wet/(100*deposits), 4))
+                for retained in (.35, .40, .50):
+                    print("U8 metal / nominal print", retained, "uniform film um",
+                          round(100*deposits*retained/wet, 2))
     for pad in pads:
         # U8 has a combined opening. Clip each of its ten 0.175 mm exits
         # separately. The total above always uses the actual mask polygon.

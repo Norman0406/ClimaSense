@@ -2,6 +2,11 @@
 
 **Rev 2.0 · Hold design · Not frozen · Not ordered**
 
+Keep the pressure sensor's 2.20 mm mask opening and 0.10 mm stencil.
+[Pressure sensor clearance](ordering.md#pressure-sensor-clearance) remains open.
+The calculated gap depends on the reference surface. Confirm registration,
+≥25 µm solder height and ≥50 µm body clearance before payment.
+
 The [CO₂ sensor stencil](rev-2.0-system.md#assembly-margins-at-the-sensor-island)
 now moves two equal-area prints away from the relief. Fabrication readback confirms
 both openings. Production stencil conformance and solder and flux spread remain open.

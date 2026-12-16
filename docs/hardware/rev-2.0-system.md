@@ -172,8 +172,12 @@ continued service after failure. Common flex stress and actual loop inductance r
 land edge, ≥200 µm spacing, no mask under the package, 20 µm horizontal clearance and
 ≥25 µm solder height after reflow. MSL 1, room-temperature storage at 20 °C before
 soldering, Pb-free, tested up to three cycles. Avoid excess paste. The [family guide
-p.5](../../hardware/rev-2.0/build/reference/bst-bmp5xy-hs000.pdf) names BMP580 for
-≥60 µm foil and six cycles. Keep the BMP581-specific limits.
+pp.1,5,15](../../hardware/rev-2.0/build/reference/bst-bmp5xy-hs000.pdf#page=15)
+names BMP580 for ≥60 µm foil and six cycles on p.5. Separately, §7.1.7 applies
+to the family and requires **≥50 µm sensor-to-PCB distance after soldering**.
+Figure 11 does not resolve the copper and terminal stack. Check this gap and
+the BMP581's ≥25 µm solder height separately. Neither follows from foil thickness.
+Avoid underfill and cleaning residues (§7.1.8).
 
 [Actual copper and opening](../research/rev-2.0-land-exposure.py) at 2.10 mm maximum
 body size, combined lateral offset left after rotation and 20 µm clearance per side.
@@ -183,13 +187,27 @@ body size, combined lateral offset left after rotation and 20 µm clearance per 
 | 2.20 mm as drawn | 30 µm | 11.8 µm | −6.0 µm | 0.350 mm² | 34.0% |
 | 2.30 mm comparison | 80 µm | 61.8 µm | 44.0 µm | 0.450 mm² | 36.5% |
 
-The film estimate spreads metal over all exposed copper. Actual joint shape, paste
-transfer and metal content are unknown. Keep the maker drawing until the assembler's
-combined placement, rotation and mask tolerance and resulting height are established.
+**Vertical clearance screen, 16 December.** Ignoring terminal protrusion and finish,
+body gap ≈ solder height + pad height above the local reference surface. With
+[nominal 1 oz copper](https://jlcpcb.com/help/article/jlcpcb-copper-weight)
+and exposed laminate as reference, 35 + 25 = 60 µm. The effective pad step must
+be ≥25 µm to reach 50 µm at minimum solder height. With the copper top as
+reference, the step is zero and 50 µm must come from the joint alone. Bosch
+Fig. 11 does not specify that datum. Do not count copper twice or assume 60 µm.
+
+Ten 1:1 prints give 0.0975 mm³ wet paste over 0.975 mm² of lands. Including
+the exits gives 1.325 mm² wettable. A uniform 25 or 50 µm film requires 34.0%
+or 67.9% of nominal print volume as retained metal. At illustrative 40% retention
+the equivalent is 29.4 µm. Fillets, wetting, transfer and tilt prevent using
+that average as a minimum. Keep 2.20 mm and 0.10 mm foil. A wider opening exposes
+more copper, and thicker foil impairs release. [Verify the process](ordering.md#pressure-sensor-clearance)
+before relying on either clearance.
 
 ### Assembly margins at the sensor island
 
 - [CO₂ U6, figs. 3–4](../../hardware/rev-2.0/build/reference/SCD41.pdf#page=24).
+  Top view at CPL 270° has pin 1 upper right and relief lower left.
+  The four rounded 1.8 mm prints cover 55.4% of the 4.8 mm centre land.
   Keep solder and flux out of Ø0.60 mm around the Ø0.25 relief at 2.94 ±0.10 mm
   on each axis. In board coordinates its nominal centre is (106.06, 10.44) mm.
   [Actual lands](../research/rev-2.0-lands.csv) 10 and 11 clear that circle by
@@ -229,7 +247,38 @@ not supplier tolerances, measured defects or bounds on liquid flux.
   Check actual stencil, powder and print inspection together. SAC305 specifies alloy only.
 - [U6 handling p.4](../../hardware/rev-2.0/build/reference/Sensirion_CO2_AN_SCD4x_Handling_Instructions.pdf#page=4)
   uses a plastic face centred on the membrane, OD <4.4 mm, typically <5 N, no mark.
-  U7 instead excludes contact over central Ø1.5 mm and recommends nozzle ID >2 mm.
+  U7 instead excludes contact over central Ø1.5 mm and recommends nozzle ID >2 mm,
+  ≤4 N. Protect all ports. No wash, extra flux or tape on the gas membrane.
+- [Microphone U11 pp.17–19](../../hardware/rev-2.0/build/reference/ICS-43434-v1.2.pdf#page=17).
+  Ø0.500 bore over Ø0.375 port allows 62.5 µm radial error for full overlap.
+  The [77 µm CPL shift](../../hardware/rev-2.0/tools/gen_fab.py#L105) compensates
+  the supplier datum. Check port at board (112.800, 29.252) mm and four seal
+  prints (0.07304 mm³ total), pins 0.01583 mm³ each. Pick lid only, ≤1 kgf,
+  no port suction or air jets (AN-100 p.1). U7 prints 0.02750 mm³ per pin and
+  0.19321 mm³ at centre. Volumes assume full transfer on 0.10 mm foil.
+- [Processor U4 p.46](../../hardware/rev-2.0/build/reference/ESP32-C6-WROOM-1-v1.4.pdf#page=46)
+  one SAC305 pass, 235–250 °C, 60–90 s above 217 °C, 30–70 s peak.
+  MSL 3, 168 h at 25 ±5 °C and 60% RH. [Light U12 pp.11,14](../../hardware/rev-2.0/build/reference/VEML.pdf#page=14)
+  MSL 2a, four weeks below 30 °C and 60% RH. Protect optical surface.
+- [U6 p.26](../../hardware/rev-2.0/build/reference/SCD41.pdf#page=26) ≤245 °C
+  including cap, peak <30 s, <60 s above 220 °C, rise <3 °C/s average,
+  cooling <4 °C/s above liquidus. [U11 p.9](../../hardware/rev-2.0/build/reference/ICS-43434-v1.2.pdf#page=9)
+  recommends 255–260 °C lead-free but also accepts J-STD-020. Component
+  temperatures and timing definitions differ. Preserve the [profile decision](../decisions.md#revision-20-jlcpcbs-reflow-profile-and-drying-taken-as-they-are).
+  Allow up to five days for U6 recovery and typically 1–3 days for U5 humidity
+  recovery (HT handling p.5) before judging accuracy.
+
+### USB socket assembly
+
+[HRO J1 p.2](../../hardware/rev-2.0/build/reference/HRO-revA.pdf#page=2) shows
+four 1.01 mm shell legs, recessed about 0.59 mm in 1.60 mm stock. The four
+plated slots (0.60 × 1.40 or 1.70 mm) have no paste. Require a separate
+soldering plan and inspect wetting on all four. A full-land 0.10 mm print
+would supply only 0.16–0.19 mm³ wet paste per slot before transfer losses.
+Ø0.50 pegs in Ø0.60 holes give 0.05 mm nominal radial play at 5.78 mm pitch.
+Check seating and slot alignment in the supplier overlay. The [CPL correction](../../hardware/rev-2.0/tools/gen_fab.py#L85)
+of 1.394 mm aligns the pegs with the cached drawing. Keep the contact row at
+board y 27.13 mm and pegs at 28.20 mm. Do not centre on the plastic body.
 
 ### Right-hand sensor island
 
