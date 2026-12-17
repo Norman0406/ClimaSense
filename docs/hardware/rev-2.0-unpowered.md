@@ -134,6 +134,20 @@ No universal good rail resistance is known.
 | S3 · Signals A and rear | TP9 to module contact 12, TP8 to contact 6, then TP9 to TP8. | Two links and no short between the signals. Use stable support with both faces accessible or leave for inspection. Do not balance the board between probes. |
 | S4 · Front controls | R8 top to R21 left below the processor module. | Stop on a persistent near-short. A bridge between display reset and sensor enable (U4 contacts 10 and 11) can request both switched supplies controlled by sensor enable or cause output contention. |
 
+### Only before planned LD2412 fitting
+
+On the selected assembly, while J5 and J6 are still empty, check for a
+grounded 5 V radar enable unless equivalent evidence already resolves this
+on that serial. A bridge at U13 pin 4 can prevent startup after soldering.
+P5a checks a different path. Use the same meter precautions above. With
+USB down and the rear facing you, TP26 is the 1 mm pad beside `REN`,
+0.7 mm right and 9.7 mm above TP3. Check TP26 to TP4 (`GND`) without
+pressing on C44 opposite TP4. Verify zero volts before each direction.
+Record both settled readings in the serial notes. Stop both boards for
+review on a persistent link, uncertain contact or identification. Leave J6
+empty. Parallel paths prevent using 100 kΩ as a pass criterion.
+This screen cannot establish switch operation.
+
 **Finish with both boards disconnected.** Return the meter to DC volts.
 Record each item as screened, suspect or unresolved. Even two clean sheets cannot
 prove the voltage during startup, detect every open or intermittent contact,
