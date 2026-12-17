@@ -45,25 +45,71 @@ constexpr bool voc_expired(uint64_t sampled_us, uint64_t now_us)
     return now_us < sampled_us || now_us - sampled_us > kVocMaxGapS * 1'000'000ULL;
 }
 
-// Counts how long the algorithm has been learning, and says when its state may be kept.
+// Observe each valid raw reading immediately before feeding the algorithms.
+// A missing tick breaks initial learning. A mature baseline gets the separate
+// ten-minute restoration allowance, including across a software restart.
 class VocBaselineKeeper {
 public:
-    // One sample processed by the VOC algorithm.
-    void sample()
+    void restored(uint64_t sampled_us)
     {
-        if (samples_ < kVocMatureSamples) {
-            ++samples_;
-        }
+        last_us_ = sampled_us;
+        mature_ = true;
     }
 
-    // The algorithm continues from a saved state: it is as good as one that ran for 3 hours.
-    void restored() { samples_ = kVocMatureSamples; }
+    void missed() { missed_ = true; }
 
-    // The state may be saved (3 hours of learning, or restored from a saved one).
-    bool mature() const { return samples_ >= kVocMatureSamples; }
+    // True requests fresh VOC learning before processing this sample.
+    bool sample(uint64_t now_us)
+    {
+        constexpr uint64_t second = 1'000'000;
+        const bool reset = mature_ ? voc_expired(last_us_, now_us)
+                                   : samples_ && (missed_ || now_us <= last_us_ || now_us - last_us_ >= 2 * second);
+        if (reset) {
+            *this = {};
+        }
+        missed_ = false;
+        last_us_ = now_us;
+        if (!mature_) {
+            if (!samples_) {
+                first_us_ = now_us;
+            }
+            if (samples_ < kVocMatureSamples) {
+                ++samples_;
+            }
+            // Neither a burst of catch-up ticks nor slow sampling can qualify early.
+            mature_ = samples_ >= kVocMatureSamples && now_us - first_us_ >= kVocMatureSamples * second;
+        }
+        return reset;
+    }
+
+    bool mature() const { return mature_; }
 
 private:
+    uint64_t first_us_ = 0;
+    uint64_t last_us_ = 0;
     uint32_t samples_ = 0;
+    bool missed_ = false;
+    bool mature_ = false;
+};
+
+// A valid I2C frame can carry a word the index algorithm would ignore.
+// Keep the two channels independent, including their gaps and warm-up.
+struct GasIndices {
+    int32_t voc;
+    int32_t nox;
+};
+
+class GasIndexTracker {
+public:
+    bool restore(const RtcVocBaseline &saved, uint64_t now_us);
+    void missed() { keeper_.missed(); }
+    GasIndices process(uint16_t voc, uint16_t nox, uint64_t now_us, RtcVocBaseline &saved);
+
+private:
+    VocBaselineKeeper keeper_;
+    GasIndex voc_{GasIndex::Kind::Voc};
+    GasIndex nox_{GasIndex::Kind::Nox};
+    std::optional<uint64_t> last_nox_us_;
 };
 
 }  // namespace sensors

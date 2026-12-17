@@ -19,6 +19,10 @@
 #include "esp_rom_sys.h"
 #include "esp_timer.h"
 #include "nvs.h"
+#include "soc/gpio_reg.h"
+#include "soc/gpio_sig_map.h"
+#include "soc/io_mux_reg.h"
+#include "soc/lp_aon_reg.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -36,6 +40,11 @@ Revision g_revision = Revision::Unknown;
 const PinMap *g_pins = &kPinsUnknown;
 std::atomic<bool> g_sensor_rail_on{false};
 LoadInterlock g_loads;
+// Keep interrupt-side publication to a single native store. GPIO holds
+// protect against work already in flight when the interrupt arrives.
+uint32_t g_heater_trip = 0;
+bool heater_tripped() { return __atomic_load_n(&g_heater_trip, __ATOMIC_ACQUIRE) != 0; }
+bool enables_blocked() { return heater_tripped() || g_loads.blocked(); }
 portMUX_TYPE g_enable_lock = portMUX_INITIALIZER_UNLOCKED;
 int64_t g_sensor_rail_on_since_us = 0;
 bool g_qwiic_rail_on = false;
@@ -392,7 +401,7 @@ namespace {
 esp_err_t drive_enable(int pin, bool on, std::atomic<bool> &state)
 {
     portENTER_CRITICAL(&g_enable_lock);
-    const esp_err_t err = on && g_loads.blocked() ? ESP_ERR_INVALID_STATE : gpio_set_level(gpio(pin), on ? 1 : 0);
+    const esp_err_t err = on && enables_blocked() ? ESP_ERR_INVALID_STATE : gpio_set_level(gpio(pin), on ? 1 : 0);
     if (err == ESP_OK) {
         if (on && pin == g_pins->sens_en && !state.load()) {
             g_sensor_rail_on_since_us = esp_timer_get_time();
@@ -419,13 +428,65 @@ bool isolate_pin(int pin)
 
 }  // namespace
 
-bool sensor_cutoff_requested() { return g_loads.forced(); }
+// On the single-core C6 the timer interrupt cannot preempt drive_enable's
+// critical section. Only use registers, immediates and internal RAM here.
+// In particular GPIO_HOLD_MASK is in flash. C6 hold bits match pin numbers.
+void IRAM_ATTR heater_cutoff_isr(void *)
+{
+    __atomic_store_n(&g_heater_trip, 1U, __ATOMIC_RELEASE);
+    if (g_revision == Revision::Unknown) {
+        return;
+    }
+    constexpr uint32_t rev1_bus = BIT(kPinsRev1_0.i2c_sens_sda) | BIT(kPinsRev1_0.i2c_sens_scl);
+    constexpr uint32_t rev2_signals = [] {
+        uint32_t mask = 0;
+        for (int pin : kSwitchedSignals) {
+            mask |= BIT(pin);
+        }
+        return mask;
+    }();
+    // Revisit LP mux selection and hold semantics if the pin assignments change.
+    static_assert(rev1_bus == (BIT(6) | BIT(7)) && kPinsRev1_0.sens_en == 18);
+    static_assert(rev2_signals == (BIT(0) | BIT(4) | BIT(5) | BIT(7) | BIT(11) | BIT(18) | BIT(19)));
+    static_assert(kPinsRev2_0.sens_en == 10 && kPinsRev2_0.radar_en == 3);
+    const bool rev2 = g_revision == Revision::R2_0;
+    const uint32_t signals = rev2 ? rev2_signals : rev1_bus;
+    const uint32_t enables = rev2 ? BIT(kPinsRev2_0.sens_en) | BIT(kPinsRev2_0.radar_en)
+                                  : BIT(kPinsRev1_0.sens_en);
+
+    // Force output enables to follow the disabled GPIO bits even for active
+    // I2S/UART outputs. Disconnect the Rev 1 LP I2C mux after preparing GPIO.
+    REG_WRITE(GPIO_ENABLE_W1TC_REG, signals);
+    for (uint32_t pin = 0; pin < 32; ++pin) {
+        if (signals & (1U << pin)) {
+            REG_WRITE(GPIO_FUNC0_OUT_SEL_CFG_REG + 4 * pin, GPIO_FUNC0_OEN_SEL | SIG_GPIO_OUT_IDX);
+            REG_CLR_BIT(IO_MUX_GPIO0_REG + 4 * pin, FUN_PU | FUN_PD);
+        }
+    }
+    if (!rev2) {
+        REG_CLR_BIT(LP_AON_GPIO_MUX_REG, rev1_bus);
+    }
+    REG_WRITE(GPIO_OUT_W1TC_REG, enables);
+    REG_SET_BIT(LP_AON_GPIO_HOLD0_REG, signals | enables);
+}
+
+bool sensor_cutoff_requested() { return heater_tripped() || g_loads.forced(); }
 
 bool inhibit_sensor_rail(CutoffReason reason)
 {
-    // The timer task cannot wait for the bus or microphone tasks. Like source
-    // withdrawal, isolate even an active peripheral before disabling its rail.
+    // A failed heater-off command or a software restart during conditioning
+    // must not wait for the timer. Use the same hardware path from task context.
     portENTER_CRITICAL(&g_enable_lock);
+    if (reason == CutoffReason::HeaterDeadline) {
+        heater_cutoff_isr(nullptr);
+        portEXIT_CRITICAL(&g_enable_lock);
+        if (g_revision == Revision::Unknown) {
+            return false;
+        }
+        const uint32_t rails = BIT(g_pins->sens_en) |
+                               (g_pins->radar_en == kNoPin ? 0U : BIT(g_pins->radar_en));
+        return (REG_READ(GPIO_OUT_REG) & rails) == 0 && (REG_READ(LP_AON_GPIO_HOLD0_REG) & rails) == rails;
+    }
     g_loads.force();
     portEXIT_CRITICAL(&g_enable_lock);
     bool isolated = true;
@@ -434,16 +495,15 @@ bool inhibit_sensor_rail(CutoffReason reason)
         isolated = isolate_pin(pin) && isolated;
     }
     // The 3.3 V radar shares SENS_EN. Its serial lines must be safe for
-    // either supply. Preserve the heater's existing hard cutoff on error.
+    // either supply.
     const bool tx = isolate_pin(g_pins->radar_tx);
     const bool rx = isolate_pin(g_pins->radar_rx);
-    const bool heater = reason == CutoffReason::HeaterDeadline;
     bool radar_off = g_pins->radar_en == kNoPin;
-    if (!radar_off && (heater || (tx && rx))) {
+    if (!radar_off && tx && rx) {
         radar_off = drive_enable(g_pins->radar_en, false, g_radar_supply_on) == ESP_OK &&
                     gpio_hold_en(gpio(g_pins->radar_en)) == ESP_OK;
     }
-    if (!heater && !(isolated && tx && rx)) {
+    if (!(isolated && tx && rx)) {
         return false;
     }
     return drive_enable(g_pins->sens_en, false, g_sensor_rail_on) == ESP_OK &&
@@ -452,7 +512,7 @@ bool inhibit_sensor_rail(CutoffReason reason)
 
 esp_err_t set_sensor_rail(bool on)
 {
-    if (on && g_loads.blocked()) {
+    if (on && enables_blocked()) {
         return ESP_ERR_INVALID_STATE;
     }
     if (g_pins->sens_en == kNoPin) {
@@ -469,7 +529,7 @@ esp_err_t set_sensor_rail(bool on)
     return ESP_OK;
 }
 
-bool sensor_rail_on() { return g_sensor_rail_on; }
+bool sensor_rail_on() { return !heater_tripped() && g_sensor_rail_on; }
 
 int64_t sensor_rail_on_since_us() { return g_sensor_rail_on_since_us; }
 
@@ -532,7 +592,7 @@ bool load_power_allowed()
 
 bool radar_power_allowed()
 {
-    return !g_loads.blocked() &&
+    return !enables_blocked() &&
            permits_loads(g_mode.load(), g_source.load(), g_host_seen.load(), g_no_radar.load(), true);
 }
 
@@ -563,6 +623,6 @@ esp_err_t set_radar_supply_locked(bool on)
 
 }  // namespace
 
-bool radar_supply_on() { return g_radar_supply_on; }
+bool radar_supply_on() { return !heater_tripped() && g_radar_supply_on; }
 
 }  // namespace board

@@ -32,6 +32,9 @@ struct ScanResult {
 // driver error: a hung bus would otherwise cost a timeout per address.
 ScanResult scan_bus(I2cBus &bus, uint8_t first = kFirstScanAddress, uint8_t last = kLastScanAddress);
 
+// Recheck switched power without scanning unrelated addresses or continuing past a bus fault.
+bool known_device_responds(I2cBus &bus, std::span<const DeviceInfo> expected);
+
 struct ScanReport {
     std::bitset<128> missing;     // expected, but did not acknowledge
     std::bitset<128> unexpected;  // acknowledged, but not expected

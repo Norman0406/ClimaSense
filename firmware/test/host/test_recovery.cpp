@@ -8,6 +8,21 @@ using sensors::RailRecovery;
 using sensors::SensorHealth;
 using sensors::SensorState;
 
+TEST(ProbeRetry, RetriesAreSpacedAcrossStallsRailRestartsAndClockWrap)
+{
+    sensors::ProbeRetry retry;
+    retry.reset(42);
+    EXPECT_FALSE(retry.due(51, 10));
+    EXPECT_TRUE(retry.due(52, 10));
+    EXPECT_FALSE(retry.due(52, 10));
+    EXPECT_TRUE(retry.due(900, 300));
+    EXPECT_FALSE(retry.due(1199, 300));
+    EXPECT_TRUE(retry.due(1200, 300));
+    retry.reset(UINT32_MAX - 5);
+    EXPECT_FALSE(retry.due(3, 10));
+    EXPECT_TRUE(retry.due(4, 10));
+}
+
 TEST(RailRecovery, NothingWhileNoSensorIsStuck)
 {
     RailRecovery r;

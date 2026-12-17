@@ -73,22 +73,65 @@ TEST(VocBaselineRtc, ImplausibleStateIsRejectedEvenWithAValidChecksum)
     EXPECT_FALSE(unseal(seal(GasIndexState{100, -1}, 100), 101).has_value());
 }
 
-TEST(VocBaselineKeeper, MatureAfterThreeHoursOfSamples)
+TEST(VocBaselineKeeper, NeedsBothThreeElapsedHoursAndEnoughSamples)
 {
     VocBaselineKeeper keeper;
-    for (uint32_t i = 0; i + 1 < kVocMatureSamples; ++i) {
-        keeper.sample();
+    constexpr uint64_t second = 1'000'000;
+    for (uint64_t i = 0; i < kVocMatureSamples; ++i) {
+        ASSERT_FALSE(keeper.sample(i * second));
     }
     EXPECT_FALSE(keeper.mature());
-    keeper.sample();
+    EXPECT_FALSE(keeper.sample(kVocMatureSamples * second));
     EXPECT_TRUE(keeper.mature());
+
+    VocBaselineKeeper slow;
+    for (uint64_t i = 0; i < kVocMatureSamples - 1; ++i) {
+        ASSERT_FALSE(slow.sample(i * 1'100'000));
+    }
+    EXPECT_FALSE(slow.mature());
 }
 
-TEST(VocBaselineKeeper, MatureAtOnceWhenRestored)
+TEST(VocBaselineKeeper, TwoNinetyMinuteRunsWithFiveMinutesOffDoNotQualify)
 {
     VocBaselineKeeper keeper;
-    keeper.restored();
+    uint64_t now = 0;
+    for (int i = 0; i < 5400; ++i, now += 1'000'000) {
+        ASSERT_FALSE(keeper.sample(now));
+    }
+    keeper.missed();
+    now += 300'000'000;
+    EXPECT_TRUE(keeper.sample(now));
+    for (int i = 1; i < 5400; ++i) {
+        ASSERT_FALSE(keeper.sample(now += 1'000'000));
+    }
+    EXPECT_FALSE(keeper.mature());
+}
+
+TEST(VocBaselineKeeper, MissedTickOrStalledTaskRestartsLearningOnce)
+{
+    VocBaselineKeeper keeper;
+    EXPECT_FALSE(keeper.sample(0));
+    keeper.missed();
+    EXPECT_TRUE(keeper.sample(1'800'000));
+    EXPECT_FALSE(keeper.sample(2'800'000));
+    EXPECT_TRUE(keeper.sample(4'800'000));
+    EXPECT_TRUE(keeper.sample(4'799'999));
+    EXPECT_FALSE(keeper.mature());
+}
+
+TEST(VocBaselineKeeper, MatureStateSurvivesOnlyShortInterruptions)
+{
+    VocBaselineKeeper keeper;
+    keeper.restored(100);
+    keeper.missed();
+    constexpr uint64_t gap = kVocMaxGapS * 1'000'000ULL;
+    EXPECT_FALSE(keeper.sample(100 + gap));
     EXPECT_TRUE(keeper.mature());
+    EXPECT_TRUE(keeper.sample(101 + 2 * gap));
+    EXPECT_FALSE(keeper.mature());
+    keeper.restored(100);
+    EXPECT_TRUE(keeper.sample(99));
+    EXPECT_FALSE(keeper.mature());
 }
 
 TEST(GasIndexState, RestoredAlgorithmCarriesOnLikeTheUninterruptedOne)

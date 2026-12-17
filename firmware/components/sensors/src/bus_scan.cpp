@@ -17,6 +17,20 @@ ScanResult scan_bus(I2cBus &bus, uint8_t first, uint8_t last)
     return result;
 }
 
+bool known_device_responds(I2cBus &bus, std::span<const DeviceInfo> expected)
+{
+    for (const auto &device : expected) {
+        const auto result = bus.probe(device.address);
+        if (result) {
+            return true;
+        }
+        if (result.error() != I2cError::Nack) {
+            break;
+        }
+    }
+    return false;
+}
+
 ScanReport compare(const ScanResult &result, std::span<const DeviceInfo> expected,
                    const std::bitset<128> &switched_off)
 {

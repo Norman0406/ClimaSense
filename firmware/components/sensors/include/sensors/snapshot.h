@@ -146,7 +146,7 @@ public:
         voc_raw_ = voc;
         nox_raw_ = nox;
     }
-    // Index 0 means "still starting" and is not reported.
+    // Zero means warming up or no usable raw input for this channel.
     void set_gas_index(int32_t voc, int32_t nox)
     {
         voc_ = voc > 0 ? std::optional<int32_t>(voc) : std::nullopt;

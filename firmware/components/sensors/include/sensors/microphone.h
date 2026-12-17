@@ -18,7 +18,7 @@
 // Rail hook: the sensor rail feeds the microphone, and its clock lines must not drive an unpowered
 // part. The sensor task calls before_rail_off() before it switches the rail off: the task stops the
 // I2S channel, holds SCK and WS low as plain GPIO outputs (i2s_channel_disable() keeps them attached
-// to the I2S peripheral, which leaves their level undefined) and acknowledges. after_rail_on() lets it
+// to the I2S peripheral, which leaves their level undefined) and acknowledges. resume() lets it
 // attach the pins again (i2s_channel_reconfig_std_gpio()), restart and throw away the start-up samples.
 #pragma once
 
@@ -33,18 +33,18 @@
 namespace sensors::mic {
 
 // Starts the task with the rate and calibration offset in `settings`. Call once, on a board with a
-// microphone and with it switched on: sensors::start_task() calls it before it creates the sensor task,
-// so that the sensor task's first rail cycle always finds the microphone running or not started at
-// all, never half started.
+// microphone and with it switched on. The sensor task serializes startup and rail cycles.
+// Both start() and resume() wait for permission from the gas conditioning state machine.
 esp_err_t start(const SensorSettings &settings);
 
 // True once start() has created the task.
 bool running();
 
-// Called by the sensor task around a rail cycle; return at once if the task does not run.
+// Called around a rail cycle or a fresh conditioning attempt after a gas sensor returns.
 // before_rail_off() waits until the clocks are stopped and held low (at most 500 ms).
 [[nodiscard]] bool before_rail_off();
-void after_rail_on();
+// Only a physical rail cycle counts toward microphone recovery.
+void resume(bool rail_cycled);
 
 // For the sensor task's recovery rule and the state message. Thread-safe.
 SensorState state();

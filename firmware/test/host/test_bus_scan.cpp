@@ -43,6 +43,24 @@ protected:
 
 }  // namespace
 
+TEST_F(BusScanTest, PowerConfirmationRecoversAfterTimeoutAndStopsAtFirstKnownResponse)
+{
+    InSequence order;
+    EXPECT_CALL(bus, probe(sensors::kSht45.address)).WillOnce(Return(kTimeout));
+    EXPECT_CALL(bus, probe(sensors::kSht45.address)).WillOnce(Return(kNack));
+    EXPECT_CALL(bus, probe(sensors::kBmp58x.address)).WillOnce(Return(kAck));
+    EXPECT_FALSE(sensors::known_device_responds(bus, kSensorBusDevices));
+    EXPECT_TRUE(sensors::known_device_responds(bus, kSensorBusDevices));
+}
+
+TEST_F(BusScanTest, UnknownDeviceCannotReleaseMicrophone)
+{
+    answer(0x30);
+    EXPECT_FALSE(sensors::known_device_responds(bus, sensors::kSensorBusDevicesWithLight));
+    answer(sensors::kVeml6031.address);
+    EXPECT_TRUE(sensors::known_device_responds(bus, sensors::kSensorBusDevicesWithLight));
+}
+
 TEST_F(BusScanTest, ProbesEveryNonReservedAddressOnceInOrder)
 {
     {

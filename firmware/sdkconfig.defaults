@@ -43,6 +43,10 @@ CONFIG_APP_RETRIEVE_LEN_ELF_SHA=16
 CONFIG_ESP_TASK_WDT_PANIC=y
 CONFIG_ESP_TASK_WDT_TIMEOUT_S=20
 
+# The SGP41 deadline must run even when the timer task cannot be scheduled.
+CONFIG_ESP_TIMER_SUPPORTS_ISR_DISPATCH_METHOD=y
+CONFIG_ESP_TIMER_IN_IRAM=y
+
 # The main task runs app_main, which is the app task: 8 KB instead of the default 3.5 KB (from
 # 0.11.1). app_main's own frame is about 1.4 KB, and ota::init() at the start reads the running
 # firmware's signature block (1216 bytes, in a 1.6 KB frame in ESP-IDF) and, after a failed trial,

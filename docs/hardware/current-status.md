@@ -2,6 +2,9 @@
 
 **Rev 2.0 · Hold design · Not frozen · Not ordered**
 
+**Gas firmware follow-up.** [Initial learning and heater cutoff](rev-2.0-system.md#gas-firmware-follow-up--after-8a7bc06)
+changed after the full review. The [raw-word correction](rev-2.0-system.md#gas-index-correction-and-watchdog-assessment--after-8a7bc06) passed the unsigned build and 586 host tests. The [microphone delay](rev-2.0-system.md#microphone-delay-and-crash-recovery--after-8a7bc06) passed the unsigned build and 587 host tests. The [recovery changes](../firmware/architecture.md) passed the unsigned build and 591 host tests. Independent review identified a late first measurement. With 540 ms of initial delay, the prior schedule could reach 9.51 s before reading the response. The revised nine-second wake passed the unsigned build and 593 host tests. Independent review and host replay found that a late tick could still bring the next reading forward to 60 ms after the first. The second-command fix passed the unsigned build and 596 host tests. Replay showed later readings could still bunch up after a stall. The recurring schedule passed the unsigned build and 599 host tests. Independent review found a post-read timestamp delay and a race between software restart and heater startup. The final timestamp, scheduling and restart changes passed the unsigned ESP-IDF 6.1.1 build and all 602 host tests. Targeted independent review found no material defect. Host simulations covered 20,004 delay cases and 15 ordinary restart orderings. Physical heater shutdown during stalls and resets remains unverified. The supply and filter hardware are unchanged.
+
 **17 December · Display ribbon model.** The [revised fold](rev-2.0-system.md#display-ribbon-mechanics--17-december-7b669a5)
 fits 81 modeled combinations. Keep FOLD open for an unpowered fit check
 with the actual panel and bracket. Enclosure inspection access is separate.

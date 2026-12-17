@@ -119,6 +119,24 @@ private:
     bool recovery_tried_ = false;
 };
 
+// An address retry never spends a rail recovery. Use elapsed seconds so a
+// backlog of sensor ticks cannot issue a burst of probes.
+class ProbeRetry {
+public:
+    void reset(uint32_t now_s) { last_s_ = now_s; }
+    bool due(uint32_t now_s, uint32_t interval_s)
+    {
+        if (now_s - last_s_ < interval_s) {
+            return false;
+        }
+        reset(now_s);
+        return true;
+    }
+
+private:
+    uint32_t last_s_ = 0;
+};
+
 class RailRecovery {
 public:
     static constexpr uint32_t kStuckReadings = 10;  // SHT45, BMP58x, SGP41: 10 s at 1 Hz

@@ -42,6 +42,7 @@ std::mutex g_levels_lock;
 LevelWindow g_levels;
 std::atomic<uint8_t> g_health{0};  // pack_health() (sensors/mic_stream.h)
 std::atomic<bool> g_stop_requested{false};
+std::atomic<bool> g_rail_cycled{false};
 std::atomic<bool> g_running{false};
 std::atomic<uint32_t> g_overruns{0};
 SemaphoreHandle_t g_stopped = nullptr;  // given by the task once the clocks are held low
@@ -195,14 +196,18 @@ public:
                 }
             }
             if (g_stop_requested.load()) {
-                if (safe) {
-                    xSemaphoreGive(g_stopped);
-                }
-                while (g_stop_requested.load()) {  // until after_rail_on()
+                while (g_stop_requested.load()) {  // until resume()
+                    // Resume and another stop can arrive before this task runs.
+                    // Acknowledge again if the clocks are still parked.
+                    if (safe) {
+                        xSemaphoreGive(g_stopped);
+                    }
                     ulTaskNotifyTake(pdTRUE, safe ? portMAX_DELAY : pdMS_TO_TICKS(kStopWaitMs));
                     park_if_cutoff(safe);
                 }
-                log(health_.rail_cycled());
+                if (g_rail_cycled.exchange(false)) {
+                    log(health_.rail_cycled());
+                }
             }
             publish_health();
         }
@@ -331,11 +336,16 @@ bool before_rail_off()
     return true;
 }
 
-void after_rail_on()
+void resume(bool rail_cycled)
 {
     if (!g_running || board::sensor_cutoff_requested()) {
         return;
     }
+    // A pause to recondition a returning gas sensor is not a microphone recovery.
+    if (rail_cycled) {
+        g_rail_cycled = true;
+    }
+    g_health = 0;  // Unknown until the parked task publishes health again.
     g_stop_requested = false;
     xTaskNotifyGive(g_task);
 }

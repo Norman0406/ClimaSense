@@ -325,6 +325,177 @@ for D6. Its 299.88 mV stress result excludes hard shorts and the late tail.
   Confirm [routed tab exclusions](ordering.md) and repeat [unpowered checks](rev-2.0-bring-up.md)
   after handling and radar soldering. Screening cannot exclude latent faults.
 
+#### C11 crack resistance · 8a7bc06
+
+Keep [CL05A105KA5NQNC](https://product.samsungsem.com/mlcc/CL05A105KA5NQN.do)
+(1 µF ±10%, 25 V X5R, ±0.10 mm). C11 and C12 share this BOM line with
+C7/C40/C41. C11 alone has the series R14 heating path. [Flex mitigation](https://product.tdk.com/en/techlibrary/solutionguide/mlcc_flex-crack.html)
+reduces one failure mechanism. No evidence of a crack on this board.
+No qualified substitution or FILTER closure. Dimensions in mm, pad length
+× width then gap. Both soft parts preserve nominal 4.7 µs RC. Effective
+capacitance at 3.3 V, JLCPCB stock, placement and cost remain unverified.
+
+| Candidate | Evidence and consequence |
+|---|---|
+| [Samsung CL05Y105KP6VPJC](https://product.samsungsem.com/mlcc/CL05Y105KP6VPJ.do) · [LCSC C16193211](https://www.lcsc.com/product-detail/C16193211.html) | 1 µF ±10%, 10 V X7S, soft termination, 1005 metric ±0.20, height ≤0.70. [Automotive reflow p.44](https://product.samsungsem.com/resources/file/product-catalog/MLCC_Automotive_2512.pdf#page=44) gives 0.53–0.61 × 0.66–0.74, gap 0.42–0.50. Midpoint 0.57 × 0.70, gap 0.46 vs actual 0.54 × 0.60, gap 0.42. In-memory pad screen at current centre with 0.05 mask expansion fails U7 pin-1 silkscreen clearance. Moving pads 0.05 left clears that check alone. No layout change or full fit validation. |
+| [TDK C1005X5R1V105K050BE](https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no=C1005X5R1V105K050BE) | 1 µF ±10%, 35 V X5R, soft termination, height ≤0.65. [Reflow p.17](https://product.tdk.com/en/system/files/dam/doc/product/capacitor/ceramic/mlcc/specification/mlccspec_commercial_soft_en.pdf#page=17) and PA/PB/PC ranges 0.30–0.50/0.35–0.45/0.40–0.60. Midpoint 0.40 × 0.50, gap 0.40. Existing length exceeds maximum. |
+| [KEMET FO-CAP](https://content.kemet.com/datasheets/KEM_C1012_X7R_OPENMODE_SMD.pdf) · [C1206F105K5RACTU](https://cpc.farnell.com/kemet/c1206f105k5ractu/cap-1-f-50v-10-x7r-1206/dp/CA09142) | 1 µF ±10%, 50 V X7R, 1206. Open-mode construction reduces crack shorts. Too large for existing lands. An open removes required core decoupling. Neither construction interrupts a sensor short or solder bridge. |
+
+#### Gas firmware follow-up · after 8a7bc06
+
+- [Initial learning](../../firmware/components/sensors/include/sensors/voc_baseline.h)
+  now requires three elapsed hours and ≥10,800 samples. A missed tick,
+  non-advancing clock or two-second gap breaks initial learning. Only mature
+  state gets the ten-minute allowance. VOC4 rejects earlier retained records.
+- [Conditioning](../../firmware/components/sensors/src/sensor_task.cpp)
+  uses [interrupt dispatch](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-reference/system/esp_timer.html#interrupt-dispatch-specifics)
+  at 9.5 s. [C6 cutoff](../../firmware/components/board/src/board.cpp)
+  isolates the switched pins, clears the enables and holds them until reset.
+  Check the linked interrupt path in RAM, masked interrupts, resets, backfeed
+  and actual heater shutdown before closing GAS. FILTER and SENS unchanged.
+  The task-timer findings below describe the reviewed baseline.
+
+- **Before the raw-word correction, working firmware over 8a7bc06.** [SGP41 Table 1 p.3](../../hardware/rev-2.0/build/reference/SGP41.pdf#page=3)
+  permits 0–65,535 raw ticks. The [vendored algorithm](../../firmware/components/sensors/vendor/gas_index_algorithm/sensirion_gas_index_algorithm.c#L389)
+  updates its input only for 1–64,999 after blackout. All 583 host tests passed.
+  Separate host replay with simulated I²C and the actual driver, keeper and
+  algorithm fed 5,400 valid VOC words (23,000), then CRC-correct 0, 65,000
+  or 65,535 each second. All three runs saved restorable state at 10,800 s
+  and refreshed it at 11,401 s, matching repeated 23,000. Treat these as
+  missing for learning and timestamp purposes. Preserve raw diagnostics
+  and distinguish a completed heater transition from index validity.
+- **Unsigned build, main-8a7bc06-dirty.** ESP-IDF 6.1.1 linked timer_alarm_isr,
+  timer_alarm_handler, timer_process_alarm and heater_cutoff_isr in IRAM.
+  The cutoff at 0x40808fbc makes no calls. Its revision and trip flag are
+  in DRAM. This checks placement only, with no bench timing evidence.
+- **Panic path.** ESP-IDF 6.1.1 esp_system/panic.c lines 439–487 can write
+  the configured flash core dump before panic restart, bypassing normal
+  shutdown handlers. Rev 1 also pulls sensor enable high during reset.
+  No measured overrun. A passing interrupt check cannot bound this interval.
+
+#### Gas index correction and watchdog assessment · after 8a7bc06
+
+- [Tracker](../../firmware/components/sensors/src/voc_baseline.cpp) skips
+  each unusable word independently. Keep raw data. A CRC-checked response
+  still confirms measurement mode. VOC4 prevents reuse of older saved state.
+  Unsigned C6 build and 586 host tests passed, including [boundary and
+  expiry cases](../../firmware/test/host/test_sgp41.cpp). ISR remains in IRAM.
+- **Keep the 9.5 s interrupt.** [ESP-IDF watchdogs](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-reference/system/wdts.html)
+  protect execution. They do not time heater exposure. This build uses a
+  20 s task timeout. Interrupt watchdog stages are 300 ms to interrupt and
+  another 600 ms to system reset if unhandled (IDF 6.1.1 esp_system/include/esp_private/esp_int_wdt.h
+  and int_wdt.c). A stall at 9.4 s can therefore reach 10.3 s before reset.
+  This is an example with a fresh feed, not a measured shutdown time.
+- Boot watchdog (9 s) stops before the application. On panic, IDF 6.1.1
+  esp_system/port/panic_handler.c:229–240 sets the RTC watchdog to 10 s
+  and disables both timer-group watchdogs. panic.c:206–269 initializes
+  and feeds the RTC watchdog. A shorter task timeout or repurposed RTC
+  watchdog cannot enforce [SGP41 §3.1](../../hardware/rev-2.0/build/reference/SGP41.pdf#page=9).
+- **Candidate only.** The [C6 event task matrix](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-reference/peripherals/etm.html)
+  can route a timer alarm to GPIO clear without task execution (IDF 6.1.1
+  GPTIMER_ETM_EVENT_ALARM_MATCH, GPIO_ETM_TASK_ACTION_CLR). Check clock
+  survival, reset states, late disarm, signal backfeed and rail decay.
+  Clearing an enable alone cannot isolate the peripherals. No watchdog
+  settings or hardware changed. GAS remains open.
+
+#### Gas heater and the Event Task Matrix · 17 December, 8a7bc06 working firmware
+
+- [C6 TRM pp.264–265, 398–403, 521–522](../../hardware/rev-2.0/build/reference/ESP32-C6-TRM-v1.2.pdf#page=264)
+  and [IDF ETM](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-reference/peripherals/etm.html).
+  Either GPTimer alarm (48/49) can use one of 50 routes to one GPIO clear
+  task (channel 0 ID 9) driving both Rev 2 enables. IO10 controls sensor
+  regulator U3 and radar U14, IO3 controls radar U13. With clocks and route
+  intact, 9,500,000 ticks at 1 MHz leave nominally 500 ms for shutdown
+  before the [SGP41 conditioning limit](../../hardware/rev-2.0/build/reference/SGP41.pdf#page=9).
+  GPIO tasks set, clear or toggle outputs. Set wins. A clear cannot isolate
+  pins, hold them low against later writes or latch the software trip.
+- [Microphone U11 Table 6](../../hardware/rev-2.0/build/reference/ICS-43434-v1.2.pdf#page=8)
+  limits inputs to min(VDD + 0.3 V, 3.63 V). A 3.3 V clock needs at least
+  3.0 V VDD. [Startup and rail recovery](../../firmware/components/sensors/src/sensor_task.cpp)
+  can run I2S during conditioning. IO4/IO0 could keep driving U11 as U3
+  collapses. Injection and rail decay are unmeasured. Keep the interrupt
+  isolation path. Defer microphone start and resume through conditioning,
+  check radar isolation and preserve open-drain I2C before trying ETM.
+- [IDF 6.1.1 panic restart](https://github.com/espressif/esp-idf/blob/v6.1.1/components/esp_system/port/panic_handler.c#L319)
+  bypasses normal shutdown handlers. [C6 restart](https://github.com/espressif/esp-idf/blob/v6.1.1/components/esp_system/port/soc/esp32c6/system_internal.c#L52-L70)
+  resets ETM and SYSTIMER before CPU reset without explicitly clearing
+  GPIO outputs ([TRM pp.304–305](../../hardware/rev-2.0/build/reference/ESP32-C6-TRM-v1.2.pdf#page=304)).
+  An earlier reset can erase the pending cutoff. [Boot](../../firmware/main/main.cpp)
+  and [board identity checks](../../firmware/components/board/src/board.cpp)
+  can delay or fail before driving IO10 low. Preserve revision checks.
+  Investigate shutdown before reset and a trip that wins any disarm race.
+  Enable-only ETM cannot close GAS or protect a short across C11.
+
+#### Microphone delay and crash recovery · after 8a7bc06
+
+- [Sensor task](../../firmware/components/sensors/src/sensor_task.cpp) keeps
+  U11 clocks low until a known sensor responds and conditioning ends.
+  Release follows a valid raw pair or a skipped/aborted attempt with no
+  active timer or trip. Repeat after each rail cycle. Rev 2 I2C internal
+  pull-ups are disabled and the radar serial pins start as inputs.
+- [IDF shutdown handlers](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-reference/system/misc_system_api.html)
+  cover ordinary restart. No supported early application callback found
+  in the [6.1.1 panic path](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-guides/fatal-errors.html).
+  Zero configured reboot delay still allows a flash dump. Wrapping private
+  panic symbols misses earlier faults. Earlier boot writes cannot recover
+  time already lost and must respect board identity.
+- Keep the 9.5 s interrupt. An [ETM](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-reference/peripherals/etm.html)
+  clear during masked interrupts would leave [board state](../../firmware/components/board/src/board.cpp)
+  reporting power on. A later radar command can rewrite IO3 before the
+  interrupt latches. Reconsider only with persistent trip detection,
+  disarm and re-enable interlocks and a separate reset strategy. No ETM
+  or panic hook installed. No physical timing evidence. GAS stays open.
+
+#### Gas supply and heater cutoff · 17 December, 8a7bc06
+
+- **Keep the reference filter.** [Design-in p.3](../../hardware/rev-2.0/build/reference/Sensirion_Gas_Sensors_Datasheet_GAS_SGP4x_Design-In_Guide_D1.pdf#page=3)
+  and [SGP41 pp.5–8](../../hardware/rev-2.0/build/reference/SGP41.pdf#page=5)
+  require a common supply and local core RC. Recommended 4.7 Ω and 1 µF,
+  plus 1 µF on the heater. The guide suggests 10 kΩ bus pulls subject to
+  capacitance. Fitted 4.7 kΩ pulls draw ≤1.44 mA together at 3.35 V and −1%.
+  [Board](../../hardware/rev-2.0/climasense.kicad_pcb) and fab agree.
+  C11 to U7.1 is 1.50 mm of direct copper. The source side of C11
+  reaches R14.2 via two vias and 20.1 mm of track. Keep C11 local.
+  Nearest C11 pad centre to the lower slot stroke is 4.49 mm. Flex cracking,
+  contamination, a solder bridge or internal failure are hypotheses only.
+  C12 or U7.5 faults bypass R14. A heater-off command leaves both feeds live.
+- **Shared rail.** 300 mA less 205 mA CO₂, 0.50 mA humidity, 0.26 mA
+  pressure and both pulls leaves 92.8 mA for U7, mic and light at the
+  stated conditions. The humidity heater stays disabled. U7's extra 20%
+  for 5 ms is on VDDH. Average currents cannot prove peak or ripple.
+  C4/C9, six 100 nF parts and C12 total 11 µF nominal, plus C11 through
+  R14. [U3 pp.2,5,11–12](../../hardware/rev-2.0/build/reference/SGM2210-B2.pdf#page=5)
+  gives 550 mA minimum limit at 90% output and 25 °C, 600 mA typical
+  at zero output, typical thermal cycling 155/135 °C. No branch trip.
+  At 5 V in, 3.3 V out and 144 mA alone, 245 mW gives about 41 °C rise
+  using 166.6 °C/W. Board temperature and pulse response unverified.
+- **Partial fault.** Repeat the [18 Ω study](#normal-operation-and-fault-checks--17-december-cf6aabe)
+  with I = (Vs + Rfault × Icore)/(Rfault + R14 + Rpath). Across its 16
+  corners, 137–151 mA, 88–108 mW in [R14, rated 62.5 mW](https://www.lcsc.com/product-detail/Chip-Resistor-Surface-Mount_UNI-ROYAL-Uniroyal-Elec_C25121.html)
+  and 333–392 mW at the fault. With 47 Ω, 61–69 mA and only 17–23 mW
+  in R14 still leave 170–197 mW at the fault. A 205 mA CO₂ pulse plus
+  that branch stays below 275 mA before other loads. No guaranteed reset,
+  bus failure or damage. Reject a wattage-only fix. Screen cold shorts
+  before power. A meter cannot exclude later leakage. FILTER remains open.
+- **Conditioning.** [SGP41 pp.9–10,16](../../hardware/rev-2.0/build/reference/SGP41.pdf#page=9)
+  requires conditioning with default arguments before raw measurement.
+  Apply live compensation to measurement. Never exceed 10 s conditioning.
+  [Task](../../firmware/components/sensors/src/sensor_task.cpp#L513) targets 9 s.
+  Its 9.5 s [task-dispatched timer](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-reference/system/esp_timer.html)
+  can be delayed by flash or stalls. [Cutoff](../../firmware/components/board/src/board.cpp#L424)
+  commands IO10 low after isolation. Callback ignores its result. R21
+  pulls down on release. A 20 s task watchdog cannot enforce 10 s.
+  Typical 95 Ω discharge at 2.5 V input and EN low with nominal 12 µF
+  gives 0.76 ms from 3.3 to 1.7 V in an ideal RC. Neither a guaranteed
+  5 V discharge time nor a heater-off threshold. Bound stalls, reset,
+  backfeed and physical shutdown separately. No overexposure test.
+- **Learning defect.** [Vendor API](../../firmware/components/sensors/vendor/gas_index_algorithm/sensirion_gas_index_algorithm.h#L192)
+  requires ≥3 continuous hours before VOC save. The ≤10 min allowance
+  is for restoring learned state. Host replay of [keeper](../../firmware/components/sensors/include/sensors/voc_baseline.h)
+  with [task expiry](../../firmware/components/sensors/src/sensor_task.cpp#L937)
+  gives mature after 5,400 samples, 300 s gap, 5,400 samples. Restart
+  initial learning after interrupted sampling. Keep valid restoration separate.
+
 #### Display and gas branch protection · 17 December, 3470530
 
 [Fault paths](../images/rev-2.0/preorder-2026-12-16/fault-paths.svg) and

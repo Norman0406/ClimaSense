@@ -44,6 +44,8 @@ enum class CutoffReason { HeaterDeadline, PanelFault };
 bool inhibit_sensor_rail(CutoffReason reason);
 // Published before emergency isolation. Latched until reset, independent of GPIO success.
 bool sensor_cutoff_requested();
+// ESP32-C6 timer interrupt. No driver calls or locks while flash may be unavailable.
+void heater_cutoff_isr(void *);
 bool sensor_rail_on();
 // When the sensor rail was last switched on, in esp_timer microseconds since boot: the sensors'
 // start-up time counts from there. Revision 2.0's rail is off until the app switches it on (R21);
