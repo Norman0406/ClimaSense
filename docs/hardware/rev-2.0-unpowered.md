@@ -10,26 +10,36 @@ does not qualify startup, prove a hidden joint or authorize a powered test.
 
 - Label the assembled boards 1 and 2. Keep the three bare PCBs separate.
   Never use bare-board resistance readings as a reference for a populated board.
-  Use the [arrival precautions and visual checks](rev-2.0-bring-up.md#board-1-step-by-step)
-  on **both** assemblies. Compare the exact approved BOM, placement preview and received parts.
+  Start with the [arrival precautions](rev-2.0-bring-up.md#when-they-arrive)
+  and follow [supported rail removal](ordering.md#supported-rail-removal).
+  Leave the rails in place and stop if safe cutting or clearance is in doubt.
+  Check the cut edges. Combine [step 1 of bring-up](rev-2.0-bring-up.md#board-1-step-by-step)
+  and the visual checks below in one pass on **each** assembly. Compare the
+  approved BOM, placement preview and received parts.
 - Leave USB, display ribbon, radar, programmer and all accessories disconnected.
   Support the board on a clean, insulating, ESD-safe surface without loading
   components or flexing the sensor slots. Keep probes off sensor openings.
   Use fine insulated tips under magnification. Never force a tip under a part or press a loose end into contact.
-- With USB down, check the bypass diode **D6** stripe is at the lower end toward
-  USB. Stop if reversed, unreadable or missing. Above the socket check the regulator
-  **U2** for a lifted corner or a bridge between pins 7 and 8 or pins 2 and 3. Inspect the processor module
+- On the front with USB down, check the cathode bands against pin 1.
+  **D2** faces up, **D3** and **D4** right, **D5** and the bypass diode **D6**
+  down toward USB. Stop for any reversed, unreadable or missing stripe.
+- Above the socket inspect all eight leads and the six gaps along the two
+  rows of the regulator **U2**. Count from 1 at lower right to 4 at upper
+  right, then 5 to 8 down the left. Check for lift, open joints and bridges,
+  especially 2–3, 6–7 and 7–8. Check both ends of C38 and C39. Keep the
+  separate feedback lead evidence in F3. Inspect the processor module
   **U4** for a bridge between contacts 10 and 11. Check the actual
   placements for **R3** (470 Ω, C478872) and **R4** (150 Ω, C2693064).
   C25076 is 100 Ω and belongs elsewhere. Check the actual feeder records for
   U2, R3, R4, R18, R42 and R43 against the approved BOM. Appearance cannot confirm values.
-- On the front with USB down, verify the cathode bands against pin 1.
-  **D2** faces up, **D3** and **D4** right, **D5** and **D6** down.
-  Check the input protection switch **U15** above the USB capacitors. Pin 1
-  is upper left. Require assembly evidence for its corner joints and both
-  central power connections (5 and 6). Check specifically for a bridge from
-  pin 3 to 5 and review pin 7 and both joints on R43 and C43. Never probe
-  under the switch. See [inspection records](ordering.md#cold-inspection-records).
+- Review the [joint record](ordering.md#cold-inspection-records) for the
+  input protection switch **U15** above the USB capacitors. Count 1–4 down
+  the left from the top, 5 and 6 in the centre, then 7–10 up the right.
+  Scan all ten joints and the gaps between neighbouring terminals in that
+  view. Resolve the four corners, both central power joints, pins 2, 3, 7
+  and 8 and both ends of R43 and C43. Check clearance between 2 and 3,
+  between 5 and each of 1–4, between 6 and each of 7, 9 and 10, and between
+  9 and 10. Stop if any required detail is unclear. Never probe under the switch.
 - Check both ends of the display pump capacitor **C26**, coil **L2** and
   gate pull-down **R18**. Use inspection evidence for the underside joints
   of L2. Never probe the coil. Inspect each display socket **J5** tail individually,

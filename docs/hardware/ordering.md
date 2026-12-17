@@ -238,12 +238,15 @@ request alongside the assembly remark during authorized supplier review.
 
 - For both serials, provide the actual feeder or reel loading records for U2,
   R3, R4, R18, R42 and R43 tied to the placements and production lot.
-- Provide individual joint evidence for U15 corners and central pins 5 and 6,
-  including clearance between pins 3 and 5 and the joint on pin 7. Include
-  the regulator feedback lead U2 pin 8, both underside terminations of L2,
-  the ramp parts R43 and C43 and all 24 J5 tails. Supply the requested sensor
-  X-rays with board identification. Agree the method and review sample detail
-  for hidden joints before commitment.
+- For each board, show the input switch (U15) in one legible joint record
+  covering both rows and both sides of central pins 5 and 6. Include the
+  corners, joints on 2, 3, 7 and 8, clearance from 3 to 5 and the other
+  [critical gaps](rev-2.0-unpowered.md).
+  Include both joints of R43 and C43, the regulator feedback lead U2 pin 8,
+  both underside terminations of L2 and all 24 J5 tails. Supply the requested
+  sensor X-rays with board identification. Agree the method and review sample
+  detail for hidden joints before commitment. If a projection hides a required
+  feature, resolve it with a different angle or equivalent joint evidence.
 
 A placement preview cannot show the loaded reels or actual solder joints.
 If the evidence is unavailable or ambiguous, stop for engineering review.
@@ -287,6 +290,9 @@ Why, from JLCPCB's pages as read on 2026-12-04 (sources in the pre-order check):
 - Where the tabs go is JLCPCB's choice. The remark keeps them away from the buttons (top, 24 to 40 mm; with the Qwiic connector 25 to 47 until 2026-12-09), from the CO2 sensor, whose lands start 2.4 mm from the top edge of the sensor island, and from the light sensor U12 and its capacitor C31, whose lands start 1.0 and 2.7 mm from the top edge, with C10 below them (one stretch, top 103 to 127 mm, since the pre-order check of 2026-12-12; before, 79 to 88 and 90 to 98 mm, 103 to 112 and 114 to 122 since the radar), and from the USB connector (corrected 2026-12-12: the stretches as in the remark above). A ceramic capacitor next to a tab can crack when the rail is broken off.
 - The buttons do not collide with a rail: their underside is 0.7 mm above the board. (This page said until 2026-12-04 that a rail would hold them pressed.)
 - **Before production release** verify routed tabs outside the excluded stretches. Check the mask against the approved films and remark, including one 2.30 mm square at U8, dams between J5 contacts, and the intentional 1:1 exceptions at C6.1, U1.3 and U3.2. The current U2 artwork has 0.025 mm expansion and 0.15 mm dams, subject to the exposed-ground hold. Compare D5 and U15 at 0.05 mm expansion per side, D6 at 0.10 mm and U16 at 0.07 mm. Stop if the 0.10 mm dams at U15 are lost or any opening is resized. Check the readable serial number and prefix in the 2 × 10 mm rear field on the qrb layer.
+
+#### Supported rail removal
+
 - **The rails** should stay attached for supported cutting unless the supplier confirms an equivalent low-stress method. Support the board and slotted island flat. Cut each routed tab free at the rail and trim the stub flush without twisting or cutting into the board. Stop if the edge tracks or parts could be damaged. Check the 0.3 mm case allowance.
 - The microphone (U11) sits on top of the sensor island with its port through the board. TDK AN-100 Rev 1.5 p4 warns against manual snapping. Do not score, snap or bend the assembled panel.
 
