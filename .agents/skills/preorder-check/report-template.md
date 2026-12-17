@@ -5,7 +5,9 @@
 **Decisions for Norman: <count, including zero>**. For each, explain the real consequence,
 recommendation, cost and downside in plain language. State material residual uncertainty.
 
-<count> resolved · <count> to check at order · <count> prototype tests · <count> deferred
+Scope <quantity and use>. Group related owner decisions once. Keep technical detail below.
+
+<count> design holds · <count> resolved · <count> to check at order · <count> prototype tests · <count> deferred
 
 ## Technical evidence
 
@@ -30,6 +32,11 @@ with moved copper, by name, against the clause's limits.
 |---|---|---|---|
 
 ## Disposition by root cause
+Apply the policy's five-prototype decision. Count each cause once. Link earlier IDs
+and identify partial resolutions. State the trigger, exposure, evidence for and
+against failure, why delay would or would not protect this batch, and the risk
+of changing the design. For each hold give the smallest action that can lift it.
+
 | ID | Priority | Scenario and impact | Anchor | Evidence and confidence | Disposition | Owner and closure test |
 |---|---|---|---|---|---|---|
 
@@ -75,7 +82,8 @@ Which ran, which did not and why; their findings and how each was settled (false
 - Doubts weighed and rejected, with the reason.
 
 ## Gaps
-For each prototype test give the expected result, safe procedure, fallback and bring-up link.
+For each prototype test give the expected result, safe procedure, stop condition,
+fallback and bring-up link. Give a reason and reopening trigger for each deferral.
 
 ## For Norman at the order
 For each mandatory stop, identify the source or approved requirement, concrete loss it

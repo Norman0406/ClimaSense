@@ -41,8 +41,52 @@ methods where practical. For example, compare a pin-by-pin check against the mak
 drawing with a reconstruction from the exported placement file and actual pad positions.
 Two agents repeating one calculation share its blind spots. Document shared assumptions,
 resolve disagreements from evidence and never settle them by vote. If a second method
-is unavailable, state why and what remains uncertain. Hold if the gap could hide a material
-failure. Keep this evidence in the technical appendix.
+is unavailable, state why and what remains uncertain. Apply the prototype decision
+below to the gap. Keep this evidence in the technical appendix.
+
+## Five-prototype decision
+
+Judge whether to risk the first five assembled boards under their intended use.
+Production yield qualification and lifetime optimization are outside this decision.
+Keep required checks, maker limits, footprint rules and independent review intact.
+
+For each root cause answer four questions in the technical record.
+
+1. What could fail in intended use, assembly, foreseeable misuse or a credible fault?
+   Trace the trigger to the consequence, including shared exposure and repairability.
+2. What supports or contradicts that chain on this candidate? Separate observations,
+   specified limits and realistic calculations from assumed extremes. An unknown rate
+   does not dismiss a credible hazard. A missing guarantee alone does not establish one.
+3. Would delaying the order prevent a material loss on these five? Name the loss,
+   whether a prototype test or order check could catch it in time, and the smallest
+   evidence or correction that could change the decision.
+4. Would changing the design reduce that risk enough to justify new failure paths,
+   cost and rework? Compare with keeping it. Skip speculative improvements.
+
+Choose the action using the disposition table below.
+
+- **Correct or verify before proceeding.** Hold demonstrated material defects,
+  mandatory violations and credible unresolved hazards. Also hold when a specific,
+  supported failure path could damage boards or compromise the batch and the
+  missing evidence matters to that path. Never use an unsafe experiment or
+  treat risk acceptance as a waiver of a hazard or mandatory requirement.
+- **Decide on residual risk.** For a credible, non-hazardous manufacturing or
+  functional risk with no mandatory violation, resolve technical choices first.
+  If the remaining exposure warrants Norman's approval, keep it on hold pending
+  an explicit decision. Present related choices together with one recommendation
+  per distinct tradeoff. Record exact scope, consequences, controls and reopening
+  triggers. Close only the accepted uncertainty. Track any remaining supplier
+  check separately, without counting the same loss twice.
+- **Learn on prototypes.** When the remaining question can be tested safely and
+  failure is bounded and recoverable without risking the batch, give a practical
+  test, expected result, stop condition and fallback. Defer speculative concerns
+  without a supported mechanism or useful test. Never mark an unknown verified.
+
+Stop investigating a cause once the disposition is supported. If blocked, name
+the one missing fact or action that could change it. Do not chain hypothetical
+faults without evidence linking them or repeat unchanged studies. Reassess when
+inputs, use, evidence or assumptions change, and perform required independent checks
+on every applicable run. A policy change alone cannot close an existing hold.
 
 ## Proportionate fault protection
 
@@ -94,9 +138,9 @@ Assign one disposition per cause. A/B/C are internal search priorities only.
 
 | Disposition | When it applies | Required action |
 | --- | --- | --- |
-| Hold design | Confirmed mandatory rule violation, credible unresolved damage, core failure, serious yield or batch risk, or missing evidence that could conceal one | Identify the smallest corrective or verification step. Keep on hold until resolved. |
+| Hold design | Material defect, mandatory violation, credible unresolved hazard, damage, core or batch failure, or pending material risk decision | Identify the supported path and smallest correction, verification or eligible owner decision. |
 | Check at order | Only the assembler can confirm it, with a clear pass condition and a way to stop before commitment | State exactly what to compare and what to do if it fails. If already known wrong, hold. |
-| Test on prototype | Safe to defer with bounded consequences that do not jeopardize the batch | Give a test, expected result and fallback in the bring-up plan. |
+| Test on prototype | Safe to defer with bounded consequences that do not jeopardize the batch | Give a test, expected result, stop condition and fallback in the bring-up plan. |
 | Defer | Small or speculative benefit, cosmetic issue or future improvement | Record once in the evidence or next-revision notes. Reopen only on new evidence. |
 | Closed | Disproved, superseded, fixed and verified, or explicitly accepted within scope | Cite the proof or decision. Acceptance cannot waive mandatory checks or establish a rating. |
 
@@ -132,7 +176,9 @@ Supplier changes require another check and technical changes return to engineeri
 
 ## What Norman sees
 
-Lead with the stage and one recommended action. Say how many decisions require Norman
+Lead with the stage for five prototypes and one recommended action. Group shared
+causes by the loss they could produce. Separate engineering work from the single
+consolidated list of decisions. Say how many decisions require Norman
 (including zero). Give one short paragraph per actual decision, most consequential first.
 Group resolved work, supplier checks, prototype tests and deferrals by count when known.
 Include any significant residual uncertainty. Link the evidence if available. Keep the

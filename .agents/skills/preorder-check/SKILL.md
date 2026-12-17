@@ -392,12 +392,15 @@ or a calculation. Priorities:
 - **C** — quality and consistency: widths, pad entries, alignment, silkscreen, tidiness.
 Case fit is C unless only the board can solve it (then A).
 
-Before phase 8 merge duplicates, resolve conflicts and assign each cause one disposition
-from the review policy. Defer extra redundancy for isolated safe loss of function after
-a random part failure. Check for shared causes and hazards first. Independently investigate
-uncertain high-impact claims. Keep a
-credible unresolved severe risk on hold. Supplier confirmations with defined pass criteria
-belong to the order check. Priority alone never authorizes a change.
+Before phase 8 merge duplicates, resolve conflicts and apply the review policy's
+five-prototype decision to every cause, including carried findings. Record one
+disposition per cause. Independently investigate uncertain high-impact claims.
+Keep claim truth and order impact separate. An unproven claim stays unproven.
+Explain the credible loss that warrants delay or why a bounded prototype test,
+supplier check or deferral is appropriate. Keep mandatory violations, credible
+unresolved hazards and pending material owner decisions on hold. Recheck accepted
+risks against the exact candidate. Priority alone never authorizes a change.
+Stop speculative follow-ups without skipping required verification or later phases.
 
 ### 8. Fix rounds
 - Only for verified design holds within delegated authority. Skip fixes when none qualify.
@@ -463,8 +466,10 @@ verification or **Hold design** for remaining material defects. Report both when
 Use **Ready to prepare order** only when all of the following hold.
 
 - Every checklist item has evidence or a justified disposition. No design hold remains.
-  Every remaining supplier condition can stop commitment, and every deferred hardware
-  uncertainty has a bounded consequence, validation step and fallback.
+  Every remaining supplier condition can stop commitment. Every prototype test
+  has a bounded consequence, safe procedure, expected result, stop condition and
+  fallback. Deferrals have a reason and reopening trigger. No material risk
+  decision is pending. Readiness applies only to the reviewed prototype scope.
 - Both whole-board loss reviews cover this exact candidate. Every critical claim has
   independent checks or a documented reason a second method is unavailable and an
   evidence-based disposition under the policy. Missing required reviews mean **Review incomplete**.

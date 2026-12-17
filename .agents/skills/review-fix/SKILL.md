@@ -100,13 +100,16 @@ Take out the planted faults and count them. Give every remaining finding a prior
 finding goes to a finding verifier. Defer C unless material evidence warrants escalation.
 Group related concerns by failure mode. Assess the entire affected system and distinguish
 optional configurations. Check primary evidence, challenge assumptions and give each cause
-one policy disposition. Apply the policy's proportionate fault protection test before
-fixing anything. Prefer fixes that retain the manufacturer's recommended values.
+one policy disposition. Apply the policy's five-prototype decision and proportionate
+fault protection test before fixing anything. Prefer fixes that retain the
+manufacturer's recommended values.
 If a safeguard lacks proof of normal operation, skip that fix and retain the
 original finding's evidence-based disposition. Defer redundancy for isolated,
 safe loss of function. Investigate credible hazards and shared causes.
-Missing data is an investigation task. Do not ask Norman to pick
-a component value. Document unresolved evidence and the next technical step.
+Investigate missing data when it could change the disposition. Record the failure
+path, evidence for and against delay, and regression risk. Stop at a supported
+disposition. Skip fixes for safe prototype tests, optional improvements and pending
+owner choices. Group residual risk decisions for Norman in the final summary.
 
 ### 4. Fix
 Correct only verified material design holds within authority as the pre-order check's phase 8 says (generators only, `--keep` and

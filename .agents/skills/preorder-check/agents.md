@@ -62,11 +62,15 @@ Common block, put at the top of every **blind** brief:
 > Identify the manufacturer's recommended circuit and distinguish requirements from
 > examples. Prefer remedies that preserve recommended values. Explain any departure
 > and check its effects on normal use independently of the fault it addresses.
+> Consider the first five assembled prototypes. Describe what triggers the failure,
+> why it could occur, evidence against it, units exposed and whether recovery is
+> practical. Explain whether a safe prototype test could catch it in time. Identify
+> missing evidence separately from defects. Avoid unsupported chains of faults.
 > No quota. For every finding give a design anchor
 > (reference, pin, pad, net, file and line), the source (document, revision, page or figure, URL)
 > or the calculation, a priority (A: credible hazard, design or assembly failure, an absolute maximum is
 > passed, a pin, polarity, rotation or land is wrong; B: margin, yield, lifetime; C: quality and
-> consistency), and the smallest fix you see. Say also what you checked and found right, and what you
+> consistency), and the smallest useful check or correction. Say also what you checked and found right, and what you
 > could not check. Write it to `<RESULT>`.
 
 ## Source gatherer (phase 2), model M3
@@ -170,14 +174,16 @@ Keep the base verdicts and reasoning out of the verifier briefs.
 > elsewhere. Verdict: **confirmed** (with anchor and source or calculation you checked yourself),
 > **rejected** (with the proof), or **uncertain** (what would settle it). Then give the priority
 > (A/B/C, definitions as in the finding) and whether the proposed fix is the smallest that solves it
-> over all tolerances. For safeguards, check the consequences without the fix and any new
+> over all tolerances. Compare the risk of keeping the design with the new risks
+> of the proposed change. Identify safe, reversible tests where appropriate.
+> For safeguards, check the consequences without the fix and any new
 > failure paths it creates. Independently test whether normal operation remains
 > within limits and whether a simpler remedy preserves the maker's recommendations.
 > Write `<RUN>/findings/verify-<area>-<batch>.md`, one section per finding.
 > Findings: <each finding as written by its finder, with its ID, without your opinion>
 
-The lead investigates uncertainties and applies the review policy after blind verification.
-Hold credible unresolved severe risks. A label alone never creates an owner decision.
+The lead applies the review policy's five-prototype decision after blind verification.
+Preserve uncertainty in the evidence. A label alone never creates a hold or owner decision.
 
 ## Red team (phase 9), model M1, then M2 in the next round
 > Compare the supplied technical differences and before/after artefacts for <START>
