@@ -1,6 +1,6 @@
 ---
 name: review-fix
-description: Explicit independent review of Rev 2.0 with bounded material corrections only. Use resolve to work through reported holds unattended, or since for a change review. Does not certify order readiness. Run only when Norman invokes review-fix by name.
+description: Explicit independent review of Rev 2.0 with bounded material corrections only. Use resolve to work through reported holds unattended, or since for a change review. Does not certify order readiness. Only by explicit invocation of review-fix or its stage in engineering-loop.
 ---
 
 # Review and fix, revision 2.0
@@ -109,7 +109,9 @@ finding goes to a finding verifier. Defer C unless material evidence warrants es
 Group related concerns by failure mode. Assess the entire affected system and distinguish
 optional configurations. Check primary evidence, challenge assumptions and give each cause
 one policy disposition. Apply the policy's prototype decision and proportionate
-fault protection test before fixing anything. Prefer fixes that retain the
+fault protection test before fixing anything. Apply
+[normal operation first and manual inspection benefit](../preorder-check/agents.md#normal-operation-first)
+to each cause and proposed inspection step. Prefer fixes that retain the
 manufacturer's recommended values.
 If a safeguard lacks proof of normal operation, skip that fix and retain the
 original finding's evidence-based disposition. Defer redundancy for isolated,

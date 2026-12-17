@@ -19,7 +19,9 @@ uploads or orders. Work in a disposable copy for checks that write.
    board, audit and fabrication checks where possible. Record missing inputs and skipped checks.
 3. Try to disprove each consequential concern with an independent calculation, drawing or
    file comparison. Merge duplicates and apply the policy's prototype decision
-   and proportionate fault protection test. Check the manufacturer's recommended
+   and proportionate fault protection test. Apply
+   [normal operation first and manual inspection benefit](../preorder-check/agents.md#normal-operation-first)
+   before recommending corrections or more checks. Check the manufacturer's recommended
    circuit first. Report the original risk
    separately from any uncertainty a safeguard creates in normal use. State whether
    the change invalidates a freeze. A local review cannot grant or restore order readiness.

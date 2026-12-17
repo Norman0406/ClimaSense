@@ -81,6 +81,8 @@ Which ran, which did not and why; their findings and how each was settled (false
 - Independent disposition review by cause and ID, evidence for the initiating
   mechanism, loss prevented by delay, keep/change comparison, objections and
   resolution. Include late changes and identify missing coverage.
+- For added inspection steps link the incremental benefit, practical burden
+  and independent keep, combine or omit decision by step or equivalent group.
 - Red team per round, final blind review, prosecutor: points and how each was settled.
 - Doubts weighed and rejected, with the reason.
 

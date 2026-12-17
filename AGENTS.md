@@ -18,7 +18,7 @@ An isolation probe reads no files and uses no tools.
 Read [PROJECT.md](PROJECT.md) in full before working. Its project rules, approvals,
 commands and workflow instructions are mandatory. This also applies after a restart.
 
-For a `preorder-check` lead, first locate `refs/heads/main` using
+For an `engineering-loop` or `preorder-check` lead, first locate `refs/heads/main` using
 `git worktree list --porcelain`. Read the guide and workflow from that local
 checkout and use its committed candidate, even when launched elsewhere.
 Stop as incomplete if local main cannot be verified.

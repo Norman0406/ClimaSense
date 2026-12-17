@@ -125,6 +125,7 @@ Use the shared instructions in `.agents/skills/`. Claude Code uses `/name` and C
 
 | Workflow | Purpose |
 | --- | --- |
+| [engineering-loop](.agents/skills/engineering-loop/SKILL.md) | Explicit unattended engineering through full pre-order verification. Includes local corrections, firmware builds and tests, independent reviews and commits. No purchase or deployment. |
 | [hardware-review](.agents/skills/hardware-review/SKILL.md) | Default read-only review of a change or concern |
 | [review-fix](.agents/skills/review-fix/SKILL.md) | Independent review and bounded fixes. Use [`resolve [ID ...]`](.agents/skills/review-fix/resolve.md) for unattended follow-through on reported holds, or `since <commit or date>` for changes |
 | [preorder-check](.agents/skills/preorder-check/SKILL.md) | Explicit final verification, full or eligible delta, with independent models per `runtimes.md` |

@@ -22,6 +22,9 @@ approve production or pay. Norman controls those actions.
    optional assurances from required evidence. Missing optional information alone
    does not block payment. Stop for contrary evidence or a material scope change
    and return it to engineering. Never waive a required check.
+   Apply [the inspection benefit test](../preorder-check/agents.md#manual-inspection-benefit)
+   before suggesting extra evidence. Reuse adequate records. Keep every
+   frozen condition intact.
    Mark each confirmed, pending or failed with date and evidence. Bundle only missing
    screenshots or answers into one request. Provide suggested supplier wording if useful.
 3. Match revision, options, quantity and price to the plan. Check every BOM line, exact

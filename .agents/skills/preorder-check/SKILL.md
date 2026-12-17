@@ -1,6 +1,6 @@
 ---
 name: preorder-check
-description: Explicit independent final verification of Rev 2.0 with material corrections and order preparation verdict. Supports delta reviews. Run only when Norman invokes preorder-check by name.
+description: Explicit independent final verification of Rev 2.0 with material corrections and order preparation verdict. Supports delta reviews. Only by explicit invocation of preorder-check or its stage in engineering-loop.
 ---
 
 # Pre-order check, revision 2.0
@@ -106,6 +106,8 @@ A change stays only when all of these hold:
    I2C), JLCPCB's published capability, or a measured defect (a script's output). Never "to be safe".
 2. **Compare the whole design.** Prove material benefit with before/after metrics (phase 8).
    Apply the review policy's proportionate fault protection test to safeguards.
+   Use [normal operation first and manual inspection benefit](agents.md#normal-operation-first)
+   for triage and before adding any inspection or supplier request.
    For a departure from the manufacturer's recommendation, document why simpler
    options fall short and verify normal operation before keeping the change. Rejecting
    a safeguard never clears the underlying hazard. Compare

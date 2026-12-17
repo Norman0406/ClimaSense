@@ -56,8 +56,11 @@ Common block, put at the top of every **blind** brief:
 > Use only these files and primary sources you find independently (maker documents,
 > standards and assembler capabilities and parts data). Do not inspect parent or sibling
 > directories, history or project notes. Report missing inputs and any inherited hints.
-> Check credible failures and try to disprove them. Separate normal use, foreseeable misuse
-> and component faults. Identify hazards and shared causes even if the unit stops working.
+> Establish intended operation first, including startup, recovery and margins.
+> Distinguish failures in that use from assembly defects, foreseeable misuse
+> and random part failures. Try to disprove each. Identify hazards and shared
+> causes even if the unit stops working. For a proposed manual check, explain
+> the material fault it detects in time and how the result changes the action.
 > Isolated safe loss of function after a random part failure alone does not require redundancy.
 > Identify the manufacturer's recommended circuit and distinguish requirements from
 > examples. Prefer remedies that preserve recommended values. Explain any departure
@@ -185,6 +188,40 @@ Keep the base verdicts and reasoning out of the verifier briefs.
 The lead applies the review policy's prototype decision after blind verification.
 Preserve uncertainty in the evidence. A label alone never creates a hold or owner decision.
 
+## Normal operation first
+
+Apply this triage before choosing a remedy. Address urgent hazards immediately.
+Keep all mandatory checks, maker limits and accepted-risk conditions.
+
+- **Intended use.** Establish function and margin across supported configurations,
+  tolerances, startup, shutdown and foreseeable recovery. Prioritize demonstrated
+  failures and shared exposure. A reproducible recovery bug belongs here.
+- **Assembly, handling and foreseeable misuse.** Trace the specific mistake to
+  the loss. Credit existing controls only when they work before harm. Compare
+  prevention, inspection and design changes on effectiveness and burden.
+- **Random part failure.** Identify a credible mechanism on this design and
+  evidence of a hazard, secondary damage or shared loss before requiring extra
+  redundancy. Defer protection solely against isolated, harmless loss of function.
+  Keep credible unresolved hazards open even when frequency is unknown.
+
+### Manual inspection benefit
+
+For every proposed extra reading, photo, visual check or supplier request,
+compare with existing coverage. In the technical evidence record briefly:
+
+1. Which credible, material fault escapes today and what loss could be prevented?
+2. Can the available tool or image distinguish it safely and in time? Give the
+   observable result, ambiguity, stop action and fallback if inconclusive.
+3. What extra work, cost, probe damage or false alarms does this add across the
+   planned assemblies? Can one existing observation cover it equally well?
+
+Keep an optional addition only if it changes an action and its benefit justifies
+the burden. Prefer a combined check where detection is equivalent. In touched
+procedures flag overlap and preserve required coverage, including independent
+checks for distinct failure modes. Do not convert an unsupported check into a
+new approval gate. If a screen is inadequate, reassess the underlying risk
+separately. Never infer clearance from omitting the screen.
+
 ## Independent disposition reviewer (phase 7), model M2
 
 After blind results are locked and findings verified, give one fresh agent the
@@ -193,7 +230,10 @@ evidence and proposed dispositions by cause. This is a separate, non-blind
 assignment. Exclude planted faults. Keep the lead's deliberations private.
 Batch related IDs together. Cover every proposed hold or material correction
 and every proposed release of a possible hazard or batch loss, including
-carried decisions. Record an empty scope if none qualify.
+carried decisions. Include every proposed inspection addition, even when
+grouped under one ID. Supply the Normal operation first section above, including
+Manual inspection benefit, and the existing and proposed procedures as inputs.
+Record an empty scope if none qualify.
 
 > Independent disposition review. Use only <INPUTS> and primary sources.
 > Judge whether delaying <ASSEMBLED_COUNT> assembled prototypes prevents a
@@ -201,6 +241,9 @@ carried decisions. Record an empty scope if none qualify.
 > For each cause give the IDs, your disposition, strongest contrary evidence
 > and what would change your conclusion. Cite the candidate and source.
 >
+> - Apply Normal operation first. Challenge each added manual or supplier
+>   check against existing coverage. Give a keep, combine or omit recommendation
+>   and reason per step. Group equivalent steps by ID when the reason is shared.
 > - For a hypothetical failure, separate **why it could start here** from
 >   **what happens if it occurs**. Check normal stresses and margins against
 >   maker guidance, assembly, handling, foreseeable misuse and known failure
@@ -220,7 +263,7 @@ carried decisions. Record an empty scope if none qualify.
 >
 > Write one short entry per cause in <RESULT>. No quota.
 
-The lead checks coverage by ID and resolves objections with evidence, never by
+The lead checks coverage by ID and proposed inspection step and resolves objections with evidence, never by
 vote. Record disagreements and final reasons in the technical record. Verify
 new technical claims through the usual finding process. Reuse this challenge
 within the run for unchanged causes. Send only new or materially changed

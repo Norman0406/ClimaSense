@@ -1,6 +1,6 @@
 ---
 name: preorder-check
-description: Explicit independent final verification of Rev 2.0 with material corrections and order preparation verdict. Supports delta reviews. Run only when Norman invokes preorder-check by name.
+description: Explicit independent final verification of Rev 2.0 with material corrections and order preparation verdict. Supports delta reviews. Only by explicit invocation of preorder-check or its stage in engineering-loop.
 argument-hint: "[delta [<base run date>]]"
 disable-model-invocation: true
 ---

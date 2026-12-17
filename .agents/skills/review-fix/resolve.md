@@ -12,9 +12,9 @@ limit. It cannot authorize power, accept risk or launch a pre-order check.
    path from current status, selected IDs and prototype plan in a unique sibling
    run folder's `STATE.md`. Verify the report against the committed candidate.
    Run the main resolver with `--expected <current SHA>` before resuming, editing,
-   committing or reverting. Advance only for this run's commits. On drift stop
-   mutations, preserve evidence and report incomplete. Never switch or pull.
-2. Follow phases 0?1. For pre-existing uncommitted work in a protected path,
+   committing or reverting. Advance for verified run commits or the narrow
+   [workflow update](#workflow-update) exception below. Never switch or pull.
+2. Follow phases 0 and 1. For pre-existing uncommitted work in a protected path,
    leave it untouched. Continue read-only assessment on a disposable export of
    committed main. Save proposals outside the checkout and report incomplete
    for blocked corrections. Never stage, stash or discard someone else's work.
@@ -34,6 +34,28 @@ limit. It cannot authorize power, accept risk or launch a pre-order check.
    outcomes in the evidence and the strictest remaining action in the ledger.
    Add linked regressions to STATE with their own tracking and proof. Record
    unrelated discoveries separately. Do not silently expand a scoped run.
+
+## Workflow update
+
+If the SHA changed, pause writes. In resolve mode only, automatically reconcile
+a workflow-only update, including on resume after an incomplete run.
+
+- Verify the same local main root and branch, a clean checkout and a fast-forward
+  from the last recorded SHA. Inspect the full diff and every intervening commit.
+  Allow only edits to existing Markdown instructions in
+  `.agents/skills/review-fix/` or `.agents/skills/preorder-check/`.
+  Reject merges, renames, mode changes and any other paths.
+- Verify the original input manifest and unchanged scope, permissions, safety
+  criteria and candidate artifacts. Read changed briefs. Preserve all required
+  checks and repeat affected assignments or add missing reviews before relying
+  on results. Never infer new permissions or relax a gate from an outside edit.
+- Rerun the resolver with the exact new SHA. Record old and new SHAs, diff,
+  evidence reused and outstanding checks in STATE.md. Keep the original start
+  SHA and round count. Advance the current SHA and continue the first unfinished
+  action in the same run. Exclude outside edits from fixes and reverts.
+
+If any check fails, preserve the original pin, finish independent read-only
+work and report incomplete. This exception never applies to a pre-order run.
 
 ## Work through the queue
 
