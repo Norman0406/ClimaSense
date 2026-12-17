@@ -446,6 +446,187 @@ capacitance at 3.3 V, JLCPCB stock, placement and cost remain unverified.
   disarm and re-enable interlocks and a separate reset strategy. No ETM
   or panic hook installed. No physical timing evidence. GAS stays open.
 
+#### Shared sensor supply · 17 December, dbe25b8
+
+- Keep the 300 mA sensor regulator U3 for now. It feeds CO₂, humidity, gas,
+  pressure, light, microphone and bus pulls. The 3.3 V radar shares enable
+  only. Both radar choices still couple through input and ground. Keep the
+  humidity heater off. [CO₂ U6 p.5](../../hardware/rev-2.0/build/reference/SCD41.pdf#page=5)
+  at 205 mA plus 10 mA provision gives 215 mA (235.5 mA at 3 V assuming
+  constant CO₂ power). Other peaks remain provisional. At 5.5 V in, 3.2505 V
+  out, 28 mA average and 0.76 mA bias, 166.6 K/W gives about 11 K rise.
+- Routed copper from USB breaker U15.6 to U3.1 is 45.0 mΩ. At 3.868 V
+  on R38, subtract 1.25 × (35.69 mΩ × 216 mA + 29.23 mΩ × 205 mA
+  for 5 V radar) to get 3.851 V before ground shift. Below the 4.3 V
+  accuracy test. U3 to U6.19 and back via U6.21 is 106.7 + 41.8 mΩ.
+  Assigning all 215 mA there at 1.25× costs 40 mV, excluding planes.
+  [Capacitance study](rev-2.0-sensor-supply.md#effective-capacitance)
+  gives C4 aged 1.707 µF vs 1.5 minimum, total high 15.214 vs 22 maximum.
+- [Humidity U5 p.9](../../hardware/rev-2.0/build/reference/SHT45.pdf#page=9)
+  may reset above 20 V/ms within 1.08–3.6 V. [U3 pp.6–7](../../hardware/rev-2.0/build/reference/SGM2210-B2.pdf#page=6)
+  typical enable plot suggests roughly 21–28 V/ms over part of the rise
+  (only 3–4 pixels at 300 mA, 2.2 µF). Startup delay and soft reset cannot
+  control slew. Also check pressure U8's 10 µs–10 ms rise window.
+- Sensitivity only. C9 is 29.7 mm from U6.19, C10 local. Approximate
+  shared resistance per polarity as half the sum of two U3 path resistances
+  minus half the path between nodes. Use L/R 0.2–0.6 µs in 0.2 µs steps.
+  C4 at source and C9 each 3.942/1.707 µF typical/aged, C12 0.729/0.364,
+  C10/31/8/14/13/30 each 0.096/0.0472. Delay regulator current copy by
+  2.6 µs (350 mV × 2.2 µF / 299 mA proxy) or 5 µs. No feedback recovery,
+  ESR, plane impedance or filtered C11. Actual edges and lag unknown.
+- A 205 mA linear change at C10 in 5 µs with 2.6 µs lag gives U5 at C8
+  13.9–14.9 V/ms typical and 29.1–31.4 aged. A 20 µs edge gives 7.3–7.9
+  aged. At 5 µs edge and 5 µs lag aged reaches 55.4. Worst values stable
+  at 5 and 2.5 ns sampling. U6's own pulse is excluded from its 30 mV pp
+  ripple test. Opposite 10 mA edges in 0.1 µs at C12 give twice the worst
+  aged C10 excursion of 14.4/26.3 mV pp for short/long lag respectively.
+  Adding [illustrative ground and line terms](rev-2.0-sensor-supply.md#the-shared-ground-is-still-a-path)
+  of 7.2 and 2.6 mV gives 24.2/36.1 mV pp. No measured violation or pass.
+- Check U5 local filtering with C8 against bus backfeed, discharge and
+  voltage before any layout change. Verify U5 startup and CO₂ pulse edges
+  at C8, then external ripple at U6 with its measurement disabled. Keep
+  the separate R14/C11 fault open. The heater supply bypasses R14.
+
+#### Humidity supply resistor · dbe25b8
+
+- Retain direct U5.3 and C8.1. Routed R12/R13 (4.7 kΩ) pull SDA/SCL
+  to the unfiltered rail. [SHT45 pp.9–11](../../hardware/rev-2.0/build/reference/SHT45.pdf#page=9)
+  specifies high input 0.7 VDD to VDD, absolute pin range −0.3 V to
+  VDD + 0.3 V relative to ground. No safe clamp current specified there.
+  [Firmware](../../firmware/components/board/src/board.cpp#L513) releases
+  both lines at shutdown. Pull-ups act before the first transaction.
+- 100 Ω ahead of C8 (47.2/96 nF effective) limits an illustrative
+  150 mV change in 5 µs to 19.6/12.2 V/ms. Little reserve. At 500 µA
+  measurement current it drops 50 mV, putting idle-high lines above local
+  VDD. Power-up current 50 µA typical only. Heater incompatible.
+- Startup sensitivity from the U3 plot above, initially equal nodes at
+  1.1 V rising 1.3 V in 52 µs. End slope = 25 × (1 − exp(−52/RC)) V/ms
+  for RC in µs. Meeting 20 requires ≥32.31 µs (≥685 Ω at 47.2 nF).
+  Local lag ≥646 mV vs ≤47 mV bus lag at 4.7 kΩ and 400 pF. Unclamped
+  excess ≥599 mV. No 1–2000 Ω integer passed both slope and absolute
+  limits at 40/100/400 pF. A clamp would change charging. Actual waveform
+  unknown. This rejects the safeguard without proving an existing reset.
+- With rail forced to zero, 100 Ω and 96 nF discharge from 3.35 V below
+  minimum POR (0.6 V) in 17 µs. Actual decay depends on the shared rail.
+  Maximum startup and soft reset times 1 ms each after POR and ACK.
+  Check rail-wide rise, fall and load response with pull-ups tracking U5.
+
+#### Sensor regulator alternative · dbe25b8
+
+- Keep U3 pending a demonstrated benefit. [LT3065-3.3 Rev F pp.1, 13–16](https://www.analog.com/media/en/technical-documentation/data-sheets/lt3065.pdf#page=16)
+  offers 1.6–45 V input, 500 mA, reverse protection and reference soft
+  start (10 nF example). No bound established for U5 peak slew during
+  startup or CO₂ pulses. Reference reset does not establish rail discharge.
+  DFN-10/MSOP-12 requires new copper. Minimum 3.3 µF ceramic, ESR <1 Ω.
+  Local C4 alone models at 1.707 µF aged. Verify remote capacitance or
+  resize C4, shutdown and recovery before reconsidering. No part selected.
+
+#### Sensor pulse refinement · dbe25b8
+
+- Supersedes the fixed-delay pulse estimate above. [U3 p.7 left](../../hardware/rev-2.0/build/reference/SGM2210-B2.pdf#page=7)
+  at 4.3 V, 25 °C, 2.2 µF nominal, 1→300 mA shows roughly 0.3–0.35 V
+  dip and recovery within about 10–15 µs (1.56 µs/pixel). The plotted
+  current is already ramping. Dip × C / ∆I is no fixed loop delay.
+  [U6 pp.4–5](../../hardware/rev-2.0/build/reference/SCD41.pdf#page=4)
+  gives sustained 175 typical/205 mA max at 3.3 V, no edge timing.
+- Reuse routed matrix and capacitor corners above. Add C11 equal to C12
+  behind 4.7 Ω at C12. Linear perturbations in A, V, µs. With e = −∆V at
+  C4, model U3 as τ dI/dt = Kp e + z − I, dz/dt = Ki e. Approximate
+  (τ,Kp,Ki) = (1.5,1.1,0.24), (2.5,1.3,0.16), (2,1.5,0.24).
+  For 1 µs exponential time constant and 1.5/2.2/2.2 µF test capacitance
+  respectively these give 290/295/240 mV dips at 3.7/4.85/4.2 µs.
+  Last case intentionally faster. Imperfect fit, especially early recovery.
+  No manufacturer model, temperature, low-input or startup guarantee.
+- Isolated 205 mA edges at C10. Peak |dV/dt| at C8 in V/ms across three
+  loops and three wiring cases. Linear / exponential, **both** timed 10–90%.
+  Right column holds C4 perfectly constant with identical wiring.
+
+| Edge | Typical C | Reduced C | Reduced C, ideal U3 |
+|---|---:|---:|---:|
+| 2 µs | 27.9 / 40.5 | 53.3 / 71.1 | 29.4 / 67.0 |
+| 5 µs | 19.0 / 18.8 | 28.5 / 33.1 | 11.8 / 29.8 |
+| 10 µs | 10.3 / 12.3 | 13.9 / 21.6 | 5.9 / 15.5 |
+| 20 µs | 5.5 / 8.4 | 7.0 / 13.6 | 2.9 / 7.9 |
+
+- At 175 mA the reduced-C 5 µs exponential still reaches 28.2 V/ms.
+  Moving the 205 mA exponential to C9 or adding 50 mΩ per remote series
+  path separately still crosses 20 at 5 µs. Clipping simulated source
+  current to 0–300 mA with 10 mA background retained the crossing on
+  both edges in the 0.6 µs wiring, second-loop case. Linear 5 µs **full**
+  ramp there gave 35.83/35.85 V/ms at 10/2.5 ns sampling.
+- U6 unloaded ripple screen separately gives 12.7/17.1 mV pp typical/reduced
+  from twice the largest C10 excursion for 10 mA in 0.1 µs at C12.
+  Adding the earlier illustrative 9.8 mV gives 22.5/26.9 mV, no guarantee.
+  Enable remains separate. U3 p.6 upper left trace centres over pixels
+  185–188 give ~25 V/ms under its test load. Do not infer actual U5 slew.
+- Keep U3 for now. Even perfect regulation at C4 cannot exclude local
+  disturbances. Check effective capacitance and shared path near U6
+  before changing parts. No reset observed or ruled out by simulation.
+
+#### CO₂ local capacitance · dbe25b8
+
+- Retain C9 and C10. [U6 p.5](../../hardware/rev-2.0/build/reference/SCD41.pdf#page=5)
+  joins VDD (7) and emitter VDDH (19) locally. Neither Fig. 1 nor the
+  [design guide §1.6](../../hardware/rev-2.0/build/reference/Sensirion_CO2_Sensors_SCD4x_design-in_guide.pdf#page=4)
+  prescribes these capacitor values. Keep the 30 mV external ripple check.
+- Repeat the preceding sweep at pin 19 with alternative returns 20 or 21.
+  For shared path vector r from pin pair to capacitor loops, distribute
+  load by R⁻¹r, remainder at C4 (same L/R). C10.1 is 2.00 mm from pin 19
+  centre, C9.1 about 29.7 mm by copper. Worst U5 V/ms at 205 mA for
+  2/5/10 µs exponential edges, reduced C, unchanged routing assumption.
+
+| C10 option | Effective µF | 2 µs | 5 µs | 10 µs |
+|---|---:|---:|---:|---:|
+| Current 100 nF C1525 | 0.0472 | 68.8 | 32.6 | 21.6 |
+| C11-type 1 µF C52923 | 0.364 | 43.8 | 28.6 | 20.1 |
+| C9-type 4.7 µF C98192 | 1.707 | 32.2 | 22.9 | 16.8 |
+
+- Typical-C 5 µs results 18.3/15.0/11.8 V/ms. C52923 reduced 2 µs case
+  changed <0.01 V/ms at 5 vs 10 ns sampling for the worst return and loop.
+  Even 2.2 µF fully effective gives 29.2/21.4/15.8. At 2 µs, 4.7 µF
+  **effective** gives 20.9 and 5.3 gives 19.7. No guaranteed pulse speed.
+- [Samsung land rows](footprints.md) and routed pads. C52923 requires
+  0.54 × 0.60 mm, gap 0.42 vs C10 0.53 × 0.55, gap 0.40. Current width
+  below 0.56 minimum. C98192 is 0805 vs 0402. Both require local changes.
+  [High-C screen](rev-2.0-sensor-supply.md#effective-capacitance) at
+  ×1.10 ×1.15 before bias bumps gives 16.32/21.00 µF for 1/4.7 µF C10.
+  Unknown sensor capacitance shares U3's 22 µF ceiling.
+- C9 at 10 µF alone gives 21.88 µF on this screen before bias bumps.
+  Scaling C9 effective proportionally gives 59.6/26.4/16.8 V/ms.
+  Swapping the existing C9 and C10 values gives 41.5/29.3/20.9.
+  No clear fix. Neither substitution addresses startup independently.
+
+#### Humidity reset and recovery · dbe25b8
+
+- [SHT45 pp.9–13](../../hardware/rev-2.0/build/reference/SHT45.pdf#page=10)
+  reaches idle ≤1 ms after POR. High precision ≤8.3 ms. Busy reads NACK,
+  data is single-use after read ACK, each word has CRC. Soft reset is
+  addressed, general call resets the bus devices, power-down includes
+  lowering SDA/SCL. No specified mid-transfer slew-reset response or reset
+  flag in a measurement. A reset between readings can be invisible.
+- [Sampling](../../firmware/components/sensors/src/sensor_task.cpp#L1141)
+  starts fresh each tick (~1 s), waits ≥10 ms and checks both words.
+  A failed command/read or CRC drops both values. The next success clears
+  the streak. [MQTT](../../firmware/components/telemetry/src/payload.cpp#L355)
+  averages valid pairs only, omits empty readings and reports sht45_samples,
+  sht45_failures_total and rail_recoveries_total. Errors cannot identify cause.
+- [SGP41 pp.9–10,15](../../hardware/rev-2.0/build/reference/SGP41.pdf#page=10)
+  requires defaults during conditioning. On a missed U5 reading the
+  [raw command](../../firmware/components/sensors/src/sensor_task.cpp#L614)
+  sends 0x8000/0x6666 (50% RH, 25 °C), disabling compensation for both
+  channels. Valid gas words still feed the indices without a fallback flag.
+- [Recovery](../../firmware/components/sensors/include/sensors/recovery.h#L96)
+  after prior success leaves status ok through nine consecutive misses.
+  Ten request a shared restart, subject to 2 min to 4 h backoff.
+  [Cycling](../../firmware/components/sensors/src/sensor_task.cpp#L974)
+  waits 1 s off and 1 s on before initialization, interrupts other sensors,
+  microphone and U14 radar if fitted, and restarts gas conditioning.
+  A never-seen U5 gets one cycle then continues per-tick attempts.
+- Policy replay only. After prior success, one miss per 30 ticks gives
+  20 misses in 600 with no status change or cycle. No measured reset rate.
+  Check sample losses against CO₂ cadence and count uncompensated raw
+  commands separately. Recovery does not prove compliance with 20 V/ms.
+
 #### Gas supply and heater cutoff · 17 December, 8a7bc06
 
 - **Keep the reference filter.** [Design-in p.3](../../hardware/rev-2.0/build/reference/Sensirion_Gas_Sensors_Datasheet_GAS_SGP4x_Design-In_Guide_D1.pdf#page=3)
