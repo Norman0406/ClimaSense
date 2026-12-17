@@ -538,6 +538,19 @@ mask openings in the Gerber ZIP. Checked rear mirroring with USB down.
 These checks establish design locations only. Assembled access, meter
 stimulus, contact integrity and actual readings remain unverified.
 
+**First-power review of d00c8fd.** [D3 p.1](../../hardware/rev-2.0/build/reference/MBR0530T1.pdf#page=1)
+band marks the cathode (right, GND with USB down). A shorted pump capacitor
+C26 connects 3.3 V through L2 and forward D3 to ground even without a panel.
+Low meter bias may leave D3 off. Screen C26 directly. A Q1 gate-to-drain
+bridge can also escape P6 until biased. Check R18 left to L2 right and the
+1 MΩ pull-down across R18. Neither fault observed.
+
+Other direct bridge screens missing from the [sheet](rev-2.0-unpowered.csv)
+are C39 right to R3 right (U2 soft start to feedback) and C42 right to
+each lower R1/R2 terminal (USB power to CC). Include U15 orientation.
+These checks cannot bound startup voltage or interrupt later heating.
+FIRST, FAULT, SHORT and FILTER remain on hold.
+
 #### Gas firmware follow-up · after 8a7bc06
 
 - [Initial learning](../../firmware/components/sensors/include/sensors/voc_baseline.h)
