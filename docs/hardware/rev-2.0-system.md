@@ -530,7 +530,7 @@ Unpowered checks can miss intermittent, voltage-dependent and later faults.
 No live probing, fault injection or clearance to power. Keep the
 [bring-up hold](rev-2.0-bring-up.md#board-1-step-by-step).
 
-**[Inspection procedure](rev-2.0-unpowered.md) · desk verification.**
+**Historical [inspection procedure](rev-2.0-unpowered.md) · before the 17 December correction.**
 Checked all 45 [sheet rows](rev-2.0-unpowered.csv) including the separate
 U2 lead inspection. Resolved each end by side and position on the routed PCB.
 All 51 distinct contacts matched the exported schematic nets and nominal
@@ -545,11 +545,98 @@ Low meter bias may leave D3 off. Screen C26 directly. A Q1 gate-to-drain
 bridge can also escape P6 until biased. Check R18 left to L2 right and the
 1 MΩ pull-down across R18. Neither fault observed.
 
-Other direct bridge screens missing from the [sheet](rev-2.0-unpowered.csv)
-are C39 right to R3 right (U2 soft start to feedback) and C42 right to
+Other direct bridge screens missing from that historical sheet
+were C39 right to R3 right (U2 soft start to feedback) and C42 right to
 each lower R1/R2 terminal (USB power to CC). Include U15 orientation.
 These checks cannot bound startup voltage or interrupt later heating.
-FIRST, FAULT, SHORT and FILTER remain on hold.
+FIRST, FAULT, SHORT and FILTER were on hold at that review.
+
+#### Inspection and load evidence on 17 December 2026
+
+The [resolve review](rev-2.0-review-fix-2026-12-17.md) supersedes the preceding
+inspection gaps. Use only the [current procedure](rev-2.0-unpowered.md) and
+[supplier evidence requirements](ordering.md#cold-inspection-records).
+Both boards stay disconnected. Electrical access, meter stimulus, loaded
+reels, actual joints and safe first energy remain unverified.
+
+- **Display.** [Sunlord SWPA4030S rev 11](../../hardware/rev-2.0/build/reference/SWPA4030S.pdf#page=4)
+  Fig. 4-1 and p.12 give a 4.0 ±0.2 mm body over a 4.10 mm land span,
+  winding resistance 0.445 Ω typical and 0.579 Ω maximum, saturation and
+  heating figures 0.95 and 0.72 A. With a centred maximum body, copper ends
+  0.05 mm inside each edge. Use C26 top to R19 lower across Q1, C2 right
+  to C26 top across the winding, R18 left to C26 top across gate and drain.
+  [Vishay 20043](../../hardware/rev-2.0/build/reference/crcwhpe3.pdf#page=1)
+  pp.1–3 gives 0.50 W at 70 °C for CRCW08052R20FKEAHP. The 1.056 A
+  metallic short example exceeds both winding figures and the resistor
+  limit. It gives no time to damage. A stuck gate loses drive as its source rises.
+  [MBR0530T1](../../hardware/rev-2.0/build/reference/MBR0530T1.pdf#page=1)
+  and [PMEG3050EP](../../hardware/rev-2.0/build/reference/PMEG3050EP.pdf#page=1)
+  identify cathode bands. D2 up, D3 and D4 right, D5 and D6 down with USB down.
+- **Input.** [TPS25947 rev C](../../hardware/rev-2.0/build/reference/tps25947.pdf#page=5)
+  pp.5–9, 30 and 39–41. PG pin 3 is open drain and low during startup.
+  The 0.20 mm copper gap to raw pin 5 leaves 0.10 mm nominal mask dam.
+  A bridge bypasses the ordinary 47 kΩ feed (106 µA at 5 V full drop).
+  The cold output need not sink. Inspect both hidden power joints, 5 and 6.
+  Pin 7 open gives fastest slew. The 100 Ω series part covers positive
+  tolerance beyond 10 nF. Nominal ramp is 0.2 V/ms, 1.65 kΩ at pin 9
+  gives a 1.8–2.2 A limit under the specified conditions. Neither protects
+  a 1.5 A source by itself. A cold link cannot prove the capacitor or trip.
+  [TPS62932 rev D](../../hardware/rev-2.0/build/reference/tps62932.pdf#page=4)
+  p.4 identifies soft start and feedback on 7 and 8. F4 tests their isolation.
+- **Reset.** [TLV803E rev J](../../hardware/rev-2.0/build/reference/tlv803e.pdf#page=6)
+  pp.6–8, 16 and [SKRT](../../hardware/rev-2.0/build/reference/SKRT.pdf#page=1)
+  p.1. R6 normally limits sink current to 0.33 mA at 3.3 V. A bypass leaves
+  no such limit for the open drain (±20 mA absolute) or RESET (50 mA rating).
+  The actual fault current is unknown. Screen with RESET released.
+- **Enable bridges.** [TPS25947](../../hardware/rev-2.0/build/reference/tps25947.pdf#page=7)
+  pp.7, 10 and 39 and [TPS62932](../../hardware/rev-2.0/build/reference/tps62932.pdf#page=6)
+  p.6. Nominal PGTH crossing 1.20 × 36.1/10 = 4.332 V before timing
+  conditions. With PG released, 5 × 33/80 = 2.06 V unloaded versus
+  1.28 V maximum rising EN threshold. A U2.2–3 bridge bypasses R40 on
+  the protected side. Check both feeds to PG and respect its −0.3 V lower
+  limit when assessing the meter in either direction. Unknown means stop.
+  [WROOM-1 pp.11–12](../../hardware/rev-2.0/build/reference/ESP32-C6-WROOM-1-v1.4.pdf#page=11)
+  contacts 10 and 11 carry display reset and sensor enable. With floating
+  outputs and negligible loading a bridge gives 3.3 × 100/110 = 3.0 V.
+  This exceeds the [U3 high level](../../hardware/rev-2.0/build/reference/SGM2210-B2.pdf#page=5)
+  of 1.3 V and [U14 rising threshold](../../hardware/rev-2.0/build/reference/tps25200.pdf#page=4)
+  of 1.9 V under the specified conditions. Actual startup is unverified.
+  Use R8 top and R21 left on the front, about 1.30 mm apart.
+- **Remaining input inspection gap.** [TPS25947 rev C](../../hardware/rev-2.0/build/reference/tps25947.pdf#page=26)
+  pp.4–5, 9–10, 26 and 39. U15 pins 2 and 3 have a 0.20 mm copper gap.
+  P3b can miss a bridge between overvoltage lockout and power good.
+  At 5 V protected, PGTH is nominally 1.385 V. Once PG releases, a bridge
+  with equal 5 V feeds gives 5 × (1/43 + 1/47)/(1/43 + 1/47 + 1/10 + 1/33)
+  = 1.274 V ignoring leakage, above the 1.223 V maximum rising threshold.
+  At 4.5 V the estimate falls to 1.146 V. While PG sinks it can mask lockout.
+  Shutdown is plausible. Cycling and damage are unproved. Resolve the
+  2–3 gap on both serials before power. Never reach under the switch.
+  [TDK AN-100 p.4](../../hardware/rev-2.0/build/reference/AN-100.pdf#page=4)
+  warns against snapping populated boards. Follow the [arrival precautions](rev-2.0-bring-up.md#when-they-arrive)
+  and [supported separation instructions](ordering.md#assembly-options).
+- **Load.** [WROOM-1 v1.4](../../hardware/rev-2.0/build/reference/ESP32-C6-WROOM-1-v1.4.pdf#page=27)
+  Table 6-4 gives 382 mA at 3.3 V, 25 °C, 802.11b and 20.5 dBm.
+  The chip-only 354 mA example does not bound the module.
+  [GDEY0213B74 p.29](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf#page=29)
+  lists 500 mA for the inductor. Complete input demand remains unknown.
+  With the illustrative panel step at 4.3 V and 85% efficiency the model
+  gives 1.108/1.468/1.525 A for empty/LD2412/LD2410S. For LD2410S at
+  3.868 V, 85% to 78% changes 1.669 A to 1.798 A. No peak guarantee.
+- **Filter.** [SGP4x design-in guide p.3](../../hardware/rev-2.0/build/reference/Sensirion_Gas_Sensors_Datasheet_GAS_SGP4x_Design-In_Guide_D1.pdf#page=3)
+  and C25121 confirm 4.7 Ω. At an illustrative 5.52 mA that drops 25.94 mV.
+  The separate heater allowance does not apply to the core. Defer FILTER
+  additions under P7 and supported handling. Reopen for adverse evidence
+  including cracks, flex, leakage or heating. GAS remains independent.
+- **Timing and assembly.** [ICS-43434 v1.2](../../hardware/rev-2.0/build/reference/ICS-43434-v1.2.pdf#page=6)
+  pp.6, 8 and 12–15. At 48 kHz the 40% phase less 75 ns leaves 55.21 ns.
+  A full-swing step to 75% adds ln(4) × 101.6 Ω × 85 pF = 11.97 ns,
+  leaving 43.24 ns or 303.65 ns at 16 kHz before setup and skew.
+  An off-rail voltage limit gives no allowed injection current. The I²C
+  estimate drops from 251 to 247 pF at +1.6% resistance. The U6 emitter
+  supply and return audit gives 106.7 + 41.8 mΩ or 30.44 mV at 205 mA.
+  Check U4.29 nominal 75 µm mask-to-bore spacing as a tenting issue.
+  Retain the [profile caveats](ordering.md) including strict SCD4x Table 41
+  and SGP41 Fig. 19 cooling guidance. Rounded wording cannot prove compliance.
 
 #### Gas firmware follow-up · after 8a7bc06
 

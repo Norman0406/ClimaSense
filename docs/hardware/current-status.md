@@ -6,6 +6,20 @@
 out of five PCBs. Leave three bare. Earlier five-unit reviews and acceptances
 describe their original scope. Apply the same conditions to both prototypes.
 
+**17 December · [Resolution of all 35 original holds](rev-2.0-review-fix-2026-12-17.md)**
+At 0fa6936, 30 IDs remain on hold, including HOST, ID and OTA for commissioning
+only. U7PRINT and HEIGHT are order checks. FOLD and USB are bounded prototype
+tests under their separate gates. Defer extra FILTER hardware under the
+[unpowered checks](rev-2.0-unpowered.md). No owner choice is pending.
+
+First obtain the actual display drive limits during cold and repeated refresh
+and the controller response to intermittent ribbon feedback at J5.3. The
+[conditional heating cases](../images/rev-2.0/preorder-2026-12-16/fault-paths.svg)
+do not establish a failure rate. Keep the [supplier records gate](ordering.md#cold-inspection-records)
+and independent voltage and energy limits before first power. Resolve the
+[remaining U15 pins 2–3 inspection gap](rev-2.0-system.md#inspection-and-load-evidence-on-17-december-2026). Do not energize
+either assembly. The procedure changes leave the board and firmware unchanged.
+
 **Gas sensor (U7), 17 December.** [Accepted for five prototypes](../decisions.md#rev-20-gas-sensor-assembly-on-17-december-2026).
 Carry U7PRINT and U7's part of HEIGHT as [one pre-order check](ordering.md#gas-sensor-pre-order-check).
 The finished gap is unverified.
@@ -29,7 +43,7 @@ open for lateral tolerances and the Bosch Fig. 32 departure. Gas sensor unchange
 changed after the full review. The [raw-word correction](rev-2.0-system.md#gas-index-correction-and-watchdog-assessment--after-8a7bc06) passed the unsigned build and 586 host tests. The [microphone delay](rev-2.0-system.md#microphone-delay-and-crash-recovery--after-8a7bc06) passed the unsigned build and 587 host tests. The [recovery changes](../firmware/architecture.md) passed the unsigned build and 591 host tests. Independent review identified a late first measurement. With 540 ms of initial delay, the prior schedule could reach 9.51 s before reading the response. The revised nine-second wake passed the unsigned build and 593 host tests. Independent review and host replay found that a late tick could still bring the next reading forward to 60 ms after the first. The second-command fix passed the unsigned build and 596 host tests. Replay showed later readings could still bunch up after a stall. The recurring schedule passed the unsigned build and 599 host tests. Independent review found a post-read timestamp delay and a race between software restart and heater startup. The final timestamp, scheduling and restart changes passed the unsigned ESP-IDF 6.1.1 build and all 602 host tests. Targeted independent review found no material defect. Host simulations covered 20,004 delay cases and 15 ordinary restart orderings. Physical heater shutdown during stalls and resets remains unverified. The supply and filter hardware are unchanged.
 
 **17 December · Display ribbon model.** The [revised fold](rev-2.0-system.md#display-ribbon-mechanics--17-december-7b669a5)
-fits 81 modeled combinations. Keep FOLD open for an unpowered fit check
+fits 81 modeled combinations. Carry FOLD as an unpowered prototype fit check
 with the actual panel and bracket. Enclosure inspection access is separate.
 No board, protection or firmware change.
 
@@ -45,15 +59,9 @@ The [full Balanced pre-order check](rev-2.0-preorder-check-2026-12-16.md) starte
 16 December and closed 17 December 2026 on
 `1dd4dc9bba14c0846a867d000f4fef122242ccec`. The original five-unit review remains on record. Both planned prototypes remain on hold. **No owner decision is pending.**
 
-35 design holds · 7 closed · 8 checks at order · 6 prototype tests · 3 deferred
+Original counts before resolution
 
-**First establish safe fault interruption and first power.** A shorted display
-switch (Q1) could dissipate 2.46 W in its 0.50 W sense resistor (R19). A partial
-short on the gas sensor supply could overload the filter resistor (R14) below
-the upstream trip current. These [two paths](../images/rev-2.0/preorder-2026-12-16/fault-paths.svg)
-are present on both layouts. Their duration and likelihood are unknown. No
-physical failure was observed. Bound normal display pulses and fault energy
-before selecting protection. Keep [bring-up](rev-2.0-bring-up.md) on hold.
+35 design holds · 7 closed · 8 checks at order · 6 prototype tests · 3 deferred
 
 The [evidence](rev-2.0-preorder-evidence-2026-12-16.md) covers both the stored
 board and the full seed 1 rebuild. They differ on [nine routed nets](rev-2.0-preorder-evidence-2026-12-16.md#identity-of-the-two-routes).
