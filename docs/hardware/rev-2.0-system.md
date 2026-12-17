@@ -488,6 +488,56 @@ not require surviving every component fault or buying a particular fixture.
   voltage/energy limits of first power, or retain the hold. No change
   to [bring-up restrictions](rev-2.0-bring-up.md) or risk acceptance.
 
+#### Two-prototype first-power screen · 94afe83
+
+Keep FIRST, FAULT, SHORT and FILTER open. Proposed inspection priorities only.
+Nominal top copper land gaps from KiCad polygons, excluding tracks, vias and
+mask expansion. Gaps identify inspection sites, not bridge probabilities.
+
+- **Before power.** [BOM](../../hardware/rev-2.0/fab/climasense-2.0-bom.csv)
+  specifies R3/R4 470/150 Ω. C25076 (100 Ω, also 0402) belongs at six
+  other positions. Misloading it at R4 would request 4.56 V nominal.
+  At 3.60 V, FB = 3.60 × 100/570 = 0.632 V, still below regulation.
+  [U2 §§8.5,9.3.11](../../hardware/rev-2.0/build/reference/tps62932.pdf#page=24)
+  senses the same pin for overshoot. Verify actual feeder identity and
+  R3 joints. A lifted FB lead remains distinct from a grounded FB node.
+  With the 620 Ω shunt example above, expected in-circuit X/Y/Z are
+  292/132/310 Ω vs 284/92/297 Ω misloaded. No fixed meter pass bands.
+- **Bypasses.** [D6 pp.1,4](../../hardware/rev-2.0/build/reference/PMEG3050EP.pdf)
+  bar = cathode 1, toward USB on protected 5 V. Reversed, it feeds the
+  main rail even with U2 disabled (275 mV maximum drop at 1 A and
+  25 °C junction). Check orientation directly. Prioritize U15.5–6 (0.20 mm)
+  and U2.7–8 (soft start to FB, 0.20 mm). U2.3–5 gap 0.858 mm.
+  Include protected 5 V to sensor output in unpowered short screening.
+  U3.1–5 gap 1.60 mm. A short bypasses the sensor enable.
+- **Display.** No panel removes normal drive only. TP2 to ground includes
+  L2, a failed conducting Q1 and R19 (~2.7 Ω for a hard short before
+  parallel paths and leads). Q1.3–2 gap ~1.14 mm. A sense resistor check
+  alone misses this. At 3.0 V, 0.579 Ω winding, 0.25 Ω other and 2.2 Ω
+  R19, the [0.50 W P70](../../hardware/rev-2.0/build/reference/crcwhpe3.pdf)
+  crossing occurs at ~3.26 Ω Q1 fault resistance. No trip time inferred.
+- **Gas.** U7.1 to grounded centre U7.7 gap 0.255 mm, to U7.2 0.400 mm.
+  Inspect both in the requested X-rays. C11 is across the filtered node.
+  A static 18 Ω leak gives a ~22.7 Ω branch from TP3 to ground including
+  R14. A hard bridge leaves ~4.7 Ω. At 3.3 V, ignoring other loads and
+  trace losses, 62.5 mW in R14 starts at 115 mA (~23.9 Ω shunt).
+  Even 300 mA through R14 gives 423 mW. Actual fault current, duration
+  and temperature unknown. [U3 p.5](../../hardware/rev-2.0/build/reference/SGM2210-B2.pdf#page=5)
+  specifies its current limit at 90% output and 25 °C. This cannot
+  protect R14 against the 18 Ω case. The heater bypasses R14.
+
+Unpowered checks can miss intermittent, voltage-dependent and later faults.
+No live probing, fault injection or clearance to power. Keep the
+[bring-up hold](rev-2.0-bring-up.md#board-1-step-by-step).
+
+**[Inspection procedure](rev-2.0-unpowered.md) · desk verification.**
+Checked all 45 [sheet rows](rev-2.0-unpowered.csv) including the separate
+U2 lead inspection. Resolved each end by side and position on the routed PCB.
+All 51 distinct contacts matched the exported schematic nets and nominal
+mask openings in the Gerber ZIP. Checked rear mirroring with USB down.
+These checks establish design locations only. Assembled access, meter
+stimulus, contact integrity and actual readings remain unverified.
+
 #### Gas firmware follow-up · after 8a7bc06
 
 - [Initial learning](../../firmware/components/sensors/include/sensors/voc_baseline.h)

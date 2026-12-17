@@ -1,6 +1,6 @@
 # Bringing up revision 2.0
 
-**Hold design · Corrections pending verification.** No board has been tested. These checks are for the first unit of a future cleared design. Do not power this candidate. Check the [full review](rev-2.0-preorder-check-2026-12-15.md) and [bounded prototype tests](rev-2.0-preorder-evidence-2026-12-15.md#bounded-checks-after-design-clearance) before use. The first-power conditions must match the hardware and firmware actually cleared. A multimeter and diagnostic logs cannot exclude transients or prove damage limits.
+**Hold design · Corrections pending verification.** No board has been tested. Start with the [unpowered checklist](rev-2.0-unpowered.md) for both assembled prototypes. Powered steps are for a future cleared design only. Do not power this candidate. Check the [full review](rev-2.0-preorder-check-2026-12-16.md) and [bounded prototype tests](rev-2.0-preorder-evidence-2026-12-15.md#bounded-checks-after-design-clearance) before use. The first-power conditions must match the hardware and firmware actually cleared. A multimeter and diagnostic logs cannot exclude transients or prove damage limits.
 
 Before fitting the display, check the [contact limits](rev-2.0-system.md#display-cable-fit) and [ribbon fit](rev-2.0-system.md#display-ribbon-mechanics--17-december-7b669a5). A cable that slides in does not establish reliable contact. Use only the [accepted pair](../decisions.md#rev-20-display-cable-acceptance-on-15-december-2026). Stop on binding or damage. Never close the lock empty. Check that both side buttons return freely when closing the case, and verify BOOT and RESET by continuity with power disconnected. Stop on preload or a missed press.
 
@@ -30,7 +30,7 @@ What is different from revision 1.0:
 
 ## Board 1, step by step
 
-Measure against TP4 (GND, middle of the board) or TP13. All test pads are on the back.
+Do steps 1 and 2 on **both assemblies** before considering step 3. Keep USB, display, radar and all power disconnected. All test pads are on the back. Use TP4 or TP13 for ground.
 
 1. **Look,** with a magnifier and JLCPCB's X-ray pictures:
    - pin 1 of U1, U2, U3, U8, U11, U13 and U14 (U10 gone since 2026-12-13) (the placement preview's list in [`ordering.md`](ordering.md)). At D1 check the cathode row against the [physical colour map](ordering.md#revision-20). The triangle indicates the blue cathode, Everlight Rev 8 pin 2.
@@ -42,19 +42,12 @@ Measure against TP4 (GND, middle of the board) or TP13. All test pads are on the
    - At the USB socket (J1), inspect the sixteen contacts for alignment, wetting and bridges. The maker’s short toe allowance leaves little solder visible beyond a tip.
    - Inspect all 24 contacts of the display socket (J5) for wetting and bridges. Refer any doubtful contact for continuity verification or supplier disposition before fitting the panel.
    - Check solder on all four J1 shell legs in their plated slots. Stop for a loose leg or suspect joint. Do not hand-repair the sockets.
-2. **Unpowered screening only, pending engineering qualification.** Disconnect all sources and allow stored charge to dissipate. Record both meter polarities and settling behaviour for each unit. Stop on a stable near-short, unexpected open or unclear reading. Ask the assembler to verify inaccessible joints.
-   - Check ground (TP4) against the raw USB input (TP1), protected +5 V, main 3.3 V (TP2), sensor supply (TP3), J6.8, TP28, TP18, TP20 and TP27.
-   - **USB current sensing, every board.** Unplug USB and all accessories. Check for zero volts before switching to low-test-voltage resistance mode. Use TP4 as ground, or the socket shell after checking continuity to TP4. With the socket facing down, probe the [marked ends](../images/rev-2.0/usb-sense-probes.svg) with fine tips. Do not bridge adjacent pads.
-     - Check the lower end of each USB termination (R1 and R2) to ground. Expect about 4.98 kΩ each. An open termination can give roughly 205 kΩ on that side.
-     - Check the right end of the filter capacitor (C32) to ground. Allow the reading to settle near 52.55 kΩ. About 105 kΩ suggests an open 100 kΩ sensing path (R26 or R27). Both termination readings can still look normal. These are nominal circuit estimates. Pin leakage and meter polarity can affect them. Stop on inconsistent, ambiguous or inaccessible readings and have the assembly checked.
-     - **Check the connection to the processor.** Move the ground lead to the ESP32 module's own pad 9 metal (U4, ninth contact from the left along the bottom row, socket down). Keep the other lead on C32's right end. Expect a steady reading close to the shorted leads in either polarity. Touching only the board land misses an open module joint. All three resistance checks above can pass with that joint open.
-     - A missing sensing path can make a 1.5 A supply look like 3 A. Passing these checks does not prove contact at the socket or authorize power.
-   - **Check for a bypassed USB protection switch.** With no power, measure directly between raw USB (TP1 on the back) and protected +5 V (the right end of C1 or the lower end of D6 on the front, socket down). See the [probe pairs](../images/rev-2.0/usb-continuity.svg). A solder bridge between adjacent switch pins 5 and 6 (U15) can pass every ground check. Reverse the leads and let the readings settle. Stop on a persistent near-short, uncertain contact or ambiguous result. A charging transient or one-way conduction alone cannot establish a bridge. This does not test whether the switch will trip.
-   - Keep the TP1 to TP2 check for upstream faults. The USB protection switch (U15) beside the socket can be open with no power. It separates TP1 from the converter input, so this check can miss a short inside the main converter (U2).
-   - Separately compare protected +5 V (input capacitor C1 pad 1 or bypass diode D6 pad 1) with TP2. A short between converter input pin 3 and switching pin 5 connects through inductor L1 to TP2. D6 can conduct from TP2 back to +5 V in one polarity. A diode reading alone does not establish a short.
-   - Verify the feedback path from TP2 through the upper divider resistor (R3, 470 Ω) to U2 pin 8 and the lower resistor (R4, 150 Ω) to ground. Check the connection to the pin itself. Parallel paths can change meter readings. A resistance reading alone cannot prove regulation.
-   - Before the first application boot or after erasing storage, verify the board ID pull-down (R22, 4.7 kΩ beside the processor) from BOARD_ID to ground, including continuity to the module. An open joint can select the legacy pin map even with repeated reads. Require a verified Rev 2.0 ID on every unit before commissioning.
-   - With power and display disconnected, verify continuity from sensor data (TP9) to processor pad 12 and from display status (TP8) to pad 6. Check for a short between the two.
+2. **Unpowered screening only.** Follow the [inspection procedure](rev-2.0-unpowered.md)
+   with its [probe map](../images/rev-2.0/unpowered-probes.svg) and [reading sheet](rev-2.0-unpowered.csv).
+   Check the meter's test voltage and current first. Record settled resistance in both
+   polarities on each board. Stop on a suspect or unresolved check. Never infer
+   regulation, heater cutoff or safe first power from these readings.
+
 3. **First-power hold.** The former 3.5 V, 100 mA test cannot validate the TPS62932 regulator. Its specified input starts at 3.8 V (TI SLUSEA4D §§8.3–8.5). It could stay off or drop out. Increasing to 5 V with an open feedback path or shorted switch could expose the controller to more than 3.6 V. Current limiting alone cannot protect against that voltage. Stop until engineering has qualified safe first power for the cleared design, including the response to feedback and switch faults. Do not substitute a PC port, feed a downstream rail or improvise a bridge.
 
 4. **After first-power clearance only**, use a source, cable and operating configuration within the verified budget. Leave the panel and radar disconnected. Stop at unexpected voltage, heating or repeated resets.
@@ -102,7 +95,7 @@ Measure against TP4 (GND, middle of the board) or TP13. All test pads are on the
 
     **Case materials.** Before enclosing the unit, record the print, foam and any adhesive, check compatibility and allow curing away from sensors. Compare conditioned VOC and NOₓ raw signals and humidity bare, housed and bare again at matched temperature and exposure with another board as a control. Stop for persistent bias. Remove the suspect material and retest without heat treatment.
 
-11. **Boards 2 to 5.** Proceed only after board 1 passes. Repeat the checks on each unit. See the [safe fallbacks for fit, temperature and radio range](rev-2.0-preorder-evidence-2026-12-15.md#bounded-checks-after-design-clearance).
+11. **Board 2.** Proceed to powered checks only after separate clearance and a successful board 1 run. Repeat screening after any handling damage or radar soldering. See the [safe fallbacks for fit, temperature and radio range](rev-2.0-preorder-evidence-2026-12-15.md#bounded-checks-after-design-clearance).
 
 ## If USB does not work
 
@@ -122,18 +115,18 @@ The controller's UART0 shares two display lines. With the panel unplugged, TP11 
 
 ## Results
 
-| Step | Board 1 | Board 2 | Board 3 | Board 4 | Board 5 |
-| --- | --- | --- | --- | --- | --- |
-| 1 Look | | | | | |
-| 2 Resistance | | | | | |
-| 3 Qualified first power, TP1, TP2, TP3 | | | | | |
-| 4 From USB: TP1, TP2, C32 | | | | | |
-| 5 COM port, `flash-id` | | | | | |
-| 6, 7 Release, log | | | | | |
-| 8 Wi-Fi, MQTT, update | | | | | |
-| 8 Supply, recovery and empty-header baseline | | | | | |
-| 9 Panel, orientation | | | | | |
-| 10 Radar (which module) | | | | | |
+| Step | Board 1 | Board 2 |
+| --- | --- | --- |
+| 1 Look |  |  |
+| 2 Resistance |  |  |
+| 3 Qualified first power, TP1, TP2, TP3 |  |  |
+| 4 From USB: TP1, TP2, C32 |  |  |
+| 5 COM port, `flash-id` |  |  |
+| 6, 7 Release, log |  |  |
+| 8 Wi-Fi, MQTT, update |  |  |
+| 8 Supply, recovery and empty-header baseline |  |  |
+| 9 Panel, orientation |  |  |
+| 10 Radar (which module) |  |  |
 
 ## Recovery checks after design and first-power clearance
 

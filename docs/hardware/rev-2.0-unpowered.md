@@ -1,0 +1,97 @@
+# Rev 2.0 · Check both assemblies before power
+
+**Do not connect power.** This is a cold inspection for the two assembled prototypes.
+It can find some assembly faults before they damage other parts. A clean sheet
+does not qualify startup, prove a hidden joint or authorize a powered test.
+
+[Probe map](../images/rev-2.0/unpowered-probes.svg) · [Reading sheet for both boards](rev-2.0-unpowered.csv) · [Front render](../images/rev-2.0/board-top.png) · [Engineering limits](rev-2.0-system.md#two-prototype-first-power-screen--94afe83)
+
+## 1 · Prepare and inspect
+
+- Label the assembled boards 1 and 2. Keep the three bare PCBs separate.
+  Never use bare-board resistance readings as a reference for a populated board.
+  Use the [arrival precautions and visual checks](rev-2.0-bring-up.md#board-1-step-by-step)
+  on **both** assemblies. Compare the exact approved BOM, placement preview and received parts.
+- Leave USB, display ribbon, radar, programmer and all accessories disconnected.
+  Support the board on a clean, insulating, ESD-safe surface without loading
+  components or flexing the sensor slots. Keep probes off sensor openings.
+  Use fine insulated tips under magnification. Never force a tip under a part.
+- With USB down, check the bypass diode **D6** stripe is at the lower end toward
+  USB. Stop if reversed, unreadable or missing. Above the socket check the regulator
+  **U2** for a lifted corner or a bridge between pins 7 and 8. Check the actual
+  placements for **R3** (470 Ω, C478872) and **R4** (150 Ω, C2693064).
+  C25076 is 100 Ω and belongs elsewhere. Appearance alone cannot confirm values.
+- Inspect the display switch **Q1**, its pull-down **R18** and resistor **R19**
+  for bridges or missing parts. Check the gas filter **R14** and **C11** for cracks
+  or lifting. Review the gas sensor X-ray for bridges from pin 1 to pin 2 or
+  the centre ground pad. Do not probe underneath the package.
+- Any suspected fault, uncertain contact, missing required inspection or unexpected
+  reading means **stop both boards**. Save readings and photos for review.
+  Do not power one to see if the other is faulty. No home rework.
+
+## 2 · Set up the meter
+
+Use the actual meter manual. [Fluke's resistance guidance](https://media.fluke.com/e76c91b6-f364-48ea-9c09-b10800bed531_original%20file.pdf#page=28)
+illustrates lead resistance and discharge precautions. It does not qualify your meter.
+
+1. Use COM and V/Ω sockets. Start in DC volts. Let the board discharge naturally.
+   Check each rail against ground and each intended pair for zero volts within
+   meter resolution before using resistance mode. Include the display rails and
+   both sides of the USB breaker. If voltage persists, stop. Never bridge a
+   capacitor to discharge it.
+2. Check the meter manual for open-circuit voltage and test current on every
+   resistance range used, including autoranging. Use only ranges verified suitable
+   for the unpowered semiconductors in **both** polarities. If unknown, stop at
+   visual inspection. Do not assume a continuity beeper, diode mode or insulation
+   tester is suitable. Never use a current range across pads.
+3. Record the meter model, range, units and shorted-lead resistance. A **link**
+   means close to that baseline within meter and contact uncertainty. For low
+   resistances record raw values and account for leads once. If the meter cannot
+   distinguish a low-value resistor from a short, mark it unresolved.
+4. Put red on the first named point and black on the second. Allow readings to
+   settle, record them, lift both tips and repeat reversed. Recheck for residual
+   voltage after charging effects. A transient or one-way diode path can be normal.
+   Never use a beep alone. Compare boards with the same meter and settings.
+   Matching boards can share the same fault.
+
+## 3 · Screen the power paths
+
+![Front terminal details and mirrored rear test pads](../images/rev-2.0/unpowered-probes.svg)
+
+Keep USB down. Flip left to right for the rear view. The pictures show selected
+lands at different scales. On the front touch accessible metal end caps only.
+On the sheet L and R mean left and right. A dot followed by a number identifies
+a pin. Use TP4 or TP13 for rear ground. For **G** on the front, first check that C1 left,
+C32 left, R22 right and C46 right are linked. A link proves connection between
+those points only. Stop if a check needs unstable two-sided probing.
+
+**Stop** on an unexpected settled low resistance, open link, inconsistent reading
+or unexplained difference. Examples below illustrate faults, not pass bands.
+No universal good rail resistance is known.
+
+| Sheet | Where to measure | What to look for |
+|---|---|---|
+| P1 · Rear | TP1 raw USB, TP2 main, TP3 sensors, J6 pin 8 and TP28 radar, TP18, TP20 and TP27 display, each to ground. Also TP1 to TP2. | Check each separately for shorts. The input switch can be open, so this misses some faults downstream. J6 pin 8 is the bottom hole of the vertical group of five. |
+| P1 · Front C | Across C1, right end to left end. | This checks protected 5 V to ground even if the input switch is open. |
+| P2 · Input C | Across each of C42, C46, C45 and C47 separately. Check the two pair midpoints against each other (C42 left to C45 right). Across R45 and R46. | No persistent short across a capacitor or between midpoints. The two 1 Ω resistors share both ends. Expect about 0.5 Ω in parallel, not proof of each joint. Also check R45 right to ground for a short. |
+| P3 · Breaker C | C42 right to C1 right. These are the front equivalents of TP1 and protected 5 V. | A persistent near-short can bypass the input breaker U15. A good reading cannot show that it trips. |
+| P4 · Main C | C1 right to C2 right, across the protected 5 V and main 3.3 V rails. | Stop for a persistent near-short in both directions. D6 normally conducts from main toward protected 5 V when forward biased. A one-way reading alone cannot prove orientation. |
+| P5 · Sensors E | C3 right to C4 left, across protected 5 V and the sensor regulator output. | A hard short can bypass the switched supply even when disabled. |
+| P6 · Display D | Across R19, then L2 left to R19 lower (the end nearest USB). | Expect about 2.2 Ω across R19. A failed conducting Q1 could leave only the winding and fault resistance on the second pair and roughly 2.7 Ω from TP2 to ground. A normal R19 reading alone misses it. Leave TP29 and TP30 for the separate display diagnostic. |
+| P7 · Gas F | Across C11, across R14, then C11 top to R14 right. | Check C11 for a short or stable low resistance. Expect about 4.7 Ω across R14 and a link on the last pair. A hard short after R14 can leave ~4.7 Ω from TP3 to ground. An 18 Ω leak gives a ~22.7 Ω branch before parallel paths. Stop even if the meter does not beep. |
+
+## 4 · Verify control connections
+
+| Sheet | Where to measure | What to look for |
+|---|---|---|
+| F1 · Feedback B, C | C2 right to R3 left, R3 right to R4 left, R4 right to C2 left. | Three links. The inner ends meet at the feedback node. |
+| F2 · Divider B, C | Across R3, across R4 and across C2. | Record all three. With a hypothetical 620 Ω rail shunt they would read about 292, 132 and 310 Ω. A wrong 100 Ω at R4 gives about 284, 92 and 297 Ω in that model. Parallel paths, leakage and meter ranges can change all three. Do not infer a pass from these examples. |
+| F3 · Regulator B | Record independent evidence that the actual U2 pin 8 lead connects to the inner divider node. | Inspection only for ordinary probes. The leads are 0.50 mm apart centre to centre. If the joint cannot be verified without pressing it into contact, record unresolved and obtain assembly evidence. Board-pad continuity cannot clear this. |
+| S1 · USB sensing | [Three sensing points](../images/rev-2.0/usb-sense-probes.svg) to ground. R1 and R2 lower ends, then C32 right. | Nominal ~4.98 kΩ each and ~52.55 kΩ respectively. ~205 kΩ at one termination suggests an open. ~105 kΩ at C32 suggests a missing sensing arm even if both terminations look fine. |
+| S2 · Processor A | [C32 right to module contact 9](../images/rev-2.0/usb-continuity.svg). R22 left to module contact 27, then contact 27 to ground. | Two links, then about 4.7 kΩ. Touch the module metal above the joint. A probe on the PCB land can hide an open. Repeat the identity check after storage erasure before the first application boot. |
+| S3 · Signals A and rear | TP9 to module contact 12, TP8 to contact 6, then TP9 to TP8. | Two links and no short between the signals. Use stable support with both faces accessible or leave for inspection. Do not balance the board between probes. |
+
+**Finish with both boards disconnected.** Return the meter to DC volts.
+Record each item as screened, suspect or unresolved. Even two clean sheets cannot
+prove the voltage during startup, detect every open or intermittent contact,
+or prevent later overheating. Keep the [first-power hold](rev-2.0-bring-up.md#board-1-step-by-step).

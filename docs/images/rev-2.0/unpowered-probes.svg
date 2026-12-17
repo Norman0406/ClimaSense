@@ -1,0 +1,368 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1280" viewBox="0 0 1200 1280" font-family="Arial,sans-serif"><title>ClimaSense Rev 2.0, unpowered inspection landmarks</title>
+<rect x="0" y="0" width="1200" height="1280" rx="0" fill="#eef4f6"/>
+<text x="30" y="40" text-anchor="start" font-size="18" font-weight="700" fill="#435f73">CLIMASENSE   /   REV 2.0      •      UNPOWERED INSPECTION</text>
+<text x="30" y="81" text-anchor="start" font-size="32" font-weight="700" fill="#142e42">Disconnect everything. Verify zero volts first.</text>
+<text x="30" y="111" text-anchor="start" font-size="19" font-weight="500" fill="#142e42">USB socket down in every view. Selected lands, different scales. Labels identify terminals, not safe probe access.</text>
+<rect x="30" y="137" width="558" height="232" rx="10" fill="#133d49"/>
+<text x="47" y="165" text-anchor="start" font-size="19" font-weight="700" fill="#f3fbff">A   Processor  ·  left end</text>
+<text x="47" y="351" text-anchor="start" font-size="16" font-weight="500" fill="#f3fbff">27 is on the upper row. 6, 9 and 12 are on the lower row.</text>
+<g data-pad="R22.1"><title>R22.1 · BOARD_ID</title>
+<rect x="160.375" y="207.249" width="15.75" height="17.5" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="R22.2"><title>R22.2 · GND</title>
+<rect x="193.625" y="207.249" width="15.75" height="17.5" rx="1.5" fill="#82dfcb"/></g>
+<rect x="190.999" y="247.5" width="31.5" height="52.5" rx="2" fill="#517482"/>
+<text x="206.749" y="279.75" text-anchor="middle" font-size="15" font-weight="700" fill="#142e42">25</text>
+<rect x="146.549" y="247.5" width="31.5" height="52.5" rx="2" fill="#517482"/>
+<text x="162.299" y="279.75" text-anchor="middle" font-size="15" font-weight="700" fill="#142e42">26</text>
+<rect x="102.100" y="247.5" width="31.5" height="52.5" rx="2" fill="#ffd16f"/>
+<text x="117.850" y="279.75" text-anchor="middle" font-size="15" font-weight="700" fill="#142e42">27</text>
+<rect x="57.650" y="247.5" width="31.5" height="52.5" rx="2" fill="#517482"/>
+<text x="73.400" y="279.75" text-anchor="middle" font-size="15" font-weight="700" fill="#142e42">28</text>
+<path d="M168.25 215.999 L140.25 198.999" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="134.25" y="193.999" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">R22 ID</text>
+<text x="220" y="222" text-anchor="start" font-size="14" font-weight="500" fill="#82dfcb">GND</text>
+<rect x="263.440" y="239" width="14.4" height="24" rx="1" fill="#517482"/>
+<text x="270.640" y="283" text-anchor="middle" font-size="14" font-weight="500" fill="#f3fbff">1</text>
+<rect x="283.760" y="239" width="14.4" height="24" rx="1" fill="#517482"/>
+<rect x="304.08" y="239" width="14.4" height="24" rx="1" fill="#517482"/>
+<rect x="324.399" y="239" width="14.4" height="24" rx="1" fill="#517482"/>
+<rect x="344.720" y="239" width="14.4" height="24" rx="1" fill="#517482"/>
+<rect x="365.04" y="239" width="14.4" height="24" rx="1" fill="#ffd16f"/>
+<text x="372.24" y="283" text-anchor="middle" font-size="14" font-weight="500" fill="#f3fbff">6</text>
+<rect x="385.359" y="239" width="14.4" height="24" rx="1" fill="#517482"/>
+<rect x="405.680" y="239" width="14.4" height="24" rx="1" fill="#517482"/>
+<rect x="426.000" y="239" width="14.4" height="24" rx="1" fill="#ffd16f"/>
+<text x="433.200" y="283" text-anchor="middle" font-size="14" font-weight="500" fill="#f3fbff">9</text>
+<rect x="446.32" y="239" width="14.4" height="24" rx="1" fill="#517482"/>
+<rect x="466.639" y="239" width="14.4" height="24" rx="1" fill="#517482"/>
+<rect x="486.960" y="239" width="14.4" height="24" rx="1" fill="#ffd16f"/>
+<text x="494.160" y="283" text-anchor="middle" font-size="14" font-weight="500" fill="#f3fbff">12</text>
+<rect x="507.280" y="239" width="14.4" height="24" rx="1" fill="#517482"/>
+<rect x="527.599" y="239" width="14.4" height="24" rx="1" fill="#517482"/>
+<text x="534.8" y="283" text-anchor="middle" font-size="14" font-weight="500" fill="#f3fbff">14</text>
+<path d="M372.24 251 L372.24 221" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="372.24" y="216" text-anchor="middle" font-size="16" font-weight="700" fill="#ffd16f">BUSY</text>
+<path d="M433.200 251 L433.200 221" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="433.200" y="216" text-anchor="middle" font-size="16" font-weight="700" fill="#ffd16f">CC</text>
+<path d="M494.160 251 L494.160 221" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="494.160" y="216" text-anchor="middle" font-size="16" font-weight="700" fill="#ffd16f">SDA</text>
+<rect x="612" y="137" width="558" height="232" rx="10" fill="#133d49"/>
+<text x="629" y="165" text-anchor="start" font-size="19" font-weight="700" fill="#f3fbff">B   Main regulator  ·  above USB</text>
+<text x="629" y="351" text-anchor="start" font-size="16" font-weight="500" fill="#f3fbff">R3 left = main rail. Inner ends = feedback. R4 right = ground.</text>
+<g data-pad="U2.1"><title>U2.1 · GND</title>
+<rect x="906.925" y="246.449" width="23.450" height="10.5" rx="1.5" fill="#517482"/></g>
+<g data-pad="U2.2"><title>U2.2 · BUCK_EN</title>
+<rect x="906.925" y="228.949" width="23.450" height="10.5" rx="1.5" fill="#517482"/></g>
+<g data-pad="U2.3"><title>U2.3 · +5V</title>
+<rect x="906.925" y="211.449" width="23.450" height="10.5" rx="1.5" fill="#517482"/></g>
+<g data-pad="U2.4"><title>U2.4 · GND</title>
+<rect x="906.925" y="193.949" width="23.450" height="10.5" rx="1.5" fill="#517482"/></g>
+<g data-pad="U2.5"><title>U2.5 · BUCK_SW</title>
+<rect x="855.124" y="193.949" width="23.450" height="10.5" rx="1.5" fill="#517482"/></g>
+<g data-pad="U2.6"><title>U2.6 · BUCK_BST</title>
+<rect x="855.124" y="211.449" width="23.450" height="10.5" rx="1.5" fill="#517482"/></g>
+<g data-pad="U2.7"><title>U2.7 · BUCK_SS</title>
+<rect x="855.124" y="228.949" width="23.450" height="10.5" rx="1.5" fill="#ff967f"/></g>
+<g data-pad="U2.8"><title>U2.8 · BUCK_FB</title>
+<rect x="855.124" y="246.449" width="23.450" height="10.5" rx="1.5" fill="#ff967f"/></g>
+<g data-pad="C37.1"><title>C37.1 · +5V</title>
+<rect x="949.625" y="207.424" width="19.25" height="18.55" rx="1.5" fill="#517482"/></g>
+<g data-pad="C37.2"><title>C37.2 · GND</title>
+<rect x="949.625" y="174.875" width="19.25" height="18.55" rx="1.5" fill="#517482"/></g>
+<g data-pad="R3.1"><title>R3.1 · +3V3</title>
+<rect x="820.475" y="290.200" width="19.25" height="21" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="R3.2"><title>R3.2 · BUCK_FB</title>
+<rect x="857.224" y="290.200" width="19.25" height="21" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="C39.1"><title>C39.1 · BUCK_SS</title>
+<rect x="816.974" y="250.824" width="18.55" height="19.25" rx="1.5" fill="#517482"/></g>
+<g data-pad="C39.2"><title>C39.2 · GND</title>
+<rect x="784.424" y="250.824" width="18.55" height="19.25" rx="1.5" fill="#517482"/></g>
+<g data-pad="R4.1"><title>R4.1 · BUCK_FB</title>
+<rect x="888.724" y="290.200" width="19.25" height="21" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="R4.2"><title>R4.2 · GND</title>
+<rect x="925.475" y="290.200" width="19.25" height="21" rx="1.5" fill="#82dfcb"/></g>
+<path d="M866.849 251.699 L772.849 239.699" fill="none" stroke="#ff967f" stroke-width="1.5"/>
+<text x="766.849" y="234.699" text-anchor="end" font-size="16" font-weight="700" fill="#ff967f">U2 pin 8</text>
+<path d="M830.100 300.700 L760.100 292.700" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="754.100" y="287.700" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">R3  470 Ω</text>
+<path d="M935.100 300.700 L1024.100 292.700" fill="none" stroke="#82dfcb" stroke-width="1.5"/>
+<text x="1030.100" y="287.700" text-anchor="start" font-size="16" font-weight="700" fill="#82dfcb">R4  150 Ω</text>
+<text x="989" y="215" text-anchor="start" font-size="16" font-weight="500" fill="#ff967f">Inspect 7 and 8</text>
+<rect x="30" y="384" width="558" height="232" rx="10" fill="#133d49"/>
+<text x="47" y="412" text-anchor="start" font-size="19" font-weight="700" fill="#f3fbff">C   Input and bypass  ·  right of USB</text>
+<text x="47" y="598" text-anchor="start" font-size="16" font-weight="500" fill="#f3fbff">D6 stripe faces USB. C42 and C1 right ends straddle the breaker.</text>
+<g data-pad="D6.1"><title>D6.1 · +5V</title>
+<rect x="180.304" y="485.946" width="25.830" height="17.22" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="D6.2"><title>D6.2 · +3V3</title>
+<rect x="180.304" y="431.825" width="25.830" height="17.22" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="C2.1"><title>C2.1 · +3V3</title>
+<rect x="103.245" y="432.133" width="11.685" height="16.605" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="C2.2"><title>C2.2 · GND</title>
+<rect x="80.982" y="432.133" width="11.685" height="16.605" rx="1.5" fill="#82dfcb"/></g>
+<g data-pad="C1.1"><title>C1.1 · +5V</title>
+<rect x="166.467" y="551.443" width="11.685" height="16.605" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="C1.2"><title>C1.2 · GND</title>
+<rect x="144.204" y="551.443" width="11.685" height="16.605" rx="1.5" fill="#82dfcb"/></g>
+<path d="M193.219 440.436 L215.219 439.436" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="221.219" y="434.436" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">D6 top</text>
+<path d="M193.219 494.556 L217.219 494.556" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="223.219" y="510.556" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">Stripe</text>
+<path d="M109.087 440.436 L99.087 462.436" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="93.087" y="478.436" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">C2</text>
+<path d="M172.31 559.746 L201.31 552.746" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="207.31" y="547.746" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">C1</text>
+<g data-pad="R46.1"><title>R46.1 · VBUS</title>
+<rect x="375.024" y="517.625" width="14.25" height="21.75" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="R46.2"><title>R46.2 · USB_DAMP</title>
+<rect x="404.275" y="517.625" width="14.25" height="21.75" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="C46.1"><title>C46.1 · IN_PAIR</title>
+<rect x="319.149" y="491.749" width="14.399" height="21" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="C46.2"><title>C46.2 · GND</title>
+<rect x="346.750" y="491.749" width="14.399" height="21" rx="1.5" fill="#82dfcb"/></g>
+<g data-pad="C42.1"><title>C42.1 · VBUS</title>
+<rect x="346.750" y="458.749" width="14.399" height="21" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="C42.2"><title>C42.2 · IN_PAIR</title>
+<rect x="319.149" y="458.749" width="14.399" height="21" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="R45.1"><title>R45.1 · VBUS</title>
+<rect x="375.024" y="486.875" width="14.25" height="21.75" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="R45.2"><title>R45.2 · USB_DAMP</title>
+<rect x="404.275" y="486.875" width="14.25" height="21.75" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="C47.1"><title>C47.1 · DAMP_PAIR</title>
+<rect x="494.200" y="513.875" width="14.25" height="20.25" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="C47.2"><title>C47.2 · GND</title>
+<rect x="521.350" y="513.875" width="14.25" height="20.25" rx="1.5" fill="#82dfcb"/></g>
+<g data-pad="C45.1"><title>C45.1 · USB_DAMP</title>
+<rect x="440.199" y="513.875" width="14.25" height="20.25" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="C45.2"><title>C45.2 · DAMP_PAIR</title>
+<rect x="467.349" y="513.875" width="14.25" height="20.25" rx="1.5" fill="#ffd16f"/></g>
+<path d="M353.950 469.249 L345.950 450.249" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="339.950" y="445.249" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">C42</text>
+<path d="M326.349 502.249 L326.349 526.25" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="326.349" y="542.25" text-anchor="middle" font-size="16" font-weight="700" fill="#ffd16f">C46</text>
+<path d="M382.149 497.75 L394.149 453.75" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="400.149" y="448.75" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">R45</text>
+<path d="M382.149 528.5 L391.149 544.5" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="397.149" y="560.5" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">R46</text>
+<path d="M447.324 524 L447.324 484" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="447.324" y="479" text-anchor="middle" font-size="16" font-weight="700" fill="#ffd16f">C45</text>
+<path d="M528.475 524 L528.475 484" fill="none" stroke="#82dfcb" stroke-width="1.5"/>
+<text x="528.475" y="479" text-anchor="middle" font-size="16" font-weight="700" fill="#82dfcb">C47</text>
+<rect x="612" y="384" width="558" height="232" rx="10" fill="#133d49"/>
+<text x="629" y="412" text-anchor="start" font-size="19" font-weight="700" fill="#f3fbff">D   Display switch  ·  left of ribbon socket</text>
+<text x="629" y="598" text-anchor="start" font-size="16" font-weight="500" fill="#f3fbff">L2 left = main rail. Check R19 separately. Keep the panel out.</text>
+<g data-pad="L2.1"><title>L2.1 · +3V3</title>
+<rect x="733.499" y="473.25" width="27.500" height="92.5" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="L2.2"><title>L2.2 · EPD_SW</title>
+<rect x="808.499" y="473.25" width="27.500" height="92.5" rx="1.5" fill="#517482"/></g>
+<g data-pad="R18.1"><title>R18.1 · EPD_GDR</title>
+<rect x="997.250" y="522" width="22.5" height="20" rx="1.5" fill="#517482"/></g>
+<g data-pad="R18.2"><title>R18.2 · GND</title>
+<rect x="1039.75" y="522" width="22.5" height="20" rx="1.5" fill="#517482"/></g>
+<g data-pad="Q1.1"><title>Q1.1 · EPD_GDR</title>
+<rect x="966.537" y="528.075" width="16.2" height="13.975" rx="1.5" fill="#517482"/></g>
+<g data-pad="Q1.2"><title>Q1.2 · EPD_RESE</title>
+<rect x="966.537" y="496.95" width="16.2" height="13.975" rx="1.5" fill="#517482"/></g>
+<g data-pad="Q1.3"><title>Q1.3 · EPD_SW</title>
+<rect x="921.762" y="512.512" width="16.2" height="13.975" rx="1.5" fill="#517482"/></g>
+<g data-pad="R19.1"><title>R19.1 · EPD_RESE</title>
+<rect x="1015.999" y="478.874" width="36.25" height="23.75" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="R19.2"><title>R19.2 · GND</title>
+<rect x="1015.999" y="430.125" width="36.25" height="23.75" rx="1.5" fill="#82dfcb"/></g>
+<path d="M747.249 519.5 L697.249 496.5" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="691.249" y="491.5" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">L2</text>
+<path d="M1034.124 490.749 L1064.124 508.749" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="1070.124" y="524.749" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">R19 lower</text>
+<path d="M1034.124 442.000 L1067.124 442.000" fill="none" stroke="#82dfcb" stroke-width="1.5"/>
+<text x="1073.124" y="458.000" text-anchor="start" font-size="16" font-weight="700" fill="#82dfcb">GND</text>
+<text x="927" y="474" text-anchor="start" font-size="16" font-weight="500" fill="#f3fbff">Q1</text>
+<rect x="30" y="631" width="558" height="232" rx="10" fill="#133d49"/>
+<text x="47" y="659" text-anchor="start" font-size="19" font-weight="700" fill="#f3fbff">E   Sensor regulator  ·  below the ribbon socket</text>
+<text x="47" y="845" text-anchor="start" font-size="16" font-weight="500" fill="#f3fbff">C3 right = protected 5 V. C4 left = switched sensor supply.</text>
+<g data-pad="C3.1"><title>C3.1 · +5V</title>
+<rect x="293.790" y="674.800" width="20.54" height="26" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="C3.2"><title>C3.2 · GND</title>
+<rect x="254.529" y="674.800" width="20.54" height="26" rx="1.5" fill="#82dfcb"/></g>
+<g data-pad="C4.1"><title>C4.1 · +3V3_SENS</title>
+<rect x="320.050" y="771.650" width="24.7" height="35.1" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="C4.2"><title>C4.2 · GND</title>
+<rect x="367.110" y="771.650" width="24.7" height="35.1" rx="1.5" fill="#82dfcb"/></g>
+<g data-pad="U3.1"><title>U3.1 · +5V</title>
+<rect x="280.53" y="716.660" width="17.939" height="25.74" rx="1.5" fill="#517482"/></g>
+<g data-pad="U3.2"><title>U3.2 · GND</title>
+<rect x="255.829" y="716.660" width="17.939" height="25.74" rx="1.5" fill="#517482"/></g>
+<g data-pad="U3.3"><title>U3.3 · SENS_EN</title>
+<rect x="231.129" y="716.660" width="17.939" height="25.74" rx="1.5" fill="#517482"/></g>
+<g data-pad="U3.4"><title>U3.4 · unconnected-(U3-NC-Pad4)</title>
+<rect x="231.129" y="783.999" width="17.939" height="25.74" rx="1.5" fill="#517482"/></g>
+<g data-pad="U3.5"><title>U3.5 · +3V3_SENS</title>
+<rect x="280.53" y="783.999" width="17.939" height="25.74" rx="1.5" fill="#517482"/></g>
+<path d="M304.060 687.800 L404.060 687.800" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="410.060" y="703.800" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">C3</text>
+<path d="M332.400 789.200 L332.400 755.200" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="332.400" y="750.200" text-anchor="middle" font-size="16" font-weight="700" fill="#ffd16f">C4</text>
+<path d="M379.460 789.200 L441.460 776.200" fill="none" stroke="#82dfcb" stroke-width="1.5"/>
+<text x="447.460" y="771.200" text-anchor="start" font-size="16" font-weight="700" fill="#82dfcb">GND</text>
+<text x="151" y="766" text-anchor="start" font-size="17" font-weight="500" fill="#f3fbff">U3</text>
+<rect x="612" y="631" width="558" height="232" rx="10" fill="#133d49"/>
+<text x="629" y="659" text-anchor="start" font-size="19" font-weight="700" fill="#f3fbff">F   Gas sensor  ·  upper right corner</text>
+<text x="629" y="845" text-anchor="start" font-size="16" font-weight="500" fill="#f3fbff">C11 top and R14 right share the filtered supply. Do not touch U7.</text>
+<g data-pad="C11.1"><title>C11.1 · SGP_VDD</title>
+<rect x="754.099" y="712.81" width="22.2" height="19.98" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="C11.2"><title>C11.2 · GND</title>
+<rect x="754.099" y="748.329" width="22.2" height="19.98" rx="1.5" fill="#82dfcb"/></g>
+<g data-pad="R14.1"><title>R14.1 · +3V3_SENS</title>
+<rect x="972.400" y="743.149" width="16.650" height="18.5" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="R14.2"><title>R14.2 · SGP_VDD</title>
+<rect x="1007.55" y="743.149" width="16.650" height="18.5" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="U7.1"><title>U7.1 · SGP_VDD</title>
+<rect x="812.375" y="715.4" width="20.35" height="14.8" rx="1.5" fill="#ff967f"/></g>
+<g data-pad="U7.2"><title>U7.2 · GND</title>
+<rect x="812.375" y="744.999" width="20.35" height="14.8" rx="1.5" fill="#517482"/></g>
+<g data-pad="U7.3"><title>U7.3 · I2C_SDA</title>
+<rect x="812.375" y="774.599" width="20.35" height="14.8" rx="1.5" fill="#517482"/></g>
+<g data-pad="U7.4"><title>U7.4 · GND</title>
+<rect x="897.474" y="774.599" width="20.35" height="14.8" rx="1.5" fill="#517482"/></g>
+<g data-pad="U7.5"><title>U7.5 · +3V3_SENS</title>
+<rect x="897.474" y="744.999" width="20.35" height="14.8" rx="1.5" fill="#517482"/></g>
+<g data-pad="U7.6"><title>U7.6 · I2C_SCL</title>
+<rect x="897.474" y="715.4" width="20.35" height="14.8" rx="1.5" fill="#517482"/></g>
+<g data-pad="U7.7"><title>U7.7 · GND</title>
+<rect x="841.975" y="720.949" width="46.25" height="62.9" rx="1.5" fill="#ff967f"/></g>
+<g data-pad="C12.1"><title>C12.1 · +3V3_SENS</title>
+<rect x="970.55" y="689.500" width="19.98" height="22.2" rx="1.5" fill="#517482"/></g>
+<g data-pad="C12.2"><title>C12.2 · GND</title>
+<rect x="1006.069" y="689.500" width="19.98" height="22.2" rx="1.5" fill="#517482"/></g>
+<path d="M765.199 722.8 L725.199 703.8" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="719.199" y="698.8" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">C11 top</text>
+<path d="M765.199 758.319 L726.199 780.319" fill="none" stroke="#82dfcb" stroke-width="1.5"/>
+<text x="720.199" y="796.319" text-anchor="end" font-size="16" font-weight="700" fill="#82dfcb">GND</text>
+<path d="M1015.875 752.399 L1068.875 773.399" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="1074.875" y="789.399" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">R14</text>
+<text x="865" y="817" text-anchor="middle" font-size="16" font-weight="500" fill="#f3fbff">U7</text>
+<text x="1065" y="712" text-anchor="start" font-size="16" font-weight="500" fill="#f3fbff">C12</text>
+<text x="30" y="908" text-anchor="start" font-size="20" font-weight="700" fill="#142e42">BACK    /    Flip left to right. Keep the USB edge down.</text>
+<rect x="38.025" y="913.55" width="1123.95" height="300.9" rx="7" fill="#133d49"/>
+<g data-pad="J6.1"><title>J6.1 · RADAR_TX</title>
+<rect x="409.370" y="940.542" width="15.044" height="15.044" rx="7.522" fill="#517482"/>
+<rect x="412.025" y="943.197" width="9.735" height="9.735" rx="8.85" fill="#133d49"/></g>
+<g data-pad="J6.2"><title>J6.2 · RADAR_RX</title>
+<rect x="386.892" y="940.542" width="15.044" height="15.044" rx="7.522" fill="#517482"/>
+<rect x="389.546" y="943.197" width="9.735" height="9.735" rx="8.85" fill="#133d49"/></g>
+<g data-pad="J6.3"><title>J6.3 · GND</title>
+<rect x="364.412" y="940.542" width="15.044" height="15.044" rx="7.522" fill="#517482"/>
+<rect x="367.067" y="943.197" width="9.735" height="9.735" rx="8.85" fill="#133d49"/></g>
+<g data-pad="J6.4"><title>J6.4 · unconnected-(J6-3V3-Pad4)</title>
+<rect x="341.933" y="940.542" width="15.044" height="15.044" rx="7.522" fill="#517482"/>
+<rect x="344.588" y="943.197" width="9.735" height="9.735" rx="8.85" fill="#133d49"/></g>
+<g data-pad="J6.5"><title>J6.5 · unconnected-(J6-OUT-Pad5)</title>
+<rect x="398.131" y="1172.412" width="15.044" height="15.044" rx="7.522" fill="#517482"/>
+<rect x="400.786" y="1175.067" width="9.735" height="9.735" rx="8.85" fill="#133d49"/></g>
+<g data-pad="J6.6"><title>J6.6 · GND</title>
+<rect x="375.652" y="1172.412" width="15.044" height="15.044" rx="7.522" fill="#517482"/>
+<rect x="378.307" y="1175.067" width="9.735" height="9.735" rx="8.85" fill="#133d49"/></g>
+<g data-pad="J6.7"><title>J6.7 · RADAR_5V</title>
+<rect x="353.173" y="1172.412" width="15.044" height="15.044" rx="7.522" fill="#517482"/>
+<rect x="355.828" y="1175.067" width="9.735" height="9.735" rx="8.85" fill="#133d49"/></g>
+<g data-pad="J6.8"><title>J6.8 · RADAR_3V3</title>
+<rect x="300.781" y="1072.230" width="15.044" height="15.044" rx="7.522" fill="#ffd16f"/>
+<rect x="303.436" y="1074.885" width="9.735" height="9.735" rx="8.85" fill="#133d49"/></g>
+<g data-pad="J6.9"><title>J6.9 · GND</title>
+<rect x="300.781" y="1049.751" width="15.044" height="15.044" rx="7.522" fill="#517482"/>
+<rect x="303.436" y="1052.406" width="9.735" height="9.735" rx="8.85" fill="#133d49"/></g>
+<g data-pad="J6.10"><title>J6.10 · RADAR_TX</title>
+<rect x="300.781" y="1027.272" width="15.044" height="15.044" rx="7.522" fill="#517482"/>
+<rect x="303.436" y="1029.927" width="9.735" height="9.735" rx="8.85" fill="#133d49"/></g>
+<g data-pad="J6.11"><title>J6.11 · RADAR_RX</title>
+<rect x="300.781" y="1004.793" width="15.044" height="15.044" rx="7.522" fill="#517482"/>
+<rect x="303.436" y="1007.448" width="9.735" height="9.735" rx="8.85" fill="#133d49"/></g>
+<g data-pad="J6.12"><title>J6.12 · unconnected-(J6-S_OT2-Pad12)</title>
+<rect x="300.781" y="982.314" width="15.044" height="15.044" rx="7.522" fill="#517482"/>
+<rect x="303.436" y="984.969" width="9.735" height="9.735" rx="8.85" fill="#133d49"/></g>
+<g data-pad="TP14.1"><title>TP14.1 · MIC_SD</title>
+<rect x="759.3" y="1190.555" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<g data-pad="TP17.1"><title>TP17.1 · EPD_VSH1</title>
+<rect x="683.19" y="983.465" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<g data-pad="TP1.1"><title>TP1.1 · VBUS</title>
+<rect x="807.09" y="1142.765" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
+<g data-pad="TP24.1"><title>TP24.1 · EPD_VDD</title>
+<rect x="697.349" y="997.625" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<g data-pad="TP19.1"><title>TP19.1 · EPD_VSL</title>
+<rect x="654.869" y="983.465" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<g data-pad="TP12.1"><title>TP12.1 · MIC_SCK</title>
+<rect x="789.390" y="1197.635" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<g data-pad="TP4.1"><title>TP4.1 · GND</title>
+<rect x="762.84" y="1123.295" width="8.85" height="8.85" rx="4.425" fill="#82dfcb"/></g>
+<g data-pad="TP11.1"><title>TP11.1 · EPD_DC</title>
+<rect x="716.819" y="1064" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<g data-pad="TP3.1"><title>TP3.1 · +3V3_SENS</title>
+<rect x="517.694" y="1179.935" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
+<g data-pad="TP28.1"><title>TP28.1 · RADAR_5V</title>
+<rect x="339.809" y="1161.35" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
+<g data-pad="TP25.1"><title>TP25.1 · RADAR_RX</title>
+<rect x="324.764" y="985.234" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<g data-pad="TP26.1"><title>TP26.1 · RADAR_EN</title>
+<rect x="523.89" y="1094.09" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<g data-pad="TP5.1"><title>TP5.1 · EPD_SCK</title>
+<rect x="736.29" y="1046.3" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<g data-pad="TP10.1"><title>TP10.1 · I2C_SCL</title>
+<rect x="669.030" y="1169.315" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<g data-pad="TP21.1"><title>TP21.1 · EPD_VCOM</title>
+<rect x="626.55" y="983.465" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<g data-pad="TP8.1"><title>TP8.1 · EPD_BUSY</title>
+<rect x="753.99" y="1082.585" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
+<g data-pad="TP16.1"><title>TP16.1 · RADAR_TX</title>
+<rect x="338.924" y="1010.015" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<g data-pad="TP20.1"><title>TP20.1 · EPD_VGL</title>
+<rect x="640.709" y="997.625" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
+<g data-pad="TP13.1"><title>TP13.1 · GND</title>
+<rect x="626.55" y="930.365" width="8.85" height="8.85" rx="4.425" fill="#82dfcb"/></g>
+<g data-pad="TP29.1"><title>TP29.1 · EPD_RESE</title>
+<rect x="620.355" y="1133.384" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
+<g data-pad="TP7.1"><title>TP7.1 · EPD_CS</title>
+<rect x="755.76" y="1055.15" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<g data-pad="TP6.1"><title>TP6.1 · EPD_MOSI</title>
+<rect x="713.280" y="1026.83" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<g data-pad="TP30.1"><title>TP30.1 · GND</title>
+<rect x="618.584" y="1110.974" width="8.85" height="8.85" rx="4.425" fill="#82dfcb"/></g>
+<g data-pad="TP22.1"><title>TP22.1 · EPD_RST</title>
+<rect x="692.925" y="1076.39" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<g data-pad="TP2.1"><title>TP2.1 · +3V3</title>
+<rect x="718.59" y="1109.135" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
+<g data-pad="TP15.1"><title>TP15.1 · MIC_WS</title>
+<rect x="729.209" y="1183.475" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<g data-pad="TP18.1"><title>TP18.1 · EPD_VGH</title>
+<rect x="669.030" y="997.625" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
+<g data-pad="TP9.1"><title>TP9.1 · I2C_SDA</title>
+<rect x="699.119" y="1176.395" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
+<g data-pad="TP27.1"><title>TP27.1 · EPD_VSH2</title>
+<rect x="608.85" y="1090.55" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
+<path d="M811.515 1147.19 L879.515 1166.19" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="885.515" y="1182.19" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">TP1</text>
+<path d="M723.015 1113.56 L776.015 1105.56" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="782.015" y="1100.56" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">TP2</text>
+<path d="M522.119 1184.36 L482.119 1145.36" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="476.119" y="1140.36" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">TP3</text>
+<path d="M767.265 1127.72 L803.265 1161.72" fill="none" stroke="#82dfcb" stroke-width="1.5"/>
+<text x="809.265" y="1177.72" text-anchor="start" font-size="16" font-weight="700" fill="#82dfcb">TP4</text>
+<path d="M758.415 1087.01 L846.415 1039.01" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="852.415" y="1034.01" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">TP8</text>
+<path d="M703.544 1180.82 L702.544 1184.82" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="696.544" y="1200.82" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">TP9</text>
+<path d="M630.974 934.79 L531.974 936.79" fill="none" stroke="#82dfcb" stroke-width="1.5"/>
+<text x="525.974" y="952.79" text-anchor="end" font-size="16" font-weight="700" fill="#82dfcb">TP13</text>
+<path d="M673.455 1002.05 L742.455 979.05" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="748.455" y="974.05" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">TP18</text>
+<path d="M645.134 1002.05 L617.134 973.05" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="611.134" y="968.05" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">TP20</text>
+<path d="M613.275 1094.975 L537.275 1054.975" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="531.275" y="1049.975" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">TP27</text>
+<path d="M344.234 1165.774 L268.234 1145.774" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="262.234" y="1140.774" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">TP28</text>
+<path d="M624.780 1137.809 L580.780 1165.809" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="574.780" y="1181.809" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">TP29</text>
+<path d="M623.009 1115.399 L522.009 1113.399" fill="none" stroke="#82dfcb" stroke-width="1.5"/>
+<text x="516.009" y="1108.399" text-anchor="end" font-size="16" font-weight="700" fill="#82dfcb">TP30</text>
+<path d="M308.303 1079.753 L257.303 1094.753" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="251.303" y="1110.753" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">J6 pin 8</text>
+<text x="948" y="1196" text-anchor="middle" font-size="16" font-weight="700" fill="#f3fbff">USB edge ↓</text>
+<text x="30" y="1251" text-anchor="start" font-size="18" font-weight="500" fill="#435f73">Gold = selected contacts     •     Mint = selected grounds     •     Coral = inspect only     •     Slate = landmarks</text></svg>
