@@ -185,6 +185,15 @@ still applies to both prototypes.
   at 0.50 mm pitch on 0.10 mm foil. Stop for resized or shifted cuts,
   overprint or a changed process. Check hidden joints on both assemblies.
 
+### Microphone port and seal
+
+Before commitment, include the bottom-port microphone (U11) in the stencil
+and drilling review. Check the finished bore and tolerance against the recommended
+0.50 mm minimum, registration to the port and transfer from all four ring openings on the
+0.10 mm foil. Use comparable process evidence to assess whether the deposits
+join into a seal. Stop for engineering review if the process is unsuitable or
+uncertain. A later sound check alone cannot establish the seal.
+
 ### Stencil selection evidence
 
 JLCPCB's published guidance on stencils, read 2026-12-14 (recorded because the earlier checks found "no thickness published"; short quotes):
