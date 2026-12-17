@@ -1,7 +1,7 @@
 ---
 name: review-fix
-description: Explicit independent review of Rev 2.0 with bounded material corrections only. Supports since mode. Does not certify order readiness. Run only when Norman invokes review-fix by name.
-argument-hint: "[since <commit|date>]"
+description: Explicit independent review of Rev 2.0 with bounded material corrections only. Use resolve to work through reported holds unattended, or since for a change review. Does not certify order readiness. Run only when Norman invokes review-fix by name.
+argument-hint: "[resolve [ID ...] | since <commit|date>]"
 disable-model-invocation: true
 ---
 

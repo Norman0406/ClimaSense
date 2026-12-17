@@ -126,7 +126,7 @@ Use the shared instructions in `.agents/skills/`. Claude Code uses `/name` and C
 | Workflow | Purpose |
 | --- | --- |
 | [hardware-review](.agents/skills/hardware-review/SKILL.md) | Default read-only review of a change or concern |
-| [review-fix](.agents/skills/review-fix/SKILL.md) | Explicit independent review and bounded correction of material defects, optionally `since <commit or date>` |
+| [review-fix](.agents/skills/review-fix/SKILL.md) | Independent review and bounded fixes. Use [`resolve [ID ...]`](.agents/skills/review-fix/resolve.md) for unattended follow-through on reported holds, or `since <commit or date>` for changes |
 | [preorder-check](.agents/skills/preorder-check/SKILL.md) | Explicit final verification, full or eligible delta, with independent models per `runtimes.md` |
 | [order-check](.agents/skills/order-check/SKILL.md) | Explicit comparison of the frozen files with supplier evidence |
 

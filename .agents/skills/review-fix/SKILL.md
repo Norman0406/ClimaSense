@@ -1,9 +1,14 @@
 ---
 name: review-fix
-description: Explicit independent review of Rev 2.0 with bounded material corrections only. Supports since mode. Does not certify order readiness. Run only when Norman invokes review-fix by name.
+description: Explicit independent review of Rev 2.0 with bounded material corrections only. Use resolve to work through reported holds unattended, or since for a change review. Does not certify order readiness. Run only when Norman invokes review-fix by name.
 ---
 
 # Review and fix, revision 2.0
+
+For `resolve`, first run `python .agents/skills/preorder-check/resolve_main.py` from
+the launching repository root. Follow [resolve.md](resolve.md) on the returned local
+main checkout and reload this skill and project instructions there. Its mode-specific
+rules take precedence over the generic run below. Stop incomplete if main cannot be verified.
 
 Read `PROJECT.md`, `docs/hardware/current-status.md` and `docs/hardware/review-policy.md`.
 Use this explicit workflow for independent investigation and corrections within delegated
@@ -64,6 +69,8 @@ rule).
 
 ## Mode
 
+- `resolve [ID ...]` runs the [unattended findings loop](resolve.md) on the current
+  report. Omit IDs for all original design holds. Reconcile before making changes.
 - No argument: **all distinct areas** of `agents.md`'s reviewer table.
 - `since <commit|date>`: make the delta map of the pre-order check between that point (for a date,
   the last commit before it) and `HEAD`, and review only the areas it touches, with the neighbours it
