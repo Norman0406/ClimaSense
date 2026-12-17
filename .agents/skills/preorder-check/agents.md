@@ -20,7 +20,7 @@ per-role settings. Apply the same effort to each role's reruns and clean checks.
 |---|---|---|
 | Lead (M1) | `xhigh` | `max` |
 | Circuit and power, both footprint reviewers | `max` | `max` |
-| Assembly, layout, red team | `high` | `xhigh` |
+| Assembly, layout, red team, disposition reviewer | `high` | `xhigh` |
 | BOM reviewer, pre-mortem | `xhigh` | `xhigh` |
 | Source gatherers | `medium` | `high` |
 | Planter, claim extractor, claim and finding verifiers | `high` | `high` |
@@ -184,6 +184,49 @@ Keep the base verdicts and reasoning out of the verifier briefs.
 
 The lead applies the review policy's prototype decision after blind verification.
 Preserve uncertainty in the evidence. A label alone never creates a hold or owner decision.
+
+## Independent disposition reviewer (phase 7), model M2
+
+After blind results are locked and findings verified, give one fresh agent the
+clean candidate, prototype plan, policy, applicable requirements, verified
+evidence and proposed dispositions by cause. This is a separate, non-blind
+assignment. Exclude planted faults. Keep the lead's deliberations private.
+Batch related IDs together. Cover every proposed hold or material correction
+and every proposed release of a possible hazard or batch loss, including
+carried decisions. Record an empty scope if none qualify.
+
+> Independent disposition review. Use only <INPUTS> and primary sources.
+> Judge whether delaying <ASSEMBLED_COUNT> assembled prototypes prevents a
+> material loss. Challenge unnecessary holds and unsafe dismissals equally.
+> For each cause give the IDs, your disposition, strongest contrary evidence
+> and what would change your conclusion. Cite the candidate and source.
+>
+> - For a hypothetical failure, separate **why it could start here** from
+>   **what happens if it occurs**. Check normal stresses and margins against
+>   maker guidance, assembly, handling, foreseeable misuse and known failure
+>   mechanisms. Identify shared exposure and what controls miss before harm.
+>   Distinguish assumed extremes from evidence of occurrence. A fault calculation
+>   alone establishes neither likelihood nor the need for extra protection.
+> - Compare keeping the design with the smallest useful intervention. State
+>   which loss delay can prevent, when it can be detected, and the tradeoffs
+>   in normal operation, new failure modes, cost, complexity and repairability.
+>   Use comparable designs only where the relevant conditions match.
+> - Preserve mandatory requirements and credible unresolved hazards even
+>   without a measured failure rate. Never assume universal single-fault
+>   tolerance or infer safety from a reference circuit. For safe deferral give
+>   a reopening trigger. For a hold identify the smallest decisive evidence
+>   or action. Do not commission another study without saying which plausible
+>   result would change the decision.
+>
+> Write one short entry per cause in <RESULT>. No quota.
+
+The lead checks coverage by ID and resolves objections with evidence, never by
+vote. Record disagreements and final reasons in the technical record. Verify
+new technical claims through the usual finding process. Reuse this challenge
+within the run for unchanged causes. Send only new or materially changed
+cases to a fresh reviewer, including changes in controls or proposed release.
+A repeated objection without new evidence ends the investigation at the
+supported disposition. Keep credible unresolved hazards on hold.
 
 ## Red team (phase 9), model M1, then M2 in the next round
 > Compare the supplied technical differences and before/after artefacts for <START>

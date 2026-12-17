@@ -78,6 +78,9 @@ Which ran, which did not and why; their findings and how each was settled (false
   dependencies, invalidation conditions, verdict and evidence in the evidence appendix.
 - For critical claims record the independent methods, shared assumptions, conflicts and
   disposition of any gaps. Link both final whole-board loss reviews to the candidate SHA.
+- Independent disposition review by cause and ID, evidence for the initiating
+  mechanism, loss prevented by delay, keep/change comparison, objections and
+  resolution. Include late changes and identify missing coverage.
 - Red team per round, final blind review, prosecutor: points and how each was settled.
 - Doubts weighed and rejected, with the reason.
 

@@ -49,7 +49,12 @@ limit. It cannot authorize power, accept risk or launch a pre-order check.
   actual files now. Try a different method if the first fails. Resolve
   disagreements against evidence. Do not finish with a recommendation to run
   a check, implement a fix or request a review still possible within scope.
-- Apply the prototype policy. Correct verified material issues in phase 4.
+- Apply the prototype policy and phase 3's independent disposition review.
+  Keep IDs pending until required challenges are resolved. Link the result in
+  the ledger, including when retiring a historical hold. Recheck coverage
+  before closing, even when the fix budget is spent. Ledger completeness
+  alone cannot establish it.
+- Correct verified material issues in phase 4.
   Include a deficient inspection or ordering procedure when it materially
   affects detection. Check the steps, diagrams and record sheets together
   against the actual board, accessible contacts and component limits. Show

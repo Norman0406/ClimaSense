@@ -51,7 +51,7 @@ If the specified independent review cannot be provided, report **Review incomple
 Files that belong to this skill (read each when its phase starts):
 
 - `checklist.md` — what must be checked, as questions, with the evidence each needs.
-- `agents.md` — the briefs for every subagent (blind reviewers, verifiers, red team, prosecutor).
+- `agents.md` — the briefs for every subagent (blind reviewers, verifiers, disposition reviewer, red team, prosecutor).
 - `report-template.md` — the report's shape.
 - `runtimes.md` — how this skill maps onto the agent you run in (read before phase 0).
 
@@ -404,6 +404,12 @@ unresolved hazards and pending material owner decisions on hold. Recheck accepte
 risks against the exact candidate. Priority alone never authorizes a change.
 Stop speculative follow-ups without skipping required verification or later phases.
 
+Before authorizing a correction or finalizing dispositions, run the
+[independent disposition review](agents.md#independent-disposition-reviewer-phase-7-model-m2).
+Record coverage and resolutions in STATE.md. Apply this to late findings
+through phase 11 as well. Missing required coverage means **Review incomplete**.
+Skip affected fixes until reviewed. Continue independent work.
+
 ### 8. Fix rounds
 - Only for verified design holds within delegated authority. Skip fixes when none qualify.
   Compare regression risk with leaving the design alone. Preserve the reviewed routing seed
@@ -476,7 +482,7 @@ Use **Ready to prepare order** only when all of the following hold.
   independent checks or a documented reason a second method is unavailable and an
   evidence-based disposition under the policy. Missing required reviews mean **Review incomplete**.
 - Clean coverage is documented and every assigned calibration test passed in its own area, including any required rerun. Independent reviews, claim verification, red team where
-  applicable and prosecutor are complete, with all findings triaged.
+  applicable, prosecutor and independent disposition review are complete, with all findings triaged.
 - All mandatory closing checks pass against the final committed candidate, including
   `check_fab.py`. Compare the final regenerated board and order files with the reviewed
   versions. Investigate unexplained differences and re-review changed areas. Never replace

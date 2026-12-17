@@ -16,7 +16,7 @@ authority. Ordinary reviews use `hardware-review`. Never certify order readiness
 
 It reuses the pre-order check's files instead of copying them, so a sharper brief improves both:
 read from `.agents/skills/preorder-check/` the **briefs** (`agents.md`: common block, planter,
-blind reviewers, finding verifier, red team), **`checklist.md`** (only the sections the area table
+blind reviewers, finding verifier, disposition reviewer, red team), **`checklist.md`** (only the sections the area table
 of `agents.md` names, for the reviewers' briefs), the **keep rule**, **"Run folder and state"**,
 **phase 3**'s export rules, **"Delta mode" → "The delta map"** and **phase 8**'s rules for fixing
 (all in its `SKILL.md`). Where this page says something else, this page applies.
@@ -118,6 +118,13 @@ Investigate missing data when it could change the disposition. Record the failur
 path, evidence for and against delay, and regression risk. Stop at a supported
 disposition. Skip fixes for safe prototype tests, optional improvements and pending
 owner choices. Group residual risk decisions for Norman in the final summary.
+
+Before fixes or closure, run the [independent disposition review](../preorder-check/agents.md#independent-disposition-reviewer-phase-7-model-m2)
+using this skill's inherited runtime. This applies in every mode, even when
+no fix is proposed. Record IDs, objections and resolutions in STATE.md and
+the report. Recheck new or changed cases after phase 5. Missing required
+coverage means **Review incomplete**. Skip affected fixes and continue
+independent work. Never replace calibration or red team with this step.
 
 ### 4. Fix
 Correct only verified material design holds within authority as the pre-order check's phase 8 says (generators only, `--keep` and
