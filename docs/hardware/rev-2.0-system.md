@@ -1674,6 +1674,105 @@ fillets within each joint. Neither joint height nor yield follows from this mode
 
 ### Pressure sensor assembly margin
 
+**Mask decision evidence · 11fd71b.** Keep the common window. [Bosch
+§8.2](../../hardware/rev-2.0/build/reference/BMP581.pdf#page=69) warns about
+body contact. [Rev 1.6 p.70](https://media.ic-find.com/datasheets/bee86e817dc769f29a8cb1c8c20f6aec.pdf#page=70)
+already recommended no mask beneath the sensor before the 2024 drawing update.
+[JLCPCB's general guidance](https://jlcpcb.com/blog/basic-design-of-solder-mask)
+addresses bridging. [TDK AN-000140 §3.4](https://invensense.tdk.com/wp-content/uploads/2021/10/AN-000140-PCB-Design-Guidelines-for-TDK-InvenSense-Pressure-Sensors-v1.6.pdf#page=8)
+independently recommends a clear underside on its pressure sensors to reduce
+stress from trapped residue. This analogy does not define Bosch's height datum.
+The [Bosch moderator’s BMP585 reply](https://community.bosch-sensortec.com/mems-sensors-forum-jrmujtaw/post/soldering-clearity-KYPK6aQA1xXPcTr?highlight=wfsXn5EUkEgLZky)
+(excerpt supplied by Norman) supports clearing mask under the entire body.
+Peer reported solder migration when omitting paste on BMP585 pin 9.
+Our [BMP581 §§6.1–6.2](../../hardware/rev-2.0/build/reference/BMP581.pdf#page=46)
+requires pin 9 grounded. U8 has that connection and ten separate paste prints.
+No comparative BMP581 yield evidence found.
+Revisit mask geometry on new process evidence or a documented failure.
+
+#### U8 mask alternatives · 11fd71b
+
+Keep the continuous window. [Bosch §8.2](../../hardware/rev-2.0/build/reference/BMP581.pdf#page=69)
+recommends a clear underside and 20 µm horizontal clearance. In-memory KiCad
+clipping on the routed board kept all ten lands, paste openings and traces
+fixed. Individual openings expand each land by 50 µm with rounded corners.
+Hybrid tabs extend inward over each trace from the 2.30 mm window, 350 µm
+wide to cover the 180 µm trace case with 50 µm lateral mask error.
+
+| Pattern | Bare trace area, ten exits (mm²) | Available offset per axis at 0° / 1° / 2° (µm) | Film equivalent, nominal / low (µm) |
+|---|---:|---:|---:|
+| Current | 0.3375 | 80 / 61.8 / 44.0 | 33.4 / 24.7 |
+| Individual | 0.0750 | Mask beneath body even when centred | 41.8 / 31.5 |
+| Hybrid 15 µm | 0.3150 | 65 / 52.1 / 39.4 | 34.0 / 25.2 |
+| Hybrid 25 µm | 0.3000 | 55 / 42.3 / 29.7 | 34.4 / 25.5 |
+| Hybrid 50 µm | 0.2625 | 30 / 17.7 / 5.6 | 35.5 / 26.3 |
+
+Offsets use a centred 2.10 mm body plus 20 µm clearance, checked against
+rotated outlines. Nominal assumes 90% transfer and half metal by volume.
+Low uses the adverse print below with 50 µm mask shift along the exit.
+Film equivalents assume uniform wetting. Individual openings leave mask
+under 2.32 of 4 mm² of nominal body and only 0.10 mm between openings.
+Tabs trade real lateral clearance for uncertain solder retention. The
+50 µm tabs expose the same trace area as a simple 2.20 mm window.
+No assumption that the assembler can reproduce small tabs. All options
+retain 0.78 stencil area ratio. No physical height or bridging conclusion.
+
+**Bridging.** Measured nominal minimum between different nets including
+exposed exits is 0.200 mm in all three layouts (1–2, 2–3, 3–4, 4–5,
+6–7, 9–10). Paste starts 0.200 mm apart. Only individual openings
+provide a [mask barrier](https://jlcpcb.com/blog/basic-design-of-solder-mask)
+between lands. Hybrid tabs cover trace ends only. A bridge at 6–7
+or 9–10 shorts the sensor rail to ground. Preserve the 1:1 cuts and
+check adjacent pins for bridges in the assembly X-rays.
+
+#### BMP581 breakout comparison · 11fd71b
+
+Nominal dimensions in mm, short × long. Mask expansion per edge.
+Widths are top-layer traces at the sensor. Pours can add copper.
+
+| Published board | Land | Paste opening | Mask | Trace |
+|---|---|---|---|---|
+| [SparkFun Qwiic](https://github.com/sparkfun/SparkFun_Qwiic_Pressure_Sensor_BMP581/tree/6930241063938e0c3a6b49960bbec4178cf310d6/Hardware/Qwiic%201x1) | 0.250 × 0.275 | 0.200 × 0.225 | individual +0.0762 | 0.254 |
+| [SparkFun Micro](https://github.com/sparkfun/SparkFun_Qwiic_Pressure_Sensor_BMP581/tree/6930241063938e0c3a6b49960bbec4178cf310d6/Hardware/Qwiic%20Micro) | 0.250 × 0.275 | 0.200 × 0.225 | individual +0.0635 | 0.127 |
+| [Adafruit BMP581 Rev B](https://github.com/adafruit/Adafruit-BMP5xx-Temperature-and-Pressure-Sensor-PCB/blob/0d42329e09e19452f154789a3a77a89a8873e5c7/Adafruit%20BMP581%20Temperature%20and%20Pressure%20Sensor%20rev%20B.brd) | 0.250 × 0.275 | 0.250 × 0.275 inferred | individual +0.0508 | 0.254 |
+| ClimaSense Rev 2.0 | 0.300 × 0.325 | 0.300 × 0.325 | common 2.30 square | 0.150 |
+
+- SparkFun U1 uses one shared footprint. Individual and [24/64-board panels](https://github.com/sparkfun/SparkFun_Qwiic_Pressure_Sensor_BMP581/tree/6930241063938e0c3a6b49960bbec4178cf310d6/Production)
+  agree on paste. Both route power on the back beneath the body.
+  Micro has a central ground via (0.3048 drill). March 2023 board files
+  predate [Bosch's Nov 2024 drawing revision](../../hardware/rev-2.0/build/reference/BMP581.pdf#page=74).
+  Adafruit IC1 is BMP581 in a BMP388 library footprint, with zero cream
+  reduction and top copper joining adjacent grounds beneath the part.
+- [Bosch BST01139 flyer pp.1–2](https://www.bosch-sensortec.com/media/boschsensortec/downloads/shuttle_board_flyer/application_board_3_1/bst-bmp581-sf000.pdf)
+  gives outline and connections. No production geometry found. None of the
+  breakout sources establishes the foil used, actual transfer, finished
+  clearances or yield. Keep U8 and PRESS unchanged. Larger aperture area
+  alone cannot establish more solder height.
+
+**PRESS reassessment · 11fd71b.** Keep the revised geometry for evaluation.
+Hold before commitment. The [Rev 1.0 open SDA joint](rev-1.0-bring-up.md#board-2-bmp580-u8)
+involved a BMP580 with ten separate 0.250 × 0.275 mm mask and paste
+openings in the [export](../../hardware/rev-1.0/fab/gerbers/climasense-F_Mask.gts).
+Root cause unknown. [Rev 2.0](../../hardware/rev-2.0/fab/gerbers/climasense-F_Paste.gtp)
+has 41.8% more aperture area per joint, a common mask window and balanced
+exits. The 2.30 mm window differs from Fig. 32 by +50 µm per edge.
+Its extra lateral allowance supports §8.2. Preserve the drawing discrepancy
+for review. No change to the ten nominal Bosch lands.
+
+- [JLCPCB track width tolerance](https://jlcpcb.com/capabilities/pcb-capabilities)
+  ±20% allows 0.180 mm on a 0.150 mm exit. In the low-print example
+  above with 50 µm mask shift, 0.297 × 0.322 × 95 × 0.80 × 0.50 /
+  (0.0975 + 0.275 × 0.180) gives 24.7 µm equivalent vs 26.2 µm at nominal
+  width. Wetting only the land would give 37.3 µm with the same metal.
+  Neither model bounds the thinnest joint. At 105 µm foil and those
+  reduced apertures the release ratio remains 0.736.
+- One process across five units could repeat an open or weak joint.
+  Startup detection at 0x47 cannot establish mechanical clearance.
+  Seek [process evidence before payment](ordering.md#pressure-sensor-clearance)
+  covering the actual mask, placement and both vertical limits. A supported
+  process and a way to stop before commitment allow a supplier check.
+  Gas sensor acceptance excludes U8.
+
 [BMP581 pp.69,71](../../hardware/rev-2.0/build/reference/BMP581.pdf) specifies +25 µm per
 land edge, ≥200 µm spacing, no mask under the package, 20 µm horizontal clearance and
 ≥25 µm solder height after reflow. MSL 1, room-temperature storage at 20 °C before
@@ -1684,6 +1783,27 @@ to the family and requires **≥50 µm sensor-to-PCB distance after soldering**.
 Figure 11 does not resolve the copper and terminal stack. Check this gap and
 the BMP581's ≥25 µm solder height separately. Neither follows from foil thickness.
 Avoid underfill and cleaning residues (§7.1.8).
+
+**U8 document scope · 11fd71b.** [Bosch's BMP581 downloads](https://www.bosch-sensortec.com/en/products/environmental-sensors/pressure-sensors/bmp581)
+list both the datasheet and BST-BMP5xy-HS000. The [guide pp.1–2](../../hardware/rev-2.0/build/reference/bst-bmp5xy-hs000.pdf#page=1)
+covers all BMP5xy devices. Its [§§1–2](../../hardware/rev-2.0/build/reference/bst-bmp5xy-hs000.pdf#page=5)
+refer package dimensions and marking to the latest datasheet. Neither
+document says §8.4.2 supersedes the guide's §7.1.7. The 25 µm solder
+minimum already appeared in [rev. 1.6 p.72](https://atta.szlcsc.com/upload/public/pdf/source/20230606/E1C2E9A0F840B280A91BB131B6D3944D.pdf#page=72).
+Check both minima. The later land drawing update does not resolve the gap reference.
+
+**U8 measurement reference · 11fd71b.** [BMP5xy Fig. 11](../../hardware/rev-2.0/build/reference/bst-bmp5xy-hs000.pdf#page=15)
+draws the body underside to one PCB surface. No separate pad or laminate
+datum is shown. [BMP581 §8.4.2](../../hardware/rev-2.0/build/reference/BMP581.pdf#page=71)
+ties the 25 µm solder minimum to mechanical decoupling. Copper cannot
+count towards that joint. The 2021 family guide predates the 2024 land
+drawing revision ([history p.74](../../hardware/rev-2.0/build/reference/BMP581.pdf#page=74)).
+Neither establishes that copper counts towards 50 µm.
+Bosch uses the distance heading for solder height in [BMP384 §8.5](https://www.bosch-sensortec.com/media/boschsensortec/downloads/handling_soldering_mounting_instructions/bst-bmp384-hs001.pdf#page=19)
+and specifies 50 µm for both in [BMP585 pp.7,15](https://www.bosch-sensortec.com/media/boschsensortec/downloads/handling_soldering_mounting_instructions/bst-bmp585-hs001.pdf#page=7).
+These are comparisons only. Give no copper credit for clearance sign-off
+without a defined reference. Do not impose a new 50 µm BMP581 solder rule.
+Request body-to-land and body-to-laminate distances separately if available.
 
 [Actual copper and opening](../research/rev-2.0-land-exposure.py) at 2.10 mm maximum
 body size, combined lateral offset left after rotation and 20 µm clearance per side.
