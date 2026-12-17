@@ -380,8 +380,10 @@ def bmp581() -> Footprint:
     # of every land, and the part can stand on it. Revision 1.0's board 2 has open joints along one
     # row of this part; the mask is one of the causes that cannot be ruled out.
     # The lands are then defined by their copper alone. What leaves a land inside the window is
-    # bare too: 0.175 mm of each land's track, which gen_pcb.py draws alike for all ten.
-    WINDOW = 2.2
+    # bare too: 0.225 mm of each land's track, which gen_pcb.py draws alike for all ten.
+    # Deliberate departure from Fig. 32 under review. Gain 50 um per side for
+    # body tolerance. Only the mask changes here, not the 1:1 paste apertures.
+    WINDOW = 2.30
     assert WINDOW / 2 - (R + LONG / 2) >= 0.15       # the window clears every land's outer end
 
     fp = Footprint(
@@ -412,8 +414,13 @@ def bmp581() -> Footprint:
     # pin-1 triangle stand clear of the mask window (their lines' edges 0.17 mm outside it)
     o, n = WINDOW / 2 + 0.25, 0.45
     for sx, sy in ((1, -1), (1, 1), (-1, 1)):
-        fp.polyline([(sx * (o - n), sy * o), (sx * o, sy * o), (sx * o, sy * (o - n))], "F.SilkS", SILK_W)
-    fp.pin1_triangle(-WINDOW / 2 - 0.25, -0.25)
+        # Shorten the lower left stroke beside the ground via.
+        run = 0.17 if sx < 0 else n
+        fp.polyline([(sx * (o - run), sy * o), (sx * o, sy * o), (sx * o, sy * (o - n))], "F.SilkS", SILK_W)
+    # Keep the tip aligned with pad 1. A smaller base clears the nearby SCL via.
+    tip = -o
+    fp.poly([(tip, -0.25), (tip - 0.22, -0.41), (tip - 0.22, -0.09)], "F.SilkS")
+
     fp.courtyard(o + 0.1, o + 0.1)
 
     # Bosch "BST-BMP5xy-HS000-00" (handling, soldering and mounting), section 3.2: "not

@@ -52,7 +52,7 @@ for ref in ("U2", "U5", "U8"):
     extra.BooleanSubtract(combine(poly(pad) for pad in pads))
     print(ref, "total exposed additional copper mm2", area(mask, extra))
     if ref == "U8":
-        # Compare the actual opening with a 50 um per-edge expansion, in memory.
+        # Compare the actual opening with the previous 2.20 mm window, in memory.
         # BMP581 pp.69,71. The volume equivalent is NOT an achieved joint height.
         windows = [pad for pad in footprint.Pads() if pad.IsOnLayer(pcb.F_Mask)]
         assert len(windows) == 1 and len(pads) == 10
@@ -60,7 +60,7 @@ for ref in ("U2", "U5", "U8"):
         assert windows[0].GetSize().y == windows[0].GetSize().x
         lands = sum(poly(pad).Area() for pad in pads)/1e12
         deposits = sum(poly(pad, pcb.F_Paste).Area() for pad in pads)/1e12
-        for expansion in (0, 50000):
+        for expansion in (0, -50000):
             opening = poly(windows[0], pcb.F_Mask, expansion)
             span = width + 2*expansion/1e6
             margins = [span/2 - 1.05*(cos(radians(a))+sin(radians(a))) - .020
@@ -81,9 +81,9 @@ for ref in ("U2", "U5", "U8"):
                     print("U8 metal / nominal print", retained, "uniform film um",
                           round(100*deposits*retained/wet, 2))
     for pad in pads:
-        # U8 has a combined opening. Clip each of its ten 0.175 mm exits
+        # U8 has a combined opening. Clip each of its ten 0.225 mm exits
         # separately. The total above always uses the actual mask polygon.
-        window = poly(pad, front, 175000 if ref == "U8" else pad.GetSolderMaskExpansion(front))
+        window = poly(pad, front, 225000 if ref == "U8" else pad.GetSolderMaskExpansion(front))
         window.BooleanIntersection(mask)
         other = combine([poly(t) for t in local if t.GetNetCode() != pad.GetNetCode()]
                         + (fills if pad.GetNetname() != "GND" else []))

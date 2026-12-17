@@ -28,7 +28,7 @@ import pcbnew
 HW = Path(__file__).resolve().parent.parent
 ORIGIN = (100.0, 60.0)       # board origin on the sheet, as in gen_pcb.py
 MM = 1e-6
-STENCIL = 0.12               # mm; JLCPCB's default stencil thickness, for the area ratio
+STENCIL = 0.10               # mm, Rev 2.0 uniform stencil specified in ordering.md
 
 SHAPES = {pcbnew.PAD_SHAPE_CIRCLE: "circle", pcbnew.PAD_SHAPE_RECT: "rect", pcbnew.PAD_SHAPE_OVAL: "oval",
           pcbnew.PAD_SHAPE_ROUNDRECT: "roundrect", pcbnew.PAD_SHAPE_TRAPEZOID: "trapezoid",

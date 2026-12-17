@@ -498,7 +498,7 @@ PREROUTED = (
         (0.25, ((67.1, 9.3), (67.9, 9.3))),
     )),
     # BMP581 (U8, centre 55.0 / 24.95, pads 0.30 x 0.325 mm on 0.5 mm pitch): a stub of
-    # 0.2 mm, narrower than the pad, leaves every pad straight out from its centre. Pads of
+    # 0.15 mm after final trimming, narrower than the pad, leaves every pad straight out from its centre. Pads of
     # one net side by side are joined out there: the two ground pads at the top, the two
     # supply pads in each corner round the corner. Bosch (BST-BMP5xy-HS000-00, section 3.2):
     # no traces under the sensor; the stubs only cross the 0.075 mm between a pad's outer end
@@ -508,14 +508,9 @@ PREROUTED = (
     # 10 supply (top). Drawn on 2026-11-30; the router had joined pad 8 to pad 9 by a
     # dog-leg, run SCL and a supply join under the package's rim, and ended a 0.4 mm
     # ground track on pad 9.
-    # 2026-12-04 (pre-order check): the footprint has no solder mask under the part any more,
-    # one window of 2.2 x 2.2 mm (53.9 to 56.1, 23.85 to 26.05; gen_footprints.py has Bosch's
-    # words). Inside the window every pad has its own straight stub and nothing else, so what
-    # is bare is the same for all ten: 0.175 mm of 0.2 mm track. Whatever joins two stubs, and
-    # every via's rim, lies at least 0.2 mm outside the window, under
-    # the mask even if JLCPCB widens the window by its usual 0.05 mm and prints it 0.05 mm off:
-    # the joins moved out from 23.7 to 23.5 at the top, from 26.2 to 26.4 at the bottom, from
-    # 53.7 to 53.6 on the left and from 56.3 to 56.4 on the right.
+    # Keep the routing envelope at 0.2 mm. narrow_pressure_exits trims
+    # the ten straight segments before filling, leaving 0.225 mm exposed
+    # per exit in the 2.30 mm mask opening.
     dict(net="+3V3_SENS", pads=("U8.1", "U8.10"), tracks=(
         (0.2, ((54.2375, 24.7), (53.6, 24.7), (53.6, 23.7), (53.8, 23.5), (54.5, 23.5), (54.5, 24.1875))),
     )),
@@ -551,7 +546,7 @@ PREROUTED = (
         # Pin 7 (INT) to ground since 2026-12-07 (second pre-order check): Bosch, BST-BMP581-DS004-13
         # section 6.2, "if the INT pin is not used, it is recommended to connect it to GND", with
         # INT_CONFIG.int_en kept disabled (its reset value; the firmware never writes the register).
-        # Its stub leaves the land like the other nine, 0.175 mm bare in the window, and turns up
+        # Its stub leaves the land like the other nine, 0.225 mm bare in the window, and turns up
         # to the ground run at y 23.5, 0.3 mm clear of the supply corner at 56.4 / 25.2.
         (0.2, ((55.7625, 24.7), (56.4, 24.7), (56.4, 23.5))),
         (0.2, ((54.5, 25.7125), (54.5, 26.3), (54.2, 26.6))),
@@ -3887,6 +3882,30 @@ def seed_batch(spec):
         raise SystemExit(f"no seed routed the board completely (best: {best['kicad_open']} open)")
 
 
+def narrow_pressure_exits(board):
+    """Keep the router clearance envelope and narrow only U8's ten straight exits."""
+    sensor = board.FindFootprintByReference("U8")
+    pads = [pad for pad in sensor.Pads() if pad.GetNumber()]
+    bounds = sensor.GetBoundingBox(False, False)
+    exits = {}
+    for track in board.GetTracks():
+        if track.GetClass() != "PCB_TRACK" or track.GetLayer() != pcbnew.F_Cu:
+            continue
+        for point in (track.GetStart(), track.GetEnd()):
+            if not bounds.Contains(point):
+                continue
+            for pad in pads:
+                if pad.HitTest(point):
+                    key = pad.GetNumber()
+                    if key in exits or track.GetNetCode() != pad.GetNetCode():
+                        raise ValueError(f"Unexpected copper at U8.{key}")
+                    exits[key] = track
+    if len(exits) != 10 or len(pads) != 10:
+        raise ValueError("Expected ten pressure sensor exits")
+    for track in exits.values():
+        track.SetWidth(pcbnew.FromMM(0.15))
+
+
 def main():
     if option("--seeds"):
         return seed_batch(option("--seeds"))
@@ -4515,7 +4534,7 @@ def main():
             reserve_top=[("GND", area) for area in (*EPD_POCKETS, *BOOST_KEEP_TOP, *STRIP_TOP_GROUND)],
             copper_free_top=[],     # L1_UNDER until 2026-12-13 (Murata's coil; Coilcraft's has no such rule)
             router_free_top=list(MIC_ROUTER_FREE_TOP),
-            # the BMP581's body and its mask window (2.2 mm, no solder mask under the part): none of
+            # the BMP581's body and its mask window (2.30 mm, no solder mask under the part): none of
             # the router's tracks under it on either layer (Bosch, BST-BMP5xy-HS000-00, 3.2) nor
             # within 0.2 mm of the window, its vias 0.35 mm further off; the stubs drawn by hand
             # are laid regardless
@@ -4562,6 +4581,7 @@ def main():
             pour_ground=("SW1.1", "SW2.1"),
         )
         failures = route_board.run(board, ORIGIN, geo)
+        narrow_pressure_exits(board)
         # Full SKRTLBE010 terminals beside the fixed EN/BOOT escapes can
         # lose a thermal spoke. Join both common contacts symmetrically.
         # The frame anchors retain their independent thermal reliefs.

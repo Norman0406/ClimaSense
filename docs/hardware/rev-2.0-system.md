@@ -1508,6 +1508,104 @@ strain limit or flexible termination credit for the fitted parts.
   measurement or verified cable restraint. Revisit placement or flexible
   terminations if handling, panel or case constraints cannot be met.
 
+### Shared pressure and gas sensor stencil · 290c90d
+
+- [Top paste](../../hardware/rev-2.0/fab/gerbers/climasense-F_Paste.gtp)
+  D35/36, U8. Area ratio = 0.300 × 0.325 / (1.25 × foil in mm).
+  At 100/120/125/150 µm it is 0.780/0.650/0.624/0.520. The 0.66
+  screen allows 118 µm maximum at nominal aperture size. The Rev 2.0 pad listing
+  now assumes 100 µm. Retain 100 µm globally and check the [clearances below](#pressure-sensor-assembly-margin).
+- [SGP41 §5.3–4, Fig. 18](../../hardware/rev-2.0/build/reference/SGP41.pdf#page=19)
+  U7 lands match (NSMD, 0.55 × 0.40 mm ends, 1.25 × 1.70 mm chamfered centre).
+  D47 rounded ends (0.6054 × 0.4554 mm, radius 0.0277 mm) print
+  0.27504 mm² each, D46 centre 1.93209 mm².
+  At 100 µm these approximate the 125 µm reference wet volumes. Ends
+  leave 22.3 µm to nominal mask edges. Centre covers 92.9% of copper
+  vs about 74% in Fig. 18. Changing foil alone adds 25–50% paste locally.
+  [Handling p.3](../../hardware/rev-2.0/build/reference/GAS_AN_SGPxx_HandlingAndAssemblyInstructions_D1.pdf#page=3)
+  measures 50–75 µm to **any** substrate feature. Check highest mask as
+  well as metal. MSL 1, last reflow, recommended 245 °C up to 30 s,
+  ramp up <3 °C/s, down <4 °C/s, avoid manual/vapour solder and washing.
+- [JLCPCB step guidance](https://jlcpcb.com/blog/step-stencil-design-complete-technical-guide)
+  suggests 1.5–2 mm each side of a step. Even at 1.5 mm the 3 mm gap
+  fails between U7 and C11 (0.948 mm), C11 and C10 (2.796 mm),
+  C10 and CO₂ sensor U6 (1.10 mm). U7 also borders C12 and R14.
+  Distances from paste outlines. A local step would affect the CO₂ print
+  under that screen. [Stencil availability](https://jlcpcb.com/capabilities/pcb-stencil-manufacturing)
+  does not establish PCBA support. Seek actual process limits before
+  changing geometry. Keep PRESS, U7PRINT and HEIGHT open.
+
+#### Solder volume and process sensitivity · 290c90d
+
+100 µm foil. [Typical metal fraction](https://jlcpcb.com/blog/what-is-solder-paste)
+≈50% by volume × [clean stencil transfer](https://jlcpcb.com/blog/smt-stencil-cleaning-guide-process-frequency-tips)
+80–100%. Illustrative only. Metal volume / exposed board copper gives a
+uniform film equivalent. Solder redistributes between terminals, lands and
+fillets within each joint. Neither joint height nor yield follows from this model.
+
+| Deposit | Full wet mm³ | Metal mm³ at 80–100% | Exposed mm² | Film µm |
+|---|---:|---:|---:|---:|
+| U8 each of ten | 0.00975 | 0.00390–0.00488 | 0.1325 | 29.4–36.8 |
+| U7 pin 2, largest exposed end | 0.02750 | 0.01100–0.01375 | 0.2600 | 42.3–52.9 |
+| U7 centre | 0.19321 | 0.07728–0.09660 | 2.13934 | 36.1–45.2 |
+
+- [KiCad clipping](../research/rev-2.0-land-exposure.py) including U7 in memory
+  finds 0.17044 mm² extra wettable copper, 0.05934 at centre. Nominal
+  2.44 mm body overlaps 0.25446 mm² masked copper outside openings.
+  [JLCPCB](https://jlcpcb.com/capabilities/Capabilities?type=1) lists ≥10 µm
+  ink, not the local step above finished lands. With a +10 µm step and
+  flush terminals, 50 µm body clearance needs a 60 µm joint. At full
+  transfer this allows a mean centre solder section of 1.61 mm² before
+  fillets vs nominal package face 2.005 mm². Partial wetting, meniscus
+  and voids change this result. No defect inferred.
+- [SGP41 Fig.17](../../hardware/rev-2.0/build/reference/SGP41.pdf#page=18)
+  centre 1.25 ±0.1 × 1.64 ±0.1 mm, 0.30 mm corner cut, ends
+  0.35 ±0.1 × 0.40 ±0.05 mm. Avoid the port for optical alignment.
+  Fig.18 centre with inferred parallel chamfer at 125/150 µm gives
+  45.2/54.2 µm equivalent at full transfer on this copper. Even the
+  maker pattern needs process evidence under this screen.
+- [Stencil cut](https://jlcpcb.com/capabilities/pcb-stencil-manufacturing)
+  ±3 µm applied to full widths and lengths, with assumed foil 95–105 µm
+  and transfer above, gives U8 27.4–39.4 µm and U7 centre 34.2–47.6 µm.
+  No contracted PCBA tolerances. [Two-layer mask guidance](https://jlcpcb.com/blog/basic-design-of-solder-mask)
+  gives expansion, not a registration guarantee. ±20 µm refers to multilayer LDI.
+- [BMP581 Figs.30–31](../../hardware/rev-2.0/build/reference/BMP581.pdf#page=68)
+  terminal 0.25 × 0.275 mm (general ±0.05), body edge to terminal
+  0.10 ±0.08 mm. At nominal terminal width and perfect array alignment,
+  0.7625 + 0.1375 + 0.180 = 1.080 mm to one body edge. This consumes
+  the entire 2.20 mm mask allowance after 20 µm clearance. Use instead
+  of, not added to, the centred body calculation below. Fig.31 shows
+  a 0.04 mm profile control and reference (0.13) dimension. Neither
+  establishes minimum terminal protrusion.
+
+#### Joint footprint comparison · after 290c90d
+
+- U8 implemented, 2.30 mm mask window and ten 0.15 mm straight exits.
+  [KiCad clipping](../research/rev-2.0-land-exposure.py) gives 0.3375 mm²
+  extra exposed copper vs 0.350 now or 0.450 widening alone. Unchanged
+  lands and paste. With 50 µm mask shift on both axes, each exit exposes
+  0.02625–0.04125 mm². No adjoining bends exposed. At nominal terminal
+  width and maximum one-sided edge reach, 50 µm remains before rotation.
+  A 50 µm shift uses all of it. Keep the centred-body calculation separate.
+- U8 illustrative low print (95 µm foil, both print dimensions −3 µm,
+  80% transfer, 50% metal, 50 µm shift toward longest exposed exit).
+  Equivalent film = 0.297 × 0.322 × 95 × 0.8 × 0.5 /
+  (0.0975 + exit area in mm²). Current 25.5 µm, wider alone 23.8 µm,
+  paired change 26.2 µm. No trace etch, tilt or fillet allowance.
+  0.15 mm is the board minimum. No change to Bosch's land dimensions.
+- U8 wider window alone fails seven silk clearances. Final corner marks moved
+  out 0.05 mm per axis. Lower left horizontal stroke is 0.17 mm long.
+  Smaller triangle points at pin 1 on y = 24.70 mm. Both nearby vias
+  clear the silk check. No placement change.
+- [SGP41 §2.5 and Table 6](../../hardware/rev-2.0/build/reference/SGP41.pdf#page=7)
+  centre internally grounded, solder recommended for support. Ground
+  pins 2 and 4 externally even though pin 4 has no electrical function.
+  In-memory 0.15 mm local ground tracks reduce masked copper under the
+  nominal body from 0.2545 to 0.1219 mm², leaving its height unresolved.
+  Centre film at full transfer rises from 45.2 to 45.95 µm. Even a full
+  2.080 mm² print with zero exits gives only 50 µm equivalent at 100%
+  transfer, 40 µm at 80%, and loses the Fig.18 inset. Keep existing U7.
+
 ### Pressure sensor assembly margin
 
 [BMP581 pp.69,71](../../hardware/rev-2.0/build/reference/BMP581.pdf) specifies +25 µm per
@@ -1526,10 +1624,11 @@ body size, combined lateral offset left after rotation and 20 µm clearance per 
 
 | Mask opening | 0° | 1° | 2° | Extra exposed copper | Uniform 25 µm film / nominal print volume |
 |---|---:|---:|---:|---:|---:|
-| 2.20 mm as drawn | 30 µm | 11.8 µm | −6.0 µm | 0.350 mm² | 34.0% |
-| 2.30 mm comparison | 80 µm | 61.8 µm | 44.0 µm | 0.450 mm² | 36.5% |
+| 2.20 mm, previous 0.20 mm traces | 30 µm | 11.8 µm | −6.0 µm | 0.350 mm² | 34.0% |
+| 2.30 mm, hypothetical 0.20 mm traces | 80 µm | 61.8 µm | 44.0 µm | 0.450 mm² | 36.5% |
+| 2.30 mm, current 0.15 mm traces | 80 µm | 61.8 µm | 44.0 µm | 0.3375 mm² | 33.7% |
 
-**Vertical clearance screen, 16 December.** Ignoring terminal protrusion and finish,
+**Previous vertical clearance screen, 16 December (0.20 mm traces).** Ignoring terminal protrusion and finish,
 body gap ≈ solder height + pad height above the local reference surface. With
 [nominal 1 oz copper](https://jlcpcb.com/help/article/jlcpcb-copper-weight)
 and exposed laminate as reference, 35 + 25 = 60 µm. The effective pad step must
@@ -1541,8 +1640,8 @@ Ten 1:1 prints give 0.0975 mm³ wet paste over 0.975 mm² of lands. Including
 the exits gives 1.325 mm² wettable. A uniform 25 or 50 µm film requires 34.0%
 or 67.9% of nominal print volume as retained metal. At illustrative 40% retention
 the equivalent is 29.4 µm. Fillets, wetting, transfer and tilt prevent using
-that average as a minimum. Keep 2.20 mm and 0.10 mm foil. A wider opening exposes
-more copper, and thicker foil impairs release. [Verify the process](ordering.md#pressure-sensor-clearance)
+that average as a minimum. The current 2.30 mm opening differs from Fig. 32. Narrower exits
+limit exposed copper. Keep 0.10 mm foil. [Verify the process](ordering.md#pressure-sensor-clearance)
 before relying on either clearance.
 
 ### Assembly margins at the sensor island
@@ -1577,7 +1676,7 @@ not supplier tolerances, measured defects or bounds on liquid flux.
 - [Humidity U5 p.5](../../hardware/rev-2.0/build/reference/HT_Handling_Instructions_SHTxx.pdf#page=5)
   and [gas U7 pp.2–3](../../hardware/rev-2.0/build/reference/GAS_AN_SGPxx_HandlingAndAssemblyInstructions_D1.pdf#page=2)
   target 50–75 µm body clearance. A uniform 50 µm film over U5's 0.160 mm²
-  exposed per pin and U7's 2.080 mm² centre would require 53% and 54% of
+  exposed per pin and U7's [2.139 mm² exposed centre](#solder-volume-and-process-sensitivity--290c90d) would require 53% and 55% of
   theoretical paste volume as retained metal. Actual joint shapes determine height.
   Keep [U5 centre bare, fig.17](../../hardware/rev-2.0/build/reference/SHT45.pdf#page=16).
 - [U7 p.19](../../hardware/rev-2.0/build/reference/SGP41.pdf#page=19) recommends

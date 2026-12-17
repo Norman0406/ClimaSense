@@ -2,6 +2,14 @@
 
 **Rev 2.0 · Hold design · Not frozen · Not ordered**
 
+**Pressure sensor (U8), after 290c90d.** [Assembly margins](rev-2.0-system.md#pressure-sensor-assembly-margin)
+use a 2.30 mm mask opening and ten 0.15 mm exits. All paste openings
+are unchanged. Area ratio 0.78 on 0.10 mm foil. The pin 1 triangle is
+centred on pin 1. ERC, routed DRC, board comparison, copper and silk audit
+and fabrication readback passed with library configuration warnings.
+PRESS remains open for the Bosch Fig. 32 departure, manufacturing
+tolerances and post-reflow heights. Gas sensor unchanged.
+
 **Humidity diagnostics.** [Firmware diagnostics](../../firmware/README.md) now track recurring SHT45 failures and gas readings without compensation. The unsigned ESP-IDF 6.1.1 build and all 605 host tests passed. Independent review caught a mismatch between recent and lifetime failure counts during a measurement. Both now update under one lock. The [regression test](../../firmware/test/host/test_telemetry.cpp#L361) passed and the reviewer found no further material issue. Physical behavior remains unverified. [Humidity reset assessment](rev-2.0-system.md#humidity-reset-and-recovery--dbe25b8) remains open. No electrical limit is cleared by telemetry.
 
 **Gas firmware follow-up.** [Initial learning and heater cutoff](rev-2.0-system.md#gas-firmware-follow-up--after-8a7bc06)
