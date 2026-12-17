@@ -26,8 +26,10 @@ does not qualify startup, prove a hidden joint or authorize a powered test.
 - Above the socket inspect all eight leads and the six gaps along the two
   rows of the regulator **U2**. Count from 1 at lower right to 4 at upper
   right, then 5 to 8 down the left. Check for lift, open joints and bridges,
-  especially 2–3, 6–7 and 7–8. Check both ends of C38 and C39. Keep the
-  separate feedback lead evidence in F3. Inspect the processor module
+  especially 2–3, 6–7 and 7–8. Check both ends of C38 and C39. These short
+  leads solder underneath. A missing side fillet alone is inconclusive. Use
+  the same joint record where available. Require the actual underside joint
+  at pin 8 in F3. A flat silhouette cannot prove electrical contact. Inspect the processor module
   **U4** for a bridge between contacts 10 and 11. Check the actual
   placements for **R3** (470 Ω, C478872) and **R4** (150 Ω, C2693064).
   C25076 is 100 Ω and belongs elsewhere. Check the actual feeder records for

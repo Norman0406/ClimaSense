@@ -242,7 +242,7 @@ request alongside the assembly remark during authorized supplier review.
   covering both rows and both sides of central pins 5 and 6. Include the
   corners, joints on 2, 3, 7 and 8, clearance from 3 to 5 and the other
   [critical gaps](rev-2.0-unpowered.md).
-  Include both joints of R43 and C43, the regulator feedback lead U2 pin 8,
+  Include both joints of R43 and C43, the underside joint of regulator feedback lead U2 pin 8,
   both underside terminations of L2 and all 24 J5 tails. Supply the requested
   sensor X-rays with board identification. Agree the method and review sample
   detail for hidden joints before commitment. If a projection hides a required
