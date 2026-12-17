@@ -18,7 +18,8 @@ does not qualify startup, prove a hidden joint or authorize a powered test.
   Use fine insulated tips under magnification. Never force a tip under a part or press a loose end into contact.
 - With USB down, check the bypass diode **D6** stripe is at the lower end toward
   USB. Stop if reversed, unreadable or missing. Above the socket check the regulator
-  **U2** for a lifted corner or a bridge between pins 7 and 8. Check the actual
+  **U2** for a lifted corner or a bridge between pins 7 and 8 or pins 2 and 3. Inspect the processor module
+  **U4** for a bridge between contacts 10 and 11. Check the actual
   placements for **R3** (470 Ω, C478872) and **R4** (150 Ω, C2693064).
   C25076 is 100 Ω and belongs elsewhere. Check the actual feeder records for
   U2, R3, R4, R18, R42 and R43 against the approved BOM. Appearance cannot confirm values.
@@ -97,7 +98,7 @@ No universal good rail resistance is known.
 | P2 · Input C | Across each of C42, C46, C45 and C47 separately. Check the two pair midpoints against each other (C42 left to C45 right). Across R45 and R46. | No persistent short across a capacitor or between midpoints. The two 1 Ω resistors share both ends. Expect about 0.5 Ω in parallel, not proof of each joint. Also check R45 right to ground for a short. |
 | P3 · Breaker C | C42 right to C1 right. These are the front equivalents of TP1 and protected 5 V. | A persistent near-short can bypass the input breaker U15. A good reading cannot show that it trips. |
 | P3a · Input protection | Across R42, R43 and C43 in turn. Check C43 right to R42 right, then R43 left to C43 right. | R42 sets the current limit (1.65 kΩ nominal). R43 sets the ramp with C43 (100 Ω and 10 nF). Investigate a steady low across C43. Require a ground link on the fourth pair. A short on the last pair can ground the slew pin even with R43 reading 100 Ω. This cannot prove the trip point or startup ramp. |
-| P3b · Ramp and enable | R43 right to C43 left, then C42 right to R40 right. | Require a link on the first pair. An open can remove the ramp capacitor despite normal resistor readings. Stop for a persistent near-short on the second. A bridge from raw USB to the power-good output (U15 pins 5 and 3) can bypass its pull-up without shorting the supply to ground on a cold board. |
+| P3b · Ramp and enable | R43 right to C43 left, then C42 right to R40 right, then R40 left to right. | Require a link on the first pair. An open can remove the ramp capacitor despite normal resistor readings. Stop for a persistent near-short on either remaining pair. A bridge from raw USB to the power-good output (U15 pins 5 and 3) can bypass its pull-up without shorting the supply to ground on a cold board. A bridge from protected 5 V to power good (U2 pins 3 and 2) can escape the raw check with U15 off. Check across R40 separately (47 kΩ before parallel loading). |
 | P4 · Main C | C1 right to C2 right, across the protected 5 V and main 3.3 V rails. | Stop for a persistent near-short in both directions. D6 normally conducts from main toward protected 5 V when forward biased. A one-way reading alone cannot prove orientation. |
 | P5 · Sensors E | C3 right to C4 left, across protected 5 V and the sensor regulator output. | A hard short can bypass the switched supply even when disabled. |
 | P5a · Radar switches | With J6 empty, C34 left to C35 left for 5 V, then C40 bottom to C41 top for 3.3 V. | A persistent near-short can bypass U13 or U14 without shorting either rail to ground. An open reading cannot prove switching or limiting. |
@@ -119,6 +120,7 @@ No universal good rail resistance is known.
 | S1a · Raw USB and CC | C42 right to R1 lower, then C42 right to R2 lower. Keep USB disconnected. | Stop on a persistent near-short. A bridge to floating USB power can escape the three S1 resistance checks. Neither check verifies actual plug contact. |
 | S2 · Processor A | [C32 right to module contact 9](../images/rev-2.0/usb-continuity.svg). R22 left to module contact 27, then contact 27 to ground. | Two links, then about 4.7 kΩ. Touch the module metal above the joint. A probe on the PCB land can hide an open. Repeat the identity check after storage erasure before the first application boot. |
 | S3 · Signals A and rear | TP9 to module contact 12, TP8 to contact 6, then TP9 to TP8. | Two links and no short between the signals. Use stable support with both faces accessible or leave for inspection. Do not balance the board between probes. |
+| S4 · Front controls | R8 top to R21 left below the processor module. | Stop on a persistent near-short. A bridge between display reset and sensor enable (U4 contacts 10 and 11) can request both switched supplies controlled by sensor enable or cause output contention. |
 
 **Finish with both boards disconnected.** Return the meter to DC volts.
 Record each item as screened, suspect or unresolved. Even two clean sheets cannot

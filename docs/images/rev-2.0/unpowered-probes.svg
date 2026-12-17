@@ -90,11 +90,11 @@
 <text x="989" y="215" text-anchor="start" font-size="16" font-weight="500" fill="#ff967f">Inspect 7 and 8</text>
 <rect x="30" y="384" width="558" height="232" rx="10" fill="#133d49"/>
 <text x="47" y="412" text-anchor="start" font-size="19" font-weight="700" fill="#f3fbff">C   Input and bypass  ·  right of USB</text>
-<text x="47" y="598" text-anchor="start" font-size="16" font-weight="500" fill="#f3fbff">D6 stripe faces USB. C42 and C1 right ends straddle the breaker.</text>
+<text x="47" y="598" text-anchor="start" font-size="16" font-weight="500" fill="#f3fbff">Inspect D6 only. Stripe down. C42 and C1 right ends straddle the breaker.</text>
 <g data-pad="D6.1"><title>D6.1 · +5V</title>
-<rect x="180.304" y="485.946" width="25.830" height="17.22" rx="1.5" fill="#ffd16f"/></g>
+<rect x="180.304" y="485.946" width="25.830" height="17.22" rx="1.5" fill="#ff967f"/></g>
 <g data-pad="D6.2"><title>D6.2 · +3V3</title>
-<rect x="180.304" y="431.825" width="25.830" height="17.22" rx="1.5" fill="#ffd16f"/></g>
+<rect x="180.304" y="431.825" width="25.830" height="17.22" rx="1.5" fill="#517482"/></g>
 <g data-pad="C2.1"><title>C2.1 · +3V3</title>
 <rect x="103.245" y="432.133" width="11.685" height="16.605" rx="1.5" fill="#ffd16f"/></g>
 <g data-pad="C2.2"><title>C2.2 · GND</title>
@@ -369,7 +369,7 @@
 <text x="30" y="1300" font-size="22" fill="#142e42" font-weight="bold">Front details    ·    USB down    ·    Do not probe IC or diode pins    ·    Coral marks pin 1</text>
 <rect x="30" y="1320" width="558" height="274" rx="10" fill="#133d49"/>
 <text x="46" y="1346" font-size="19" fill="#eef4f6" font-weight="bold">P3a / P3b    Input protection</text>
-<g data-pad="R40.1"><title>R40.1 +5V</title><rect x="260.90" y="1379.00" width="11.70" height="13.00" rx="2" fill="#517482"/></g>
+<g data-pad="R40.1"><title>R40.1 +5V</title><rect x="260.90" y="1379.00" width="11.70" height="13.00" rx="2" fill="#ffd16f"/></g>
 <g data-pad="R40.2"><title>R40.2 /BUCK_EN</title><rect x="285.60" y="1379.00" width="11.70" height="13.00" rx="2" fill="#ffd16f"/></g>
 <g data-pad="R41.1"><title>R41.1 /BUCK_EN</title><rect x="260.90" y="1410.20" width="11.70" height="13.00" rx="2" fill="#517482"/></g>
 <g data-pad="R41.2"><title>R41.2 GND</title><rect x="285.60" y="1410.20" width="11.70" height="13.00" rx="2" fill="#517482"/></g>
@@ -473,7 +473,7 @@
 <g data-pad="U14.7"><title>U14.7 GND</title><rect x="851.48" y="1961.85" width="51.00" height="81.60" rx="2" fill="#517482"/></g>
 <text x="867" y="1953" font-size="17" fill="#eef4f6" font-weight="bold">U14</text>
 <rect x="30" y="2190" width="1140" height="175" rx="10" fill="#133d49"/>
-<text x="50" y="2222" font-size="17" fill="#eef4f6" font-weight="bold">F5    Reset released    ·    Front below processor module    ·    USB down</text>
+<text x="50" y="2222" font-size="17" fill="#eef4f6" font-weight="bold">F5    Reset released    /    S4    Controls    ·    Front below processor module    ·    USB down</text>
 <g data-pad="C5.1"><title>C5.1 +3V3</title><rect x="227.40" y="2269.20" width="45.60" height="64.80" rx="2" fill="#517482"/></g>
 <g data-pad="C5.2"><title>C5.2 GND</title><rect x="140.52" y="2269.20" width="45.60" height="64.80" rx="2" fill="#517482"/></g>
 <g data-pad="C32.1"><title>C32.1 /CC_SENSE</title><rect x="916.68" y="2228.40" width="25.44" height="26.40" rx="2" fill="#517482"/></g>
@@ -484,4 +484,10 @@
 <text x="366" y="2263" font-size="17" fill="#eef4f6" font-weight="bold">R6 top    /    Reset</text>
 <text x="366" y="2307" font-size="17" fill="#eef4f6" font-weight="bold">R6 bottom    /    Main rail</text>
 <text x="843" y="2298" font-size="17" fill="#eef4f6" font-weight="bold">C32 left    /    Ground</text>
+<g data-pad="R8.1"><title>R8.1 +3V3</title><rect x="686.76" y="2288.40" width="21.60" height="24.00" rx="2" fill="#517482"/></g>
+<g data-pad="R8.2"><title>R8.2 /EPD_RST</title><rect x="686.76" y="2242.80" width="21.60" height="24.00" rx="2" fill="#ffd16f"/></g>
+<g data-pad="R21.1"><title>R21.1 /SENS_EN</title><rect x="747.72" y="2229.60" width="21.60" height="24.00" rx="2" fill="#ffd16f"/></g>
+<g data-pad="R21.2"><title>R21.2 GND</title><rect x="793.32" y="2229.60" width="21.60" height="24.00" rx="2" fill="#517482"/></g>
+<text x="658" y="2344" font-size="17" fill="#eef4f6" font-weight="bold">R8 top</text>
+<text x="745" y="2298" font-size="17" fill="#eef4f6" font-weight="bold">R21 left</text>
 </svg>
