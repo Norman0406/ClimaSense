@@ -341,6 +341,153 @@ capacitance at 3.3 V, JLCPCB stock, placement and cost remain unverified.
 | [TDK C1005X5R1V105K050BE](https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no=C1005X5R1V105K050BE) | 1 µF ±10%, 35 V X5R, soft termination, height ≤0.65. [Reflow p.17](https://product.tdk.com/en/system/files/dam/doc/product/capacitor/ceramic/mlcc/specification/mlccspec_commercial_soft_en.pdf#page=17) and PA/PB/PC ranges 0.30–0.50/0.35–0.45/0.40–0.60. Midpoint 0.40 × 0.50, gap 0.40. Existing length exceeds maximum. |
 | [KEMET FO-CAP](https://content.kemet.com/datasheets/KEM_C1012_X7R_OPENMODE_SMD.pdf) · [C1206F105K5RACTU](https://cpc.farnell.com/kemet/c1206f105k5ractu/cap-1-f-50v-10-x7r-1206/dp/CA09142) | 1 µF ±10%, 50 V X7R, 1206. Open-mode construction reduces crack shorts. Too large for existing lands. An open removes required core decoupling. Neither construction interrupts a sensor short or solder bridge. |
 
+#### First power · 290c90d
+
+**FIRST remains on hold.** [Existing unpowered checks](rev-2.0-bring-up.md#board-1-step-by-step)
+are screening only. No live test, short injection or external fixture qualified.
+
+- Routed U15.3 gates U2.2 via R40/R41. [U15 pp.10,39](../../hardware/rev-2.0/build/reference/tps25947.pdf#page=10)
+  senses protected 5 V through R38/R39 at pin 4. Nominal release
+  1.20 × (1 + 26.1/10) = 4.332 V. The 3.5 V proposal cannot test normal
+  regulation. SW1 and U16 pull down processor reset, leaving U4.2 powered.
+- [U2 pp.6–7,24–25](../../hardware/rev-2.0/build/reference/tps62932.pdf#page=24)
+  R3/R4 set 0.8 × (1 + 470/150) = 3.307 V. OVP senses the same pin 8
+  at 112–118% (3.70–3.90 V on nominal output). [U4 p.26](../../hardware/rev-2.0/build/reference/ESP32-C6-WROOM-1-v1.4.pdf#page=26)
+  absolute maximum 3.6 V. Open upper R3 or bridged lower R4 holds feedback
+  low. Floating pin response unspecified. Low feedback hiccup after soft
+  start cannot guarantee peak voltage. D6 short or U2.3–5 bridge bypasses
+  regulation even with reset held. Fault probability unknown.
+- Screen each assembly separately. Check TP1 ↔ C1.1 across U15, C1.1 ↔
+  TP2 across D6 and all rails to ground in both polarities. Verify U2.8
+  **lead** to R3.2/R4.1 (1.4/2.3 mm copper), R3.1 to TP2, R4.2 to ground,
+  R22.1 to U4.27 and 4.7 kΩ ID pull-down. Compare resistor identities
+  and orientation with BOM/CPL. A 620 Ω sum survives a swap. Even correct
+  divider readings can miss a lifted pin. A hypothetical 620 Ω parallel
+  rail load gives 292/132 Ω across sound R3/R4. No fixed in-circuit bands.
+  [JLCPCB §5](https://jlcpcb.com/help/article/smt-inspection-and-testing-capabilities)
+  offers custom assembled-board flying probes. Require accessible lead
+  coverage, safe stimulus, resistor discrimination and per-board results
+  before relying on it. Hidden U15 pads need separate joint evidence.
+- Stored energy screen, no external source after fault. Nominal protected
+  input 36.9 µF (C1/3/34/37/44), main 51.8 µF (C2/5/6/7/17/25/40).
+  Connecting 5 V and 3.3 V banks gives 4.01 V by ideal charge sharing.
+  Separately model a high-side path turning fully on at those voltages
+  through 2.2 µH and 0.1/0.5 Ω with 620 Ω output load, zero initial current.
+  Integrate L di/dt = Vin − Vout − Ri, Cin dVin/dt = −i,
+  Cout dVout/dt = i − Vout/620. Update current then voltages at 10/5 ns.
+  Both runs cross 3.6 V in about 7/9 µs. Illustrative fault during rise,
+  not a pre-existing short waveform. Effective C, loads and timing unknown.
+- Qualify independent 3.3 V protection and finite source energy together.
+  Include contact loss, stored charge, no retries, reset and normal startup.
+  TP2 to L1.2 is 50.8 mm / 74.7 mΩ and TP2 to U4.2 is 95.0 mm / 111 mΩ
+  on routed positive copper. A remote clamp at TP2 needs a separate
+  local-voltage and return-path check. No added board parts justified yet.
+
+#### First power on a hobby budget · 290c90d
+
+- No paid flying probes (owner cost constraint). [Assembly inspection §§3–4](https://jlcpcb.com/help/article/smt-inspection-and-testing-capabilities)
+  can screen visible placement, polarity and bridges. Confirm actual scope.
+  Do not assume hidden joints, resistor values or lead continuity verified.
+  Schematic and assembly BOM agree with [R3 470 Ω](https://jlcpcb.com/partdetail/RESI-PTFR0402B470RP9/C478872)
+  and [R4 150 Ω](https://jlcpcb.com/partdetail/RESI-PTFR0402B150RP9/C2693064).
+  Recheck final mapping before payment. Swapped gives 1.06 V nominal,
+  R3 = 560 Ω gives 3.79 V. Same-looking parts can affect all five.
+- Unpowered screen only, disconnected and discharged. With a meter safe
+  for the connected ICs, compare settled readings both ways. Across R3,
+  across R4 and across C2 call readings X, Y, Z. For a fixed linear shunt
+  across C2 only, (Z+X−Y)/(Z+Y−X) = R3/R4 ≈ 3.13. A 620 Ω shunt gives
+  292/132/310 Ω. A 100 Ω shunt with X high and Y low by 1 Ω each gives
+  3.34. Feedback pin leakage, range changes and nonlinear loads invalidate
+  this estimate. No pass band. Stop on unstable, inconsistent or inaccessible
+  checks. Never infer U2.8 joint integrity from the divider. Avoid a probe
+  slipping between 0.5 mm pitch leads or pressing a loose lead into contact.
+- External protector sensitivity, same hypothetical conducting switch as
+  above, source disconnected at fault onset. Split output into 29.7 µF
+  at C2 and 22.1 µF at C5 (lumped estimates), 36 mΩ routed plus assumed
+  25 nH between. Integrate branch currents then capacitor voltages until
+  input and C2 first meet. Ideal returns. A zero-delay 3.45 V shunt via
+  72 mΩ C2–TP2 and assumed 40 nH still gives **3.73 V at C5** by then.
+  3.90 A shunt vs [TL431 p.5](https://www.ti.com/lit/ds/symlink/tl431.pdf#page=5)
+  100 mA continuous maximum. No pulse rating inferred. Even ignoring L,
+  (3.6−3.45)/0.072 = 2.08 A before using all local headroom.
+- A latching short instead of a regulating shunt, 3.45 V sense at C2
+  and 2 µs delay, gives 3.57 V at C5 and 21 A peak through 120 mΩ/250 nH
+  over 18 µs. Half output C and 170 mΩ/500 nH give 3.69 V. Halving 5 ns
+  steps changed these voltages <1 mV. No parasitic, pulse, contact,
+  sustained-source or switch qualification. Reject improvised protection.
+- **FIRST stays open.** Screen every board. After independent first-power
+  clearance only, stage one bare assembly and stop the batch on anomalies.
+  This limits repeated exposure, not damage on the first unit or independent
+  faults on later units. Check feasibility of removing exposed feedback
+  with fixed-output conversion before designing a fixture. Reassess pass
+  shorts separately. No supplier contact, physical test or layout change.
+
+#### Fixed 3.3 V converter screen · 290c90d
+
+Keep U2 for now. No identified replacement closes FIRST. Removing R3/R4
+also removes the [620 Ω leakage drain](../research/rev-2.0-recovery.md)
+(5.33 mA, 17.6 mW). Requalify pre-bias, reset, reverse discharge and
+outage recovery. A shorted D6 or high-side switch still bypasses regulation.
+
+- [AP63203WU-7, DS41326 pp.2,4–5,9–10,13–14](https://www.diodes.com/datasheet/download/AP63200-AP63201-AP63203-AP63205.pdf#page=9)
+  [JLC C780769](https://jlcpcb.com/partdetail/AP63203WU-7/C780769).
+  3.8–32 V, 2 A, 1.1 MHz, 3.27–3.33 V in CCM. Fig.21 ties FB1 to
+  output. No safe open-sense behavior established. Pin open on EN starts
+  converter. Rising 1.15–1.23 V, falling 1.05–1.15 V. Recheck U15 low
+  and pull-ups (1.5/5.5 µA typical at 1/1.5 V), especially during dips.
+  Startup 4 ms typical. TSOT26 replaces SOT-583-8. Table 2 uses 3.9 µH
+  vs 2.2 fitted, 10 µF input, 2 × 22 µF output, 100 nF bootstrap.
+- At modeled 3.868 V only 68 mV to minimum input. For the [1.395 A
+  provision](../research/rev-2.0-fuse-budget.md), 3.33 V, typical 125/68 mΩ
+  switches and assumed 60 mΩ winding, volt-second balance needs 92.6%
+  duty. Near-100% mode helps. At 5.5 V, 3.9 µH ideal ripple ~0.31 A pp
+  gives 1.55 A peak vs 2.5 A minimum peak limit. 3.27 V leaves 81 mV
+  to worst supervisor release before distribution and transients.
+  No thermal, light-load, low-input transient or stock/price qualification.
+- [LMR604203SRAKRQ1](https://www.ti.com/lit/ds/symlink/lmr60420-q1.pdf)
+  3.3 V option. [TI SFFS857 Table 4-3](https://www.ti.com/lit/fs/sffs857/sffs857.pdf?ts=1780328258272#page=6)
+  lists open FB6 driving output toward input. Table 4-2 grounded FB in
+  fixed mode gives zero. Do not transfer these outcomes to other families.
+- [TPSM336203QRDNRQ1 pp.4–5,13](https://www.ti.com/lit/ds/symlink/tpsm33620-q1.pdf#page=13)
+  still requires an external FB–VOUT connection. [TPSM65620 pp.9,15](https://www.ti.com/lit/ds/symlink/tpsm65620.pdf#page=15)
+  selects 3.3 V by grounded FB and senses through BIAS. Neither removes
+  the external sensing joint. [TPSM84203 pp.3–5](https://www.ti.com/lit/ds/symlink/tpsm84203.pdf#page=4)
+  has only input, ground and output. Reject 4.5 V minimum, 1.5 A,
+  through-hole and no enable for U15 sequencing.
+- [LTM8063 pp.4,11–13](https://www.analog.com/media/en/technical-documentation/data-sheets/ltm8063.pdf#page=13)
+  alternative with internal upper leg. Open setting resistor gives ~0.8 V.
+  3.3 V row uses 75 kΩ and starts at 5 V. Lower input may skip cycles.
+  No verified 3.868 V margin. New package and network required.
+
+#### First-power policy reassessment · 290c90d
+
+**Hold FIRST for potential secondary damage.** [Policy](review-policy.md#proportionate-fault-protection)
+permits deferring redundancy for a harmless loss of one unit. It does
+not require surviving every component fault or buying a particular fixture.
+
+- No systematic divider value error found in source or assembly BOM.
+  [U2 pp.6–7,24](../../hardware/rev-2.0/build/reference/tps62932.pdf#page=6)
+  gives 3.228–3.386 V DC setpoint with the existing tolerance assumptions.
+  Example wrong upper 560 Ω instead of 470 Ω gives 3.696–3.878 V for
+  the same tolerances. At 3.6 V its feedback is still only 0.761 V
+  nominal, below even 0.784 V. This single error needs no coincident
+  switch failure. Hypothetical only. Gate final R3/R4 identities and
+  placements before payment. A swap alone sets ~1.06 V, a different fault.
+- [U2 drawing p.48](../../hardware/rev-2.0/build/reference/tps62932.pdf#page=48)
+  shows 0.17–0.27 mm leads on 0.50 mm centres. Centred projection from
+  body is about 0.10–0.30 mm per side by envelope. A handheld probe at
+  the toe can touch solder or the land instead of the terminal. Do not
+  assume independent joint verification. An open U2.8 remains unspecified.
+- Open R3 or bridged R4 with U2.8 connected can defeat regulation and
+  feedback-based OVP. A single bad joint could cost a processor. A shared
+  assembly cause can recur. Stage one unit only after clearance. Other
+  four already assembled share any production error. Stop on anomalies.
+  Keep pass shorts under FAULT, without counting them twice under FIRST.
+- Retain layout. No evidence for a new converter, paid probe service or
+  improvised clamp. Next qualify joint screening and the independent
+  voltage/energy limits of first power, or retain the hold. No change
+  to [bring-up restrictions](rev-2.0-bring-up.md) or risk acceptance.
+
 #### Gas firmware follow-up · after 8a7bc06
 
 - [Initial learning](../../firmware/components/sensors/include/sensors/voc_baseline.h)
