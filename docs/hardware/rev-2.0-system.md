@@ -1680,7 +1680,7 @@ strain limit or flexible termination credit for the fitted parts.
   Distances from paste outlines. A local step would affect the CO₂ print
   under that screen. [Stencil availability](https://jlcpcb.com/capabilities/pcb-stencil-manufacturing)
   does not establish PCBA support. Seek actual process limits before
-  changing geometry. PRESS and the humidity sensor's HEIGHT remain open.
+  changing geometry. See the pressure and humidity assembly updates below.
 
 #### Gas sensor joint check · 8a52be1
 
@@ -1820,6 +1820,11 @@ fillets within each joint. Neither joint height nor yield follows from this mode
   transfer, 40 µm at 80%, and loses the Fig.18 inset. Keep existing U7.
 
 ### Pressure sensor assembly margin
+
+**17 December update.** [Accepted height uncertainty for five prototypes](../decisions.md#rev-20-pressure-sensor-assembly-on-17-december-2026)
+supersedes the earlier demand for measured heights before payment. Retain
+the [pre-order checks](ordering.md#pressure-sensor-clearance). Lateral placement
+and the Fig. 32 difference remain open.
 
 **Mask decision evidence · 11fd71b.** Keep the common window. [Bosch
 §8.2](../../hardware/rev-2.0/build/reference/BMP581.pdf#page=69) warns about
@@ -1976,6 +1981,26 @@ the equivalent is 29.4 µm. Fillets, wetting, transfer and tilt prevent using
 that average as a minimum. The current 2.30 mm opening differs from Fig. 32. Narrower exits
 limit exposed copper. Keep 0.10 mm foil. [Verify the process](ordering.md#pressure-sensor-clearance)
 before relying on either clearance.
+
+### Humidity sensor assembly · 3733ccf
+
+Keep U5 (SHT45-AD1B-R2) on the slotted tongue. [Figs. 15, 17](../../hardware/rev-2.0/build/reference/SHT45.pdf#page=15)
+show nominal 0.30 × 0.30 mm terminals and 0.50 × 0.30 mm lands at
+1.40 × 0.80 mm centres. Board and archived Gerbers agree on four 1:1 prints,
+no centre print and 0.60 × 0.40 mm mask openings. Area ratio 0.94 on 0.10 mm foil.
+[Handling p.5 n.8](../../hardware/rev-2.0/build/reference/HT_Handling_Instructions_SHTxx.pdf#page=5)
+defines 50–75 µm from body to substrate. Side fillets are unreliable indicators.
+
+- Per pin 0.015 mm³ wet × 90% transfer × 50% metal gives 0.00675 mm³.
+  Spread over 0.160 mm² exposed copper this averages 42 µm. At a 50 µm
+  joint, nominal terminal overlap alone needs 0.0045 mm³, leaving 0.00225 mm³
+  for the toe and exits. Neither model establishes body clearance or tilt.
+- [Both Rev 1.0 units](rev-1.0-bring-up.md#board-2-bmp580-u8) returned readings
+  and had clean U5 X-rays. Same land and paste dimensions, zero mask expansion
+  vs 50 µm now. No measured gap or comparable process guarantee.
+  Weak joints could interrupt temperature, humidity and gas compensation.
+  [Height uncertainty accepted for five prototypes](../decisions.md#rev-20-humidity-sensor-assembly-on-17-december-2026).
+  Carry U5's part of HEIGHT as a [pre-order check](ordering.md#humidity-sensor-pre-order-check).
 
 ### Assembly margins at the sensor island
 

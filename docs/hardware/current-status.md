@@ -4,15 +4,20 @@
 
 **Gas sensor (U7), 17 December.** [Accepted for five prototypes](../decisions.md#rev-20-gas-sensor-assembly-on-17-december-2026).
 Carry U7PRINT and U7's part of HEIGHT as [one pre-order check](ordering.md#gas-sensor-pre-order-check).
-The finished gap is unverified. The humidity sensor's HEIGHT finding stays open.
+The finished gap is unverified.
+
+**Humidity sensor (U5), 17 December.** [Height uncertainty accepted for five prototypes](../decisions.md#rev-20-humidity-sensor-assembly-on-17-december-2026).
+Carry U5's part of HEIGHT as a [pre-order check](ordering.md#humidity-sensor-pre-order-check).
+The finished gap remains unverified.
 
 **Pressure sensor (U8), after 290c90d.** [Assembly margins](rev-2.0-system.md#pressure-sensor-assembly-margin)
 use a 2.30 mm mask opening and ten 0.15 mm exits. All paste openings
 are unchanged. Area ratio 0.78 on 0.10 mm foil. The pin 1 triangle is
 centred on pin 1. ERC, routed DRC, board comparison, copper and silk audit
 and fabrication readback passed with library configuration warnings.
-PRESS remains open for the Bosch Fig. 32 departure, manufacturing
-tolerances and post-reflow heights. Gas sensor unchanged.
+[Height uncertainty accepted for five prototypes](../decisions.md#rev-20-pressure-sensor-assembly-on-17-december-2026).
+Keep the [pre-order check](ordering.md#pressure-sensor-clearance). PRESS remains
+open for lateral tolerances and the Bosch Fig. 32 departure. Gas sensor unchanged.
 
 **Humidity diagnostics.** [Firmware diagnostics](../../firmware/README.md) now track recurring SHT45 failures and gas readings without compensation. The unsigned ESP-IDF 6.1.1 build and all 605 host tests passed. Independent review caught a mismatch between recent and lifetime failure counts during a measurement. Both now update under one lock. The [regression test](../../firmware/test/host/test_telemetry.cpp#L361) passed and the reviewer found no further material issue. Physical behavior remains unverified. [Humidity reset assessment](rev-2.0-system.md#humidity-reset-and-recovery--dbe25b8) remains open. No electrical limit is cleared by telemetry.
 
@@ -56,9 +61,9 @@ review](rev-2.0-preorder-check-2026-12-15.md) applies to the earlier candidate.
 
 Use the [system register](rev-2.0-system.md) and the [open causes and closure tests](rev-2.0-preorder-check-2026-12-16.md#disposition-by-root-cause)
 for source recognition and recovery, load and shutdown timing, unpowered
-interfaces, installation and assembly. Keep the 2.20 mm [pressure sensor
-opening](ordering.md#pressure-sensor-clearance) and 0.10 mm foil pending
-registration and height proof. Keep the [CO₂ paste offsets](rev-2.0-system.md#assembly-margins-at-the-sensor-island)
+interfaces, installation and assembly. Keep the current 2.30 mm [pressure sensor
+opening](ordering.md#pressure-sensor-clearance) and 0.10 mm foil. Apply the
+17 December decision above. Keep the [CO₂ paste offsets](rev-2.0-system.md#assembly-margins-at-the-sensor-island)
 and the 28–57 mm no-tab span at USB. Recheck the discontinued microphone,
 two NRND capacitors, exact CO₂ article and all stock plus spares at order.
 

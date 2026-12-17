@@ -2,6 +2,30 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 humidity sensor assembly on 17 December 2026
+
+Norman accepts the unverified 50–75 µm body clearance for the five SHT45
+temperature and humidity sensors (U5). Keep the four 0.50 × 0.30 mm prints,
+current mask, bare centre and 0.10 mm foil. [Both earlier boards](hardware/rev-2.0-system.md#humidity-sensor-assembly--3733ccf)
+worked with the same land and paste dimensions. Neither proves the gap.
+Weak hidden joints could interrupt readings and gas compensation across
+all five boards and would be difficult to repair at home. Carry U5's part
+of HEIGHT as a [pre-order check](hardware/ordering.md#humidity-sensor-pre-order-check).
+Reopen for adverse evidence, changed parts, geometry, process or a larger
+batch. Electrical and reset risks remain separate.
+
+## Rev 2.0 pressure sensor assembly on 17 December 2026
+
+Norman accepts the remaining uncertainty in finished solder height and body
+clearance for five BMP581 pressure sensors (U8) on Rev 2.0. Keep the current
+2.30 mm common mask opening, ten 0.300 × 0.325 mm prints and 0.10 mm foil.
+[Volume estimates](hardware/rev-2.0-system.md#pressure-sensor-assembly-margin)
+cannot prove either height. Weak hidden joints could affect all five and
+are difficult to repair at home. Keep the [pre-order check](hardware/ordering.md#pressure-sensor-clearance).
+Reopen for adverse evidence, a changed part, geometry, process or larger batch.
+This covers uncertainty only. Bosch limits, lateral registration and the
+drawing discrepancy remain separate. No other sensor or order is approved.
+
 ## Rev 2.0 gas sensor assembly on 17 December 2026
 
 Norman accepts the residual soldering uncertainty for the five prototypes

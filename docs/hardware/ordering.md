@@ -139,6 +139,14 @@ Use `fetch_jlc.py` during the authorized review to request current drawings for 
 
 **Choose a uniform 0.10 mm stencil.** This is Norman’s 14 December decision. Keep the remark and verify the production file. At 0.12 mm the pressure sensor (U8) aperture area ratio falls from 0.78 to 0.65, below the 0.66 working target. The selected thickness alone cannot qualify all joints.
 
+### Humidity sensor pre-order check
+
+- [ ] Before payment verify the [accepted scope](../decisions.md#rev-20-humidity-sensor-assembly-on-17-december-2026)
+  covers five SHT45-AD1B-R2 sensors (U5, C5221601). Check four 0.50 × 0.30 mm
+  prints on 0.10 mm foil, 0.60 × 0.40 mm mask openings and no centre pad
+  or paste. Review available evidence for the 50–75 µm body clearance.
+  Missing height data alone is covered. Stop for changes or contrary evidence.
+
 ### Gas sensor pre-order check
 
 - [ ] Check that the [accepted risk](../decisions.md#rev-20-gas-sensor-assembly-on-17-december-2026)
@@ -159,18 +167,20 @@ Optional question for JLCPCB before submission
 
 Check the BMP581 (U8, C5362283) on the lower sensor island against the
 [Bosch limits and calculation](rev-2.0-system.md#pressure-sensor-assembly-margin).
-Keep this open in engineering until the process is supported.
+Before payment confirm the [accepted uncertainty](../decisions.md#rev-20-pressure-sensor-assembly-on-17-december-2026)
+still applies to these five prototypes.
 
-- Establish ≥25 µm solder height and ≥50 µm body-to-PCB gap after reflow.
-  Use applicable process data or representative section measurements identifying
-  the reference surfaces. Foil thickness, a placement preview or a top-down
-  X-ray alone cannot establish both. If unresolved, hold payment.
+- Review available process or section data for ≥25 µm solder height and
+  ≥50 µm body-to-PCB gap after reflow. Record the reference surfaces.
+  Foil thickness, preview and top-down X-ray cannot prove both. Missing
+  height measurements alone are covered by the acceptance. Stop for
+  contrary evidence, changed conditions or unresolved lateral clearance.
 - Check combined rotation, placement and mask registration against the maximum
   2.10 mm body. Keep ≥20 µm horizontal clearance on every side with no mask
   under the body. The 2.30 mm opening leaves 80 µm offset per axis at 0°
   or 61.8 µm at 1° for a centred, nominal-size opening before translation.
 - The 2.30 mm mask differs from Bosch Fig. 32 (2.20 mm). Resolve the
-  [placement and solder margins](rev-2.0-system.md#pressure-sensor-assembly-margin) before release.
+  [lateral placement margin and drawing difference](rev-2.0-system.md#pressure-sensor-assembly-margin) before commitment.
 - Before release verify the actual mask and all ten 0.300 × 0.325 mm prints
   at 0.50 mm pitch on 0.10 mm foil. Stop for resized or shifted cuts,
   overprint or a changed process. Check hidden joints on all five boards.
