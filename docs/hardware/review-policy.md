@@ -59,9 +59,23 @@ For a component fault, ask what caused it and what happens next.
   calling a fault isolated. Keep mandatory limits, batch risks and required recovery checks.
   Combine faults when there is a credible link or a requirement to do so.
 
-Compare protection with leaving the design alone. Weigh the harm prevented against
-new failure modes, operating margins, cost and assembly complexity. Keep a safeguard
-when the evidence shows a net benefit. Revisit deferred cases on material new evidence.
+Use the manufacturer's recommended circuit and values as the baseline. Distinguish
+mandatory limits from recommendations and illustrative examples. Verify that the
+reference circuit suits the actual board. Never waive a limit or a project land rule.
+
+1. Identify the fault, its plausible cause and the harm that could persist. Keep
+   assumptions separate from observed failures. Compare leaving the design unchanged
+   with preserving the recommended values through better ratings, layout, inspection
+   or existing controls. Credit each measure only for faults it can prevent or stop.
+2. Check what the safeguard adds, including nuisance trips, voltage drop, startup,
+   peak loads, timing, accuracy and recovery where relevant. Compare against the
+   original circuit across operating conditions and tolerances. Include cost and
+   assembly risk. A typical load alone cannot establish a safe trip threshold.
+3. Keep a departure from a recommendation only when primary evidence or validated
+   analysis shows why simpler options fall short, quantifies the benefit and verifies
+   normal operation. Record the source, before/after margins and residual risk.
+   If that evidence is missing, reject the proposed change and assess the original
+   hazard separately. Keep credible unresolved hazards on hold.
 
 ## Triage before proposing changes
 

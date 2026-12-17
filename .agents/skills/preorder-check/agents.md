@@ -59,6 +59,9 @@ Common block, put at the top of every **blind** brief:
 > Check credible failures and try to disprove them. Separate normal use, foreseeable misuse
 > and component faults. Identify hazards and shared causes even if the unit stops working.
 > Isolated safe loss of function after a random part failure alone does not require redundancy.
+> Identify the manufacturer's recommended circuit and distinguish requirements from
+> examples. Prefer remedies that preserve recommended values. Explain any departure
+> and check its effects on normal use independently of the fault it addresses.
 > No quota. For every finding give a design anchor
 > (reference, pin, pad, net, file and line), the source (document, revision, page or figure, URL)
 > or the calculation, a priority (A: credible hazard, design or assembly failure, an absolute maximum is
@@ -168,7 +171,9 @@ Keep the base verdicts and reasoning out of the verifier briefs.
 > **rejected** (with the proof), or **uncertain** (what would settle it). Then give the priority
 > (A/B/C, definitions as in the finding) and whether the proposed fix is the smallest that solves it
 > over all tolerances. For safeguards, check the consequences without the fix and any new
-> failure paths it creates. Write `<RUN>/findings/verify-<area>-<batch>.md`, one section per finding.
+> failure paths it creates. Independently test whether normal operation remains
+> within limits and whether a simpler remedy preserves the maker's recommendations.
+> Write `<RUN>/findings/verify-<area>-<batch>.md`, one section per finding.
 > Findings: <each finding as written by its finder, with its ID, without your opinion>
 
 The lead investigates uncertainties and applies the review policy after blind verification.
@@ -178,7 +183,9 @@ Hold credible unresolved severe risks. A label alone never creates an owner deci
 > Compare the supplied technical differences and before/after artefacts for <START>
 > and <NOW>. Investigate possible regressions without assuming one exists. Use primary
 > sources. Record checks even when no fault is found. Check effects on clearances, pad balance, return paths, heat, the case, stock, ratings, the placement file,
-> and interactions with unchanged functions. For each fault: anchor, source or calculation,
+> and interactions with unchanged functions. Challenge any new protection against
+> legitimate operating extremes and the maker's reference circuit.
+> For each fault: anchor, source or calculation,
 > priority. Write `<RUN>/findings/redteam-<round>.md`.
 
 ## Prosecutor (phase 11), model M2

@@ -103,7 +103,10 @@ A change stays only when all of these hold:
 1. **Named reason:** a maker's document (number, revision, page or figure), a standard (IPC, USB,
    I2C), JLCPCB's published capability, or a measured defect (a script's output). Never "to be safe".
 2. **Compare the whole design.** Prove material benefit with before/after metrics (phase 8).
-   Apply the review policy's proportionate fault protection test to safeguards. Compare
+   Apply the review policy's proportionate fault protection test to safeguards.
+   For a departure from the manufacturer's recommendation, document why simpler
+   options fall short and verify normal operation before keeping the change. Rejecting
+   a safeguard never clears the underlying hazard. Compare
    consequences, new failure modes, cost and assembly impact with leaving the design alone.
    Never trade away a mandatory limit or introduce a credible new failure. If a margin falls,
    quantify the remaining worst-case margin and justify it independently. If the bounds are

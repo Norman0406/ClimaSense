@@ -31,6 +31,9 @@ checks project records and applies project-specific limits separately in phase 6
 - For credible component faults and foreseeable misuse, what can still supply energy?
   Can the unit stop safely? Distinguish isolated loss of function from hazardous heating,
   secondary damage and failures that share a design or assembly cause.
+- Does each safeguard preserve normal operation across tolerances, including startup,
+  peak demand and recovery? Identify any departure from the manufacturer's recommended
+  circuit and compare the protection and operating margins with that baseline.
 - For each mode in §9 calculate coincident peaks, duration, duty cycle and steady demand at
   each shared supply. Separate guaranteed operation, protection thresholds, typical loads
   and hypothetical stress cases. Quantify missing bounds and distinguish predictions from

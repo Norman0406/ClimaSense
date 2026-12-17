@@ -101,8 +101,11 @@ finding goes to a finding verifier. Defer C unless material evidence warrants es
 Group related concerns by failure mode. Assess the entire affected system and distinguish
 optional configurations. Check primary evidence, challenge assumptions and give each cause
 one policy disposition. Apply the policy's proportionate fault protection test before
-fixing anything. Defer redundancy for isolated, safe loss of function. Investigate
-credible hazards and shared causes. Missing data is an investigation task. Do not ask Norman to pick
+fixing anything. Prefer fixes that retain the manufacturer's recommended values.
+If a safeguard lacks proof of normal operation, skip that fix and retain the
+original finding's evidence-based disposition. Defer redundancy for isolated,
+safe loss of function. Investigate credible hazards and shared causes.
+Missing data is an investigation task. Do not ask Norman to pick
 a component value. Document unresolved evidence and the next technical step.
 
 ### 4. Fix
