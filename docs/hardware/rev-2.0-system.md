@@ -1996,8 +1996,12 @@ defines 50–75 µm from body to substrate. Side fillets are unreliable indicato
   joint, nominal terminal overlap alone needs 0.0045 mm³, leaving 0.00225 mm³
   for the toe and exits. Neither model establishes body clearance or tilt.
 - [Both Rev 1.0 units](rev-1.0-bring-up.md#board-2-bmp580-u8) returned readings
-  and had clean U5 X-rays. Same land and paste dimensions, zero mask expansion
-  vs 50 µm now. No measured gap or comparable process guarantee.
+  and had clean U5 X-rays. The designs share land and paste aperture sizes,
+  with zero mask expansion then vs 50 µm now. The [Rev 1.0 quote](ordering.md)
+  records a stencil fee only. Actual foil thickness and cuts are unknown.
+  For equal cuts, 0.12 mm foil would hold 20% more paste than 0.10 mm
+  before transfer losses. This example does not identify the earlier foil.
+  Neither the X-rays nor readings validate Rev 2.0 clearance.
   Weak joints could interrupt temperature, humidity and gas compensation.
   [Height uncertainty accepted for five prototypes](../decisions.md#rev-20-humidity-sensor-assembly-on-17-december-2026).
   Carry U5's part of HEIGHT as a [pre-order check](ordering.md#humidity-sensor-pre-order-check).

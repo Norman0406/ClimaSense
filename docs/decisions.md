@@ -7,7 +7,9 @@ Settled design decisions for ClimaSense. Background and alternatives are in [`re
 Norman accepts the unverified 50–75 µm body clearance for the five SHT45
 temperature and humidity sensors (U5). Keep the four 0.50 × 0.30 mm prints,
 current mask, bare centre and 0.10 mm foil. [Both earlier boards](hardware/rev-2.0-system.md#humidity-sensor-assembly--3733ccf)
-worked with the same land and paste dimensions. Neither proves the gap.
+returned readings. The design files match at the lands and paste openings,
+but the Rev 1.0 production stencil is unknown. Those results cannot establish
+paste volume or finished clearance with the Rev 2.0 stencil.
 Weak hidden joints could interrupt readings and gas compensation across
 all five boards and would be difficult to repair at home. Carry U5's part
 of HEIGHT as a [pre-order check](hardware/ordering.md#humidity-sensor-pre-order-check).
