@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="2190" viewBox="0 0 1200 2190" font-family="Arial,sans-serif"><title>ClimaSense Rev 2.0, unpowered inspection landmarks</title>
-<rect x="0" y="0" width="1200" height="2190" rx="0" fill="#eef4f6"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="2390" viewBox="0 0 1200 2390" font-family="Arial,sans-serif"><title>ClimaSense Rev 2.0, unpowered inspection landmarks</title>
+<rect x="0" y="0" width="1200" height="2390" rx="0" fill="#eef4f6"/>
 <text x="30" y="40" text-anchor="start" font-size="18" font-weight="700" fill="#435f73">CLIMASENSE   /   REV 2.0      •      UNPOWERED INSPECTION</text>
 <text x="30" y="81" text-anchor="start" font-size="32" font-weight="700" fill="#142e42">Disconnect everything. Verify zero volts first.</text>
 <text x="30" y="111" text-anchor="start" font-size="19" font-weight="500" fill="#142e42">USB socket down in every view. Selected lands, different scales. Labels identify terminals, not safe probe access.</text>
@@ -149,9 +149,9 @@
 <text x="528.475" y="479" text-anchor="middle" font-size="16" font-weight="700" fill="#82dfcb">C47</text>
 <rect x="612" y="384" width="558" height="232" rx="10" fill="#133d49"/>
 <text x="629" y="412" text-anchor="start" font-size="19" font-weight="700" fill="#f3fbff">D   Display switch  ·  left of ribbon socket</text>
-<text x="629" y="598" text-anchor="start" font-size="16" font-weight="500" fill="#f3fbff">L2 left = main rail. Check R19 separately. Keep the panel out.</text>
+<text x="629" y="598" text-anchor="start" font-size="16" font-weight="500" fill="#f3fbff">Inspect L2 only. Use C2 right (C) and C26 top (detail below).</text>
 <g data-pad="L2.1"><title>L2.1 · +3V3</title>
-<rect x="733.499" y="473.25" width="27.500" height="92.5" rx="1.5" fill="#ffd16f"/></g>
+<rect x="733.499" y="473.25" width="27.500" height="92.5" rx="1.5" fill="#517482"/></g>
 <g data-pad="L2.2"><title>L2.2 · EPD_SW</title>
 <rect x="808.499" y="473.25" width="27.500" height="92.5" rx="1.5" fill="#517482"/></g>
 <g data-pad="R18.1"><title>R18.1 · EPD_GDR</title>
@@ -169,7 +169,7 @@
 <g data-pad="R19.2"><title>R19.2 · GND</title>
 <rect x="1015.999" y="430.125" width="36.25" height="23.75" rx="1.5" fill="#82dfcb"/></g>
 <path d="M747.249 519.5 L697.249 496.5" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
-<text x="691.249" y="491.5" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">L2</text>
+<text x="691.249" y="491.5" text-anchor="end" font-size="16" font-weight="700" fill="#eef4f6">L2</text>
 <path d="M1034.124 490.749 L1064.124 508.749" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
 <text x="1070.124" y="524.749" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">R19 lower</text>
 <path d="M1034.124 442.000 L1067.124 442.000" fill="none" stroke="#82dfcb" stroke-width="1.5"/>
@@ -368,7 +368,13 @@
 <text x="30" y="1251" text-anchor="start" font-size="18" font-weight="500" fill="#435f73">Gold = selected contacts     •     Mint = selected grounds     •     Coral = inspect only     •     Slate = landmarks</text>
 <text x="30" y="1300" font-size="22" fill="#142e42" font-weight="bold">Front details    ·    USB down    ·    Do not probe IC or diode pins    ·    Coral marks pin 1</text>
 <rect x="30" y="1320" width="558" height="274" rx="10" fill="#133d49"/>
-<text x="46" y="1346" font-size="19" fill="#eef4f6" font-weight="bold">P3a    Input protection</text>
+<text x="46" y="1346" font-size="19" fill="#eef4f6" font-weight="bold">P3a / P3b    Input protection</text>
+<g data-pad="R40.1"><title>R40.1 +5V</title><rect x="260.90" y="1379.00" width="11.70" height="13.00" rx="2" fill="#517482"/></g>
+<g data-pad="R40.2"><title>R40.2 /BUCK_EN</title><rect x="285.60" y="1379.00" width="11.70" height="13.00" rx="2" fill="#ffd16f"/></g>
+<g data-pad="R41.1"><title>R41.1 /BUCK_EN</title><rect x="260.90" y="1410.20" width="11.70" height="13.00" rx="2" fill="#517482"/></g>
+<g data-pad="R41.2"><title>R41.2 GND</title><rect x="285.60" y="1410.20" width="11.70" height="13.00" rx="2" fill="#517482"/></g>
+<text x="205" y="1391" font-size="17" fill="#eef4f6" font-weight="bold">R40</text>
+<text x="205" y="1422" font-size="17" fill="#eef4f6" font-weight="bold">R41</text>
 <g data-pad="U15.1"><title>U15.1 /IN_UV</title><rect x="250.50" y="1460.25" width="15.60" height="16.90" rx="2" fill="#ff967f"/></g>
 <g data-pad="U15.2"><title>U15.2 /IN_OV</title><rect x="250.50" y="1477.80" width="15.60" height="6.50" rx="2" fill="#517482"/></g>
 <g data-pad="U15.3"><title>U15.3 /BUCK_EN</title><rect x="250.50" y="1489.50" width="15.60" height="6.50" rx="2" fill="#517482"/></g>
@@ -390,9 +396,9 @@
 <g data-pad="C43.2"><title>C43.2 GND</title><rect x="318.10" y="1551.25" width="13.78" height="14.30" rx="2" fill="#82dfcb"/></g>
 <text x="296" y="1586" font-size="17" fill="#eef4f6" font-weight="bold">C43</text>
 <rect x="612" y="1320" width="558" height="274" rx="10" fill="#133d49"/>
-<text x="628" y="1346" font-size="19" fill="#eef4f6" font-weight="bold">P6a / P6b    Display</text>
-<g data-pad="L2.1"><title>L2.1 +3V3</title><rect x="701.05" y="1358.35" width="31.90" height="107.30" rx="2" fill="#ffd16f"/></g>
-<g data-pad="L2.2"><title>L2.2 /EPD_SW</title><rect x="788.05" y="1358.35" width="31.90" height="107.30" rx="2" fill="#ffd16f"/></g>
+<text x="628" y="1346" font-size="19" fill="#eef4f6" font-weight="bold">P6 / P6a / P6b    Display</text>
+<g data-pad="L2.1"><title>L2.1 +3V3</title><rect x="701.05" y="1358.35" width="31.90" height="107.30" rx="2" fill="#517482"/></g>
+<g data-pad="L2.2"><title>L2.2 /EPD_SW</title><rect x="788.05" y="1358.35" width="31.90" height="107.30" rx="2" fill="#517482"/></g>
 <text x="662" y="1417" font-size="17" fill="#eef4f6" font-weight="bold">L2</text>
 <g data-pad="C26.1"><title>C26.1 /EPD_SW</title><rect x="851.12" y="1429.98" width="39.15" height="27.55" rx="2" fill="#ffd16f"/></g>
 <g data-pad="C26.2"><title>C26.2 /EPD_PUMP</title><rect x="851.12" y="1482.47" width="39.15" height="27.55" rx="2" fill="#ffd16f"/></g>
@@ -466,4 +472,16 @@
 <g data-pad="U14.6"><title>U14.6 +3V3</title><rect x="815.77" y="2028.15" width="22.95" height="15.30" rx="2" fill="#517482"/></g>
 <g data-pad="U14.7"><title>U14.7 GND</title><rect x="851.48" y="1961.85" width="51.00" height="81.60" rx="2" fill="#517482"/></g>
 <text x="867" y="1953" font-size="17" fill="#eef4f6" font-weight="bold">U14</text>
+<rect x="30" y="2190" width="1140" height="175" rx="10" fill="#133d49"/>
+<text x="50" y="2222" font-size="17" fill="#eef4f6" font-weight="bold">F5    Reset released    ·    Front below processor module    ·    USB down</text>
+<g data-pad="C5.1"><title>C5.1 +3V3</title><rect x="227.40" y="2269.20" width="45.60" height="64.80" rx="2" fill="#517482"/></g>
+<g data-pad="C5.2"><title>C5.2 GND</title><rect x="140.52" y="2269.20" width="45.60" height="64.80" rx="2" fill="#517482"/></g>
+<g data-pad="C32.1"><title>C32.1 /CC_SENSE</title><rect x="916.68" y="2228.40" width="25.44" height="26.40" rx="2" fill="#517482"/></g>
+<g data-pad="C32.2"><title>C32.2 GND</title><rect x="872.04" y="2228.40" width="25.44" height="26.40" rx="2" fill="#82dfcb"/></g>
+<g data-pad="R6.1"><title>R6.1 +3V3</title><rect x="317.64" y="2289.60" width="21.60" height="24.00" rx="2" fill="#ffd16f"/></g>
+<g data-pad="R6.2"><title>R6.2 /EN</title><rect x="317.64" y="2244.00" width="21.60" height="24.00" rx="2" fill="#ffd16f"/></g>
+<text x="65" y="2310" font-size="17" fill="#eef4f6" font-weight="bold">C5</text>
+<text x="366" y="2263" font-size="17" fill="#eef4f6" font-weight="bold">R6 top    /    Reset</text>
+<text x="366" y="2307" font-size="17" fill="#eef4f6" font-weight="bold">R6 bottom    /    Main rail</text>
+<text x="843" y="2298" font-size="17" fill="#eef4f6" font-weight="bold">C32 left    /    Ground</text>
 </svg>

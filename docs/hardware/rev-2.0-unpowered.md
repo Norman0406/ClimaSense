@@ -15,7 +15,7 @@ does not qualify startup, prove a hidden joint or authorize a powered test.
 - Leave USB, display ribbon, radar, programmer and all accessories disconnected.
   Support the board on a clean, insulating, ESD-safe surface without loading
   components or flexing the sensor slots. Keep probes off sensor openings.
-  Use fine insulated tips under magnification. Never force a tip under a part.
+  Use fine insulated tips under magnification. Never force a tip under a part or press a loose end into contact.
 - With USB down, check the bypass diode **D6** stripe is at the lower end toward
   USB. Stop if reversed, unreadable or missing. Above the socket check the regulator
   **U2** for a lifted corner or a bridge between pins 7 and 8. Check the actual
@@ -26,9 +26,12 @@ does not qualify startup, prove a hidden joint or authorize a powered test.
   **D2** faces up, **D3** and **D4** right, **D5** and **D6** down.
   Check the input protection switch **U15** above the USB capacitors. Pin 1
   is upper left. Require assembly evidence for its corner joints and both
-  central power connections (5 and 6). Never probe under the switch.
+  central power connections (5 and 6). Check specifically for a bridge from
+  pin 3 to 5 and review pin 7 and both joints on R43 and C43. Never probe
+  under the switch. See [inspection records](ordering.md#cold-inspection-records).
 - Check both ends of the display pump capacitor **C26**, coil **L2** and
-  gate pull-down **R18**. Inspect each display socket **J5** tail individually,
+  gate pull-down **R18**. Use inspection evidence for the underside joints
+  of L2. Never probe the coil. Inspect each display socket **J5** tail individually,
   especially feedback (3) and gate supplies (21 and 23). A test pad cannot
   establish contact inside the socket. Leave the ribbon out.
 - Inspect the display switch **Q1**, its pull-down **R18** and resistor **R19**
@@ -94,12 +97,13 @@ No universal good rail resistance is known.
 | P2 · Input C | Across each of C42, C46, C45 and C47 separately. Check the two pair midpoints against each other (C42 left to C45 right). Across R45 and R46. | No persistent short across a capacitor or between midpoints. The two 1 Ω resistors share both ends. Expect about 0.5 Ω in parallel, not proof of each joint. Also check R45 right to ground for a short. |
 | P3 · Breaker C | C42 right to C1 right. These are the front equivalents of TP1 and protected 5 V. | A persistent near-short can bypass the input breaker U15. A good reading cannot show that it trips. |
 | P3a · Input protection | Across R42, R43 and C43 in turn. Check C43 right to R42 right, then R43 left to C43 right. | R42 sets the current limit (1.65 kΩ nominal). R43 sets the ramp with C43 (100 Ω and 10 nF). Investigate a steady low across C43. Require a ground link on the fourth pair. A short on the last pair can ground the slew pin even with R43 reading 100 Ω. This cannot prove the trip point or startup ramp. |
+| P3b · Ramp and enable | R43 right to C43 left, then C42 right to R40 right. | Require a link on the first pair. An open can remove the ramp capacitor despite normal resistor readings. Stop for a persistent near-short on the second. A bridge from raw USB to the power-good output (U15 pins 5 and 3) can bypass its pull-up without shorting the supply to ground on a cold board. |
 | P4 · Main C | C1 right to C2 right, across the protected 5 V and main 3.3 V rails. | Stop for a persistent near-short in both directions. D6 normally conducts from main toward protected 5 V when forward biased. A one-way reading alone cannot prove orientation. |
 | P5 · Sensors E | C3 right to C4 left, across protected 5 V and the sensor regulator output. | A hard short can bypass the switched supply even when disabled. |
 | P5a · Radar switches | With J6 empty, C34 left to C35 left for 5 V, then C40 bottom to C41 top for 3.3 V. | A persistent near-short can bypass U13 or U14 without shorting either rail to ground. An open reading cannot prove switching or limiting. |
-| P6 · Display D | Across R19, then L2 left to R19 lower (the end nearest USB). | Expect about 2.2 Ω across R19. A failed conducting Q1 could leave only the winding and fault resistance on the second pair and roughly 2.7 Ω from TP2 to ground. A normal R19 reading alone misses it. Leave TP29 and TP30 for the separate display diagnostic. |
+| P6 · Display D | Across R19, then C26 top to R19 lower (the end nearest USB). Also check C2 right (map C) to C26 top. All three checks are required. | Expect about 2.2 Ω across R19. The second pair spans the display switch Q1 directly. Stop on a persistent near-short in both directions. A shorted Q1 with an intact winding could leave roughly 2.7 Ω from TP2 to ground. On the third pair expect low winding resistance (0.579 Ω maximum at the specified reference conditions, plus contacts and traces). Stop on an open or uncertain path. Parallel paths can hide a bad coil joint. Leave TP29 and TP30 for the separate display diagnostic. |
 | P6a · Display pump | Across C26, top to bottom. | A short can feed ground through L2 and D3 even without the panel. A rail check at low meter voltage can leave D3 off and miss it. |
-| P6b · Display gate | R18 left to L2 right, then across R18. | Look for a gate-to-drain short on the first pair. Q1 can stay off during P6. R18 is nominally 1 MΩ before parallel paths. Investigate a missing or shorted pull-down. |
+| P6b · Display gate | R18 left to C26 top, then across R18. | Look for a gate-to-drain short on the first pair. Q1 can stay off during P6. R18 is nominally 1 MΩ before parallel paths. Investigate a missing or shorted pull-down. |
 | P7 · Gas F | Across C11, across R14, then C11 top to R14 right. | Check C11 for a short or stable low resistance. Expect about 4.7 Ω across R14 and a link on the last pair. A hard short after R14 can leave ~4.7 Ω from TP3 to ground. An 18 Ω leak gives a ~22.7 Ω branch before parallel paths. Stop even if the meter does not beep. |
 
 ## 4 · Verify control connections
@@ -110,6 +114,7 @@ No universal good rail resistance is known.
 | F2 · Divider B, C | Across R3, across R4 and across C2. | Record all three. With a hypothetical 620 Ω rail shunt they would read about 292, 132 and 310 Ω. A wrong 100 Ω at R4 gives about 284, 92 and 297 Ω in that model. Parallel paths, leakage and meter ranges can change all three. Do not infer a pass from these examples. |
 | F3 · Regulator B | Record independent evidence that the actual U2 pin 8 lead connects to the inner divider node. | Inspection only for ordinary probes. The leads are 0.50 mm apart centre to centre. If the joint cannot be verified without pressing it into contact, record unresolved and obtain assembly evidence. Board-pad continuity cannot clear this. |
 | F4 · Converter | C39 right to R3 right. | A bridge between soft start and feedback (U2 pins 7 and 8) can leave plausible divider readings once C39 charges. Stop on a persistent near-short. |
+| F5 · Reset | Leave RESET released. Check R6 bottom to top, then R6 top to C32 left (verified ground). | Stop on a persistent near-short on either pair. R6 is a 10 kΩ pull-up before parallel loading. A bypass can overload the reset supervisor at startup or short the main supply when RESET closes. The second check looks for reset held low. |
 | S1 · USB sensing | [Three sensing points](../images/rev-2.0/usb-sense-probes.svg) to ground. R1 and R2 lower ends, then C32 right. | Nominal ~4.98 kΩ each and ~52.55 kΩ respectively. ~205 kΩ at one termination suggests an open. ~105 kΩ at C32 suggests a missing sensing arm even if both terminations look fine. |
 | S1a · Raw USB and CC | C42 right to R1 lower, then C42 right to R2 lower. Keep USB disconnected. | Stop on a persistent near-short. A bridge to floating USB power can escape the three S1 resistance checks. Neither check verifies actual plug contact. |
 | S2 · Processor A | [C32 right to module contact 9](../images/rev-2.0/usb-continuity.svg). R22 left to module contact 27, then contact 27 to ground. | Two links, then about 4.7 kΩ. Touch the module metal above the joint. A probe on the PCB land can hide an open. Repeat the identity check after storage erasure before the first application boot. |
