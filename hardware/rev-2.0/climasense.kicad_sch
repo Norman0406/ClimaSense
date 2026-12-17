@@ -8346,6 +8346,16 @@
 	)
 	(wire
 		(pts
+			(xy 459.74 119.38) (xy 459.74 121.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "10d7506f-373f-5d6d-817b-fee6630b4878")
+	)
+	(wire
+		(pts
 			(xy 520.7 156.21) (xy 520.7 153.67)
 		)
 		(stroke
@@ -8593,6 +8603,16 @@
 			(type default)
 		)
 		(uuid "245f708b-d515-5dd5-a40c-bef5d75d39cd")
+	)
+	(wire
+		(pts
+			(xy 444.5 119.38) (xy 444.5 121.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "261c02b9-bc91-5566-aa2b-e3f4cb819380")
 	)
 	(wire
 		(pts
@@ -12723,6 +12743,16 @@
 			(justify right bottom)
 		)
 		(uuid "fdfbc227-856a-5b1f-bb0c-0524843db585")
+	)
+	(label "EPD_RESE"
+		(at 444.5 121.92 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "fe4a9503-6b62-5155-8889-636898af9657")
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -20495,6 +20525,159 @@
 			(project "climasense"
 				(path "/dfa4d276-a517-5717-a14c-b60cc1522291"
 					(reference "R13")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 459.74 121.92 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "45250036-042a-55c4-8294-d6f63910ae94")
+		(property "Reference" "#PWR140"
+			(at 459.74 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 459.74 125.73 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 459.74 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 459.74 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 459.74 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "9f86b200-a2b4-5641-b951-dfc47cdb0ebf")
+		)
+		(instances
+			(project "climasense"
+				(path "/dfa4d276-a517-5717-a14c-b60cc1522291"
+					(reference "#PWR140")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector:TestPoint")
+		(at 459.74 119.38 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "4636c0a9-eef5-50dc-803c-04556e260c74")
+		(property "Reference" "TP30"
+			(at 459.74 112.522 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 459.74 114.3 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
+			(at 459.74 119.38 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 459.74 119.38 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "test point"
+			(at 459.74 119.38 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "5345e292-be1a-54f5-88dd-739486556faa")
+		)
+		(instances
+			(project "climasense"
+				(path "/dfa4d276-a517-5717-a14c-b60cc1522291"
+					(reference "TP30")
 					(unit 1)
 				)
 			)
@@ -33869,6 +34052,82 @@
 			(project "climasense"
 				(path "/dfa4d276-a517-5717-a14c-b60cc1522291"
 					(reference "TP3")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector:TestPoint")
+		(at 444.5 119.38 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "d4386464-bb35-5bba-b206-36a49d39a65b")
+		(property "Reference" "TP29"
+			(at 444.5 112.522 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "EPD_RESE"
+			(at 444.5 114.3 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
+			(at 444.5 119.38 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 444.5 119.38 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "test point"
+			(at 444.5 119.38 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "44a67e90-e838-5919-8819-7e718cfc4997")
+		)
+		(instances
+			(project "climasense"
+				(path "/dfa4d276-a517-5717-a14c-b60cc1522291"
+					(reference "TP29")
 					(unit 1)
 				)
 			)

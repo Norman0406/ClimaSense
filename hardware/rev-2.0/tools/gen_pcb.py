@@ -1165,8 +1165,10 @@ BOOST = (
         (0.3, ((54.9, 25.0), (54.9, 24.05))),
         (0.3, ((54.9, 25.0), (54.9, 26.05))),
     )),
-    dict(net="EPD_RESE", pads=("Q1.2", "R19.1", "J5.3"), tracks=(
-        (0.3, ((58.69, 24.35), (59.4, 24.35), (59.9, 23.85), (61.075, 23.85))),
+    # Probe R19 on the existing diagonal. Keep the 2.54 mm pair beside the ground return.
+    dict(net="EPD_RESE", pads=("Q1.2", "R19.1", "J5.3", "TP29.1"), vias=((59.8, 23.95),), tracks=(
+        (0.2, ((59.8, 23.95), (60.7, 24.85), (60.7, 25.34)), "bottom"),
+        (0.3, ((58.69, 24.35), (59.4, 24.35), (59.8, 23.95), (59.9, 23.85), (61.075, 23.85))),
         (0.2, ((61.075, 23.85), (61.8, 23.85), (62.1, 23.55), (62.1, 21.8), (62.4, 21.5), (_J5, 21.5))),
     )),
     dict(net="GND", pads=("R19.2",), vias=((59.6, 22.8),), tracks=(
@@ -2218,6 +2220,9 @@ PREROUTED = PREROUTED + (
 PLACEMENT.update({"TP27": (*VSH2_PAD, 0), "TP28": (92.4, 28.5, 0)})
 BACK_SIDE = BACK_SIDE | {"TP27", "TP28"}
 TP_LABELS.update({"TP27": ("SH2", "right"), "TP28": ("R5V", "above")})
+PLACEMENT.update({"TP29": (60.7, 25.34, 0), "TP30": (60.9, 22.807886, 0)})
+BACK_SIDE = BACK_SIDE | {"TP29", "TP30"}
+TP_LABELS.update({"TP29": ("SNS", "left"), "TP30": ("GND", "right")})
 
 # The LD2412's switch U13 (TPS25200) with its limit resistor R28 and input capacitor C34: U10's group
 # moved by (35.1, 6.0), every track as there (SWITCH), below the LD2410S's body and left of the
@@ -4387,6 +4392,10 @@ def main():
             at = label.GetPosition()
             label.SetPosition(VECTOR2I(at.x + FromMM(nudge[0][0]), at.y + FromMM(nudge[0][1])))
         LABEL_BOXES.append(text_box(label))
+
+    # Local ground reference for the display sense probe, tied directly to the plane.
+    for pad in board.FindFootprintByReference("TP30").Pads():
+        pad.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
 
     # Which way up the board hangs, on the back (BACK_MARK_X): an arrow towards the top edge, "Up"
     # below it and the board name below that on two lines, turned to read upwards; the whole

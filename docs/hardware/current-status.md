@@ -2,6 +2,14 @@
 
 **Rev 2.0 · Hold design · Not frozen · Not ordered**
 
+**17 December · Display test pads after review.** The [R19 probe pair](rev-2.0.md#display-switch-current-probe)
+adds back-side measurement access only. The schematic, routed board, layout audit,
+case and fabrication readback passed for the local change. TP30 moved 0.20 mm left in back view for a complete
+silkscreen ring. Tracks and vias match the preceding probe layout. The earlier
+full rebuild used different routes and predates this shift.
+No physical measurement or protection change. The figures below describe the
+earlier review. Recheck the exact release files before any freeze.
+
 The [full Balanced pre-order check](rev-2.0-preorder-check-2026-12-16.md) started
 16 December and closed 17 December 2026 on
 `1dd4dc9bba14c0846a867d000f4fef122242ccec`. Keep all five assembled boards on

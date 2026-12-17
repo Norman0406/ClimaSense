@@ -1238,6 +1238,14 @@ def build(lib: Library) -> Schematic:
     data = res("100R", 260.35, 313.69, horizontal=True)
     sch.label_at(*data.pos(1), "MIC_SD", 180)
     sch.label_at(*data.pos(2), "MIC_SD_SRC", 0)
+
+    # Local probe pair for the display switch current, separate from total booster input.
+    tp = sch.add("Connector:TestPoint", "TP29", "EPD_RESE", 444.50, 119.38,
+                 footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
+    sch.label(tp, "1", "EPD_RESE")
+    tp = sch.add("Connector:TestPoint", "TP30", "GND", 459.74, 119.38,
+                 footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
+    sch.power(tp, "1", "GND")
     return sch
 
 

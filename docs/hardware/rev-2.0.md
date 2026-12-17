@@ -376,7 +376,7 @@ For the firmware:
 
 ### Test pads
 
-All 28 on the back, named on the back silkscreen (25 until 2026-12-06, when TP12 went with `BMP_INT` and TP14 to TP16 with the serial port; TP12, TP14 and TP15 came back on 2026-12-07 for the microphone's lines; TP25, the Qwiic supply's, went with the port on 2026-12-09; TP16, TP25 and TP26 are the radar's lines since 2026-12-10; TP27 and TP28, VSH2 and the radar's 5 V, came on 2026-12-09, Norman, after a to-scale picture: [`../images/rev-2.0/testpads-vsh2-radar5v-proposal.png`](../images/rev-2.0/testpads-vsh2-radar5v-proposal.png)). Every name has the same letters (1.0 mm, 0.15 mm stroke, mirrored to read from the back) and the same gap to its pad's ring, centred on the pad across that direction (`pad_label_position` in `gen_pcb.py`). The numbers stay as they were. No via and no pad lies in a name, and names stand 0.4 mm or more apart (`audit_pcb.py` fails otherwise).
+All 29 on the back, named on the back silkscreen (25 until 2026-12-06, when TP12 went with `BMP_INT` and TP14 to TP16 with the serial port; TP12, TP14 and TP15 came back on 2026-12-07 for the microphone's lines; TP25, the Qwiic supply's, went with the port on 2026-12-09; TP16, TP25 and TP26 are the radar's lines since 2026-12-10; TP27 and TP28, VSH2 and the radar's 5 V, came on 2026-12-09, Norman, after a to-scale picture: [`../images/rev-2.0/testpads-vsh2-radar5v-proposal.png`](../images/rev-2.0/testpads-vsh2-radar5v-proposal.png)). Every name has the same letters (1.0 mm, 0.15 mm stroke, mirrored to read from the back) and the same gap to its pad's ring, centred on the pad across that direction (`pad_label_position` in `gen_pcb.py`). The numbers stay as they were. No via and no pad lies in a name, and names stand 0.4 mm or more apart (`audit_pcb.py` fails otherwise).
 
 | Pad | Name | Net | Where |
 | --- | --- | --- | --- |
@@ -394,6 +394,7 @@ All 28 on the back, named on the back silkscreen (25 until 2026-12-06, when TP12
 | ~~TP23~~ | USB | – | gone on 2026-12-13: TP1 now stands on the VBUS via |
 | TP16, TP25 | RTX, RRX | `RADAR_TX`, `RADAR_RX` | on the two lines' drops beside the LD2410S's pins, under the LD2412's body: RTX at 92.5 / 11.4 with its name left, RRX at 94.1 / 8.6 with its name above (2026-12-10, Norman; [`../images/rev-2.0/radar-test-pads.png`](../images/rev-2.0/radar-test-pads.png)). Reach them with the module off the board, or from the back past a fitted LD2410S; with a fitted LD2412 the module's own pins 1 and 2 are the same lines |
 | TP26 | REN | `RADAR_EN`, the enable of the LD2412's 5 V switch U13 | on the line's via at 71.6 / 20.9, under the panel's right end (2026-12-10) |
+| TP29, TP30 | SNS, GND | `EPD_RESE`, GND | [Display switch current](#display-switch-current-probe) beside R19, 2.54 mm apart |
 | TP27 | SH2 | `EPD_VSH2`, the panel's VSH2 (5 V) | on a via of its line from C20 to J5 pin 5 at 62.0 / 20.5, 1.9 mm left of the pin, name right of it (2026-12-09). Not below its capacitor as the other driving voltages' pads: the back under C20 carries +3V3, VGH and VGL |
 | TP28 | R5V | `RADAR_5V`, the output of U13, the LD2412's 5 V switch | on a via of its run from J6 pin 7 into C35 at 92.4 / 28.5, name above it (2026-12-09). Comparing with TP1 includes both U15 and U13; J6 pin 7 is the same net |
 | (none) | | ground at the radar | the module's own ground pins, plated through and reachable from the back: J6 pins 3 and 6 for the LD2412, pin 9 for the LD2410S (corrected 2026-12-12, was "pins 3 (or 6)"); TP25 was the Qwiic supply's pad (3VQ, 2026-12-05) until the port went on 2026-12-09, and its number is `RADAR_RX`'s since 2026-12-10 |
@@ -401,6 +402,22 @@ All 28 on the back, named on the back silkscreen (25 until 2026-12-06, when TP12
 **VGH and VGL carry about ±20 V**, and their pads stand 2.3 mm from their neighbours: use a fine probe. VSH2 (5 V) has a pad since 2026-12-09 (TP27). No rail can be isolated on the board; the firmware's measuring command switches the sensor rail and the radar's 5 V off and on (the Qwiic rail until 2026-12-09), and the display refreshes on command, so that each shows as a difference on a USB meter in the cable ([`firmware/README.md`](../../firmware/README.md#measuring-the-rails), "Measuring the rails"; 2026-12-08, review finding 17; written, not run on a board).
 
 **The board's current** shows only roughly since 2026-12-06: between the USB and the 5V pad lies the protection switch, 60 mΩ typical and 99 mΩ at most, rising with its temperature, so 100 mA are about 6 mV. For a real figure, measure in the cable. The USB pad is bare VBUS, before the switch: a probe that slips from it onto ground shorts the supply with nothing of the board in between. **If `+5V` is missing while USB has 5 V**, the switch is off: more than about 7 V at the input, a short behind it (it then tries again as it cools), or its enable line (R24).
+
+#### Display switch current probe
+
+On the [back](../images/rev-2.0/board-bottom.png), use SNS (TP29) with its adjacent
+GND (TP30) as the reference. Both are 1 mm exposed pads without solder paste.
+The sense tap is on the existing transistor source trace before the 2.2 Ω
+resistor (R19). A nominal 1.10 V corresponds to about 0.50 A through R19.
+Trace and ground drops, switching noise and probe loading affect this estimate.
+Use a high-impedance voltage input only. Shorting SNS to ground bypasses the
+display controller’s current feedback. The pair cannot measure the whole
+booster input or interrupt a fault. First power remains on hold.
+
+The signal via at (59.80, 23.95) mm feeds a 1.76 mm back trace to (60.70, 25.34).
+Ground at (60.90, 22.808) mm connects directly to the plane. The full silkscreen
+ring clears the nearest via by 0.197 mm. The nearby automatic ground stitch moved from
+(57.7, 26.5) to (57.7, 27.0) mm to clear the label. No existing part moved.
 
 ## Layout
 
