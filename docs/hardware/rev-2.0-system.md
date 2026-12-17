@@ -1533,7 +1533,73 @@ strain limit or flexible termination credit for the fitted parts.
   Distances from paste outlines. A local step would affect the CO₂ print
   under that screen. [Stencil availability](https://jlcpcb.com/capabilities/pcb-stencil-manufacturing)
   does not establish PCBA support. Seek actual process limits before
-  changing geometry. Keep PRESS, U7PRINT and HEIGHT open.
+  changing geometry. PRESS and the humidity sensor's HEIGHT remain open.
+
+#### Gas sensor joint check · 8a52be1
+
+- **[Accepted uncertainty for five prototypes](../decisions.md#rev-20-gas-sensor-assembly-on-17-december-2026) · U7PRINT and U7’s part of HEIGHT.** [SGP41 §5.3](../../hardware/rev-2.0/build/reference/SGP41.pdf#page=19)
+  recommends the foil thickness. [SGPxx §7.1](../../hardware/rev-2.0/build/reference/GAS_AN_SGPxx_HandlingAndAssemblyInstructions_D1.pdf#page=3)
+  requires 50–75 µm finished clearance. The shared print could affect all
+  five. Both [Rev 1.0 boards](rev-1.0-bring-up.md) had clean gas sensor
+  X-rays and VOC/NOx readings. Their [paste file](../../hardware/rev-1.0/fab/gerbers/climasense-F_Paste.gtp)
+  used 0.55 × 0.40 mm ends and a 1.05 × 1.50 mm centre. Different cuts,
+  different mask and no measured gap prevent transferring that result.
+  Keep the design. Reflow acceptance covers temperature separately.
+
+- [SGP41 Figs. 17–18](../../hardware/rev-2.0/build/reference/SGP41.pdf#page=18)
+  vs D46/47. Wet centre / each end at full transfer in nL is 193.21 / 27.50
+  as drawn, 193.23 / 27.50 at 125 µm and 231.88 / 33.00 at 150 µm
+  with the inferred parallel chamfer. Equal wet volumes still depend on
+  release. The current centre-to-end paste gap is 249 µm. A rigid shift
+  preserves the gap but consumes the 22.3 µm end-to-mask margin. A 50 µm
+  stencil shift on both axes puts 10.42% of an end over mask vs 0.24%
+  for rectangular Fig. 18 ends on this board. This corrects the earlier
+  square mask approximation using the actual rounded D87 corners.
+  Geometric sensitivity only, no assumed paste loss.
+- Second screen, no trace wetting. Linearly interpolate the centre joint
+  from land to package face, holding the 0.30 mm chamfer fixed. Mean area
+  2.0425 mm². At 50% metal and 80–100% transfer this gives 37.8–47.3 µm
+  on both current and 125 µm reference prints, 45.4–56.8 µm at 150 µm.
+  Varying both terminal dimensions by ±0.10 mm widens the current range
+  to 35.3–50.8 µm. These are illustrative joint thicknesses. Fig. 17
+  does not bound terminal protrusion below the body. Its 0.15 mm side
+  detail cannot be added to the gap. Meniscus, tilt, voids and the local
+  mask step prevent a pass or fail verdict from volume alone.
+- [Before ordering](ordering.md#gas-sensor-pre-order-check), check the
+  acceptance scope and any evidence on registration, paste transfer and gap.
+  [Inspection capabilities](https://jlcpcb.com/help/article/smt-inspection-and-testing-capabilities)
+  include pre-placement paste inspection and hidden-joint X-ray. The page
+  gives no numerical U7 clearance guarantee. No supplier contact or measurements.
+
+#### Gas sensor mask comparison · 8a52be1
+
+Keep 50 µm expansion. [Mask D87](../../hardware/rev-2.0/fab/gerbers/climasense-F_Mask.gts)
+and [paste D47](../../hardware/rev-2.0/fab/gerbers/climasense-F_Paste.gtp)
+round the same 0.55 × 0.40 mm land by 50 and 27.7 µm respectively.
+For equal x/y stencil offsets the first overlap is at (50 − 27.7)/√2
+= 15.8 µm per axis. Numerically integrated rounded sections, mask fixed
+to copper. No supplier alignment tolerance assumed.
+
+| Outer / centre expansion (µm) | Mask strip (µm) | Paste over mask at 50 µm per axis | Extra wettable copper, all pads (mm²) |
+|---|---:|---:|---:|
+| 50 / 50 current | 150 | 10.42% | 0.1704 |
+| 60 / 50 | 140 | 6.82% | 0.1925 |
+| 80 / 50 | 120 | 0.33% | 0.2366 |
+| 100 / 50 | 100 | 0% | 0.2805 |
+
+- KiCad in memory. At 80 / 50, moving the triangle tip 30 µm towards
+  its base restores silk clearance from 134 to 159 µm. Pin 6 opening
+  sits 95 µm from adjacent supply copper, down from 125 µm. Separate
+  mask shifts up to ±75 µm per axis at the sampled corners and axes
+  exposed no foreign copper. At +100 µm toward the supply, pin 6 fails.
+  100 / 50 leaves only the [green 1 oz minimum](https://jlcpcb.com/capabilities/pcb-capabilities)
+  mask strip. Enlarging the centre too spends margin without helping the ends.
+- Pin 2 exposed area grows from 0.260 to 0.284 mm² at 80 / 50.
+  At 80% transfer and 50% metal the uniform film falls from 42.3 to
+  38.7 µm. At the illustrative 50 µm diagonal shift, only losing over
+  83.5% of paste over mask from each joint reverses that comparison
+  under equal loss fractions. No such loss established. Centre volume
+  and clearance uncertainty unchanged.
 
 #### Solder volume and process sensitivity · 290c90d
 

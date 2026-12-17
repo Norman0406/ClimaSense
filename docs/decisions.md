@@ -2,6 +2,18 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 gas sensor assembly on 17 December 2026
+
+Norman accepts the residual soldering uncertainty for the five prototypes
+with the SGP41 gas sensor (U7), current mask and enlarged paste openings
+on 0.10 mm foil. [Nominal paste volume](hardware/rev-2.0-system.md#gas-sensor-joint-check--8a52be1)
+matches the 0.125 mm reference closely. Transfer and the required 50–75 µm
+finished gap remain unverified. Weak hidden joints could affect all five.
+Keep the design and [revisit before ordering](hardware/ordering.md#gas-sensor-pre-order-check).
+Asking JLCPCB is optional. Reopen for contrary evidence, a changed part,
+footprint, assembly process or larger batch. This covers U7PRINT and only
+U7's part of HEIGHT. Other sensors and electrical faults remain separate.
+
 ## Rev 2.0 unpowered charger sensing on 16 December 2026
 
 Norman accepts the [unpowered GPIO1 exposure](hardware/rev-2.0-system.md#usb-source-and-recovery-checks)

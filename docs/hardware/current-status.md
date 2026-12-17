@@ -2,6 +2,10 @@
 
 **Rev 2.0 · Hold design · Not frozen · Not ordered**
 
+**Gas sensor (U7), 17 December.** [Accepted for five prototypes](../decisions.md#rev-20-gas-sensor-assembly-on-17-december-2026).
+Carry U7PRINT and U7's part of HEIGHT as [one pre-order check](ordering.md#gas-sensor-pre-order-check).
+The finished gap is unverified. The humidity sensor's HEIGHT finding stays open.
+
 **Pressure sensor (U8), after 290c90d.** [Assembly margins](rev-2.0-system.md#pressure-sensor-assembly-margin)
 use a 2.30 mm mask opening and ten 0.15 mm exits. All paste openings
 are unchanged. Area ratio 0.78 on 0.10 mm foil. The pin 1 triangle is
