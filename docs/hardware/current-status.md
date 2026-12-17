@@ -6,19 +6,29 @@
 out of five PCBs. Leave three bare. Earlier five-unit reviews and acceptances
 describe their original scope. Apply the same conditions to both prototypes.
 
-**17 December · [Resolution of all 35 original holds](rev-2.0-review-fix-2026-12-17.md)**
-At 0fa6936, 30 IDs remain on hold, including HOST, ID and OTA for commissioning
-only. U7PRINT and HEIGHT are order checks. FOLD and USB are bounded prototype
-tests under their separate gates. Defer extra FILTER hardware under the
-[unpowered checks](rev-2.0-unpowered.md). No owner choice is pending.
+**17 December · [Engineering continuation](rev-2.0-review-fix-2026-12-17-loop.md)**
 
-First obtain the actual display drive limits during cold and repeated refresh
-and the controller response to intermittent ribbon feedback at J5.3. The
-[conditional heating cases](../images/rev-2.0/preorder-2026-12-16/fault-paths.svg)
-do not establish a failure rate. Keep the [supplier records gate](ordering.md#cold-inspection-records)
-and independent voltage and energy limits before first power. Resolve the
-[remaining U15 pins 2–3 inspection gap](rev-2.0-system.md#inspection-and-load-evidence-on-17-december-2026). Do not energize
-either assembly. The procedure changes leave the board and firmware unchanged.
+Obtain the display controller's drive and shutdown limits first, including
+an intermittent sense contact at J5.3 during cold or repeated updates.
+A shorted switch can still draw power [with the panel removed](../images/rev-2.0/preorder-2026-12-16/fault-paths.svg).
+Of the original 35 holds, 28 remain. HOST, ID and OTA restrict commissioning
+and ROUTE belongs to the eventual full gate. No owner decision is pending.
+
+The PCB and case are unchanged. Firmware now restricts repeated recovery
+after a retained withdrawal and parks the switched pins on Rev 2 software
+restart. Host and unsigned build checks do not establish safe voltages,
+discharge, heater cutoff or pre-boot behavior. Keep **both assemblies
+unpowered** until separate clearance. Require [supplier evidence](ordering.md#cold-inspection-records),
+[unpowered screening](rev-2.0-unpowered.md) and independent first-energy
+limits. The microphone seal is a [process check](ordering.md#microphone-port-and-seal).
+Check radar fit unpowered on a bare board before soldering. Screen the new
+joints before reconnecting either board. No purchase, power, installation
+or release is authorized.
+
+**Earlier 17 December · [First assessment of all 35 holds](rev-2.0-review-fix-2026-12-17.md)**
+
+The earlier assessment at `0fa6936` held 30 IDs. Use the updated procedures
+and counts above. All unaffected requirements remain in force.
 
 **Gas sensor (U7), 17 December.** [Accepted for five prototypes](../decisions.md#rev-20-gas-sensor-assembly-on-17-december-2026).
 Carry U7PRINT and U7's part of HEIGHT as [one pre-order check](ordering.md#gas-sensor-pre-order-check).
