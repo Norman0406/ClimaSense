@@ -2,6 +2,21 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 software restart on 17 December 2026
+
+After identifying Rev 2, park the switched signals before disabling their
+supplies. Register a shutdown handler before source qualification. A CPU
+restart can leave GPIO and microphone clocks active. The previous heater
+callback covered only active conditioning. A startup change alone would
+leave the loads active across boot and through a failed identity check.
+
+On the first forced shutdown, drive both microphone clocks low before
+dropping sensor power. Preserve the existing bus and serial isolation,
+conditioning timer, retained supply history and legacy pin map. See the
+[sequence tests](../firmware/test/host/test_board.cpp). Recheck on changes
+to the chip, GPIO mux, handler set or boot images. A blocked handler,
+panic or independent loss of power can still bypass the intended sequence.
+
 ## Rev 2.0 supply recovery on 17 December 2026
 
 A recognized brownout with a retained USB-C or dedicated charger withdrawal

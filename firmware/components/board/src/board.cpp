@@ -164,29 +164,21 @@ constexpr TickType_t kSourcePeriod = pdMS_TO_TICKS(10) > 0 ? pdMS_TO_TICKS(10) :
 
 esp_err_t set_radar_supply_locked(bool on);
 
-// Rev 2.0 only. Isolate peripheral outputs before removing their supplies.
-// Hold the pads against in-flight drivers and restart handlers. Do not wait
-// on a peripheral mutex, print diagnostics or abandon the other rail on error.
-constexpr int kSwitchedSignals[] = {
-    kPinsRev2_0.i2c_sens_sda, kPinsRev2_0.i2c_sens_scl,
-    kPinsRev2_0.mic_sck, kPinsRev2_0.mic_ws, kPinsRev2_0.mic_sd,
-    kPinsRev2_0.radar_tx, kPinsRev2_0.radar_rx,
-};
+// A CPU restart can leave I2S and GPIO running. Use the same latched
+// isolation as the heater deadline, even when gas sensing is disabled.
+void stop_loads_on_restart()
+{
+    portENTER_CRITICAL(&g_enable_lock);
+    heater_cutoff_isr(nullptr);
+    portEXIT_CRITICAL(&g_enable_lock);
+}
 
 [[noreturn]] void shed_and_restart(const CcPoll &poll, bool wifi)
 {
     const auto previous = g_mode.exchange(PowerMode::Restricted);
     // Only one retry per power cycle. Never transfer a USB-C grant to a default port.
     g_retained_power.history = on_withdrawal(g_recovery, previous, g_host_seen.load());
-    for (int pin : kSwitchedSignals) {
-        gpio_set_direction(gpio(pin), GPIO_MODE_INPUT);
-        gpio_set_pull_mode(gpio(pin), GPIO_FLOATING);
-        gpio_hold_en(gpio(pin));
-    }
-    gpio_set_level(gpio(g_pins->radar_en), 0);
-    gpio_set_level(gpio(g_pins->sens_en), 0);
-    gpio_hold_en(gpio(g_pins->radar_en));
-    gpio_hold_en(gpio(g_pins->sens_en));
+    stop_loads_on_restart();
     // Save only after both rails have been commanded off. Format on the next boot.
     g_retained_power.withdrawal = {CcWithdrawal::kTag, poll, wifi, g_host_seen.load(), previous};
     esp_restart();
@@ -312,40 +304,44 @@ esp_err_t init()
     ESP_RETURN_ON_ERROR(err, kTag, "board identity unverified");
     g_revision = revision;
     g_pins = &pin_map(revision);
-    // Rev 2.0 must qualify the source before enabling the sensors and 3.3 V radar.
-    const bool switched = g_pins->cc_sense != kNoPin;
-    ESP_RETURN_ON_ERROR(config_output(g_pins->sens_en, false), kTag, "SENS_EN");
-    if (!switched) {
-        // Release any emergency holds left by the gas conditioning deadline.
-        for (int pin : {g_pins->i2c_sens_sda, g_pins->i2c_sens_scl, g_pins->sens_en}) {
-            ESP_RETURN_ON_ERROR(gpio_hold_dis(gpio(pin)), kTag, "release sensor pin");
+    if (revision == Revision::R2_0) {
+        // Do not reserve the clock pins. I2S takes them after power admission.
+        const auto prepare = prepare_rev2_pins(
+            [](int pin, bool clock) { return clock ? hold_low_unreserved(pin) : release_pins(pin, pin); },
+            [](int pin) { return config_output(pin, false); },
+            [](int pin) { return gpio_hold_dis(gpio(pin)); });
+        if (prepare != ESP_OK) {
+            stop_loads_on_restart();
+            return prepare;
         }
+        const auto registered = esp_register_shutdown_handler(stop_loads_on_restart);
+        if (registered != ESP_OK) {
+            stop_loads_on_restart();
+            return registered;
+        }
+        ESP_LOGI(kTag, "radar 5 V off (RADAR_EN IO%d, serial IO%d/IO%d inputs)", g_pins->radar_en,
+                 g_pins->radar_tx, g_pins->radar_rx);
+        ESP_LOGI(kTag, "microphone: SCK IO%d and WS IO%d held low, SD IO%d an input", g_pins->mic_sck,
+                 g_pins->mic_ws, g_pins->mic_sd);
+        start_source_watch();
+        return ESP_OK;
+    }
+
+    // Rev 1 pulls SENS_EN high during reset. End any interrupted heater
+    // cycle with the same off interval as a sensor recovery before reuse.
+    ESP_RETURN_ON_ERROR(config_output(g_pins->sens_en, false), kTag, "SENS_EN");
+    for (int pin : {g_pins->i2c_sens_sda, g_pins->i2c_sens_scl, g_pins->sens_en}) {
+        ESP_RETURN_ON_ERROR(gpio_hold_dis(gpio(pin)), kTag, "release sensor pin");
     }
     ESP_RETURN_ON_ERROR(release_pins(g_pins->i2c_sens_sda, g_pins->i2c_sens_scl), kTag, "sensor bus");
-    if (!switched) {
-        // Rev 1 pulls SENS_EN high during reset. End any interrupted heater
-        // cycle with the same off interval as a sensor recovery before reuse.
-        vTaskDelay(pdMS_TO_TICKS(1000) + 1);
-        ESP_RETURN_ON_ERROR(set_sensor_rail(true), kTag, "sensor power after reset");
-    }
-    // The Qwiic bus's pins (revision 1.0) and the radar's serial lines (2.0) as plain inputs, as
-    // set_qwiic_rail(false) and set_radar_supply(false) leave them. They are among IO18 to IO23, which
-    // the chip pulls up while it is held in reset (about 45 kOhm; ESP32-C6 datasheet, table 2-1:
-    // "At Reset" WPU, "After Reset" input only; docs/hardware/schematic.md). Whatever the ROM and the
-    // bootloader leave on them, they are set here: a pull-up or a high output would feed the switched
-    // off Qwiic rail through its 4.7 kOhm bus pull-ups, or the LD2412 while its 5 V is off, and a rail
-    // current measured as a difference (settings/rail_command.h) would be off by that.
+    vTaskDelay(pdMS_TO_TICKS(1000) + 1);
+    ESP_RETURN_ON_ERROR(set_sensor_rail(true), kTag, "sensor power after reset");
+    // Release reset pull-ups that could feed the unpowered Qwiic bus.
     if (g_pins->qwiic_en != kNoPin) {
         ESP_RETURN_ON_ERROR(config_output(g_pins->qwiic_en, false), kTag, "QWIIC_EN");
         ESP_RETURN_ON_ERROR(release_pins(g_pins->i2c_qwiic_sda, g_pins->i2c_qwiic_scl), kTag, "Qwiic bus");
         ESP_LOGI(kTag, "Qwiic rail off (QWIIC_EN IO%d, bus IO%d/IO%d inputs)", g_pins->qwiic_en,
                  g_pins->i2c_qwiic_sda, g_pins->i2c_qwiic_scl);
-    }
-    if (g_pins->radar_en != kNoPin) {
-        ESP_RETURN_ON_ERROR(config_output(g_pins->radar_en, false), kTag, "RADAR_EN");
-        ESP_RETURN_ON_ERROR(release_pins(g_pins->radar_tx, g_pins->radar_rx), kTag, "radar serial");
-        ESP_LOGI(kTag, "radar 5 V off (RADAR_EN IO%d, serial IO%d/IO%d inputs)", g_pins->radar_en,
-                 g_pins->radar_tx, g_pins->radar_rx);
     }
     g_qwiic_rail_on = false;
     g_radar_supply_on = false;
@@ -359,26 +355,6 @@ esp_err_t init()
         intr.intr_type = GPIO_INTR_DISABLE;
         ESP_RETURN_ON_ERROR(gpio_config(&intr), kTag, "BMP_INT");
         ESP_LOGI(kTag, "BMP_INT IO%d with pull-down", g_pins->bmp_int);
-    }
-    if (g_pins->mic_sd != kNoPin) {
-        // Revision 2.0's microphone: its clocks held low until the microphone driver takes them (they
-        // must not run while the sensor rail is off), its data line a plain input (R25 holds it low).
-        // Not reserved, so that the I2S driver can take them without a warning.
-        ESP_RETURN_ON_ERROR(hold_low_unreserved(g_pins->mic_sck), kTag, "MIC_SCK");
-        ESP_RETURN_ON_ERROR(hold_low_unreserved(g_pins->mic_ws), kTag, "MIC_WS");
-        ESP_RETURN_ON_ERROR(release_pins(g_pins->mic_sd, g_pins->mic_sd), kTag, "MIC_SD");
-        ESP_LOGI(kTag, "microphone: SCK IO%d and WS IO%d held low, SD IO%d an input", g_pins->mic_sck,
-                 g_pins->mic_ws, g_pins->mic_sd);
-    }
-
-    if (switched) {
-        // Release any retained holds only after configuring safe boot levels.
-        for (int pin : kSwitchedSignals) {
-            ESP_RETURN_ON_ERROR(gpio_hold_dis(gpio(pin)), kTag, "release signal");
-        }
-        ESP_RETURN_ON_ERROR(gpio_hold_dis(gpio(g_pins->sens_en)), kTag, "release sensor enable");
-        ESP_RETURN_ON_ERROR(gpio_hold_dis(gpio(g_pins->radar_en)), kTag, "release radar enable");
-        start_source_watch();
     }
     return ESP_OK;
 }
@@ -418,10 +394,13 @@ bool isolate_pin(int pin)
         return true;
     }
     // On this single-core target no task may reconfigure the pad between
-    // making it high impedance and holding that configuration.
+    // parking it and holding that configuration.
     portENTER_CRITICAL(&g_enable_lock);
-    const bool ok = gpio_set_direction(gpio(pin), GPIO_MODE_INPUT) == ESP_OK &&
-                    gpio_set_pull_mode(gpio(pin), GPIO_FLOATING) == ESP_OK && gpio_hold_en(gpio(pin)) == ESP_OK;
+    const bool parked = g_revision == Revision::R2_0 && is_mic_clock(pin)
+                            ? hold_low_unreserved(pin) == ESP_OK
+                            : gpio_set_direction(gpio(pin), GPIO_MODE_INPUT) == ESP_OK &&
+                                  gpio_set_pull_mode(gpio(pin), GPIO_FLOATING) == ESP_OK;
+    const bool ok = parked && gpio_hold_en(gpio(pin)) == ESP_OK;
     portEXIT_CRITICAL(&g_enable_lock);
     return ok;
 }
@@ -456,14 +435,22 @@ void IRAM_ATTR heater_cutoff_isr(void *)
 
     // Force output enables to follow the disabled GPIO bits even for active
     // I2S/UART outputs. Disconnect the Rev 1 LP I2C mux after preparing GPIO.
+    constexpr uint32_t clocks = BIT(kPinsRev2_0.mic_sck) | BIT(kPinsRev2_0.mic_ws);
     REG_WRITE(GPIO_ENABLE_W1TC_REG, signals);
+    if (rev2) {
+        REG_WRITE(GPIO_OUT_W1TC_REG, clocks);
+    }
     for (uint32_t pin = 0; pin < 32; ++pin) {
         if (signals & (1U << pin)) {
             REG_WRITE(GPIO_FUNC0_OUT_SEL_CFG_REG + 4 * pin, GPIO_FUNC0_OEN_SEL | SIG_GPIO_OUT_IDX);
             REG_CLR_BIT(IO_MUX_GPIO0_REG + 4 * pin, FUN_PU | FUN_PD);
         }
     }
-    if (!rev2) {
+    if (rev2) {
+        // Both clock latches are low and disconnected from I2S. Drive low
+        // before U11 loses VDD, including the first cut before any hold.
+        REG_WRITE(GPIO_ENABLE_W1TS_REG, clocks);
+    } else {
         REG_CLR_BIT(LP_AON_GPIO_MUX_REG, rev1_bus);
     }
     REG_WRITE(GPIO_OUT_W1TC_REG, enables);

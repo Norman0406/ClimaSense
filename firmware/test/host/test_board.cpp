@@ -204,3 +204,39 @@ TEST(PinMap, UnknownBoardHasOnlyWhatEveryRevisionShares)
     EXPECT_EQ(m.sens_en, board::kNoPin);
     EXPECT_EQ(m.i2c_sens_sda, board::kNoPin);
 }
+
+TEST(SwitchedPower, WarmBootParksClocksAndReleasesEnablesLast)
+{
+    std::vector<int> clocks, inputs, off, released;
+    const int result = board::prepare_rev2_pins(
+        [&](int pin, bool clock) {
+            EXPECT_TRUE(off.empty());
+            (clock ? clocks : inputs).push_back(pin);
+            return 0;
+        },
+        [&](int pin) {
+            EXPECT_TRUE(released.empty());
+            off.push_back(pin);
+            return 0;
+        },
+        [&](int pin) {
+            EXPECT_EQ(off.size(), 2u);
+            released.push_back(pin);
+            return 0;
+        });
+    EXPECT_EQ(result, 0);
+    EXPECT_EQ(clocks, (std::vector<int>{4, 0}));
+    EXPECT_EQ(inputs, (std::vector<int>{5, 11, 7, 18, 19}));
+    EXPECT_EQ(off, (std::vector<int>{10, 3}));
+    EXPECT_EQ(released, (std::vector<int>{4, 0, 5, 11, 7, 18, 19, 10, 3}));
+}
+
+TEST(SwitchedPower, EverySetupFailureReturnsToEmergencyIsolation)
+{
+    for (int fail = 1; fail <= 18; ++fail) {
+        int calls = 0;
+        auto step = [&](int) { return ++calls == fail ? -fail : 0; };
+        EXPECT_EQ(board::prepare_rev2_pins([&](int pin, bool) { return step(pin); }, step, step), -fail);
+        EXPECT_EQ(calls, fail);
+    }
+}
