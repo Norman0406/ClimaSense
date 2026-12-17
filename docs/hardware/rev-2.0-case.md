@@ -121,7 +121,7 @@ On a desk the SCD41 stands in the breath of whoever sits there and reads more CO
 
 ## Current fold and contact check (2026-12-15)
 
-The tail model uses two 1.40 mm centreline bends and a 1.30 mm vertical section within the existing keep-out. At fixed heights even a 14.0 mm tail with a 6.5 mm stiffener leaves 0.201 mm of flexible return before the stiffener. The [fit checks](../research/rev-2.0-hardware-followup.md) still require compatible contacts and insertion. Do not crease the stiffener or force a latch.
+The [ribbon model](rev-2.0.md#panel-tail-and-frame) now uses unequal bends. Verify latch access, panel support and a relaxed fold with the actual backing and foam before changing the bracket. Do not crease the stiffener or force the latch.
 
 ## From the pre-order check of the board (2026-12-05)
 

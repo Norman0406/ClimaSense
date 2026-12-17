@@ -895,6 +895,123 @@ and L2. Neither the slow monitor nor a single fast switch is qualified.
   temperature or damage proof. Include repeated requests and loss
   of power in the cutoff design. No evidence of routine board failure.
 
+#### Display transistor failure initiators · 17 December, 7b669a5
+
+**Keep Q1 pending evidence.** No routine damage demonstrated. No fault rate,
+safe overload duration or protection clearance inferred. The probe pair sees
+source current only. The earlier assessment of an open D2 needs qualification.
+
+- [Panel p.29](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf#page=29)
+  names the fitted Si1308EDL. [SSD1680 pp.9,44](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf#page=9)
+  calls J5.2 gate drive and J5.3 current feedback. Generic 1.3 V threshold
+  example is panel dependent. An open sense contact with drive intact can
+  remove feedback. An open drive alone leaves R18 pulling down. Neither
+  continued switching nor a fail-safe response to lost feedback is specified.
+- [Vishay pp.1–2,4–6](https://www.vishay.com/docs/63399/si1308edl.pdf)
+  VDS 30 V, VGS ±12 V, junction ≤150 °C, 6 A at 300 µs. No avalanche
+  energy guarantee found. Threshold at 250 µA is not full enhancement.
+  Typical breakdown slope +32 mV/K and threshold slope −3 mV/K at
+  specified test currents. Gate resistance 1.4–14 Ω. Rise/fall ≤20/12 ns
+  at 4.5 V drive, 15 V supply, ~1.1 A and 1 Ω external drive do not
+  establish board edges. [D2–4 p.2](https://www.onsemi.com/download/data-sheet/pdf/mbr0530t1-d.pdf#page=2)
+  30 V reverse, 1000 V/µs at rated reverse voltage, junction ≤125 °C.
+  Check diode slew separately. [TI pp.1–2](https://www.ti.com/lit/an/slva255/slva255.pdf)
+  describes switch ringing. Q1.3 to D2.2 is 2.96 mm routed without vias.
+  20.5 V plus 0.43 V leaves 9.07 V before ringing at the stated test point.
+- **Turn-off sensitivity, ngspice.** 3.3 V, 47 µH/445 mΩ, 2.2 Ω,
+  positive/negative reservoirs precharged to +20.5/−19.5 V (306 nF each),
+  C26 760 nF at 20 V. Constant high-bias capacitances. Level 1 MOS,
+  KP 5 A/V², W/L 1, RD/RS 40/20 mΩ, Cgs/gd/ds 94/11/12 pF.
+  Diodes IS 1 µA, N 1.13, RS 90 mΩ, CJO 35 pF. Assumed total gate
+  resistance 20/70/250 Ω, threshold 0.6/1.5 V, 5 ns drive fall after
+  8/14 µs on from zero coil current. Equal 1/5/10/20 nH in D2 and
+  C26 paths, 0.1 Ω C26 series. Across 48 intact cases peak VDS up to
+  25.18 V, open D2 up to 29.18 V. Rechecking worst cases at 0.1 vs
+  0.5 ns gave 25.21/29.41 V. C26 and D3 still accept energy with D2 open.
+- **Countercheck.** Three imposed 9 µs pulses 25 µs apart, 70 Ω, 5 nH,
+  1 V threshold gave 21.16 V intact and 21.74 V open. Forcing pulses
+  from discharged rails without regulation or load eventually crossed
+  30 V even intact. At 25/10 ns maximum steps, +20 V appeared near
+  0.94 ms and 30 V drain stress near 2.24 ms, or 1.69 ms to 30 V with
+  D2 open. Fixed capacitances underestimate cold charge. These times
+  are model comparisons only. Actual controller limits, negative rail
+  regulation, wiring, temperature and nonlinear device behavior unknown.
+  Prioritize separate checks of J5.3 and J5.21 continuity, D2 polarity
+  and joints, and the controller response to missing feedback. No live
+  disconnection tests. An intact-board protection decision remains open.
+
+#### J5 single open contacts · 17 December, 7b669a5
+
+One open at a time on the routed board. [Panel pp.8–9,29,37](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf#page=8),
+[SSD1680 v1.4 pp.7–11,15,20,25,27,30,41](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf#page=7).
+The maker prohibits mating or disconnecting during operation. Never test by
+pulling a live cable. The [mating decision](../decisions.md#rev-20-display-cable-acceptance-on-15-december-2026)
+covers lost contact, with no assurance against resulting electrical damage.
+
+| J5 | Consequence of losing that contact |
+|---|---|
+| 1, 4 NC · 6/7 external temperature · 19 programming | Already open. Internal temperature selected by 0x18/0x80. No new path. |
+| 2 gate drive | With no drive R18 pulls down. Opening during a pulse delays turn-off. See calculation below. |
+| 3 current feedback | Controller loses sense voltage. R19 stays in series, TP29 still sees the board side. No documented open-input action or guaranteed pulse limit. |
+| 5 VSH2, 20 VSH1, 22 VSL, 24 VCOM | Disconnects C20, C19, C21 or C24 respectively. Source or common electrode stability and image quality uncertain. VSH2 use depends on waveform. |
+| 8 mode | Ground strap lost. Four-wire selection uncertain. Three-wire needs nine bits and D/C low. |
+| 9 BUSY | Open before reset reads high via MCU pull-up. Idle wait fails in 1 s before activation. Opening after activation may block idle or mimic sleep if it follows idle. |
+| 10 reset, 11 data/command, 12 select, 13 clock, 14 data | Lost reset, wrong byte interpretation, unreliable selection, missing clocks or corrupt data respectively. Board pull-ups cannot bias disconnected panel pins. Transfer success cannot prove receipt. |
+| 15 VDDIO, 16 VCI | Either breaks the required supply pairing. Logic absolute maximum references VCI + 0.5 V on panel p.9 and VDDIO + 0.5 V on controller p.41. A collapsed 0 V rail with a driven 3.3 V pin would exceed its limit by 2.8 V. Actual internal coupling and injection unknown. |
+| 17 ground | Sole specified panel return. Mode strap and mounting tabs cannot substitute. Panel reference and unintended signal returns uncertain. |
+| 18 core regulator | Loses C18. Controller requires this capacitor in all conditions. Reset or instability possible. |
+| 21 positive, 23 negative gate supply | Panel loses VGH feeding VSH1 or VGL feeding VCOM/VSL. Board reservoirs and diode paths remain. Loss of load and possible loss of regulation differ from an open D2. No independent overvoltage shutdown established. |
+
+- **Gate opening sensitivity.** Same precharged model as above. At 9 µs isolate
+  the active 3.3 V driver through 1 TΩ instead of pulling low (70 Ω drive,
+  5 nH, thresholds 0.6/1/1.5 V). Peak coil current 0.714–1.010 A vs
+  0.483–0.488 A connected. Sense voltage below 1 µV at 490 µs. 10 and
+  2 ns step limits agreed within 1 mA. R18 × typical Ciss ≈105 µs.
+  No saturation, repeated bounce or damage prediction. The steady open
+  does not force continuous conduction.
+- **Detection limits.** [Driver](../../firmware/components/display/src/ssd1680.cpp#L50)
+  checks BUSY levels. Pre-activation failures allow three attempts ≥60 s apart.
+  [Uncertain shutdown](../../firmware/components/display/src/display.cpp#L132)
+  inhibits refresh until reset without isolating the booster. Status 0x2F
+  over bidirectional SDA could check chip ID bits 01. Bits 5/4 are invalid
+  after reset until HV/VCI tests 0x14/15, both requiring clock and analog on.
+  No continuity check for 3/21/23. [SPI](../../firmware/components/display/src/esp_panel_bus.cpp#L65)
+  uses transmit only. BUSY high forbids issuing another command.
+- Inspect joints, full insertion, lock and strain relief unpowered. A meter
+  on the PCB alone cannot verify the hidden mating interface. Hold for
+  fault energy and first power. No evidence a single open inevitably damages Q1.
+
+#### Display ribbon mechanics · 17 December, 7b669a5
+
+- [Good Display handling and assembly](https://www.good-display.com/news/80.html)
+  recommends bending 1.0–1.5 mm from glass, supporting glass clear of IC
+  and bond, clean square insertion with slack, inspection, Molex connectors
+  and stiffening tape bridging cable and socket. Generic advice. No qualified
+  tape geometry for [this Kinghelm pair](#display-cable-fit). Keep power off.
+- [Socket p.1](../../hardware/rev-2.0/build/reference/Kinghelm-M.pdf#page=1)
+  shows 3.1 mm reference height open vs 2.0 closed. [Bracket](../../hardware/case/rev-2.0/gen_case.py#L666)
+  rim x69–71.5 starts 0.30 mm past mouth, over the stiffener with 2.25 mm
+  nominal vertical gap. Top inspection and tape access are obstructed.
+  Check both edges end-on or obliquely before lowering glass. At 2.1 insertion
+  expect 3.9 ±0.5 mm stiffener outside, not a guaranteed stop gauge.
+  Support the panel independently. Reject skew, incomplete lock, buckling,
+  tension or movement on closure. No clamp on bond, bend or actuator.
+- Previous fold first curved at 1.751 nominal. The [revised model](../../hardware/rev-2.0/tools/gen_models.py#L307)
+  interprets guidance as first curvature and uses 1.25
+  with unequal quarter circles and a vertical tangent. In mm, length L,
+  stiffener S ([panel pp.7,35](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf#page=7)),
+  seated setback H = 5.10 + x (glass right positive), drop D = 4.10 + z.
+  Lower centreline radius r = 1.20, upper R = (L − 2.50 − H − D + (2 − π/2)r)/(π/2),
+  straight return = 1.25 + H − S + R − r. Nominal R = 1.983.
+- 81 cases L = 14/14.3/14.6 × S = 5.5/6/6.5 × x and z each −0.2/0/+0.2
+  (illustrative shifts, not guaranteed stack). Minimum straight return
+  0.242 vs 0.001 previously. Vertical tangent ≥0.271. Outer reach ≤3.675
+  of 4.30 at assumed 0.10 flex thickness. Rear glue allowance 1.0.
+  A feasible curve per case cannot establish natural shape, strain, latch
+  access or retention. [FOLD](rev-2.0-preorder-check-2026-12-16.md) stays open.
+  Try an unpowered representative fit with actual backing and foam before
+  changing the frame. Avoid forcing a radius or taping over a hidden lock.
+
 #### E-paper protection reassessment · 17 December, cf6aabe
 
 E-paper required. Keep maker values. No demonstrated normal failure, frequency
@@ -1292,7 +1409,7 @@ nominal. Recheck on a changed tail or socket. Solder quality remains separate.
 |---|---|
 | Entry | Socket dimension B is 12.55 ±0.05 mm. Against nominal 12.50 mm cable that leaves 0–0.10 mm total if B guides it. The [panel](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf) p.7 gives only general ±0.2 mm for unmarked dimensions. Side play and contact alignment remain unbounded by this comparison. |
 | Insertion | Socket depth 2.1 mm. Exposed length 3.66 ±0.30 and stiffener 6.0 ±0.5 mm exceed recommended minima 2.5 and 4.5 mm. Never close the empty lock. Rated 0.5 A per pin, 50 V, initial resistance ≤30 mΩ, ≥20 mating cycles. |
-| Fold | [PCB](../../hardware/rev-2.0/tools/gen_pcb.py) pin 1 at bottom, opening right. Socket centre y 16.75 vs free tail 16.80 mm. Flex can shift before seating. [Fold model](../../hardware/rev-2.0/tools/gen_models.py) at 14.0/14.3/14.6 mm length × 5.5/6/6.5 mm stiffener leaves ≥0.20 mm straight before stiffener and ≥0.60 mm beyond p.35 rear glue. Assumes 1.15 mm entry height and nominal case. |
+| Fold | [PCB](../../hardware/rev-2.0/tools/gen_pcb.py) pin 1 at bottom, opening right. Socket centre y 16.75 vs free tail 16.80 mm. [Revised model](#display-ribbon-mechanics--17-december-7b669a5) assumes 1.15 mm nominal entry height. Minimum straight return 0.242 mm across 81 cases. First bend 0.25 mm beyond rear glue allowance. Physical fit open. |
 | Assembly | Rev M agrees with [26 PCB lands](footprints.md#kinghelm-kh-fpc05-h20smt-24p-qchf-j5-the-display-connector). Signal lands 0.25 × 1.30 mm, anchors 1.60 × 2.80 mm on 15.50 mm centres. Coplanarity limit equals 0.10 mm foil thickness. [Wetting remains open](ordering.md). |
 | Alternatives | [Hirose FH34SRJ-24S p.4](https://datasheet.lcsc.com/datasheet/pdf/b5b1193fc6596d55004598eba2d895d3.pdf?productCode=C324724#page=4) fits thickness but recommends 0.27–0.33 mm fingers and changes fold height. [FH12 p.10](https://atta.szlcsc.com/upload/public/pdf/source/20230906/D29E035364BF07B39CCB7BCC0D9E11CC.pdf#page=10) and [FH19SC p.5](https://datasheet.lcsc.com/lcsc/1912111437_HRS-Hirose-FH19C-6S-0-5SH-10_C424651.pdf#page=5) recommend 0.32–0.38 mm FPC fingers. FH12 also recommends 3.5 mm exposed minimum and 0.15 mm foil. [Molex 52746 p.2](https://www.molex.com/content/dam/molex/molex-dot-com/products/automated/en-us/salesdrawingpdf/527/52746/527460970_sd.pdf#page=2) shows 0.32–0.39 or 0.27–0.33 mm. None covers 0.25 mm. |
 

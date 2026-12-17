@@ -754,8 +754,8 @@ PANEL_TAIL_Y = round(PANEL[3] - 8.15 - 12.5 / 2, 2)   # centre line of the tail:
 # 3.3 mm at most (the side switches); the tail's fold allows 4.75 mm at most
 # (docs/hardware/next-revision.md, "The tail's fold"). 4.75 mm since 2026-11-24 (Norman: raise
 # the panel a bit, for a shallower bezel; 4.6 mm before). gen_models.py
-# checks the stiffener and tail lengths with two R1.4 quarter bends
-# and a 1.30 mm vertical tangent at the nominal 4.10 mm drop. The fold
+# checks the stiffener and tail lengths with unequal quarter bends
+# joined by a vertical tangent at the nominal 4.10 mm drop. The fold
 # hangs free, so the height changes nothing on the board.
 FRAME_HEIGHT = 4.75
 # Where it leaves the glass the tail is wider than the 12.5 mm of its contact end (specification
@@ -764,8 +764,8 @@ FRAME_HEIGHT = 4.75
 # edge (measured off the drawing), 14.3 mm in all. It runs 4.1 mm out from the glass at that width
 # and has narrowed to 12.5 mm at 4.9 mm. Board y of its two edges (pin 1 side at the bottom):
 FPC_SHOULDER = (round(PANEL[3] - (8.15 + 12.5 + 0.4), 2), round(PANEL[3] - 6.77, 2))     # 10.15 to 24.43
-# Room the tail's fold needs above the board: from the glass edge to 4.3 mm beyond it (where the
-# half circle stands with every tolerance at its worst), 1.5 mm wider than the shoulder at both
+# Room the tail's fold needs above the board: from the glass edge to 4.3 mm beyond it,
+# 1.5 mm wider than the shoulder at both
 # ends, from the board up to the panel. Nothing higher than the tracks may stand there; in front
 # of J5, under the tail's stiff end, nothing higher than about 0.5 mm. Drawn on the fabrication
 # layer; the frame is open on this side.

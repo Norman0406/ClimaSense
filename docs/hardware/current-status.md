@@ -2,6 +2,11 @@
 
 **Rev 2.0 · Hold design · Not frozen · Not ordered**
 
+**17 December · Display ribbon model.** The [revised fold](rev-2.0-system.md#display-ribbon-mechanics--17-december-7b669a5)
+fits 81 modeled combinations. Keep FOLD open for an unpowered fit check
+with the actual panel and bracket. Enclosure inspection access is separate.
+No board, protection or firmware change.
+
 **17 December · Display test pads after review.** The [R19 probe pair](rev-2.0.md#display-switch-current-probe)
 adds back-side measurement access only. The schematic, routed board, layout audit,
 case and fabrication readback passed for the local change. TP30 moved 0.20 mm left in back view for a complete

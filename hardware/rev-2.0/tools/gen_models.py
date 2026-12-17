@@ -12,6 +12,7 @@ editor shows it: x to the right, y down, z up from the board, origin at the foot
 The file format is VRML, which KiCad reads in units of 0.1 inch with y pointing up.
 """
 import math
+from itertools import product
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "lib" / "climasense.3dshapes"
@@ -298,14 +299,13 @@ def alps_skrt():
 # above the panel's back; it runs straight out for `a`, turns down through two quarter bends and runs back
 # to the left into J5, which takes it `zj` above the board (measured off Kinghelm's side view),
 # its stiffened end `insert` deep in the connector. The fold hangs free, so a tail that is
-# longer or shorter moves the fold: `a` is what the tail's length leaves, and it must not be less
-# than `glue` (silicone glue on the tail's back, specification page 35, item 12: rigid, no bend).
-# `spare` is how much shorter the tail could be before the fold begins on the glue.
+# longer or shorter changes the upper radius in this model. See the system register,
+# "Display ribbon mechanics", for the bend target and limits of the sensitivity study.
 # (Until 2026-11-24 the panel lay on the back and the tail came round both edges of a slot in the
 # board in bends of 0.5 mm; that path needed 13.1 mm of the 14.3 mm.)
 # --------------------------------------------------------------------------
 TAIL = dict(length=14.30, stiff=6.00, width=12.50, flex_t=0.1, stiff_t=0.3,
-            fold_r=1.4, bend_r=0.5,          # smallest bend, inside radius (Good Display's usage guidelines)
+            exit_run=1.25, return_r=1.20, bend_r=0.5,          # smallest bend, inside radius (Good Display's usage guidelines)
             ledge=0.5,           # how far above the panel's back the tail leaves the glass
             glue=1.0,            # silicone glue may reach this far onto the tail's back: no bend there
             frame=4.75,          # the panel's back above the board (FRAME_HEIGHT in gen_pcb.py)
@@ -319,39 +319,50 @@ TAIL = dict(length=14.30, stiff=6.00, width=12.50, flex_t=0.1, stiff_t=0.3,
 
 
 def tail_path(t=None):
-    """Centre line of the tail as a list of (x, z) points, the stiffener's start index, and the
-    lengths: (points, stiff_from, a, spare)."""
+    """Return centreline points, stiffener index and straight return before the stiffener."""
     t = TAIL if t is None else t
     za = t["frame"] + t["ledge"]
-    # A semicircle consumes 0.070 mm of stiffener at 14.0 / 6.5 mm.
-    # Preserve a straight run at each end. The package fit is separate.
-    rho = t["fold_r"]
-    vertical = za - t["zj"] - 2 * rho
-    assert vertical >= 0
-    arc = math.pi * rho + vertical
-    flex = t["length"] - t["stiff"]
-    stiff_start = t["j5_front"] - t["insert"] + t["stiff"]       # x where the stiffener begins
-    a = (flex - arc + stiff_start) / 2                           # straight run on top; below it is a - stiff_start
-    b = a - stiff_start
-    assert rho - t["flex_t"] / 2 >= t["bend_r"], "the fold is tighter than the smallest bend"
-    assert a >= t["glue"], "the fold begins where the glue on the tail's back may still be"
-    assert b >= 0, "the fold reaches into the stiffened end"
-    pts = [(0.0, za), (a, za)]
-    for quarter in (0, 1):
-        zc = za - rho - quarter * vertical
-        for i in range(0 if quarter else 1, 13):
-            ang = math.pi * (quarter * 12 + i) / 24
-            pts.append((a + rho * math.sin(ang), zc + rho * math.cos(ang)))
-    pts.append((stiff_start, t["zj"]))
-    stiff_from = len(pts) - 1
-    pts.append((t["j5_front"] - t["insert"], t["zj"]))           # the stiffened end, into J5
-    spare = 2 * min(a - t["glue"], b)
-    return pts, stiff_from, a, spare
+    drop = za - t["zj"]
+    setback = t["insert"] - t["j5_front"]
+    a, lower = t["exit_run"], t["return_r"]
+    # Solve the developed length for two tangent quarter circles joined vertically.
+    upper = (t["length"] - 2*a - setback - drop + (2 - math.pi/2)*lower) / (math.pi/2)
+    vertical = drop - upper - lower
+    outer = a + upper
+    stiff_start = t["stiff"] - setback
+    straight = outer - lower - stiff_start
+    assert 1.0 <= a <= 1.5 and a >= t["glue"], "check bend position at glass"
+    assert vertical >= 0, "quarter bends overlap"
+    assert min(upper, lower) - t["flex_t"]/2 >= t["bend_r"], "bend too tight"
+    assert straight >= 0, "fold reaches the stiffener"
+    pts = [(0.0, za)]
+    for quarter, radius in enumerate((upper, lower)):
+        zc = za - upper - quarter * vertical
+        for i in range(13):
+            angle = math.pi * (quarter * 12 + i) / 24
+            pts.append((outer - radius + radius * math.sin(angle), zc + radius * math.cos(angle)))
+    pts.extend([(stiff_start, t["zj"]), (-setback, t["zj"])])
+    return pts, len(pts) - 2, straight
+
+
+def check_tail():
+    """Sweep panel dimensions and illustrative glass shifts relative to the fixed socket."""
+    shifts = (-0.2, 0.0, 0.2)
+    returns, reaches = [], []
+    for length, stiff, dx, dz in product((14.0, 14.3, 14.6), (5.5, 6.0, 6.5), shifts, shifts):
+        t = dict(TAIL, length=length, stiff=stiff, frame=TAIL["frame"] + dz,
+                 j5_front=TAIL["j5_front"] - dx)
+        pts, _, straight = tail_path(t)
+        reaches.append(dx + max(x for x, z in pts) + t["flex_t"]/2)
+        returns.append(straight)
+    assert max(reaches) <= 4.30, "fold exceeds board keep-out"
+    print(f"FPC fold ({len(returns)} cases): minimum straight return {min(returns):.3f} mm, "
+          f"maximum reach {max(reaches):.3f} mm")
 
 
 def fpc_tail():
     m = Model("GDEY0213B74_FPC_tail")
-    pts, stiff_from, _, _ = tail_path()
+    pts, stiff_from, _ = tail_path()
     w = TAIL["width"] / 2
     along = 0.0                                                  # distance from the glass along the tail
     for i, (a, b) in enumerate(zip(pts, pts[1:])):
@@ -508,6 +519,7 @@ def ti_rpw0010a():
 
 
 def main():
+    check_tail()
     OUT.mkdir(parents=True, exist_ok=True)
     for old in OUT.glob("*.wrl"):
         old.unlink()
@@ -515,17 +527,7 @@ def main():
     for m in models:
         m.write()
     print(f"{len(models)} models written to {OUT}: {', '.join(m.name for m in models)}")
-    for length in (14.0, 14.6):
-        for stiff in (5.5, 6.5):
-            _, _, start, _ = tail_path(dict(TAIL, length=length, stiff=stiff))
-            assert start + TAIL["fold_r"] + TAIL["flex_t"] / 2 <= 4.30
-    _, _, a, spare = tail_path()
-    t = TAIL
-    drop = t["frame"] + t["ledge"] - t["zj"]
-    print(f"FPC tail: {t['length']:.2f} mm long, {t['stiff']:.2f} mm of it stiff; panel {t['frame']:g} mm above the board, "
-          f"drop {drop:.2f} mm, two quarter bends with an inside radius of {t['fold_r'] - t['flex_t'] / 2:.2f} mm; "
-          f"the fold begins {a:.2f} mm from the glass (glue up to {t['glue']:.1f} mm, specification page 35) and stands "
-          f"{a + t['fold_r']:.2f} mm beyond it; {spare:+.2f} mm spare")
+
 
 if __name__ == "__main__":
     main()
