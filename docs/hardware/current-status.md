@@ -6,7 +6,20 @@
 out of five PCBs. Leave three bare. Earlier five-unit reviews and acceptances
 describe their original scope. Apply the same conditions to both prototypes.
 
-**17 December · [Engineering continuation](rev-2.0-review-fix-2026-12-17-loop.md)**
+**17 December · [Two-prototype fabrication reassessment](rev-2.0-review-fix-2026-12-17-fab.md)**
+
+Hold manufacture. The board matches the production files. Resolve the USB
+socket drawing and solder process, pressure sensor mask and shared electrical
+limits before committing the batch. Obtain the panel drive and shutdown
+envelope for the same supply review. The CO₂ vent is a prepayment process
+check. Stop without evidence of both solder and flux clearance.
+
+The 15 blocked groups prevent the full Balanced gate. Keep **both units
+unpowered** pending independent first-energy clearance and serial checks.
+Commissioning, radar fitting and software release remain separate. No
+hardware or firmware changed in this reassessment. No owner decision pending.
+
+**Earlier 17 December · [Engineering continuation](rev-2.0-review-fix-2026-12-17-loop.md)**
 
 Obtain the display controller's drive and shutdown limits first, including
 an intermittent sense contact at J5.3 during cold or repeated updates.
