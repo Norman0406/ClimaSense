@@ -41,7 +41,8 @@ constexpr PowerHistory recovery_state(PowerHistory previous, bool brownout, bool
     }
     if ((software_reset || brownout) && (previous == PowerHistory::LostGrant ||
                            previous == PowerHistory::LostDedicated || previous == PowerHistory::Lockout)) {
-        return previous;
+        // A brownout may have interrupted an attempted restore. Don't retry it again.
+        return brownout ? PowerHistory::Lockout : previous;
     }
     return PowerHistory::Clear;
 }

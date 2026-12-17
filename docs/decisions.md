@@ -2,6 +2,21 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 supply recovery on 17 December 2026
+
+A recognized brownout with a retained USB-C or dedicated charger withdrawal
+marker restricts startup immediately. A failed retry previously left the same
+marker in place and could start the loads repeatedly. A withdrawal between
+two brownouts could also overwrite the first warning. The same marker can
+mean the supply failed before the retry began. In that case we give up one
+retry and require a supply check and full disconnection. Ordinary software
+restart still allows the five-second qualification. See
+[recovery tests](../firmware/test/host/test_source_current.cpp).
+
+This depends on reset classification and compatible retained storage. Revisit
+if the reset handling or storage layout changes. A lost marker, a hardware
+latch and supply collapse before the write need separate electrical checks.
+
 ## Rev 2.0 prototype quantity on 17 December 2026
 
 Norman reduced the next build from five assembled units to **two** to limit

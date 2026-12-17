@@ -305,3 +305,45 @@ TEST(PowerRecovery, RollbackDoesNotRenewTheRetryOrPermitChargerFallback)
     EXPECT_EQ(board::retain_history(board::recovery_state(Brownout, true, false), true), Lockout);
     EXPECT_EQ(board::recovery_state(Lockout, true, false), Lockout);
 }
+
+TEST(PowerRecovery, BrownoutCannotRenewAWithdrawalRetry)
+{
+    using enum board::PowerHistory;
+    using enum board::PowerMode;
+    using enum board::SourceCurrent;
+    for (auto mode : {TypeC, SetupOnly, DedicatedUsbA}) {
+        const auto sample = mode == TypeC ? A3_0 : mode == SetupOnly ? A1_5 : Default;
+        const auto lost = board::on_withdrawal(Clear, mode, false);
+        const auto retry = board::recovery_state(lost, false, true);
+        ASSERT_EQ(retry, mode == DedicatedUsbA ? LostDedicated : LostGrant);
+        board::RecoveryWindow window;
+        for (int t = 0; t < 5'000'000; t += 10'000) {
+            ASSERT_EQ(board::restored_mode(retry, window.feed(sample, t), true, false, false), Restricted);
+        }
+        const auto stable = window.feed(sample, 5'000'000);
+        ASSERT_EQ(board::restored_mode(retry, stable, true, false, false), mode);
+
+        const auto failed = board::recovery_state(board::retain_history(retry, false), true, false);
+        EXPECT_EQ(failed, Lockout);
+        EXPECT_EQ(board::restored_mode(failed, stable, true, false, false), Restricted);
+        const auto retained = board::retain_history(failed, true);
+        EXPECT_EQ(board::recovery_state(retained, false, true), Lockout);
+        EXPECT_EQ(board::recovery_state(retained, true, false), Lockout);
+        EXPECT_EQ(board::recovery_state(retained, false, false), Clear);
+    }
+}
+
+TEST(PowerRecovery, WithdrawalWriteCannotHideASecondBrownout)
+{
+    using enum board::PowerHistory;
+    using enum board::PowerMode;
+    for (auto prior : {Clear, board::PowerHistory{0x11223344}}) {
+        const auto first = board::recovery_state(prior, true, false);
+        ASSERT_EQ(first, Clear);
+        EXPECT_EQ(board::recovery_state(board::retain_history(first, true), true, false), Lockout);
+        for (auto mode : {TypeC, SetupOnly, DedicatedUsbA}) {
+            const auto pending = board::on_withdrawal(first, mode, false);
+            EXPECT_EQ(board::recovery_state(pending, true, false), Lockout);
+        }
+    }
+}
