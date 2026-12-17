@@ -2,6 +2,10 @@
 
 **Rev 2.0 · Hold design · Not frozen · Not ordered**
 
+**Next build · [Two assembled prototypes](../decisions.md#rev-20-prototype-quantity-on-17-december-2026)**
+out of five PCBs. Leave three bare. Earlier five-unit reviews and acceptances
+describe their original scope. Apply the same conditions to both prototypes.
+
 **Gas sensor (U7), 17 December.** [Accepted for five prototypes](../decisions.md#rev-20-gas-sensor-assembly-on-17-december-2026).
 Carry U7PRINT and U7's part of HEIGHT as [one pre-order check](ordering.md#gas-sensor-pre-order-check).
 The finished gap is unverified.
@@ -39,8 +43,7 @@ earlier review. Recheck the exact release files before any freeze.
 
 The [full Balanced pre-order check](rev-2.0-preorder-check-2026-12-16.md) started
 16 December and closed 17 December 2026 on
-`1dd4dc9bba14c0846a867d000f4fef122242ccec`. Keep all five assembled boards on
-hold. **No owner decision is pending.**
+`1dd4dc9bba14c0846a867d000f4fef122242ccec`. The original five-unit review remains on record. Both planned prototypes remain on hold. **No owner decision is pending.**
 
 35 design holds · 7 closed · 8 checks at order · 6 prototype tests · 3 deferred
 

@@ -14,8 +14,9 @@ The reviewer owns technical triage and gives Norman one recommended next action.
   Explain what could fail, how many units could be affected, whether it is repairable at home,
   what the recommendation costs and its drawback. Give one recommendation in ordinary language.
   Never treat silence as acceptance. Record any acceptance with scope and evidence.
-- Norman sets requirements, spending and quantity and decides whether to order. Five assembled
-  units remain the plan. Compare two versus five only with actual quotes, including setup,
+- Norman sets requirements, spending and quantity and decides whether to order. Use the
+  [current prototype plan](current-status.md). Distinguish total PCBs from assembled units.
+  Compare costs only with actual quotes, including setup,
   shipping and the cost of a later batch. Never change quantity automatically.
 
 ## Checking past decisions
@@ -44,9 +45,9 @@ resolve disagreements from evidence and never settle them by vote. If a second m
 is unavailable, state why and what remains uncertain. Apply the prototype decision
 below to the gap. Keep this evidence in the technical appendix.
 
-## Five-prototype decision
+## Prototype decision
 
-Judge whether to risk the first five assembled boards under their intended use.
+Judge whether to risk the planned assembled prototypes under their intended use.
 Production yield qualification and lifetime optimization are outside this decision.
 Keep required checks, maker limits, footprint rules and independent review intact.
 
@@ -57,7 +58,7 @@ For each root cause answer four questions in the technical record.
 2. What supports or contradicts that chain on this candidate? Separate observations,
    specified limits and realistic calculations from assumed extremes. An unknown rate
    does not dismiss a credible hazard. A missing guarantee alone does not establish one.
-3. Would delaying the order prevent a material loss on these five? Name the loss,
+3. Would delaying the order prevent a material loss on this batch? Name the loss,
    whether a prototype test or order check could catch it in time, and the smallest
    evidence or correction that could change the decision.
 4. Would changing the design reduce that risk enough to justify new failure paths,
@@ -176,7 +177,7 @@ Supplier changes require another check and technical changes return to engineeri
 
 ## What Norman sees
 
-Lead with the stage for five prototypes and one recommended action. Group shared
+Lead with the stage, planned assembly count and one recommended action. Group shared
 causes by the loss they could produce. Separate engineering work from the single
 consolidated list of decisions. Say how many decisions require Norman
 (including zero). Give one short paragraph per actual decision, most consequential first.

@@ -17,7 +17,7 @@ approve production or pay. Norman controls those actions.
    the recorded hashes and selected uploads. Stop with **Hold payment** on mismatch,
    missing proof or a design hold. Do not regenerate anything.
 2. Build a short checklist from the final report's supplier conditions and current files.
-   Apply the policy's five-prototype decision to any new discrepancy. Confirm each
+   Apply the policy's prototype decision to any new discrepancy. Confirm each
    acceptance still covers the actual parts, process, quantity and use. Separate
    optional assurances from required evidence. Missing optional information alone
    does not block payment. Stop for contrary evidence or a material scope change

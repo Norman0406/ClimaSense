@@ -32,7 +32,7 @@ with moved copper, by name, against the clause's limits.
 |---|---|---|---|
 
 ## Disposition by root cause
-Apply the policy's five-prototype decision. Count each cause once. Link earlier IDs
+Apply the policy's prototype decision. Count each cause once. Link earlier IDs
 and identify partial resolutions. State the trigger, exposure, evidence for and
 against failure, why delay would or would not protect this batch, and the risk
 of changing the design. For each hold give the smallest action that can lift it.

@@ -9,7 +9,7 @@ Use the [source index](rev-2.0-preorder-evidence-2026-12-16.md#primary-document-
 [final cross-checks](rev-2.0-preorder-evidence-2026-12-16.md#final-challenge)
 with this register. The [order status](current-status.md) and [owner decisions](../decisions.md)
 remain separate. Both [fault paths](../images/rev-2.0/preorder-2026-12-16/fault-paths.svg)
-could affect any of the five units. No physical fault was observed.
+could affect both planned prototypes. No physical fault was observed.
 
 ## What to optimize first
 
@@ -391,7 +391,7 @@ are screening only. No live test, short injection or external fixture qualified.
   Schematic and assembly BOM agree with [R3 470 Ω](https://jlcpcb.com/partdetail/RESI-PTFR0402B470RP9/C478872)
   and [R4 150 Ω](https://jlcpcb.com/partdetail/RESI-PTFR0402B150RP9/C2693064).
   Recheck final mapping before payment. Swapped gives 1.06 V nominal,
-  R3 = 560 Ω gives 3.79 V. Same-looking parts can affect all five.
+  R3 = 560 Ω gives 3.79 V. Same-looking parts can affect both prototypes.
 - Unpowered screen only, disconnected and discharged. With a meter safe
   for the connected ICs, compare settled readings both ways. Across R3,
   across R4 and across C2 call readings X, Y, Z. For a fixed linear shunt
@@ -480,8 +480,8 @@ not require surviving every component fault or buying a particular fixture.
   assume independent joint verification. An open U2.8 remains unspecified.
 - Open R3 or bridged R4 with U2.8 connected can defeat regulation and
   feedback-based OVP. A single bad joint could cost a processor. A shared
-  assembly cause can recur. Stage one unit only after clearance. Other
-  four already assembled share any production error. Stop on anomalies.
+  assembly cause can recur. Stage one unit only after clearance. The second
+  assembly may share a production error. Stop on anomalies.
   Keep pass shorts under FAULT, without counting them twice under FIRST.
 - Retain layout. No evidence for a new converter, paid probe service or
   improvised clamp. Next qualify joint screening and the independent
@@ -1141,7 +1141,7 @@ No routine overstress or batch defect established. Fault likelihood unknown.
 - [Vishay HP pp.7–8 §8.1](../../hardware/rev-2.0/build/reference/crcwhpe3.pdf#page=8)
   at 15–35 °C tests 2.5 × √(P70 × R) for 5 s, nominally 2.62 V
   or 3.125 W here, with allowed change ±0.094 Ω. No safe opening
-  time or installed-board survival guarantee. Screening all five
+  time or installed-board survival guarantee. Screening both
   before first power cannot catch a later short. Require verified
   interruption ahead of C25/L2 for unattended operation. No specific
   trip threshold, circuit or supervised power procedure qualified.
@@ -1686,8 +1686,8 @@ strain limit or flexible termination credit for the fitted parts.
 
 - **[Accepted uncertainty for five prototypes](../decisions.md#rev-20-gas-sensor-assembly-on-17-december-2026) · U7PRINT and U7’s part of HEIGHT.** [SGP41 §5.3](../../hardware/rev-2.0/build/reference/SGP41.pdf#page=19)
   recommends the foil thickness. [SGPxx §7.1](../../hardware/rev-2.0/build/reference/GAS_AN_SGPxx_HandlingAndAssemblyInstructions_D1.pdf#page=3)
-  requires 50–75 µm finished clearance. The shared print could affect all
-  five. Both [Rev 1.0 boards](rev-1.0-bring-up.md) had clean gas sensor
+  requires 50–75 µm finished clearance. The shared print could affect both
+  prototypes. Both [Rev 1.0 boards](rev-1.0-bring-up.md) had clean gas sensor
   X-rays and VOC/NOx readings. Their [paste file](../../hardware/rev-1.0/fab/gerbers/climasense-F_Paste.gtp)
   used 0.55 × 0.40 mm ends and a 1.05 × 1.50 mm centre. Different cuts,
   different mask and no measured gap prevent transferring that result.
@@ -1918,7 +1918,7 @@ for review. No change to the ten nominal Bosch lands.
   width. Wetting only the land would give 37.3 µm with the same metal.
   Neither model bounds the thinnest joint. At 105 µm foil and those
   reduced apertures the release ratio remains 0.736.
-- One process across five units could repeat an open or weak joint.
+- One process across both units could repeat an open or weak joint.
   Startup detection at 0x47 cannot establish mechanical clearance.
   Seek [process evidence before payment](ordering.md#pressure-sensor-clearance)
   covering the actual mask, placement and both vertical limits. A supported

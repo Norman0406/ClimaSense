@@ -62,7 +62,7 @@ Common block, put at the top of every **blind** brief:
 > Identify the manufacturer's recommended circuit and distinguish requirements from
 > examples. Prefer remedies that preserve recommended values. Explain any departure
 > and check its effects on normal use independently of the fault it addresses.
-> Consider the first five assembled prototypes. Describe what triggers the failure,
+> Assess the planned batch of <ASSEMBLED_COUNT> assembled prototypes. Describe what triggers the failure,
 > why it could occur, evidence against it, units exposed and whether recovery is
 > practical. Explain whether a safe prototype test could catch it in time. Identify
 > missing evidence separately from defects. Avoid unsupported chains of faults.
@@ -182,7 +182,7 @@ Keep the base verdicts and reasoning out of the verifier briefs.
 > Write `<RUN>/findings/verify-<area>-<batch>.md`, one section per finding.
 > Findings: <each finding as written by its finder, with its ID, without your opinion>
 
-The lead applies the review policy's five-prototype decision after blind verification.
+The lead applies the review policy's prototype decision after blind verification.
 Preserve uncertainty in the evidence. A label alone never creates a hold or owner decision.
 
 ## Red team (phase 9), model M1, then M2 in the next round

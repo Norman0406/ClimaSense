@@ -113,11 +113,11 @@ the current BOM, board and placement file before payment.
 **Before submitting the order**, revisit the [gas sensor assembly question](#gas-sensor-pre-order-check).
 
 1. Select the Gerber ZIP, BOM and CPL together from the **future frozen set** in [current status](current-status.md). Check SHA-256 of the three actual attachments against that review. Stop at any mismatch. Counts alone cannot identify them. The development files at `35c333c` cover 127 × 34 mm, **55 BOM lines and 110 top placements per board**. Match every designator once across the BOM and CPL. Check every line for five assemblies plus spares, including ten fitted TPS25200 switches (U13 and U14) and the orderable quantity and minimum for the CO₂ sensor (U6, C3659362).
-2. Select Standard assembly, top only, five of five, a uniform 0.10 mm stencil and manual confirmation of both production data and placement. Disable automatic approval and include the two reviewed remarks below.
+2. Select Standard assembly, top only, two of five, a uniform 0.10 mm stencil and manual confirmation of both production data and placement. Disable automatic approval and include the two reviewed remarks below.
 3. Before payment, resolve the [pressure sensor clearance](#pressure-sensor-clearance) and check the Gerbers and first placement preview. Establish Sensirion product number **3.000.960** for C3659362 from the label or an unambiguous supplier answer. Check the cap marking as described below. Resolve stock, price, advance terms and any required later stop before committing funds.
 4. Compare the returned production data before production release. Check the engineer's final placement picture before approving assembly. Stop for any discrepancy. Leave J6 empty for Norman.
 
-**Earlier decisions.** JLCPCB remains the supplier for all five assembled boards. The [12 December review](rev-2.0-preorder-check-2026-12-12.md) and [13 December delta](rev-2.0-preorder-check-2026-12-13-delta.md) cover earlier circuits. Their file sets and conclusions cannot clear the current design.
+**[Next build](../decisions.md#rev-20-prototype-quantity-on-17-december-2026).** At JLCPCB verify PCB quantity **5** and PCBA quantity **2**. Leave three bare. Stop if the quote changes these quantities or the assembly process. The [12 December review](rev-2.0-preorder-check-2026-12-12.md) and [13 December delta](rev-2.0-preorder-check-2026-12-13-delta.md) cover earlier circuits. Their file sets and conclusions cannot clear the current design.
 
 **Direct USB power since 2026-12-13.** Earlier instructions about U10, R23, R24, C29, C33, C36 and R31 no longer apply. Check the input, converter, inductor and sensor regulator by their actual numbers C1855726 (U1, data protection), C3032935 (U2), C3151182 (L1) and C5151474 (U3). The saved drawings require 270° corrections for U1, U2 and U3, yielding 180°, 90° and 180° respectively in this CPL. Keep U1's documented mean-offset check. The L1 pitch was corrected after the 14 December review began. Verify the two lands individually. Earlier drawing matches and generic archive examples do not identify a cleared set.
 
@@ -133,7 +133,7 @@ Use `fetch_jlc.py` during the authorized review to request current drawings for 
 
 **Earlier file checks, before the supply split.** On 2026-12-14 the files were regenerated for the panel supply through C17 (`C17_FEED`, [`rev-2.0.md`](rev-2.0.md)) and, later that day, for U3's new part number (SGM2210-3.3, C5151474, angle 180 in the placement file; the copper the same, the same seed laying every track and via where it was), from a full routing run (seed 6) on which `check_pcb.py --require-routed` and `audit_pcb.py` pass, and read back by `check_fab.py`: 41 BOM lines, 81 parts, 247 vias, 259 plated holes and 4 slots; they agree with the board. Before that, written on 2026-12-13 for the board with C36 and R31 (the damped capacitor on `+5V`, [`../decisions.md`](../decisions.md)), from a full routing run on which `check_pcb.py --require-routed` and `audit_pcb.py` pass, and read back by `check_fab.py` with JLCPCB's footprints of all 43 part numbers: 43 BOM lines, 85 parts, 253 vias, 265 plated holes and 4 slots; every pad of JLCPCB's drawings lands on ours (largest offset between pad centres 0.168 mm, L1). `C858654.json` (R31) was saved on 2026-12-13 from a browser, because EasyEDA's server refused the script again (HTTP 403); its SHA-256 is that of the page (`ed7ab1ce…85f6`). **R31 on the order day:** EasyEDA's library tags C858654 "Pre-ordered RLCs", while JLCPCB's parts search showed 11,800 in stock on 2026-12-13: look at its line in the BOM step, as at the SCD41's. Looked up later that day: JLCPCB's own part page lists C858654 as an ordinary stocked extended part (11,803 in stock, minimum 1, "Add to My Part Lib for Assembly"), without the "Pre-order" button that the SCD41's page carries (C3659294: 47 in stock and "Pre-order" that day). The tag is a label of EasyEDA's library, not an ordering state. The paragraph that follows is the state before the two parts (the radar board with the lands inside their makers' ranges and the solder mask opened 0.05 mm round the lands of the chip parts, U1, U3, Q1, D1, the sensors U5, U11 and U12, the two inductors and J5's contact lands, written on 2026-12-12, [`footprints.md`](footprints.md#lands-inside-their-makers-ranges-2026-12-12) and [the section after it](footprints.md#solder-mask-round-the-chip-parts-lands-2026-12-12)): written by `gen_fab.py` from a full routing run (`check_pcb.py --require-routed` and `audit_pcb.py` pass) and read back by `check_fab.py` with JLCPCB's footprints of all 42 part numbers (written again that day in the closing runs of the pre-order check, the last with R29 and R30 at 100 Ω, R10's and R11's part number: 43 part numbers until then): they agree with the board, the USB connector judged by its pegs and shell legs (below). The footprints it read are 42 of the 45 files in `hardware/rev-2.0/jlc/`, fetched on 2026-12-09, `C25778.json` (R28) on 2026-12-12; `C25781.json` and `C25105.json`, R28's and R29 and R30's part numbers before the pre-order check, are no longer read, and `C3659362.json` is the SCD41's alternative (below; fetched 2026-12-12); the check names a missing file and fails instead of passing the part. If the board changes again, both have to run again before anything is uploaded. Before (2026-12-11, the makers' lands at the top of their ranges, [`footprints.md`](footprints.md#lands-by-the-makers-drawings-2026-12-11)): written and checked the same way, with the same result. Before that (the overnight review of 2026-12-10, [`../../REVIEW-2026-12-10.md`](../../REVIEW-2026-12-10.md)): written by `gen_fab.py` from a full routing run (seed 12; `check_pcb.py --require-routed` and `audit_pcb.py` pass) and read back by `check_fab.py` with JLCPCB's footprints of all 42 part numbers: they agree with the board. If the board changes again, both have to run again before anything is uploaded. Before the radar (second pre-order check, 2026-12-08, morning): written by `gen_fab.py` from the closing board (a full routing run, seed 4; `check_pcb.py --require-routed` and `audit_pcb.py` pass) and read back by `check_fab.py` with JLCPCB's footprints of all 39 part numbers: they agree with the board. Written again the same day for the serial number's field on the back silkscreen (a full run, seed 4 again: the same 779 tracks and 217 vias, only the field added; the board check, the audit and `check_fab.py` pass; parts list and placement file unchanged). **Written again on 2026-12-13:** for the board without ground pours beside the radar (commit `fb15cdd`), and once more that day for U3's rotation of 90 in the placement file ("Until 2026-12-13 two did not" below; only U3's line changed, the Gerbers only in their dates, and `check_fab.py` passes). If the board changes again, both have to run again before anything is uploaded.
 
-**Stock on the day.** Recheck every line for five sets plus actual assembly losses and any minimum or advance terms. The [review snapshot](rev-2.0-preorder-evidence-2026-12-14.md) covers the planning quantities only. Pay particular attention to the discontinued microphone (U11), USB protector (U1), converter (U2), CO₂ sensor (U6) and display socket (J5). No allocation is assumed.
+**Stock on the day.** Recheck every line for two complete BOM sets plus actual assembly losses and any minimum or advance terms. The [review snapshot](rev-2.0-preorder-evidence-2026-12-14.md) covers the planning quantities only. Pay particular attention to the discontinued microphone (U11), USB protector (U1), converter (U2), CO₂ sensor (U6) and display socket (J5). No allocation is assumed.
 
 **Capacitor identity.** Compare every capacitor row directly with the frozen BOM, including the two 100 nF USB input bypasses C34 and C37 and soft-start capacitor C39. Stop on a mismatch pending review of fit, voltage, dielectric and effective capacitance. Check the series pairs C42/C46 and C45/C47 separately. The eleven pairs are C15850 CL21A106KAYNNNE, C45783 CL21A226MAQNNNE, C96446 CL10A106MA8NRNC, C98192 CL21A475KBQNNNE, C1525 CL05B104KO5NNNC, C52923 CL05A105KA5NQNC, C15849 CL10A105KB8NNNC, C913904 CL10A225KB8NNNC, C1779 CL21A475KAQNNNE, C155422 CL05B104KA5NNNC, C318576 CL05B103KA5NNNC.
 
@@ -142,7 +142,7 @@ Use `fetch_jlc.py` during the authorized review to request current drawings for 
 ### Humidity sensor pre-order check
 
 - [ ] Before payment verify the [accepted scope](../decisions.md#rev-20-humidity-sensor-assembly-on-17-december-2026)
-  covers five SHT45-AD1B-R2 sensors (U5, C5221601). Check four 0.50 × 0.30 mm
+  covers both SHT45-AD1B-R2 sensors (U5, C5221601). Check four 0.50 × 0.30 mm
   prints on 0.10 mm foil, 0.60 × 0.40 mm mask openings and no centre pad
   or paste. Review available evidence for the 50–75 µm body clearance.
   Missing height data alone is covered. Stop for changes or contrary evidence.
@@ -150,13 +150,13 @@ Use `fetch_jlc.py` during the authorized review to request current drawings for 
 ### Gas sensor pre-order check
 
 - [ ] Check that the [accepted risk](../decisions.md#rev-20-gas-sensor-assembly-on-17-december-2026)
-  still covers the five boards, U7 and the specified mask and paste process.
+  still covers both assemblies, U7 and the specified mask and paste process.
   Record any supplier response. Stop for review if JLCPCB reports an issue
   or changes the process. An unanswered optional inquiry alone adds no hold.
 
 Optional question for JLCPCB before submission
 
-> For five ENIG boards with Standard PCBA, can you preserve our 0.10 mm
+> For Standard PCBA on two of five ENIG boards, can you preserve our 0.10 mm
 > stencil and enlarged paste apertures for SGP41-D-R4 (U7, C3659325)?
 > Do you have process data or a measurement method for Sensirion’s
 > 50–75 µm clearance between the package body and the highest surface
@@ -168,7 +168,7 @@ Optional question for JLCPCB before submission
 Check the BMP581 (U8, C5362283) on the lower sensor island against the
 [Bosch limits and calculation](rev-2.0-system.md#pressure-sensor-assembly-margin).
 Before payment confirm the [accepted uncertainty](../decisions.md#rev-20-pressure-sensor-assembly-on-17-december-2026)
-still applies to these five prototypes.
+still applies to both prototypes.
 
 - Review available process or section data for ≥25 µm solder height and
   ≥50 µm body-to-PCB gap after reflow. Record the reference surfaces.
@@ -183,7 +183,7 @@ still applies to these five prototypes.
   [lateral placement margin and drawing difference](rev-2.0-system.md#pressure-sensor-assembly-margin) before commitment.
 - Before release verify the actual mask and all ten 0.300 × 0.325 mm prints
   at 0.50 mm pitch on 0.10 mm foil. Stop for resized or shifted cuts,
-  overprint or a changed process. Check hidden joints on all five boards.
+  overprint or a changed process. Check hidden joints on both assemblies.
 
 ### Stencil selection evidence
 
@@ -262,7 +262,7 @@ Why, from JLCPCB's pages as read on 2026-12-04 (sources in the pre-order check):
 
 ### Assembly options
 
-- Standard, top side, **5 of 5**, "Confirm parts placement" with "do not confirm automatically".
+- Standard, top side, **2 of 5**, "Confirm parts placement" with "do not confirm automatically".
 - **Stencil thickness 0.10 mm** for assembly. Confirm availability, cost and actual cuts before commitment.
 - **U7 paste.** [Sensirion’s SGP41 datasheet, §5.4](https://sensirion.com/media/documents/5FE8673C/61E96F50/Sensirion_Gas_Sensors_Datasheet_SGP41.pdf#page=19) recommends no-clean Type 3 paste under IPC J-STD-005A. [JLCPCB’s assembly terms, §4.3](https://jlcpcb.com/help/article/terms-and-conditions-of-jlcpcb-assembly-service) specify no-clean paste. If a paste specification is supplied for the line, check the powder grade against Type 3 and record any difference. The grade is otherwise unknown. This adds no hold to the order.
 - **Remark.** The previous open joints involved a BMP580 on Rev 1.0. Specify the current BMP581 and its [clearance requirements](#pressure-sensor-clearance).

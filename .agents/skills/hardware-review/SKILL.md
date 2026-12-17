@@ -18,7 +18,7 @@ uploads or orders. Work in a disposable copy for checks that write.
    decisions, even when the decision text and component are unchanged. Run applicable schematic, routed
    board, audit and fabrication checks where possible. Record missing inputs and skipped checks.
 3. Try to disprove each consequential concern with an independent calculation, drawing or
-   file comparison. Merge duplicates and apply the policy's five-prototype decision
+   file comparison. Merge duplicates and apply the policy's prototype decision
    and proportionate fault protection test. Check the manufacturer's recommended
    circuit first. Report the original risk
    separately from any uncertainty a safeguard creates in normal use. State whether

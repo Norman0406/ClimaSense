@@ -2,6 +2,15 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 prototype quantity on 17 December 2026
+
+Norman reduced the next build from five assembled units to **two** to limit
+assembly costs at risk after extensive design changes. Keep the planned five
+PCBs and leave three bare. No later assembly or purchase is authorized.
+Review both units for shared failures. Prior risk acceptances retain their
+original limits and conditions. Recheck them if the smaller run changes the
+process or parts. Obtain a fresh quote before relying on any cost comparison.
+
 ## Rev 2.0 humidity sensor assembly on 17 December 2026
 
 Norman accepts the unverified 50–75 µm body clearance for the five SHT45
@@ -281,7 +290,7 @@ up for review, without inventing missing evidence or retroactive approvals.
 | Programming | **Native USB** of the ESP32-C6 via the USB-C port; OTA over Wi-Fi once deployed | No USB-UART bridge. BOOT + RESET always recovers the board over USB. |
 | Debug access | **UART0 on three unpopulated header holes, a five-hole header on the sensor side, four supply test pads** | Decided 2026-11-20, replacing "none beyond USB" of the day before. The first boards may not work, and with USB as the only access a dead USB port would have meant no way to flash them or read a boot message. The sensor header lets another microcontroller use the sensors if the ESP32 side fails. Nothing is populated, so the parts list is unchanged. A Tag-Connect footprint stays dropped. Details in [`hardware/schematic.md`](hardware/schematic.md). |
 | Power | **USB-C only** | Battery is a possible separate later variant. |
-| Quantity | **At least 5 boards**; the first order assembles 2 of 5 | Decided 2026-11-20: the first two boards prove the design before the rest is built. Revision 2.0: five boards, all five assembled (Norman, 2026-12-04), after a check of the design before the order ([`hardware/rev-2.0-preorder-check.md`](hardware/rev-2.0-preorder-check.md)). |
+| Quantity | **At least 5 boards**; the first order assembles 2 of 5 | Decided 2026-11-20: the first two boards prove the design before the rest is built. Revision 2.0: [assemble two of five](#rev-20-prototype-quantity-on-17-december-2026), superseding the five-assembly plan of 2026-12-04, after a check of the design before the order ([`hardware/rev-2.0-preorder-check.md`](hardware/rev-2.0-preorder-check.md)). |
 | Assembly | Full PCBA at JLCPCB | No hand soldering. |
 | Enclosure | **Deferred**; a 3D-printed case is expected later | The device hangs on a wall in landscape, USB cable down, components facing the room (decided 2026-11-19; an earlier note said it lies flat). |
 | Desk use | **An easel that hangs in the case's two keyholes** (Norman, 2026-12-06), for the revision 2.0 case; the wall stays the usual place. Drawn, not printed: [`hardware/rev-2.0-case.md`](hardware/rev-2.0-case.md#desk-easel) | The case stays as it is and keeps its orientation (landscape, USB down), so the heat still rises away from the SHT45 and the firmware needs no change. Not chosen: a cradle the case drops into (its ledges sit at the bottom wall's vents, and a pull on the cable lifts the case out), a second back shell with a foot (a unit is then for the desk or for the wall, and the foot does not print flat with the back plate). Ruled out: a fold-out leg (the case would rest on its bottom edge, where the plug is), standing on a short end (cable from the side, new screens, and with the sensors up the electronics' heat rises into them). |

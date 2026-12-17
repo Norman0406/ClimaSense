@@ -91,7 +91,9 @@ rule, the "named source" rule may only be applied more strictly).
 **Scope and authority.** The lead records current requirements and approval boundaries
 from Norman's instructions, project rules and decision log with their sources. Preserve
 mandated parts and functions, outline, installation, supply and assembly requirements,
-order quantity and budget. Report unsuitable mandated parts with a proposed alternative.
+order quantity and budget. Record total PCBs and assembled units separately.
+Fill `<ASSEMBLED_COUNT>` in blind briefs from the current build plan. Use that
+count for component demand plus supplier spares. Report unsuitable mandated parts with a proposed alternative.
 Same-function value, rating or package changes still require the keep rule. A recorded
 engineering choice can be challenged. Approval establishes intent, never correctness.
 Keep prior conclusions, risk acceptances and proposed solutions out of blind briefs.
@@ -393,7 +395,7 @@ or a calculation. Priorities:
 Case fit is C unless only the board can solve it (then A).
 
 Before phase 8 merge duplicates, resolve conflicts and apply the review policy's
-five-prototype decision to every cause, including carried findings. Record one
+prototype decision to every cause, including carried findings. Record one
 disposition per cause. Independently investigate uncertain high-impact claims.
 Keep claim truth and order impact separate. An unproven claim stays unproven.
 Explain the credible loss that warrants delay or why a bounded prototype test,

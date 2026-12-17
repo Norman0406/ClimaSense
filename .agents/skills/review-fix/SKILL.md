@@ -15,6 +15,7 @@ blind reviewers, finding verifier, red team), **`checklist.md`** (only the secti
 of `agents.md` names, for the reviewers' briefs), the **keep rule**, **"Run folder and state"**,
 **phase 3**'s export rules, **"Delta mode" → "The delta map"** and **phase 8**'s rules for fixing
 (all in its `SKILL.md`). Where this page says something else, this page applies.
+Fill `<ASSEMBLED_COUNT>` from the current prototype plan in the shared briefs.
 
 You run **unattended**: decide, act, and write down what you decided and why.
 After independent work, reconcile every reviewer's datasheet findings with the system
@@ -100,7 +101,7 @@ Take out the planted faults and count them. Give every remaining finding a prior
 finding goes to a finding verifier. Defer C unless material evidence warrants escalation.
 Group related concerns by failure mode. Assess the entire affected system and distinguish
 optional configurations. Check primary evidence, challenge assumptions and give each cause
-one policy disposition. Apply the policy's five-prototype decision and proportionate
+one policy disposition. Apply the policy's prototype decision and proportionate
 fault protection test before fixing anything. Prefer fixes that retain the
 manufacturer's recommended values.
 If a safeguard lacks proof of normal operation, skip that fix and retain the
