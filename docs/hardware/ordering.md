@@ -221,6 +221,27 @@ Not found, and marked as such: whether an upgraded part was ever sold under the 
 
 **Earlier file sets** (2026-12-12, after the pre-order check of that day): the board and its copper, holes, mask, paste and silkscreen as in the next sentence, the Gerber and drill files unchanged in content by the check's last change; **42 part types, 83 parts**, all on the top (15 basic, 27 extended): R29 and R30 are on R10's and R11's line now (C25076, 100 Ω, four to a board), the line of C25105 (33 Ω) is gone; R28 is C25778 (330 kΩ). Before that change, the same day (the lands inside their makers' ranges and the solder mask opened 0.05 mm round the lands of the chip parts, U1, U3, Q1, D1, the sensors U5, U11 and U12, the two inductors and J5's contact lands): 127 × 34 mm; 265 plated holes of 0.3 mm (one per via; the count changes with every routing run; 261 that night, before the mask margin), 12 plated holes of 1.1 mm (J6, the radar module's, fitted by Norman; 1.0 mm until the pre-order check of 2026-12-12), 4 plated slots (USB shell: the rear two 0.6 × 1.7 mm, the front two 0.6 × 1.4), 13 unplated holes (1 × 0.5 mm, 2 × 0.6, the USB connector's pegs, 4 × 0.9, 2 × 2.2, 4 × 3.2); the parts list unchanged, 43 part types and 83 parts; in the placement file the 37 parts that moved by up to 0.08 mm. On 2026-12-11 (the makers' lands): 266 plated holes of 0.3 mm; the front slots 0.6 × 1.4 mm, which were 0.6 × 1.2, and the pegs' holes 0.6 mm, which were 0.65; in the placement file J1's centre and the fourteen resistors that moved by 0.01 mm. On 2026-12-09 (the radar board after the minor points: C5 22 µF, R29 and R30): 127 × 34 mm; 261 plated holes of 0.3 mm (one per via; the count changes with every routing run; 259 before TP27 and TP28), 12 plated holes of 1.0 mm (J6, the radar module's, fitted by Norman), 4 plated slots (USB shell), 13 unplated holes (as below); 43 part types, 83 parts, all on the top (16 basic, 27 extended, 2 of them preferred: C36871, C25774). R29 and R30 are C25105 (33 Ω, 0402), a basic part new on 2026-12-09: tick its line and check its stock with the others on the day. On 2026-12-10, before them: 42 part types, 80 parts (15 basic). J6, the 28 test pads on the back, the mounting and frame holes and the panel are in neither the parts list nor the placement file. Before the radar: 103 × 34 mm; 225 plated holes of 0.3 mm, 4 plated slots (USB shell), 13 unplated holes (1 × 0.5 mm, the microphone's sound port; 2 × 0.65, 4 × 0.9, 2 × 2.2, 4 × 3.2 mm); 43 part types, 83 parts, all on the top (16 basic, 27 extended parts; since 2026-12-08 with C96446 for C3 and C15, a basic part, and C913904 for C24 and C98192 for C26, extended: 5,423,817, 362,346 and 298,421 in stock on JLCPCB's part pages that day; and C43534 for R23, 71.5 kΩ, extended, 110,500 in stock at LCSC that day; R26, R27 (C25741) and C32, C33 (C1525) are part numbers the board had already). The 24 test pads on the back, the mounting and frame holes and the panel are in neither the parts list nor the placement file.
 
+### Cold inspection records
+
+Before committing to assembly, agree in writing how the supplier will deliver
+the evidence for the [unpowered checks](rev-2.0-unpowered.md). Send the following
+request alongside the assembly remark during authorized supplier review.
+
+- For both serials, provide the actual feeder or reel loading records for U2,
+  R3, R4, R18, R42 and R43 tied to the placements and production lot.
+- Provide individual joint evidence for U15 corners and central pins 5 and 6,
+  including clearance between pins 3 and 5 and the joint on pin 7. Include
+  the regulator feedback lead U2 pin 8, both underside terminations of L2,
+  the ramp parts R43 and C43 and all 24 J5 tails. Supply the requested sensor
+  X-rays with board identification. Agree the method and review sample detail
+  for hidden joints before commitment.
+
+A placement preview cannot show the loaded reels or actual solder joints.
+If the evidence is unavailable or ambiguous, stop for engineering review.
+Refer added charges to Norman before commitment. Keep both boards unpowered
+until the records and physical inspection have been reviewed and separate
+first-power clearance is in place.
+
 ### Board options
 
 - 2 layers, 127 × 34 mm (103 × 34 before the radar), 1.6 mm, **ENIG**, quantity 5. **Outer copper weight: 1 oz**, JLCPCB's default for two layers (named 2026-12-13, pre-order check, delta run): every resistance and heat figure of the project takes it, and with 2 oz JLCPCB's least mask dam is 0.20 mm, above the 0.10 mm dams at the input protection switch (U15).
