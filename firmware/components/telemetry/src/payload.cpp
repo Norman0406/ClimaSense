@@ -29,7 +29,7 @@ struct ValueInfo {
 // diagnostic and switched off, and the device page shows one temperature. Home Assistant's
 // sound_pressure class takes "dB" or "dBA"; the levels are A-weighted, so "dBA". The IR values have
 // no class: Home Assistant has none for them.
-constexpr std::array<ValueInfo, 48> kValues{{
+constexpr std::array<ValueInfo, 51> kValues{{
     // The state message.
     {"temperature_c", "Temperature", "°C", "temperature", false},
     {"humidity_pct", "Humidity", "%", "humidity", false},
@@ -46,6 +46,7 @@ constexpr std::array<ValueInfo, 48> kValues{{
     {"sht45_temperature_c", "SHT45 temperature", "°C", "temperature", true, false},
     {"sht45_humidity_pct", "SHT45 humidity", "%", "humidity", true, false},
     {"sht45_samples", "SHT45 samples", nullptr, nullptr, true, false},
+    {"sht45_failures_last_60", "SHT45 failures in last 60 attempts", nullptr, nullptr, true, false},
     {"scd41_co2_ppm", "SCD41 CO2", "ppm", "carbon_dioxide", true, false},
     {"scd41_age_s", "SCD41 reading age", "s", "duration", true, false},
     {"scd41_temperature_c", "SCD41 temperature", "°C", "temperature", true, false},
@@ -68,6 +69,8 @@ constexpr std::array<ValueInfo, 48> kValues{{
     {"sht45_failures_total", "SHT45 failed readings", nullptr, nullptr, true, false, Part::All, true},
     {"scd41_failures_total", "SCD41 failed readings", nullptr, nullptr, true, false, Part::All, true},
     {"sgp41_failures_total", "SGP41 failed readings", nullptr, nullptr, true, false, Part::All, true},
+    {"sgp41_uncompensated_total", "SGP41 uncompensated readings", nullptr, nullptr, true, false, Part::All, true},
+    {"sgp41_sht45_fallback_total", "SGP41 readings after SHT45 failure", nullptr, nullptr, true, false, Part::All, true},
     {"bmp58x_failures_total", "BMP58x failed readings", nullptr, nullptr, true, false, Part::All, true},
     {"veml6031_failures_total", "VEML6031X00 failed readings", nullptr, nullptr, true, false, Part::Light, true},
     {"rail_recoveries_total", "Sensor rail recoveries", nullptr, nullptr, true, false, Part::All, true},
@@ -375,6 +378,7 @@ std::string diag_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     if (s.temperature_mc) add_number(out, "sht45_temperature_c", fixed(*s.temperature_mc, 1000, 3));
     if (s.humidity_mpercent) add_number(out, "sht45_humidity_pct", fixed(*s.humidity_mpercent, 1000, 3));
     add_number(out, "sht45_samples", std::to_string(s.sht45_samples));
+    add_number(out, "sht45_failures_last_60", std::to_string(s.sht45_failures_last_60));
     if (s.co2_ppm) add_number(out, "scd41_co2_ppm", std::to_string(*s.co2_ppm));
     if (s.co2_age_s) add_number(out, "scd41_age_s", std::to_string(*s.co2_age_s));
     if (s.scd41_temperature_mc) add_number(out, "scd41_temperature_c", fixed(*s.scd41_temperature_mc, 1000, 3));
@@ -405,6 +409,8 @@ std::string diag_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     add_number(out, "sht45_failures_total", std::to_string(s.counters.sht45_failures));
     add_number(out, "scd41_failures_total", std::to_string(s.counters.scd41_failures));
     add_number(out, "sgp41_failures_total", std::to_string(s.counters.sgp41_failures));
+    add_number(out, "sgp41_uncompensated_total", std::to_string(s.sgp41_uncompensated_total));
+    add_number(out, "sgp41_sht45_fallback_total", std::to_string(s.sgp41_sht45_fallback_total));
     add_number(out, "bmp58x_failures_total", std::to_string(s.counters.bmp58x_failures));
     if (s.status.veml6031) add_number(out, "veml6031_failures_total", std::to_string(s.counters.veml6031_failures));
     add_number(out, "rail_recoveries_total", std::to_string(s.counters.rail_recoveries));

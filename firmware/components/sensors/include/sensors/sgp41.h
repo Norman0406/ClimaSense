@@ -145,6 +145,16 @@ public:
     static constexpr uint16_t kDefaultHumidityTicks = 0x8000;
     static constexpr uint16_t kDefaultTemperatureTicks = 0x6666;
 
+    // The default pair disables compensation even if a live reading rounded to it.
+    enum class Compensation { Live, DefaultPair, MissingHumidity };
+    static constexpr Compensation compensation(uint16_t rh, uint16_t t, bool missing_humidity)
+    {
+        if (rh != kDefaultHumidityTicks || t != kDefaultTemperatureTicks) {
+            return Compensation::Live;
+        }
+        return missing_humidity ? Compensation::MissingHumidity : Compensation::DefaultPair;
+    }
+
     explicit Sgp41(I2cBus &bus) : bus_(bus) {}
 
     // Compensation arguments: the inverse of the SHT4x conversion formulas, clamped.

@@ -358,17 +358,79 @@ TEST(Snapshot, Co2CarriesOverUntilItIsTooOld)
     EXPECT_FALSE(too_old.scd41_humidity_mpercent);
 }
 
+TEST(Snapshot, FailureTotalsAgreeBeforeTheEndOfTheTick)
+{
+    sensors::SnapshotBuilder b;
+    sensors::SensorCounters counters;
+    counters.sht45_failures = 4;
+    counters.rail_recoveries = 2;
+    b.set_counters(counters);
+    b.failed_temperature_humidity(5);
+    const auto during = b.take(1);
+    EXPECT_EQ(during.sht45_failures_last_60, 1u);
+    EXPECT_EQ(during.counters.sht45_failures, 5u);
+    EXPECT_EQ(during.counters.rail_recoveries, 2u);
+    b.set_gas_raw(30000, 15000, sensors::Sgp41::Compensation::MissingHumidity);
+    const auto after = b.take(1);
+    EXPECT_EQ(after.sgp41_sht45_fallback_total, 1u);
+    EXPECT_EQ(after.counters.sht45_failures, 5u);
+    counters.sht45_failures = 5;
+    b.set_counters(counters);
+    EXPECT_EQ(b.take(2).counters, counters);
+}
+
+TEST(Snapshot, IntermittentHumidityFailuresExpireByAttemptAcrossPublishes)
+{
+    sensors::SnapshotBuilder b;
+    for (int n = 0; n < 2; ++n) {
+        b.failed_temperature_humidity(n + 1);
+        for (int i = 0; i < 29; ++i) {
+            b.add_temperature_humidity(21'000, 50'000);
+        }
+        const auto s = b.take(30 * (n + 1));
+        EXPECT_EQ(s.sht45_samples, 29u);
+        EXPECT_EQ(s.sht45_failures_last_60, static_cast<uint32_t>(n + 1));
+    }
+    EXPECT_EQ(b.take(900).sht45_failures_last_60, 2u);  // no attempts during a pause
+    b.add_temperature_humidity(21'000, 50'000);
+    EXPECT_EQ(b.take(901).sht45_failures_last_60, 1u);
+    for (int i = 0; i < 61; ++i) {
+        b.failed_temperature_humidity(i + 3);
+    }
+    const auto s = b.take(962);
+    EXPECT_EQ(s.sht45_failures_last_60, 60u);
+    EXPECT_FALSE(s.temperature_mc);
+    EXPECT_FALSE(s.humidity_mpercent);
+}
+
+TEST(Snapshot, UncompensatedGasReadingsDistinguishHumidityFailuresFromIntentionalDefaults)
+{
+    sensors::SnapshotBuilder b;
+    using sensors::Sgp41;
+    b.failed_temperature_humidity(1);  // no completed gas reading during conditioning
+    EXPECT_EQ(b.take(1).sgp41_uncompensated_total, 0u);
+    b.set_gas_raw(30000, 15000, Sgp41::compensation(0x8000, 0x6666, true));
+    b.set_gas_raw(30000, 15000, Sgp41::compensation(0x8000, 0x6666, false));
+    b.set_gas_raw(30000, 15000, Sgp41::compensation(0x8001, 0x6666, false));
+    b.set_gas_raw(30000, 15000, Sgp41::compensation(0x8000, 0x6667, false));
+    EXPECT_EQ(b.take(5).sgp41_uncompensated_total, 2u);
+    const auto s = b.take(10);
+    EXPECT_FALSE(s.voc_raw);
+    EXPECT_EQ(s.sgp41_uncompensated_total, 2u);
+    EXPECT_EQ(s.sgp41_sht45_fallback_total, 1u);
+}
+
 TEST(Snapshot, GasIndexIsLeftOutWhileStartingAndAfterAQuietWindow)
 {
     sensors::SnapshotBuilder b;
-    b.set_gas_raw(30'112, 15'004);
+    b.set_gas_raw(30'112, 15'004, sensors::Sgp41::Compensation::Live);
     b.set_gas_index(0, 0);  // blackout
     auto s = b.take(60);
     EXPECT_FALSE(s.voc_index);
     EXPECT_FALSE(s.nox_index);
     EXPECT_EQ(s.voc_raw, 30'112);  // the raw signals are there from the start
     EXPECT_EQ(s.nox_raw, 15'004);
-    b.set_gas_raw(29'874, 15'212);
+    b.set_gas_raw(29'874, 15'212, sensors::Sgp41::Compensation::Live);
     b.set_gas_index(104, 1);
     s = b.take(120);
     EXPECT_EQ(s.voc_index, 104);
@@ -425,12 +487,15 @@ TEST(Payload, DiagJsonNamesEveryReadingAfterItsSensor)
     s.bmp58x_samples = 59;
     s.status = {sensors::SensorState::Ok, sensors::SensorState::Unknown, sensors::SensorState::Retrying,
                 sensors::SensorState::Failed, std::nullopt, std::nullopt};
+    s.sht45_failures_last_60 = 2;
+    s.sgp41_uncompensated_total = 4;
+    s.sgp41_sht45_fallback_total = 1;
     s.counters = {3, 1, 0, 120, 9, 2};  // the light sensor's 9 is not sent: this board has none
     const std::string json = telemetry::diag_json(
         s, {"climasense-a1b2c3", "Living room", "2026-11-20T14:05:00+01:00", -58, 3600, nullptr, 4, 7});
     EXPECT_EQ(json,
               "{\"id\":\"climasense-a1b2c3\",\"name\":\"Living room\",\"time\":\"2026-11-20T14:05:00+01:00\","
-              "\"sht45_temperature_c\":22.412,\"sht45_humidity_pct\":45.200,\"sht45_samples\":60,"
+              "\"sht45_temperature_c\":22.412,\"sht45_humidity_pct\":45.200,\"sht45_samples\":60,\"sht45_failures_last_60\":2,"
               "\"scd41_co2_ppm\":812,\"scd41_age_s\":140,\"scd41_temperature_c\":23.184,\"scd41_humidity_pct\":39.615,"
               "\"scd41_samples\":12,"
               "\"sgp41_voc_index\":104,\"sgp41_nox_index\":1,\"sgp41_voc_raw\":29874,\"sgp41_nox_raw\":15212,"
@@ -439,6 +504,7 @@ TEST(Payload, DiagJsonNamesEveryReadingAfterItsSensor)
               "\"sht45_state\":\"ok\",\"scd41_state\":\"unknown\",\"sgp41_state\":\"retrying\","
               "\"bmp58x_state\":\"failed\","
               "\"sht45_failures_total\":3,\"scd41_failures_total\":1,\"sgp41_failures_total\":0,"
+              "\"sgp41_uncompensated_total\":4,\"sgp41_sht45_fallback_total\":1,"
               "\"bmp58x_failures_total\":120,\"rail_recoveries_total\":2,"
               "\"wifi_disconnects_total\":4,\"mqtt_disconnects_total\":7,"
               "\"rssi_dbm\":-58,\"uptime_s\":3600}");
@@ -543,8 +609,10 @@ TEST(Payload, MissingValuesAreLeftOutNotZero)
     EXPECT_THAT(json, HasSubstr("\"sht45_samples\":0"));  // counts are always sent: 0 is the news
     EXPECT_THAT(json, HasSubstr("\"scd41_samples\":0"));
     EXPECT_THAT(json, HasSubstr("\"bmp58x_samples\":0"));
+    EXPECT_THAT(json, HasSubstr("\"sht45_failures_last_60\":0"));
     // So are the counters, which count since start: 0 says nothing went wrong.
     for (const char *field : {"sht45_failures_total", "scd41_failures_total", "sgp41_failures_total",
+                              "sgp41_uncompensated_total", "sgp41_sht45_fallback_total",
                               "bmp58x_failures_total", "rail_recoveries_total", "wifi_disconnects_total",
                               "mqtt_disconnects_total"}) {
         EXPECT_THAT(json, HasSubstr("\"" + std::string(field) + "\":0")) << field;
@@ -623,7 +691,7 @@ TEST(Discovery, OneRetainedConfigPerValue)
 {
     const auto messages = telemetry::discovery_messages(
         {"homeassistant", "climasense", "climasense-a1b2c3", "Living \"room\"", "v1.0", "", false, false});
-    ASSERT_EQ(messages.size(), 46u);  // 37 values, 4 sensor states, 5 renamed fields cleared
+    ASSERT_EQ(messages.size(), 49u);  // 40 values, 4 sensor states, 5 renamed fields cleared
     EXPECT_EQ(messages[0].topic, "homeassistant/sensor/climasense-a1b2c3/temperature_c/config");
 
     const std::string &t = messages[0].payload;
@@ -737,6 +805,7 @@ TEST(Discovery, CountersAreTotalIncreasingDiagnosticAndSwitchedOff)
     const auto messages = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v", "", false, false});
     for (const std::string_view field :
          {"sht45_failures_total", "scd41_failures_total", "sgp41_failures_total", "bmp58x_failures_total",
+          "sgp41_uncompensated_total", "sgp41_sht45_fallback_total",
           "rail_recoveries_total", "wifi_disconnects_total", "mqtt_disconnects_total"}) {
         const auto m = find(messages, field);
         ASSERT_NE(m, messages.end()) << field;
@@ -746,6 +815,10 @@ TEST(Discovery, CountersAreTotalIncreasingDiagnosticAndSwitchedOff)
         EXPECT_THAT(m->payload, HasSubstr("\"entity_category\":\"diagnostic\"")) << field;
         EXPECT_THAT(m->payload, HasSubstr("\"enabled_by_default\":false")) << field;
     }
+    const auto recent = find(messages, "sht45_failures_last_60");
+    ASSERT_NE(recent, messages.end());
+    EXPECT_THAT(recent->payload, HasSubstr("\"state_class\":\"measurement\""));
+    EXPECT_THAT(recent->payload, HasSubstr("\"enabled_by_default\":false"));
     // Everything else stays a measurement.
     EXPECT_THAT(find(messages, "temperature_c")->payload, HasSubstr("\"state_class\":\"measurement\""));
     EXPECT_THAT(find(messages, "uptime_s")->payload, HasSubstr("\"state_class\":\"measurement\""));
@@ -759,7 +832,7 @@ TEST(Discovery, CountersAreTotalIncreasingDiagnosticAndSwitchedOff)
 TEST(Discovery, SensorStatesAreEnumSensors)
 {
     const auto messages = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v", "", false, false});
-    const auto &m = messages[37];  // after the 37 values
+    const auto &m = messages[40];  // after the 40 values
     EXPECT_EQ(m.topic, "homeassistant/sensor/id/sht45_state/config");
     EXPECT_THAT(m.payload, HasSubstr("\"name\":\"SHT45\""));
     EXPECT_THAT(m.payload, HasSubstr("\"unique_id\":\"id_sht45_state\""));
@@ -769,7 +842,7 @@ TEST(Discovery, SensorStatesAreEnumSensors)
     EXPECT_THAT(m.payload, HasSubstr("\"entity_category\":\"diagnostic\""));
     EXPECT_THAT(m.payload, Not(HasSubstr("enabled_by_default")));  // on: they are the reason to look
     EXPECT_THAT(m.payload, Not(HasSubstr("state_class")));          // not allowed for an enum sensor
-    EXPECT_EQ(messages[40].topic, "homeassistant/sensor/id/bmp58x_state/config");
+    EXPECT_EQ(messages[43].topic, "homeassistant/sensor/id/bmp58x_state/config");
 }
 
 TEST(Discovery, RenamedFieldsOldEntitiesAreRemoved)
@@ -802,7 +875,7 @@ TEST(Discovery, LightSensorAndMicrophoneOnlyOnABoardWithThem)
     }
 
     const auto both = telemetry::discovery_messages({"homeassistant", "climasense", "id", "n", "v", "2.0", true, true});
-    ASSERT_EQ(both.size(), 59u);  // 48 values, 6 sensor states, 5 renamed fields cleared
+    ASSERT_EQ(both.size(), 62u);  // 51 values, 6 sensor states, 5 renamed fields cleared
     const auto find = [&](std::string_view field) {
         return *std::find_if(both.begin(), both.end(), [&](const telemetry::Message &m) {
             return m.topic == "homeassistant/sensor/id/" + std::string(field) + "/config";

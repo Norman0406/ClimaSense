@@ -25,6 +25,9 @@
 // x1 / 100 ms), veml6031_samples, ics43434_leq_dba (LAeq over the interval), ics43434_max_dba (the
 // highest 125 ms LAeq in it), only on a board with the part; then chip_temperature_c (the ESP32-C6's
 // own sensor). The sample counts are always sent. Then each sensor's state, <sensor>_state.
+// sht45_failures_last_60 counts failed attempts in a rolling window, even across publishes.
+// sgp41_uncompensated_total counts checked raw replies with the default compensation pair.
+// sgp41_sht45_fallback_total is the subset due to a failed reading of an enabled SHT45.
 // Before rssi_dbm come the counters (added 2026-12-11; written, not run on a board), which count
 // since start, only ever grow and are always sent: <sensor>_failures_total (failed readings of the
 // SHT45, SCD41, SGP41, BMP58x and, on a board with it, VEML6031X00), rail_recoveries_total (the sensor

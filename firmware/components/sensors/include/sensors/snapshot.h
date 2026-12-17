@@ -3,10 +3,12 @@
 // per publish interval, which starts the next window (docs/firmware/architecture.md, "Handover").
 #pragma once
 
+#include <bit>
 #include <cstdint>
 #include <optional>
 
 #include "sensors/recovery.h"
+#include "sensors/sgp41.h"
 #include "sensors/veml6031.h"
 
 namespace sensors {
@@ -99,6 +101,9 @@ struct SensorSnapshot {
     uint32_t veml6031_samples = 0;            // readings with a valid visible channel
     std::optional<int32_t> sound_leq_mdb;     // LAeq, milli-dB(A)
     std::optional<int32_t> sound_max_mdb;     // highest 125 ms LAeq, milli-dB(A)
+    uint32_t sht45_failures_last_60 = 0;  // attempts, independent of the publish window
+    uint32_t sgp41_uncompensated_total = 0;
+    uint32_t sgp41_sht45_fallback_total = 0;
     SensorStatus status;                             // at the time of the snapshot
     SensorCounters counters;                         // since start, not of the window
 };
@@ -114,8 +119,16 @@ public:
 
     void add_temperature_humidity(int32_t temperature_mc, int32_t humidity_mpercent)
     {
+        humidity_failures_ <<= 1;
         temperature_.add(temperature_mc);
         humidity_.add(humidity_mpercent);
+    }
+    void set_counters(const SensorCounters &counters) { counters_ = counters; }
+    void failed_temperature_humidity(uint32_t failures_total)
+    {
+        // A publish can occur before the end-of-tick counter update.
+        counters_.sht45_failures = failures_total;
+        humidity_failures_ = (humidity_failures_ << 1) | 1;
     }
     void add_pressure(int32_t pressure_milli_pa, int32_t temperature_mc)
     {
@@ -141,8 +154,14 @@ public:
         return true;
     }
     // Every SGP41 measurement, from the first one after conditioning.
-    void set_gas_raw(uint16_t voc, uint16_t nox)
+    void set_gas_raw(uint16_t voc, uint16_t nox, Sgp41::Compensation compensation)
     {
+        if (compensation != Sgp41::Compensation::Live) {
+            ++uncompensated_;
+            if (compensation == Sgp41::Compensation::MissingHumidity) {
+                ++humidity_fallbacks_;
+            }
+        }
         voc_raw_ = voc;
         nox_raw_ = nox;
     }
@@ -158,6 +177,11 @@ public:
     SensorSnapshot take(uint32_t now_s)
     {
         SensorSnapshot s;
+        s.counters = counters_;
+        constexpr uint64_t last_60 = (uint64_t{1} << 60) - 1;
+        s.sht45_failures_last_60 = static_cast<uint32_t>(std::popcount(humidity_failures_ & last_60));
+        s.sgp41_uncompensated_total = uncompensated_;
+        s.sgp41_sht45_fallback_total = humidity_fallbacks_;
         s.temperature_mc = temperature_.value();
         s.humidity_mpercent = humidity_.value();
         s.pressure_milli_pa = pressure_.value();
@@ -204,6 +228,11 @@ public:
 
 private:
     uint32_t co2_max_age_s_ = kCo2MaxAgeS;
+    // Keep history across publishes and shared supply restarts.
+    SensorCounters counters_;
+    uint64_t humidity_failures_ = 0;
+    uint32_t uncompensated_ = 0;
+    uint32_t humidity_fallbacks_ = 0;
     Mean temperature_;
     Mean humidity_;
     Mean pressure_;

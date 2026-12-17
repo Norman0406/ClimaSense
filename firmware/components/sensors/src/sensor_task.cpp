@@ -55,8 +55,6 @@ constexpr UBaseType_t kPriority = 5;
 // The handover to the app task: the only state shared with it, besides g_working and g_status.
 std::mutex g_snapshot_lock;
 SnapshotBuilder g_snapshot;
-// Failed readings and recoveries since start, brought up to date every tick; under g_snapshot_lock.
-SensorCounters g_counters;
 // False while a sensor or the bus counts as stuck, or a sensor as missing (sensors/recovery.h);
 // for the status LED.
 std::atomic<bool> g_working{true};
@@ -654,7 +652,8 @@ bool step_sgp41(Sgp41 &sgp, GasIndexTracker &indices, Health &health, Conditioni
     health.ok();  // Recovery logging can block. The sample is already processed.
     {
         std::lock_guard<std::mutex> lock(g_snapshot_lock);
-        g_snapshot.set_gas_raw(raw->voc, raw->nox);
+        const auto compensation = Sgp41::compensation(rh, t, g_settings.sht45 && !sht);
+        g_snapshot.set_gas_raw(raw->voc, raw->nox, compensation);
         g_snapshot.set_gas_index(voc_index, nox_index);
     }
     if (voc_index == 0 || nox_index == 0) {
@@ -1171,6 +1170,10 @@ bool measure(Bus &b, uint32_t tick)
     } else {
         b.sht45_health.failed(sht.error());
     }
+    if (g_settings.sht45 && !sht_ok) {
+        std::lock_guard<std::mutex> lock(g_snapshot_lock);
+        g_snapshot.failed_temperature_humidity(b.sht45_health.failures_total());
+    }
 
     if (b.bmp58x_ready) {
         const SensorResult<Bmp58xReading> bmp = bmp58x_started
@@ -1306,7 +1309,7 @@ void task(void *)
                                           g_bus.sgp41_health.failures_total(), g_bus.bmp58x_health.failures_total(),
                                           g_bus.veml6031_health.failures_total(), g_recovery.count()};
             std::lock_guard<std::mutex> lock(g_snapshot_lock);
-            g_counters = counters;
+            g_snapshot.set_counters(counters);
         }
 
         if (!rail_on) {
@@ -1341,7 +1344,6 @@ SensorSnapshot take_snapshot()
     {
         std::lock_guard<std::mutex> lock(g_snapshot_lock);
         s = g_snapshot.take(uptime_s());
-        s.counters = g_counters;
     }
     if (mic::running() && !board::sensor_cutoff_requested()) {
         const mic::SoundLevels levels = mic::take_levels();
