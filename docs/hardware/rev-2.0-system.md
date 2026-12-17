@@ -325,6 +325,680 @@ for D6. Its 299.88 mV stress result excludes hard shorts and the late tail.
   Confirm [routed tab exclusions](ordering.md) and repeat [unpowered checks](rev-2.0-bring-up.md)
   after handling and radar soldering. Screening cannot exclude latent faults.
 
+#### Display and gas branch protection · 17 December, 3470530
+
+[Fault paths](../images/rev-2.0/preorder-2026-12-16/fault-paths.svg) and
+[review models](rev-2.0-preorder-evidence-2026-12-16.md#display-fault-energy).
+These are separate single faults. No measured temperature, duration or failure rate.
+Use I = V / total series resistance and P = I²R while the rail holds.
+
+- **Display first.** A solder bridge or internal short across Q1 pins 3–2
+  conducts even with the panel absent. At 3.2 V across 0.579 + 0.15 + 0.10
+  + 2.2 Ω, 1.056 A heats R19 at 2.46 W and L2 at 0.65 W. The converter
+  can sustain this. A larger resistor leaves coil overload. A sustained
+  gate command is a different fault with uncertain switch resistance.
+- **Gas.** [SGP41 pp.5,7–8](../../hardware/rev-2.0/build/reference/SGP41.pdf#page=7)
+  requires one supply for both pins and an RC filter on pin 1. Keep 4.7 Ω
+  and 1 µF per Fig. 6. The extra 20% for 5 ms after either gas command
+  is on pin 5, outside R14. At 3.3 V, 0.15 Ω wiring and 18 Ω leakage at
+  C11 or U7, 144 mA gives R14 98 mW and the fault 375 mW. Even 33 Ω
+  gives 36 mW and 251 mW respectively. A bigger R14 misses the latter.
+  Firmware can request shared shutdown but has no branch current reading.
+- **Passive screen.** [Littelfuse 467 p.1](https://www.littelfuse.com/assetdocs/fuse-467-datasheet?assetguid=4a59f034-1cca-460e-a5ba-e1e66247c76d)
+  starts at 250 mA, 0.565 Ω nominal cold, up to 5 s at twice rating.
+  No clearing guarantee at 144 mA or demonstrated display pulse coordination.
+- **Candidate only.** Two independent [TPS2553DBVR-1 switches](https://jlcpcb.com/partdetail/TexasInstruments-TPS2553DBVR1/C111738),
+  one before L2 and one before both U7 feeds. [TI Rev G pp.6–7,16–18,21,25](https://www.ti.com/lit/ds/symlink/tps2553-1.pdf#page=7)
+  gives 135 mΩ maximum DBV, 3–11 ms overcurrent deglitch, 2 µs typical
+  short response at 5 V. Use latch-off suffix -1. Check bypass (≥100 nF
+  input, additional output storage for transients) and reset on power cycling.
+  ILIM tied to IN gives 50–100 mA, at most 47.5 mW in R14 at 100 mA
+  steady, but can miss the 33 Ω example. At 68.1 kΩ ±1%, equations 1–3
+  estimate 343–439 mA for L2, 428 mW at 2.222 Ω under steady DC.
+  The 49.9 kΩ option spans 475–565 mA, too high for sustained R19 current.
+  These are screening settings, not limits on output capacitor discharge.
+- **Lower gas threshold alternative.** [MAX4995B pp.3,10,12](https://www.analog.com/media/en/technical-documentation/data-sheets/MAX4995A-MAX4995C.pdf#page=3)
+  latches after 10–22.6 ms, resets on enable or supply cycle. At 3.3 V,
+  1 V switch drop, use 26138 and 31946 divided by (SETI kΩ + 2.48).
+  With ±1%, 549 kΩ gives 47–59 mA, 75 kΩ gives 334–416 mA. On resistance
+  up to 350 mΩ at 3.3 V. Keep SETI ≤20 pF, input ≥1 µF and output 1 µF.
+  Confirm sourcing of [C2155763](https://www.lcsc.com/product-detail/C2155763.html).
+- **Before selection.** Check coil feed droop, current pulses, stored energy,
+  turn-off undershoot and other feeds through J5. At 0.50 A for 10 µs
+  with 0.343 A available, a hypothetical 4.7 µF local reservoir loses
+  0.33 V before ESR. No established pulse width or effective capacitance.
+  Check both gas supplies, bus backfeed, latch reset, recurring and subthreshold
+  faults, first-power energy and assembly fit. Neither switch is qualified.
+
+#### Passive fault reduction · 17 December, 3470530
+
+Screening only. No part changes. No clearing time, temperature or lifetime
+established on the board. See [both paths](../images/rev-2.0/preorder-2026-12-16/fault-paths.svg).
+
+- **Gas filter.** Increasing R14 limits fault power, unlike increasing its
+  wattage alone. For one resistive shunt fed only through R14, maximum
+  shunt power is V²/(4R14), maximum resistor power V²/R14. At 3.35 V,
+  100 Ω ±1% gives 28.4/113.4 mW, 220 Ω ±1% gives 12.9/51.6 mW.
+  [Vishay 20043 p.1](../../hardware/rev-2.0/build/reference/crcwhpe3.pdf#page=1)
+  lists 0402 HP at 200 mW at 70 °C, subject to board thermal conditions.
+  At 3.15 V and R maximum, steady VDD reaches 1.7 V at 14.36/6.53 mA.
+  Neither value is qualified. [SGP41 pp.5,7–8](../../hardware/rev-2.0/build/reference/SGP41.pdf#page=5)
+  gives 0.6 ms maximum after power-on threshold, no separate VDD peak
+  bound here. Both alter Fig. 6, startup RC, bus margins and pin tracking.
+  Other feeds through VDDH or I/O invalidate the single-feed calculation.
+- **Keep 4.7 Ω alternative.** Two [C24-type 2.2 µF ±10% parts](https://product.samsungsem.com/mlcc/CL10A225KB8NNN.do)
+  in series replace C11 with 1.10 µF nominal, 0.99 µF minimum before bias,
+  temperature and aging. A single capacitor short leaves DC isolation
+  [as in TDK's series approach](https://product.tdk.com/en/techlibrary/solutionguide/mlcc_flex-crack.html).
+  Two 1.55 × 3.05 mm courtyards fit by width in the 4.185 mm U6–U7 gap.
+  Check bias, short return, tracks, hood, common bending and loss of bypass
+  on an open. No protection against an internal U7 short or solder bridge.
+- **Display.** Q1.2 to Q1.3 land gap 1.146 mm from board rectangles.
+  Screen for a short before power, including via L2.2 to R19.1. Account
+  for the body diode. Firmware or unplugging the panel cannot clear it.
+  [KOA RF73 pp.1–2](https://www.koaspeer.com/catimages/Products/RF73/RF73.pdf)
+  ±5% misses the panel's 1%. [Schurter USF 0603 pp.2–3](https://www.schurter.com/en/datasheet/typ_USF_0603.pdf#page=2)
+  starts at 0.5 A, up to 60 s pre-arcing at 2×.
+- [Schurter USFF 1206 pp.3–4](https://www.schurter.com/en/datasheet/typ_USFF_1206.pdf#page=3)
+  200 mA, 0.355 Ω typical cold before L2 gives 0.946 A and 1.97 W in R19
+  in the 3.2 V short model until interruption. Pre-arcing ≤5 s at 2.5×,
+  ≤1 ms at 10×. Neither gives a millisecond clearing guarantee at 4.73×.
+  Check pulse survival, winding and resistor energy and supply drop first.
+  On gas, 50 mA version at 9.2 Ω typical makes the 18 Ω case 103 mA
+  through R14, below the 125 mA test point. No demonstrated coordination.
+
+#### Normal operation and fault checks · 17 December, cf6aabe
+
+Calculated on the committed route. Keep both reference resistor values pending
+evidence of a safer alternative. No physical tests or clearing times.
+
+- **Gas filter (R14).** The heater bypasses R14. At 3.3 V the [SGP41 p.5](../../hardware/rev-2.0/build/reference/SGP41.pdf#page=5)
+  whole-device average input power screens at 15.18/11.22 mW during conditioning/measurement.
+  This bounds mean filter loss only for steady cycles with passive loads and no
+  other feed. Peaks and startup remain open. With an illustrative 18 Ω leak
+  across C11, 3.15–3.35 V, 4.7 Ω ±1%, 0.05–0.25 Ω path and 0–4.6 mA
+  assumed core current, corners give 2.45–2.66 V at U7.1 and 88–108 mW
+  in R14 versus 62.5 mW. Supply stays in range, so loss of communication
+  cannot be assumed. [Vishay HP p.9](../../hardware/rev-2.0/build/reference/crcwhpe3.pdf#page=9)
+  shows 0.60 × 0.60 mm lands with 0.45 mm gap versus 0.45 × 0.50 and
+  0.50 mm fitted. Higher wattage alone leaves the leakage heating.
+- **Display switch (Q1).** At 0.5 A with 2.222 Ω sense resistance,
+  [Q1 p.2](../../hardware/rev-2.0/build/reference/Si1308EDL.pdf#page=2)'s 2.5 V test
+  requires 3.611 V gate to ground. The 46.25 mW conduction bound applies
+  only at the specified pulse test. For R19, 0.5 A rectangular at 25% gives
+  139 mW, a continuous 0-to-0.5 A triangular train gives 185 mW. Neither
+  establishes the actual waveform. A drain–source short bypasses gate control
+  and gives 2.46 W in R19 at 3.2 V with 3.029 Ω total path resistance.
+
+#### Permanent display switch short · 17 December, cf6aabe
+
+**Study only.** Keep the [existing board](../images/rev-2.0/preorder-2026-12-16/fault-paths.svg)
+on hold. For a Q1 drain–source short, interrupt only the 3.3 V feed before
+C25 and L2. Leave J5 logic powered. D2 faces away from the short and C26
+blocks steady DC. Check transient pump discharge and J5 sense pin backfeed.
+
+- **Passive.** [USFF 1206 pp.3–4](https://www.schurter.com/en/datasheet/typ_USFF_1206.pdf#page=3)
+  125 mA, 2 Ω typical cold gives 636 mA in the 3.2 V example, 0.89 W
+  in R19. This is 5.1×, below the 10× test for ≤3 ms pre-arcing.
+  At 0.5 A steady it would lose 1 V cold. A pulse may draw from C25.
+- **Preferred candidate for further work.** [TPS2553DBVR-1 pp.4–7,16–18](https://www.ti.com/lit/ds/symlink/tps2553-1.pdf#page=5)
+  with EN tied to IN, local input bypass ≥0.1 µF effective and 68.1 kΩ ±1%.
+  No reset by firmware. Estimated 343–439 mA, 428 mW in R19 at the upper
+  regulated current, 4.71 mJ during 11 ms. At 3.463 V and 2.178 Ω load
+  the switch itself dissipates about 1.10 W while limiting. The 3–11 ms
+  filter precedes latch-off. It does not bound all transient energy.
+  45.3 kΩ would allow 519–644 mA but up to 921 mW in R19 during limiting
+  and could miss a resistive fault above its continuous rating.
+- **Cutoff.** TI OUT minimum −0.3 V absolute. Opening instantly from
+  I = 439 mA and V = IR, integrate L·dI/dt = V − IR and C·dV/dt = −I.
+  With 47 µH, 3.029 Ω and C25 alone, minimum −0.45 V. At 56.4 µH and
+  2.178 Ω (other losses neglected), −0.81 V. Adding one [C5-type 22 µF](https://product.samsungsem.com/mlcc/CL21A226MAQNNN.do)
+  beside C25 gives −0.041 V in the latter case, −0.146 V scaling both
+  typical Samsung curves to 65% (sensitivity only). Check a current-production
+  equivalent as [C5 is NRND](rev-2.0-preorder-evidence-2026-12-16.md).
+- **Tradeoff.** At 3.463 V the extra capacitor stores ~107 µJ. A short
+  starting at zero coil current with an ideal 439 mA limiter, 26.32–56.4 µH,
+  2.178 or 3.029 Ω and constant 18.28–31.57 µF reached 1.33 A vs 1.04 A
+  with 4.7 µF. Saturation, switch response and an active pump can change this.
+  For normal feed pulses, model 135 mΩ capped at 343 mA and 18.28 µF
+  effective. Repeated 0.5 A, 10 µs on/10 µs off gives 109 mV sag vs
+  428 mV at 3.87 µF. At 30 µs on/10 µs off average demand exceeds
+  the limit. These are imposed pulses. Halving integration steps reproduced
+  results. No panel waveform or allowable sag established.
+- Four proposed additions including bypass. Before layout check latch timing
+  at 3.3 V, hot restart, rail dips resetting the latch, reverse discharge,
+  converter startup, coil and switch pulse survival, and actual refresh demand.
+  No safe threshold, stock, cost or fit established. No fault injection.
+
+#### Protected booster simulation · 17 December, cf6aabe
+
+123 ngspice 42 cases, including the original circuit. Behavioral panel,
+switch, loads and supply. No measured waveform, temperature or fault rate.
+
+- **Refresh.** With 8 µs requests every 25 µs, skipping above 20 V,
+  100 µA per boosted rail and 600 µs spacing after 9.1 ms, 343 mA
+  protection moved the first +19 V crossing from 1.88 to 1.91 ms.
+  No trip over 0.42 or 3 s. An imposed 22 µs/27 µs sequence gave
+  1.64 V feed sag. The real controller pulse limits remain open.
+- **Hard short.** 0.1 Ω across Q1 during refresh gave 0.94–0.96 A
+  peak coil current before latch-off after 3.01–11.01 ms. R19 energy
+  1.04–4.93 mJ over 24 ms. Without the added 22 µF, OUT reached
+  −0.512 V. Four cold starts into the short gave four trips and
+  41.8 mJ total in the breaker over 70 ms at the upper setting.
+- **Residual heat.** At 3.3 V a 7 Ω path drew 335 mA and dissipated
+  0.784 W without tripping either setting. [Q1 pp.1–2](../../hardware/rev-2.0/build/reference/Si1308EDL.pdf#page=1)
+  gives 0.4 W at 25 °C ambient on 1 inch square FR4 for 10 s,
+  steady thermal resistance up to 360 °C/W on that fixture. Model used
+  typical 105/23/11 pF input/output/reverse at 15 V, 1 MHz, zero gate bias.
+  No failed-part thermal model. Localized damage remains credible.
+- **Lower limits and outages.** [TI pp.7,15](https://www.ti.com/lit/ds/symlink/tps2553-1.pdf#page=7)
+  gives 110–150 mA at 210 kΩ. At 110 mA, 12 µs requests every 18 µs
+  tripped the 3 ms model. At 50 mA even 8 µs/25 µs tripped. Reverse
+  trip 95–190 mV, 2–7 ms at 5 V, rising UVLO 2.35 V typical, 2.45 V
+  maximum. A 250 mA board load on supply removal gave 284 mA reverse
+  peak before undervoltage cutoff. No reverse timer or thermal model.
+  Keep the proposal on hold. Evaluate persistent sense voltage separately.
+
+#### Display fault duration · 17 December, cf6aabe
+
+Proposal only. Keep the 2.2 Ω sense resistor and panel connection unchanged.
+
+- **Timing.** [INA300 p.13](https://www.ti.com/lit/ds/symlink/ina300.pdf#page=13)
+  at 100 µs requires ten consecutive 10 µs averages. At 132 mV, five
+  of eight simulated healthy pulse trains met that arithmetic criterion.
+  [TLV9022 pp.11–12](https://www.ti.com/lit/ds/symlink/tlv9022.pdf#page=11)
+  dual open drain, typical 2 pF differential plus 3 pF common mode,
+  ±2 mV offset at 1.8/5 V over temperature, 100 ns typical falling
+  at 5 V and 100 mV overdrive. Startup states and delay here assumed.
+- **50 ngspice cases.** High impedance tap via 1 kΩ, 4% rail threshold
+  (60 mA nominal), 47 kΩ charge, 2.2 kΩ discharge, 22 nF. Second
+  channel latches TPS2553-1 enable low. Eight healthy drive cases reached
+  +19 V. Longest sampled high 22.1 µs. Hard and 7 Ω faults requested
+  cutoff after ~620 µs. 50 Ω tripped, 55 Ω did not. [Switch p.6](https://www.ti.com/lit/ds/symlink/tps2553-1.pdf#page=6)
+  gives up to 3 ms to turn off at 1 µF/100 Ω, different from this load.
+- **Reject as drawn.** Timer can charge before comparator wake. Healthy
+  3 ms linear rise latched off at 22 nF, 2.5 ms at 17.6 nF.
+  [U2 pp.7,21–22](../../hardware/rev-2.0/build/reference/tps62932.pdf#page=22)
+  gives C39 × 0.8 V / 4.5–6.5 µA, 1.23–1.78 ms at 10 nF before
+  capacitance spread. Actual ramps, burst gaps, thermal survival and
+  rearming remain unproven. About eleven additions beyond the breaker.
+
+#### Simpler display feed · 17 December, cf6aabe
+
+Study only. [SSD1680 §6.3](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf#page=12)
+requires an external circuit. [DESPI-C02](https://www.good-display.com/blank7.html?productId=516)
+adds a 41 × 22 mm board with 2.2/0.47 Ω selection, no proven cutoff.
+Sharing U14 conflicts with display-first startup and radar admission.
+
+- **Passive candidate.** Insert 22 Ω before the C25/L2 junction only.
+  Keep J5 logic on 3.3 V and R19 at 2.2 Ω. This changes the [reference
+  feed](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf#page=29).
+  In 96 ngspice runs, all eight 22 Ω drive profiles without extra storage
+  crossed ±19 V within 22.65 ms. Nominal example 1.95 → 5.95 ms, coil
+  feed minimum 3.26 → 1.70 V. At 22.44 Ω one stress case dipped to
+  0.392 V. At 33 Ω long pulses missed target after 30 ms. Unknown
+  controller timing, gate drive and panel behavior prevent qualification.
+- **Heating moves.** At 3.3 V, 0.08 Ω source, 0.445 Ω winding and
+  0.1 Ω short, R19 falls from 3.00 to 0.039 W, new resistor 0.389 W.
+  A 7 Ω fault falls from 0.806 to 0.076 W. No shutdown. At 3.463 V
+  and assumed 21.56 Ω minimum, a grounded feed can heat the new part
+  at 0.556 W. [Vishay 1206 HP p.1](../../hardware/rev-2.0/build/reference/crcwhpe3.pdf#page=1)
+  0.75 W at 70 °C requires ≤110 K/W. Check enclosed temperature and fit.
+- [Littelfuse 1206L005/30 p.1](https://www.littelfuse.com/assetdocs/resettable-ptcs-1206l-datasheet?assetguid=2b6a1515-d4ee-4c83-8bd4-152b4901b8f5)
+  50/150 mA hold/trip, 1.5 s maximum at 250 mA. At 20 Ω post-trip
+  maximum, the same hard short draws 145 mA. No guaranteed repeat trip.
+
+#### Display feed margin · 17 December, cf6aabe
+
+Keep 22 Ω out of the build. Simulations only. No verified fault cutoff.
+
+- **Case heat.** At 40 °C ambient with assumed 0.90 W background, the
+  C25 neighborhood model estimates peak glass 49.9 °C baseline, 53.7 °C
+  for Q1 short and 56.3 °C for C25 short. Resistor film 87/101 °C in
+  those faults. [Panel p.9](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf#page=9)
+  operates at 0–50 °C, stores at −25–70 °C. No damage demonstrated.
+  Current versus restricted copper gives 85/124 K/W on a 0.25 mm grid.
+  [Generic 1206 Table 1](https://www.vishay.com/docs/28844/tmismra.pdf#page=6)
+  supplies a 32 K/W internal proxy. Mounting, airflow and case material
+  remain unverified. HP 155 °C film limit, 1.5 W requires controlled
+  105 °C terminal. ±2% study allowance excludes drift up to 4% at P70 after 8000 h.
+- **Startup.** 64 additional ngspice runs including extensions. All 36
+  initial cases crossed ±19 V within 36.1 ms. At 3 V, 56.4 µH, 125%
+  charge, 90% gate, 500 µA per rail and 4 µs every 55 µs, direct feed
+  crossed at 71/75 ms (0/50 °C). With 22.44 Ω neither crossed by 90 ms.
+  [Q1 p.2](../../hardware/rev-2.0/build/reference/Si1308EDL.pdf#page=2)
+  threshold drift −3 mV/K modeled. Actual pulses and load unknown.
+  Neither marker nor deadline is a panel specification.
+
+#### Timed display cutoff · 17 December, cf6aabe
+
+Study only. No layout approval. Sense the low end of a proposed 2.15 Ω
++ 50 mΩ pair in place of R19. Keep J5.3 across both. Open only the
+C25/L2 supply and latch until power loss. C25 shorts bypass detection.
+
+- [INA302A2 pp.4–6,15–21](https://www.ti.com/lit/ds/symlink/ina302.pdf#page=6)
+  2.7–5.5 V, 6 V absolute, up to 1.15 mA, TSSOP-14. Gain 50,
+  typical 440 kHz, 4 V/µs, 115 µA input bias. LIMIT2 79.2–80.8 µA
+  into 2.49 kΩ gives ~80 mA trip. Typical 100 mV hysteresis gives
+  ~40 mA release before latching. LATCH2 high holds open-drain ALERT2
+  low. 1 nF × 1.22 V / 5 µA + 2.5 µs = 246.5 µs. The 492 pF/10 µs
+  example conflicts with Eq.2 (~123 µs). Typical discharge 70 Ω.
+  Gain accuracy specified from 0.5 V output, above the 0.20 V target.
+- **145 behavioral runs.** 60 mΩ feed, 30 paired starts preserved all
+  26 prior ±19 V crossings, worst extra 1.93 ms. 0.1/7 Ω faults on
+  a running supply opened in ~0.25 ms. Idle 40 Ω missed (~0.24 W).
+  Unclamped feed reached −1.20 V. A slow detector tripped without
+  fault at 25 µs every 27 µs. [SSD1680 p.23](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf#page=23)
+  8B/9C/96 select 8.4/9.8/3.9 off-time units. No guaranteed µs
+  conversion or maximum on-time. All three passed if units assumed µs.
+- [AO3401A p.1](https://www.aosmd.com/sites/default/files/res/datasheets/AO3401A.pdf)
+  P-channel −30 V, ≤85 mΩ at −2.5 V gate, 25 °C. [Schmitt NAND p.6](https://www.ti.com/lit/ds/symlink/sn74lvc1g132.pdf#page=6)
+  at 3 V rises at 1.50–1.87 V, falls at 0.84–1.16 V over −40…125 °C.
+  Delaying until U16 release risks inrush and reset cycling. A prepowered
+  detector cuts ramp energy but [USB cutoff](../research/rev-2.0-usb-input.md)
+  at 6.105–6.657 V cannot protect its 6 V supply limit. Verify controlled
+  turn-on, overload recovery, latch retention, pulse survival and fit.
+
+#### Higher-rated display parts · 17 December, cf6aabe
+
+Reject continuous fault dissipation. [Original 3.2 V case](rev-2.0-preorder-evidence-2026-12-16.md#display-fault-energy)
+gives 1.056 A, 2.46 W at R19 and 0.65 W at L2. No guaranteed upstream trip.
+
+- [Vishay HP pp.1,6](../../hardware/rev-2.0/build/reference/crcwhpe3.pdf#page=1)
+  even 2512 gives 1.5 W at 70 °C or 2 W with terminals held at 105 °C.
+  [D2TO20 p.1](https://www.vishay.com/docs/51055/d2to20.pdf#page=1)
+  20 W at 25 °C case, 3.1 W at 25 °C ambient on 39 × 30 × 1.6 mm
+  high-Tg FR4, double-sided 70 µm copper with thermal vias. Neither
+  mounting nor the panel's 0603/0805 requirement is met here.
+- [Coilcraft MSS1038-473MLC pp.1–2](https://www.coilcraft.com/getmedia/3e03a7b4-3b1d-4f31-b1f3-e7c621695ac0/mss1038.pdf)
+  47 µH ±20%, 128 mΩ max, 1.5/2.2 A at 20/40 °C rise, 1.6 A
+  at 10% inductance loss. 10.2 mm body conflicts with C25 only
+  3.6 mm away. Substituting 128 mΩ for 579 mΩ raises the same fault
+  to 1.24 A and 3.39 W at R19. A 7 Ω partial short can still heat Q1
+  by ~0.81 W with the original typical winding at 3.3 V and 80 mΩ feed.
+- **Enclosure sensitivity.** At 25 °C with assumed 0.90 W background,
+  spreading R19 heat over 10 × 10 mm gives ~82 °C glass with original
+  coil and ~91 °C with replacement. Even full copper both sides, better
+  cooling and zero background give ~56/62 °C versus 50 °C operation.
+  Fixed-power linear estimates only. No measured damage or fault rate.
+
+#### Independent display fault assessment · 17 December, cf6aabe
+
+Keep unattended use on hold. An independent reviewer without prior findings received the board,
+schematic, netlist, placement, BOM, driver, maker PDFs and intended use.
+No routine overstress or batch defect established. Fault likelihood unknown.
+
+- [SSD1680 pp.5,44](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf#page=5)
+  VGH settings 10–20 V. D2 normally clamps the switching node near VGH
+  plus one diode drop. Overshoot is unbounded here. An open D2 joint
+  could remove that path and [damage Q1 by avalanche](https://toshiba.semicon-storage.com/info/2SJ168_application_note_en_20180726_AKX00062.pdf?did=13414&prodName=2SJ168#page=6).
+  The eventual failure mode is unknown. Q1 source and drain
+  pads have 1.143 mm horizontal separation. No direct bridge identified.
+- **Independent check.** At 3.3 V, 445–579 mΩ winding and negligible
+  other losses, 1.19–1.25 A gives 3.10–3.42 W in R19. At 5 V and
+  90% efficiency the branch adds 0.87–0.92 A upstream. Neither USB
+  protection nor converter must trip. The earlier 2.46 W example
+  includes 250 mΩ extra resistance and a lower rail.
+- [Vishay HP pp.7–8 §8.1](../../hardware/rev-2.0/build/reference/crcwhpe3.pdf#page=8)
+  at 15–35 °C tests 2.5 × √(P70 × R) for 5 s, nominally 2.62 V
+  or 3.125 W here, with allowed change ±0.094 Ω. No safe opening
+  time or installed-board survival guarantee. Screening all five
+  before first power cannot catch a later short. Require verified
+  interruption ahead of C25/L2 for unattended operation. No specific
+  trip threshold, circuit or supervised power procedure qualified.
+
+#### One-shot display protection · 17 December, cf6aabe
+
+Study only. No verified single-part fix. Opening R19 removes the return
+for [J5.3 current feedback](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf#page=9)
+and can pull it toward 3.3 V through failed Q1. Controller p.41 gives
+logic limits, no separate RESE transient bound. Prefer a fuse before
+C25/L2, keeping J5 logic powered and R19 grounded.
+
+- [Kamaya FRC20 pp.2,4–5](https://www.kamaya.co.jp/wp-content/uploads/2025/07/frckhts0001_9_e_20230123.pdf)
+  0805, 2.2 Ω available at ±5%, 0.10 W, ±1000 ppm/K. Panel needs ±1%.
+  At 2 W on the test substrate, ≤30 s to >50× initial resistance without
+  smoke or arc. No such guarantee at 0.25 W in the 7 Ω fault.
+  [TE FCR p.1](https://datasheet.lcsc.com/datasheet/pdf/e5104730ac2637815c721780dcb3b7da.pdf?productCode=C2093001)
+  0603/0805 start at 5.6/10 Ω, ±5%.
+- [Littelfuse 434 pp.1–3](https://www.littelfuse.com/assetdocs/fuse-434-datasheet?assetguid=9dc67833-5b65-452f-973e-6d636a2243d1)
+  2008 sheet, 0603, 250 mA, 375 mΩ nominal cold, 0.003 A²s nominal
+  melt, >10 kΩ after opening. At 25 °C 4 h minimum at rating, 5 s
+  maximum at 2×, 0.2 s at 3×. Original short gives 0.94 A cold.
+  At 3.3 V with 7 Ω fault, 327 mA and 0.75 W in Q1. No assured trip.
+  [467 p.1](https://www.littelfuse.com/assetdocs/fuse-467-datasheet?assetguid=4a59f034-1cca-460e-a5ba-e1e66247c76d)
+  same timing, 0.0014 A²s. [Panasonic ERBRD0R25X](https://industrial.panasonic.com/ww/products/pt/fuses/models/ERBRD0R25X)
+  0402, 700 mΩ maximum at 25 °C, same timing. No partial fault advantage.
+- [USFF pp.3–4](https://www.schurter.com/en/datasheet/typ_USFF_1206.pdf#page=3)
+  160/250 mA at 450/220 mΩ typical also miss 2.5× with 7 Ω.
+  50 mA gives 174 mA there, but 9.2 Ω missed both slow starts.
+  First 10 ms up to 0.000318 A²s vs 0.0002 typical melt at 8×.
+  [Pre-arcing](https://at.schurter.com/en/knowledge/fuse-link) excludes arc time.
+- **87 ngspice cases.** With fixed 375 mΩ all 26 baseline successes
+  retained, worst extra 5.01 ms. First 10 ms up to 0.000554 A²s vs
+  [generic 100k pulse screen p.7](https://www.littelfuse.com/assetdocs/fuseology-selection-guide?assetguid=e0a12d55-c89a-4e06-94e0-9fe3281f889f#page=7)
+  of 22% or 0.000660 A²s. Repeated refresh endurance unverified.
+  Forced opening reached −1.48 V at C25 and −0.56 V at RESE.
+  Actual arc, pin clamps, pulse train and hot resistance unknown.
+- Other screens. [0603SFV p.2](https://www.littelfuse.com/assetdocs/fuse-0603sfv-datasheet?assetguid=0a3f7159-652f-4366-8bf7-145ee9710655),
+  [Bourns 0603FP-M p.1](https://www.bourns.com/docs/product-datasheets/sf-0603fp-m.pdf)
+  and [KOA CCP2E H p.1](https://www.koaspeer.com/catimages/Products/CCP/CCP.pdf)
+  start at 500 mA. [Eaton 0603FA250-R p.1](https://www.eaton.com/content/dam/eaton/products/electronic-components/resources/data-sheet/eaton-0603fa-fast-acting-chip-surface-mount-fuse-data-sheet.pdf) 3.1 Ω gives
+  only 522 mA cold, 60 s maximum at 2×. Reject these for partial faults.
+
+#### Display thermal cutoff · 17 December, cf6aabe
+
+Reject as sole safeguard. Heat starts at R19 for a hard short and at Q1
+for a resistive fault. Their centres are 3.90 mm apart under the panel.
+
+- [Bourns SE72AAA pp.1–3,5](https://www.bourns.com/docs/product-datasheets/SE.pdf)
+  72 ±5 °C, ≤5 mΩ, 3 V minimum hold for 1 minute at 25 °C, leakage
+  ≤200 mA at 25 °C. [SA72SB0 pp.1,4](https://www.bourns.com/docs/product-datasheets/sa.pdf)
+  same hold/leakage, ≤7 mΩ. At 3.3 V only 104/31 mA through
+  2.825/9.725 Ω leaves 3 V. No sustained hold proof. Both recommend
+  0.12 mm mask vs board 0.10 mm stencil. SE peak ≤240 °C vs allowed
+  245 °C here. Place at hottest point, no repeated cycling or washing.
+- [SD pp.1–3](https://www.bourns.com/docs/product-datasheets/sd.pdf)
+  55–150 °C options ±5 °C, ≤4 mΩ, 0.12 mm mask. A needs 8 V hold
+  at 25 °C for 1 minute, up to 300 mA leakage. W resets automatically.
+  [Schurter RTS pp.1–2](https://www.schurter.com/en/datasheet/typ_RTS.pdf)
+  >175 or >210 °C with mechanical activation after reflow. Too hot.
+- [TMP302A pp.5–8](https://www.ti.com/lit/ds/symlink/tmp302.pdf#page=5)
+  1.4–3.6 V, ≤15 µA, 50/55/60/65 °C, ±2 °C, supply sensitivity
+  up to ±0.5 °C/V. Active-low open drain resets after 5/10 °C cooling.
+  Requires switch and latch. No guaranteed installed response time.
+- **Thermal model, no measurements.** At 25 °C from cold after 5 s,
+  midpoint PCB ~77 °C hard, ~45 °C partial. Even ideal point sensing
+  ≥2 mm from both centres reached at most ~57 °C after 60 s for the
+  7 Ω case, ~76 °C steady. At 40 °C with assumed 0.90 W background
+  alone, midpoint ~55 °C steady. No assured trip before local damage.
+
+#### Refresh-only booster · 17 December, cf6aabe
+
+Reject timer-only protection. Switch the C25/L2 feed only. Keep J5 logic
+and R19 connected. A timed window could limit idle exposure but cannot
+guarantee safe fault energy, early release or lockout.
+
+- [Reset](../../firmware/components/display/src/esp_panel_bus.cpp#L84)
+  pulses GPIO8 low for ≥10 ms before every attempt. Keep its 10 kΩ
+  boot pull-up. [Driver](../../firmware/components/display/src/ssd1680.cpp#L115)
+  waits total 18.5/8.5 s full/partial, plus delays, SPI and scheduling.
+  [Startup](../../firmware/main/main.cpp#L689) allows 20 s. BUSY stays
+  high in sleep. [Manual and screen changes](../../firmware/components/display/include/display/refresh_policy.h#L36)
+  bypass normal spacing. A missing panel still receives a reset pulse.
+- [LTC6993-3 pp.4–5,13–16](https://www.analog.com/media/en/technical-documentation/data-sheets/ltc6993-6993-1-6993-2-6993-3-6993-4.pdf#page=13)
+  falling edge, ignores triggers while active. 2.25–5.5 V, TRIG 2.5 pF
+  typical, ±10 nA, thresholds 0.3/0.7 × supply. DIV 7 (1 MΩ/887 kΩ),
+  499 kΩ SET, ±3% timer and ±1% resistance give 20.10–21.77 s.
+  OUT low during ~5 ms typical startup. Reset at 19 s gets just
+  1.10–2.77 s left. Later edges can start fresh windows indefinitely.
+- [TPS22919 pp.4–6](https://www.ti.com/lit/ds/symlink/tps22919.pdf#page=4)
+  1.6–5.5 V, 1.5 A, ON low/high ≤0.35/≥1 V. Typical 90 mΩ at
+  3.6 V, 25 °C. Typical on/off 1.75 ms/6 µs at 0.1 µF and 100 Ω.
+  Estimated 92 mV drop during hard fault below 300 mV minimum short
+  detection differential. OUT absolute minimum −0.3 V. Simplified
+  disconnect reached −0.92 to −1.60 V without clamps.
+- **Simulation only.** At 3.2 V with 90 mΩ switch, 1.026 A gives
+  2.32 W at R19 and 50.4 J in 21.77 s. PCB near R19 from 25 °C
+  reaches ~117 °C in one window, ~126 °C after three 60 s apart.
+  At 7 Ω partial fault Q1 gets ~17.2 J per window. No proof of
+  survival. Require fast independent fault interruption, controlled
+  switching and inhibition of further attempts after a trip.
+
+#### Combined display cutoff · 17 December, cf6aabe
+
+Study only. Keep [R19 and feedback](../images/rev-2.0/preorder-2026-12-16/fault-paths.svg)
+unchanged. Gate only C25/L2. Reject this implementation for layout.
+
+- **Request.** [GPIO2 after identification](../../firmware/components/board/src/board.cpp#L261)
+  could request power before activation. R22 draws 0.70 mA high.
+  A missing R22 can turn the ID pull-up into a false request.
+  [LTC6993-1 pp.1,14](https://www.analog.com/media/en/technical-documentation/data-sheets/ltc6993-6993-1-6993-2-6993-3-6993-4.pdf#page=14)
+  rising edge, ignores retriggers. Reuse 20.10–21.77 s timing above.
+  Release on completion, inhibit until expiry then require a fresh low.
+  Trip or active timeout locks off. 80 abstract transitions and 32 pairs
+  passed. Grant feedback, boot, brownout retention and races unresolved.
+- **Fast path.** [TLV9022 Rev H pp.11–12,18,36](https://www.ti.com/lit/ds/symlink/tlv9022.pdf#page=11)
+  drops POR claim. Low ≤175 mV at 4 mA over temperature. 3.3 V
+  delay plots are typical. Model 4% rail threshold at R19, 100 kΩ
+  charging 2.2 nF to half supply in 152 µs. Assumed 180/500 Ω reset.
+  At half rail 180 Ω asks for 9.2 mA. No guaranteed timing margin.
+- **ngspice.** 85 mΩ feed, 1 ms ramp. Same 26 of 30 paired starts
+  reached ±19 V, up to 2.09 ms later. No optical proof. At 3.3 V during
+  drive, 0.1/7 Ω Q1 faults latched in ~152 µs. Hard fault put 0.38 mJ
+  into R19. Feed dipped to −1.18 V. Imposed 200 µs current taper from
+  1.5 A reduced dip to −0.20 V at 0.64 mJ. Switch behavior unverified.
+- **Blind spots.** 55 Ω missed (~0.18 W in Q1). Imposed 0.1 Ω fault
+  for 100 µs every 110 µs reset the detector repeatedly, averaging
+  1.85 W in R19 over 0.9 ms. Neither persistence nor damage established.
+  Separately, 7 Ω across C25 bypassed R19 (~1.47 W). Investigate
+  accumulated demand upstream of C25 before adding timing logic.
+
+#### Accumulated booster current · 17 December, cf6aabe
+
+Feasibility only. Monitor the 3.3 V branch ahead of switch, C25 and L2.
+Keep panel logic separate and R19 unchanged. At least nine placements
+before startup control, discharge protection and any independent timeout.
+
+- [INA381 pp.4–5,16–17,21,29](https://www.ti.com/lit/ds/symlink/ina381.pdf#page=5)
+  2.7–5.5 V, up to 450 µA, 0.1 µF bypass. A1 gain 20, 350 kHz
+  typical, 2 V/µs. A3 gain 100 clips near 325 mA with 100 mΩ at
+  3.3 V. Gain ±1% specified from 0.5 V to supply minus 0.5 V.
+  Input offset ±500 µV at 12 V common mode, ±150 µV at zero.
+  Comparator ±5 mV. RESET high latches ALERT low. Pull low ≥100 ns
+  to clear below threshold. 50 mV hysteresis plus 4 µA through added
+  resistance after assertion. CMPIN absolute maximum supply +0.3 V.
+  Check charged filter during power loss and boot before enabling.
+- **A1 screen.** 100 mΩ, 10 kΩ into 4.7 µF at CMPIN, 4% rail
+  reference. 66 mA nominal at 3.3 V. 288 assumed corners give
+  50–80 mA, outside guaranteed gain range. 10 µs gap retains 99.98%.
+  With 85 mΩ switch, same 26 of 30 ngspice starts reached ±19 V,
+  up to 3.36 ms later. Peak filtered current 34.2 mA at 47 ms,
+  47.5 mA at 33 ms, 68.1 mA at 22 ms. No optical or full-cycle proof.
+- **3.3 V model.** 0.1 Ω Q1 fault requests cutoff at 2.98 ms
+  (7.44 mJ in R19), 100 µs on/10 µs off at 3.77 ms, 7 Ω across
+  C25 at 7.22 ms, 7 Ω Q1 at 10.38 ms. Assumed 200 µs current taper.
+  50 Ω across C25 can persist at 0.216 W. Verify thermal limits.
+- **Tradeoff.** [Panel p.9](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf#page=9)
+  typical 10.5 mC per full update if inclusive. A hypothetical 100 mA
+  for 60 ms uses only 6 mC yet trips at 43 ms on 3 V. From empty,
+  10.5 mC divided by 220 ms bounds the ideal response at 47.7 mA.
+  This assumes a charge ceiling the maker does not guarantee. Longer
+  averaging increases fault energy. No qualified setting or layout.
+
+#### Booster threshold and heating · 17 December, cf6aabe
+
+Study only. Same upstream INA381A1 circuit. Keep off the PCB for now.
+
+- **Compromise for testing.** 1/34 rail reference, 100 mΩ shunt,
+  360 ms averaging. Nominal 48.5 mA at 3.3 V. Assumed corners
+  35–61 mA. With ±10% effective timing, isolated charge screen
+  11.34 mC versus [panel p.9](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf#page=9)
+  10.5 mC typical if inclusive. No maximum, no allowance for previous
+  updates. [Monitor p.5](https://www.ti.com/lit/ds/symlink/ina381.pdf#page=5)
+  gain accuracy is unspecified at the ~97 mV target.
+- **9,333 settings per timing range.** For 70–145% timing none met
+  both the conservative 10.5 mC screen and the modeled hard fault
+  pulse. At 90–110%, 1,652 met both. [Vishay p.5](https://www.vishay.com/docs/20043/crcwhpe3.pdf#page=5)
+  0805 HP single pulse ~4 W at 20 ms, ~3.3 W at 30 ms for negligible
+  average, fewer than 1,000 pulses and voltage within limit. At 3.463 V
+  with assumed 350 mΩ winding, R19 sees 3.56 W for ~19.4 ms including
+  200 µs opening. ngspice ~69 mJ. Intermittent opening reached −0.45 V
+  at C25. Check clamp, actual timing and cold winding before selection.
+- **Thermal sensitivity.** 40 °C ambient, 0.90 W background, glass
+  ~49.9 °C before fault. Up to ~0.21 W can evade detection. At C25
+  this gives ~51.7 °C steady, ~48.0 °C with better cooling, or ~50.0 °C
+  peak minutes after one 21.77 s window with no retry. The 50 °C
+  operating limit is not a damage threshold. No reliable margin or
+  failed-part temperature. Normal request completion can allow repeats.
+
+#### Precision booster monitor · 17 December, cf6aabe
+
+Study only. Keep the upstream shunt before the cutoff, C25 and L2.
+No qualified latch, clamp or timing guarantee. No PCB change.
+
+- [INA190A1 pp.4–6,23,27](https://www.ti.com/lit/ds/symlink/ina190.pdf#page=5)
+  1.7–5.5 V, gain 25 ±0.2% from 0.1 V to supply minus 0.1 V,
+  7 ppm/K gain drift, ±15 µV at 1.8 V, 80 nV/K, 5 µV/V supply
+  rejection, 132 dB CMRR. REF to ground. Zero ≤3 mV at 1.8 V
+  under stated load. Typical 45 kHz, 0.3 V/µs at 5 V. Isolate filter
+  from 1 nF output load limit. Kelvin sense, 0.1 µF supply bypass.
+  [WSLP0805 pp.1–2](https://www.vishay.com/docs/30122/wslp.pdf)
+  100 mΩ, ±0.5%, ±75 ppm/K, 0.5 W. 50 mV drop at 0.5 A.
+- [TLV1851 pp.8–9,17–18](https://www.ti.com/lit/ds/symlink/tlv1851.pdf#page=8)
+  tolerates powered inputs with supply off. Offset ±4.4 mV, hysteresis
+  1–5 mV, bias 1.5 nA over temperature at table conditions.
+  Push-pull low during reset. Use healthy-high polarity and separate
+  fault memory. Startup text 2 ms vs table 3 ms. Falling delay 45 µs
+  typical at 10 mV overdrive. No guaranteed slow-ramp trip time.
+  [TLV1811 pp.8,13,15](https://www.ti.com/lit/ds/symlink/tlv1811.pdf#page=13)
+  ±4 mV, ±1.2 nA, no hysteresis, clamped input discouraged unpowered.
+  [TLV3691 p.5](https://www.ti.com/lit/ds/symlink/tlv3691.pdf#page=5)
+  ±22 mV, 20 nA. [TLV3201 pp.4–5](https://www.ti.com/lit/ds/symlink/tlv3201.pdf#page=5)
+  5 nA, clamped. [TLV9021 p.9](https://www.ti.com/lit/ds/symlink/tlv9021.pdf#page=9),
+  [TLV7031 p.8](https://www.ti.com/lit/ds/symlink/tlv7031.pdf#page=8) and
+  [TLV7011 p.7](https://www.ti.com/lit/ds/symlink/tlv7011.pdf#page=7)
+  list typical pA bias only in the cited tables.
+- **Filter.** 1.65 MΩ and two parallel [TDK C3216C0G2A104J160AC](https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no=C3216C0G2A104J160AC)
+  100 nF ±5%, ±30 ppm/K, ≥5 GΩ each, 1206. Assumed 309–351 ms.
+  24.9 kΩ over 1 kΩ sets 127 mV at 3.3 V. Nominal 51 mA.
+  Estimate 40–60 mA across rails with 1 nA extra leakage. At 5 nA
+  the low corner falls outside the amplifier gain specification.
+  Isolated charge screen ~12.1 mC vs 10.5 mC typical, no maximum.
+- **Simulation.** At 3.463 V with imposed delays and ideal memory,
+  1 mΩ Q1 fault opened in 17.1 ms, 61 mJ in R19. Intermittent
+  short 22.8 ms, −0.53 V at C25. 7 Ω across C25 or Q1 took 46/64 ms.
+  ~0.21 W may persist. No material thermal advantage over the prior
+  screen. At least eleven placements before latch, timeout and clamp.
+
+#### Independent booster architecture review · 17 December, cf6aabe
+
+Keep the hold. Two isolated assessments favor a disconnect before C25
+and L2. Neither the slow monitor nor a single fast switch is qualified.
+
+- **Additional path.** A short at either positive reservoir C22/C27
+  connects L2 through [D2](../../hardware/rev-2.0/build/reference/MBR0530T1.pdf)
+  to ground via VGH (J5.21), bypassing Q1 and R19 even at reset.
+  [U2 pp.7,25](../../hardware/rev-2.0/build/reference/tps62932.pdf#page=25)
+  retries after 10.5 × soft-start time in hiccup. Persistent overload
+  can repeat. A latch on the collapsing rail may lose state.
+- **Simpler counterproposal.** [TPS2553-1 pp.6–7,14–17](https://www.ti.com/lit/ds/symlink/tps2553-1.pdf#page=16)
+  at 75 kΩ ±1% estimates 311–401 mA. With C25 alone, both ngspice
+  endpoints latched on a 0.1 Ω Q1 short but gave −0.34/−0.43 V
+  unclamped vs −0.3 V absolute. Separate 10 Ω faults across Q1
+  or VGH drew 257/273 mA, leaving 0.66/0.75 W at the fault.
+  The slow detector clips near 1.3 A. Neither alone covers both regimes.
+- **Recovery.** [LTC6993 p.4](https://www.analog.com/media/en/technical-documentation/data-sheets/ltc6993-6993-1-6993-2-6993-3-6993-4.pdf#page=4)
+  retain ±3% over temperature vs ±2.3% at 25 °C. With early release,
+  0.21 W for 3 s every 20.1 s averages 31 mW vs 10.5 mW every
+  60 s. Warm model peak of mean glass ~50.2 vs ~50.0 °C, not peak
+  temperature or damage proof. Include repeated requests and loss
+  of power in the cutoff design. No evidence of routine board failure.
+
+#### E-paper protection reassessment · 17 December, cf6aabe
+
+E-paper required. Keep maker values. No demonstrated normal failure, frequency
+estimate or proof of ignition. Hold unattended use and ordering for sustained heat.
+
+- **Independent DC screen.** With rail held at 3.0–3.463 V, winding 0.445–0.579 Ω,
+  assumed other resistance 0–0.25 Ω and R19 2.178–2.222 Ω, evaluate all endpoints.
+  I = V/(winding + other + R19 + fault), P = I²R. A 0.1 Ω Q1 short gives
+  0.952–1.272 A and 2.01–3.52 W in [0.50 W R19](https://www.vishay.com/docs/20043/crcwhpe3.pdf#page=2).
+  Even at 3 Ω, R19 ≥0.543 W. A 10 Ω fault gives 230–274 mA, R19 ≤0.166 W
+  but 0.53–0.75 W in the fault. Illustrative resistances, no failed-device
+  temperature or lifetime model. A 311 mA minimum trip misses that case.
+- **Separate cause.** [Murata FAQ fig.1](https://www.murata.com/support/faqs/capacitor/ceramiccapacitor/mnt/0028)
+  describes leakage or shorting from strain cracks reaching internal electrodes.
+  Generic mechanism only, no defect established in Samsung C22/C27. Either short
+  can draw via L2/D2 even with Q1 off. The [mating acceptance](../decisions.md#rev-20-display-cable-acceptance-on-15-december-2026)
+  does not cover heating. Screen assembly before power, without credit for later faults.
+- **Next evidence.** Establish the normal current versus duration at the feed before
+  C25/L2, including startup, cold full refresh, partial and repeated updates.
+  Use it to qualify one branch disconnect for hard and persistent partial faults,
+  negative turn-off voltage and recovery. No justification yet for the precision
+  monitor or for dropping the hold. A safe permanent shutdown is acceptable.
+
+#### Measuring the e-paper feed · 17 December, cf6aabe
+
+Desk study only. No equipment assumed. No safe first-power procedure established.
+
+- [Current DESPI-C02](https://www.good-display.com/blank7.html?productId=516)
+  advertises 3.3 V, one supply pin, 2.2/0.47 Ω. Its [linked version](https://www.good-display.com/companyfile/30.html)
+  [V1.0 p.1](https://www.laskakit.cz/user/related_files/despi-c02_sch_v1-0.pdf)
+  uses 10 µH/1 A, 3/0.47 Ω, Si1308EDL and MBR0530. [Manual pp.7–9](https://www.laskakit.cz/user/related_files/despi-c02_connector_board_for_e-paper_display_v1-1.pdf#page=7)
+  P3 selects feedback, RESE is sense voltage. Measuring the header includes logic.
+  Verify exact revision before comparison. [Generic SSD guidance §2](https://www.good-display.com/news/152.html)
+  gives 47 µH ±10%, 500 mA, 2.2 Ω ±1% vs UC 10 µH ±10%, 1 A, 0.47 Ω.
+  Reconcile fitted L2 ±20% with that guidance. [Panel p.29](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf#page=29)
+  references NR3015 without that tolerance. Generic Q1 threshold <1.5 V and diode
+  current >500 mA differ from panel ≤1.5 V and ≥500 mA. No pulse ceiling inferred.
+- [Nordic PPK2 guide v1.0.1 pp.4,9,12,15–16](https://dernasherbrezon.com/products/ppk2/docs/PPK2_User_Guide_v1.0.1.pdf#page=15)
+  100 kS/s, eight digital inputs, 1 A continuous ammeter, 600 mA source in this
+  edition. Average accuracy ±10% ranges through 50 mA, ±15% above, 1 mA step
+  on top range. Check supplied revision. Good for timing, 10 µs spacing misses
+  short peaks. [Swiss listing](https://www.digikey.ch/en/products/detail/nordic-semiconductor-asa/NRF-PPK2/13557476)
+  ~CHF 96 with VAT. [Adafruit 5832](https://www.adafruit.com/product/5832)
+  USD 14.95, 15 mΩ ±0.1%, terminal block and QT, loose header. Neither opens
+  the shared Rev 2.0 feed. RP2040 [ADC](https://www.raspberrypi.com/documentation/pico-sdk/hardware.html)
+  500 kS/s, 8.7 effective bits, needs analog gain for millivolt signals.
+- **Preferred test board only.** Copy the booster and panel connections. Split
+  +3V3 before C25/L2, leaving J5.15/16 and logger upstream. Kelvin 20 mΩ
+  drops 10 mV at 0.5 A. [INA228 pp.5,14,23,31–32](https://www.ti.com/lit/ds/symlink/ina228.pdf#page=14)
+  ±40.96 mV gives ±2.048 A. Eq. for SHUNT_CAL gives 4096 at 3.90625 µA/count
+  with ADCRANGE=1. Mode A continuous shunt only, 50 µs nominal, no averaging.
+  Triggered accumulation invalid. Verify CHARGE against known loads and pulses
+  before use. Timestamp differences at ~1 ms, flag gaps, clipping and overflow.
+  Check zero drift, lead drop and monitor insertion. Compare maximum sliding
+  3/11/20/360 ms charge and full-cycle totals, including startup and recharge.
+  A 0.5 A × 10 µs pulse is 5 µC, only 100 mA averaged over 50 µs.
+  No instantaneous peak proof. Use production reset/F7/FF/sleep, cold and warm
+  starts, pattern changes, repeats and temperature corners inside panel limits.
+  Check displayed result and supply droop. Require separate energy-limited
+  shutdown before testing. No fault injection or automatic retry.
+
+#### Alternative displays · 17 December, cf6aabe
+
+**Alternative declined.** Norman confirmed that e-paper remains required.
+The LCD comparison is retained for reference. No fault test or fit verification.
+
+- [Waveshare 2.13 HAT+](https://www.waveshare.com/2.13inch-e-Paper-HAT-Plus.htm)
+  preserves 250 × 122 SPI on a 65 × 30.5 mm carrier. Its [schematic p.1](https://files.waveshare.com/wiki/2.13inch-%20e-Paper-HAT%2B/2.13inch_e-Paper_HAT%2B-SCH.pdf)
+  still has GDR/RESE, Q1, 10 µH and three MBR0530s. [Pervasive Displays G1 pp.3–5](https://www.pervasivedisplays.com/wp-content/uploads/2025/10/EPD-driving-circuit-of-Pervasive-Displays-rev.02.pdf#page=4)
+  also uses 10 µH, external MOSFET (Si1308EDL option), diode and 0.47 Ω sense.
+  Neither establishes independent cutoff for a shorted boost switch.
+- [Midas MDTR0213A-SPI v1 pp.1–4,6–7](https://docs.rs-online.com/430c/A700000013162734.pdf#page=3)
+  reflective normally white TFT, −20 to 70 °C. Landscape 250 × 122 at 0.194 mm.
+  Glass 56.20 × 27.07 × 1.10 mm (±0.10 each), active 48.50 × 23.668 mm.
+  Centering pixels in the [49.65 × 24.80 opening](../../hardware/case/rev-2.0/gen_case.py)
+  leaves 0.575/0.566 mm per side nominal. With 1.70 offsets, glass starts near
+  (13.075,2.565) mm. J5 mouth lies 0.575 mm inside edge vs 3.0 now.
+  Tail 20 ±0.3 vs 14.3 mm, width 12.5 ±0.1, thickness 0.30 ±0.03 exceeds
+  J5 mating range at corners (0.28–0.32). Recheck fold, contacts, ledge and bezel.
+- **Never plug into existing J5.** Same 24 contacts at 0.5 mm pitch, different rails.
+  Pin 22 VGH meets existing VSL. Pins 4/5 VMREF/VCOMH (pin 5 text says VCCI,
+  clarify), 8 ground for four-wire SPI, 9/21/23 NC, 10–14 reset/DC/CS/clock/data,
+  15–16 VDD, 17 ground, 18–20 VSL/VSH/VGL, 24 AVDD. Check orientation.
+- VDD 2.55–3.30 V (typ 2.8, absolute −0.3 to 4.0) vs [3.463 V stress](../research/rev-2.0-fuse-budget.md).
+  VIN absolute −0.3 to VDD+0.5 V. Logic thresholds 0.7/0.3 × IOVCC, high
+  limited to IOVCC, outputs 0.8/0.2 × IOVCC. Confirm internal IOVCC connection.
+  VGH 8–13.5, VGL −10 to −5 V. VDD/panel typical 14.3/25.7 µA means
+  over 1.8 s give no peak limit. SPI write cycle ≥30 ns, high/low ≥15 ns,
+  data setup/hold ≥10 ns, read cycle ≥150 ns at 25 °C. Existing 4 MHz plausible.
+- [ST7305 pp.32–33,42,49–50](https://files.waveshare.com/wiki/common/ST_7305_V0_2.pdf#page=32)
+  uses capacitor pumps and 264 × 320 one-bit RAM. D1 controls booster.
+  Removes external L2/Q1/R19 path. Verify module capacitors, initialization,
+  startup and sustained rail faults. Reset after unstable power-up. Reset release
+  to power removal ≥120 ms in Sleep Out, 0 in Sleep In. Reuse logical screens,
+  replace packing, BUSY detection, sleep and refresh handling. Recheck USB limits.
+- Possible separate 2.8 V rail, only 0.2 V headroom at 3.0 V input. Check dropout
+  and transient overshoot ([TPS7A02 pp.19,22](https://www.ti.com/lit/ds/symlink/tps7a02.pdf#page=19)).
+  [SN74LVC244A pp.6–7,12](https://www.ti.com/lit/ds/symlink/sn74lvc244a.pdf#page=6)
+  allows 5.5 V inputs, partial power down, VIH 2.0 V at 2.7–3.6 V vs ESP minimum
+  2.4 V. At 2.8 V, ≤100 µA and through 85 °C, 2.6/0.2 V vs 1.96/0.84 V
+  if IOVCC = VDD. Five write-only lines only. Check OE, reset and readback needs.
+  [RS France 331-747](https://fr.rs-online.com/web/p/ecrans-tftlcd/0331747) €10.37 each
+  ex tax at 1–9, indicative only. No regulator, buffer or module selected.
+
 #### Power capacitor flex · 16 December, rotated pair over 2d209fd
 
 All 42 capacitor centres and axes match the placement file. Distances below
@@ -501,6 +1175,44 @@ board y 27.13 mm and pegs at 28.20 mm. Do not centre on the plastic body.
 | [Reset and setup SW1/SW2](../../hardware/rev-2.0/build/reference/SKRTLBE010.pdf), [lands](../../hardware/rev-2.0/build/reference/SKRT.pdf), [indicator D1](../../hardware/rev-2.0/build/reference/Everlight-19-337.pdf) pp.3–4 | Peg-free switches. The SKRTLAE010 alternate needs absent locating holes (SKRT B-86). 0.40 mm maximum travel to ON, 0.15 mm nominal case clearance. Verify printed return. Common-anode LED, 25 mA continuous rating per die at table conditions. 330 Ω red, 100 Ω green/blue. Green/blue forward voltage can exceed the supply at the data-sheet test current. Check useful brightness on a prototype. |
 
 ### Display boost and shutdown
+
+**Normal refresh · 17 December, cf6aabe.** Keep the installed parts and reset
+settings pending a pulse bound. These are desk estimates on the committed board.
+
+- [Good Display pp.7,9–10,29,31](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf#page=10)
+  names SSD1680Z8 (Z and Z8 share the [controller table p.6](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf#page=6)).
+  Panel 0–50 °C, 4 V absolute maximum. At 3 V and 25 °C, 3.5 mA typical
+  for the specified pattern, 3 s full and 0.42 s partial (website 0.3 s).
+  If 10.5 mW covers the whole booster over a full refresh with equal initial
+  and final stored energy, even assigning all 31.5 mJ to R19 gives only
+  69.4 mA RMS over 3 s at 2.178 Ω. This cannot exclude short bursts.
+  [Controller p.42](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf#page=42)
+  gives 1 mA without transitions or load, 19.5–20.5 V VGH at the 20 V setting.
+- [Panel p.31](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf#page=31)
+  shows explicit soft start. [Both refresh paths](../../firmware/components/display/src/ssd1680.cpp#L103)
+  use reset, F7/FF activation and sleep 01, omitting 0C.
+  [SSD1680 pp.23–24](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf#page=23)
+  power-on 8B 9C 96 0F means strengths 1/2/2, minimum off times
+  8.4/9.8/3.9 unspecified time units and phases about 40/40/10 ms.
+  No conversion to amps, maximum on time or recovery guarantee after a dip.
+- **Two paths through R19.** During turn-on, negative rail charge transfer
+  via D4 and C26 can add to L2 current through Q1. For the coil alone,
+  from zero, t = −L/R ln(1 − IR/V) gives 6.90–13.43 µs to 0.5 A
+  (3–3.463 V, 37.6–56.4 µH, winding 0.445–0.579 Ω, R19 ±1%,
+  assumed switch 0.1–0.4 Ω). Residual current and saturation can shorten it.
+  Neither the coil rating nor that ramp bounds switch pulses.
+- **Storage.** [Panel p.29](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf#page=29)
+  shows one 1 µF per gate rail. C22/C27 and C23/C28 each pair the
+  [same part](https://product.samsungsem.com/mlcc/CL10A105KB8NNN.do)
+  at socket and rectifier. At 20 V each gives 0.153 µF typical, 9.06 µC
+  and 60.4 µJ integrating C(V) and V·C(V) from zero. The extra pair adds
+  121 µJ. Including [C26](https://product.samsungsem.com/mlcc/CL21A475KBQNNN.do)
+  at the same assumed magnitude (0.761 µF, 299 µJ), this subset rises
+  from 420 to 540 µJ. Samsung bias curves approximate differential capacitance.
+  Actual startup loss, excitation, temperature, overshoot and timing remain open.
+  [C25](https://product.samsungsem.com/mlcc/CL21A475KAQNNN.do) at 3.3 V
+  gives 3.94 µF typical. [C24](https://product.samsungsem.com/mlcc/CL10A225KB8NNN.do)
+  gives 0.393/0.331 µF at 17.2/20 V.
 
 - A short between Q1.3 and Q1.2 leaves L2 and R19 across the main rail.
   [DC and transient calculations](rev-2.0-preorder-evidence-2026-12-16.md#display-fault-energy)
