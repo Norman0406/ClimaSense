@@ -2,6 +2,24 @@
 
 **Rev 2.0 · Hold design · Not frozen · Not ordered**
 
+**18 December, evening - Engineering loop at `41c6272`, now `bdab92d`.**
+One item remains before the full pre-order check: Norman's decision whether his
+acceptance of the display fault also covers a ribbon contact lost during a
+refresh, and whether units with a panel may run unattended
+([report](rev-2.0-review-fix-2026-12-18-loop.md#the-decision-that-remains)).
+A calibrated blind review of circuit, layout and assembly found all three
+planted faults and no real priority-A fault. One board correction followed: the
+solder mask at the input protection switch (U15) opens 0.025 mm beyond each land
+instead of 0.05 mm, so its fifteen mask webs are 0.15 mm instead of JLCPCB's
+0.10 mm minimum. Tracks, vias, lands, paste, holes, BOM and placement file are
+unchanged; a blind footprint review and a red team found no physical fault.
+[Bring-up step 3](rev-2.0-bring-up.md#board-1-step-by-step) now defines what
+clears a prototype for first power, so the prototype tests are reachable; it
+clears no board. All other queue items are closed, order checks, deferrals or
+prototype tests. The board test of the gas heater cutoff still needs a named
+firmware test command. No board exists, nothing was measured. No freeze, power
+or order clearance.
+
 **18 December - Display circuit back on the maker's reference.**
 Norman decided to [follow Good Display's reference circuit](../decisions.md#rev-20-display-circuit-by-the-makers-reference-on-18-december-2026)
 and accepted the residual risk of a shorted boost transistor (Q1) for the two
