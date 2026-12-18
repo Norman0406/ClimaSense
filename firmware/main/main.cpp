@@ -10,9 +10,8 @@
 // publishes what it hears (ble/scanner.h). At start the LED shows red, green, blue and white in
 // turn (a check of the LED and its colour balance), then the device's status
 // (board/status_pattern.h). A long press opens the setup portal; a short press closes it, or
-// otherwise shows the status for a few seconds (green: all well). On a board with the e-paper
-// display (revision 2.0) the values, the setup portal's network and a running update are shown
-// there too (display/display.h). The app task is watched by the
+// otherwise shows the status for a few seconds (green: all well). Display drive is restricted
+// to a separate supervised qualification build. The app task is watched by the
 // task watchdog, and the device restarts after an hour offline (net/offline_guard.h).
 
 #include <algorithm>
@@ -677,28 +676,37 @@ extern "C" void app_main()
         setup_only(portal_context);
         return;
     }
-    // The e-paper display, on a board that has one: the start screen until the first values.
-    bool has_display = false;
-    if (const esp_err_t err = display::start(display::Settings{device.value.display_refresh_s}); err == ESP_OK) {
-        has_display = true;
+    // Qualification is deliberately local. No enrolled setting, MQTT
+    // message, retained state or startup retry grants a display pulse.
+#ifdef CONFIG_CLIMASENSE_PANEL_QUALIFICATION
+    if (board::revision() == board::Revision::R2_0) {
+        if (!ota::running_image_valid()) {
+            ESP_LOGE(kTag, "panel qualification requires a confirmed valid running image");
+            return;
+        }
+        ESP_LOGW(kTag, "panel qualification only: release BOOT, hold for 3 s, release, then tap within 5 s");
+        if (!board::button::confirm_panel()) {
+            ESP_LOGW(kTag, "panel qualification cancelled");
+            return;
+        }
+        if (display::start(display::Settings{device.value.display_refresh_s}) != ESP_OK) {
+            ESP_LOGE(kTag, "panel unavailable");
+            return;
+        }
         const int64_t deadline = esp_timer_get_time() + CONFIG_ESP_TASK_WDT_TIMEOUT_S * 1000000LL;
         display::show(display::start_screen(settings::display_name(device.value, net::device_id()),
                                             esp_app_get_description()->version));
-        // The panel waits allow 18.5 s. Keep the radio and sensor rails off
-        // until the first attempt finishes, including booster shutdown.
-        if (!display::wait_for_startup(deadline, [] { return display::startup() == display::Startup::Pending; },
-                                       esp_timer_get_time, [] { vTaskDelay(pdMS_TO_TICKS(20)); },
-                                       board::block_load_enables)) {
-            ESP_LOGE(kTag, "display startup timed out, booster released and loads blocked until reset");
-            return;
-        }
-        if (display::startup() == display::Startup::PowerUnknown) {
-            ESP_LOGE(kTag, "display shutdown uncertain, leaving radio and sensors off");
-            return;
-        }
-    } else if (err != ESP_ERR_NOT_SUPPORTED) {
-        ESP_LOGE(kTag, "display not started: %s", esp_err_to_name(err));
+        const bool finished = display::wait_for_startup(
+            deadline, [] { return display::startup() == display::Startup::Pending; },
+            esp_timer_get_time, [] { vTaskDelay(pdMS_TO_TICKS(20)); }, board::block_load_enables);
+        board::block_load_enables();
+        ESP_LOGW(kTag, "panel qualification ended: %s, loads blocked until reset",
+                 finished && display::startup() == display::Startup::Ready && display::working()
+                     ? "refresh reported complete" : "check panel and fault log");
+        return;
     }
+#endif
+    const bool has_display = display::working();
     if (board::pins().cc_sense != board::kNoPin) {
         ESP_ERROR_CHECK(board::set_sensor_rail(true));
         vTaskDelay(pdMS_TO_TICKS(1000));  // SCD41 power-up before Wi-Fi startup

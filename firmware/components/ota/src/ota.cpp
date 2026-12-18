@@ -417,6 +417,13 @@ void Upload::abort()
 
 // --- Trial ---------------------------------------------------------------------------------------
 
+bool running_image_valid()
+{
+    esp_ota_img_states_t state{};
+    const auto *running = esp_ota_get_running_partition();
+    return running && esp_ota_get_state_partition(running, &state) == ESP_OK && state == ESP_OTA_IMG_VALID;
+}
+
 bool on_trial()
 {
     esp_ota_img_states_t state{};

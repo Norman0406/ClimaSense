@@ -286,6 +286,33 @@ On top of "all well" (and the sensor-fault flash), every state message sent over
 
 ## Display
 
+**Rev 2 qualification restriction.** Ordinary builds leave the booster off.
+The screen and MQTT refresh behavior described below is suspended. Rev 1
+operation is unchanged. This restriction does not authorize first power.
+
+The separate bench build uses `CONFIG_CLIMASENSE_PANEL_QUALIFICATION=y`
+(default off). Keep it out of OTA and production builds. On an identified
+Rev 2 board after normal source admission, the running image must report
+`ESP_OTA_IMG_VALID`. A trial, missing record or lookup failure blocks the test.
+It waits for local confirmation instead of starting sensors and Wi-Fi.
+Only after separate power and panel clearance, with the display connected
+before power, release BOOT after the prompt, then start a fresh three-second
+hold. Release and tap within five seconds of reaching the hold threshold. This authorizes one full
+startup image. No further refresh runs on that boot. A missing panel or a
+failed attempt ends the test. No automatic attempt follows a restart.
+
+The 4 s full / 1 s partial limits include activation and sleep confirmation.
+Partial updates are driver-tested only and unavailable in this bench flow.
+The timer releases IO20 through ETM. The bench image also commands release
+at panic entry and before the ESP-IDF restart path resets ETM. Verify both
+linker wrappers in the bench ELF after any SDK or toolchain change. A hard
+reset or a failure before the panic hook can bypass these paths.
+The output latch cannot prove actual switch release or detect excess current.
+An unfinished powered attempt leaves the NVS entry `panel_guard/pending`
+set across power loss. Stop for investigation. Never erase NVS to retry.
+A successful refresh does not qualify unattended use.
+
+
 Revision 2.0 has a 2.13" black-and-white e-paper panel (250 × 122 pixels). **The code for it was written on 2026-12-05 and has not run on a board; which way round the picture is, is an assumption until a panel shows it** (`display::kOrientation` in `components/display/include/display/canvas.h` turns it by 180°). How it works: [`docs/firmware/architecture.md`](../docs/firmware/architecture.md#display).
 
 ![The display's screens](../docs/images/firmware/display-screens.png)

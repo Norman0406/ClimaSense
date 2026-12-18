@@ -1728,6 +1728,66 @@ The proposed powered scope checks are unavailable and normal waveforms
 alone cannot establish safe interruption. Closure needs evidence that
 secondary damage is bounded or a verified means to interrupt the fault.
 
+#### Firmware exposure limit on d7e3fee
+
+Before the firmware correction, [all refreshes](../../firmware/components/display/src/display.cpp#L126)
+used [one enable window](../../firmware/components/display/src/ssd1680.cpp#L121).
+Stuck BUSY allowed 10 + 250 + 15000/5000 + 1000 ms before the off request,
+plus SPI and scheduling. A late idle adds a sleep command and up to 250 ms.
+[Polling SPI](../../firmware/components/display/src/esp_panel_bus.cpp#L100)
+can stall outside those waits. BUSY does not measure current.
+
+- Trial limits from Q2 enable, **4 s full, 1 s partial** including shutdown.
+  [Good Display pp.10,25,31](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf#page=25)
+  gives 3 s typical at 25 C, no maximum full update time. Cold refresh and
+  interrupted drive remain unqualified. At 3 W with 29 ms illustrative
+  release, stuck full/partial 48.87/18.87 J become 12.09/3.09 J per attempt.
+  [Vishay p.8](https://www.vishay.com/docs/20043/crcwhpe3.pdf#page=8)
+  2.5 times rated voltage for 5 s gives 3.125 W nominal at 0.5 W rating.
+  This is a resistance-change test, not safe operating time or an energy
+  budget. At 3.463 V, 0.445 ohm winding, 0.085 ohm Q2 and zero feed
+  loss a hard short gives 3.54 W in R19. L2 and Q2 need separate checks.
+- Prefer [GPTimer alarm](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-reference/peripherals/gptimer.html)
+  through [ETM GPIO SET](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-reference/peripherals/etm.html)
+  to release open-drain IO20 even on a task stall while clocks and route
+  survive. Keep [emergency release](../../firmware/components/board/src/board.cpp#L379).
+  Arm before enable, exclude stale low writes after expiry, release before
+  disarming, reject late success and block reactivation on uncertainty.
+  Test expiry around each write, stalled SPI, flash, forced shutdown, panic
+  and reset. [C6 restart](https://github.com/espressif/esp-idf/blob/v6.1.1/components/esp_system/port/soc/esp32c6/system_internal.c#L57)
+  can erase ETM before IO20 releases. RMT one-shot would require rerouting
+  the output matrix and reworking emergency GPIO writes (IDF 6.1.1
+  [TX driver](https://github.com/espressif/esp-idf/blob/v6.1.1/components/esp_driver_rmt/src/rmt_tx.c#L343)).
+- For supervised qualification default to disabled on every boot and
+  authorize one refresh at a time. No automatic retry after reset or timeout.
+  A short can coexist with normal BUSY. No automatic protection clearance,
+  safe bench procedure or measured result follows from these estimates.
+
+**Implemented for qualification.** [Build restrictions](../../firmware/README.md#display)
+keep Q2 off in normal builds. The [local test](../../firmware/main/main.cpp#L680)
+requires admitted Rev 2 power and a deliberate button sequence. It offers
+one full startup image, no partial or remote refresh, sensor or radio start
+in that test. No display enable in setup-only or trial operation.
+The [guard](../../firmware/components/board/src/board.cpp#L376) commits a
+pending marker in NVS before enabling, starts a 1 MHz crystal GPTimer
+with an ETM SET on IO20 and leaves the one-shot alarm armed. The software
+also checks elapsed time and the output latch. Only confirmed sleep and
+on-time release can clear the marker. A reset can still interrupt ETM.
+Elapsed logs measure the software release check, not the gate voltage.
+Both ESP-IDF 6.1.1 images built. Only the bench binary contains the prompt
+and [release wrappers](../../firmware/components/board/src/board.cpp#L283).
+Independent checks verified both the linked panic and restart paths and
+the admission logic. [Panic entry](https://github.com/espressif/esp-idf/blob/v6.1.1/components/esp_system/port/panic_handler.c#L156)
+and restart command IO20 high before the ETM reset on identified Rev 2.
+Cache recovery before the hook and resets bypassing these paths remain
+unverified. Require a confirmed valid OTA state and a debounced release
+after admission before a fresh hold and tap. All 619 host tests passed.
+A temporary OTA stub accepted only the valid successful read in 42 cases.
+A temporary harness exercised the guard with simulated storage, timer and
+GPIO calls, including resets, write failures and expiry on both sides of
+the enable write. It did not exercise silicon or physical NVS persistence.
+No physical validation or clearance to energize.
+
 #### Sustained current at R19 — a828f60
 
 Study only. Keep the existing board. R19 goes to J5.3 and the diagnostic

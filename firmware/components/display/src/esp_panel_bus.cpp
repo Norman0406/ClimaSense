@@ -92,12 +92,28 @@ void EspPanelBus::reset()
     sleep_ms(10);
 }
 
-bool EspPanelBus::booster(bool on) { return board::set_display_booster(on) == ESP_OK; }
+bool EspPanelBus::begin_boost(uint32_t limit_ms)
+{
+    boosting_ = board::begin_display_boost(limit_ms) == ESP_OK;
+    return boosting_;
+}
+
+bool EspPanelBus::boost_live() { return board::display_boost_live(); }
+
+bool EspPanelBus::finish_boost(bool confirmed_sleep)
+{
+    const bool released = board::finish_display_boost(confirmed_sleep);
+    boosting_ = false;
+    return released;
+}
 
 // The C6 cannot send 8n+1 bits in the data phase. Use the SPI command
 // phase for the D/C bit, with CS held low through the eight payload bits.
 bool EspPanelBus::word(bool data, uint8_t value)
 {
+    if (boosting_ && !boost_live()) {
+        return false;
+    }
     spi_transaction_ext_t tx{};
     tx.base.flags = SPI_TRANS_USE_TXDATA | SPI_TRANS_VARIABLE_CMD;
     tx.command_bits = 1;
@@ -134,6 +150,9 @@ bool EspPanelBus::wait_level(int level, uint32_t timeout_ms)
     const TickType_t limit = pdMS_TO_TICKS(timeout_ms);
     do {
         sleep_ms(kBusyPollMs);
+        if (boosting_ && !boost_live()) {
+            return false;
+        }
         if (gpio_get_level(gpio(busy_)) == level) {
             return true;
         }

@@ -614,10 +614,20 @@ public:
     bool allow_on = true;
     bool allow_off = true;
 
-    bool booster(bool on) override
+    int expire_at = -1;
+    int checks = 0;
+    bool confirmed = false;
+    bool begin_boost(uint32_t limit_ms) override
     {
-        log.push_back(on ? "on" : "off");
-        return on ? allow_on : allow_off;
+        log.push_back("on " + std::to_string(limit_ms));
+        return allow_on;
+    }
+    bool boost_live() override { return checks++ != expire_at; }
+    bool finish_boost(bool asleep) override
+    {
+        log.push_back("off");
+        confirmed = asleep && boost_live() && allow_off;
+        return confirmed;
     }
 
     void know(const Frame &frame, int number) { frames_.push_back({&frame, number}); }
@@ -699,7 +709,7 @@ TEST(DisplaySsd1680, FullRefreshWritesThePictureToBothRamsAndSleeps)
     EXPECT_EQ(bus.log, plus(setup_with_border("3C 05"), {
                                 "4E 00", "4F 00 00", "26 <picture 1>",
                                 "4E 00", "4F 00 00", "24 <picture 1>",
-                                "22 F7", "on", "delay 10", "20", "busy 250", "wait 15000",
+                                "22 F7", "on 4000", "delay 10", "20", "busy 250", "wait 4000",
                                 "10 01", "busy 250", "off",
                             }));
 }
@@ -719,7 +729,7 @@ TEST(DisplaySsd1680, PartialRefreshGivesTheControllerTheShownPictureToo)
     EXPECT_EQ(bus.log, plus(setup_with_border("3C 80"), {
                                 "4E 00", "4F 00 00", "26 <picture 1>",
                                 "4E 00", "4F 00 00", "24 <picture 2>",
-                                "22 FF", "on", "delay 10", "20", "busy 250", "wait 5000",
+                                "22 FF", "on 1000", "delay 10", "20", "busy 250", "wait 1000",
                                 "10 01", "busy 250", "off",
                             }));
 }
@@ -795,16 +805,37 @@ TEST(DisplaySsd1680, BusyAfterActivationBlocksStartupWithoutSendingSleep)
     EXPECT_EQ(bus.log.back(), "off");
 }
 
-TEST(DisplaySsd1680, LateReleaseStillCompletesSleepWithoutReactivation)
+TEST(DisplaySsd1680, LateReleaseNeverExtendsTheWindow)
 {
     RecordingBus bus;
     bus.late_once = 2;
     Ssd1680 panel(bus);
     Canvas picture;
-    ASSERT_TRUE(panel.show_full(picture.frame()));
+    ASSERT_FALSE(panel.show_full(picture.frame()));
+    EXPECT_FALSE(bus.confirmed);
     EXPECT_EQ(bus.log.back(), "off");
-    EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "10 01"), 1);
+    EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "10 01"), 0);
     EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "20"), 1);
+}
+
+TEST(DisplaySsd1680, ExpiryBeforeActivationBeforeSleepOrAtReleaseFailsClosed)
+{
+    for (bool full : {true, false}) {
+        for (int check : {0, 1, 2}) {
+            RecordingBus bus;
+            bus.expire_at = check;
+            Ssd1680 panel(bus);
+            Canvas picture;
+            const auto result = full ? panel.show_full(picture.frame())
+                                     : panel.show_partial(picture.frame(), picture.frame());
+            ASSERT_FALSE(result);
+            EXPECT_EQ(result.error(), PanelError::PowerUnknown);
+            EXPECT_FALSE(bus.confirmed);
+            EXPECT_EQ(bus.log.back(), "off");
+            EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "20"), check > 0 ? 1 : 0);
+            EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "10 01"), check > 1 ? 1 : 0);
+        }
+    }
 }
 
 TEST(DisplaySsd1680, UncertainActivationOrSleepBlocksFurtherRefresh)

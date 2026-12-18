@@ -21,7 +21,9 @@ public:
     // Sets up the pins and the SPI bus. RES# and CS# stay high, as their pull-ups hold them.
     esp_err_t open(const board::PinMap &pins);
 
-    bool booster(bool on) override;
+    bool begin_boost(uint32_t limit_ms) override;
+    bool boost_live() override;
+    bool finish_boost(bool confirmed_sleep) override;
     void reset() override;
     bool command(uint8_t command, std::span<const uint8_t> data) override;
     bool wait_idle(uint32_t timeout_ms) override { return wait_level(0, timeout_ms); }
@@ -32,6 +34,7 @@ private:
     bool wait_level(int level, uint32_t timeout_ms);
     bool word(bool data, uint8_t value);
 
+    bool boosting_ = false;  // reset and RAM setup also poll BUSY, with Q2 off
     spi_device_handle_t device_ = nullptr;
     alignas(4) WireFrame wire_{};
     int rst_ = board::kNoPin;

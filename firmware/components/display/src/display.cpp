@@ -142,6 +142,14 @@ void task(void *)
                 ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
             }
         }
+        // A failed pre-activation sequence must not look like a successful
+        // qualification or queue another attempt.
+        if (!result && g_startup == Startup::Pending) {
+            g_working = false;
+            ESP_LOGE(kTag, "panel setup failed: %s", to_string(result.error()));
+            g_startup = Startup::Ready;
+            vTaskSuspend(nullptr);
+        }
         g_startup = Startup::Ready;
         const auto took_ms = static_cast<uint32_t>((esp_timer_get_time() - started) / 1000);
         if (result) {
@@ -150,6 +158,9 @@ void task(void *)
             policy.done(wanted, decision.refresh, uptime_s());
             ESP_LOGI(kTag, "%s screen, %s refresh, %" PRIu32 " ms", to_string(wanted.kind), full ? "full" : "partial",
                      took_ms);
+#ifdef CONFIG_CLIMASENSE_PANEL_QUALIFICATION
+            vTaskSuspend(nullptr);
+#endif
             // In case another screen was asked for meanwhile, or is waiting for its turn.
             xTaskNotifyGive(g_task);
             continue;

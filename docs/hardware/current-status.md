@@ -2,6 +2,17 @@
 
 **Rev 2.0 · Hold design · Not frozen · Not ordered**
 
+**18 December - Display qualification firmware.** Ordinary builds leave
+the Rev 2 booster off. A [separate bench build](../../firmware/README.md#display)
+allows one locally confirmed full refresh after power admission. The
+[cutoff](rev-2.0-system.md#firmware-exposure-limit-on-d7e3fee) limits
+exposure while the timer, clock and GPIO route remain active. Independent
+review verified the linked panic and restart release commands, fresh button
+gesture and positive image check. Both builds and 619 host tests passed.
+No physical
+measurements, reset guarantee or proof of thermal safety. Keep SHORT and
+PANEL open. No authorization to fit a panel, apply power or order.
+
 **18 December - Converter ground return and inspection corrections.**
 Applied [LAY-B1](rev-2.0-review-fix-2026-12-18-resolve.md#proposed-correction-lay-b1)
 to the board from `d4ce432`. The input capacitor (C1) now shares the main

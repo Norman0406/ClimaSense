@@ -17,11 +17,8 @@ struct Settings {
     uint16_t refresh_interval_s = 60;
 };
 
-// Sets up the panel's lines and starts the task. Call once, after board::init().
-// ESP_ERR_NOT_SUPPORTED on a board without a display (revision 1.0, or one not known); nothing is
-// touched then. The panel itself is first addressed when the first screen is shown: a board whose
-// panel is not plugged in logs that after three attempts and leaves the display alone until the
-// next start (the panel must not be plugged in with power on).
+// Only the supervised build starts the task, after local confirmation.
+// A missing panel stops the attempt before activation. Never hot-plug it.
 esp_err_t start(const Settings &settings);
 
 // Release startup retries only after the admitted sensor and radio startup sequence.
@@ -37,10 +34,7 @@ void show(const Screen &screen);
 // rails"). Does nothing before start() or without a working display. Thread-safe.
 void refresh_full();
 
-// True on a board with a display whose panel has not been given up (shutdown uncertain or three setup attempts failed in a
-// row): false before start(), on a board without display lines, and from then on with no panel
-// plugged in, which is known about two minutes after the start. Settings that only make sense
-// with a display are offered while this is true. Thread-safe.
+// False before start and after an unsuccessful qualification attempt.
 bool working();
 
 // A missing panel times out before activation and does not block startup.

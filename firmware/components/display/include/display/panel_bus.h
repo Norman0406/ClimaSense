@@ -16,7 +16,9 @@ public:
     // Pulls RES# low, releases it and waits, with the times the panel's specification asks for
     // (10 ms each). The only way out of the controller's deep sleep.
     virtual void reset() = 0;
-    virtual bool booster(bool on) = 0;
+    virtual bool begin_boost(uint32_t limit_ms) = 0;
+    virtual bool boost_live() = 0;
+    virtual bool finish_boost(bool confirmed_sleep) = 0;
 
     // One command byte (prefix 0) followed by its data bytes (prefix 1), which may be none.
     // False if the SPI driver refused the transfer.

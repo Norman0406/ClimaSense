@@ -75,6 +75,8 @@ private:
 
 // True while the running firmware is a new one not yet confirmed (rollback pending).
 bool on_trial();
+// Positive evidence for the bench interlock. A lookup failure is not approval.
+bool running_image_valid();
 // Call once before startup can enter a restricted mode or stall waiting for hardware.
 esp_err_t supervise_trial();
 // Only the normal application loop can report health. Returns true only after

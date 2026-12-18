@@ -31,3 +31,30 @@ std::optional<ButtonEvent> PressDetector::update(bool raw_pressed, uint32_t now_
 }
 
 }  // namespace board
+
+board::PanelConfirmation::Result board::PanelConfirmation::sample(bool pressed, uint32_t now_ms)
+{
+    if (phase_ == Phase::Release) {
+        if (pressed) {
+            released_since_.reset();
+        } else if (!released_since_) {
+            released_since_ = now_ms;
+        } else if (now_ms - *released_since_ >= PressDetector::kDebounceMs) {
+            phase_ = Phase::Hold;
+        }
+        return Result::Waiting;
+    }
+    if (phase_ == Phase::Tap && now_ms - held_at_ >= 5000) {
+        return Result::Cancelled;
+    }
+    const auto event = detector_.update(pressed, now_ms);
+    if (!event) {
+        return Result::Waiting;
+    }
+    if (phase_ == Phase::Hold && *event == ButtonEvent::LongPress) {
+        held_at_ = now_ms;
+        phase_ = Phase::Tap;
+        return Result::Waiting;
+    }
+    return phase_ == Phase::Tap && *event == ButtonEvent::ShortPress ? Result::Confirmed : Result::Cancelled;
+}

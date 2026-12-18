@@ -1,0 +1,7 @@
+config CLIMASENSE_PANEL_QUALIFICATION
+    bool "Rev 2 supervised single display refresh (bench only)"
+    default n
+    help
+        After normal source admission, wait for local confirmation for one
+        full refresh. No normal operation or automatic retries in this mode.
+        Leave off for normal builds. Never deploy this image by OTA.
