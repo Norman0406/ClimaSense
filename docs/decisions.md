@@ -31,7 +31,7 @@ designs compared: [system register](hardware/rev-2.0-system.md#display-circuit-b
 
 Accepted for the two assembled prototypes: a boost transistor (Q1) that fails
 short draws about 1.1 A through L2 and the sense resistor (R19), about 2.8 W in
-a 0.5 W part by the register's model, until R19 opens or the board is
+a 0.5 W part by the [thermal screen](research/rev-2.0-display-protection-studies.md#booster-thermal-screen-on-8867dcd), until R19 opens or the board is
 unplugged. That board's display is lost and local heat damage is not excluded.
 No cause for such a failure is identified on this board and no surveyed design
 guards against it. A fuse in the feed was considered and left out: its survival

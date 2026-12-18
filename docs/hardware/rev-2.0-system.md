@@ -1627,6 +1627,8 @@ for a resistive fault. Their centres are 3.90 mm apart under the panel.
 **In force.** [Decision](../decisions.md#rev-20-display-circuit-by-the-makers-reference-on-18-december-2026).
 Supersedes the booster switch, three-wire SPI, supervised refresh and every
 protection study below. Those sections are history. No power or order clearance.
+Later studies of the switched circuit (TPS2552-1, current monitors, latches,
+thermal screen) are [rejected alternatives](../research/rev-2.0-display-protection-studies.md).
 
 - **Circuit.** [Good Display GDEY0213B74 Rev 1.0 p.29](https://v4.cecdn.yun300.cn/100001_1909185148/GDEY0213B74.pdf)
   47 uH 500 mA, Si1308EDL, 2.2 ohm at RESE, 1 Mohm at GDR, three MBR0530,
@@ -1659,7 +1661,8 @@ protection study below. Those sections are history. No power or order clearance.
   (TPS22916C, then 10 uH and 1 ohm), [Badger 2040](https://cdn.shopify.com/s/files/1/0174/1800/files/badger_2040_schematic.pdf)
   (whole board), Adafruit breakouts (regulator enable, default on). The 10 uH
   and 0.47 ohm values on most of these belong to other panels.
-- **Residual.** Q1 short: about 1.1 A, about 2.8 W in R19 by the models below,
+- **Residual.** Q1 short: about 1.1 A, about 2.8 W in R19 by the
+  [thermal screen](../research/rev-2.0-display-protection-studies.md#booster-thermal-screen-on-8867dcd),
   unmeasured. Accepted for two prototypes. Cold check P6 stays. A 250 mA chip
   fuse before C25/L2 ([Littelfuse 467](https://www.littelfuse.com/assetdocs/fuse-467-datasheet?assetguid=4a59f034-1cca-460e-a5ba-e1e66247c76d),
   0.565 ohm cold) was considered and left out. Its opening time near 1 A and
