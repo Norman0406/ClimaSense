@@ -45,11 +45,12 @@ using PanelResult = std::expected<void, PanelError>;
 
 class Ssd1680 {
 public:
-    // Qualification limits from before enable through confirmed sleep.
-    // These are exposure caps, not guaranteed panel refresh times.
+    // How long BUSY may stay high. The specification gives 3 s for a full and 0.42 s for a partial
+    // refresh at 25 degrees; both take longer in the cold (the controller measures the temperature
+    // and picks its waveform by it), so the limits are generous.
     static constexpr uint32_t kResetTimeoutMs = 1000;
-    static constexpr uint32_t kFullTimeoutMs = 4000;
-    static constexpr uint32_t kPartialTimeoutMs = 1000;
+    static constexpr uint32_t kFullTimeoutMs = 15'000;
+    static constexpr uint32_t kPartialTimeoutMs = 5000;
 
     explicit Ssd1680(PanelBus &bus) : bus_(bus) {}
 

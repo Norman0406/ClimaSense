@@ -16,7 +16,4 @@ esp_err_t init();
 // Waits up to `timeout` for the next short or long press.
 std::optional<ButtonEvent> wait(TickType_t timeout);
 
-// Bench-only gesture. Samples the pin independently of the ordinary event queue.
-bool confirm_panel();
-
 }  // namespace board::button

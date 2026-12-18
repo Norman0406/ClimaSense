@@ -19,9 +19,30 @@ item are not part of this acceptance. It waives no check, limit or hazard and
 gives no clearance to power. Reopen for a larger build, a changed converter,
 divider or process, or evidence of a shared joint defect.
 
+## Rev 2.0 display circuit by the maker's reference on 18 December 2026
+
+Engineering decision and accepted risk, Norman. The display path is Good
+Display's reference circuit for the GDEY0213B74 (specification p.29) as drawn:
+3.3 V straight to the boost coil (L2) and its capacitor (C25), four-wire SPI
+with a data/command line, no switch, monitor or fuse. This supersedes the
+booster isolation below. The feed switch (Q2, R48, R49, C48), three-wire SPI
+and the supervised-refresh firmware are removed. Evidence and the 19 published
+designs compared: [system register](hardware/rev-2.0-system.md#display-circuit-by-the-makers-reference-on-18-december-2026).
+
+Accepted for the two assembled prototypes: a boost transistor (Q1) that fails
+short draws about 1.1 A through L2 and the sense resistor (R19), about 2.8 W in
+a 0.5 W part by the register's model, until R19 opens or the board is
+unplugged. That board's display is lost and local heat damage is not excluded.
+No cause for such a failure is identified on this board and no surveyed design
+guards against it. A fuse in the feed was considered and left out: its survival
+of the start-up pulse cannot be verified without an oscilloscope. Keep the cold
+check for a shorted Q1 before first power. This waives no other check or limit.
+Reopen if a Q1 fails on a board, for a larger or unattended build, or if the
+panel or its reference circuit changes.
+
 ## Rev 2.0 display booster isolation on 18 December 2026
 
-Norman approved the [four-part switch](hardware/rev-2.0-system.md#display-booster-switch)
+Superseded the same day by the entry above. Norman approved the [four-part switch](hardware/rev-2.0-system.md#display-booster-switch)
 and three-wire SPI. Preserve the panel logic supply and isolate the booster
 during idle and most of startup. Keep the existing supervisor independent.
 This does not accept sustained heating during a failed refresh. Revisit if

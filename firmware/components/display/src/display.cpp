@@ -142,14 +142,6 @@ void task(void *)
                 ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
             }
         }
-        // A failed pre-activation sequence must not look like a successful
-        // qualification or queue another attempt.
-        if (!result && g_startup == Startup::Pending) {
-            g_working = false;
-            ESP_LOGE(kTag, "panel setup failed: %s", to_string(result.error()));
-            g_startup = Startup::Ready;
-            vTaskSuspend(nullptr);
-        }
         g_startup = Startup::Ready;
         const auto took_ms = static_cast<uint32_t>((esp_timer_get_time() - started) / 1000);
         if (result) {
@@ -158,9 +150,6 @@ void task(void *)
             policy.done(wanted, decision.refresh, uptime_s());
             ESP_LOGI(kTag, "%s screen, %s refresh, %" PRIu32 " ms", to_string(wanted.kind), full ? "full" : "partial",
                      took_ms);
-#ifdef CONFIG_CLIMASENSE_PANEL_QUALIFICATION
-            vTaskSuspend(nullptr);
-#endif
             // In case another screen was asked for meanwhile, or is waiting for its turn.
             xTaskNotifyGive(g_task);
             continue;
@@ -195,18 +184,15 @@ esp_err_t start(const Settings &settings)
     ESP_RETURN_ON_ERROR(g_bus.open(pins), kTag, "panel lines");
     g_settings = settings;
     g_working = true;
-    // Share the caller's priority during startup. On the single-core C6 a
-    // higher-priority SPI polling loop could starve the caller's timeout.
-    static_assert(configUSE_TIME_SLICING && configUSE_PREEMPTION);
-    const BaseType_t ok = xTaskCreate(task, "display", kStackBytes, nullptr, uxTaskPriorityGet(nullptr), &g_task);
+    const BaseType_t ok = xTaskCreate(task, "display", kStackBytes, nullptr, kPriority, &g_task);
     if (ok != pdPASS) {
         g_working = false;
         g_task = nullptr;
         ESP_LOGE(kTag, "task create");
         return ESP_ERR_NO_MEM;
     }
-    ESP_LOGI(kTag, "panel on SPI (SCK IO%d, MOSI IO%d, CS IO%d), booster EN# IO%d, RES IO%d, BUSY IO%d; refreshed at most every %u s",
-             pins.epd_sck, pins.epd_mosi, pins.epd_cs, pins.epd_en_n, pins.epd_rst, pins.epd_busy,
+    ESP_LOGI(kTag, "panel on SPI (SCK IO%d, MOSI IO%d, CS IO%d), D/C IO%d, RES IO%d, BUSY IO%d; refreshed at most every %u s",
+             pins.epd_sck, pins.epd_mosi, pins.epd_cs, pins.epd_dc, pins.epd_rst, pins.epd_busy,
              static_cast<unsigned>(settings.refresh_interval_s));
     return ESP_OK;
 }
@@ -218,7 +204,6 @@ void runtime_ready()
             std::lock_guard<std::mutex> lock(g_lock);
             g_runtime_us = esp_timer_get_time();
         }
-        vTaskPrioritySet(g_task, kPriority);
         xTaskNotifyGive(g_task);
     }
 }

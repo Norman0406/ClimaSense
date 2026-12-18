@@ -111,20 +111,14 @@ PanelResult Ssd1680::update(uint8_t sequence, uint32_t timeout_ms)
     // Even a failed SPI transfer might have delivered the activation command.
     // SSD1680 pp.24,28: activation asserts BUSY, completion releases it and
     // sleep holds it high until reset. A stuck-low line must not look like success.
-    // Both assertion waits share the hardware deadline with the refresh.
+    // Reserve 0.5 s of the 2 s startup slack for the two assertions. This
+    // is a firmware deadline, not a guaranteed controller response time.
     constexpr uint32_t kAssertTimeoutMs = 250;
-    // Never extend the powered window for a late BUSY transition. The
-    // hardware alarm also runs while SPI or the display task is stalled.
-    if (!bus_.begin_boost(timeout_ms)) {
-        bus_.finish_boost(false);
-        return std::unexpected(PanelError::PowerUnknown);
-    }
-    bus_.delay_ms(10);
-    const bool asleep = bus_.boost_live() && send(kMasterActivation) && bus_.wait_busy(kAssertTimeoutMs) &&
-                        bus_.wait_idle(timeout_ms) && bus_.boost_live() &&
-                        send(kDeepSleepMode, {0x01}) && bus_.wait_busy(kAssertTimeoutMs);
-    const bool released = bus_.finish_boost(asleep);
-    if (!released || !asleep) {
+    // Allow one extra reset-timeout window for a late BUSY release within
+    // the 20 s startup budget. Never repeat activation or sleep blindly.
+    if (!send(kMasterActivation) || !bus_.wait_busy(kAssertTimeoutMs) ||
+        (!bus_.wait_idle(timeout_ms) && !bus_.wait_idle(kResetTimeoutMs)) ||
+        !send(kDeepSleepMode, {0x01}) || !bus_.wait_busy(kAssertTimeoutMs)) {
         return std::unexpected(PanelError::PowerUnknown);
     }
     return {};

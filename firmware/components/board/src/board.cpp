@@ -8,10 +8,6 @@
 #include <mutex>
 
 #include "driver/gpio.h"
-#include "driver/gpio_etm.h"
-#include "driver/gptimer.h"
-#include "driver/gptimer_etm.h"
-#include "esp_etm.h"
 #include "driver/usb_serial_jtag.h"
 #include "esp_attr.h"
 #include "esp_system.h"
@@ -85,12 +81,12 @@ constexpr uint64_t bit(int pin) { return 1ULL << pin; }
 
 // Output with a defined level from the first moment: the level is latched before the
 // output driver is enabled, so the pin never glitches to the other state.
-esp_err_t config_output(int pin, bool level, gpio_mode_t mode = GPIO_MODE_OUTPUT)
+esp_err_t config_output(int pin, bool level)
 {
     ESP_RETURN_ON_ERROR(gpio_set_level(gpio(pin), level ? 1 : 0), kTag, "set level IO%d", pin);
     gpio_config_t cfg{};
     cfg.pin_bit_mask = bit(pin);
-    cfg.mode = mode;
+    cfg.mode = GPIO_MODE_OUTPUT;
     cfg.pull_up_en = GPIO_PULLUP_DISABLE;
     cfg.pull_down_en = GPIO_PULLDOWN_DISABLE;
     cfg.intr_type = GPIO_INTR_DISABLE;
@@ -280,33 +276,6 @@ esp_err_t detect(Revision &revision)
 
 }  // namespace
 
-#ifdef CONFIG_CLIMASENSE_PANEL_QUALIFICATION
-// Panic bypasses the orderly shutdown handler. Release Q2 before dumping
-// state and again before the C6 restart code resets ETM. No locks, logging,
-// flash data or driver calls. IO20 belongs to Qwiic on Rev 1.
-static inline __attribute__((always_inline)) void panic_release_panel()
-{
-    if (g_revision == Revision::R2_0) {
-        REG_WRITE(GPIO_OUT_W1TS_REG, BIT(kPinsRev2_0.epd_en_n));
-        (void)REG_READ(GPIO_OUT_REG);
-    }
-}
-
-extern "C" void __real_esp_panic_handler_increment_entry_count();
-extern "C" void IRAM_ATTR __wrap_esp_panic_handler_increment_entry_count()
-{
-    panic_release_panel();
-    __real_esp_panic_handler_increment_entry_count();
-}
-
-extern "C" [[noreturn]] void __real_esp_restart_noos();
-extern "C" [[noreturn]] void IRAM_ATTR __wrap_esp_restart_noos()
-{
-    panic_release_panel();
-    __real_esp_restart_noos();
-}
-#endif
-
 esp_err_t init()
 {
     Revision revision = Revision::Unknown;
@@ -336,16 +305,14 @@ esp_err_t init()
     g_revision = revision;
     g_pins = &pin_map(revision);
     if (revision == Revision::R2_0) {
-        // IO20 is Qwiic SCL on Rev 1. Only touch it after positive identification.
-        const auto booster = config_output(g_pins->epd_en_n, true, GPIO_MODE_OUTPUT_OD);
         // Do not reserve the clock pins. I2S takes them after power admission.
         const auto prepare = prepare_rev2_pins(
             [](int pin, bool clock) { return clock ? hold_low_unreserved(pin) : release_pins(pin, pin); },
             [](int pin) { return config_output(pin, false); },
             [](int pin) { return gpio_hold_dis(gpio(pin)); });
-        if (prepare != ESP_OK || booster != ESP_OK) {
+        if (prepare != ESP_OK) {
             stop_loads_on_restart();
-            return prepare != ESP_OK ? prepare : booster;
+            return prepare;
         }
         const auto registered = esp_register_shutdown_handler(stop_loads_on_restart);
         if (registered != ESP_OK) {
@@ -396,124 +363,10 @@ Revision revision() { return g_revision; }
 
 const PinMap &pins() { return *g_pins; }
 
-namespace {
-
-// Dedicated for the lifetime of this single-shot qualification boot. Never
-// recycle a timer or route after a failed setup or a previous activation.
-gptimer_handle_t g_panel_timer = nullptr;
-uint64_t g_limit_us = 0;
-int64_t g_panel_deadline_us = 0;
-bool g_panel_active = false;
-nvs_handle_t g_panel_store = 0;
-constexpr char kPending[] = "pending";
-
-esp_err_t prepare_panel_cutoff(uint32_t limit_ms)
-{
-    gptimer_config_t config{};
-    config.clk_src = GPTIMER_CLK_SRC_XTAL;
-    config.direction = GPTIMER_COUNT_UP;
-    config.resolution_hz = 1'000'000;
-    ESP_RETURN_ON_ERROR(gptimer_new_timer(&config, &g_panel_timer), kTag, "panel timer");
-    gptimer_etm_event_config_t alarm_event{};
-    alarm_event.event_type = GPTIMER_ETM_EVENT_ALARM_MATCH;
-    esp_etm_event_handle_t event{};
-    ESP_RETURN_ON_ERROR(gptimer_new_etm_event(g_panel_timer, &alarm_event, &event), kTag, "timer event");
-    gpio_etm_task_config_t release{};
-    release.actions[0] = GPIO_ETM_TASK_ACTION_SET;
-    esp_etm_task_handle_t task{};
-    ESP_RETURN_ON_ERROR(gpio_new_etm_task(&release, &task), kTag, "gate task");
-    ESP_RETURN_ON_ERROR(gpio_etm_task_add_gpio(task, kPinsRev2_0.epd_en_n), kTag, "gate GPIO");
-    esp_etm_channel_config_t route{};
-    esp_etm_channel_handle_t channel{};
-    ESP_RETURN_ON_ERROR(esp_etm_new_channel(&route, &channel), kTag, "gate channel");
-    ESP_RETURN_ON_ERROR(esp_etm_channel_connect(channel, event, task), kTag, "gate route");
-    ESP_RETURN_ON_ERROR(esp_etm_channel_enable(channel), kTag, "gate route enable");
-    ESP_RETURN_ON_ERROR(gptimer_enable(g_panel_timer), kTag, "timer enable");
-    ESP_RETURN_ON_ERROR(gptimer_set_raw_count(g_panel_timer, 0), kTag, "timer zero");
-    g_limit_us = limit_ms * 1000ULL;
-    gptimer_alarm_config_t alarm{};
-    alarm.alarm_count = g_limit_us;
-    return gptimer_set_alarm_action(g_panel_timer, &alarm);
-}
-
-bool before_cutoff()
-{
-    uint64_t count = 0;
-    return gptimer_get_raw_count(g_panel_timer, &count) == ESP_OK && count < g_limit_us &&
-           esp_timer_get_time() < g_panel_deadline_us;
-}
-
-}  // namespace
-
-esp_err_t begin_display_boost(uint32_t limit_ms)
-{
-#ifndef CONFIG_CLIMASENSE_PANEL_QUALIFICATION
-    // Reject even an accidental direct call in an ordinary build.
-    return ESP_ERR_NOT_SUPPORTED;
-#endif
-    if (g_revision != Revision::R2_0 || g_panel_timer || (limit_ms != 4000 && limit_ms != 1000)) {
-        return ESP_ERR_INVALID_STATE;
-    }
-    ESP_RETURN_ON_ERROR(prepare_panel_cutoff(limit_ms), kTag, "panel cutoff unavailable");
-    // Commit *before* driving low. An interrupted write cannot start the panel.
-    ESP_RETURN_ON_ERROR(nvs_open("panel_guard", NVS_READWRITE, &g_panel_store), kTag, "panel lock");
-    uint8_t pending = 0;
-    const auto read = nvs_get_u8(g_panel_store, kPending, &pending);
-    ESP_RETURN_ON_FALSE(read == ESP_ERR_NVS_NOT_FOUND || (read == ESP_OK && pending == 0),
-                        ESP_ERR_INVALID_STATE, kTag, "previous panel attempt unresolved");
-    ESP_RETURN_ON_ERROR(nvs_set_u8(g_panel_store, kPending, 1), kTag, "mark panel attempt");
-    ESP_RETURN_ON_ERROR(nvs_commit(g_panel_store), kTag, "persist panel attempt");
-
-    // Keep source withdrawal and startup timeout serialized with the only
-    // low write. ETM sets this same open-drain latch without an ISR.
-    portENTER_CRITICAL(&g_enable_lock);
-    g_panel_deadline_us = esp_timer_get_time() + static_cast<int64_t>(g_limit_us);
-    if (!enables_blocked() && gptimer_start(g_panel_timer) == ESP_OK && before_cutoff()) {
-        REG_WRITE(GPIO_OUT_W1TC_REG, BIT(kPinsRev2_0.epd_en_n));
-        g_panel_active = before_cutoff();
-    }
-    if (!g_panel_active) {
-        REG_WRITE(GPIO_OUT_W1TS_REG, BIT(kPinsRev2_0.epd_en_n));
-    }
-    portEXIT_CRITICAL(&g_enable_lock);
-    return g_panel_active ? ESP_OK : ESP_ERR_INVALID_STATE;
-}
-
-bool display_boost_live()
-{
-    return g_panel_active && !enables_blocked() && before_cutoff() &&
-           !(REG_READ(GPIO_OUT_REG) & BIT(kPinsRev2_0.epd_en_n));
-}
-
-bool finish_display_boost(bool confirmed_sleep)
-{
-    if (g_revision != Revision::R2_0) {
-        return false;
-    }
-    portENTER_CRITICAL(&g_enable_lock);
-    const bool live = display_boost_live();
-    REG_WRITE(GPIO_OUT_W1TS_REG, BIT(kPinsRev2_0.epd_en_n));
-    const bool ok = live && confirmed_sleep && before_cutoff() &&
-                    (REG_READ(GPIO_OUT_REG) & BIT(kPinsRev2_0.epd_en_n));
-    g_panel_active = false;
-    portEXIT_CRITICAL(&g_enable_lock);
-    if (g_panel_deadline_us != 0) {
-        const auto elapsed = esp_timer_get_time() - g_panel_deadline_us + static_cast<int64_t>(g_limit_us);
-        ESP_LOGI(kTag, "panel release checked after %lld us (limit %llu us), confirmed=%d",
-                 static_cast<long long>(elapsed), static_cast<unsigned long long>(g_limit_us), ok);
-    }
-    // Leave the independent SET armed. Only a confirmed, on-time completion
-    // may clear the persistent lock. Never rewrite NVS during an active pulse.
-    return ok && nvs_set_u8(g_panel_store, kPending, 0) == ESP_OK && nvs_commit(g_panel_store) == ESP_OK;
-}
-
 void block_load_enables()
 {
     portENTER_CRITICAL(&g_enable_lock);
     g_loads.block();
-    if (g_revision == Revision::R2_0) {
-        REG_WRITE(GPIO_OUT_W1TS_REG, BIT(kPinsRev2_0.epd_en_n));
-    }
     portEXIT_CRITICAL(&g_enable_lock);
 }
 
@@ -585,8 +438,6 @@ void IRAM_ATTR heater_cutoff_isr(void *)
     constexpr uint32_t clocks = BIT(kPinsRev2_0.mic_sck) | BIT(kPinsRev2_0.mic_ws);
     REG_WRITE(GPIO_ENABLE_W1TC_REG, signals);
     if (rev2) {
-        // Release the active-low booster on withdrawal, restart or heater trip.
-        REG_WRITE(GPIO_OUT_W1TS_REG, BIT(kPinsRev2_0.epd_en_n));
         REG_WRITE(GPIO_OUT_W1TC_REG, clocks);
     }
     for (uint32_t pin = 0; pin < 32; ++pin) {

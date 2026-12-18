@@ -2,7 +2,27 @@
 
 **Rev 2.0 · Hold design · Not frozen · Not ordered**
 
-**18 December - Display qualification firmware.** Ordinary builds leave
+**18 December - Display circuit back on the maker's reference.**
+Norman decided to [follow Good Display's reference circuit](../decisions.md#rev-20-display-circuit-by-the-makers-reference-on-18-december-2026)
+and accepted the residual risk of a shorted boost transistor (Q1) for the two
+prototypes. The feed switch (Q2, R48, R49, C48), three-wire SPI and the
+supervised-refresh firmware are removed. The booster feed is direct, the panel
+uses four-wire SPI on its earlier pins and ordinary builds drive the display
+again. The entries below about the switch and the qualification firmware are
+history. [Evidence](rev-2.0-system.md#display-circuit-by-the-makers-reference-on-18-december-2026).
+
+Full route from scratch. ERC and the netlist comparison passed (140 parts,
+68 nets). Routed DRC shows only library configuration warnings, zero schematic
+differences and zero open connections. Layout audit, case collision check and
+fabrication readback passed with 273 vias and 110 placements. All display nets
+match the board before the switch (`6bf1caf`). The router drew the gas sensor
+supply (+3V3_SENS, SGP_VDD) differently on the island. 610 host tests passed.
+The ESP-IDF build has not run. No independent review of this change yet. No
+physical measurement. SHORT is an accepted risk. The rest of PANEL and every
+other hold keep their dispositions until the next review. No freeze, power or
+order clearance.
+
+**18 December - Display qualification firmware (superseded above).** Ordinary builds leave
 the Rev 2 booster off. A [separate bench build](../../firmware/README.md#display)
 allows one locally confirmed full refresh after power admission. The
 [cutoff](rev-2.0-system.md#firmware-exposure-limit-on-d7e3fee) limits

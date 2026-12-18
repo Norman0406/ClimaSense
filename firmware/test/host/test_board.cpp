@@ -44,7 +44,7 @@ std::vector<int> used_pins(const PinMap &m)
 {
     std::vector<int> all{m.i2c_sens_sda, m.i2c_sens_scl, m.i2c_qwiic_sda, m.i2c_qwiic_scl, m.sens_en, m.qwiic_en,
                          m.bmp_int,      m.led_g,        m.led_r,         m.led_b,         m.button,  m.epd_mosi,
-                         m.epd_sck,      m.epd_cs,       m.epd_en_n,        m.epd_rst,       m.epd_busy,
+                         m.epd_sck,      m.epd_cs,       m.epd_dc,        m.epd_rst,       m.epd_busy,
                          m.mic_sck,      m.mic_ws,       m.mic_sd,        m.cc_sense,
                          m.radar_tx,     m.radar_rx,     m.radar_en};
     std::erase(all, board::kNoPin);
@@ -157,10 +157,10 @@ TEST(PinMap, Revision2AsOnTheBoard)  // docs/hardware/rev-2.0.md, "Pin map"
     EXPECT_EQ(m.qwiic_en, board::kNoPin);
     EXPECT_EQ(m.i2c_qwiic_sda, board::kNoPin);
     EXPECT_EQ(m.i2c_qwiic_scl, board::kNoPin);
-    EXPECT_EQ(m.epd_mosi, 16);
+    EXPECT_EQ(m.epd_mosi, 20);
     EXPECT_EQ(m.epd_sck, 15);
     EXPECT_EQ(m.epd_cs, 17);
-    EXPECT_EQ(m.epd_en_n, 20);
+    EXPECT_EQ(m.epd_dc, 16);
     EXPECT_EQ(m.epd_rst, 8);   // IO10 until 2026-12-09
     EXPECT_EQ(m.epd_busy, 6);
     EXPECT_EQ(m.i2c_sens_sda, 11);

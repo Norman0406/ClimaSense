@@ -66,7 +66,7 @@ struct PinMap {
     int epd_mosi = kNoPin;
     int epd_sck = kNoPin;
     int epd_cs = kNoPin;
-    int epd_en_n = kNoPin;
+    int epd_dc = kNoPin;
     int epd_rst = kNoPin;
     int epd_busy = kNoPin;
 };
@@ -92,12 +92,12 @@ inline constexpr PinMap kPinsRev1_0{
 // and UART0 dropped (decided 2026-12-06). Re-assigned on 2026-12-07 so that the board can be routed
 // (docs/hardware/rev-2.0.md, "Pin map"): every line to the sensor island leaves the module's lower
 // pin row (MIC_SCK IO4, MIC_SD IO5, MIC_WS IO0, SENS_EN IO1 until 2026-12-08, IO8 since), the
-// display's RST and BUSY take IO10 and IO11, its MOSI, SCK, CS and booster enable and the Qwiic lines the upper
+// display's RST and BUSY take IO10 and IO11, its MOSI, SCK, CS and DC and the Qwiic lines the upper
 // row. On 2026-12-09 the Qwiic port gave way to the radar module: its bus pins carry the radar's
 // serial lines (IO18 out, IO19 in) and QWIIC_EN's IO3 is RADAR_EN. Since 2026-12-08 IO1 (ADC1 channel 1) reads the USB-C source's current advertisement and
 // SENS_EN was on IO8 until 2026-12-09; since then (sensor rail off by default) SENS_EN is on IO10,
 // held low by R21, and the panel's reset on IO8, held high by R8 (and the strapping pin high, as before). The console is on USB
-// Serial/JTAG; IO16 (MOSI here) is UART0's TX, which the start-up code's messages toggle while CS is
+// Serial/JTAG; IO16 (DC here) is UART0's TX, which the start-up code's messages toggle while CS is
 // high.
 // Rev 2 swaps IO6 and IO11 to keep MTCK's reset pull off the unpowered sensors.
 inline constexpr PinMap kPinsRev2_0{
@@ -109,7 +109,7 @@ inline constexpr PinMap kPinsRev2_0{
     .mic_sck = 4, .mic_ws = 0, .mic_sd = 5,
     .led_g = 21, .led_r = 22, .led_b = 23,
     .button = 9,
-    .epd_mosi = 16, .epd_sck = 15, .epd_cs = 17, .epd_en_n = 20, .epd_rst = 8, .epd_busy = 6,  // RST: R8 pull-up
+    .epd_mosi = 20, .epd_sck = 15, .epd_cs = 17, .epd_dc = 16, .epd_rst = 8, .epd_busy = 6,  // RST: R8 pull-up
 };
 
 constexpr const PinMap &pin_map(Revision revision)

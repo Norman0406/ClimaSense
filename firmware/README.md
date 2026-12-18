@@ -158,7 +158,7 @@ One image runs on every board revision (`docs/decisions.md`, "Board revisions").
   - The first display attempt finishes before sensor power and the optional 3.3 V radar start. Wi-Fi starts after the sensor power-up interval. The 5 V radar remains off until commanded with radar power reserved. Subsequent updates can overlap other loads.
   - Losing permission shuts down the switched loads and restarts the processor. After this software restart, one automatic retry is allowed after five seconds of stable eligible readings. A USB-C loss cannot fall back to dedicated USB-A. A dedicated charger must still be authorized, with no observed host. Repeated loss or two consecutive brownouts restrict startup when the retained markers survive. A recognized brownout with a pending withdrawal marker also locks out the retry, even during the initial wait. The marker cannot distinguish an unused retry from a failed attempt. Software restarts, including rollback with compatible RTC storage, preserve these restrictions. After checking the supply, disconnect power completely to clear the markers. No firmware retry clears a hardware latch. Restricted mode has no MQTT connection.
   - Unverified on hardware. The [power budget](../docs/research/rev-2.0-fuse-budget.md) remains open. A 1.5 A advertisement alone does not qualify all simultaneous loads.
-- Revision 2.0's light sensor and microphone (`board::parts()`) are used on a board that reads as 2.0 (see "Light and sound"); their values, settings and Home Assistant entities exist only there. Revision 2.0 has no `BMP_INT` and no UART0 header (IO0 carries the microphone's word select, IO16 and IO17 the display's serial data and chip select, `board/pins.h`); with the panel unplugged, UART0 is reachable on the test pads TP6 (TX) and TP7 (RX) for recovery (`docs/hardware/rev-2.0-bring-up.md`). TP11 is now an active-low booster enable on IO20. Use only three-wire firmware on the switched board, including recovery and both OTA slots.
+- Revision 2.0's light sensor and microphone (`board::parts()`) are used on a board that reads as 2.0 (see "Light and sound"); their values, settings and Home Assistant entities exist only there. Revision 2.0 has no `BMP_INT` and no UART0 header (IO0 carries the microphone's word select, IO16 and IO17 the display's DC and CS; pins re-assigned on 2026-12-07, `board/pins.h`); with the panel unplugged, UART0 is reachable on the test pads TP11 (TX) and TP7 (RX) for recovery (`docs/hardware/rev-2.0-bring-up.md`). Written on 2026-12-06 and not run.
 
 ### Making a release
 
@@ -285,33 +285,6 @@ On top of "all well" (and the sensor-fault flash), every state message sent over
 **Switching the LED off** (e.g. in a bedroom): untick "Status LED" in the Device section of the setup portal. The LED then stays dark, also during the colour check at start and the message flashes; it lights only while the setup portal is open (blue) and for 5 s after a short press on BOOT, which shows the status as in the table.
 
 ## Display
-
-**Rev 2 qualification restriction.** Ordinary builds leave the booster off.
-The screen and MQTT refresh behavior described below is suspended. Rev 1
-operation is unchanged. This restriction does not authorize first power.
-
-The separate bench build uses `CONFIG_CLIMASENSE_PANEL_QUALIFICATION=y`
-(default off). Keep it out of OTA and production builds. On an identified
-Rev 2 board after normal source admission, the running image must report
-`ESP_OTA_IMG_VALID`. A trial, missing record or lookup failure blocks the test.
-It waits for local confirmation instead of starting sensors and Wi-Fi.
-Only after separate power and panel clearance, with the display connected
-before power, release BOOT after the prompt, then start a fresh three-second
-hold. Release and tap within five seconds of reaching the hold threshold. This authorizes one full
-startup image. No further refresh runs on that boot. A missing panel or a
-failed attempt ends the test. No automatic attempt follows a restart.
-
-The 4 s full / 1 s partial limits include activation and sleep confirmation.
-Partial updates are driver-tested only and unavailable in this bench flow.
-The timer releases IO20 through ETM. The bench image also commands release
-at panic entry and before the ESP-IDF restart path resets ETM. Verify both
-linker wrappers in the bench ELF after any SDK or toolchain change. A hard
-reset or a failure before the panic hook can bypass these paths.
-The output latch cannot prove actual switch release or detect excess current.
-An unfinished powered attempt leaves the NVS entry `panel_guard/pending`
-set across power loss. Stop for investigation. Never erase NVS to retry.
-A successful refresh does not qualify unattended use.
-
 
 Revision 2.0 has a 2.13" black-and-white e-paper panel (250 × 122 pixels). **The code for it was written on 2026-12-05 and has not run on a board; which way round the picture is, is an assumption until a panel shows it** (`display::kOrientation` in `components/display/include/display/canvas.h` turns it by 180°). How it works: [`docs/firmware/architecture.md`](../docs/firmware/architecture.md#display).
 

@@ -1622,9 +1622,63 @@ for a resistive fault. Their centres are 3.90 mm apart under the panel.
   7 Ω case, ~76 °C steady. At 40 °C with assumed 0.90 W background
   alone, midpoint ~55 °C steady. No assured trip before local damage.
 
+#### Display circuit by the maker's reference on 18 December 2026
+
+**In force.** [Decision](../decisions.md#rev-20-display-circuit-by-the-makers-reference-on-18-december-2026).
+Supersedes the booster switch, three-wire SPI, supervised refresh and every
+protection study below. Those sections are history. No power or order clearance.
+
+- **Circuit.** [Good Display GDEY0213B74 Rev 1.0 p.29](https://v4.cecdn.yun300.cn/100001_1909185148/GDEY0213B74.pdf)
+  47 uH 500 mA, Si1308EDL, 2.2 ohm at RESE, 1 Mohm at GDR, three MBR0530,
+  4.7 uF/25 V pump and input capacitors, 1 uF/25 V rails, 3.3 V direct to
+  L1, VCI and VDDIO, BS1 to ground. The board matches. Kept departures with
+  the reference values: L2 rated 720 mA, R19 0805 0.5 W, R18 0603, C26 and
+  rail capacitors 50 V, C24 2.2 uF, second capacitors C27/C28 at the diodes.
+- **Controller.** [SSD1680 Rev 1.4 p.44, Fig. 13-1, Table 13-1](https://support.newhavendisplay.com/hc/en-us/article_attachments/41741529119127)
+  47 uH, Si1304BDL or NX3008NBK, 2.2 ohm 0.05 W, MBR0530, no gate pull-down
+  or input capacitor drawn. Nothing in the 3.3 V path except two unexplained
+  links. Section 9 ends in deep sleep or VCI off. No fault statement.
+- **Maker's boards.** [DESPI-C02 V1.0](https://www.good-display.com/companyfile/DESPI-C02-SCH-30.html)
+  10 uH, 0.47 or 3 ohm by switch, 10 kohm gate, direct feed. Its
+  [specification Rev 2.0](https://www.good-display.com/companyfile/DESPI-C02-Specification-29.html)
+  gives 47 uH 500 mA and 2.2 ohm for SSD controllers, says the MOSFET is the
+  most common point of failure and that designers must strictly follow the
+  panel datasheet. [ESP32-L](https://www.good-display.com/companyfile/909.html)
+  has only a manual jumper in the adapter supply.
+- **Survey, 19 published schematics.** None has a fuse, current limit or
+  monitor on the boost stage. None switches the coil feed alone. None fixes
+  three-wire SPI. Direct feed: [Watchy 3.0](https://github.com/sqfmi/watchy-hardware)
+  (47 uH, 2.2 ohm, 1 Mohm, AO3400A), [Adafruit FeatherWing, Feather Friend](https://github.com/adafruit/Adafruit-E-Paper-Display-Breakout-PCBs),
+  [MagTag](https://github.com/adafruit/Adafruit_MagTag_PCBs), [Inkplate 2](https://github.com/SolderedElectronics/Soldered-Inkplate-2-hardware-design),
+  [M5 CoreInk](https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/schematic/Core/coreink/coreink_sch.pdf),
+  [LilyGo T5 V2.3](https://github.com/Xinyuan-LilyGO/LilyGo-T5-Epaper-Series)
+  (own regulator, always on). Whole panel supply switched, logic included:
+  [Waveshare HATs](https://www.waveshare.com/wiki/E-Paper_Driver_HAT) (AO3401 and
+  RT9193 enable), [Heltec Wireless Paper V0.4](https://resource.heltec.cn/download/Wireless_Paper/Wireless_Paper_V0.4_Schematic_Diagram.pdf)
+  (AO3401), [Seeed EE04 V1.2](https://files.seeedstudio.com/wiki/Epaper/EE04/XIAO_ePaper_Display_Board_EE04_SCH_V1.2.pdf)
+  (TPS22916C, then 10 uH and 1 ohm), [Badger 2040](https://cdn.shopify.com/s/files/1/0174/1800/files/badger_2040_schematic.pdf)
+  (whole board), Adafruit breakouts (regulator enable, default on). The 10 uH
+  and 0.47 ohm values on most of these belong to other panels.
+- **Residual.** Q1 short: about 1.1 A, about 2.8 W in R19 by the models below,
+  unmeasured. Accepted for two prototypes. Cold check P6 stays. A 250 mA chip
+  fuse before C25/L2 ([Littelfuse 467](https://www.littelfuse.com/assetdocs/fuse-467-datasheet?assetguid=4a59f034-1cca-460e-a5ba-e1e66247c76d),
+  0.565 ohm cold) was considered and left out. Its opening time near 1 A and
+  its survival of the start-up pulse on every refresh were not checked against
+  the datasheet, and the pulse cannot be measured here.
+- **Board.** Q2, R48, R49, C48 removed. C25/L2 on +3V3. J5.8 to ground, J5.11
+  D/C on GPIO16, data on GPIO20. TP2 at (49.6, 22.6), TP11 (D/C) at
+  (49.8, 17.5), back side. [Before and after](../images/rev-2.0/display-reference-revert-proposal.png).
+  Full route from scratch: all display nets equal `6bf1caf`. +3V3_SENS and
+  SGP_VDD differ on the island, one +3V3 via moved 0.30 mm at (60.05, 20.95).
+  The pull-up, USB capacitor and converter ground changes of 18 December stay.
+  ERC, netlist (140 parts, 68 nets), routed DRC, board comparison, layout
+  audit, case check and fabrication readback passed with library warnings.
+  273 vias, 110 placements. 610 host tests passed. No ESP-IDF build, no
+  independent review of this change, no physical measurement.
+
 #### Display booster switch
 
-Implemented 18 December 2026 for two prototypes. Supersedes direct-feed
+Superseded by the section above. Implemented 18 December 2026 for two prototypes. Supersedes direct-feed
 assumptions below, including TP2 distances and the old UART pad. No power
 or order clearance.
 

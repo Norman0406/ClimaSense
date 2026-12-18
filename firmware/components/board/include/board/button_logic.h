@@ -32,19 +32,4 @@ private:
     bool long_reported_ = false; // long press already reported for the current press
 };
 
-// Start a fresh detector only after observing a debounced release. Events
-// sampled during source admission must never authorize a panel refresh.
-class PanelConfirmation {
-public:
-    enum class Result { Waiting, Confirmed, Cancelled };
-    Result sample(bool pressed, uint32_t now_ms);
-
-private:
-    enum class Phase { Release, Hold, Tap };
-    Phase phase_ = Phase::Release;
-    PressDetector detector_;
-    std::optional<uint32_t> released_since_;
-    uint32_t held_at_ = 0;
-};
-
 }  // namespace board

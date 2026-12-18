@@ -872,7 +872,7 @@ FRAME_FEET = ((10.7, 0.6, 14.6, 5.6),      # top left, under the panel's corner 
 # No screw: at FH1 three of the lines to the island pass 1.4 mm from the hole on the bottom layer,
 # and a screw head from the back would press on them (second pre-order check, 2026-12-08).
 FRAME_HOLES = ((15.5, 30.8), (66.5, 4.0))
-POWER_NETS = POWER_NETS + ("/EPD_SW", "/EPD_RESE", "/EPD_BOOST")
+POWER_NETS = POWER_NETS + ("/EPD_SW", "/EPD_RESE")
 # Bottom-layer ground that no signal may cut. The sensor island's ground reaches the main pours
 # only through the strip between the FPC slot and the sensor slot; the bottom layer of that
 # strip, and of the FPC landing area between J5 and the slot round both ends of the slot, stays
@@ -1050,7 +1050,7 @@ PREROUTED = PREROUTED + (
 # between the USB connector and the buck converter, and I2C_SCL or BMP_INT stayed open in every
 # one of twelve seeds.
 RST_PAD = (52.5, 18.9)
-EPD_PADS = {"TP7": (45.4, 16.5), "TP5": (47.6, 15.5), "TP11": (49.4, 11.1), "TP6": (50.2, 13.3),
+EPD_PADS = {"TP7": (45.4, 16.5), "TP5": (47.6, 15.5), "TP11": (49.8, 17.5), "TP6": (50.2, 13.3),
             "TP8": (round(J5_X - 1.65, 2), 6.6)}
 R20_AT = (39.49, 15.0)        # EPD_CS pull-up, horizontal: +3V3 pad at x 38.98, CS pad at x 40.0
 # (R21 stood at x 46.0 until 2026-12-05: there its +3V3 pad was 0.5 mm from the corner of R23's upper land,
@@ -1149,12 +1149,9 @@ BOOST = (
     # (Every point the router may attach to is on the 0.1 mm grid: it attaches on the grid, and its
     # tidy-up cuts off as a dead end whatever does not end exactly on a track. A diagonal from the
     # capacitor's pad centre, which is off the grid, cost the board its +3V3 feed here at first.)
-    # Cross clock and chip select on the back. Keep C25 local to L2.
-    dict(net="EPD_BOOST", pads=("C25.1", "L2.1", "Q2.3"), vias=((48.7, 14.5), (48.7, 18.7)), tracks=(
-        (0.4, ((47.7, 14.5), (48.7, 14.5))),
-        (0.4, ((48.7, 14.5), (48.7, 18.7)), "bottom"),
-        (0.4, ((48.7, 18.7), (49.6, 19.6), (49.6, 21.4), (49.6, 25.0))),
-        (0.4, ((50.15, 21.4), (49.6, 21.4))),
+    dict(net="+3V3", pads=("C25.1", "L2.1", "TP2.1"), vias=((49.6, 22.6),), tracks=(
+        (0.4, ((50.15, 21.4), (49.6, 21.4), (49.6, 22.6))),
+        (0.4, ((49.6, 22.6), (49.6, 25.0))),
     )),
     dict(net="GND", pads=("C25.2",), vias=((53.0, 21.4),), tracks=((0.4, ((52.05, 21.4), (53.0, 21.4))),)),
     dict(net="EPD_SW", pads=("L2.2", "Q1.3", "D2.2", "C26.1"), tracks=(
@@ -1274,7 +1271,7 @@ PLACEMENT.update({ref: (x, y, 0) for ref, (name, cap, x, y) in DRIVE_PADS.items(
 # VGL from TP20's via to D4 and C28, drawn by hand round the boost converter (2026-12-08, Norman; review,
 # open point 12): on the bottom layer down x 59.1 as before, to above the converter, left at y 20.6 above
 # C25 (0.4 mm from BUSY's run at y 20.0 and from C25's ground via), down x 48.8 outside L2 (0.2 mm from
-# the old 3V3 test pad location) to a via, and on the top layer straight down onto the link from D4 to C28.
+# the 3V3 test pad TP2) to a via, and on the top layer straight down onto the link from D4 to C28.
 # Proposal: docs/images/rev-2.0/vgl-round-proposal.png. Until then VGL ran on down x 59.1 to a via at
 # y 26.4, inside the bottom area kept for ground under the switching loop (DISPLAY_GROUND_AREAS) and
 # between R19's ground via and the rest of that area, and on the top layer back between C26's pads
@@ -1307,7 +1304,7 @@ PREROUTED = PREROUTED + (
 # The top layer between the boost inductor's pads is kept for ground too (2026-11-25): the router
 # took VGL (-20 V) through there, 0.25 mm from the pad of the switch node.
 BOOST_KEEP_TOP = BOOST_KEEP_TOP + ((50.3, 23.3, 51.9, 26.7),)
-PLACEMENT.update({"TP1": (40.0, 19.6, 0), "TP2": (44.9, 7.3, 0)})
+PLACEMENT.update({"TP1": (40.0, 19.6, 0), "TP2": (49.6, 22.6, 0)})
 # The buck converter's two ground connections get one via each, drawn by hand where revision
 # 1.0's board has them: at the converter's ground pin (with the input capacitor C1) and at the
 # output capacitor C2. (From 2026-11-23 to 2026-12-06 each had a second one beside it, against "a
@@ -1495,9 +1492,9 @@ TP_LABELS = {
     # pad; GND below met USB's name, right and above it had a via in it, and BSY right of its pad met DC's.
     # SDI 0.03 mm below its pad's centre since 2026-12-08: the rings grew by that much (clear_silk),
     # and VDD's name above it came to 0.37 mm.
-    "TP5": ("SCK", "right", (0.0, 0.42)), "TP6": ("SDI", "right", (0.0, 0.03)), "TP7": ("CS", "above"), "TP8": ("BSY", "below"),
+    "TP5": ("SCK", "right"), "TP6": ("SDI", "right", (0.0, 0.03)), "TP7": ("CS", "above"), "TP8": ("BSY", "below"),
     # 2026-12-07, late (the five pads of the island's lines in a row in the centre): all names above.
-    "TP9": ("SDA", "above"), "TP10": ("SCL", "above"), "TP11": ("EN-", "above"),
+    "TP9": ("SDA", "above"), "TP10": ("SCL", "above"), "TP11": ("DC", "below"),
     "TP12": ("BCK", "above"), "TP14": ("SD", "above"), "TP15": ("WS", "above"),
     # (The serial pads TP14 to TP16 and their labels GND, TX and RX went on 2026-12-06.)
     "TP13": ("GND", "right"),
@@ -1698,8 +1695,8 @@ DISPLAY_GROUND_AREAS = tuple(a for a in DISPLAY_GROUND_AREAS if a[0] != round(J5
 # turn stands above SDA's (x 26.2, Norman's review of 2026-12-07; it was at 26.0), so that all the
 # diagonals are 0.42 mm apart and their ends in the band 0.2 mm along x.
 # pin: (net, lane under the module, x where it turns up, row in the band)
-_UPPER = {16: ("QWIIC_SCL", 9.7, 26.2, 4.7), 17: ("QWIIC_SDA", 10.3, 26.2, 5.1), 18: ("EPD_EN_N", 10.7, 26.4, 5.5),
-          23: ("EPD_SCK", 11.1, 26.6, 5.9), 24: ("EPD_CS", 11.5, 26.8, 6.3), 25: ("EPD_MOSI", 11.9, 27.0, 6.7),
+_UPPER = {16: ("QWIIC_SCL", 9.7, 26.2, 4.7), 17: ("QWIIC_SDA", 10.3, 26.2, 5.1), 18: ("EPD_MOSI", 10.7, 26.4, 5.5),
+          23: ("EPD_SCK", 11.1, 26.6, 5.9), 24: ("EPD_CS", 11.5, 26.8, 6.3), 25: ("EPD_DC", 11.9, 27.0, 6.7),
           26: ("QWIIC_EN", 12.3, 27.2, 7.1)}
 def _upper(pin, *rest):
     net, lane, xr, band = _UPPER[pin]
@@ -1737,13 +1734,9 @@ QWIIC_LINES = (
 # they come up to the runs into J5 that they had (EPD_LINES). DC turns down first, beside the
 # Qwiic regulator, CS and SCK right of it, MOSI last, so that none crosses another.
 EPD_DATA = (
-    # GPIO16 takes the old command lane across the board, then joins TP6 on the back.
-    dict(net="EPD_MOSI", pads=("U4.25", "TP6.1", "J5.14"),
-         vias=((_UP[25], _UP_VIA), (43.7, 17.1), (49.8, 17.5), EPD_PADS["TP6"]),
+    dict(net="EPD_DC", pads=("U4.25", "TP11.1", "J5.11"), vias=((_UP[25], _UP_VIA), (43.7, 17.1), EPD_PADS["TP11"]),
          tracks=tuple(_upper(25, ((43.3, 6.7), (43.7, 7.1), (43.7, 17.1)),
-                             (0.2, ((43.7, 17.1), (44.1, 17.5), (49.8, 17.5))),
-                             (0.2, ((49.8, 17.5), (50.2, 17.1), EPD_PADS["TP6"]), "bottom"),
-                             (0.2, (EPD_PADS["TP6"], (50.2, 13.4), (51.8, 15.0), (58.4, 15.0), (59.4, 16.0), (_J5, 16.0)))))),
+                             (0.2, ((43.7, 17.1), (44.1, 17.5), EPD_PADS["TP11"], (_J5, 17.5)))))),
     dict(net="EPD_CS", pads=("U4.24", "R20.2", "TP7.1", "J5.12"), vias=((_UP[24], _UP_VIA), EPD_PADS["TP7"]),
          tracks=tuple(_upper(24, ((45.6, 6.3), (46.0, 6.7), (46.0, 15.9), EPD_PADS["TP7"]),
                              (0.2, (EPD_PADS["TP7"], (45.4, 13.6), (43.7, 11.9), (40.7, 11.9),
@@ -1752,9 +1745,9 @@ EPD_DATA = (
     dict(net="EPD_SCK", pads=("U4.23", "TP5.1", "J5.13"), vias=((_UP[23], _UP_VIA), EPD_PADS["TP5"]),
          tracks=tuple(_upper(23, ((46.0, 5.9), (46.4, 6.3), (46.4, 14.3), EPD_PADS["TP5"]),
                              (0.2, (EPD_PADS["TP5"], (57.9, 15.5), (58.9, 16.5), (_J5, 16.5)))))),
-    dict(net="EPD_EN_N", pads=("U4.18", "TP11.1", "R49.2"), vias=((_UP[18], _UP_VIA), EPD_PADS["TP11"]),
-         tracks=tuple(_upper(18, ((49.4, 5.5), EPD_PADS["TP11"]),
-                             (0.2, (EPD_PADS["TP11"], (49.85, 10.65), (49.85, 9.825)))))),
+    dict(net="EPD_MOSI", pads=("U4.18", "TP6.1", "J5.14"), vias=((_UP[18], _UP_VIA), EPD_PADS["TP6"]),
+         tracks=tuple(_upper(18, ((49.5, 5.5), (50.2, 6.2), EPD_PADS["TP6"]),
+                             (0.2, (EPD_PADS["TP6"], (50.2, 13.4), (51.8, 15.0), (58.4, 15.0), (59.4, 16.0), (_J5, 16.0)))))),
 )
 # RST, BUSY and the USB pair: vias 1.45 mm above pins 11 to 14, inside the module, and north-east on
 # the bottom layer side by side, under U1. The pair comes up at U1's module-side pins (D+ left of
@@ -2376,9 +2369,10 @@ MIC_GND_LINK = (
 MIC_POUR_END = (89.6, 31.7)
 PREROUTED = PREROUTED + MIC_GND_LINK
 
-# Three-wire SPI straps D/C low and feeds BS1 from the unswitched logic rail.
-J5_GND = (dict(net="GND", pads=("J5.11",), vias=((55.9, 17.2),),
-               tracks=((0.2, ((63.6, 17.5), (56.2, 17.5), (55.9, 17.2))),)),)
+# J5's ground pin (pin 8) to a via left of the connector (2026-12-09, Norman, after a to-scale picture):
+# the router's run ended in a step of 0.1 mm at a right angle, because its via cannot stand on the
+# run's line, 0.1 mm from EPD_BUSY's track above; drawn here with a diagonal into a via 0.2 mm lower.
+J5_GND = (dict(net="GND", pads=("J5.8",), vias=((61.6, 19.2),), tracks=((0.2, ((63.6, 19.0), (61.8, 19.0), (61.6, 19.2))),)),)
 PREROUTED = PREROUTED + J5_GND
 
 # The panel's supply pins J5.15 (VCI) and J5.16 (VDDIO) through C17 (2026-12-14, Norman, after a
@@ -2388,20 +2382,7 @@ PREROUTED = PREROUTED + J5_GND
 # from the pins (independent review of 2026-12-14, docs/hardware/rev-2.0-review-2026-12-14.md, N2).
 # Drawn on the path seed 10 found on 2026-12-13: down from C17's land, on a 45 degree line past TP24,
 # along y 13.3 and into J5.16, with J5.15 on a branch below.
-PLACEMENT.update({"Q2": (47.7, 13.3, -90), "C48": (47.7, 8.9, 0),
-                  "R48": (47.7, 10.25, 0), "R49": (49.85, 9.35, -90)})
-PREROUTED += (dict(net="EPD_GATE", pads=("Q2.1", "R48.2", "R49.1", "C48.2"), tracks=(
-    (0.2, ((49.85, 8.875), (48.42, 8.875), (48.42, 10.005), (48.175, 10.25),
-           (48.175, 10.425), (48.65, 10.9), (48.65, 12.1))),
-)),)
-C17_FEED = (dict(net="+3V3", pads=("C17.1", "J5.16", "J5.15", "J5.8", "TP2.1", "Q2.2", "C48.1", "R48.1"),
-                 vias=((44.9, 7.3), (60.4, 15.4), (61.6, 19.2)), tracks=(
-    (0.6, ((44.9, 7.3), (46.9, 7.3), (50.4, 7.3))),
-    (0.4, ((46.9, 7.3), (46.9, 11.95), (46.75, 12.1))),
-    (0.2, ((46.9, 10.25), (47.225, 10.25))),
-    (0.2, ((60.4, 15.0), (60.4, 15.4))),
-    (0.2, ((60.4, 15.4), (60.4, 18.0), (61.6, 19.2)), "bottom"),
-    (0.2, ((63.6, 19.0), (61.8, 19.0), (61.6, 19.2))),
+C17_FEED = (dict(net="+3V3", pads=("C17.1", "J5.16", "J5.15"), tracks=(
     (0.2, ((50.4, 7.32), (50.4, 9.3), (54.4, 13.3), (57.3, 13.3), (59.0, 15.0), (63.6, 15.0))),
     (0.2, ((62.4, 15.0), (62.9, 15.5), (63.6, 15.5))),
 )),)
@@ -2445,7 +2426,6 @@ PREROUTED = PREROUTED + C17_FEED
 #   C width 0.5 +-0.05, D over all 1.4 +-0.05): the nominal values, 0.45 x 0.50, gap 0.50, 1.40 over
 #   all, centres 0.95 mm apart; KiCad's 0.54 x 0.64, gap 0.48, 1.56 over all.
 LANDS = {
-    "C472773": (0.775, 0.72, 0.76, 0.85),  # Samsung CL10B474KA8, 1608 +/-0.10
     # RESI PTFR p.3, nominal 1.60 overall by 0.60, 0.50 gap.
     **{code: (0.51, 0.525, 0.55, 0.60) for code in ("C478872", "C2693064")},
     "C1525": (0.48, 0.465, 0.53, 0.55), "C52923": (0.48, 0.48, 0.54, 0.60),                   # Samsung 1005: +-0.05, +-0.10
@@ -2642,7 +2622,7 @@ for _net, _pad, _a, _b in (
         ("EPD_VSH2", "C20.1", (59.975, 20.0), (59.92, 20.0)), ("EPD_VSL", "C21.1", (56.8, 7.375), (56.8, 7.32)),
         ("EPD_VGH", "C22.1", (55.2, 7.375), (55.2, 7.32)), ("EPD_VGL", "C23.1", (58.4, 7.375), (58.4, 7.32)),
         ("EPD_VCOM", "C24.1", (60.0, 7.375), (60.0, 7.32)),
-        ("EPD_BOOST", "C25.1", (50.15, 21.4), (50.195, 21.4)), ("GND", "C25.2", (52.05, 21.4), (52.005, 21.4)),
+        ("+3V3", "C25.1", (50.15, 21.4), (50.195, 21.4)), ("GND", "C25.2", (52.05, 21.4), (52.005, 21.4)),
         ("EPD_SW", "C26.1", (54.9, 26.05), (54.9, 26.095)), ("EPD_PUMP", "C26.2", (54.9, 27.95), (54.9, 27.905)),
         ("EPD_VGL", "C28.1", (48.075, 28.8), (47.94, 28.8)),
         ("+3V3_SENS", "C30.1", (113.76, 31.1), (113.73, 31.1)),
@@ -4204,14 +4184,6 @@ def main():
                 assert abs(abs(x) - 1.185) < 1e-6 and abs(pcbnew.ToMM(rel.y)) < 1e-6, "L1's footprint changed"
                 pad.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(0.98), FromMM(3.4)))
                 pad.SetShape(pcbnew.F_Cu, pcbnew.PAD_SHAPE_RECT)
-        if ref == "Q2":
-            # AOS SOT23 rev N, 0.80 square lands, rows 2.40 apart.
-            for pad in fp.Pads():
-                x, y = {"1": (-1.2, -0.95), "2": (-1.2, 0.95), "3": (1.2, 0)}[pad.GetNumber()]
-                pad.SetFPRelativePosition(VECTOR2I(FromMM(x), FromMM(y)))
-                pad.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(0.8), FromMM(0.8)))
-                pad.SetShape(pcbnew.F_Cu, pcbnew.PAD_SHAPE_RECT)
-                pad.SetLocalSolderMaskMargin(FromMM(CHIP_MASK))
         if ref == "Q1":
             # Si1308EDL (SC-70-3): Vishay's "Recommended minimum pads for SC-70: 3-lead" (application
             # note 826, printed in the Si1308EDL datasheet; its note AN813 there points to it for the

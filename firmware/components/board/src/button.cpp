@@ -4,7 +4,6 @@
 #include "esp_check.h"
 #include "esp_timer.h"
 #include "freertos/queue.h"
-#include "freertos/task.h"
 
 #include "board/board.h"
 
@@ -66,19 +65,6 @@ std::optional<ButtonEvent> wait(TickType_t timeout)
         return event;
     }
     return std::nullopt;
-}
-
-bool confirm_panel()
-{
-    PanelConfirmation confirmation;
-    for (;;) {
-        const auto result = confirmation.sample(gpio_get_level(g_pin) == 0,
-                                                static_cast<uint32_t>(esp_timer_get_time() / 1000));
-        if (result != PanelConfirmation::Result::Waiting) {
-            return result == PanelConfirmation::Result::Confirmed;
-        }
-        vTaskDelay(pdMS_TO_TICKS(10) > 0 ? pdMS_TO_TICKS(10) : 1);
-    }
 }
 
 }  // namespace board::button

@@ -92,8 +92,6 @@ CORRECTIONS = {
     # JLCPCB places by turned out to be a quarter turn further (see above): not known for this part
     # until an order shows it. Like U3's, the value here fits the published drawing; if the engineer
     # adds a quarter turn to Q1's number and the picture is right, it is the other drawing again.
-    # C15127 EasyEDA BR: gate below source on right, drain left. KiCad is opposite.
-    "SOT-23": (180, (0.0, 0.0)),
     "SOT-323_SC-70": (180, (0.0, 0.0)),                                 # Q1  (C469327)
     # our origin is the middle of the housing, JLCPCB's the middle between the signal pads' and
     # the holding pads' centres

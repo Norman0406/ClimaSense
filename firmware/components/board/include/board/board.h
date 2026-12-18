@@ -39,11 +39,6 @@ esp_err_t set_sensor_rail(bool on);
 // Refuse both optional enables until reset, including automatic recovery.
 // Normal off commands still work while the owners release their peripherals.
 void block_load_enables();
-
-// Rev 2 qualification only. One display-task owner and one attempt per boot.
-esp_err_t begin_display_boost(uint32_t limit_ms);
-bool display_boost_live();
-bool finish_display_boost(bool confirmed_sleep);
 // Emergency heater or panel deadline. False if any GPIO operation failed.
 enum class CutoffReason { HeaterDeadline, PanelFault };
 bool inhibit_sensor_rail(CutoffReason reason);
