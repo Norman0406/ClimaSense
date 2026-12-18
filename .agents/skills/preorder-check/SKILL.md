@@ -66,7 +66,7 @@ about Norman **for this skill only**:
 
 1. **Placement and hand-drawn copper** may be changed without asking. The to-scale before/after
    picture is still drawn for every such change and linked from the report.
-2. **Network:** fetch JLCPCB/LCSC part data (stock, pricing tier, lifecycle), JLCPCB's footprints
+2. **Network:** use the standing permission in `PROJECT.md` without asking. Fetch JLCPCB/LCSC part data (stock, pricing tier, lifecycle), JLCPCB's footprints
    (`fetch_jlc.py`, all part numbers, fresh) and any maker datasheet, application note, mounting or
    handling instruction you need. Requests carry part numbers and document names only. On a `fetch_jlc.py` 403, open its
    `--urls` output in a real browser (`--missing` for gaps). Verify `result.lcsc.number`, part

@@ -6,7 +6,8 @@ description: Review a ClimaSense hardware change or concern without changing the
 # Routine hardware review
 
 Read `PROJECT.md`, `docs/hardware/current-status.md` and `docs/hardware/review-policy.md`.
-Use `PROJECT.md` for commands and constraints. Only the lead may update the Rev 2.0 system
+Use `PROJECT.md` for commands and constraints. Use the standing public document and footprint download permission in `PROJECT.md` without asking. Keep new evidence in the disposable copy.
+Only the lead may update the Rev 2.0 system
 register with datasheet findings. No other edits, regeneration in the checkout, commits,
 uploads or orders. Work in a disposable copy for checks that write.
 

@@ -2,6 +2,10 @@
 
 Use English. Never expose secrets, order or pay. Follow the assigned scope and
 permissions. This file is also loaded automatically for independent reviewers.
+Public manufacturer datasheets, drawings, application notes and supplier part
+or footprint records may be downloaded without asking within the assignment.
+Send only part numbers or document names. Respect blind-review isolation and
+any explicit offline or read-only limits. This never permits project uploads.
 Keep engineering facts, decisions and review history in the project guide and docs.
 
 ## Private review assignments
