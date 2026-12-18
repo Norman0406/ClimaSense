@@ -5,10 +5,14 @@ description: Lead fabrication-focused Rev 2.0 engineering with selected domain s
 
 # Engineering loop
 
-Run `$engineering-loop` or `/engineering-loop` on local main. Default to the
-full Balanced pre-order runtime (Codex Extra High). An existing run resumes
-automatically. Explicit `resume` must find its checkpoint. A stopped session
-needs another invocation. Never promise background execution or quota recovery.
+Run `$engineering-loop` or `/engineering-loop` on local main at **Medium**.
+Use Medium for the lead, specialists and routine verification. Reserve High
+for a focused, consequential question. The separate full Balanced pre-order
+check keeps its original settings. Follow the [effort and handoff rules](procedures.md#effort-and-handoff).
+
+Resume existing work automatically. Explicit `resume` requires a checkpoint.
+A stopped session needs another invocation. Never promise background execution
+or quota recovery.
 
 **Your responsibility is to deliver a manufacturable board.** Work independently.
 When an approach fails, reconsider it. When a problem is blocked, work on

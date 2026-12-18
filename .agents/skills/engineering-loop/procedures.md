@@ -1,5 +1,23 @@
 # Required engineering procedures
 
+## Effort and handoff
+
+- Start the engineering lead at Medium. The skill cannot change the current
+  session's effort. Record requested and reported settings in STATE, marking
+  unknowns. If launched above Medium, checkpoint and transfer to a Medium
+  lead when supported, otherwise report the mismatch before costly work.
+  Keep one writer. Never start a duplicate run.
+- Use review-fix's inherited Medium settings for ordinary assignments. Only
+  within engineering-loop, a fresh specialist may use High for a specific
+  unresolved technical disagreement or consequential risk where more reasoning
+  could change a fabrication decision. Give that agent the narrow question,
+  evidence and output path. Record why and what changed. Return to Medium
+  immediately. Missing supplier data alone does not justify escalation.
+- On an effort change, preserve the queue, round counts, candidate and reviewed
+  evidence. Check interrupted assignments for complete results before replacing
+  them. Repeat only missing or invalid checks. Do not change an active final
+  review's profile or waive independent verification to save cost.
+
 ## Establish the candidate and queue
 
 1. Run `git worktree list --porcelain` and
@@ -164,12 +182,19 @@ is possible, take it. If only the full review can settle a release check such
 as final route reproduction, carry it explicitly into that gate. Never require
 a gate to have passed before starting it.
 
-With no unresolved engineering blocker to order preparation, run the entire
-Balanced `preorder-check` as lead on committed local main, including its own
-preflight, models, selection of fresh agents, calibration, sources, reroute,
-challenge, limits and freeze rules. The explicit engineering-loop invocation authorizes this stage. No delta or substitution of engineering results. Its narrower permissions
-apply throughout. Store its run path and candidate before starting. Resume an
-interrupted gate under its own rules.
+Only when engineering blockers to order preparation are resolved, checkpoint
+the committed candidate and pause engineering writes. Hand the full Balanced
+`preorder-check` to a separate lead at the [prescribed settings](../preorder-check/agents.md#reasoning-profiles)
+(Codex M1 Extra High). The engineering-loop invocation authorizes this stage.
+Use the host's supported effort controls and provide the candidate, run path
+and authority to run the required independent agents. Verify the actual runtime.
+If unavailable, report **Review incomplete** and preserve the handoff. Never
+run the final gate at Medium or substitute a delta review.
+
+Keep all pre-order permissions, preflight, models, calibration, source checks,
+reroute, challenge and freeze rules intact. Record the handoff in STATE and
+resume an interrupted gate under its own rules. Before returning to Medium,
+verify the gate's report, commits, current main and artifact identity.
 
 - On **Ready to prepare order**, verify the recorded candidate, freeze, scope
   and artifact hashes. Stop and report the exact verdict and remaining gates.
