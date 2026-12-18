@@ -2,6 +2,24 @@
 
 **Rev 2.0 · Hold design · Not frozen · Not ordered**
 
+**18 December · First power and hold queue, at `a828f60`.**
+Norman [accepted](../decisions.md#rev-20-first-power-on-18-december-2026) that a
+hidden joint defect at the converter's feedback (U2) could cost one prototype's
+processor at first power. Supplier records, both serials' cold checks and a
+supervised first power remain. Other first-power faults are not accepted.
+Norman saw all four USB socket (J1) shell legs soldered on Rev 1, which has the
+[same shell lands and no shell paste](ordering.md#usb-socket-assembly). Seating
+at the tighter peg holes and the supplier's method stay an order check.
+
+Of the 15 manufacture groups, eight are reopened for independent review on the
+current board: FIRST and FAULT, ANCHOR, LANDS, PRESS, the display group, ATTACH,
+SURGE and LAYOUT. Seven remain blocked at manufacture: LOAD and BUCK, the
+recovery group, RAD, RAMP, SENS, GAS and MICTIME. A single-reviewer disposition
+review recommends prototype tests for those seven and a firmware limit on the
+display fault time. That recommendation has no independent review and clears
+nothing. Still Hold design. No freeze, order or power clearance.
+No owner decision pending.
+
 **18 December · [Sensor bus](rev-2.0-system.md#shared-sensor-bus).**
 Rev 2 uses 2.2 kΩ C25879 at R12 and R13 with a 275 kHz firmware request
 for scans, retries and transfers. Keep R22 at 4.7 kΩ. Rev 1 stays at

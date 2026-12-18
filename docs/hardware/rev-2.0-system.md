@@ -2693,6 +2693,15 @@ Check seating and slot alignment in the supplier overlay. The [CPL correction](.
 of 1.394 mm aligns the pegs with the cached drawing. Keep the contact row at
 board y 27.13 mm and pegs at 28.20 mm. Do not centre on the plastic body.
 
+**Rev 1 observation · 18 December 2026, Norman.** On Rev 1 the four shell
+legs were soldered and looked fine, without protruding at the back.
+`list_pads.py` on both boards: same C165948, shell lands 1.00 mm over
+0.60 mm slots, no paste on any shell land in either revision. Rev 1 differs
+in Ø0.65 peg holes (Rev 2 Ø0.60) and 1.20 mm short slots (Rev 2 1.40 mm).
+This is a precedent for the joints at the same assembler, not a recorded
+method or a strength result. Seating at the tighter pegs stays open.
+Keep the [order check](ordering.md#usb-socket-assembly).
+
 ### Right-hand sensor island
 
 | Sensor and primary source | Limits at the selected operating point |

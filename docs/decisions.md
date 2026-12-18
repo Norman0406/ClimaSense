@@ -2,6 +2,23 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 first power on 18 December 2026
+
+Accepted risk. Norman accepts for the two assembled prototypes that a hidden
+joint defect at the 3.3 V converter's feedback (U2 pin 8, R3, R4) could cost
+one prototype's processor module (U4) at first power. A lifted pin 8 can pass
+the cold divider reading and let the output rise toward 5 V on that unit.
+Nothing of the kind was observed. The [first-power studies](hardware/rev-2.0-system.md#first-power--290c90d)
+found no replacement converter or added protection that closes this.
+
+Scope and limits. Keep the [supplier inspection records](hardware/ordering.md#cold-inspection-records),
+the [cold checks](hardware/rev-2.0-unpowered.md) on both serials and a supervised
+first power. A wrong R3 or R4 reel affects both units and stays a cold check
+before any power. D6 orientation, the inlet capacitors and every other FAULT
+item are not part of this acceptance. It waives no check, limit or hazard and
+gives no clearance to power. Reopen for a larger build, a changed converter,
+divider or process, or evidence of a shared joint defect.
+
 ## Rev 2.0 display booster isolation on 18 December 2026
 
 Norman approved the [four-part switch](hardware/rev-2.0-system.md#display-booster-switch)
