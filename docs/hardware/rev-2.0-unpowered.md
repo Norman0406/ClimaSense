@@ -3,6 +3,7 @@
 **Do not connect power.** This is a cold inspection for the two assembled prototypes.
 It can find some assembly faults before they damage other parts. A clean sheet
 does not qualify startup, prove a hidden joint or authorize a powered test.
+It is one of the conditions of first-power clearance in step 3 of bring-up.
 
 [Probe map](../images/rev-2.0/unpowered-probes.svg) · [Reading sheet for both boards](rev-2.0-unpowered.csv) · [Front render](../images/rev-2.0/board-top.png) · [Engineering limits](rev-2.0-system.md#two-prototype-first-power-screen--94afe83)
 
@@ -151,4 +152,4 @@ This screen cannot establish switch operation.
 **Finish with both boards disconnected.** Return the meter to DC volts.
 Record each item as screened, suspect or unresolved. Even two clean sheets cannot
 prove the voltage during startup, detect every open or intermittent contact,
-or prevent later overheating. Keep the [first-power hold](rev-2.0-bring-up.md#board-1-step-by-step).
+or prevent later overheating. Keep both boards unpowered until first-power clearance under [step 3](rev-2.0-bring-up.md#board-1-step-by-step).

@@ -267,7 +267,7 @@ request alongside the assembly remark during authorized supplier review.
   corners, joints on 2, 3, 7 and 8, clearance from 3 to 5 and the other
   [critical gaps](rev-2.0-unpowered.md).
   Include both joints of R43 and C43, the underside joint of regulator feedback lead U2 pin 8,
-  both underside terminations of L2 and all 24 J5 tails. Supply the requested
+  both underside terminations of L2 and all 24 J5 tails. Separately, photograph the four shell legs of the USB socket (J1) in their plated slots from the bottom face of the board, the side without parts, so that the solder in each slot is visible. A leg need not protrude. Supply the requested
   sensor X-rays with board identification. Agree the method and review sample
   detail for hidden joints before commitment. If a projection hides a required
   feature, resolve it with a different angle or equivalent joint evidence.
