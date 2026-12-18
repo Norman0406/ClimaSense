@@ -1,6 +1,6 @@
 ---
 name: engineering-loop
-description: Run unattended Rev 2.0 engineering from reported holds through independent corrections and full pre-order verification. Only when Norman explicitly invokes engineering-loop. Never order or deploy.
+description: Lead fabrication-focused Rev 2.0 engineering with selected domain specialists, independent review and full pre-order verification. Only when Norman explicitly invokes engineering-loop. Never order or deploy.
 ---
 
 # Engineering loop
@@ -65,7 +65,8 @@ entire loop to itself. Standalone skill limits remain unchanged.
    results or create a second loop on the same candidate. Keep separate phase
    folders and unique report suffixes for repeated runs on the same day.
 3. Record root, start and current full SHAs, quantity, stage, inputs, open
-   dependencies, agent assignments, commits and next action. Verify the resolver
+   dependencies, design owner and reviewer by cause, commits and next action.
+   Verify the resolver
    with `--expected <current SHA>` before writes, commits, reverts and resume.
    Advance for this run's verified commits. During engineering only, apply
    [workflow update checks](../review-fix/resolve.md#workflow-update) to
@@ -86,42 +87,80 @@ entire loop to itself. Standalone skill limits remain unchanged.
    to a later stage. Do not demand a prototype observation before manufacture
    when a safe, bounded later check can settle it. Do not defer credible damage.
 
+## Engineering team
+
+The lead owns the complete board and the fabrication decision within delegated
+authority. Start with the most consequential open problem. State the function
+to deliver, what could be lost on this batch and which observation would
+change the decision. Keep the current design as a valid outcome.
+
+For substantive design work, assign one fresh design agent to the most relevant
+domain using the engineering runtime. Batch related causes with the same owner.
+Consult another domain only when a specific interaction could change the
+choice. Do not convene the whole team for every finding.
+
+| Design owner | Responsible for |
+|---|---|
+| Power electronics | Supply conversion, protection, load and transient margins, thermal behaviour |
+| Digital electronics | Processor, logic levels, interface timing, signal integrity and reset states |
+| PCB and manufacturing | Footprints, routing, assembly tolerances, soldering and fabrication capabilities |
+| Sensors and analog | Measurement accuracy, sensor supplies, filtering, noise and environmental effects |
+| Mechanical | Mating, fit, loads, tolerances, mounting and enclosure interfaces |
+
+Give the owner the relevant IDs, candidate files, constraints, prior evidence,
+available tools and a private output path. Use this brief with the actual
+prototype count and problem. Design work may use history. Keep it separate
+from blind inputs and never use the designer to verify their own solution.
+
+> Own the working subsystem for the planned prototypes. Recommend one practical
+> course, including keeping the design if appropriate. Explain what could fail
+> in intended use and what would become costly to correct after fabrication.
+> Check previous successful implementations where relevant and isolate what
+> changed. When a change is justified, test the smallest useful intervention
+> against the actual constraints in a disposable copy. Report the decisive evidence, remaining uncertainty
+> and any consequence for neighbouring systems. Stop when further optimization
+> cannot change the choice. Write only in the assigned run folder.
+
+The lead compares the proposal with retaining the board across supported
+configurations, cost, assembly risk and other subsystems. Resolve conflicts
+by checking the disputed assumption. Reject local improvements whose benefit
+does not justify their cost or regressions. Give a fresh independent reviewer
+the evidence and proposal to challenge after blind checks. Use the existing
+disposition reviewer for this job. Preserve separate red team and final gates.
+
+The lead then chooses **retain**, **implement**, **defer** or **escalate**
+and maps that choice to the policy disposition for each ID. Record one short
+reason and evidence link in STATE, including why any recommendation was
+rejected. Retain only with supported margins or applicable acceptance.
+Defer only on policy terms. Keep unresolved material issues on hold and
+escalate only genuine owner choices. The lead cannot waive required checks,
+maker limits, footprint rules or credible hazards. Only the lead edits main.
+
 ## Develop alternatives before a manufacturing hold
 
-Work from the required function and the cause of the blocker. Ask what
-would remove the dependency if the present part or arrangement were unavailable.
-Keep product requirements fixed. Distinguish an approved implementation
-from a mandated part. Group shared constraints and solve them together.
+Use judgment about which approach could remove a demonstrated constraint.
+There is no mandatory sequence, number of options or preference for redesign.
 
-1. Define the decisive limits and compare against keeping the current design.
-   Reuse earlier work after checking its assumptions. A named part, a general
-   recommendation or another sweep of the same parameter is not a comparison.
-2. For a part-specific blocker, search for available same-function replacements
-   with primary drawings and assembler data. Look beyond drop-in parts if a
-   local placement or routing change could solve the problem. For a system
-   issue, try changing how the circuit meets the requirement, including a
-   simpler topology, layout, load allocation or supported assembly process.
-   Seek a materially different way around the limiting assumption. Do not
-   force a part search for an unrelated issue or invent an option quota.
-3. Screen candidates against hard constraints first. Cite the exact part or
-   circuit, source and decisive reason for rejection. For a viable option,
-   work through actual dimensions, pinout, board and case fit, surrounding
-   copper, maker lands, assembly, availability, electrical margins, startup,
-   credible faults, cost and regressions as applicable. Use a scaled overlay,
-   calculation or disposable model where it could change the choice. Check
-   the actual board and both supported configurations where relevant.
-4. Advance the best supported option through normal independent review and
-   authorized implementation. A feasible option needing a product, architecture
-   or budget decision goes to the owner with a recommendation. Do not classify
-   it as missing external evidence. No substitution or spending by assumption.
-   Research and feasibility studies consume no correction rounds. Actual edits
-   use the original cause budget.
-5. If still blocked, retain a concise comparison in the run folder, by ID.
-   Include the baseline, alternatives, sources, decisive tradeoffs and what
-   could change the conclusion. When no viable alternative exists, show the
-   search scope or binding constraint and why changing the approach cannot
-   avoid it. Stop when further variants share the same proven limitation.
-   Reuse this evidence until its inputs change.
+- If an earlier revision worked, compare its actual construction and use with
+  this candidate. Consider restoring just a proven feature, changing a local
+  dimension or jointly adjusting coupled parameters. Previous success is
+  evidence only for conditions that transfer.
+- When the part itself imposes the constraint, investigate a compatible
+  replacement if that could resolve it. For a system constraint, consider a
+  simpler arrangement or process. Stop at a decisive conflict. No catalogue
+  search is needed when it cannot affect the decision.
+- Test promising options against the real board and affected neighbours.
+  Use the cheapest decisive method, such as an overlay, tolerance calculation,
+  simulation or disposable routing check. Verify the required operating
+  margins, fit, sourcing and assembly conditions before keeping a change.
+  A clean DRC alone cannot establish function or manufacturability.
+
+If an external manufacturing dependency remains, the designer's concise
+evidence by ID can serve as the comparison. Include the baseline, decisive
+constraint, relevant alternatives and why no authorized remedy resolves it.
+A sourced binding constraint may rule out a family of options together.
+Naming parts alone is insufficient. Reuse valid studies. Research does not
+consume correction rounds. Changes use the existing cause budget.
 
 ## Before declaring an external dependency
 
@@ -160,16 +199,15 @@ design or procedural alternative against keeping the design, including effects
 on normal use, mandatory limits, cost and new failure modes. Execute useful
 remaining work now. Name the precise missing fact and reopening condition.
 
-Assign a fresh independent engineer after blind review. Supply the candidate,
+Use the fresh independent disposition reviewer after blind review. Supply the candidate,
 attempts, constraints, alternatives and stage analysis. For manufacturing,
 require a separate engineering comparison and independent assessment. Have
 the reviewer challenge the search scope, recheck the decisive rejection or
 fit, and identify any viable way around the constraint. Ask them to find a
 feasible overlooked method or correction, challenge the cost of delay versus
 building, and independently decide the earliest necessary restriction for
-each ID. Batch related causes. The fresh disposition reviewer may perform
-this task if explicitly briefed and independent of the investigation. Save
-their actual assessment in an immutable file. Resolve objections before
+each ID. Batch related causes. Keep the designer and reviewer distinct.
+Save the independent assessment in an immutable file. Resolve objections before
 parking. If a credible action remains, do it. If the reviewer is unavailable
 or disagreement is material and unresolved, report incomplete. Do not use
 dead-end, owner or exhausted as a substitute for this analysis. A spent
@@ -188,19 +226,22 @@ asking for routine decisions.
    cause, prioritizing shared damage, common dependencies and PCB changes.
    Batch compatible independent investigations. Parallelize read-only work
    with isolated context. Keep one writer. Park only the blocked dependency.
-2. Name the smallest fact that changes the decision. Use the system register,
-   source documents and actual files. Derive or simulate missing bounds, test
+2. For open design questions assign the [design owner](#engineering-team).
+   Reuse valid prior work. Do not restart a settled cause to fill a role.
+   Use the system register, source documents and actual files. Derive or
+   simulate missing bounds, test
    [credible alternatives](#develop-alternatives-before-a-manufacturing-hold)
    and record new datasheet facts. Try another method
    when useful. Do not repeat an unchanged study or require a failure rate.
-3. Apply review-fix phases 0 through 3 by affected area and neighbours. Use
+3. As lead, weigh the whole-board tradeoffs before independent challenge.
+   Apply review-fix phases 0 through 3 by affected area and neighbours. Use
    the clean exports, isolation, calibration, finding verification and fresh
    [disposition reviewer](../preorder-check/agents.md#independent-disposition-reviewer-phase-7-model-m2).
    Batch baseline checks and calibration within this run where inputs match.
    Preserve blind isolation. Challenge both delay and dismissal, including
    initiating mechanism, actual exposure and harm prevented by waiting.
-4. Choose the smallest justified remedy under the keep rule. Compare with
-   leaving the design alone. Prefer maker circuits and supported controls.
+4. Make the [lead decision](#engineering-team) after independent challenge.
+   Apply the keep rule. Prefer maker circuits and supported controls.
    Where an eligible fix exists, record `begin` before editing and perform
    phases 4 and 5. Inspect the actual diff and affected dependencies. Run a
    fresh red team and affected independent reviewers. Resolve regressions

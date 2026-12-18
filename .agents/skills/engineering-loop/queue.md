@@ -29,12 +29,21 @@ Choose `manufacture`, `power` or `commissioning` under the
 [external dependency rules](SKILL.md#before-declaring-an-external-dependency).
 For manufacture, `--designs` must point to the immutable
 [design comparison](SKILL.md#develop-alternatives-before-a-manufacturing-hold)
-for the group. An existing study may cover multiple groups. Omit this flag
+for the group. Use the design owner's evidence directly. An existing study
+may cover multiple groups. Omit this flag
 for power and commissioning. Keep the engineering evidence separate from
 the independent review. Use the actual independent review path, never a lead summary. The helper
 checks required fields and hashes both files when applicable. The lead verifies its substance
 and ID coverage. Reopen a record before replacing it. Only supported later
 restrictions can carry forward to eligibility review. Keep them visible.
+
+Record the [lead decision](SKILL.md#engineering-team) in STATE with the
+designer, independent reviewer and reason. Use the existing queue states.
+For implementation use `begin` and verify. For retaining or deferring, use
+`cleared` only after required reviews, evidence-based resolution of objections
+and a disposition permitted by policy. For a genuine owner choice use `owner`. Keep unresolved
+dependencies under their actual blocker. Never clear an ID just because the
+lead rejected a proposed correction.
 
 Use any member ID for the whole group. Give each note an evidence path or STATE
 entry. Keep one disposition per original ID in the report. A split cause keeps
