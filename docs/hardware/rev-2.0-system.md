@@ -88,11 +88,11 @@ The register distinguishes requirements, typical values, calculations and missin
 
 | Function and source | Design limits and dependencies |
 |---|---|
-| Lower USB socket [J1](../../hardware/rev-2.0/build/reference/HRO-revA.pdf), [Type-C 2.5](../../hardware/rev-2.0/build/reference/USB-Type-C-2.5.pdf), [data protection U1](../../hardware/rev-2.0/build/reference/tpd2e2u06.pdf) | Two 5.1 kΩ terminations. U1 is a ground-referenced two-line clamp, 1.5 pF typical per line. TI SLLSEG9C pp.3–6, §10.1 gives ±25/30 kV contact/air for U1 only. Both data pins map correctly. Return geometry and the device test cannot bound stress at U4. HRO drawing p.2 shell ring 0.15 mm conflicts with assembler 0.18 minimum. Board 0.20. Peg fit and shell soldering remain open. |
+| Lower USB socket [J1](../../hardware/rev-2.0/build/reference/HRO-revA.pdf), [Type-C 2.5](../../hardware/rev-2.0/build/reference/USB-Type-C-2.5.pdf), [data protection U1](../../hardware/rev-2.0/build/reference/tpd2e2u06.pdf) | Two 5.1 kΩ terminations. U1 is a ground-referenced two-line clamp, 1.5 pF typical per line. TI SLLSEG9C pp.3–6, §10.1 gives ±25/30 kV contact/air for U1 only. Both data pins map correctly. Return geometry and the device test cannot bound stress at U4. HRO drawing p.2 shell ring 0.15 mm below generic 0.18 mm PTH minimum. Board 0.20 mm meets published slot guidance at its limit. Peg fit and shell soldering remain open. |
 | Input breaker [U15](../../hardware/rev-2.0/build/reference/tps25947.pdf), pp.7–11, Table 7-3 | IN falling limit 10 V/µs. 1.65 kΩ gives 1.8–2.2 A at TI's 12 V test point. Neither the 5 V trip point nor 1.5 A source protection follows. Both [series pairs](#usb-input-fault-protection) precede U15. A sustained 2 A short across the whole damped pair puts 1 W into each 0.5 W resistor. One failed capacitor still leaves its series mate. Fast trip can reapply current. The 500 ns and 2 µs typical figures have separate test conditions. Verify fault clearing and [connection envelope](../research/rev-2.0-usb-input.md). |
 | Main converter [U2](../../hardware/rev-2.0/build/reference/tps62932.pdf), pp.3–7 and [inductor L1](../../hardware/rev-2.0/build/reference/XAL4000.pdf) | 3.8–30 V operating, 2 A output. 2.2 µH, 38.7 mΩ maximum DCR, 52 MHz typical self-resonance at 25 °C. The 5.6 A typical 30% inductance loss point cannot qualify a TPS62933 swap with a 5.8 A high-side limit (§10.2.2.7). At 3.868 V input only 68 mV remains above minimum before further dip. Enable is driven by power good. Ignore obsolete floating-enable descriptions. |
 | Recovery bypass [D6](../../hardware/rev-2.0/build/reference/PMEG3050EP.pdf), pp.4–5, 7–8 and [reset supervisor U16](../../hardware/rev-2.0/build/reference/tlv803e.pdf), p.8 | Anode main, cathode protected 5 V. 330 µA typical at 5 V reverse and 25 °C gives 205 mV into 620 Ω in a constant-current estimate. Hot equilibrium and discharge remain open. Supervisor 3.08 V nominal, ±2%, 200 ms nominal delay. Open drain shares 10 kΩ reset pull-up. [Recovery model and limitations](../research/rev-2.0-recovery.md). |
-| Main processor [U4 module](../../hardware/rev-2.0/build/reference/ESP32-C6-WROOM-1-v1.4.pdf) p.11, [chip](../../hardware/rev-2.0/build/reference/ESP32-C6-v1.6.pdf) pp.16–18, 33–36, 64–65 | 3.0–3.6 V. Inputs high ≥0.75 and low ≤0.25 times rail. Outputs high ≥0.8 and low ≤0.1 at high impedance. The 500 mA provisioning allocation is a budget. Reset pulls are not guaranteed precision resistors. See [TRM](../../hardware/rev-2.0/build/reference/ESP32-C6-TRM-v1.2.pdf), [errata](../../hardware/rev-2.0/build/reference/ESP32-C6-errata-v1.3.pdf) and [layout guidance](../../hardware/rev-2.0/build/reference/ESP32-C6-design.pdf). |
+| Main processor [U4 module](../../hardware/rev-2.0/build/reference/ESP32-C6-WROOM-1-v1.4.pdf) pp.11,26, [chip](../../hardware/rev-2.0/build/reference/ESP32-C6-v1.6.pdf) pp.16–18, 33–36, 64–65 | 3.0–3.6 V. Inputs high ≥0.75 and low ≤0.25 times rail. Outputs high ≥0.8 and low ≤0.1 at high impedance. The 500 mA provisioning allocation is a budget. Reset pulls are not guaranteed precision resistors. See [TRM](../../hardware/rev-2.0/build/reference/ESP32-C6-TRM-v1.2.pdf), [errata](../../hardware/rev-2.0/build/reference/ESP32-C6-errata-v1.3.pdf) and [layout guidance](../../hardware/rev-2.0/build/reference/ESP32-C6-design.pdf). |
 | Sensor regulator [U3](../../hardware/rev-2.0/build/reference/SGM2210-B2.pdf), pp.3–5, 11–12 | 300 mA. Dropout ≤380 mV at 300 mA and 95% output, accuracy tested at 4.3 V. A pass short can feed 5 V to the sensor rail with EN low. Enable ≥1.3 V high and ≤0.4 V low. At least 1 µF input and 1.5–22 µF output effective. Separate from radar current. Check charge time, dropout, 30 mV unloaded ripple and thermal duty together. |
 | Optional radar switches [U13 and U14](../../hardware/rev-2.0/build/reference/tps25200.pdf) pp.4–6, 16, 21, [attachment](../../hardware/rev-2.0/build/reference/SLUA271C.pdf) | Enable 1.9 V high, 0.6 V low. Calculated limit bands 236–355 mA at 5 V and 326–460 mA at 3.3 V. Lower ends constrain startup, upper ends constrain faults. U14 shares the sensor enable but draws from the main converter. Both 0.50 mm pad exits reach ground fill after 0.20 mm (§8.4.1). Two rounded prints cover 87.34% of each exposed land. Check paste transfer, thermal cycling and discharge (480 Ω typical). Fit only one radar. |
 
@@ -566,6 +566,14 @@ inspection gaps. Use only the [current procedure](rev-2.0-unpowered.md) and
 Both boards stay disconnected. Electrical access, meter stimulus, loaded
 reels, actual joints and safe first energy remain unverified.
 
+- **First power, 18 December.** [TI pp.7,24](https://www.ti.com/lit/ds/symlink/tps62932.pdf#page=24)
+  senses overvoltage through the same U2 pin 8 as regulation. With nominal
+  0.8 V reference and 470/150 ohm divider, 112/115/118% corresponds to
+  3.70/3.80/3.90 V, above the [processor's 3.60 V absolute maximum](../../hardware/rev-2.0/build/reference/ESP32-C6-WROOM-1-v1.4.pdf#page=26).
+  These are intact-divider thresholds, not a prediction for a floating pin.
+  [JLCPCB inspection guide](https://jlcpcb.com/help/article/x-ray-inspection-report-interpretation-guide)
+  flags separation lines and abnormal joints. Confirm coverage of the actual
+  underside at F3 before cost. No independent voltage clamp or proof of continuity.
 - **Display.** [Sunlord SWPA4030S rev 11](../../hardware/rev-2.0/build/reference/SWPA4030S.pdf#page=4)
   Fig. 4-1 and p.12 give a 4.0 ±0.2 mm body over a 4.10 mm land span,
   winding resistance 0.445 Ω typical and 0.579 Ω maximum, saturation and
@@ -1371,14 +1379,6 @@ for a resistive fault. Their centres are 3.90 mm apart under the panel.
   7 Ω case, ~76 °C steady. At 40 °C with assumed 0.90 W background
   alone, midpoint ~55 °C steady. No assured trip before local damage.
 
-#### Refresh-only booster · 17 December, cf6aabe
-
-Reject timer-only protection. Switch the C25/L2 feed only. Keep J5 logic
-and R19 connected. A timed window could limit idle exposure but cannot
-guarantee safe fault energy, early release or lockout.
-
-- [Reset](../../firmware/components/display/src/esp_panel_bus.cpp#L84)
-  pulses GPIO8 low for ≥10 ms before every attempt. Keep its 10 kΩ
 #### Display booster switch
 
 Implemented 18 December 2026 for two prototypes. Supersedes direct-feed
@@ -1577,6 +1577,14 @@ candidate, compatible image or hardware measurements.
   R19's nominal DC power reference, not a safe pulse limit. No measured
   pin retention, supply ramp, logic startup or thermal qualification.
 
+#### Refresh-only booster · 17 December, cf6aabe
+
+Reject timer-only protection. Switch the C25/L2 feed only. Keep J5 logic
+and R19 connected. A timed window could limit idle exposure but cannot
+guarantee safe fault energy, early release or lockout.
+
+- [Reset](../../firmware/components/display/src/esp_panel_bus.cpp#L84)
+  pulses GPIO8 low for ≥10 ms before every attempt. Keep its 10 kΩ
   boot pull-up. [Driver](../../firmware/components/display/src/ssd1680.cpp#L115)
   waits total 18.5/8.5 s full/partial, plus delays, SPI and scheduling.
   [Startup](../../firmware/main/main.cpp#L689) allows 20 s. BUSY stays
@@ -1757,8 +1765,18 @@ and L2. Neither the slow monitor nor a single fast switch is qualified.
 safe overload duration or protection clearance inferred. The probe pair sees
 source current only. The earlier assessment of an open D2 needs qualification.
 
+- **Feedback distinction, 18 December.** [Good Display driver guidance](https://www.good-display.com/news/165.html)
+  lists an unsoldered sense resistor as a reason for no boost. An open R19
+  breaks the normal source return. An open J5.3 leaves Q1.2 connected through
+  R19 to ground and J5.2 able to drive Q1.1. No cutoff follows from that example.
+  [SSD1680 pp.20,23](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf#page=23)
+  VCI detection and minimum gate off time do not bound a lost-sense pulse train.
 - [Panel p.29](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf#page=29)
-  names the fitted Si1308EDL. [SSD1680 pp.9,44](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf#page=9)
+  names the fitted Si1308EDL and specifies 30 V minimum breakdown, 1.5 V
+  maximum threshold and 400 mOhm maximum on-resistance. [Q1 p.2](../../hardware/rev-2.0/build/reference/Si1308EDL.pdf#page=2)
+  meets the threshold at 250 uA and specifies 185 mOhm maximum at 2.5 V gate
+  to source and 0.5 A. These test conditions do not bound actual drive.
+  [SSD1680 pp.9,44](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf#page=9)
   calls J5.2 gate drive and J5.3 current feedback. Generic 1.3 V threshold
   example is panel dependent. An open sense contact with drive intact can
   remove feedback. An open drive alone leaves R18 pulling down. Neither
@@ -2177,6 +2195,10 @@ fillets within each joint. Neither joint height nor yield follows from this mode
   transfer, 40 µm at 80%, and loses the Fig.18 inset. Keep existing U7.
 
 ### Pressure sensor assembly margin
+
+**18 December update.** The [mask decision](../decisions.md#rev-20-pressure-sensor-mask-on-18-december-2026) resolves the Fig. 32 difference.
+Retain the 2.30 mm window and 0.15 mm trace exits. Confirm actual lateral
+clearance including rotation, registration and rounded corners before commitment.
 
 **17 December update.** [Accepted height uncertainty for five prototypes](../decisions.md#rev-20-pressure-sensor-assembly-on-17-december-2026)
 supersedes the earlier demand for measured heights before payment. Retain
@@ -2826,6 +2848,8 @@ the manufacturer's document through another host. The receiver is only a compari
 | J6 | [LD2412-v1.01](../../hardware/rev-2.0/build/reference/LD2412-v1.01.pdf) | [Mirror](https://storage.googleapis.com/allegro-offer-attachments/83d6940af22202d6cba24c2adc0e534026a5f0ba1474da60e9f1f1f06612f099) | 18 |
 | L1 | [XAL4000](../../hardware/rev-2.0/build/reference/XAL4000.pdf) | [Maker](https://www.coilcraft.com/getmedia/6adcb47d-8b55-416c-976e-1e22e0d2848c/xal4000.pdf) | 4 |
 | L2 | [SWPA4030S](../../hardware/rev-2.0/build/reference/SWPA4030S.pdf) | [Mirror](https://www.alfatec.de/fileadmin/productfiles/datasheets/sunlord_swpa4030s_series.pdf) | 17 |
+| Q2 | [AO3401A](../../hardware/rev-2.0/build/reference/AO3401A.pdf) | [Maker](https://www.aosmd.com/sites/default/files/res/datasheets/AO3401A.pdf) | 5 |
+| Q2 | [SOT23 rev N](../../hardware/rev-2.0/build/reference/AOS-SOT23.pdf) | [Maker](https://www.aosmd.com/sites/default/files/res/package/SOT23.pdf) | 1 |
 | Q1 | [Si1308EDL](../../hardware/rev-2.0/build/reference/Si1308EDL.pdf) | [Maker](https://www.vishay.com/docs/63399/si1308edl.pdf) | 11 |
 | R18 study | [RC0603FR-071ML](../../hardware/rev-2.0/build/reference/RC0603FR-071ML.pdf) | [Maker](https://www.yageogroup.com/component-documentation/download/specsheet/RC0603FR-071ML) | 1 |
 | R19 study | [RC0603FR-072R2L](../../hardware/rev-2.0/build/reference/RC0603FR-072R2L.pdf) | [Maker](https://www.yageogroup.com/component-documentation/download/specsheet/RC0603FR-072R2L) | 1 |
@@ -2848,8 +2872,6 @@ the manufacturer's document through another host. The receiver is only a compari
 | U15 | [tps25947](../../hardware/rev-2.0/build/reference/tps25947.pdf) | [Maker](https://www.ti.com/lit/ds/symlink/tps25947.pdf) | 75 |
 | U11 alternative | [INMP441-v1.1](../../hardware/rev-2.0/build/reference/INMP441-v1.1.pdf) | [Mirror](https://raw.githubusercontent.com/SebGalina/FPVSoundLogger/main/resources/datasheet/INMP441.pdf) | 21 |
 | U11 alternative | [ICS-43432-v1.0](../../hardware/rev-2.0/build/reference/ICS-43432-v1.0.pdf) | [Mirror](https://atta.szlcsc.com/upload/public/pdf/source/20200601/C574021_122940D3829D056FB6264B5378355D36.pdf) | 20 |
-| Q2 | [AO3401A](../../hardware/rev-2.0/build/reference/AO3401A.pdf) | [Maker](https://www.aosmd.com/sites/default/files/res/datasheets/AO3401A.pdf) | 5 |
-| Q2 | [SOT23 rev N](../../hardware/rev-2.0/build/reference/AOS-SOT23.pdf) | [Maker](https://www.aosmd.com/sites/default/files/res/package/SOT23.pdf) | 1 |
 | U11 alternative | [SPH0645LM4H-B-RevB](../../hardware/rev-2.0/build/reference/SPH0645LM4H-B-RevB.pdf) | [Mirror](https://cdn-shop.adafruit.com/product-files/3421/i2S+Datasheet.PDF) | 12 |
 | U11 alternative | [MSM261S3526Z0CM](../../hardware/rev-2.0/build/reference/MSM261S3526Z0CM.pdf) | [Mirror](https://atta.szlcsc.com/upload/public/pdf/source/20210104/C966933_3269232C81BB891E12095FC7E88FC637.pdf) | 13 |
 | U11 alternative | [MSM261S4030H0R](../../hardware/rev-2.0/build/reference/MSM261S4030H0R.pdf) | [Mirror](https://dfimg.dfrobot.com/wiki/19409/SEN0526_i2s-mems-microphone_datasheet_v1.0.pdf) | 12 |
@@ -2924,7 +2946,9 @@ An independent coil-only calculation integrated the square of V/R × (1 − exp(
 
 ### Assembly and sourcing evidence
 
-- [USB socket J1, HRO Rev A p.2](../../hardware/rev-2.0/build/reference/HRO-revA.pdf#page=2), recommended pattern and note 6. A 0.90 mm land around the 0.60 mm slot gives a 0.15 mm ring. Even at 0.95 mm and nominal slot the ring is 0.175 mm. [JLCPCB, PTH annular ring](https://jlcpcb.com/capabilities/Capabilities?type=1) lists 0.18 mm absolute, 0.25 mm recommended for two layers at 1 oz and a 0.20 mm headline. The 1.00 mm board land gives 0.20 mm. Shrinking it to nominal fails the generic screen. Confirm slot-specific rules and the exact maker pattern. A literal 260 °C for 10 s board peak in note 6 conflicts with the 245 °C limit on U6. Resolve whether this describes heat resistance or a required operation. If local soldering is required, qualify seating, contact and recessed leg wetting plus the 200 °C limit at U6 during later hand work. Keep ANCHOR and LANDS open.
+- J1 [HRO p.2](../../hardware/rev-2.0/build/reference/HRO-revA.pdf#page=2). Two 0.50 mm pegs on 5.78 mm centres in matching 0.60 mm holes give 0.05 mm radial play nominally. A 0.198 mm library contact shift exceeds that. Opposing pitch errors over 0.10 mm can bind at nominal diameters. Rev 1 had 0.65 mm holes. Four 1.01 mm legs end 0.59 mm inside 1.60 mm boards. [C165948](https://jlcpcb.com/partdetail/C165948) is SMT. [Stencil section 5](https://jlcpcb.com/help/article/opening-process-standard-of-stencil) skips missing through-hole cuts by default. [JLC USB-C guidance](https://m.jlc.com/portal/server_guide_22101.html) describes top-side paste or extra manual solder. Confirm the [actual process](ordering.md#usb-socket-assembly).
+- J1 [C165948 library](../../hardware/rev-2.0/jlc/C165948.json), LCSC-owned EasyEDA package. Front/rear slots 0.80 x 1.20/1.50 mm in 1.20 x 1.80/2.00 mm copper give the same 0.20 mm side ring as Rev 2. Ratios 1.50/1.875 fall below [JLCPCB's 2:1 guidance](https://jlcpcb.com/capabilities/Capabilities?type=1). Contacts 1.30 mm vs Rev 2's 1.14. [EasyEDA advises checking footprints](https://docs.easyeda.com/en/Schematic/Libraries/). No evidence of JLCPCB process qualification.
+- [USB socket J1, HRO Rev A p.2](../../hardware/rev-2.0/build/reference/HRO-revA.pdf#page=2), recommended pattern and note 6. A 0.90 mm land around the 0.60 mm slot gives a 0.15 mm ring. Even at 0.95 mm and nominal slot the ring is 0.175 mm. [JLCPCB, PTH annular ring](https://jlcpcb.com/capabilities/Capabilities?type=1) lists 0.18 mm absolute, 0.25 mm recommended for two layers at 1 oz and a 0.20 mm headline. [JLCPCB slot guidance](https://jlcpcb.com/blog/key-notes-on-pcb-via-design) gives 0.20 mm limit, prefers >0.30 mm or ENIG where constrained. Both revisions use 1.00 mm copper and mask width on both faces around 0.60 mm slots (0.20 mm nominal ring). Rev 2 specifies ENIG. Front/rear length ratios 2.33/2.83 meet [two-layer capability](https://jlcpcb.com/capabilities/Capabilities?type=1) (minimum width 0.50 mm, minimum ratio 2), only rear meets preferred 2.5. No explicit 0.15 mm allowance found for ENIG. [Rear offset and contact changes](footprints.md#lands-by-the-makers-drawings-2026-12-11) remain separate from ring width. A literal 260 °C for 10 s board peak in note 6 conflicts with the 245 °C limit on U6. Note 6 names IR. It does not establish a 260 C minimum for [JLCPCB forced convection](https://jlcpcb.com/blog/reflow-soldering). Confirm compatibility without increasing the peak. If local soldering is required, qualify seating, contact and recessed leg wetting plus the 200 °C limit at U6 during later hand work. [Drawing difference resolved](../decisions.md#rev-20-usb-socket-footprint-on-18-december-2026). Seating and solder process remain open.
 - [SCD4x v1.7 pp.25–27 Tables 41–43](https://sensirion.com/media/documents/48C4B7FB/67FE0194/CD_DS_SCD4x_Datasheet_D1.pdf#page=26). The C3659362 listing can still refer to MSL3 and v1.3. Retain the [reel check](ordering.md#stencil-selection-evidence) for 3.000.960, MSL1. Older 3.000.497/.498 use 235 °C limits. Apply the actual strict time and ramp limits including the cap. [Alps SKRTLBE010 KRT-701 pp.2,4](https://tech.alpsalpine.com/cms.media/product_spec_skrtlbe010_en_811f572771.pdf) also gives ≤40 s above 230 °C and ≤120 s at 150–180 °C. [Everlight DSE-0002657 v4 pp.3,12](https://en.everlight.com/wp-content/plugins/ItemRelationship/product_files/pdf/19-337-R6GHBHC-A01-2T.pdf) shows 60–150 s above 217 °C and at most two passes. A timing example of 62 s above 217, 55 above 220 and 35 above 230 °C alone does not establish a common process. Preserve the single pass and exact remark.
 - [SHT4x v7.3 Figs.15–18](https://sensirion.com/media/documents/33FD6951/6A7C10A0/HT_DS_Datasheet_SHT4x_V7.3.pdf#page=16) agrees on the four 0.50 × 0.30 mm lands at 0.8 mm pitch. Leave the centre bare despite the library pad. [VEML6031X00 pp.12–14](https://www.vishay.com/docs/80007/veml6031x00.pdf#page=12) has the top dot at 1, 1 and 4 grounded, pin 3 interrupt unused. A 0.4 mm printed skin over the indicator and an obstructed direct ray at the light sensor leave installed contrast and angular response for a reversible case check, including side lighting.
 - [WROOM-1 v1.4 Figs.11-1,12-1](../../hardware/rev-2.0/build/reference/ESP32-C6-WROOM-1-v1.4.pdf#page=44). Nine 0.80 mm centre openings at 1.25 mm pitch leave (1.25 − 0.80 − 0.30)/2 = 0.075 mm to interleaved drills. This equals the nominal hole-position tolerance in [JLCPCB drilling](https://jlcpcb.com/capabilities/Capabilities?type=1) alone. Preserve the pattern. Check tenting and actual aperture registration. Peripheral grounds help electrically but cannot demonstrate joint area.

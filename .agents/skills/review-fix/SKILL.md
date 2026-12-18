@@ -12,7 +12,8 @@ rules take precedence over the generic run below. Stop incomplete if main cannot
 
 Read `PROJECT.md`, `docs/hardware/current-status.md` and `docs/hardware/review-policy.md`.
 Use this explicit workflow for independent investigation and corrections within delegated
-authority. Ordinary reviews use `hardware-review`. Never certify order readiness here.
+authority. Apply the shared footprint review policy before changing lands, mask or paste
+in any mode. Ordinary reviews use `hardware-review`. Never certify order readiness here.
 
 It reuses the pre-order check's files instead of copying them, so a sharper brief improves both:
 read from `.agents/skills/preorder-check/` the **briefs** (`agents.md`: common block, planter,

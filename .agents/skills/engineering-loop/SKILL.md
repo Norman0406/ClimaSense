@@ -28,10 +28,10 @@ dependencies. Preserve all downstream restrictions and required evidence.
 
 ## Engineering team
 
-The lead owns the whole board. For each substantive design question, assign
+The lead owns the whole board. Before assigning work, [check prior evidence](#reuse-prior-evidence).
+For each substantive design question that still needs investigation, assign
 one fresh specialist to deliver a working subsystem. Group related problems.
 Consult a second domain only if the interaction could change the decision.
-Reuse valid work without reopening settled questions just to assign a role.
 
 | Specialist | Mission |
 |---|---|
@@ -54,6 +54,20 @@ candidate, prior evidence, tools and private output path. Use this brief:
 > Stop when further work would not change the decision. Write only in your
 > assigned run folder.
 
+## Reuse prior evidence
+
+On resume and when a finding returns, match the underlying cause to the queue,
+register and prior decisions. Repeat an investigation only for new evidence,
+changed conditions or a specific error in the earlier assessment. Record what
+changed and why it could affect the decision. Investigate only that difference
+or a material question the earlier work never covered.
+
+Otherwise cite the existing evidence and decide under current policy. A policy
+change alone calls for reassessment using the same facts. Record the disposition
+and any remaining hold or reopening condition against the existing cause.
+Preserve mandatory checks and independent challenge. Keep blind briefs free
+of prior conclusions and reconcile repeats after reviewers report.
+
 ## Lead decision
 
 Ask whether an experienced engineer would make this change before fabrication.
@@ -72,7 +86,8 @@ a specialist's recommendation.
 
 **Retain, implement, defer or escalate** under the review policy. Implement
 verified material corrections within authority. Preserve mandatory limits,
-footprint rules, acceptance conditions and credible safety holds. Record a
+footprint rules, acceptance conditions and credible safety holds. Apply the shared
+footprint review policy before queuing a redesign for a drawing difference. Record a
 short reason and evidence link per cause. Only the lead edits local main.
 Delegate focused assignments only. Never delegate the entire loop to itself.
 
@@ -87,7 +102,8 @@ approval. Read and follow each linked procedure when its stage applies.
    and [queue](queue.md). Finish interrupted verification first.
 2. Select the most consequential actionable cause. Apply
    [normal operation first](../preorder-check/agents.md#normal-operation-first).
-   Use the team above, [compare relevant alternatives](procedures.md#develop-alternatives-before-a-manufacturing-hold)
+   [Check prior evidence](#reuse-prior-evidence) first. For remaining work,
+   use the team above, [compare relevant alternatives](procedures.md#develop-alternatives-before-a-manufacturing-hold)
    and record new datasheet findings in the system register.
 3. [Verify and correct](procedures.md#verify-and-correct) using the
    [review-fix](../review-fix/SKILL.md) runtime, permissions and independent

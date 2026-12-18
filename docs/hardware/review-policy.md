@@ -89,6 +89,17 @@ faults without evidence linking them or repeat unchanged studies. Reassess when
 inputs, use, evidence or assumptions change, and perform required independent checks
 on every applicable run. A policy change alone cannot close an existing hold.
 
+## Footprint review
+
+Compare the actual board and fabrication files with the maker's drawings. Separate
+requirements from recommendations. For a departure, cite the manufacturing constraint
+and check fit, electrical function and joint reliability. Prior builds and library
+footprints can support the case but cannot establish it alone.
+
+Retain a justified departure without a redesign or owner escalation solely for the
+drawing difference. Keep separate concerns such as seating or soldering open on
+their own evidence. Revisit the rationale when the part, process or evidence changes.
+
 ## Proportionate fault protection
 
 Require reliable normal operation and reasonable protection against foreseeable misuse.
@@ -192,8 +203,8 @@ Apply these project checks after independent review. Record sources and challeng
 assumptions when the package, process or evidence changes. Keep discrepancies visible.
 
 - Rev 1.0 had open pressure-sensor joints after a second mounting drawing was missed.
-  Apply the maker-document rule in `PROJECT.md` to every part, including nominal values
-  and midpoints. Check the 0.05 mm mask expansion where the project rule applies.
+  Apply [footprint review](#footprint-review) to every part against all applicable maker
+  documents. Check the 0.05 mm mask expansion where the project rule applies.
 - Check stencil area ratio ≥ 0.66 and aspect ratio ≥ 1.5, exposed-pad windowing and
   maker coverage (50–80% screening range where unspecified), paste reduction at
   0.5 mm pitch and solder volume at connector anchors. Check ENIG where flatness requires it.

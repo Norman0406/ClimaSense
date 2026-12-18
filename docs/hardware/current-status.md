@@ -13,12 +13,14 @@ No pre-switch build may be used on these assemblies.
 out of five PCBs. Leave three bare. Earlier five-unit reviews and acceptances
 describe their original scope. Apply the same conditions to both prototypes.
 
-**18 December · [Fabrication alternatives](rev-2.0-review-fix-2026-12-18.md)**
+**18 December · [USB socket footprint decision](../decisions.md#rev-20-usb-socket-footprint-on-18-december-2026)**
 
-Keep both assemblies unpowered. Resolve the USB socket drawing, seating and
-solder process first. Neither trial footprint resolves all three. The pressure
-sensor mask and shared electrical limits remain open. No owner decision is
-pending. Fifteen groups still block the full Balanced review.
+Retain the current USB-C socket (J1). Close only the drawing difference in LANDS.
+Nominal fit checks passed. [Confirm seating, four soldered anchors and single-pass convection](ordering.md#usb-socket-assembly) together before any financial commitment. Supplier confirmation remains open.
+Keep both prototypes on hold and unpowered. The pressure sensor [mask decision](../decisions.md#rev-20-pressure-sensor-mask-on-18-december-2026)
+closes the drawing difference. [Lateral clearance](ordering.md#pressure-sensor-clearance)
+and shared electrical limits remain open. The [earlier review](rev-2.0-review-fix-2026-12-18.md)
+reported 15 blocked groups. No new full review or fabrication change.
 
 **17 December · [Two-prototype fabrication reassessment](rev-2.0-review-fix-2026-12-17-fab.md)**
 

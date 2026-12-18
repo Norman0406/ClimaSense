@@ -14,11 +14,11 @@ approve a board, start an agent or replace STATE.md.
 | `set ID ready "new evidence and next action"` | Continue useful investigation or another justified attempt. After three rounds the cause becomes exhausted. |
 | `set ID cleared "evidence and disposition per ID"` | All parts of this cause are independently settled for this stage. Preserve later gates and tests in the report. |
 | `set ID owner/dead-end/incomplete "reason and unblock condition"` | Choose one word. Park the cause, including dependencies, missing reviews or unavailable tools. |
-| `set ID reopen "changed input or new evidence"` | Reactivate a parked, exhausted or cleared cause. This permits reassessment but grants no extra rounds. |
+| `set ID reopen "new evidence, changed condition or assessment error and its effect"` | Reactivate a parked, exhausted or cleared cause. This permits reassessment but grants no extra rounds. |
 
 Run `reassess` on resume and before closure for legacy external records
 missing a stage assessment or a manufacturing comparison. It returns those
-groups to ready for evidence review. It preserves rounds and does not reopen cleared
+groups to ready for [evidence review](SKILL.md#reuse-prior-evidence). It preserves rounds and does not reopen cleared
 work. For a verified external dependency use this form from local main.
 
 ```text

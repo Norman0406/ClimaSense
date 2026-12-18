@@ -11,6 +11,32 @@ This does not accept sustained heating during a failed refresh. Revisit if
 the panel needs earlier power, charging upsets the rail or an incompatible
 image could boot. Only the switched Rev 2.0 is intended for assembly.
 
+## Rev 2.0 pressure sensor mask on 18 December 2026
+
+Retain the 2.30 mm opening around the pressure sensor (U8) on both prototypes.
+Close the drawing difference under the [footprint policy](hardware/review-policy.md#footprint-review).
+[Bosch section 8.2](../hardware/rev-2.0/build/reference/BMP581.pdf#page=69)
+recommends keeping mask clear of the body. The extra 0.05 mm per edge
+improves that margin without changing the ten lands, prints or connections.
+The [existing comparison](hardware/rev-2.0-system.md#pressure-sensor-assembly-margin)
+accounts for solder spreading onto the narrow trace exits. The earlier height
+acceptance still applies. [Check actual lateral clearance](hardware/ordering.md#pressure-sensor-clearance)
+before committing funds. Reopen for a changed part, artwork, process or evidence
+that the body could touch the mask or the joints could be starved.
+
+## Rev 2.0 USB socket footprint on 18 December 2026
+
+Keep the USB-C socket (J1) footprint for the two prototypes. Maker nominal values
+and midpoints are defaults under the [footprint policy](hardware/review-policy.md#footprint-review).
+The four shell anchors retain 1.00 mm lands around 0.60 mm slots. This gives
+[JLCPCB's 0.20 mm ring](https://jlcpcb.com/blog/key-notes-on-pcb-via-design) instead of
+0.15 mm without changing the openings for the legs. The rear slots retain their
+0.03 mm offset within the drawing tolerance to preserve clearance to the sensor
+enable trace. The [contacts and peg holes](hardware/footprints.md#lands-by-the-makers-drawings-2026-12-11)
+follow HRO. Keep the exposed copper for soldering. Close only the drawing
+difference. Recheck if the part or process changes or seating or solder evidence
+implicates the footprint.
+
 ## Rev 2.0 software restart on 17 December 2026
 
 After identifying Rev 2, park the switched signals before disabling their

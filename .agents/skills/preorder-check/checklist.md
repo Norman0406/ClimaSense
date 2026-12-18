@@ -68,7 +68,8 @@ For each part, measured on the board file (`list_pads.py`), not from the generat
 - The exact package variant of the exact part number (SOT-23/-5/-6 pinout variants, exposed-pad
   size, suffixes).
 - Lands, solder-mask openings and paste apertures against **every** applicable maker drawing.
-  Report ranges, nominal dimensions, departures and conflicts.
+  Report ranges, nominal dimensions, departures and conflicts. Distinguish mandatory
+  limits from recommendations and identify concrete effects on fit, function or soldering.
 - Read dimension arrows and extension lines on the actual land drawing. Distinguish centres,
   inner gap, outer span and pad width from package dimensions. Reconstruct the span and
   compare pad centres and terminal overlap with the PCB and fabrication outputs.

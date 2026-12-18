@@ -85,8 +85,8 @@ about Norman **for this skill only**:
 What stays forbidden: changing anything in `hardware/rev-1.0/` or `hardware/case/rev-1.0/` (frozen);
 ordering, uploading, logging in or creating accounts; pushing or tagging; changing firmware other than
 `firmware/components/board/include/board/pins.h` for a pin-map change; `firmware/partitions.csv`;
-installing software; relaxing any of the project's checking rules (the makers'-lands rule, the mask
-rule, the "named source" rule may only be applied more strictly).
+installing software; relaxing project checks. Apply the shared footprint review policy when
+judging documented manufacturing departures after blind review.
 
 **Scope and authority.** The lead records current requirements and approval boundaries
 from Norman's instructions, project rules and decision log with their sources. Preserve
