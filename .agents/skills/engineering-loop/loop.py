@@ -1,6 +1,7 @@
 """Single-writer engineering queue. Only the separate pre-order review can issue a verdict."""
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,7 @@ from hold_queue import select
 from resolve_main import resolve_main
 
 LIMIT = 3
+STAGES = {"manufacture", "power", "commissioning"}
 WAIT = {"owner", "external", "dead-end", "incomplete"}
 RESULTS = WAIT | {"ready", "cleared"}
 
@@ -41,11 +43,51 @@ def initial(report, groups, main):
     return state
 
 
-def transition(state, key, action, note):
+def needs_assessment(item):
+    a = item.get("assessment")
+    return item["status"] == "external" and (
+        not a or (a["stage"] == "manufacture" and not a.get("designs"))
+    )
+
+
+def reassess(state):
+    """Return legacy external decisions to the lead without spending fix rounds."""
+    for item in state["work"]:
+        if needs_assessment(item):
+            # Earlier assessments remain in the append-only assessments list.
+            item.pop("assessment", None)
+            item["status"] = "ready"
+            item["history"].append("external -> ready: check stage and design alternatives")
+
+
+def transition(state, key, action, note, assessment=None):
     item = next((w for w in state["work"] if key in w["ids"]), None)
     if not item or not note.strip():
         raise ValueError("Existing ID and evidence or action required")
     old = item["status"]
+    if action == "external":
+        if not assessment or assessment.get("stage") not in STAGES or not all(
+            assessment.get(k, "").strip() for k in ("methods", "alternative", "delay", "review")
+        ):
+            raise ValueError("External requires stage, methods, alternative, delay and independent review")
+        report = Path(assessment["review"]).resolve()
+        if assessment["stage"] == "manufacture":
+            designs = Path(assessment.get("designs", "")).resolve()
+            if not designs.is_file() or not designs.read_bytes().strip():
+                raise ValueError("Manufacture requires --designs with an engineering comparison")
+            digest = hashlib.sha256(designs.read_bytes()).hexdigest()
+            if report.is_file() and digest == hashlib.sha256(report.read_bytes()).hexdigest():
+                raise ValueError("Independent review and engineering comparison must be distinct")
+            assessment["designs"] = str(designs)
+            assessment["designs_sha256"] = digest
+        elif "designs" in assessment:
+            raise ValueError("--designs is for manufacturing dependencies only")
+        if not report.is_file() or not report.read_bytes().strip():
+            raise ValueError("Missing independent review evidence")
+        assessment["review"] = str(report)
+        assessment["sha256"] = hashlib.sha256(report.read_bytes()).hexdigest()
+    elif assessment:
+        raise ValueError("Assessment flags apply only to external work")
     if action == "begin":
         if old != "ready" or item["rounds"] >= LIMIT:
             raise ValueError("No eligible correction round")
@@ -61,6 +103,11 @@ def transition(state, key, action, note):
         item["status"] = "exhausted" if action == "ready" and item["rounds"] >= LIMIT else action
     else:
         raise ValueError("Unknown transition")
+    if action == "external":
+        item.setdefault("assessments", []).append(assessment)
+        item["assessment"] = assessment
+    else:
+        item.pop("assessment", None)
     item["history"].append(f"{old} -> {item['status']}: {note}")
 
 
@@ -70,7 +117,23 @@ def next_step(state):
         return "Finish in-flight verification"
     if "ready" in statuses:
         return "Continue engineering"
-    if statuses - {"cleared"}:
+    for item in state["work"]:
+        if item["status"] != "external":
+            continue
+        a = item.get("assessment")
+        if needs_assessment(item):
+            return "Run reassess for legacy external holds"
+        if a["stage"] == "manufacture":
+            designs = Path(a["designs"])
+            if not designs.is_file() or hashlib.sha256(designs.read_bytes()).hexdigest() != a["designs_sha256"]:
+                return "Reopen missing or changed engineering comparison for " + ",".join(item["ids"])
+        report = Path(a["review"])
+        if not report.is_file() or hashlib.sha256(report.read_bytes()).hexdigest() != a["sha256"]:
+            return "Reopen missing or changed independent evidence for " + ",".join(item["ids"])
+    if statuses - {"cleared", "external"} or any(
+        w["status"] == "external" and w["assessment"]["stage"] == "manufacture"
+        for w in state["work"]
+    ):
         return "Reassess blockers and dependencies"
     return "Check eligibility for full pre-order review"
 
@@ -84,12 +147,14 @@ def save(path, state):
 
 
 def main():
+    sys.stdout.reconfigure(errors="backslashreplace")
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
     init = sub.add_parser("init")
     init.add_argument("report", type=Path)
     init.add_argument("--group", nargs="+", action="append", default=[])
     sub.add_parser("status")
+    sub.add_parser("reassess")
     extra = sub.add_parser("add")
     extra.add_argument("ids", nargs="+")
     extra.add_argument("--note", required=True)
@@ -97,6 +162,9 @@ def main():
     update.add_argument("id")
     update.add_argument("action", choices=sorted(RESULTS | {"begin", "reopen"}))
     update.add_argument("note")
+    update.add_argument("--stage", choices=sorted(STAGES))
+    for field in ("methods", "alternative", "delay", "review", "designs"):
+        update.add_argument("--" + field)
     a = p.parse_args()
     try:
         candidate = resolve_main()
@@ -119,13 +187,18 @@ def main():
                 if not a.note.strip():
                     raise ValueError("Evidence required")
                 add(state, a.ids, a.note)
+            elif a.cmd == "reassess":
+                reassess(state)
             elif a.cmd == "set":
-                transition(state, a.id, a.action, a.note)
+                fields = ("stage", "methods", "alternative", "delay", "review", "designs")
+                assessment = {k: getattr(a, k) for k in fields if getattr(a, k) is not None}
+                transition(state, a.id, a.action, a.note, assessment)
             if a.cmd != "status":
                 save(path, state)
         print(path, "current main", candidate["sha"])
         for item in state["work"]:
-            print(",".join(item["ids"]), item["status"], item["rounds"], item["history"][-1])
+            print(",".join(item["ids"]), item["status"], item["rounds"],
+                  item.get("assessment", {}).get("stage", ""), item["history"][-1])
         print(next_step(state))
     except (OSError, ValueError, KeyError, RuntimeError) as error:
         p.exit(2, f"Queue error: {error}\n")

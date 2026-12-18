@@ -13,8 +13,28 @@ approve a board, start an agent or replace STATE.md.
 | `set ID begin "intended change and baseline"` | Reserve a correction round for the entire group. Status becomes verify until the actual work and its checks are reconciled. |
 | `set ID ready "new evidence and next action"` | Continue useful investigation or another justified attempt. After three rounds the cause becomes exhausted. |
 | `set ID cleared "evidence and disposition per ID"` | All parts of this cause are independently settled for this stage. Preserve later gates and tests in the report. |
-| `set ID owner/external/dead-end/incomplete "reason and unblock condition"` | Choose one word. Park the cause, including dependencies, missing reviews or unavailable tools. |
+| `set ID owner/dead-end/incomplete "reason and unblock condition"` | Choose one word. Park the cause, including dependencies, missing reviews or unavailable tools. |
 | `set ID reopen "changed input or new evidence"` | Reactivate a parked, exhausted or cleared cause. This permits reassessment but grants no extra rounds. |
+
+Run `reassess` on resume and before closure for legacy external records
+missing a stage assessment or a manufacturing comparison. It returns those
+groups to ready for evidence review. It preserves rounds and does not reopen cleared
+work. For a verified external dependency use this form from local main.
+
+```text
+set ID external "missing fact and reopening condition" --stage manufacture --methods "attempts and limits" --alternative "conservative option and tradeoffs" --delay "loss prevented or safe later barrier" --review PATH --designs COMPARISON_PATH
+```
+
+Choose `manufacture`, `power` or `commissioning` under the
+[external dependency rules](SKILL.md#before-declaring-an-external-dependency).
+For manufacture, `--designs` must point to the immutable
+[design comparison](SKILL.md#develop-alternatives-before-a-manufacturing-hold)
+for the group. An existing study may cover multiple groups. Omit this flag
+for power and commissioning. Keep the engineering evidence separate from
+the independent review. Use the actual independent review path, never a lead summary. The helper
+checks required fields and hashes both files when applicable. The lead verifies its substance
+and ID coverage. Reopen a record before replacing it. Only supported later
+restrictions can carry forward to eligibility review. Keep them visible.
 
 Use any member ID for the whole group. Give each note an evidence path or STATE
 entry. Keep one disposition per original ID in the report. A split cause keeps
