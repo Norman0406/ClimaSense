@@ -2,6 +2,13 @@
 
 **Rev 2.0 · Hold design · Not frozen · Not ordered**
 
+**18 December · [Display supply isolation](rev-2.0-system.md#display-booster-switch).**
+Q2 now switches only the booster. Use three-wire firmware and the updated
+[unpowered checks](rev-2.0-unpowered.md). Earlier first-power studies use
+the old TP2 and a direct booster feed. A hung refresh can still sustain a
+fault. Neither this change nor the desk checks authorize power or purchase.
+No pre-switch build may be used on these assemblies.
+
 **Next build · [Two assembled prototypes](../decisions.md#rev-20-prototype-quantity-on-17-december-2026)**
 out of five PCBs. Leave three bare. Earlier five-unit reviews and acceptances
 describe their original scope. Apply the same conditions to both prototypes.

@@ -84,6 +84,7 @@ RES = {  # value -> (LCSC, MPN)
     # 11,800 in stock.
     "0.5R": ("C858654", "PT0603FR-7W0R5L"),
     # Upper power-good divider resistor (R40). R3 now uses a precision 470 ohm part.
+    "3.3k": ("C25890", "0402WGF3301TCE"),
     "47k": ("C25792", "0402WGF4702TCE"),
 }
 RES_FOOTPRINT = {"0.5R": R0603, "1R": "Resistor_SMD:R_0805_2012Metric",
@@ -114,6 +115,7 @@ CAP = {  # value -> (footprint, LCSC, MPN)
     # The same part is the input capacitor of the two linear regulators (C3, C15; 2026-11-24):
     # the 0402 1 uF keeps 0.55 uF at 5 V, 0.50 uF at the low end of its tolerance, and the
     # TLV755P wants more than 0.47 uF at its pin. This one keeps 0.66 uF at 5 V.
+    "470nF/25V": (C0603, "C472773", "CL10B474KA8VPNC"),
     "1uF/50V": (C0603, "C15849", "CL10A105KB8NNNC"),
     "4.7uF/25V": (C0805, "C1779", "CL21A475KAQNNNE"),
     # Since 2026-12-08 (second pre-order check, Norman: "all recommended"), same footprints:
@@ -554,16 +556,16 @@ def build(lib: Library) -> Schematic:
         # as its pull-up; swapped so that the sensor rail is off by default.)
         "4": "MIC_SCK_MCU", "5": "MIC_SD", "8": "MIC_WS_MCU", "9": "CC_SENSE", "10": "EPD_RST",
         "11": "SENS_EN", "12": "I2C_SDA",
-        # Upper row: MOSI on IO20 and the radar's serial port on IO18 / IO19 (pulled up in reset: harmless
-        # on an idle data line with CS high; into an unpowered radar module's pin about 60 uA through the
+        # Upper row: active-low booster enable on IO20 and the radar's serial port on IO18 / IO19 (pulled up in reset: harmless
+        # with the booster off; into an unpowered radar module's pin about 60 uA through the
         # chip's weak pull-up), SCK on IO15 (a start-up configuration pin,
-        # read only if an eFuse says so), CS on IO17 (pull-up R20), DC on IO16, UART0's TX: the
+        # read only if an eFuse says so), CS on IO17 (pull-up R20), MOSI on IO16, UART0's TX: the
         # start-up code's boot messages toggle it while CS is high, which the panel ignores.
         # RADAR_EN on IO3, which floats in reset: R15's 100 k pull-down keeps the radar's 5 V off.
         # Since 2026-12-09 (Norman, the radar replaces the Qwiic port): IO19 receives the module's TX
         # (RADAR_TX), IO18 sends to its RX (RADAR_RX); the UART goes through the GPIO matrix, so the
         # two may be swapped in firmware. Until then QWIIC_SDA (IO19), QWIIC_SCL (IO18), QWIIC_EN (IO3).
-        "18": "EPD_MOSI", "23": "EPD_SCK", "24": "EPD_CS", "25": "EPD_DC",
+        "18": "EPD_EN_N", "23": "EPD_SCK", "24": "EPD_CS", "25": "EPD_MOSI",
         "16": "RADAR_RX", "17": "RADAR_TX", "26": "RADAR_EN",
         # (Until 2026-12-07: MIC_SD IO0, MIC_SCK IO16, MIC_WS IO17; MOSI IO3, SCK IO18, DC IO4, RST IO5,
         # CS IO15, BUSY IO1; QWIIC_EN IO11, SENS_EN IO10, QWIIC_SDA IO19, QWIIC_SCL IO20.)
@@ -648,9 +650,9 @@ def build(lib: Library) -> Schematic:
         tp = sch.add("Connector:TestPoint", ref, net, 157.48 + i * 7.62, 119.38,
                      footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
         sch.label(tp, "1", net)
-    tp = sch.add("Connector:TestPoint", "TP11", "EPD_DC", 157.48 + 6 * 7.62, 119.38,
+    tp = sch.add("Connector:TestPoint", "TP11", "EPD_EN_N", 157.48 + 6 * 7.62, 119.38,
                  footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
-    sch.label(tp, "1", "EPD_DC")
+    sch.label(tp, "1", "EPD_EN_N")
     for i, (ref, net) in enumerate((("TP9", "I2C_SDA"), ("TP10", "I2C_SCL"))):
         tp = sch.add("Connector:TestPoint", ref, net, 157.48 + (i + 4) * 7.62, 119.38,
                      footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
@@ -836,8 +838,8 @@ def build(lib: Library) -> Schematic:
     # Reference circuit from the panel's specification (page 29). The panel makes its driving
     # voltages itself, switching Q1 through GDR and sensing its current on RESE; L2/Q1/D2
     # boost +3V3 to PREVGH, and C/D3/D4 pump PREVGL negative. VPP (test pin), the
-    # temperature-sensor pins and NC stay open. BS1 low selects 4-wire SPI.
-    title(431.8, 22.86, "E-PAPER DISPLAY - GDEY0213B74 (SSD1680), 4-WIRE SPI")
+    # temperature-sensor pins and NC stay open. BS1 high selects 3-wire SPI.
+    title(431.8, 22.86, "E-PAPER DISPLAY - GDEY0213B74 (SSD1680), 3-WIRE SPI")
 
     def cap_net(value, x, y, net):
         c = cap(value, x, y)
@@ -853,7 +855,7 @@ def build(lib: Library) -> Schematic:
                  ref_at=(0, -33.02, None), value_at=(0, 35.56, None))
     fpc = {
         "2": "EPD_GDR", "3": "EPD_RESE", "5": "EPD_VSH2", "9": "EPD_BUSY", "10": "EPD_RST",
-        "11": "EPD_DC", "12": "EPD_CS", "13": "EPD_SCK", "14": "EPD_MOSI", "18": "EPD_VDD",
+        "12": "EPD_CS", "13": "EPD_SCK", "14": "EPD_MOSI", "18": "EPD_VDD",
         "20": "EPD_VSH1", "21": "EPD_VGH", "22": "EPD_VSL", "23": "EPD_VGL", "24": "EPD_VCOM",
     }
     # The keys above are the panel's pin numbers. Since 2026-11-24 the panel lies on the component
@@ -872,9 +874,9 @@ def build(lib: Library) -> Schematic:
 
     for pin, net in fpc.items():
         sch.label(j5, cpin(pin), net, 5.08)
-    for pin in ("15", "16"):  # VDDIO, VCI
+    for pin in ("8", "15", "16"):  # BS1, VDDIO, VCI
         sch.power(j5, cpin(pin), "+3V3", 5.08)
-    for pin in ("8", "17"):   # BS1 (4-wire SPI), VSS
+    for pin in ("11", "17"):  # D/C low in 3-wire mode, VSS
         sch.power(j5, cpin(pin), "GND", 5.08)
     sch.power(j5, "MP", "GND")
     for pin in ("1", "4", "6", "7", "19"):
@@ -900,7 +902,7 @@ def build(lib: Library) -> Schematic:
                  ref_at=(-1.27, -2.54, "right"), value_at=(1.27, -2.54, "left"))
     lin = l2.pos(1)
     sch.wire(lin, (lin[0] - 7.62, lin[1]))
-    sch.power_at(lin[0] - 7.62, lin[1], "+3V3", (0, -1))
+    sch.label_at(lin[0] - 7.62, lin[1], "EPD_BOOST", 180)
     c_bin = cap("4.7uF/25V", lin[0] - 7.62, lin[1] + 3.81)
     sch.power_at(*c_bin.pos(2), "GND", (0, 1))
     lsw = l2.pos(2)
@@ -1246,6 +1248,21 @@ def build(lib: Library) -> Schematic:
     tp = sch.add("Connector:TestPoint", "TP30", "GND", 459.74, 119.38,
                  footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
     sch.power(tp, "1", "GND")
+    # The display logic stays powered. GPIO20 sinks only during a refresh.
+    title(431.8, 264.16, "DISPLAY BOOSTER SUPPLY - ENABLE LOW DURING REFRESH")
+    q2 = sch.add("Transistor_FET:AO3401A", "Q2", "AO3401A", 528.32, 284.48,
+                 footprint="Package_TO_SOT_SMD:SOT-23",
+                 fields={"LCSC": "C15127", "MPN": "AO3401A"})
+    sch.power(q2, "2", "+3V3")
+    sch.label(q2, "1", "EPD_GATE")
+    sch.label(q2, "3", "EPD_BOOST")
+    pullup("47k", 449.58, 284.48, "+3V3", "EPD_GATE")
+    drive = res("3.3k", 492.76, 300.99, horizontal=True)
+    sch.label(drive, "1", "EPD_GATE", 5.08)
+    sch.label(drive, "2", "EPD_EN_N", 5.08)
+    slew = cap("470nF/25V", 467.36, 284.48)
+    sch.power_at(*slew.pos(1), "+3V3", (0, -1))
+    sch.label_at(*slew.pos(2), "EPD_GATE", 270)
     return sch
 
 

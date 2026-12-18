@@ -81,12 +81,12 @@ constexpr uint64_t bit(int pin) { return 1ULL << pin; }
 
 // Output with a defined level from the first moment: the level is latched before the
 // output driver is enabled, so the pin never glitches to the other state.
-esp_err_t config_output(int pin, bool level)
+esp_err_t config_output(int pin, bool level, gpio_mode_t mode = GPIO_MODE_OUTPUT)
 {
     ESP_RETURN_ON_ERROR(gpio_set_level(gpio(pin), level ? 1 : 0), kTag, "set level IO%d", pin);
     gpio_config_t cfg{};
     cfg.pin_bit_mask = bit(pin);
-    cfg.mode = GPIO_MODE_OUTPUT;
+    cfg.mode = mode;
     cfg.pull_up_en = GPIO_PULLUP_DISABLE;
     cfg.pull_down_en = GPIO_PULLDOWN_DISABLE;
     cfg.intr_type = GPIO_INTR_DISABLE;
@@ -305,14 +305,16 @@ esp_err_t init()
     g_revision = revision;
     g_pins = &pin_map(revision);
     if (revision == Revision::R2_0) {
+        // IO20 is Qwiic SCL on Rev 1. Only touch it after positive identification.
+        const auto booster = config_output(g_pins->epd_en_n, true, GPIO_MODE_OUTPUT_OD);
         // Do not reserve the clock pins. I2S takes them after power admission.
         const auto prepare = prepare_rev2_pins(
             [](int pin, bool clock) { return clock ? hold_low_unreserved(pin) : release_pins(pin, pin); },
             [](int pin) { return config_output(pin, false); },
             [](int pin) { return gpio_hold_dis(gpio(pin)); });
-        if (prepare != ESP_OK) {
+        if (prepare != ESP_OK || booster != ESP_OK) {
             stop_loads_on_restart();
-            return prepare;
+            return prepare != ESP_OK ? prepare : booster;
         }
         const auto registered = esp_register_shutdown_handler(stop_loads_on_restart);
         if (registered != ESP_OK) {
@@ -363,10 +365,24 @@ Revision revision() { return g_revision; }
 
 const PinMap &pins() { return *g_pins; }
 
+esp_err_t set_display_booster(bool on)
+{
+    if (g_revision != Revision::R2_0) {
+        return ESP_ERR_NOT_SUPPORTED;
+    }
+    portENTER_CRITICAL(&g_enable_lock);
+    const auto err = on && enables_blocked() ? ESP_ERR_INVALID_STATE : gpio_set_level(gpio(g_pins->epd_en_n), !on);
+    portEXIT_CRITICAL(&g_enable_lock);
+    return err;
+}
+
 void block_load_enables()
 {
     portENTER_CRITICAL(&g_enable_lock);
     g_loads.block();
+    if (g_revision == Revision::R2_0) {
+        REG_WRITE(GPIO_OUT_W1TS_REG, BIT(kPinsRev2_0.epd_en_n));
+    }
     portEXIT_CRITICAL(&g_enable_lock);
 }
 
@@ -438,6 +454,8 @@ void IRAM_ATTR heater_cutoff_isr(void *)
     constexpr uint32_t clocks = BIT(kPinsRev2_0.mic_sck) | BIT(kPinsRev2_0.mic_ws);
     REG_WRITE(GPIO_ENABLE_W1TC_REG, signals);
     if (rev2) {
+        // Release the active-low booster on withdrawal, restart or heater trip.
+        REG_WRITE(GPIO_OUT_W1TS_REG, BIT(kPinsRev2_0.epd_en_n));
         REG_WRITE(GPIO_OUT_W1TC_REG, clocks);
     }
     for (uint32_t pin = 0; pin < 32; ++pin) {

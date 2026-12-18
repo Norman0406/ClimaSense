@@ -43,6 +43,7 @@
 #include "ble/scanner.h"
 #include "diagnostics/diagnostics.h"
 #include "display/display.h"
+#include "display/recovery.h"
 #include "net/offline_guard.h"
 #include "net/wifi.h"
 #include "ota/ota.h"
@@ -680,19 +681,16 @@ extern "C" void app_main()
     bool has_display = false;
     if (const esp_err_t err = display::start(display::Settings{device.value.display_refresh_s}); err == ESP_OK) {
         has_display = true;
+        const int64_t deadline = esp_timer_get_time() + CONFIG_ESP_TASK_WDT_TIMEOUT_S * 1000000LL;
         display::show(display::start_screen(settings::display_name(device.value, net::device_id()),
                                             esp_app_get_description()->version));
-        // The panel driver bounds each attempt. Do not overlap the first boost
-        // cycle with charging the sensor and radar rails or starting the radio.
-        // Reset, activation, refresh, late release and sleep waits allow 18.5 s total. Use the
-        // configured 20 s task watchdog interval as an outer bound for a stalled bus.
-        const int64_t deadline = esp_timer_get_time() + CONFIG_ESP_TASK_WDT_TIMEOUT_S * 1000000LL;
-        while (display::startup() == display::Startup::Pending) {
-            if (esp_timer_get_time() >= deadline) {
-                ESP_LOGE(kTag, "display task stalled, leaving radio and sensors off");
-                return;
-            }
-            vTaskDelay(pdMS_TO_TICKS(20));
+        // The panel waits allow 18.5 s. Keep the radio and sensor rails off
+        // until the first attempt finishes, including booster shutdown.
+        if (!display::wait_for_startup(deadline, [] { return display::startup() == display::Startup::Pending; },
+                                       esp_timer_get_time, [] { vTaskDelay(pdMS_TO_TICKS(20)); },
+                                       board::block_load_enables)) {
+            ESP_LOGE(kTag, "display startup timed out, booster released and loads blocked until reset");
+            return;
         }
         if (display::startup() == display::Startup::PowerUnknown) {
             ESP_LOGE(kTag, "display shutdown uncertain, leaving radio and sensors off");

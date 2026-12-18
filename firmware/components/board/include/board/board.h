@@ -39,6 +39,9 @@ esp_err_t set_sensor_rail(bool on);
 // Refuse both optional enables until reset, including automatic recovery.
 // Normal off commands still work while the owners release their peripherals.
 void block_load_enables();
+
+// Rev 2 only. Release the open-drain gate on every exit, even after a fault.
+esp_err_t set_display_booster(bool on);
 // Emergency heater or panel deadline. False if any GPIO operation failed.
 enum class CutoffReason { HeaterDeadline, PanelFault };
 bool inhibit_sensor_rail(CutoffReason reason);

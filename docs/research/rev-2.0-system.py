@@ -66,9 +66,9 @@ def pin_check(pads):
     # ESP32-C6-WROOM-1 v1.4 table 3-1. Order is module pins 4..27, excluding NC 22.
     gpio = [4, 5, 6, 7, 0, 1, 8, 10, 11, 12, 13, 9, 18, 19, 20, 21, 22, 23, 15, 17, 16, 3, 2]
     fields = ("mic_sck mic_sd epd_busy i2c_sens_scl mic_ws cc_sense epd_rst sens_en i2c_sens_sda "
-              "usb_dn usb_dp button radar_tx radar_rx epd_mosi led_g led_r led_b epd_sck epd_cs epd_dc radar_en id").split()
+              "usb_dn usb_dp button radar_tx radar_rx epd_en_n led_g led_r led_b epd_sck epd_cs epd_mosi radar_en id").split()
     nets = ("MIC_SCK_MCU MIC_SD EPD_BUSY I2C_SCL MIC_WS_MCU CC_SENSE EPD_RST SENS_EN I2C_SDA "
-            "USB_DN USB_DP BOOT RADAR_RX RADAR_TX EPD_MOSI LED_G LED_R LED_B EPD_SCK EPD_CS EPD_DC RADAR_EN BOARD_ID").split()
+            "USB_DN USB_DP BOOT RADAR_RX RADAR_TX EPD_EN_N LED_G LED_R LED_B EPD_SCK EPD_CS EPD_MOSI RADAR_EN BOARD_ID").split()
     text = (ROOT / "firmware/components/board/include/board/pins.h").read_text(encoding="utf8")
     block = text.split("PinMap kPinsRev2_0{")[1].split("};")[0]
     cfg = {k: int(v) for k, v in re.findall(r"\.(\w+)\s*=\s*(\d+)", block)}
@@ -81,6 +81,17 @@ def pin_check(pads):
 
 
 def check_roles(by_ref):
+    # A source/drain swap defeats isolation even if both nets are present.
+    for ref, expected in {
+        "Q2": {1: "EPD_GATE", 2: "+3V3", 3: "EPD_BOOST"},
+        "J5": {8: "+3V3", 11: "GND", 14: "EPD_MOSI", 15: "+3V3", 16: "+3V3"},
+        "L2": {1: "EPD_BOOST", 2: "EPD_SW"},
+        "TP2": {1: "+3V3"}, "TP11": {1: "EPD_EN_N"},
+    }.items():
+        actual = {str(row["pad"]): row["net"].lstrip("/") for row in by_ref[ref]}
+        for pin, net in expected.items():
+            if actual.get(str(pin)) != net:
+                raise ValueError(f"Expected {ref}.{pin} on {net}")
     # Electrical assumptions used in the register, independent of vendor and package.
     for ref, value, pair in (
         ("R3", "470R", "+3V3 BUCK_FB"), ("R4", "150R", "BUCK_FB GND"),
@@ -89,6 +100,8 @@ def check_roles(by_ref):
         ("R15", "100k", "RADAR_EN GND"), ("R20", "100k", "+3V3 EPD_CS"),
         ("R21", "100k", "SENS_EN GND"), ("R22", "4.7k", "BOARD_ID GND"),
         ("R25", "100k", "MIC_SD_SRC GND"), ("R47", "100R", "MIC_SD MIC_SD_SRC"),
+        ("R48", "47k", "+3V3 EPD_GATE"), ("R49", "3.3k", "EPD_GATE EPD_EN_N"),
+        ("C48", "470nF/25V", "+3V3 EPD_GATE"), ("C25", "4.7uF/25V", "EPD_BOOST GND"),
         ("R29", "100R", "MIC_SCK_MCU MIC_SCK"),
         ("R30", "100R", "MIC_WS_MCU MIC_WS"), ("R38", "26.1k", "+5V PG_SENSE"),
         ("R39", "10k", "PG_SENSE GND"), ("R40", "47k", "+5V BUCK_EN"),

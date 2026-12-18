@@ -1,6 +1,5 @@
 #include "esp_panel_bus.h"
 
-#include <cstring>
 #include <initializer_list>
 
 #include "driver/gpio.h"
@@ -9,6 +8,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#include "board/board.h"
 #include "display/canvas.h"
 
 namespace display {
@@ -42,12 +42,10 @@ esp_err_t config_output(int pin, bool level)
 
 esp_err_t EspPanelBus::open(const board::PinMap &pins)
 {
-    dc_ = pins.epd_dc;
     rst_ = pins.epd_rst;
     busy_ = pins.epd_busy;
 
     ESP_RETURN_ON_ERROR(config_output(rst_, true), kTag, "RES#");
-    ESP_RETURN_ON_ERROR(config_output(dc_, false), kTag, "D/C#");
     // BUSY is driven by the panel. With the pull-up, a board without a panel reads "busy" for
     // ever and the first refresh ends in a timeout, instead of seeming to work on a floating line.
     gpio_config_t busy{};
@@ -64,18 +62,23 @@ esp_err_t EspPanelBus::open(const board::PinMap &pins)
     }
     bus.mosi_io_num = pins.epd_mosi;
     bus.sclk_io_num = pins.epd_sck;
-    bus.max_transfer_sz = static_cast<int>(kFrameBytes);  // a whole picture in one transfer
+    bus.max_transfer_sz = static_cast<int>(wire_.size());  // a whole picture in one transfer
     ESP_RETURN_ON_ERROR(spi_bus_initialize(kHost, &bus, SPI_DMA_CH_AUTO), kTag, "SPI bus");
 
     spi_device_interface_config_t device{};
     device.mode = 0;
+    // Write-only. One 250 ns cycle either side covers the panel's 60/65 ns
+    // CS setup/hold minima. IDF only supports CS setup in half-duplex mode.
+    device.flags = SPI_DEVICE_HALFDUPLEX;
+    device.cs_ena_pretrans = 1;
+    device.cs_ena_posttrans = 1;
     device.clock_speed_hz = kClockHz;
     device.spics_io_num = pins.epd_cs;
     device.queue_size = 1;
     ESP_RETURN_ON_ERROR(spi_bus_add_device(kHost, &device, &device_), kTag, "SPI device");
 
     // The lines have no series resistors (docs/hardware/rev-2.0.md): less drive, slower edges.
-    for (const int pin : {pins.epd_sck, pins.epd_mosi, pins.epd_cs, dc_, rst_}) {
+    for (const int pin : {pins.epd_sck, pins.epd_mosi, pins.epd_cs, rst_}) {
         ESP_RETURN_ON_ERROR(gpio_set_drive_capability(gpio(pin), GPIO_DRIVE_CAP_1), kTag, "drive strength IO%d", pin);
     }
     return ESP_OK;
@@ -89,35 +92,39 @@ void EspPanelBus::reset()
     sleep_ms(10);
 }
 
-bool EspPanelBus::transmit(std::span<const uint8_t> bytes)
+bool EspPanelBus::booster(bool on) { return board::set_display_booster(on) == ESP_OK; }
+
+// The C6 cannot send 8n+1 bits in the data phase. Use the SPI command
+// phase for the D/C bit, with CS held low through the eight payload bits.
+bool EspPanelBus::word(bool data, uint8_t value)
 {
-    spi_transaction_t transaction{};
-    transaction.length = bytes.size() * 8;
-    if (bytes.size() <= sizeof(transaction.tx_data)) {
-        transaction.flags = SPI_TRANS_USE_TXDATA;
-        std::memcpy(transaction.tx_data, bytes.data(), bytes.size());
-    } else {
-        transaction.tx_buffer = bytes.data();
-    }
-    const esp_err_t err = spi_device_polling_transmit(device_, &transaction);
-    if (err != ESP_OK) {
-        ESP_LOGW(kTag, "SPI transfer of %u bytes failed: %s", static_cast<unsigned>(bytes.size()), esp_err_to_name(err));
-    }
-    return err == ESP_OK;
+    spi_transaction_ext_t tx{};
+    tx.base.flags = SPI_TRANS_USE_TXDATA | SPI_TRANS_VARIABLE_CMD;
+    tx.command_bits = 1;
+    tx.base.cmd = data ? 1 : 0;
+    tx.base.length = 8;
+    tx.base.tx_data[0] = value;
+    return spi_device_polling_transmit(device_, &tx.base) == ESP_OK;
 }
 
-// Chip select goes high between the command and its data; the controller keeps the command.
 bool EspPanelBus::command(uint8_t command, std::span<const uint8_t> data)
 {
-    gpio_set_level(gpio(dc_), 0);
-    if (!transmit(std::span<const uint8_t>(&command, 1))) {
+    if (!word(false, command)) {
         return false;
     }
-    if (data.empty()) {
-        return true;
+    if (data.size() == kFrameBytes) {
+        pack_frame(data.first<kFrameBytes>(), wire_);
+        spi_transaction_t tx{};
+        tx.length = wire_.size() * 8;
+        tx.tx_buffer = wire_.data();
+        return spi_device_polling_transmit(device_, &tx) == ESP_OK;
     }
-    gpio_set_level(gpio(dc_), 1);
-    return transmit(data);
+    for (const auto value : data) {
+        if (!word(true, value)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 bool EspPanelBus::wait_level(int level, uint32_t timeout_ms)

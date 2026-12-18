@@ -373,6 +373,7 @@ Historical comparison only. The 15 December closing run checked 86 placements ag
 
 **Regulator and radar switches in both previews.** The older 90° instruction applied to the TLV75533P (C404027). The current SGM2210-3.3 uses JLCPCB's C5151474 drawing and the CPL carries 180°.
 
+| Q2 (booster supply switch) | The single drain lead faces down towards L2. Gate top right, source top left, viewed from the component side with USB down. Inspect the preview even if the file says 90°. |
 - In the first preview, check the selected part number, the three-pin side and pin 1 against the table. Check both TPS25200 pin 1 marks independently. Flag any discrepancy for the engineer.
 - In "Confirm Parts Placement", verify that all five pins of U3 land on the correct pads and both U13 and U14 align with their own pin 1 marks and centre lands. Resolve any mismatch before approval, even if the displayed rotation matches the CPL.
 - **Q1 may come back turned by a quarter turn in the numbers** for the same reason (its drawing is of the same "…-BR" kind). If the pin-1 dot is still on the triangle, it is right. Anything else is an error.

@@ -42,7 +42,7 @@ does not qualify startup, prove a hidden joint or authorize a powered test.
   and 8 and both ends of R43 and C43. Check clearance between 2 and 3,
   between 5 and each of 1–4, between 6 and each of 7, 9 and 10, and between
   9 and 10. Stop if any required detail is unclear. Never probe under the switch.
-- Check both ends of the display pump capacitor **C26**, coil **L2** and
+- Check the added switch **Q2** (single lead towards L2), gate components **R48/R49/C48**, both ends of **C25** and the pump capacitor **C26**, coil **L2** and
   gate pull-down **R18**. Use inspection evidence for the underside joints
   of L2. Never probe the coil. Inspect each display socket **J5** tail individually,
   especially feedback (3) and gate supplies (21 and 23). A test pad cannot
@@ -114,7 +114,8 @@ No universal good rail resistance is known.
 | P4 · Main C | C1 right to C2 right, across the protected 5 V and main 3.3 V rails. | Stop for a persistent near-short in both directions. D6 normally conducts from main toward protected 5 V when forward biased. A one-way reading alone cannot prove orientation. |
 | P5 · Sensors E | C3 right to C4 left, across protected 5 V and the sensor regulator output. | A hard short can bypass the switched supply even when disabled. |
 | P5a · Radar switches | With J6 empty, C34 left to C35 left for 5 V, then C40 bottom to C41 top for 3.3 V. | A persistent near-short can bypass U13 or U14 without shorting either rail to ground. An open reading cannot prove switching or limiting. |
-| P6 · Display D | Across R19, then C26 top to R19 lower (the end nearest USB). Also check C2 right (map C) to C26 top. All three checks are required. | Expect about 2.2 Ω across R19. The second pair spans the display switch Q1 directly. Stop on a persistent near-short in both directions. A shorted Q1 with an intact winding could leave roughly 2.7 Ω from TP2 to ground. On the third pair expect low winding resistance (0.579 Ω maximum at the specified reference conditions, plus contacts and traces). Stop on an open or uncertain path. Parallel paths can hide a bad coil joint. Leave TP29 and TP30 for the separate display diagnostic. |
+| P6 · Display D | Across R19, then C26 top to R19 lower (the end nearest USB). Also check C25 left (map D) to C26 top. All three checks are required. | Expect about 2.2 Ω across R19. The second pair spans the display switch Q1 directly. Stop on a persistent near-short in both directions. Q2 can hide a shorted Q1 from TP2. Check the switched branch directly. On the third pair expect low winding resistance (0.579 Ω maximum at the specified reference conditions, plus contacts and traces). Stop on an open or uncertain path. Parallel paths can hide a bad coil joint. Leave TP29 and TP30 for the separate display diagnostic. |
+| P6c · Switched supply | Across C25, then TP2 to C25 left in both polarities. | Investigate a persistent near-short across C25 or across the supply switch in both directions. The body diode can conduct one way. Do not drive TP11. |
 | P6a · Display pump | Across C26, top to bottom. | A short can feed ground through L2 and D3 even without the panel. A rail check at low meter voltage can leave D3 off and miss it. |
 | P6b · Display gate | R18 left to C26 top, then across R18. | Look for a gate-to-drain short on the first pair. Q1 can stay off during P6. R18 is nominally 1 MΩ before parallel paths. Investigate a missing or shorted pull-down. |
 | P7 · Gas F | Across C11, across R14, then C11 top to R14 right. | Check C11 for a short or stable low resistance. Expect about 4.7 Ω across R14 and a link on the last pair. A hard short after R14 can leave ~4.7 Ω from TP3 to ground. An 18 Ω leak gives a ~22.7 Ω branch before parallel paths. Stop even if the meter does not beep. |

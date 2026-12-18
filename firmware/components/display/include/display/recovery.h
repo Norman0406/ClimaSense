@@ -4,6 +4,21 @@
 
 namespace display {
 
+// The cutoff releases an active booster and latches out a delayed enable.
+// Do this before logging or returning, even if the display task never resumes.
+template <typename Pending, typename Clock, typename Wait, typename Cutoff>
+bool wait_for_startup(int64_t deadline_us, Pending pending, Clock now, Wait wait, Cutoff cutoff)
+{
+    while (pending()) {
+        if (now() >= deadline_us) {
+            cutoff();
+            return false;
+        }
+        wait();
+    }
+    return true;
+}
+
 // Task notifications only change the requested picture. They cannot shorten
 // the retry deadline. A failed first attempt waits for application startup too.
 class RetryGate {

@@ -148,9 +148,12 @@
 <path d="M528.475 524 L528.475 484" fill="none" stroke="#82dfcb" stroke-width="1.5"/>
 <text x="528.475" y="479" text-anchor="middle" font-size="16" font-weight="700" fill="#82dfcb">C47</text>
 <rect x="612" y="384" width="558" height="232" rx="10" fill="#133d49"/>
-<text x="629" y="412" text-anchor="start" font-size="19" font-weight="700" fill="#f3fbff">D   Display switch  ·  left of ribbon socket</text>
-<text x="629" y="598" text-anchor="start" font-size="16" font-weight="500" fill="#f3fbff">Inspect L2 only. Use C2 right (C) and C26 top (detail below).</text>
-<g data-pad="L2.1"><title>L2.1 · +3V3</title>
+<text x="844" y="410" text-anchor="start" font-size="19" font-weight="700" fill="#f3fbff">D   Display switch</text>
+<text x="629" y="598" text-anchor="start" font-size="16" font-weight="500" fill="#f3fbff">Inspect L2 only. Use C25 left and C26 top (detail below).</text>
+<g data-pad="C25.1"><title>C25.1 · EPD_BOOST</title><rect x="750.25" y="412.625" width="23.75" height="33.75" rx="1.5" fill="#ffd16f"/></g>
+<g data-pad="C25.2"><title>C25.2 · GND</title><rect x="795.5" y="412.625" width="23.75" height="33.75" rx="1.5" fill="#82dfcb"/></g>
+<text x="737" y="436" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">C25 left</text>
+<g data-pad="L2.1"><title>L2.1 · EPD_BOOST</title>
 <rect x="733.499" y="473.25" width="27.500" height="92.5" rx="1.5" fill="#517482"/></g>
 <g data-pad="L2.2"><title>L2.2 · EPD_SW</title>
 <rect x="808.499" y="473.25" width="27.500" height="92.5" rx="1.5" fill="#517482"/></g>
@@ -292,8 +295,8 @@
 <rect x="789.390" y="1197.635" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
 <g data-pad="TP4.1"><title>TP4.1 · GND</title>
 <rect x="762.84" y="1123.295" width="8.85" height="8.85" rx="4.425" fill="#82dfcb"/></g>
-<g data-pad="TP11.1"><title>TP11.1 · EPD_DC</title>
-<rect x="716.819" y="1064" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<g data-pad="TP11.1"><title>TP11.1 · EPD_EN_N</title>
+<rect x="720.36" y="1007.36" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
 <g data-pad="TP3.1"><title>TP3.1 · +3V3_SENS</title>
 <rect x="517.694" y="1179.935" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
 <g data-pad="TP28.1"><title>TP28.1 · RADAR_5V</title>
@@ -327,7 +330,7 @@
 <g data-pad="TP22.1"><title>TP22.1 · EPD_RST</title>
 <rect x="692.925" y="1076.39" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
 <g data-pad="TP2.1"><title>TP2.1 · +3V3</title>
-<rect x="718.59" y="1109.135" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
+<rect x="760.185" y="973.73" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
 <g data-pad="TP15.1"><title>TP15.1 · MIC_WS</title>
 <rect x="729.209" y="1183.475" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
 <g data-pad="TP18.1"><title>TP18.1 · EPD_VGH</title>
@@ -338,8 +341,8 @@
 <rect x="608.85" y="1090.55" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
 <path d="M811.515 1147.19 L879.515 1166.19" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
 <text x="885.515" y="1182.19" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">TP1</text>
-<path d="M723.015 1113.56 L776.015 1105.56" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
-<text x="782.015" y="1100.56" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">TP2</text>
+<path d="M764.61 978.155 L818 964" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="824" y="965" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">TP2</text>
 <path d="M522.119 1184.36 L482.119 1145.36" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
 <text x="476.119" y="1140.36" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">TP3</text>
 <path d="M767.265 1127.72 L803.265 1161.72" fill="none" stroke="#82dfcb" stroke-width="1.5"/>
@@ -350,8 +353,8 @@
 <text x="696.544" y="1200.82" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">TP9</text>
 <path d="M630.974 934.79 L531.974 936.79" fill="none" stroke="#82dfcb" stroke-width="1.5"/>
 <text x="525.974" y="952.79" text-anchor="end" font-size="16" font-weight="700" fill="#82dfcb">TP13</text>
-<path d="M673.455 1002.05 L742.455 979.05" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
-<text x="748.455" y="974.05" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">TP18</text>
+<path d="M673.455 1002.05 L701 960" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="707" y="956" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">TP18</text>
 <path d="M645.134 1002.05 L617.134 973.05" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
 <text x="611.134" y="968.05" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">TP20</text>
 <path d="M613.275 1094.975 L537.275 1054.975" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
@@ -397,7 +400,7 @@
 <text x="296" y="1586" font-size="17" fill="#eef4f6" font-weight="bold">C43</text>
 <rect x="612" y="1320" width="558" height="274" rx="10" fill="#133d49"/>
 <text x="628" y="1346" font-size="19" fill="#eef4f6" font-weight="bold">P6 / P6a / P6b    Display</text>
-<g data-pad="L2.1"><title>L2.1 +3V3</title><rect x="701.05" y="1358.35" width="31.90" height="107.30" rx="2" fill="#517482"/></g>
+<g data-pad="L2.1"><title>L2.1 /EPD_BOOST</title><rect x="701.05" y="1358.35" width="31.90" height="107.30" rx="2" fill="#517482"/></g>
 <g data-pad="L2.2"><title>L2.2 /EPD_SW</title><rect x="788.05" y="1358.35" width="31.90" height="107.30" rx="2" fill="#517482"/></g>
 <text x="662" y="1417" font-size="17" fill="#eef4f6" font-weight="bold">L2</text>
 <g data-pad="C26.1"><title>C26.1 /EPD_SW</title><rect x="851.12" y="1429.98" width="39.15" height="27.55" rx="2" fill="#ffd16f"/></g>

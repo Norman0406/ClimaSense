@@ -1,5 +1,5 @@
 // The e-paper panel's lines as the SSD1680 driver sees them. Pure interface, no ESP-IDF
-// dependencies: EspPanelBus implements it on the chip (SPI, D/C#, RES#, BUSY), a GoogleMock mock
+// dependencies: EspPanelBus implements it on the chip (three-wire SPI, RES#, BUSY), a GoogleMock mock
 // in the unit tests (firmware/test/host).
 #pragma once
 
@@ -16,8 +16,9 @@ public:
     // Pulls RES# low, releases it and waits, with the times the panel's specification asks for
     // (10 ms each). The only way out of the controller's deep sleep.
     virtual void reset() = 0;
+    virtual bool booster(bool on) = 0;
 
-    // One command byte (D/C# low) followed by its data bytes (D/C# high), which may be none.
+    // One command byte (prefix 0) followed by its data bytes (prefix 1), which may be none.
     // False if the SPI driver refused the transfer.
     virtual bool command(uint8_t command, std::span<const uint8_t> data) = 0;
 

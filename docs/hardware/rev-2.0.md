@@ -214,10 +214,10 @@ Worked out on 2026-12-03 with Norman, for a first test print that checks the boa
 | 3 | RESE | source of Q1, R19 (2.2 Ω) to ground |
 | 5 | VSH2 | C20 |
 | 6, 7 | TSCL, TSDA | open, as in the reference circuit |
-| 8 | BS1 | ground: 4-wire SPI |
+| 8 | BS1 | +3V3 for three-wire SPI |
 | 9 | BUSY | `EPD_BUSY` |
 | 10 | RES# | `EPD_RST`, R8 (10 kΩ) to +3V3 at the module (R21, 100 kΩ, here until 2026-12-09) |
-| 11 | D/C# | `EPD_DC` |
+| 11 | D/C# | GND. The first serial bit selects command or data. |
 | 12 | CS# | `EPD_CS`, R20 (100 kΩ) to +3V3 |
 | 13 | SCL | `EPD_SCK` |
 | 14 | SDA | `EPD_MOSI` (also read back on this line) |
@@ -231,11 +231,15 @@ Worked out on 2026-12-03 with Norman, for a first test print that checks the boa
 | 23 | VGL | charge pump output, C23 at J5 and C28 at the diode |
 | 24 | VCOM | C24 |
 
-Boost and charge pump, as the specification's reference circuit (page 29): L2 from +3V3 (C25 at its input) to the switch node; Q1 from the switch node to `RESE`; D2 from the switch node to VGH; C26 from the switch node to the pump node; D3 from the pump node to ground; D4 from VGL to the pump node.
+Boost and charge pump, as the specification's reference circuit (page 29): L2 from `EPD_BOOST` (C25 at its input, switched by Q2) to the switch node; Q1 from the switch node to `RESE`; D2 from the switch node to VGH; C26 from the switch node to the pump node; D3 from the pump node to ground; D4 from VGL to the pump node.
 
 | Ref | Part | LCSC | Notes |
 | --- | --- | --- | --- |
 | J5 | Kinghelm KH-FPC0.5-H2.0SMT-24P-QCHF, contacts on both sides, 2.0 mm high | C3249999 | 981 in stock on 2026-11-24; one maker |
+| Q2 | AO3401A, SOT-23 | C15127 | 1 gate, 2 main supply, 3 switched feed to C25 and L2 |
+| R48 | 47 kΩ | C25792 | Gate pull-up to main, off by default |
+| R49 | 3.3 kΩ | C25890 | GPIO20 open-drain gate drive |
+| C48 | 470 nF, 25 V X7R | C472773 | Across gate and source to slow turn-on |
 | Q1 | Vishay SI1308EDL-T1-GE3, SOT-323 | C469327 | 1 gate, 2 source, 3 drain |
 | D2–D4 | onsemi MBR0530T1G, SOD-123 | C82046 | pad 1 is the cathode |
 | L2 | Sunlord SWPA4030S470MT, 47 µH, 4 × 4 mm, 0.72 A (saturation 0.95 A) | C54731 | |
@@ -247,7 +251,7 @@ Boost and charge pump, as the specification's reference circuit (page 29): L2 fr
 | C17–C23, C27, C28 | Samsung CL10A105KB8NNNC, 1 µF, 50 V, X5R, 0603 | C15849 | keeps about 0.15 µF at 20 V, 0.21 µF at 15 V |
 | C24 | Samsung CL10A225KB8NNNC, 2.2 µF, 50 V, X5R, 0603 | C913904 | VCOM, since 2026-12-08 (the 1 µF part above until then): keeps 0.372 µF at 18 V, where the display controller's guidance asks for more than 0.25 µF (the 1 µF part kept 0.173; second pre-order check, B7). Samsung marks it not recommended for new designs; JLCPCB held 362,240 |
 | C3 (and C15 until 2026-12-09) | Samsung CL10A106MA8NRNC, 10 µF, 25 V, X5R, 0603 | C96446 | the two linear regulators' inputs on `+5V`, since 2026-12-08 (the 1 µF part above until then, which kept 0.66 µF at 5 V): each keeps about 4.7 µF at 5 V, and in a model of a cable's bounce at plug-in `+5V` peaks at 5.6 to 5.9 V, under the TLV755P's 6.0 V maximum (up to 6.8 V with 1 µF). U10's own soft start keeps the larger capacitance on `+5V` within USB's inrush rule. A basic part at JLCPCB |
-| C25 | Samsung CL21A475KAQNNNE, 4.7 µF, 25 V, X5R, 0805 | C1779 | at L2's input, on +3V3 |
+| C25 | Samsung CL21A475KAQNNNE, 4.7 µF, 25 V, X5R, 0805 | C1779 | at L2's input, on `EPD_BOOST` |
 | C26 | Samsung CL21A475KBQNNNE, 4.7 µF, 50 V, X5R, 0805 | C98192 | the charge pump's, since 2026-12-08 (the 25 V part above until then): keeps about 0.74 µF at 20.5 V, as the 25 V part did, and runs at 41 % of its rating instead of 82 % |
 | ~~U10~~ | TI TPS25200DRVR | – | **gone on 2026-12-13** with the USB input like Espressif's DevKit ([`../decisions.md`](../decisions.md)); was: the protection switch between VBUS and `+5V` |
 | ~~R23~~ | 60.4 kΩ, 0402 | – | **gone on 2026-12-13** with the USB input like Espressif's DevKit ([`../decisions.md`](../decisions.md)); was: U10's current limit |
@@ -344,25 +348,25 @@ The 1.2 A USB input budget is a design target. The [routed supply analysis](rev-
 | 15 | IO9 | `BOOT` | R7 10 kΩ up, BOOT/USER button (its middle terminal since 2026-12-09); no capacitor (Espressif: none of high value on GPIO9) | high |
 | 16 | IO18 | `RADAR_RX` | the radar's serial line into the module's RX pin (J6 pins 2 and 11; the C6 transmits), test pad TP25; `QWIIC_SCL` until 2026-12-09 | pulled up by the chip: feeds an unpowered module's pin about 66 µA at most |
 | 17 | IO19 | `RADAR_TX` | the radar's serial line from the module's TX pin (J6 pins 1 and 10; the C6 receives), test pad TP16; `QWIIC_SDA` until 2026-12-09 | pulled up by the chip, as IO18 |
-| 18 | IO20 | `EPD_MOSI` | panel data | pulled up by the chip |
+| 18 | IO20 | `EPD_EN_N` | booster enable, open drain | released high for off |
 | 19 | IO21 | `LED_G` | green, active low, 100 Ω | off |
 | 20 | IO22 | `LED_R` | red, active low, 330 Ω | off |
 | 21 | IO23 | `LED_B` | blue, active low, 100 Ω | off |
 | 23 | IO15 | `EPD_SCK` | panel clock | |
 | 24 | IO17 | `EPD_CS` | panel chip select, active low | high by R20 |
-| 25 | IO16 | `EPD_DC` | panel data/command; UART0's TX | the ROM's boot messages toggle it while CS is high, which the panel ignores |
+| 25 | IO16 | `EPD_MOSI` | panel serial data and UART0 TX | the ROM's boot messages toggle it while CS is high, which the panel ignores |
 | 26 | IO3 | `RADAR_EN` | enable of U13, the LD2412's 5 V switch (on above 1.9 V), test pad TP26; `QWIIC_EN` until 2026-12-09 | low by R15: the radar's 5 V off |
 | 27 | IO2 | `BOARD_ID` | board ID: R22 4.7 kΩ to ground (open on 1.0) | low by R22 |
 | 22 | NC | — | | |
 
 [Since the reset correction](../images/rev-2.0/sensor-reset.svg), IO11 carries sensor data and IO6 reads the display. The routing history below predates that swap.
 
-Changed against revision 1.0: the six display lines, the microphone's three, the board ID on IO2, and the enables and the Qwiic bus on other pins (`BMP_INT` is gone since 2026-12-06: the BMP581's interrupt pin is on ground since 2026-12-07, the firmware polls the sensor; UART0 is no longer brought out; for recovery it is still reachable on the display's test pads, TP11 = TXD0 and TP7 = RXD0, with the panel unplugged: [`rev-2.0-bring-up.md`](rev-2.0-bring-up.md), "If USB does not work"). **Re-assigned on 2026-12-07 (Norman)** so that the board can be routed: every line to the sensor island leaves the module's lower pin row (pins 4 to 9), in the order of their lanes on the bottom layer (the leftmost pin takes the lowest lane, the microphone's lines run below the I2C pair; [`rev-2.0-mic-light-check.md`](rev-2.0-mic-light-check.md)); the display's four lines to the top of the board and the Qwiic lines (the radar's since 2026-12-09) leave the upper row, its RST and BUSY the lower row's pins 11 and 12. Until then: `EPD_DC` IO4, `EPD_RST` IO5, `MIC_SD` IO0, `EPD_BUSY` IO1, `SENS_EN` IO10, `QWIIC_EN` IO11, `EPD_SCK` IO18, `QWIIC_SDA` IO19, `QWIIC_SCL` IO20, `EPD_CS` IO15, `MIC_WS` IO17, `MIC_SCK` IO16, `EPD_MOSI` IO3. IO4, IO5 and IO15 are start-up configuration pins; with what hangs on them here they change nothing (IO4 and IO5 only set an SDIO timing option: SCK is an input of the microphone, R25 holds SD low and the microphone drives it only while it is clocked; IO15 is only read if an eFuse says so, and USB JTAG, which the board uses, is the default either way).
+Changed against revision 1.0: the six display lines, the microphone's three, the board ID on IO2, and the enables and the Qwiic bus on other pins (`BMP_INT` is gone since 2026-12-06: the BMP581's interrupt pin is on ground since 2026-12-07, the firmware polls the sensor; UART0 is no longer brought out; for recovery it is still reachable on the display's test pads, TP6 = TXD0 and TP7 = RXD0, with the panel unplugged: [`rev-2.0-bring-up.md`](rev-2.0-bring-up.md), "If USB does not work"). **Re-assigned on 2026-12-07 (Norman)** so that the board can be routed: every line to the sensor island leaves the module's lower pin row (pins 4 to 9), in the order of their lanes on the bottom layer (the leftmost pin takes the lowest lane, the microphone's lines run below the I2C pair; [`rev-2.0-mic-light-check.md`](rev-2.0-mic-light-check.md)); the display's four lines to the top of the board and the Qwiic lines (the radar's since 2026-12-09) leave the upper row, its RST and BUSY the lower row's pins 11 and 12. Until then: `EPD_DC` IO4, `EPD_RST` IO5, `MIC_SD` IO0, `EPD_BUSY` IO1, `SENS_EN` IO10, `QWIIC_EN` IO11, `EPD_SCK` IO18, `QWIIC_SDA` IO19, `QWIIC_SCL` IO20, `EPD_CS` IO15, `MIC_WS` IO17, `MIC_SCK` IO16, `EPD_MOSI` IO3. IO4, IO5 and IO15 are start-up configuration pins; with what hangs on them here they change nothing (IO4 and IO5 only set an SDIO timing option: SCK is an input of the microphone, R25 holds SD low and the microphone drives it only while it is clocked; IO15 is only read if an eFuse says so, and USB JTAG, which the board uses, is the default either way).
 
 For the firmware:
 
 - **Read the board ID first** ([`../decisions.md`](../decisions.md), "Board revisions"): IO2 as an input with the internal pull-up, before any other pin is set up. Low is revision 2.0 (R22 holds it at about 0.3 V against the pull-up), high is revision 1.0, where IO2 is open. Only then configure `SENS_EN` (IO10 since 2026-12-09, IO8 from 2026-12-08, IO1 until then), `CC_SENSE` (IO1, an ADC input), the microphone's pins (IO4, IO5, IO0) and the display's, which are other things on 1.0 (IO18 is 1.0's `SENS_EN`, IO11 its `QWIIC_EN`, IO10 its `BMP_INT`, IO16 and IO17 its serial port J3).
-- SPI goes through the GPIO matrix; write at 10 MHz or less in mode 0, read back over `EPD_MOSI` at 2.5 MHz at most.
+- Use three-wire SPI mode 0 at 4 MHz with a ninth bit before each byte. Leave chip select high through boot. GPIO20 must stay released until the controller is ready for activation. See the [switch verification](rev-2.0-system.md#display-booster-switch).
 - The display lines have no series resistors. Lower the pins' drive strength (`gpio_set_drive_capability`, start with setting 1) and look at SCK on its pad.
 - Pulse `EPD_RST` at start. Keep the `EPD_BUSY` pull-up and timeout for an absent panel.
 - Turn the picture by 180°.
@@ -381,11 +385,11 @@ All 29 on the back, named on the back silkscreen (25 until 2026-12-06, when TP12
 | Pad | Name | Net | Where |
 | --- | --- | --- | --- |
 | TP1 | USB | VBUS | Raw USB at 39.6 / 26.4, upstream of the breaker (U15). Use a ground pad as reference. |
-| TP2 | 3V3 | +3V3 | at the boost circuit's input |
+| TP2 | 3V3 | +3V3 | main supply upstream of Q2 at (44.9, 7.3) mm |
 | TP3 | 3VS | +3V3_SENS | at U3. For the LD2410S measure J6.8 against J6.9 |
 | TP4, TP13 | GND | ground | middle of the board; by the display supply |
 | TP5, TP6, TP7 | SCK, SDI, CS | display SPI | on their lines |
-| TP8, TP11 | BSY, DC | `EPD_BUSY`, `EPD_DC` | on their lines |
+| TP8, TP11 | BSY, EN- | `EPD_BUSY`, `EPD_EN_N` | TP11 at (49.4, 11.1) mm. Never drive it low from a probe. |
 | TP22 | RST | `EPD_RST` | on a via of its line, below the display lines at 52.5 / 18.9 (2026-11-25) |
 | TP12, TP14, TP15, TP9, TP10 | BCK, SD, WS, SDA, SCL | `MIC_SCK`, `MIC_SD`, `MIC_WS`, sensor bus | in a diagonal row right of the USB connector, x 41.6 to 55.2, each on its own lane of the bundle to the island, which spreads to 0.8 mm round the pads; names above them (2026-12-07, late, Norman). The microphone's clock is named BCK because SCK is the display's. (SDA and SCL stood in the island on the BMP581's vias for an afternoon, at the start of the bus before.) |
 | TP17, TP19, TP21 | SH1, VSL, COM | VSH1, VSL, VCOM | below their capacitors, upper row (2026-11-25; 2.5 mm further in with the capacitors since 2026-12-05) |

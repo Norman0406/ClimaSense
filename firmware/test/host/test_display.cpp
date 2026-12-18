@@ -11,6 +11,7 @@
 
 #include <gtest/gtest.h>
 
+#include "board/load_interlock.h"
 #include "display/canvas.h"
 #include "display/font.h"
 #include "display/panel_bus.h"
@@ -18,6 +19,7 @@
 #include "display/refresh_policy.h"
 #include "display/screen.h"
 #include "display/ssd1680.h"
+#include "display/three_wire.h"
 
 using namespace display;
 
@@ -609,6 +611,14 @@ public:
     int busy_after = -1;    // BUSY never falls after this many waits
     int missing_high = -1;  // 0 = activation, 1 = sleep
     int assertions = 0;
+    bool allow_on = true;
+    bool allow_off = true;
+
+    bool booster(bool on) override
+    {
+        log.push_back(on ? "on" : "off");
+        return on ? allow_on : allow_off;
+    }
 
     void know(const Frame &frame, int number) { frames_.push_back({&frame, number}); }
 
@@ -689,8 +699,8 @@ TEST(DisplaySsd1680, FullRefreshWritesThePictureToBothRamsAndSleeps)
     EXPECT_EQ(bus.log, plus(setup_with_border("3C 05"), {
                                 "4E 00", "4F 00 00", "26 <picture 1>",
                                 "4E 00", "4F 00 00", "24 <picture 1>",
-                                "22 F7", "20", "busy 250", "wait 15000",
-                                "10 01", "busy 250",
+                                "22 F7", "on", "delay 10", "20", "busy 250", "wait 15000",
+                                "10 01", "busy 250", "off",
                             }));
 }
 
@@ -709,9 +719,37 @@ TEST(DisplaySsd1680, PartialRefreshGivesTheControllerTheShownPictureToo)
     EXPECT_EQ(bus.log, plus(setup_with_border("3C 80"), {
                                 "4E 00", "4F 00 00", "26 <picture 1>",
                                 "4E 00", "4F 00 00", "24 <picture 2>",
-                                "22 FF", "20", "busy 250", "wait 5000",
-                                "10 01", "busy 250",
+                                "22 FF", "on", "delay 10", "20", "busy 250", "wait 5000",
+                                "10 01", "busy 250", "off",
                             }));
+}
+
+TEST(DisplayStartup, TimeoutReleasesActiveBoosterAndRejectsLateEnable)
+{
+    for (bool active : {false, true}) {
+        board::LoadInterlock loads;
+        bool booster = active;
+        int64_t now = 19'980'000;
+        int cuts = 0;
+        EXPECT_FALSE(wait_for_startup(20'000'000, [] { return true; }, [&] { return now; },
+                                      [&] { now += 20'000; }, [&] {
+                                          ++cuts;
+                                          loads.block();
+                                          booster = false;
+                                      }));
+        EXPECT_EQ(now, 20'000'000);
+        EXPECT_EQ(cuts, 1);
+        EXPECT_FALSE(booster);
+        EXPECT_TRUE(loads.blocked());
+    }
+}
+
+TEST(DisplayStartup, CompletedAttemptLeavesLoadsAvailable)
+{
+    int polls = 0;
+    EXPECT_TRUE(wait_for_startup(20'000'000, [&] { return polls == 0; }, [] { return 19'980'000; },
+                                 [&] { ++polls; }, [] { FAIL() << "unexpected cutoff"; }));
+    EXPECT_EQ(polls, 1);
 }
 
 TEST(DisplaySsd1680, NoPanelIsATimeoutBeforeAnythingIsSent)
@@ -740,7 +778,7 @@ TEST(DisplaySsd1680, MissingBusyAssertionOrSleepConfirmationFailsClosed)
             EXPECT_EQ(result.error(), PanelError::PowerUnknown);
             EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "20"), 1);
             EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "10 01"), missing);
-            EXPECT_EQ(bus.log.back(), "busy 250");
+            EXPECT_EQ(bus.log.back(), "off");
         }
     }
 }
@@ -754,7 +792,7 @@ TEST(DisplaySsd1680, BusyAfterActivationBlocksStartupWithoutSendingSleep)
     const PanelResult result = panel.show_full(picture.frame());
     ASSERT_FALSE(result);
     EXPECT_EQ(result.error(), PanelError::PowerUnknown);
-    EXPECT_EQ(bus.log.back(), "wait 1000");
+    EXPECT_EQ(bus.log.back(), "off");
 }
 
 TEST(DisplaySsd1680, LateReleaseStillCompletesSleepWithoutReactivation)
@@ -764,7 +802,7 @@ TEST(DisplaySsd1680, LateReleaseStillCompletesSleepWithoutReactivation)
     Ssd1680 panel(bus);
     Canvas picture;
     ASSERT_TRUE(panel.show_full(picture.frame()));
-    EXPECT_EQ(bus.log.back(), "busy 250");
+    EXPECT_EQ(bus.log.back(), "off");
     EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "10 01"), 1);
     EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "20"), 1);
 }
@@ -779,6 +817,44 @@ TEST(DisplaySsd1680, UncertainActivationOrSleepBlocksFurtherRefresh)
         const auto result = panel.show_partial(picture.frame(), picture.frame());
         ASSERT_FALSE(result);
         EXPECT_EQ(result.error(), PanelError::PowerUnknown);
+        EXPECT_EQ(bus.log.back(), "off");
+    }
+}
+
+TEST(DisplaySsd1680, DeniedEnableOrFailedReleaseStopsFurtherUpdates)
+{
+    for (bool denied : {true, false}) {
+        RecordingBus bus;
+        bus.allow_on = !denied;
+        bus.allow_off = denied;
+        Ssd1680 panel(bus);
+        Canvas picture;
+        const auto result = panel.show_full(picture.frame());
+        ASSERT_FALSE(result);
+        EXPECT_EQ(result.error(), PanelError::PowerUnknown);
+        EXPECT_EQ(bus.log.back(), "off");
+        EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "20"), denied ? 0 : 1);
+    }
+}
+
+TEST(DisplayThreeWire, AllFrameWordsHaveADataPrefixAndEightMsbFirstBits)
+{
+    Frame frame{};
+    WireFrame wire{};
+    for (unsigned phase = 0; phase < 8; ++phase) {
+        for (size_t i = 0; i < frame.size(); ++i) {
+            frame[i] = static_cast<uint8_t>(i + phase);
+        }
+        pack_frame(frame, wire);
+        size_t pos = 0;
+        for (auto byte : frame) {
+            unsigned word = 0;
+            for (int bit = 0; bit < 9; ++bit, ++pos) {
+                word = (word << 1) | ((wire[pos / 8] >> (7 - pos % 8)) & 1U);
+            }
+            ASSERT_EQ(word, 0x100U | byte);
+        }
+        EXPECT_EQ(pos, wire.size() * 8);
     }
 }
 

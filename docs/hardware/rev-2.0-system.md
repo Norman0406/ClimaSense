@@ -376,7 +376,7 @@ are screening only. No live test, short injection or external fixture qualified.
   coverage, safe stimulus, resistor discrimination and per-board results
   before relying on it. Hidden U15 pads need separate joint evidence.
 - Stored energy screen, no external source after fault. Nominal protected
-  input 36.9 µF (C1/3/34/37/44), main 51.8 µF (C2/5/6/7/17/25/40).
+  input 36.9 µF (C1/3/34/37/44), main 47.1 µF (C2/5/6/7/17/40), switched 4.7 µF (C25).
   Connecting 5 V and 3.3 V banks gives 4.01 V by ideal charge sharing.
   Separately model a high-side path turning fully on at those voltages
   through 2.2 µH and 0.1/0.5 Ω with 620 Ω output load, zero initial current.
@@ -386,7 +386,7 @@ are screening only. No live test, short injection or external fixture qualified.
   not a pre-existing short waveform. Effective C, loads and timing unknown.
 - Qualify independent 3.3 V protection and finite source energy together.
   Include contact loss, stored charge, no retries, reset and normal startup.
-  TP2 to L1.2 is 50.8 mm / 74.7 mΩ and TP2 to U4.2 is 95.0 mm / 111 mΩ
+  Before moving TP2 for Q2, TP2 to L1.2 was 50.8 mm / 74.7 mΩ and TP2 to U4.2 is 95.0 mm / 111 mΩ
   on routed positive copper. A remote clamp at TP2 needs a separate
   local-voltage and return-path check. No added board parts justified yet.
 
@@ -517,7 +517,7 @@ mask expansion. Gaps identify inspection sites, not bridge probabilities.
   and U2.7–8 (soft start to FB, 0.20 mm). U2.3–5 gap 0.858 mm.
   Include protected 5 V to sensor output in unpowered short screening.
   U3.1–5 gap 1.60 mm. A short bypasses the sensor enable.
-- **Display.** No panel removes normal drive only. TP2 to ground includes
+- **Display before Q2.** The original TP2 to ground path included
   L2, a failed conducting Q1 and R19 (~2.7 Ω for a hard short before
   parallel paths and leads). Q1.3–2 gap ~1.14 mm. A sense resistor check
   alone misses this. At 3.0 V, 0.579 Ω winding, 0.25 Ω other and 2.2 Ω
@@ -570,7 +570,7 @@ reels, actual joints and safe first energy remain unverified.
   Fig. 4-1 and p.12 give a 4.0 ±0.2 mm body over a 4.10 mm land span,
   winding resistance 0.445 Ω typical and 0.579 Ω maximum, saturation and
   heating figures 0.95 and 0.72 A. With a centred maximum body, copper ends
-  0.05 mm inside each edge. Use C26 top to R19 lower across Q1, C2 right
+  0.05 mm inside each edge. Use C26 top to R19 lower across Q1, C25 left
   to C26 top across the winding, R18 left to C26 top across gate and drain.
   [Vishay 20043](../../hardware/rev-2.0/build/reference/crcwhpe3.pdf#page=1)
   pp.1–3 gives 0.50 W at 70 °C for CRCW08052R20FKEAHP. The 1.056 A
@@ -1379,6 +1379,204 @@ guarantee safe fault energy, early release or lockout.
 
 - [Reset](../../firmware/components/display/src/esp_panel_bus.cpp#L84)
   pulses GPIO8 low for ≥10 ms before every attempt. Keep its 10 kΩ
+#### Display booster switch
+
+Implemented 18 December 2026 for two prototypes. Supersedes direct-feed
+assumptions below, including TP2 distances and the old UART pad. No power
+or order clearance.
+
+- [AO3401A](../../hardware/rev-2.0/build/reference/AO3401A.pdf) Q2 switches
+  C25/L2 only. Gate at upper right, source upper left, drain below.
+  [AOS rev N](../../hardware/rev-2.0/build/reference/AOS-SOT23.pdf) lands
+  0.80 mm square, 1.90 mm pitch, rows 2.40 mm apart. JLC C15127 has
+  reversed library orientation, hence +180° correction and 90° CPL.
+  Confirm the actual preview. [C48](https://product.samsungsem.com/mlcc/CL10B474KA8VPN.do)
+  uses the Samsung 1608 ±0.10 mm pattern. R48/R49 use the existing
+  0402WG lands. [Post-route checks](../research/rev-2.0-system.py) cover
+  Q2 polarity, C25, gate components, J5 straps and both moved test pads.
+- The main rail has 47.1 µF nominal to ground. Switched C25 adds 4.7 µF.
+  C48 is gate-to-source. At 0.5 A the 15.8 + 13.3 + 5.2 mΩ routed supply
+  paths drop about 17 mV excluding Q2 and return losses. Using the 85 mΩ
+  limit at −2.5 V gate drive and −2.5 A at 25 °C as a sensitivity adds
+  43 mV at 0.5 A, not a hot guarantee. The 0.47 A simulated
+  charging case leaves little margin against the 481 mA radar sensitivity
+  screen. It precedes activation. Neither peak is a guaranteed maximum.
+- [Panel pp.11–13](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf#page=11)
+  BS1 high, D/C grounded. GPIO16 data with R20 holding CS high during ROM
+  traffic. [ESP-IDF 6.1.1 C6](https://github.com/espressif/esp-idf/blob/v6.1.1/components/esp_hal_gpspi/esp32c6/include/hal/spi_ll.h)
+  requires at least two extra bits for non-byte-aligned TX. Use one command
+  bit plus eight payload bits or a packed 4,500-byte frame, MSB first.
+  Half-duplex writes at 4 MHz with one clock of CS setup and hold.
+- GPIO20 releases after Rev 2 identification, sinks only after RAM setup,
+  allows 10 ms before activation and releases after sleep or any failed
+  attempt. Shutdown and load shedding release it too. A CPU hang, retained
+  low or shorted Q2 can defeat isolation. No autonomous trip or discharge.
+  Never boot a pre-switch development build on these boards. Verify the
+  first signed compatible release and both slots separately.
+- Cold checks use [C25 left](rev-2.0-unpowered.md) to C26 top for L2.
+  TP2 is upstream. TP11 is active-low enable. UART TX is now TP6.
+  No measured gate timing, panel refresh, current or temperature.
+- Full route twice, identical 1,350 track/via records. ERC, DRC, board
+  comparison, layout audit and case checks passed with library warnings.
+  276 vias, 394 paste apertures, 114 placements including 110 unchanged.
+  Register caught six injected wiring errors in memory. The U8 mask entry
+  catches up with the already-approved 2.30 mm opening. No U8 edit.
+
+**Targeted independent verification, 18 December, working tree on 6bf1caf.**
+Keep the layout. Two blind checks agreed on panel straps and active-low control.
+Physical pad and CPL reconstruction confirmed Q2 orientation and switched feed.
+An independent protocol model checked 512 short words and 256 frames. A separate
+host harness ran the actual display driver with simulated GPIO and SPI calls.
+Both refresh modes passed, the missing panel never enabled Q2 and all 82 injected
+transfer errors ended with the enable released. These checks share the same panel
+specification. They do not establish physical timing or fault interruption.
+
+- [Startup timeout](../../firmware/main/main.cpp#L684) corrected after review.
+  Start the 20 s deadline before requesting the first screen. Main and
+  display share priority during startup with preemption and time slicing.
+  [Block enables](../../firmware/components/board/src/board.cpp#L379)
+  before logging or returning on timeout. This releases GPIO20 and prevents
+  a late request from switching the booster, sensors or radar on that boot.
+  ESP-IDF build and 613 host tests passed. Simulated GPIO registers checked
+  active, delayed and completed cases. No physical shutdown timing measured.
+- The deadline requires the scheduler to run. Runtime refresh restores
+  display priority 2. [IDF polling](https://github.com/espressif/esp-idf/blob/v6.1.1/components/esp_driver_spi/src/gpspi/spi_master.c#L1450)
+  uses portMAX_DELAY. The [task watchdog](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-reference/system/wdts.html)
+  can detect idle starvation. [Panic restart](https://github.com/espressif/esp-idf/blob/v6.1.1/components/esp_system/port/panic_handler.c#L319)
+  does not establish gate release. No independent shutdown deadline.
+
+#### Firmware-controlled booster isolation on 18 December 2026
+
+Study only. Gate the 3.3 V feed to C25 and L2 together. Leave panel logic
+(J5.15/16) on main power. This can isolate a pre-existing booster short at
+first power and remove sustained feed in idle. It cannot interrupt a stalled
+refresh by itself, discharge all panel rails or guarantee off on CPU reset.
+
+- No unused module output. [GPIO2 identification](../../firmware/components/board/src/board.cpp#L249)
+  with 4.7 kOhm R22 and typical 45 kOhm pull-up gives 0.312 V at 3.3 V,
+  close to TPS22919's 0.35 V low limit. Missing R22 can assert ON.
+  [TI p.13](https://www.ti.com/lit/ds/symlink/tps22919.pdf#page=13)
+  disconnects the smart pull-down once high. Avoid sharing this safety control.
+- [Panel pp.9,11-12](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf#page=11)
+  supports BS1 high (J5.8), D/C low (J5.11) and a command/data bit before
+  every byte. [Bus](../../firmware/components/display/src/esp_panel_bus.cpp#L64)
+  needs 4500 instead of 4000 bytes per packed frame (9 vs 8 ms at 4 MHz).
+  Candidate GPIO16/U0TXD data with CS held inactive at boot, GPIO20 active-low
+  enable with external pull-up. [C6 pp.17,20](../../hardware/rev-2.0/build/reference/ESP32-C6-v1.6.pdf#page=17)
+  shows SDIO_DATA0 reset pull-up. Verify ROM traffic, reset retention, routing
+  and image compatibility. Old firmware drives GPIO20 as data.
+- [TPS22917L pp.3-7](https://www.ti.com/lit/ds/symlink/tps22917.pdf#page=3)
+  active low, ON low/high 0.35/1 V, 2 A absolute continuous, 90 mOhm typical
+  at 3.6 V, 200 mA, 25 C. CT open: typical 120 us turn-on, 65 us rise
+  at 3.6 V, 1 uF, 10 ohm. CT shapes startup. OUT absolute minimum -0.3 V.
+- **Interruption sensitivity.** 3.3 V, 90 mOhm feed, Q1 short example
+  R = 3.029 ohm including R19, 47 uH, C25 fixed 3.94 uF. From steady
+  1.058 A force feed current to zero instantly or linearly over 10/50/100 us.
+  L di/dt = V - Ri, C dV/dt = Ifeed - i until first current zero.
+  Midpoint integration at 20/10 ns gives -1.36/-1.33/-0.78/-0.305 V
+  respectively, rounded. No clamps, saturation or switch dynamics modelled.
+  No prediction for normal idle turn-off or actual damage. Require a safe
+  turn-off path for abort/reset before using either IC. A [discrete AO3401A](https://www.aosmd.com/sites/default/files/res/datasheets/AO3401A.pdf)
+  has more drain voltage headroom but needs controlled charging, verified
+  gate bias, downstream transient and backfeed checks. No layout qualified.
+
+#### Discrete booster switch and three-wire SPI on 18 December 2026
+
+Feasible isolation concept only. No build clearance. Keep J5 logic powered.
+[AO3401A pp.1-2](https://www.aosmd.com/sites/default/files/res/datasheets/AO3401A.pdf)
+([C15127](https://jlcpcb.com/partdetail/C15127)) source at main, drain feeding
+C25/L2. Gate to source 47 kOhm and 470 nF in parallel, GPIO20 open drain
+through 3.3 kOhm. Release for off. Typical on drive at 3.3 V with ideal sink
+is -3.08 V. Threshold magnitude 0.5-1.3 V, gate rating +/-12 V, 645/55 pF
+typical input/reverse capacitance at -15 V. No guaranteed ramp or trip.
+
+- Three-wire pin plan above. [Driver](../../firmware/components/display/src/ssd1680.cpp#L120)
+  sends two frames per update. At 4 MHz packed payload adds 2 ms total.
+  Thirty Python pack/decode cases passed (command, data, mixed, 1-4000 bytes).
+  Send exact bit counts. Increase 4000-byte bus limit for 4500-byte frames
+  or split on nine-bit boundaries ([ESP-IDF SPI](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-reference/peripherals/spi_master.html)).
+  Retain CS pull-up R20. Check reset, ROM, panel sleep, all aborts and old images.
+- ngspice sensitivity, no vendor transient model. Level 1 PMOS W/L 1, KP 9,
+  RD/RS 20/10 mOhm, Cgd 55 pF. 80 mOhm source, 100 us rise, 30 ohm GPIO
+  sink after 2 ms. D2-D4 Is 1 uA, N 1.2, Rs 0.12 ohm. 3.46 V, 56.4 uH,
+  445 mOhm winding, C25/C26 4.7 uF each, reservoirs 2 uF each. Threshold
+  endpoints give 0.38-0.47 A charging peaks before switching. The 100 nF,
+  2.2 kOhm alternative gave 0.94-1.08 A. Include in source budget.
+- With Q1 shorted and R19 2.2 ohm, after 8 ms enabled, 1.23-1.24 A
+  (about 3.3 W at R19). After release 14.4-29.3 ms to fall through 477 mA.
+  PMOS peak ~1.1 W, 7-14 mJ during release. No significant negative feed in
+  those cases. A 0.5 ms request at low threshold still reached 0.81 A.
+  Off does not actively discharge stored energy. Check linear safe operating
+  area, effective capacitance, hot leakage, rail collapse and residual drive.
+- Pulse comparison only. 3.3 V, 47 uH, C25/C26 3.94/0.761 uF, reservoirs
+  0.306 uF each, 200 kOhm positive load, 0.9 V PMOS threshold. 35 imposed
+  9 us pulses every 25 us via 0.15 ohm switch after 2 ms settling. First
+  +19 V at 835/859 us direct/switched, feed minima 3.262/3.213 V.
+  Halving 50 ns step reproduced crossings. Fixed capacitors and imposed
+  pulses cannot establish closed-loop performance or safe fault interruption.
+  No independent cutoff on a hung CPU. No layout or firmware implementation.
+
+**Switch feasibility, 18 December, 6bf1caf.** Keep as a study. No routed
+candidate, compatible image or hardware measurements.
+
+- [AO3401A pp.1-2,4 Figs.9-11](https://www.aosmd.com/sites/default/files/res/datasheets/AO3401A.pdf#page=4)
+  150 C junction ceiling, single pulse on 1 square inch FR4 with 2 oz copper.
+  A 100 ms rectangular 1.12 W screen at approximate normalized transient
+  impedance 0.3 times 125 K/W gives about 42 K rise on that fixture.
+  Encouraging for one Q1-short release only. Final 1 oz layout, repeated
+  retries, hotter starts and linear operation into a shorted C25 remain open.
+  [U2 p.25](https://www.ti.com/lit/ds/symlink/tps62932.pdf#page=25)
+  hiccup requires low feedback plus current limiting after startup. No
+  guaranteed branch cutoff. No credit for an ideal stiff rail into C25.
+- Same ngspice Q1 short, 3.46 V, 80 mOhm source, 56.4 uH, 445 mOhm,
+  4.7 uF C25, threshold magnitude 0.5 V. Hold GPIO20 low through reset
+  instead of releasing. At 54 ms after reset 1.237 A persists (3.36 W in
+  R19), including after a 3 ms dip to 2.5 V with 100 us edges. Imposed
+  pin states, no prediction of actual reset sequence. [C6 restart](https://github.com/espressif/esp-idf/blob/v6.1.1/components/esp_system/port/soc/esp32c6/system_internal.c)
+  provides no universal high-impedance guarantee. Strong low defeats Rpu.
+- [AOS SOT23 rev N](https://www.aosmd.com/sites/default/files/res/package/SOT23.pdf)
+  three 0.80 mm square lands, 1.90 mm pitch and 2.40 mm row separation,
+  1.25 mm max height. Trial boxes in mm from board top left, centres
+  (47.7,13.3) 3.70 x 3.60, (47.8,9.4) and (49,9.4) 0.99 x 1.91,
+  (45.55,9.2) 3.01 x 1.51. Minimum box gap to existing front tracks,
+  vias and part boxes 0.10 mm at SCK via. Rib underside 3.55 mm.
+  Nearer area blocked by bracket foot. No fit or DRC clearance inferred.
+  [TP2](../../hardware/rev-2.0/tools/gen_pcb.py#L1152) shares C25/L2 via
+  and the feed to J5 logic. Keep TP2 and logic unswitched. Rework fixed
+  feed, display data, select strap and test access before route verification.
+- [Rev 2 pin map](../../firmware/components/board/include/board/pins.h)
+  on this build and v0.19.1 drives GPIO20 as MOSI. Rev 1 uses Qwiic SCL.
+  Host check of actual OTA logic rejects 0.19.1 and unversioned candidates
+  even forced, accepts forced 0.20.0 from 0.20.1. Only reserve that floor
+  if the first compatible signed build ships there. Neither [rollback](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-reference/system/ota.html)
+  nor serial flashing relies on the app floor. Keep incompatible images
+  out of both slots, recovery and development flashing. No pin use before
+  identification. No pre-change and switched boards sharing an ambiguous ID.
+
+**Reset override study, 18 December, 6bf1caf.** Skip for prototype isolation.
+
+- [U16](https://www.ti.com/lit/ds/symlink/tlv803e.pdf#page=8) senses +3V3.
+  Its open drain and SW1 both pull [CHIP_PU](https://www.espressif.com/sites/default/files/documentation/esp32-c6_datasheet_en.pdf#page=31)
+  low. Only supply recovery gets the 130-270 ms delay. A button press alone
+  gets no extension. Direct wiring turns the P-channel switch ON in reset
+  and puts 470 nF on EN. CPU-only [restart](https://github.com/espressif/esp-idf/blob/v6.1.1/components/esp_system/port/soc/esp32c6/system_internal.c#L711)
+  and a hung task need not assert EN low. No fault sensing or latch.
+- Series N-channel switch in GPIO20 sink path (source at GPIO, gate EN)
+  leaves passive release. Off leakage at actual EN low and reset loading
+  unqualified. Active alternative [SN74LVC1G97 pp.5-6,9-10](https://www.ti.com/lit/ds/symlink/sn74lvc1g97.pdf#page=10)
+  C=EN, B=VCC, A=GPIO20 with separate pull-up, Y via 3.3 kOhm to gate.
+  Schmitt thresholds at 3 V rising 1.50-1.87 V, falling 0.84-1.19 V.
+  Add local bypass. Typical 3.5 pF adds 35 ns RC with R6 alone. Recheck
+  total loading against U16's 10 pF timing test before relying on timing.
+- Same Q1 short at fixed 3.46 V, ngspice level 1 PMOS W/L=1, KP=9,
+  RD/RS=20/10 mOhm, Cgd=55 pF, |Vto|=0.5/1.3 V. Force EN low for
+  130 ms with stale low command. Idealized 30 ohm drivers, open or drive
+  high through 3.3 kOhm. Below 477 mA after 29.4/14.5 ms passive or
+  1.96/0.97 ms active. Both exceed it again 0.45-1.04 ms after release
+  if command stays low. Same crossings at 1 and 0.5 us steps. This is
+  R19's nominal DC power reference, not a safe pulse limit. No measured
+  pin retention, supply ramp, logic startup or thermal qualification.
+
   boot pull-up. [Driver](../../firmware/components/display/src/ssd1680.cpp#L115)
   waits total 18.5/8.5 s full/partial, plus delays, SPI and scheduling.
   [Startup](../../firmware/main/main.cpp#L689) allows 20 s. BUSY stays
@@ -2455,7 +2653,7 @@ and flash stalls separately. No eFuse change.
   gives 0.70/0.30 in table 3 at 1.8 V. Even applying those ratios at equal 3.3 V would
   miss both by 165 mV. Keep the [alternatives](../research/rev-2.0-sensor-interface.md) separate.
   Failure could affect sound on all boards. No bit errors have been observed or ruled out.
-- **Display, narrow high margin.** GPIO20/15/17/16/8 drive data, clock, select, command and
+- **Display, narrow high margin.** GPIO16/15/17/20/8 drive data, clock, select, booster enable and
   reset. [Panel §6.3.4 p.13](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf#page=13)
   specifies select setup/hold/high 60/65/100 ns and data setup/hold 10/40 ns at
   20 pF and 25 °C. A 4 MHz setting leaves 125 ns ideal half-period, without
@@ -2650,6 +2848,8 @@ the manufacturer's document through another host. The receiver is only a compari
 | U15 | [tps25947](../../hardware/rev-2.0/build/reference/tps25947.pdf) | [Maker](https://www.ti.com/lit/ds/symlink/tps25947.pdf) | 75 |
 | U11 alternative | [INMP441-v1.1](../../hardware/rev-2.0/build/reference/INMP441-v1.1.pdf) | [Mirror](https://raw.githubusercontent.com/SebGalina/FPVSoundLogger/main/resources/datasheet/INMP441.pdf) | 21 |
 | U11 alternative | [ICS-43432-v1.0](../../hardware/rev-2.0/build/reference/ICS-43432-v1.0.pdf) | [Mirror](https://atta.szlcsc.com/upload/public/pdf/source/20200601/C574021_122940D3829D056FB6264B5378355D36.pdf) | 20 |
+| Q2 | [AO3401A](../../hardware/rev-2.0/build/reference/AO3401A.pdf) | [Maker](https://www.aosmd.com/sites/default/files/res/datasheets/AO3401A.pdf) | 5 |
+| Q2 | [SOT23 rev N](../../hardware/rev-2.0/build/reference/AOS-SOT23.pdf) | [Maker](https://www.aosmd.com/sites/default/files/res/package/SOT23.pdf) | 1 |
 | U11 alternative | [SPH0645LM4H-B-RevB](../../hardware/rev-2.0/build/reference/SPH0645LM4H-B-RevB.pdf) | [Mirror](https://cdn-shop.adafruit.com/product-files/3421/i2S+Datasheet.PDF) | 12 |
 | U11 alternative | [MSM261S3526Z0CM](../../hardware/rev-2.0/build/reference/MSM261S3526Z0CM.pdf) | [Mirror](https://atta.szlcsc.com/upload/public/pdf/source/20210104/C966933_3269232C81BB891E12095FC7E88FC637.pdf) | 13 |
 | U11 alternative | [MSM261S4030H0R](../../hardware/rev-2.0/build/reference/MSM261S4030H0R.pdf) | [Mirror](https://dfimg.dfrobot.com/wiki/19409/SEN0526_i2s-mems-microphone_datasheet_v1.0.pdf) | 12 |

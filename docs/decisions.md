@@ -2,6 +2,15 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 display booster isolation on 18 December 2026
+
+Norman approved the [four-part switch](hardware/rev-2.0-system.md#display-booster-switch)
+and three-wire SPI. Preserve the panel logic supply and isolate the booster
+during idle and most of startup. Keep the existing supervisor independent.
+This does not accept sustained heating during a failed refresh. Revisit if
+the panel needs earlier power, charging upsets the rail or an incompatible
+image could boot. Only the switched Rev 2.0 is intended for assembly.
+
 ## Rev 2.0 software restart on 17 December 2026
 
 After identifying Rev 2, park the switched signals before disabling their

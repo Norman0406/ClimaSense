@@ -116,9 +116,18 @@ PanelResult Ssd1680::update(uint8_t sequence, uint32_t timeout_ms)
     constexpr uint32_t kAssertTimeoutMs = 250;
     // Allow one extra reset-timeout window for a late BUSY release within
     // the 20 s startup budget. Never repeat activation or sleep blindly.
-    if (!send(kMasterActivation) || !bus_.wait_busy(kAssertTimeoutMs) ||
-        (!bus_.wait_idle(timeout_ms) && !bus_.wait_idle(kResetTimeoutMs)) ||
-        !send(kDeepSleepMode, {0x01}) || !bus_.wait_busy(kAssertTimeoutMs)) {
+    // Only activation needs the boost converter. Missing panels, setup and
+    // RAM-write failures never turn it on. Allow >6 nominal gate time constants.
+    if (!bus_.booster(true)) {
+        bus_.booster(false);
+        return std::unexpected(PanelError::PowerUnknown);
+    }
+    bus_.delay_ms(10);
+    const bool asleep = send(kMasterActivation) && bus_.wait_busy(kAssertTimeoutMs) &&
+                        (bus_.wait_idle(timeout_ms) || bus_.wait_idle(kResetTimeoutMs)) &&
+                        send(kDeepSleepMode, {0x01}) && bus_.wait_busy(kAssertTimeoutMs);
+    const bool released = bus_.booster(false);
+    if (!released || !asleep) {
         return std::unexpected(PanelError::PowerUnknown);
     }
     return {};
