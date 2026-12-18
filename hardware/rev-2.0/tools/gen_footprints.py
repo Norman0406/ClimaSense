@@ -971,6 +971,9 @@ def hilink_ld2412_ld2410s() -> Footprint:
 def ti_rpw0010a() -> Footprint:
     """TI TPS259474L, SLVSFC9C pp.73-74, drawing 4225183/A (RPW0010A)."""
     assert STENCIL == 0.10
+    # Mask 0.025 mm a side (TI 4225183/A: 0.05 MAX all around), webs 0.15 mm between the lands and between
+    # IN (5) and OUT (6). At 0.05 mm the webs were 0.10 mm, JLCPCB's minimum for green mask (as at U2, 2026-12-12).
+    U15_MASK = .025
     fp = Footprint("TI_RPW0010A", "TPS259474L VQFN-HR, TI 4225183/A, 0.10 mm stencil",
                    "TI TPS259474L eFuse", ref_at=(0,-2.1), value_at=(0,2.1))
     # Corner toes are L-shaped. Stroke the inset polygon with 0.1 mm for R0.05.
@@ -988,12 +991,12 @@ def ti_rpw0010a() -> Footprint:
                     S("options", S("clearance",Sym("outline")), S("anchor",Sym("circle"))),
                     S("primitives", S("gr_poly", S("pts",*xy), S("width",.1), S("fill",Sym("yes")))))
             if not paste:
-                pad.append(S("solder_mask_margin",.05))
+                pad.append(S("solder_mask_margin",U15_MASK))
             fp.items.append(pad+[S("uuid",fp._uid())])
     for n,x,y in ((2,-.9,-.225),(3,-.9,.225),(8,.9,.225),(9,.9,-.225)):
-        fp.pad(n,x,y,.6,.25,corner_r=.05,mask_margin=.05)
+        fp.pad(n,x,y,.6,.25,corner_r=.05,mask_margin=U15_MASK)
     for n,x in ((5,-.25),(6,.25)):
-        fp.pad(n,x,0,.30,2.40,paste=False,corner_r=.05,mask_margin=.05)
+        fp.pad(n,x,0,.30,2.40,paste=False,corner_r=.05,mask_margin=U15_MASK)
         for y in (-.63,.63):
             fp.paste(x,y,.28,1.06,corner_r=.05)
     fp.body(2,2,chamfer=.4)
