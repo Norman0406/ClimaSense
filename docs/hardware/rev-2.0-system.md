@@ -114,6 +114,18 @@ No hardware measurements, first-power clearance or USB compliance result.
   names TPS62933. Its 3.3 V, 1.2 MHz, 2.2 µH row gives 30 µF typical,
   10 µF minimum effective as family guidance only. C2 + C5 total 44 µF
   nominal. TI calls for loop gain and load-step checks before production.
+- **U2 input return, LAY-B1.** [TI Table 7-1 and section 12.1](https://www.ti.com/lit/ds/symlink/tps62932.pdf#page=40)
+  calls for short, wide input connections, close ceramic bypassing and
+  recommends >10 mil for BST, FB, SS and RT routing. The unchanged local
+  0.25 mm BST, FB and SS traces are just below 0.254 mm. No related fault
+  identified. The 100 nF C37 loop stays on the front, about 1 mm².
+  Blind layout and separate change review passed on PCB SHA-256
+  `3f7850dc07a1f3977eb5f9b280348bd112d0b6663b6c8595285cbe338a3da0f0`.
+  C1.2 to U2.4 now measures ~7 mm in plane plus two layer changes.
+  The new via shares continuous rear ground with U2.4's via 2.97 mm away.
+  Compared with d4ce432, +1 via, +1.81 mm track, one C1 silk stroke
+  omitted over the via. Repeated --keep reproduced tracks, vias, pads
+  and filled areas. No measured noise or transient result.
 - **Loaded socket example.** At 4.50 V on J1 copper, [provisioning](../research/rev-2.0-fuse-budget.py)
   plus divider, 10 mA input bias, 3.463 V stress, 80% efficiency, 45 mΩ U15
   (3 A table point) and 1.5× copper resistance. Iterate input current against

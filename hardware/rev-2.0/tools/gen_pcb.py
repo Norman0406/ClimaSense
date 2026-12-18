@@ -2849,10 +2849,18 @@ PREROUTED = PREROUTED + (
     # ground: pin 4 to C37 and its via, RT (pin 1) and R4 to C1 and its via, C2 to its via
     dict(net="GND", pads=("U2.4", "C37.2"), vias=((37.9, 15.3),), tracks=(
         (0.3, ((36.74, 16.6), (37.17, 16.17), (37.9, 16.17), (37.9, 15.3))),)),
-    dict(net="GND", pads=("U2.1", "R4.2", "C1.2"), vias=((39.5, 20.0),), tracks=(
+    # Preserve the existing USB-area stitch when rebuilding the C1 return.
+    dict(net="GND", pads=(), vias=((28.5, 19.5),), tracks=()),
+    # C1's second ground via (39.5, 17.8) lands on the bottom pour that pin 4's via (37.9, 15.3) uses.
+    # The via at (39.5, 20.0) alone lands on the other bottom pour (EPD_BUSY and VBUS run between them),
+    # which left the return from C1 to pin 4 54 mm long over six layer changes. TI SLUSEA4D, pin table,
+    # GND: "The path to CIN must be as short as possible"; 12.1: input capacitors and ground wide and
+    # short (review of 2026-12-18, finding LAY-B1).
+    dict(net="GND", pads=("U2.1", "R4.2", "C1.2"), vias=((39.5, 20.0), (39.5, 17.8)), tracks=(
         (0.25, ((36.74, 18.1), (37.99, 18.1), (38.59, 18.7))),
         (0.25, ((37.21, 19.5), (37.79, 19.5), (38.59, 18.7))),
         (0.3, ((38.59, 18.7), (38.59, 19.4), (39.19, 20.0), (39.5, 20.0))),
+        (0.3, ((38.59, 18.7), (38.59, 17.8), (39.5, 17.8))),
     )),
     dict(net="GND", pads=("C2.2",), vias=((32.4, 9.0),), tracks=((0.4, ((33.45, 9.0), (32.4, 9.0))),)),
 )

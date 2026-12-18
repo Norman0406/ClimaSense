@@ -2,6 +2,23 @@
 
 **Rev 2.0 · Hold design · Not frozen · Not ordered**
 
+**18 December - Converter ground return and inspection corrections.**
+Applied [LAY-B1](rev-2.0-review-fix-2026-12-18-resolve.md#proposed-correction-lay-b1)
+to the board from `d4ce432`. The input capacitor (C1) now shares the main
+converter's (U2) rear ground pour through a new via at (39.5, 17.8) mm.
+Only two 0.30 mm track segments and one via were added. All 152 footprint
+positions and rotations and all existing tracks and vias match the baseline.
+[Assembly instructions](ordering.md) exclude wave and dip soldering.
+[Cold check P4](rev-2.0-unpowered.md) now covers both probe polarities.
+
+Routed DRC found only 135 library configuration warnings, zero schematic
+differences and zero open connections. Layout audit and fabrication readback
+passed with 277 vias, 114 placements and 394 paste openings. The blind
+layout review and independent change check passed. The [verified return](rev-2.0-system.md#combined-main-supply-on-18-december-2026--6fd5ca9)
+measures about 7 mm in plane plus two layer changes. LAY-B1 is closed.
+The display fault hold and
+first-power restrictions remain in force. No freeze or order clearance.
+
 **18 December · Hold dispositions, at `ed07cd8`.**
 A calibrated blind review and an independent disposition review
 [moved the manufacture-stage holds](rev-2.0-review-fix-2026-12-18-resolve.md)
