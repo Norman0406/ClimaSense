@@ -61,7 +61,10 @@ Common block, put at the top of every **blind** brief:
 > and random part failures. Try to disprove each. Identify hazards and shared
 > causes even if the unit stops working. For a proposed manual check, explain
 > the material fault it detects in time and how the result changes the action.
-> Isolated safe loss of function after a random part failure alone does not require redundancy.
+> Distinguish harmless loss of function, contained loss of one unit, shared
+> defects and safety hazards. Damage to another part alone does not prove a
+> hazard. Explain what bounds harm and when exposure begins, including
+> supervised versus unattended use. Require a net benefit for added protection.
 > Identify the manufacturer's recommended circuit and distinguish requirements from
 > examples. Prefer remedies that preserve recommended values. Explain any departure
 > and check its effects on normal use independently of the fault it addresses.
@@ -199,10 +202,11 @@ Keep all mandatory checks, maker limits and accepted-risk conditions.
 - **Assembly, handling and foreseeable misuse.** Trace the specific mistake to
   the loss. Credit existing controls only when they work before harm. Compare
   prevention, inspection and design changes on effectiveness and burden.
-- **Random part failure.** Identify a credible mechanism on this design and
-  evidence of a hazard, secondary damage or shared loss before requiring extra
-  redundancy. Defer protection solely against isolated, harmless loss of function.
-  Keep credible unresolved hazards open even when frequency is unknown.
+- **Random part failure.** Apply the policy's proportionate fault protection
+  test. Trace the trigger, propagation and actual controls. Defer redundancy
+  for isolated harmless loss of function. Distinguish contained material
+  board loss requiring owner approval from shared loss and credible hazards.
+  Keep unresolved hazards open even when frequency is unknown.
 
 ### Manual inspection benefit
 
@@ -253,7 +257,9 @@ Record an empty scope if none qualify.
 > - Compare keeping the design with the smallest useful intervention. State
 >   which loss delay can prevent, when it can be detected, and the tradeoffs
 >   in normal operation, new failure modes, cost, complexity and repairability.
->   Use comparable designs only where the relevant conditions match.
+>   Weigh comparable commercial designs where conditions match. Identify
+>   differences in fault energy, controls and use. Explain whether delay
+>   belongs at fabrication, supervised testing or unattended release.
 > - Preserve mandatory requirements and credible unresolved hazards even
 >   without a measured failure rate. Never assume universal single-fault
 >   tolerance or infer safety from a reference circuit. For safe deferral give

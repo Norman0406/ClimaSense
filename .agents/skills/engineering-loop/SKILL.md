@@ -50,7 +50,9 @@ candidate, prior evidence, tools and private output path. Use this brief:
 > what worked on earlier boards and what changed. Verify the assumptions that
 > matter using actual files, primary sources and focused tests in a disposable
 > copy. Recommend one practical course, including keeping the design when
-> appropriate. Show the benefit, tradeoffs and remaining uncertainty briefly.
+> appropriate. For faults, separate the trigger from harm, check comparable
+> commercial practice where relevant and identify what delaying fabrication
+> would prevent. Show the benefit, tradeoffs and remaining uncertainty briefly.
 > Stop when further work would not change the decision. Write only in your
 > assigned run folder.
 
@@ -76,6 +78,11 @@ A simpler circuit or better part can remove a failure mode. Compare the gain
 with retaining the design, including new failure modes, rework and effects on
 other subsystems. Avoid tuning adequate margins or treating missing guarantees
 alone as defects. No quota for findings, alternatives or changes.
+
+Apply the shared proportionate fault protection test before commissioning
+alternatives. Secondary damage alone does not require redesign. Group supported,
+contained board loss for Norman's decision. Preserve credible hazard holds.
+Require demonstrated net benefit before adding protection.
 
 Route newly discovered material issues through the existing queue and independent
 checks even when absent from the original report. Keep optional refinements

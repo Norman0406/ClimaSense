@@ -403,7 +403,11 @@ Keep claim truth and order impact separate. An unproven claim stays unproven.
 Explain the credible loss that warrants delay or why a bounded prototype test,
 supplier check or deferral is appropriate. Keep mandatory violations, credible
 unresolved hazards and pending material owner decisions on hold. Recheck accepted
-risks against the exact candidate. Priority alone never authorizes a change.
+risks against the exact candidate. Separate contained board loss from hazards.
+Name the earliest irreversible loss and preserve later use restrictions.
+Reconcile repeated findings after blind review. Require a material change or
+specific assessment error to reopen a settled cause. Priority alone never
+authorizes a change.
 Stop speculative follow-ups without skipping required verification or later phases.
 
 Before authorizing a correction or finalizing dispositions, run the

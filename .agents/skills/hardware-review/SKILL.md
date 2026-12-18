@@ -25,7 +25,10 @@ uploads or orders. Work in a disposable copy for checks that write.
    [normal operation first and manual inspection benefit](../preorder-check/agents.md#normal-operation-first)
    before recommending corrections or more checks. Check the manufacturer's recommended
    circuit first. Report the original risk
-   separately from any uncertainty a safeguard creates in normal use. State whether
+   separately from any uncertainty a safeguard creates in normal use. Distinguish
+   contained prototype loss from hazards and shared defects. Name the earliest
+   affected stage and why a safeguard would help more than keeping the design.
+   Reuse settled evidence unless a material change or error affects it. State whether
    the change invalidates a freeze. A local review cannot grant or restore order readiness.
 4. Lead with **Keep this change**, **Correct before proceeding** or **Review incomplete**.
    Give the policy summary, including a single preferred correction for any material issue.

@@ -68,11 +68,12 @@ Choose the action using the disposition table below.
 
 - **Correct or verify before proceeding.** Hold demonstrated material defects,
   mandatory violations and credible unresolved hazards. Also hold when a specific,
-  supported failure path could damage boards or compromise the batch and the
-  missing evidence matters to that path. Never use an unsafe experiment or
+  supported path threatens the batch, safe use or an essential function and
+  the missing evidence matters to that path. Never use an unsafe experiment or
   treat risk acceptance as a waiver of a hazard or mandatory requirement.
 - **Decide on residual risk.** For a credible, non-hazardous manufacturing or
-  functional risk with no mandatory violation, resolve technical choices first.
+  functional risk, including contained loss of one prototype, resolve technical
+  choices first. Mandatory violations and unresolved hazards are ineligible.
   If the remaining exposure warrants Norman's approval, keep it on hold pending
   an explicit decision. Present related choices together with one recommendation
   per distinct tradeoff. Record exact scope, consequences, controls and reopening
@@ -83,11 +84,20 @@ Choose the action using the disposition table below.
   test, expected result, stop condition and fallback. Defer speculative concerns
   without a supported mechanism or useful test. Never mark an unknown verified.
 
+Distinguish fabrication, supervised bring-up and unattended operation. Hold
+at the earliest irreversible loss. A later restriction must independently
+prevent exposure in time, with a stop and fallback. Supervision alone cannot
+stop a fast fault. If ordering locks in an unusable board or prevents a
+needed remedy, address that exposure before fabrication. Clearing one stage
+does not clear the next.
+
 Stop investigating a cause once the disposition is supported. If blocked, name
 the one missing fact or action that could change it. Do not chain hypothetical
-faults without evidence linking them or repeat unchanged studies. Reassess when
-inputs, use, evidence or assumptions change, and perform required independent checks
-on every applicable run. A policy change alone cannot close an existing hold.
+faults without evidence linking them or repeat unchanged studies. Reopen a
+settled cause only for material new evidence, changed conditions or a specific
+assessment error. Record what changed and why it could alter the decision.
+Preserve required independent checks. Reconcile repeats against prior evidence
+after blind review. A policy change alone cannot close an existing hold.
 
 ## Footprint review
 
@@ -103,17 +113,28 @@ their own evidence. Revisit the rationale when the part, process or evidence cha
 ## Proportionate fault protection
 
 Require reliable normal operation and reasonable protection against foreseeable misuse.
-For a component fault, ask what caused it and what happens next.
+Separate evidence that a fault could start here from the consequences if it
+does. Check for shared overstress, board flex, assembly defects and linked
+faults. A simulation of an assumed short cannot establish its frequency.
 
-- **Hold** a credible unresolved hazard such as sustained overheating, injury or damage
-  beyond the failed part. Trace the energy source, duration and actual protection.
-  A safe shutdown may be sufficient even if the unit never works again.
-- **Defer** extra redundancy when a random component failure leaves just one unit
-  inoperable without further harm. Record the reason once. No owner decision or test
-  of continued operation is needed solely for that case.
-- Check for a shared cause such as overstress, board flex or an assembly defect before
-  calling a fault isolated. Keep mandatory limits, batch risks and required recovery checks.
-  Combine faults when there is a credible link or a requirement to do so.
+- **Hold** credible unresolved hazards such as fire, injury or uncontrolled
+  heating. Trace available energy, duration, heat transfer and shutdown.
+  An unknown failure rate or absence of observed harm cannot establish safety.
+  Keep material normal-use defects, mandatory violations and shared threats
+  to the batch on hold independently.
+- **Assess the actual loss.** Damage to another part alone does not establish
+  a safety hazard. If evidence bounds harm to one prototype, rules out a
+  credible shared cause and supports safe containment, treat material board
+  loss as a residual risk requiring Norman's explicit decision before commitment.
+  If a credible path to harmful heating or spread remains, retain the hazard hold.
+- **Defer** unnecessary redundancy for isolated, harmless loss of function
+  after a random failure. Defer speculation without a supported mechanism.
+  Preserve required recovery checks.
+
+Give comparable commercial designs weight where the relevant parts, loads,
+available fault energy, controls and use match. State which differences
+limit the comparison. A published schematic cannot establish field failure
+rates or prove containment. Use existing evidence when sufficient.
 
 Use the manufacturer's recommended circuit and values as the baseline. Distinguish
 mandatory limits from recommendations and illustrative examples. Verify that the
@@ -123,7 +144,8 @@ reference circuit suits the actual board. Never waive a limit or a project land 
    assumptions separate from observed failures. Compare leaving the design unchanged
    with preserving the recommended values through better ratings, layout, inspection
    or existing controls. Credit each measure only for faults it can prevent or stop.
-2. Check what the safeguard adds, including nuisance trips, voltage drop, startup,
+2. For every proposed safeguard, require a demonstrated net benefit over
+   keeping the design. Check nuisance trips, voltage drop, startup,
    peak loads, timing, accuracy and recovery where relevant. Compare against the
    original circuit across operating conditions and tolerances. Include cost and
    assembly risk. A typical load alone cannot establish a safe trip threshold.
@@ -150,7 +172,7 @@ Assign one disposition per cause. A/B/C are internal search priorities only.
 
 | Disposition | When it applies | Required action |
 | --- | --- | --- |
-| Hold design | Material defect, mandatory violation, credible unresolved hazard, damage, core or batch failure, or pending material risk decision | Identify the supported path and smallest correction, verification or eligible owner decision. |
+| Hold design | Material defect, mandatory violation, credible unresolved hazard, core or batch failure, or pending material risk decision | Identify the supported path and smallest correction, verification or eligible owner decision. |
 | Check at order | Only the assembler can confirm it, with a clear pass condition and a way to stop before commitment | State exactly what to compare and what to do if it fails. If already known wrong, hold. |
 | Test on prototype | Safe to defer with bounded consequences that do not jeopardize the batch | Give a test, expected result, stop condition and fallback in the bring-up plan. |
 | Defer | Small or speculative benefit, cosmetic issue or future improvement | Record once in the evidence or next-revision notes. Reopen only on new evidence. |

@@ -114,8 +114,10 @@ fault protection test before fixing anything. Apply
 [normal operation first and manual inspection benefit](../preorder-check/agents.md#normal-operation-first)
 to each cause and proposed inspection step. Prefer fixes that retain the
 manufacturer's recommended values.
-If a safeguard lacks proof of normal operation, skip that fix and retain the
-original finding's evidence-based disposition. Defer redundancy for isolated,
+Skip a safeguard without demonstrated net benefit and verified normal operation.
+Retain the original finding's evidence-based disposition. Separate contained
+board loss requiring owner approval from safety hazards. Identify which loss
+a correction before fabrication would prevent. Defer redundancy for isolated,
 safe loss of function. Investigate credible hazards and shared causes.
 Investigate missing data when it could change the disposition. Record the failure
 path, evidence for and against delay, and regression risk. Stop at a supported

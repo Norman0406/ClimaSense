@@ -30,7 +30,9 @@ checks project records and applies project-specific limits separately in phase 6
   trip time and recovery. Include source and cable variation, parasitics and model limitations.
 - For credible component faults and foreseeable misuse, what can still supply energy?
   Can the unit stop safely? Distinguish isolated loss of function from hazardous heating,
-  secondary damage and failures that share a design or assembly cause.
+  contained board loss and failures that share a design or assembly cause.
+  What evidence bounds harm? Which exposure starts at fabrication, supervised
+  bring-up or unattended operation?
 - Does each safeguard preserve normal operation across tolerances, including startup,
   peak demand and recovery? Identify any departure from the manufacturer's recommended
   circuit and compare the protection and operating margins with that baseline.

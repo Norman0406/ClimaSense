@@ -52,7 +52,8 @@
 5. Separate order, first-power and commissioning prerequisites. Preserve each
    downstream restriction. Require independent evidence before moving a hold
    to a later stage. Do not demand a prototype observation before manufacture
-   when a safe, bounded later check can settle it. Do not defer credible damage.
+   when a safe, bounded later check can settle it. Keep unresolved hazards
+   and material board-loss decisions on hold under the prototype policy.
 
 ## Verify and correct
 
@@ -141,7 +142,9 @@ For each proposed external stop, separate the earliest irreversible loss:
   the batch or require a PCB revision, resolve that exposure before manufacture.
 - **Commissioning** covers remaining use, configuration, installation and
   release checks only after safe bring-up is independently established.
+  Separate supervised checks from unattended release within this stage.
   Name the enforced restriction, expected evidence, stop and fallback.
+  A successful supervised test alone cannot clear unattended operation.
 
 Track each ID separately in the report. Use the earliest applicable stage
 for a group. A later restriction may remain open during order preparation
