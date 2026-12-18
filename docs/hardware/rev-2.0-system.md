@@ -1,6 +1,6 @@
 # Rev 2.0 system limits and digital interface audit
 
-**Hold design · 17 December 2026.** The [full pre-order review](rev-2.0-preorder-check-2026-12-16.md)
+**Hold design · 18 December 2026.** The [full pre-order review](rev-2.0-preorder-check-2026-12-16.md)
 covers candidate `1dd4dc9bba14c0846a867d000f4fef122242ccec`. The stored and full
 [routes differ](rev-2.0-preorder-evidence-2026-12-16.md#identity-of-the-two-routes).
 Use the [source index](rev-2.0-preorder-evidence-2026-12-16.md#primary-document-index),
@@ -10,6 +10,13 @@ Use the [source index](rev-2.0-preorder-evidence-2026-12-16.md#primary-document-
 with this register. The [order status](current-status.md) and [owner decisions](../decisions.md)
 remain separate. Both [fault paths](../images/rev-2.0/preorder-2026-12-16/fault-paths.svg)
 could affect both planned prototypes. No physical fault was observed.
+
+The [18 December fabrication evidence](rev-2.0-review-fix-2026-12-18.md#alternatives-and-remaining-limits)
+adds the J1 slot and post fits, U8 mask tolerance, C42/C46 termination and
+charging comparison, U13 storage tradeoff and heater cutoff limits. Keep
+the original parts pending the linked checks. Detailed source comparisons
+remain in the local engineering checkpoint under alternatives-ac441bf
+in the comparison files with corrections in checks.md.
 
 ## What to optimize first
 

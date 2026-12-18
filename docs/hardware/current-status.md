@@ -6,6 +6,13 @@
 out of five PCBs. Leave three bare. Earlier five-unit reviews and acceptances
 describe their original scope. Apply the same conditions to both prototypes.
 
+**18 December · [Fabrication alternatives](rev-2.0-review-fix-2026-12-18.md)**
+
+Keep both assemblies unpowered. Resolve the USB socket drawing, seating and
+solder process first. Neither trial footprint resolves all three. The pressure
+sensor mask and shared electrical limits remain open. No owner decision is
+pending. Fifteen groups still block the full Balanced review.
+
 **17 December · [Two-prototype fabrication reassessment](rev-2.0-review-fix-2026-12-17-fab.md)**
 
 Hold manufacture. The board matches the production files. Resolve the USB
