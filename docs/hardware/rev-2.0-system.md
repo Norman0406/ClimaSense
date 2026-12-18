@@ -1676,6 +1676,84 @@ specification. They do not establish physical timing or fault interruption.
   can detect idle starvation. [Panic restart](https://github.com/espressif/esp-idf/blob/v6.1.1/components/esp_system/port/panic_handler.c#L319)
   does not establish gate release. No independent shutdown deadline.
 
+#### Switched booster fault reassessment · a828f60
+
+Keep Q2. It interrupts the old idle feed. [P6](rev-2.0-unpowered.md)
+screens an existing Q1 short. Neither catches a new short during refresh.
+[BUSY](../../firmware/components/display/src/ssd1680.cpp#L116) can wait
+250 ms for assertion or 5/15 s plus 1 s for idle. A failed sequence
+requests off and blocks retries until reset. No current sensing by firmware.
+
+- ngspice DC fault loop only, same Level 1 Q2 and gate model as the
+  [switch study](#discrete-booster-switch-and-three-wire-spi-on-18-december-2026).
+  80 mΩ feed, 34.3 mΩ tracks, C25 4.7 µF, L2 47 µH, R19 2.2 Ω.
+  Enable at 1 ms, impose 0.1 Ω across Q1 at 20 ms, release at 270 ms.
+  Omit panel drive, pump loads, saturation, heating and supply foldback.
+  Sweep |Vth| 0.5/1.3 V with 3.0 V and 579 mΩ winding, then 3.3/3.463 V
+  and 445 mΩ. R19 sees 2.06–3.07 W, 0.51–0.77 J before release,
+  then >0.50 W for another 11–29 ms. Halving 5 µs steps at the highest
+  power changed energy by <0.1%. Substituting 85 mΩ for Q2 in V/ΣR
+  gives 0.975–1.176 A vs 0.967–1.181 A simulated.
+- [Vishay 20043 p.5](https://www.vishay.com/docs/20043/crcwhpe3.pdf#page=5)
+  green 0805-HP single-pulse curve reads ~1.2 W at 250 ms.
+  At the 3.3 V example (~2.75 W) it crosses near 45–50 ms. Negligible
+  average, <1000 pulses, voltage within limit. This is a resistance-change
+  criterion, not a damage timer. No fault rate or measured temperature.
+  Keep the active fault open. No CPU hang or second switch fault required.
+
+**Independent assessment, a828f60, two assemblies.** No systematic Q1
+failure identified. The panel calls for the fitted transistor. At the
+20 V setting, 20.5 V plus 0.43 V leaves 9.07 V before ringing against
+[30 V](https://www.vishay.com/docs/63399/si1308edl.pdf#page=1).
+No measured peak. Reviewer recommends unchanged fabrication with powered
+qualification held. At 3.3 V with an ideal Q1 short, ignoring feed loss,
+3.3/(2.2 + 0.445 to 0.579 + 0.085) gives 1.15-1.21 A, 2.92-3.21 W
+in R19. A stuck BUSY can allow about 16.3 s before the release request.
+This is conditional exposure, not measured heat or a cutoff guarantee.
+Keep Q2 and omit the proposed detector. Retain the active-fault hold
+under [policy](review-policy.md#proportionate-fault-protection).
+The proposed powered scope checks are unavailable and normal waveforms
+alone cannot establish safe interruption. Closure needs evidence that
+secondary damage is bounded or a verified means to interrupt the fault.
+
+#### Sustained current at R19 — a828f60
+
+Study only. Keep the existing board. R19 goes to J5.3 and the diagnostic
+pad, with no MCU current input. Q2 is commanded through R49. A raw RC
+cannot force it off against GPIO20 and hold the fault after current stops.
+
+- [TI TLV4041R5DBVR pp.2,6–7,16,23,26](https://www.ti.com/lit/ds/symlink/tlv4041.pdf#page=6)
+  push-pull SOT-23. Rising 490–510 mV, falling 470.4–489.6 mV at 1.8/5 V
+  over temperature. POR drives low, 500 µs startup and 360 ns delay typical.
+  Swing within 100 mV at 200 µA uses 5 V. Check at 3.3 V separately.
+  [SN74LVC1G97 pp.9,11,14](https://www.ti.com/lit/ds/symlink/sn74lvc1g97.pdf#page=11)
+  Schmitt OR (Fig. 7-7) takes fault and active-low request with new pull-up.
+  Output actively drives R49 both ways. Include 100 nF supply bypass per IC.
+  Two ICs, three resistors and three capacitors. No routing or sourcing check.
+- R19 high via 33 kΩ to sense input, 100 nF to ground and 100 kΩ positive
+  feedback. τ = 2.48 ms. Trip at (0.5 × 1.33)/2.2 = 302 mA sustained.
+  With ±1.6% tap resistors, ±1% R19, 0–100 mV low output and threshold
+  corners, 277–314 mA illustrative. High output feeds back ~0.82 V at
+  3.3 V with zero sensed current. Power cycling can clear the latch.
+- ngspice uses the preceding Q2 model, ideal logic, smoothed 0.5 V comparator
+  with 1 kΩ/520 pF output proxy. Add D2–4 (Is 1 µA, N 1.2, Rs 0.12 Ω),
+  C26 0.761 µF, 0.306 µF/200 kΩ per rail. 35 imposed 9 µs pulses every
+  25 µs via 0.15 Ω from 11 ms. At 11.9 ms add 0.1 Ω across Q1. At 3.3 V
+  and 0.9 V threshold magnitude, trip in 0.73 ms, R19 below 0.50 W in
+  2.06 ms, 5.32 mJ total through 25 ms. At 3.463 V, 0.5 V magnitude,
+  +25% timing and gate C, 510 mV and high tap ratio, 3.36 ms and 9.48 mJ.
+  Halving 0.2 µs steps reproduced both latter results within 0.1%.
+- **Incomplete protection.** 7 Ω tripped at 5.47 ms nominal but missed
+  at 3 V, 579 mΩ winding and high trip corner. 10 Ω missed nominally
+  (~0.65 W in Q1). C25 and rectifier faults can bypass R19 entirely.
+  The 35-pulse example reached +19.13 V before the fault. A 220 nF,
+  22 kΩ feedback version barely changed that burst but missed 7 Ω.
+  Isolated 20 µs on every 25 µs at 3.3 V, 47 µH, 3.014 Ω gives 383 mA
+  mean and 494 mW in R19 from zero current each cycle. A sustained train
+  could trip the lower setting. Neither pattern is a guaranteed panel load.
+  Power ramps, latch retention, actual drive after cutoff and safe operating
+  area remain unqualified. No evidence of a physical failure or safe trip.
+
 #### Firmware-controlled booster isolation on 18 December 2026
 
 Study only. Gate the 3.3 V feed to C25 and L2 together. Leave panel logic
