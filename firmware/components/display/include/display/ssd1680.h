@@ -26,7 +26,7 @@
 namespace display {
 
 enum class PanelError : uint8_t {
-    PowerUnknown,  // activation attempted, shutdown sequence incomplete
+    PowerUnknown,  // activation attempted, shutdown sequence incomplete (see Ssd1680::failed_step)
     Bus,      // the SPI driver refused a transfer
     Timeout,  // BUSY stayed high: no panel plugged in, or the controller hangs
 };
@@ -60,6 +60,10 @@ public:
     // Shows `picture` with a partial refresh. `shown` must be the picture on the panel now.
     PanelResult show_partial(const Frame &picture, const Frame &shown);
 
+    // After PanelError::PowerUnknown: the step of the update sequence that failed, for the log.
+    // Empty before the first such failure.
+    const char *failed_step() const { return failed_step_; }
+
 private:
     PanelResult start(uint8_t border);
     PanelResult write_ram(uint8_t command, const Frame &picture);
@@ -67,6 +71,7 @@ private:
     PanelResult send(uint8_t command, std::initializer_list<uint8_t> data = {});
 
     PanelBus &bus_;
+    const char *failed_step_ = "";
 };
 
 }  // namespace display

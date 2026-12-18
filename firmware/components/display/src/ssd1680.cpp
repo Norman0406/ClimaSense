@@ -109,19 +109,27 @@ PanelResult Ssd1680::update(uint8_t sequence, uint32_t timeout_ms)
         return r;
     }
     // Even a failed SPI transfer might have delivered the activation command.
-    // SSD1680 pp.24,28: activation asserts BUSY, completion releases it and
+    // SSD1680 pp.22,24: activation asserts BUSY, completion releases it and
     // sleep holds it high until reset. A stuck-low line must not look like success.
     // Reserve 0.5 s of the 2 s startup slack for the two assertions. This
     // is a firmware deadline, not a guaranteed controller response time.
     constexpr uint32_t kAssertTimeoutMs = 250;
     // Allow one extra reset-timeout window for a late BUSY release within
     // the 20 s startup budget. Never repeat activation or sleep blindly.
-    if (!send(kMasterActivation) || !bus_.wait_busy(kAssertTimeoutMs) ||
-        (!bus_.wait_idle(timeout_ms) && !bus_.wait_idle(kResetTimeoutMs)) ||
-        !send(kDeepSleepMode, {0x01}) || !bus_.wait_busy(kAssertTimeoutMs)) {
-        return std::unexpected(PanelError::PowerUnknown);
+    if (!send(kMasterActivation)) {
+        failed_step_ = "activation command not sent";
+    } else if (!bus_.wait_busy(kAssertTimeoutMs)) {
+        failed_step_ = "BUSY not high after activation";
+    } else if (!bus_.wait_idle(timeout_ms) && !bus_.wait_idle(kResetTimeoutMs)) {
+        failed_step_ = "BUSY not released after the refresh";
+    } else if (!send(kDeepSleepMode, {0x01})) {
+        failed_step_ = "sleep command not sent";
+    } else if (!bus_.wait_busy(kAssertTimeoutMs)) {
+        failed_step_ = "BUSY not high after the sleep command";
+    } else {
+        return {};
     }
-    return {};
+    return std::unexpected(PanelError::PowerUnknown);
 }
 
 PanelResult Ssd1680::show_full(const Frame &picture)

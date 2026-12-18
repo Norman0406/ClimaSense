@@ -36,12 +36,8 @@ const PinMap &pins();
 // the sensors need their start-up time (SCD41: 1 s) before the first command.
 // ESP_ERR_NOT_SUPPORTED on a board whose ID is not known.
 esp_err_t set_sensor_rail(bool on);
-// Refuse both optional enables until reset, including automatic recovery.
-// Normal off commands still work while the owners release their peripherals.
-void block_load_enables();
-// Emergency heater or panel deadline. False if any GPIO operation failed.
-enum class CutoffReason { HeaterDeadline, PanelFault };
-bool inhibit_sensor_rail(CutoffReason reason);
+// Emergency heater deadline. False if any GPIO operation failed.
+bool inhibit_sensor_rail();
 // Published before emergency isolation. Latched until reset, independent of GPIO success.
 bool sensor_cutoff_requested();
 // ESP32-C6 timer interrupt. No driver calls or locks while flash may be unavailable.

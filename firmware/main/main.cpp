@@ -388,36 +388,8 @@ board::Rgb mode_colour(settings::LedMode mode)
 bool g_rail_reply_pending = false;
 bool g_pending_refresh = false;
 
-// A runtime refresh can also lose confirmation of shutdown. This sheds
-// optional loads through their normal owners. The panel has no power gate.
-void handle_display_power_fault()
-{
-    static bool requested = false;
-    if (display::startup() != display::Startup::PowerUnknown) {
-        return;
-    }
-    if (!requested) {
-        sensors::set_sensor_rail(false);
-        ESP_LOGE(kTag, "panel shutdown uncertain, requesting sensor and radar shutdown");
-    }
-    // A failed pin release can leave the 5 V output enabled. Keep requesting
-    // off while it remains commanded on, without flooding the log.
-    if (!requested || board::radar_supply_on()) {
-        const esp_err_t err = board::set_radar_supply(false);
-        if (!requested && err != ESP_OK) {
-            ESP_LOGE(kTag, "radar shutdown failed: %s", esp_err_to_name(err));
-        }
-    }
-    requested = true;
-}
-
 void publish_rail_result()
 {
-    if (display::startup() == display::Startup::PowerUnknown) {
-        telemetry::publish_rails(settings::config_result_json("failed", {}, {}, "display power uncertain"));
-        g_rail_reply_pending = false;
-        return;
-    }
     if (sensors::rail_fault()) {
         telemetry::publish_rails(settings::config_result_json("failed", {}, {}, "sensor rail fault, check board"));
         g_rail_reply_pending = false;
@@ -459,11 +431,6 @@ void handle_rails_request(const telemetry::RailsRequest &request, bool board_kno
         const settings::ConfigError &first = command.error().front();
         ESP_LOGW(kTag, "rail command over MQTT refused: %s %s", first.field.c_str(), first.message.c_str());
         telemetry::publish_rails(settings::config_result_json("refused", {}, command.error()));
-        return;
-    }
-    if (display::startup() == display::Startup::PowerUnknown &&
-        (command->sensors.value_or(false) || command->radar.value_or(false) || command->display_refresh)) {
-        telemetry::publish_rails(settings::config_result_json("refused", {}, {}, "display power uncertain"));
         return;
     }
     if (sensors::rail_fault() && (command->sensors || command->qwiic.value_or(false) ||
@@ -686,17 +653,18 @@ extern "C" void app_main()
         // cycle with charging the sensor and radar rails or starting the radio.
         // Reset, activation, refresh, late release and sleep waits allow 18.5 s total. Use the
         // configured 20 s task watchdog interval as an outer bound for a stalled bus.
+        // A display that fails here is given up by its own task; the board starts without it.
         const int64_t deadline = esp_timer_get_time() + CONFIG_ESP_TASK_WDT_TIMEOUT_S * 1000000LL;
         while (display::startup() == display::Startup::Pending) {
             if (esp_timer_get_time() >= deadline) {
-                ESP_LOGE(kTag, "display task stalled, leaving radio and sensors off");
-                return;
+                ESP_LOGE(kTag, "display: first refresh not finished after %d s, starting without waiting for it",
+                         CONFIG_ESP_TASK_WDT_TIMEOUT_S);
+                break;
             }
             vTaskDelay(pdMS_TO_TICKS(20));
         }
         if (display::startup() == display::Startup::PowerUnknown) {
-            ESP_LOGE(kTag, "display shutdown uncertain, leaving radio and sensors off");
-            return;
+            ESP_LOGE(kTag, "display fault, starting without the display");
         }
     } else if (err != ESP_ERR_NOT_SUPPORTED) {
         ESP_LOGE(kTag, "display not started: %s", esp_err_to_name(err));
@@ -810,7 +778,6 @@ extern "C" void app_main()
     for (;;) {
         esp_task_wdt_reset();
         const int64_t now = esp_timer_get_time();
-        handle_display_power_fault();
         if (now >= next_heartbeat) {
             // Stack: the least this task has had left since it started (bytes in ESP-IDF), so the
             // first line already covers the start-up (ota::init reads flash with a large frame).
@@ -934,6 +901,7 @@ extern "C" void app_main()
         status.broker_configured = telemetry::mqtt_configured(mqtt.value);
         status.broker_connected = telemetry::connected();
         status.sensors_working = board_known && sensors::working();  // unknown board: no sensors
+        status.display_working = display::startup() != display::Startup::PowerUnknown;
         const bool asked = now < show_status_until;
         shown = board::shown_status(status, device.value.status_led, asked);
         if (send_flash) {

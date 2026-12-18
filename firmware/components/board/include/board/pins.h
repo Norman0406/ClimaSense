@@ -92,8 +92,8 @@ inline constexpr PinMap kPinsRev1_0{
 // and UART0 dropped (decided 2026-12-06). Re-assigned on 2026-12-07 so that the board can be routed
 // (docs/hardware/rev-2.0.md, "Pin map"): every line to the sensor island leaves the module's lower
 // pin row (MIC_SCK IO4, MIC_SD IO5, MIC_WS IO0, SENS_EN IO1 until 2026-12-08, IO8 since), the
-// display's RST and BUSY take IO10 and IO11, its MOSI, SCK, CS and DC and the Qwiic lines the upper
-// row. On 2026-12-09 the Qwiic port gave way to the radar module: its bus pins carry the radar's
+// display's RST and BUSY took IO10 and IO11 then (IO8 and IO6 now, see the map below), its MOSI,
+// SCK, CS and DC and the Qwiic lines the upper row. On 2026-12-09 the Qwiic port gave way to the radar module: its bus pins carry the radar's
 // serial lines (IO18 out, IO19 in) and QWIIC_EN's IO3 is RADAR_EN. Since 2026-12-08 IO1 (ADC1 channel 1) reads the USB-C source's current advertisement and
 // SENS_EN was on IO8 until 2026-12-09; since then (sensor rail off by default) SENS_EN is on IO10,
 // held low by R21, and the panel's reset on IO8, held high by R8 (and the strapping pin high, as before). The console is on USB

@@ -20,8 +20,11 @@ supply (+3V3_SENS, SGP_VDD) differently on the island. 610 host tests and the
 ESP-IDF 6.1.1 build passed in CI on `8650fc9`. Two blind reviews (circuit,
 firmware interface) and an independent change comparison found no material
 issue: [keep the change](rev-2.0-system.md#independent-review-of-the-display-change-on-8650fc9).
-Open from it, firmware only: one BUSY fault at the first refresh stops
-start-up without radio, sensors or updates. No physical measurement. SHORT is an accepted risk. The rest of PANEL and every
+Its one firmware finding is closed: a refresh the controller does not confirm
+(BUSY) now gives up the display only. The log names the failed step, the status
+LED flashes red twice every 3 s, and sensors, radio and updates carry on, at
+start-up too. The load shedding behind the old behaviour is removed. 607 host
+tests and a local ESP-IDF 6.1.1 build passed. Not run on a board. No physical measurement. SHORT is an accepted risk. The rest of PANEL and every
 other hold keep their dispositions until the next review. No freeze, power or
 order clearance.
 

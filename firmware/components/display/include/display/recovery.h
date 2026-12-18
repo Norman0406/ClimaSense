@@ -30,20 +30,4 @@ private:
     int64_t retry_at_ = 0;
 };
 
-enum class ShutdownAction { Wait, Complete, Isolate };
-
-// Allow the 1 s sensor task one tick to notice the request and one to
-// release the bus and microphone. A failed owner cannot make progress.
-constexpr ShutdownAction shutdown_action(int64_t elapsed_us, bool owner_failed, bool acknowledged_off,
-                                         bool sensors_on, bool radar_on)
-{
-    if (owner_failed) {
-        return ShutdownAction::Isolate;
-    }
-    if (acknowledged_off && !sensors_on && !radar_on) {
-        return ShutdownAction::Complete;
-    }
-    return elapsed_us >= 2'000'000 ? ShutdownAction::Isolate : ShutdownAction::Wait;
-}
-
 }  // namespace display

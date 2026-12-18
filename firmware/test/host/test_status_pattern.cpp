@@ -62,8 +62,10 @@ TEST(StatusPick, NoBrokerConfiguredIsNotAFault)
 TEST(StatusPick, EachProblemOnItsOwn)
 {
     StatusInputs in = all_well();
+    in.display_working = false;
+    EXPECT_EQ(pick_status(in), Status::DisplayFault);
     in.sensors_working = false;
-    EXPECT_EQ(pick_status(in), Status::SensorFault);
+    EXPECT_EQ(pick_status(in), Status::SensorFault);  // the sensors matter more than the display
 
     in = all_well();
     in.broker_connected = false;
@@ -113,6 +115,7 @@ TEST(StatusLed, ColoursOfTheStatuses)
     EXPECT_TRUE(same(status_led(Status::NoWifi, 0, false).colour, board::colour::kYellow));
     EXPECT_TRUE(same(status_led(Status::NoBroker, 0, false).colour, board::colour::kYellow));
     EXPECT_TRUE(same(status_led(Status::SensorFault, 0, false).colour, board::colour::kRed));
+    EXPECT_TRUE(same(status_led(Status::DisplayFault, 0, false).colour, board::colour::kRed));
 }
 
 TEST(StatusLed, EveryPatternStartsLit)
@@ -137,6 +140,7 @@ TEST(StatusLed, FlashCountsTellTheConnectionProblemsApart)
     EXPECT_EQ(flashes(Status::NoWifi, 3000), 1);
     EXPECT_EQ(flashes(Status::NoBroker, 3000), 2);
     EXPECT_EQ(flashes(Status::SensorFault, 3000), 1);
+    EXPECT_EQ(flashes(Status::DisplayFault, 3000), 2);
     EXPECT_EQ(flashes(Status::Updating, 1000), 5);
 }
 
@@ -203,6 +207,7 @@ TEST(StatusShown, SendFlashOnlyWithTheLedOnAndOverQuietPatterns)
 {
     EXPECT_TRUE(shows_send_flash(Status::Ok, true));
     EXPECT_TRUE(shows_send_flash(Status::SensorFault, true));
+    EXPECT_TRUE(shows_send_flash(Status::DisplayFault, true));
     EXPECT_FALSE(shows_send_flash(Status::Ok, false));
     for (const Status s : {Status::NoBroker, Status::NoWifi, Status::Setup, Status::Updating}) {
         EXPECT_FALSE(shows_send_flash(s, true)) << board::to_string(s);

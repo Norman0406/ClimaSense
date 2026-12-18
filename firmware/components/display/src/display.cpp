@@ -16,7 +16,6 @@
 #include "display/refresh_policy.h"
 #include "display/ssd1680.h"
 #include "esp_panel_bus.h"
-#include "sensors/sensor_task.h"
 
 namespace display {
 
@@ -58,31 +57,6 @@ const char *to_string(ScreenKind kind)
     case ScreenKind::Update: return "update";
     }
     return "?";
-}
-
-// The app requests an orderly stop. Supervise it here, independently of
-// both the app and sensor task. No more SPI transactions after this fault.
-void supervise_shutdown(int64_t started)
-{
-    for (;;) {
-        const auto action = shutdown_action(esp_timer_get_time() - started, sensors::rail_fault(),
-                                            sensors::sensor_rail_applied(false), board::sensor_rail_on(),
-                                            board::radar_supply_on());
-        if (action == ShutdownAction::Complete) {
-            return;
-        }
-        if (action == ShutdownAction::Isolate) {
-            if (!board::inhibit_sensor_rail(board::CutoffReason::PanelFault)) {
-                ESP_LOGE(kTag, "optional supply isolation failed, retrying");
-                do {
-                    vTaskDelay(pdMS_TO_TICKS(100));
-                } while (!board::inhibit_sensor_rail(board::CutoffReason::PanelFault));
-            }
-            ESP_LOGE(kTag, "optional supplies forced off until reset");
-            return;
-        }
-        vTaskDelay(pdMS_TO_TICKS(20));
-    }
 }
 
 void task(void *)
@@ -129,15 +103,14 @@ void task(void *)
         const PanelResult result =
             full ? g_panel.show_full(g_canvas.frame()) : g_panel.show_partial(g_canvas.frame(), g_shown_frame);
         // All update sources, including manual refresh and retries, converge here.
+        // Only the display is given up: the rest of the board carries on (docs/decisions.md,
+        // "Rev 2.0 display circuit by the maker's reference").
         if (!result && result.error() == PanelError::PowerUnknown) {
-            const int64_t fault_at = esp_timer_get_time();
-            board::block_load_enables();
             g_working = false;
-            const auto previous = g_startup.exchange(Startup::PowerUnknown);
-            if (previous == Startup::Ready) {
-                supervise_shutdown(fault_at);
-            }
-            ESP_LOGE(kTag, "panel shutdown uncertain, no further refresh until reset");
+            g_startup = Startup::PowerUnknown;
+            ESP_LOGE(kTag, "panel: %s during a %s refresh after %" PRIu32 " ms; no further refresh until restart",
+                     g_panel.failed_step(), full ? "full" : "partial",
+                     static_cast<uint32_t>((esp_timer_get_time() - started) / 1000));
             for (;;) {
                 ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
             }

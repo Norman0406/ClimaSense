@@ -37,15 +37,17 @@ void show(const Screen &screen);
 // rails"). Does nothing before start() or without a working display. Thread-safe.
 void refresh_full();
 
-// True on a board with a display whose panel has not been given up (shutdown uncertain or three setup attempts failed in a
+// True on a board with a display whose panel has not been given up (a refresh that did not end, or three setup attempts failed in a
 // row): false before start(), on a board without display lines, and from then on with no panel
 // plugged in, which is known about two minutes after the start. Settings that only make sense
 // with a display are offered while this is true. Thread-safe.
 bool working();
 
-// A missing panel times out before activation and does not block startup.
-// PowerUnknown can also replace Ready after any subsequent refresh and
-// remains latched for this boot.
+// The first refresh attempt: Pending until it has ended, however it ended. A missing panel
+// times out before activation and counts as Ready. PowerUnknown is a refresh that was started
+// and whose end the controller did not confirm (BUSY): the display is given up, the rest of the
+// board carries on, and the status LED shows a display fault. It can also replace Ready after
+// any later refresh and stays for this boot.
 enum class Startup { Pending, Ready, PowerUnknown };
 Startup startup();
 

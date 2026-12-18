@@ -527,7 +527,7 @@ HeaterShutdown g_heater_shutdown;
 
 void trip_heater_cutoff()
 {
-    if (!board::inhibit_sensor_rail(board::CutoffReason::HeaterDeadline)) {
+    if (!board::inhibit_sensor_rail()) {
         // This also runs from a restart handler. Do not block on logging.
         g_rail_fault = true;
     }

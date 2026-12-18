@@ -503,20 +503,6 @@ TEST(DisplayRecovery, ManualRequestAndNewScreenWaitForEachFailureDeadline)
     }
 }
 
-TEST(DisplayRecovery, ShutdownNeedsOwnerAcknowledgementAndBothCommandsOff)
-{
-    using display::shutdown_action;
-    using display::ShutdownAction;
-    EXPECT_EQ(shutdown_action(0, false, true, false, false), ShutdownAction::Complete);
-    EXPECT_EQ(shutdown_action(0, true, false, true, false), ShutdownAction::Isolate);
-    EXPECT_EQ(shutdown_action(0, true, true, false, false), ShutdownAction::Isolate);
-    EXPECT_EQ(shutdown_action(1'999'999, false, false, false, false), ShutdownAction::Wait);
-    EXPECT_EQ(shutdown_action(2'000'000, false, false, false, false), ShutdownAction::Isolate);
-    EXPECT_EQ(shutdown_action(2'000'000, false, true, true, false), ShutdownAction::Isolate);
-    EXPECT_EQ(shutdown_action(2'000'000, false, true, false, true), ShutdownAction::Isolate);
-    EXPECT_EQ(shutdown_action(2'000'000, false, true, false, false), ShutdownAction::Complete);
-}
-
 TEST(DisplayRefresh, TheRefreshIntervalIsTheOneGiven)
 {
     Values changed = usual_values();
@@ -723,6 +709,7 @@ TEST(DisplaySsd1680, NoPanelIsATimeoutBeforeAnythingIsSent)
     const PanelResult result = panel.show_full(picture.frame());
     ASSERT_FALSE(result);
     EXPECT_EQ(result.error(), PanelError::Timeout);
+    EXPECT_STREQ(panel.failed_step(), "");
     EXPECT_EQ(bus.log, (std::vector<std::string>{"reset", "wait 1000"}));
 }
 
@@ -738,6 +725,8 @@ TEST(DisplaySsd1680, MissingBusyAssertionOrSleepConfirmationFailsClosed)
                                      : panel.show_partial(picture.frame(), picture.frame());
             ASSERT_FALSE(result);
             EXPECT_EQ(result.error(), PanelError::PowerUnknown);
+            EXPECT_STREQ(panel.failed_step(),
+                         missing == 0 ? "BUSY not high after activation" : "BUSY not high after the sleep command");
             EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "20"), 1);
             EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "10 01"), missing);
             EXPECT_EQ(bus.log.back(), "busy 250");
@@ -754,6 +743,7 @@ TEST(DisplaySsd1680, BusyAfterActivationBlocksStartupWithoutSendingSleep)
     const PanelResult result = panel.show_full(picture.frame());
     ASSERT_FALSE(result);
     EXPECT_EQ(result.error(), PanelError::PowerUnknown);
+    EXPECT_STREQ(panel.failed_step(), "BUSY not released after the refresh");
     EXPECT_EQ(bus.log.back(), "wait 1000");
 }
 
@@ -779,6 +769,7 @@ TEST(DisplaySsd1680, UncertainActivationOrSleepBlocksFurtherRefresh)
         const auto result = panel.show_partial(picture.frame(), picture.frame());
         ASSERT_FALSE(result);
         EXPECT_EQ(result.error(), PanelError::PowerUnknown);
+        EXPECT_STREQ(panel.failed_step(), command == 0x20 ? "activation command not sent" : "sleep command not sent");
     }
 }
 

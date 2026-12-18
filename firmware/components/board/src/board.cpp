@@ -39,12 +39,11 @@ constexpr uint32_t kIdSettleUs = 100;
 Revision g_revision = Revision::Unknown;
 const PinMap *g_pins = &kPinsUnknown;
 std::atomic<bool> g_sensor_rail_on{false};
-LoadInterlock g_loads;
 // Keep interrupt-side publication to a single native store. GPIO holds
 // protect against work already in flight when the interrupt arrives.
 uint32_t g_heater_trip = 0;
 bool heater_tripped() { return __atomic_load_n(&g_heater_trip, __ATOMIC_ACQUIRE) != 0; }
-bool enables_blocked() { return heater_tripped() || g_loads.blocked(); }
+bool enables_blocked() { return heater_tripped(); }
 portMUX_TYPE g_enable_lock = portMUX_INITIALIZER_UNLOCKED;
 int64_t g_sensor_rail_on_since_us = 0;
 bool g_qwiic_rail_on = false;
@@ -363,13 +362,6 @@ Revision revision() { return g_revision; }
 
 const PinMap &pins() { return *g_pins; }
 
-void block_load_enables()
-{
-    portENTER_CRITICAL(&g_enable_lock);
-    g_loads.block();
-    portEXIT_CRITICAL(&g_enable_lock);
-}
-
 namespace {
 
 // The last permission check and the GPIO write must be indivisible with
@@ -386,23 +378,6 @@ esp_err_t drive_enable(int pin, bool on, std::atomic<bool> &state)
     }
     portEXIT_CRITICAL(&g_enable_lock);
     return err;
-}
-
-bool isolate_pin(int pin)
-{
-    if (pin == kNoPin) {
-        return true;
-    }
-    // On this single-core target no task may reconfigure the pad between
-    // parking it and holding that configuration.
-    portENTER_CRITICAL(&g_enable_lock);
-    const bool parked = g_revision == Revision::R2_0 && is_mic_clock(pin)
-                            ? hold_low_unreserved(pin) == ESP_OK
-                            : gpio_set_direction(gpio(pin), GPIO_MODE_INPUT) == ESP_OK &&
-                                  gpio_set_pull_mode(gpio(pin), GPIO_FLOATING) == ESP_OK;
-    const bool ok = parked && gpio_hold_en(gpio(pin)) == ESP_OK;
-    portEXIT_CRITICAL(&g_enable_lock);
-    return ok;
 }
 
 }  // namespace
@@ -457,44 +432,21 @@ void IRAM_ATTR heater_cutoff_isr(void *)
     REG_SET_BIT(LP_AON_GPIO_HOLD0_REG, signals | enables);
 }
 
-bool sensor_cutoff_requested() { return heater_tripped() || g_loads.forced(); }
+bool sensor_cutoff_requested() { return heater_tripped(); }
 
-bool inhibit_sensor_rail(CutoffReason reason)
+bool inhibit_sensor_rail()
 {
     // A failed heater-off command or a software restart during conditioning
     // must not wait for the timer. Use the same hardware path from task context.
     portENTER_CRITICAL(&g_enable_lock);
-    if (reason == CutoffReason::HeaterDeadline) {
-        heater_cutoff_isr(nullptr);
-        portEXIT_CRITICAL(&g_enable_lock);
-        if (g_revision == Revision::Unknown) {
-            return false;
-        }
-        const uint32_t rails = BIT(g_pins->sens_en) |
-                               (g_pins->radar_en == kNoPin ? 0U : BIT(g_pins->radar_en));
-        return (REG_READ(GPIO_OUT_REG) & rails) == 0 && (REG_READ(LP_AON_GPIO_HOLD0_REG) & rails) == rails;
-    }
-    g_loads.force();
+    heater_cutoff_isr(nullptr);
     portEXIT_CRITICAL(&g_enable_lock);
-    bool isolated = true;
-    for (int pin : {g_pins->i2c_sens_sda, g_pins->i2c_sens_scl, g_pins->mic_sck,
-                    g_pins->mic_ws, g_pins->mic_sd}) {
-        isolated = isolate_pin(pin) && isolated;
-    }
-    // The 3.3 V radar shares SENS_EN. Its serial lines must be safe for
-    // either supply.
-    const bool tx = isolate_pin(g_pins->radar_tx);
-    const bool rx = isolate_pin(g_pins->radar_rx);
-    bool radar_off = g_pins->radar_en == kNoPin;
-    if (!radar_off && tx && rx) {
-        radar_off = drive_enable(g_pins->radar_en, false, g_radar_supply_on) == ESP_OK &&
-                    gpio_hold_en(gpio(g_pins->radar_en)) == ESP_OK;
-    }
-    if (!(isolated && tx && rx)) {
+    if (g_revision == Revision::Unknown) {
         return false;
     }
-    return drive_enable(g_pins->sens_en, false, g_sensor_rail_on) == ESP_OK &&
-           gpio_hold_en(gpio(g_pins->sens_en)) == ESP_OK && radar_off && isolated && tx && rx;
+    const uint32_t rails = BIT(g_pins->sens_en) |
+                           (g_pins->radar_en == kNoPin ? 0U : BIT(g_pins->radar_en));
+    return (REG_READ(GPIO_OUT_REG) & rails) == 0 && (REG_READ(LP_AON_GPIO_HOLD0_REG) & rails) == rails;
 }
 
 esp_err_t set_sensor_rail(bool on)
