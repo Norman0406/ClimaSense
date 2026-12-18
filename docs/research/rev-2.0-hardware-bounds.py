@@ -14,7 +14,7 @@ def verify_bom():
     parts = {ref.strip(): mpn for mpn, refs, *_ in rows for ref in refs.split(",")}
     for refs, part in (
         ("SW1 SW2", "SKRTLBE010"), ("R26 R27", "0402WGF1003TCE"),
-        ("R1 R2", "0402WGF5101TCE"), ("R12 R13", "0402WGF4701TCE"),
+        ("R1 R2", "0402WGF5101TCE"), ("R12 R13", "0402WGF2201TCE"), ("R22", "0402WGF4701TCE"),
         ("R45 R46", "CRCW08051R00FKEAHP"), ("R34 R44", "RT0402BRD07196KL"),
         ("R35", "RT0402BRD07150KL"), ("R36", "0402WGF4302TCE"), ("R37", "0402WGF1002TCE"),
         ("R28 R32", "0402WGF3303TCE"), ("R33", "0402WGF1004TCE"),

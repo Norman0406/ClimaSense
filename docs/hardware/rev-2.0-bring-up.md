@@ -80,7 +80,7 @@ If either board suffers handling damage at any stage, disconnect power and stop 
    | `radar 5 V off (RADAR_EN IO3, ...)` | U13 off |
    | `microphone: SCK IO4 and WS IO0 held low, SD IO5 an input` | |
    | `sensor rail on` | Only after normal admission. Check TP3 and J6.8 near 3.3 V. |
-   | `sensor bus open (I2C, IO11/IO7, 100 kHz)` | Rev 2 must use standard I²C. Stop on LP I²C. Check the five addresses again after a controlled sensor restart. |
+   | `sensor bus open (I2C, IO11/IO7, 275 kHz)` | This is the requested rate. Stop on LP I²C or 100 kHz. Check the five addresses again after a controlled sensor restart. |
    | the five sensors found (SHT45 0x44, SCD41 0x62, SGP41 0x59, BMP581 0x47, VEML6031 0x29) | all five answered at startup. Check live data and errors as well. |
    | `panel: ... no panel plugged in? Display left alone until restart` | expected without a panel |
 

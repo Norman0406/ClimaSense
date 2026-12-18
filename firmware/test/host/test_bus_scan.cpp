@@ -20,6 +20,12 @@ using ::testing::Return;
 
 namespace {
 
+TEST(SensorBus, KeepsLegacyLpSpeedAndUsesFastModeForRev2)
+{
+    EXPECT_EQ(sensors::sensor_bus_hz(true), 100'000u);
+    EXPECT_EQ(sensors::sensor_bus_hz(false), 275'000u);
+}
+
 const I2cResult kAck{};
 const I2cResult kNack = std::unexpected(I2cError::Nack);
 const I2cResult kTimeout = std::unexpected(I2cError::Timeout);

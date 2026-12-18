@@ -2,6 +2,12 @@
 
 **Rev 2.0 · Hold design · Not frozen · Not ordered**
 
+**18 December · [Sensor bus](rev-2.0-system.md#shared-sensor-bus).**
+Rev 2 uses 2.2 kΩ C25879 at R12 and R13 with a 275 kHz firmware request
+for scans, retries and transfers. Keep R22 at 4.7 kΩ. Rev 1 stays at
+100 kHz. Loaded timing and power-loss injection remain unmeasured.
+No order or first-power clearance.
+
 **18 December · [USB input capacitors](rev-2.0-system.md#usb-input-capacitors-on-the-current-board).**
 C42 and C46 beside the USB socket now use 4.7 µF C98192, the same part as
 C45 and C47. The layout is unchanged. The interrupted-charge check passes.

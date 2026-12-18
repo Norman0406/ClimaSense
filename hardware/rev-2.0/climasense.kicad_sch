@@ -20699,7 +20699,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "4.7k"
+		(property "Value" "2.2k"
 			(at 241.3 116.84 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20743,7 +20743,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C25900"
+		(property "LCSC" "C25879"
 			(at 238.76 116.84 0)
 			(hide yes)
 			(show_name no)
@@ -20754,7 +20754,7 @@
 				)
 			)
 		)
-		(property "MPN" "0402WGF4701TCE"
+		(property "MPN" "0402WGF2201TCE"
 			(at 238.76 116.84 0)
 			(hide yes)
 			(show_name no)
@@ -23786,7 +23786,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "4.7k"
+		(property "Value" "2.2k"
 			(at 223.52 116.84 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23830,7 +23830,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C25900"
+		(property "LCSC" "C25879"
 			(at 220.98 116.84 0)
 			(hide yes)
 			(show_name no)
@@ -23841,7 +23841,7 @@
 				)
 			)
 		)
-		(property "MPN" "0402WGF4701TCE"
+		(property "MPN" "0402WGF2201TCE"
 			(at 220.98 116.84 0)
 			(hide yes)
 			(show_name no)

@@ -108,6 +108,12 @@ No hardware measurements, first-power clearance or USB compliance result.
   [U2 §§9.3.9,9.4.6](https://www.ti.com/lit/ds/symlink/tps62932.pdf#page=22)
   folds frequency back near dropout (98% duty, 7 µs on and 140 ns off typical).
   No guaranteed hot dropout from typical switch resistance.
+- **Main converter (U2).** [TPS62932 p.7](https://www.ti.com/lit/ds/symlink/tps62932.pdf#page=7)
+  with RT grounded gives 1.00/1.20/1.35 MHz min/typ/max before foldback.
+  [Table 10-2 p.32](https://www.ti.com/lit/ds/symlink/tps62932.pdf#page=32)
+  names TPS62933. Its 3.3 V, 1.2 MHz, 2.2 µH row gives 30 µF typical,
+  10 µF minimum effective as family guidance only. C2 + C5 total 44 µF
+  nominal. TI calls for loop gain and load-step checks before production.
 - **Loaded socket example.** At 4.50 V on J1 copper, [provisioning](../research/rev-2.0-fuse-budget.py)
   plus divider, 10 mA input bias, 3.463 V stress, 80% efficiency, 45 mΩ U15
   (3 A table point) and 1.5× copper resistance. Iterate input current against
@@ -962,6 +968,29 @@ reels, actual joints and safe first energy remain unverified.
   disarm and re-enable interlocks and a separate reset strategy. No ETM
   or panic hook installed. No physical timing evidence. GAS stays open.
 
+#### Shared supply and interfaces · 26eab72
+
+- [U3 pp.5,11](https://www.sg-micro.com/rect/assets/6bb1abb1-c17e-4934-9e77-2645d4f07767/SGM2210.pdf#page=5)
+  discharges through 95 Ω typical at 2.5 V in, EN low. With 15.214 µF,
+  3.35→0.30 V takes ~3.5 ms ideally. The 1 s deliberate off interval
+  has room. No such bound on sudden loss of input or retained enable.
+- Replayed the [main supply](#combined-main-supply-on-18-december-2026--6fd5ca9)
+  copper model at the 3.868 V falling example. U6 loop loss 33–41 mV
+  with LD2410S, 1.5× copper, 205 mA on either feed and adjacent return.
+  This is DC loss, separate from unloaded ripple. The live gas core feed
+  totals 8.8 mm, no vias. The older 20.1 mm R14 path no longer applies.
+- [U11 Table 6](../../hardware/rev-2.0/build/reference/ICS-43434-v1.2.pdf#page=8)
+  leaves 165 mV clock headroom at 3.386 V high and 3.2505 V local.
+  Earlier reduced-capacitance C30 estimates at 205 mA give 169/158 mV
+  droop for 2/5 µs linear edges. The actual edge, clock high, local return
+  and overshoot are unknown. This is separate from accepted data levels.
+  Keep clocks low through startup, conditioning and commanded rail removal.
+- Both [bus pulls](#shared-sensor-bus) at 2.2 kΩ would add ≤1.66 mA
+  versus 4.7 kΩ at 3.3495 V, −1.6%, both lines low. Main-first loss
+  with an assumed 0.30 V clamp gives 0.32 vs 0.15 mA per line at 1 V
+  rail difference, 1.41 vs 0.66 mA at 3.3495 V. No allowable injection
+  inferred. Check collapse before selecting stronger pulls.
+
 #### Shared sensor supply · 17 December, dbe25b8
 
 - Keep the 300 mA sensor regulator U3 for now. It feeds CO₂, humidity, gas,
@@ -1149,7 +1178,7 @@ reels, actual joints and safe first energy remain unverified.
   and [SGP41 pp.5–8](../../hardware/rev-2.0/build/reference/SGP41.pdf#page=5)
   require a common supply and local core RC. Recommended 4.7 Ω and 1 µF,
   plus 1 µF on the heater. The guide suggests 10 kΩ bus pulls subject to
-  capacitance. Fitted 4.7 kΩ pulls draw ≤1.44 mA together at 3.35 V and −1%.
+  capacitance. The earlier 4.7 kΩ pulls draw ≤1.44 mA together at 3.35 V and −1%.
   [Board](../../hardware/rev-2.0/climasense.kicad_pcb) and fab agree.
   C11 to U7.1 is 1.50 mm of direct copper. The source side of C11
   reaches R14.2 via two vias and 20.1 mm of track. Keep C11 local.
@@ -2671,7 +2700,7 @@ board y 27.13 mm and pegs at 28.20 mm. Do not centre on the plastic body.
 | Temperature and humidity [U5](../../hardware/rev-2.0/build/reference/SHT45.pdf) p.9, address 0x44 | 1.08–3.6 V. Measurement ≤0.5 mA. Supply slew ≤20 V/ms within the specified range. Heater disabled. Its 100 mA upper setting plus the 205 mA CO₂ peak would already exceed 300 mA. Preserve thermal slots and [clean handling](../../hardware/rev-2.0/build/reference/HT_Handling_Instructions_SHTxx.pdf). |
 | CO₂ [U6](../../hardware/rev-2.0/build/reference/SCD41.pdf) pp.4–7, 10, 0x62 | 2.4–5.5 V, 205 mA peak at 3.3 V, 30 mV peak-to-peak unloaded supply ripple. 30 ms power-up condition. I²C reads cannot schedule autonomous pulses. At 3.3 V average maxima are 18/3.5/0.5 mA at 5/30/300 s. V1.7 pp.16, 19, 29 separates ≥2,000 settings writes from calibration history and removes first-shot discard guidance. Allow 500 ms after stopping periodic measurement (§3.6.3). [Handling](../../hardware/rev-2.0/build/reference/Sensirion_CO2_AN_SCD4x_Handling_Instructions.pdf) limits reflow to 245 °C and subsequent operations to 200 °C. Protect the vent. |
 | Gas [U7](../../hardware/rev-2.0/build/reference/SGP41.pdf) pp.5, 12, 0x59 | Both supplies 1.7–3.6 V. At 3.3 V conditioning and measurement averages up to 4.6 and 3.4 mA respectively, not peak guarantees. Fig. 6 supplies pin 1 via R14, pin 5 directly. An 18 Ω shunt at C11 can put [88–103 mW into the 62.5 mW filter resistor](rev-2.0-preorder-evidence-2026-12-16.md#conflict-resolution-and-failure-coverage). Keep the filtered branch, conditioning and [paste restrictions](../../hardware/rev-2.0/build/reference/GAS_AN_SGPxx_HandlingAndAssemblyInstructions_D1.pdf) together. |
-| Pressure [U8](../../hardware/rev-2.0/build/reference/BMP581.pdf) pp.10–13, 0x47 | VDD 1.71–3.6 V, VDDIO 1.08–3.6 V. Both on island supply. Table 4 p.11 gives 100–1000 kHz independent of FIFO. The requested 100 kHz has no margin below nominal. 260 µA peak DC, 10–90% ramp 0.01–10 ms subject to table note. SDO high. [Mounting guide](../../hardware/rev-2.0/build/reference/bst-bmp5xy-hs000.pdf) and exposed copper control standoff. |
+| Pressure [U8](../../hardware/rev-2.0/build/reference/BMP581.pdf) pp.10–13, 0x47 | VDD 1.71–3.6 V, VDDIO 1.08–3.6 V. Both on island supply. Table 4 p.11 gives 100–1000 kHz independent of FIFO. Rev 2 requests 275 kHz. 260 µA peak DC, 10–90% ramp 0.01–10 ms subject to table note. SDO high. [Mounting guide](../../hardware/rev-2.0/build/reference/bst-bmp5xy-hs000.pdf) and exposed copper control standoff. |
 | Microphone [U11](../../hardware/rev-2.0/build/reference/ICS-43434-v1.2.pdf) pp.4–8 | Supply 1.65–3.63 V, Table 5 specifies timing for 1.8 < VDD < 3.3 V. The 0.710 mm port offset is relative to body centre (Figs 13–16). [CPL datum check](rev-2.0-preorder-evidence-2026-12-16.md#installation-interfaces-and-identity) leaves 62.5 µm nominal radial budget. 550 µA maximum high-performance at 1.8 V unloaded cannot bound 3.3 V loaded. 85 pF maximum at 48 kHz. Bottom port, discontinued. Check [assembly](../../hardware/rev-2.0/build/reference/AN-100.pdf), [hole](../../hardware/rev-2.0/build/reference/AN-1003.pdf) and [seal](../../hardware/rev-2.0/build/reference/AN-1124.pdf). |
 | Ambient light [U12](../../hardware/rev-2.0/build/reference/VEML.pdf) pp.1–3, 0x29 | 2.5–3.6 V, active 280 µA typical. 10–400 kHz. Bus and device share supply. Preserve the [optical path](../../hardware/rev-2.0/build/reference/designingveml6031x00.pdf) and temperature isolation. |
 
@@ -2826,9 +2855,69 @@ for connectivity. The values below are electrical comparisons, not guaranteed wa
 
 ### Shared sensor bus
 
+**Timing update · 26eab72.** Supersedes the earlier nominal 100 kHz recommendation.
+[ESP32-C6 TRM pp.898–899](../../hardware/rev-2.0/build/reference/ESP32-C6-TRM-v1.2.pdf#page=899)
+and [IDF 6.1.1](https://github.com/espressif/esp-idf/blob/v6.1.1/components/esp_hal_i2c/esp32c6/include/hal/i2c_ll.h#L114-L137)
+give 40 MHz / (199 + 102 + 98 + 3 + 7) = 97.80 kHz if SCL rises within
+the wait. [Bosch p.11](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp581-ds004.pdf#page=11)
+requires ≥100 kHz. [Discovery](https://github.com/espressif/esp-idf/blob/v6.1.1/components/esp_driver_i2c/i2c_master.c#L1395-L1406)
+requests 100 kHz independently. Rev 2 therefore uses address-only
+[defined operations](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32c6/api-reference/peripherals/i2c.html#i2c-master-execute-customized-transactions)
+at the device speed, including retries.
+
+- [Vishay p.3](https://www.vishay.com/docs/80007/veml6031x00.pdf#page=3)
+  allows Fast-mode hold ≤900 ns and rise ≤300 ns. A 110 kHz request
+  gives 1125 ns hold. At 275 kHz requested, half count 72 gives 261.4 kHz,
+  low/high 1800/975 ns, wait 875 ns, hold 450 ns.
+- SDA/SCL tracks and vias match a42f7a3. Reuse 115 pF illustrative load,
+  50 µA sink, 3.2505 V, R +1.6%. For 4.7/3.3/2.7/2.2 kΩ the 30–70%
+  rise is 559/370/296/236 ns using RC ln[(0.7−x)/(0.3−x)], x = IR/V.
+  With 2.2 kΩ at 145 pF, 298 ns rise and 450 + 418 ns to 70% from low
+  leave little [data-valid margin](../../hardware/rev-2.0/build/reference/UM10204.pdf#page=45).
+  Check ACK, edge timing, recovery and rail loss together. No measured load.
+
+**Implemented on 18 December.** R12/R13 use 2.2 kΩ C25879. R22 remains 4.7 kΩ.
+The [adapter](../../firmware/components/sensors/src/esp_i2c_bus.cpp) reuses one
+address-free handle for Rev 2 probes at 275 kHz requested. Rev 1 retains
+the 100 kHz LP probe. [IDF 6.1.1](https://github.com/espressif/esp-idf/blob/v6.1.1/components/esp_driver_i2c/i2c_master.c#L723-L727)
+can collapse timeout and NACK into INVALID_RESPONSE. A line still low
+after 2 µs stops the scan. A recovered timeout can look like a NACK.
+No measurements.
+
+- [Five addresses and clocks](#shared-clocks-and-fit). [SCD41 p.28](https://sensirion.com/media/documents/48C4B7FB/67FE0194/CD_DS_SCD4x_Datasheet_D1.pdf#page=28)
+  raised the limit to 400 kHz in v1.4. [SHT45 p.9](../../hardware/rev-2.0/build/reference/SHT45.pdf#page=9)
+  allows >390 Ω here. [VEML6031 pp.2,6,8](https://www.vishay.com/docs/80007/veml6031x00.pdf#page=6)
+  illustrates 2.2–4.7 kΩ on the shared supply. The driver sets ALS_CAL after enable.
+- ±1.6%, 50.05 µA adverse leakage per line. At 3.3495 V, sink ≤1.60 mA
+  at zero, pair ≤10.37 mW in the pulls. At 3.2505 V, high margin into
+  3.463 V CPU is 541 mV before offsets. Low limits below still apply.
+  Bosch and Vishay lack paired sink/voltage bounds in the cited tables.
+- At 275 kHz requested, 115/145/163 pF give 236/298/335 ns rise and
+  782/868/920 ns from hold plus release to 70%. At 145 pF CPU high
+  takes 570 ns after release vs 875 ns wait. Nominal bus free 1800 ns
+  vs 1300 required. [NXP Table 11](../../hardware/rev-2.0/build/reference/UM10204.pdf#page=44)
+  also limits ACK valid to 900 ns. Slave delays, falls, coupling and
+  installed load remain open. The 146 pF ceiling includes leakage and drift.
+  At +1% only with zero leakage, [TI pull-up calculation](https://www.ti.com/lit/an/slva689a/slva689a.pdf#page=3)
+  gives 300 ns / (0.8473 × 2222 Ω) ≈159 pF. Neither is the installed load.
+- [Startup and cycling](../../firmware/components/sensors/src/sensor_task.cpp#L934)
+  allow 1 s each way. At 25 V/ms, 145 pF bus lag ≈8 mV vs nominal
+  118 mV at R14/C11. [SGP41 p.7](../../hardware/rev-2.0/build/reference/SGP41.pdf#page=7)
+  gives no separate pin injection limit in Table 5. [C6 pp.16–18,65](../../hardware/rev-2.0/build/reference/ESP32-C6-v1.6.pdf#page=65)
+  shows no default weak pull on GPIO11/MTDO. Hypothetical 45 kΩ pulls
+  from 3.463 V into the disabled island with 95 Ω discharge give 163 mV
+  above the island vs 331 mV with 4.7 kΩ. Keep internal pulls disabled.
+- Main-first sensitivity, 15.214 µF at 3.3495 V, two 0.30 V ideal clamps,
+  no other load or replenishment. Drop main 3.228→0 V in 10–1000 µs.
+  Peak per line 0.62–1.40 mA with 95 Ω discharge, ≤1.41 mA without.
+  Abrupt loss gives 1.45/6.07 µC per line in 5 ms with/without discharge
+  vs 0.70/3.07 µC with 4.7 kΩ. Integrate C dV/dt = −V/Rdis − 2 max(0,V−Vmain−0.3)/R.
+  Retained regulation can extend this. C6 powered input limits do not
+  authorize injection while unpowered. Neither configuration qualifies it.
+
 At equal 3.3 V rails GPIO11 and GPIO7 accept a low up to 0.825 V and require a high of 2.475 V.
 The five [addresses](../../firmware/components/sensors/include/sensors/devices.h) are distinct.
-With 4.7 kΩ ±1.6% each line needs at most 0.725 mA sink at 3.3495 V. The high settles toward
+With 2.2 kΩ ±1.6% each pull draws at most 1.55 mA at 3.3495 V. The high settles toward
 the island voltage. At 3.463 V main and 3.2505 V island the ideal high margin is 653 mV
 before leakage and ground offset. At 3.15 V main and 3.3495 V island, the two tightest
 specified lows leave 128 and 118 mV respectively. Do not substitute the generic 0.4 V bus
@@ -2847,16 +2936,15 @@ A 0.20 × 3.3495 V low would not fit a 0.20 × 3.2505 V threshold on a different
 The light sensor and pull-ups use the same net. Do not split them casually. Clock stretching
 and acknowledgements share the line limits. The ESP output table is high impedance only.
 Its typical 28 mA sink at 0.495 V and strongest drive is reassuring but does not prove VOL
-at every setting. Standard-mode 100 kHz permits 1 µs rise. Worst pull gives 247 pF by
-0.8473 RC. At a hypothetical 100 pF the rise is 405 ns. A change to 400 kHz would reduce
-the ceiling to 74 pF. Actual load is unextracted. SDA/SCL have 213.2/194.9 mm total copper
-and 158.8 mm parallelism reported by the audit. Retain 100 kHz and check all five identities,
+at every setting. Fast mode permits 300 ns rise. At 100 pF the ideal 0.8473 RC rise
+is 189 ns at the high resistance corner. Actual load is unknown. SDA/SCL have 213.2/194.9 mm total copper
+and 158.8 mm parallelism reported by the audit. Check all five identities,
 repeated reads, CRC where available and recovery under concurrent radio, audio and refresh.
 
 **Reset pull removed from SDA.** [C6 table 2-1 and note 5](../../hardware/rev-2.0/build/reference/ESP32-C6-v1.6.pdf)
 give GPIO11 no reset pull. GPIO6's optional MTCK pull formerly produced 0.312 V above the
 off rail at 3.307 V with typical 45 kΩ, R12 and 95 Ω discharge. Without it, aggregate
-injection must stay below 62.8 µA through 4.7 kΩ +1.6% for a 0.30 V difference.
+injection must stay below 134 µA through 2.2 kΩ +1.6% for a 0.30 V difference.
 ESP-IDF 6.1.1 `i2c_common.c` configures standard I²C open drain with pulls disabled
 for this driver. [Rev 2 uses the GPIO matrix](../../firmware/components/sensors/src/sensor_task.cpp).
 Rev 1 retains LP I²C on GPIO6/7. Do not select pad JTAG. [Shutdown](../../firmware/components/board/src/board.cpp)
@@ -3126,7 +3214,7 @@ An independent coil-only calculation integrated the square of V/R × (1 − exp(
 
 ### Shared clocks and fit
 
-- The CO₂ sensor (U6) supports standard and fast operation. [SCD4x v1.7 pp.5–6, 28](https://sensirion.com/media/documents/48C4B7FB/67FE0194/CD_DS_SCD4x_Datasheet_D1.pdf#page=6) gives 0–400 kHz and 30 ms after hard reset at ≥2.25 V. Retain the longer system delay. [BMP581 Table 4 p.11 and §5.6 p.38](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp581-ds004.pdf#page=11) specifies 100–1000 kHz. [SGP41 §4.4](../../hardware/rev-2.0/build/reference/SGP41.pdf#page=12) supports standard and fast, [SHT4x p.11](../../hardware/rev-2.0/build/reference/SHT45.pdf#page=11) includes fast mode plus, [VEML6031 p.3](../../hardware/rev-2.0/build/reference/VEML.pdf#page=3) lists 10–400 kHz. On Rev 2 the [driver](../../firmware/components/sensors/src/esp_i2c_bus.cpp) selects the default XTAL. The [ESP-IDF 6.1.1 divider](https://github.com/espressif/esp-idf/blob/v6.1.1/components/esp_hal_i2c/esp32c6/include/hal/i2c_ll.h#L114-L130) gives 200 clocks per half period at 40 MHz. There is no negative clock tolerance margin against 100 kHz. Requesting 101 kHz gives 198 clocks, about 101.01 kHz. It requires a 300 ns fast-mode rise, about 74 pF at 4.775 kΩ versus 247 pF at 1 µs. Do not increase speed on nominal divider arithmetic alone.
+- The CO₂ sensor (U6) supports standard and fast operation. [SCD4x v1.7 pp.5–6, 28](https://sensirion.com/media/documents/48C4B7FB/67FE0194/CD_DS_SCD4x_Datasheet_D1.pdf#page=6) gives 0–400 kHz and 30 ms after hard reset at ≥2.25 V. Retain the longer system delay. [BMP581 Table 4 p.11 and §5.6 p.38](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp581-ds004.pdf#page=11) specifies 100–1000 kHz. [SGP41 §4.4](../../hardware/rev-2.0/build/reference/SGP41.pdf#page=12) supports standard and fast, [SHT4x p.11](../../hardware/rev-2.0/build/reference/SHT45.pdf#page=11) includes fast mode plus, [VEML6031 p.3](../../hardware/rev-2.0/build/reference/VEML.pdf#page=3) lists 10–400 kHz. On Rev 2 the [driver](../../firmware/components/sensors/src/esp_i2c_bus.cpp) selects the default XTAL. The [ESP-IDF 6.1.1 divider](https://github.com/espressif/esp-idf/blob/v6.1.1/components/esp_hal_i2c/esp32c6/include/hal/i2c_ll.h#L114-L130) gives 72 clocks per half period at 40 MHz with the [new bus settings](#shared-sensor-bus).
 - At the [microphone (U11), Table 5](../../hardware/rev-2.0/build/reference/ICS-43434-v1.2.pdf#page=6) a single-pole 25 ns clock edge through 101.6 Ω permits 112 pF only with zero driver resistance. [C6 TRM pp.976, 1008](../../hardware/rev-2.0/build/reference/ESP32-C6-TRM-v1.2.pdf#page=976) identifies Philips word select timing and input delay selections, without a pin-to-receiver setup bound in those descriptions. Neither the 43 ns estimate nor accepted DC levels qualify timing.
 - [U11 pp.17–19](../../hardware/rev-2.0/build/reference/ICS-43434-v1.2.pdf#page=17) and [AN-1003 p.2](../../hardware/rev-2.0/build/reference/AN-1003.pdf#page=2) distinguish a recommended 0.50 mm bore from a centred 0.25 mm acoustic example. With 0.10 mm relative offset, ideal circle intersection leaves 91.4% of a 0.375 mm port open at 0.50 mm bore and 76.2% at 0.42 mm. No acoustic response or achieved seal follows from that area. At nominal size, four ring prints provide 0.07304 mm³ before transfer. Widening the bore reduces copper and mask margins.
 - Both radar patterns (J6) have 2.54 mm pitch. A hypothetical 0.64 mm square pin in a 1.10 mm hole leaves 97 µm radial budget to its circumscribed circle. For two ideal holes 26.96 or 10.16 mm apart, rotating around their midpoint uses that budget at 0.414° or 1.099° respectively. At 1.02 mm bore these figures fall to 0.244° and 0.648°. These estimates assume ideal geometry. Check known tolerances and verify simultaneous seating on a bare PCB without force.

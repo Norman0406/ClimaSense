@@ -850,18 +850,19 @@ bool open_bus(EspI2cBus &bus)
 {
     // LP I2C only reaches IO6/7. Rev 2 uses IO11/7 via the standard GPIO matrix.
     const bool low_power = board::revision() == board::Revision::R1_0;
+    const uint32_t frequency_hz = sensor_bus_hz(low_power);
     const esp_err_t err = bus.open({
         .port = low_power ? LP_I2C_NUM_0 : I2C_NUM_0,
         .sda = static_cast<gpio_num_t>(board::pins().i2c_sens_sda),
         .scl = static_cast<gpio_num_t>(board::pins().i2c_sens_scl),
-        .frequency_hz = kSensorBusHz,
+        .frequency_hz = frequency_hz,
     });
     if (err != ESP_OK) {
         ESP_LOGE(kTag, "cannot open the sensor bus: %s", esp_err_to_name(err));
         return false;
     }
     ESP_LOGI(kTag, "sensor bus open (%sI2C, IO%d/IO%d, %" PRIu32 " kHz)",
-             low_power ? "LP " : "", board::pins().i2c_sens_sda, board::pins().i2c_sens_scl, kSensorBusHz / 1000);
+             low_power ? "LP " : "", board::pins().i2c_sens_sda, board::pins().i2c_sens_scl, frequency_hz / 1000);
     const auto scan = scan_bus(bus);
     log_scan(scan);
     const auto expected = expected_devices();

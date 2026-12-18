@@ -21,12 +21,17 @@ inline constexpr std::array kSensorBusDevices{kSht45, kBmp58x, kSgp41, kScd41};
 // Revision 2.0 adds the light sensor (board::parts()).
 inline constexpr std::array kSensorBusDevicesWithLight{kVeml6031, kSht45, kBmp58x, kSgp41, kScd41};
 
-// The SCD41 allows at most 100 kHz; the others are faster (the VEML6031X00 up to 400 kHz), so it sets
-// the bus clock.
-inline constexpr uint32_t kSensorBusHz = 100'000;
+// Rev 2 has 2.2 kOhm pulls and a BMP581 with a 100 kHz minimum. The C6 filter
+// and divider reduce the requested rate. SCD4x datasheet v1.7 allows 400 kHz.
+inline constexpr uint32_t kRev1SensorBusHz = 100'000;
+inline constexpr uint32_t kRev2SensorBusHz = 275'000;
 
-// The slowest start-up after the sensor rail comes on: the SCD41 needs up to 1000 ms before it
-// answers on I2C. Nothing on the bus is addressed earlier.
+constexpr uint32_t sensor_bus_hz(bool low_power)
+{
+    return low_power ? kRev1SensorBusHz : kRev2SensorBusHz;
+}
+
+// Keep the full rail settling interval before the first address, including after recovery.
 inline constexpr uint32_t kPowerUpMs = 1000;
 
 }  // namespace sensors

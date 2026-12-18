@@ -43,15 +43,15 @@ private:
     static constexpr int kTimeoutMs = 50;
 
     struct Device {
-        uint8_t address;
+        uint16_t address;
         i2c_master_dev_handle_t handle;
     };
 
-    // The driver needs a handle per device address; they are added on first use.
-    i2c_master_dev_handle_t device(uint8_t address);
+    // One handle per active sensor, plus a shared address-free handle for Fast-mode scans.
+    i2c_master_dev_handle_t device(uint16_t address);
 
     i2c_master_bus_handle_t bus_ = nullptr;
-    uint32_t frequency_hz_ = 0;
+    Config config_{};
     std::array<Device, kMaxDevices> devices_{};
     std::size_t device_count_ = 0;
 };

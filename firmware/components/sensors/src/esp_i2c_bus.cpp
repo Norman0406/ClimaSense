@@ -1,6 +1,9 @@
 #include "sensors/esp_i2c_bus.h"
+#include "sensors/devices.h"
 
+#include "driver/gpio.h"
 #include "esp_check.h"
+#include "esp_rom_sys.h"
 #include "esp_log.h"
 #include "board/board.h"
 
@@ -43,10 +46,10 @@ esp_err_t EspI2cBus::open(const Config &config)
     cfg.clk_source = I2C_CLK_SRC_DEFAULT;
 #endif
     cfg.glitch_ignore_cnt = 7;
-    cfg.flags.enable_internal_pullup = 0;  // 4.7 kOhm on the board
+    cfg.flags.enable_internal_pullup = 0;  // external pulls follow the switched supply
 
     ESP_RETURN_ON_ERROR(i2c_new_master_bus(&cfg, &bus_), kTag, "new bus on port %d", config.port);
-    frequency_hz_ = config.frequency_hz;
+    config_ = config;
     device_count_ = 0;
     return ESP_OK;
 }
@@ -69,7 +72,7 @@ esp_err_t EspI2cBus::close()
     return ESP_OK;
 }
 
-i2c_master_dev_handle_t EspI2cBus::device(uint8_t address)
+i2c_master_dev_handle_t EspI2cBus::device(uint16_t address)
 {
     if (board::sensor_cutoff_requested()) {
         return nullptr;
@@ -85,7 +88,7 @@ i2c_master_dev_handle_t EspI2cBus::device(uint8_t address)
     i2c_device_config_t cfg{};
     cfg.dev_addr_length = I2C_ADDR_BIT_LEN_7;
     cfg.device_address = address;
-    cfg.scl_speed_hz = frequency_hz_;
+    cfg.scl_speed_hz = config_.frequency_hz;
     i2c_master_dev_handle_t handle = nullptr;
     if (i2c_master_bus_add_device(bus_, &cfg, &handle) != ESP_OK) {
         return nullptr;
@@ -99,7 +102,38 @@ I2cResult EspI2cBus::probe(uint8_t address)
     if (bus_ == nullptr || board::sensor_cutoff_requested()) {
         return std::unexpected(I2cError::Other);
     }
-    return to_result(i2c_master_probe(bus_, address, kTimeoutMs));
+    if (address > 0x7f) {
+        return std::unexpected(I2cError::Other);
+    }
+    // IDF 6.1.1 forces probes to 100 kHz. Keep the legacy LP path on Rev 1.
+    if (config_.frequency_hz == kRev1SensorBusHz) {
+        return to_result(i2c_master_probe(bus_, address, kTimeoutMs));
+    }
+
+    // Send just the write address and check its ACK. Reuse one handle for
+    // the entire scan, including missing addresses and later recovery probes.
+    auto dev = device(I2C_DEVICE_ADDRESS_NOT_USED);
+    if (dev == nullptr) {
+        return std::unexpected(I2cError::Other);
+    }
+    uint8_t address_byte = static_cast<uint8_t>(address << 1);
+    i2c_operation_job_t ops[3]{};
+    ops[0].command = I2C_MASTER_CMD_START;
+    ops[1].command = I2C_MASTER_CMD_WRITE;
+    ops[1].write.ack_check = true;
+    ops[1].write.data = &address_byte;
+    ops[1].write.total_bytes = 1;
+    ops[2].command = I2C_MASTER_CMD_STOP;
+    const auto err = i2c_master_execute_defined_operations(dev, ops, std::size(ops), kTimeoutMs);
+    // IDF can return INVALID_RESPONSE for a timeout as well as a NACK.
+    // Allow STOP to settle before treating a stuck line as a bus fault.
+    if (err == ESP_ERR_INVALID_RESPONSE) {
+        esp_rom_delay_us(2);
+        if (!gpio_get_level(config_.scl) || !gpio_get_level(config_.sda)) {
+            return std::unexpected(I2cError::Timeout);
+        }
+    }
+    return to_result(err);
 }
 
 I2cResult EspI2cBus::write(uint8_t address, std::span<const uint8_t> data)

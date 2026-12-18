@@ -247,7 +247,7 @@ Boost and charge pump, as the specification's reference circuit (page 29): L2 fr
 | R19 | 2.2 Ω, 0805 | C2078808 | [Current sense, 500 mW](../research/rev-2.0-display-booster.md) |
 | R20 | 100 kΩ, 0402 | C25741 | `EPD_CS` pull-up; not in the reference circuit |
 | R21 | 100 kΩ, 0402 | C25741 | `SENS_EN` pull-down below module pin 11 (since 2026-12-09; the panel reset's pull-up before) |
-| R22 | 4.7 kΩ, 0402 | C25900 | board ID on IO2, not part of the display; the same part as the I2C pull-ups, so no new BOM line. In the top left corner above the LED (8.4 / 2.6), between the mounting hole's keep-out and the frame foot; its line runs down the LED's left side into pin 27 |
+| R22 | 4.7 kΩ, 0402 | C25900 | board ID on IO2, independent of the 2.2 kΩ sensor pull-ups. In the top left corner above the LED (8.4 / 2.6), between the mounting hole's keep-out and the frame foot; its line runs down the LED's left side into pin 27 |
 | C17–C23, C27, C28 | Samsung CL10A105KB8NNNC, 1 µF, 50 V, X5R, 0603 | C15849 | keeps about 0.15 µF at 20 V, 0.21 µF at 15 V |
 | C24 | Samsung CL10A225KB8NNNC, 2.2 µF, 50 V, X5R, 0603 | C913904 | VCOM, since 2026-12-08 (the 1 µF part above until then): keeps 0.372 µF at 18 V, where the display controller's guidance asks for more than 0.25 µF (the 1 µF part kept 0.173; second pre-order check, B7). Samsung marks it not recommended for new designs; JLCPCB held 362,240 |
 | C3 (and C15 until 2026-12-09) | Samsung CL10A106MA8NRNC, 10 µF, 25 V, X5R, 0603 | C96446 | the two linear regulators' inputs on `+5V`, since 2026-12-08 (the 1 µF part above until then, which kept 0.66 µF at 5 V): each keeps about 4.7 µF at 5 V, and in a model of a cable's bounce at plug-in `+5V` peaks at 5.6 to 5.9 V, under the TLV755P's 6.0 V maximum (up to 6.8 V with 1 µF). U10's own soft start keeps the larger capacitance on `+5V` within USB's inrush rule. A basic part at JLCPCB |
@@ -337,12 +337,12 @@ The 1.2 A USB input budget is a design target. The [routed supply analysis](rev-
 | 4 | IO4 | `MIC_SCK` | microphone clock (U11 pin 4), through R29 (100 Ω; 33 Ω from 2026-12-09 to 2026-12-12; the pin's side is `MIC_SCK_MCU`) | an input of the microphone |
 | 5 | IO5 | `MIC_SD` | microphone data through R47 (100 Ω), U11 pin 6 and R25 on `MIC_SD_SRC` | low through R47 and R25 |
 | 6 | IO6 | `EPD_BUSY` | panel busy, active high | default MTCK pull possible, firmware enables pull-up so an absent panel times out |
-| 7 | IO7 | `I2C_SCL` | sensors, 4.7 kΩ to +3V3_SENS | |
+| 7 | IO7 | `I2C_SCL` | sensors, 2.2 kΩ to +3V3_SENS | |
 | 8 | IO0 | `MIC_WS` | microphone word select (U11 pin 1), through R30 (100 Ω; 33 Ω from 2026-12-09 to 2026-12-12; the pin's side is `MIC_WS_MCU`) | an input of the microphone |
 | 9 | IO1 | `CC_SENSE` | the USB-C source's current advertisement: CC1 and CC2 through R26 and R27 (100 kΩ each), C32 (100 nF) to ground; ADC1 channel 1 (since 2026-12-08; `SENS_EN` until then) | about 0 V without a source |
 | 10 | IO8 | `EPD_RST` | panel reset, active low, and a strapping pin (high for download mode); R8 10 kΩ up (since 2026-12-09; `SENS_EN` 2026-12-08 to 09) | high by R8 |
 | 11 | IO10 | `SENS_EN` | sensor regulator U3 and LD2410S switch U14 enable; R21 100 kΩ down (since 2026-12-09; the panel's reset until then, R5's `SENS_EN` on IO1 until 2026-12-08) | low by R21: sensors and LD2410S off |
-| 12 | IO11 | `I2C_SDA` | sensor data, 4.7 kΩ to +3V3_SENS | no reset pull, standard I²C controller, 100 kHz |
+| 12 | IO11 | `I2C_SDA` | sensor data, 2.2 kΩ to +3V3_SENS | no reset pull, standard I²C controller, 275 kHz requested |
 | 13 | IO12 | `USB_DN` | USB D− | |
 | 14 | IO13 | `USB_DP` | USB D+ | |
 | 15 | IO9 | `BOOT` | R7 10 kΩ up, BOOT/USER button (its middle terminal since 2026-12-09); no capacitor (Espressif: none of high value on GPIO9) | high |

@@ -56,6 +56,7 @@ RES = {  # value -> (LCSC, MPN)
     "150R": ("C2693064", "PTFR0402B150RP9"),
     "100R": ("C25076", "0402WGF1000TCE"),
     "330R": ("C25104", "0402WGF3300TCE"),
+    "2.2k": ("C25879", "0402WGF2201TCE"),
     "4.7k": ("C25900", "0402WGF4701TCE"),
     "5.1k": ("C25905", "0402WGF5101TCE"),
     "10k": ("C25744", "0402WGF1002TCE"),
@@ -734,8 +735,8 @@ def build(lib: Library) -> Schematic:
     # Sensors (I2C, powered from +3V3_SENS)
     # ======================================================================
     title(213.36, 96.52, "SENSORS - I2C ON +3V3_SENS (IO11 / IO7)")
-    pullup("4.7k", 220.98, 116.84, "+3V3_SENS", "I2C_SDA")
-    pullup("4.7k", 238.76, 116.84, "+3V3_SENS", "I2C_SCL")
+    pullup("2.2k", 220.98, 116.84, "+3V3_SENS", "I2C_SDA")
+    pullup("2.2k", 238.76, 116.84, "+3V3_SENS", "I2C_SCL")
 
     u_sht = sch.add("Sensor_Humidity:SHT4x", "U5", "SHT45-AD1B", 279.4, 119.38,
                     fields={"LCSC": "C5221601", "MPN": "SHT45-AD1B-R2"})
@@ -967,7 +968,7 @@ def build(lib: Library) -> Schematic:
     # which board it runs on before it touches a pin whose use differs (SENS_EN, BMP_INT). On 1.0
     # IO2 is open, so it reads high with the chip's internal pull-up; here R22 holds it low
     # against that pull-up (about 45 kOhm: 0.3 V, below the 0.825 V input low limit even at a
-    # pull-up of 30 kOhm). 4.7k because that part is on the board already (I2C pull-ups).
+    # pull-up of 30 kOhm). Retain the 4.7k identification strap independently of the sensor bus.
     # Drawn last so that it takes the next free number and no other reference changes; it sits
     # in the MCU section of the sheet.
     r_id = res("4.7k", 27.94, 195.58)
