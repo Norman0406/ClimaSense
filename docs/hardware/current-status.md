@@ -16,9 +16,12 @@ Full route from scratch. ERC and the netlist comparison passed (140 parts,
 differences and zero open connections. Layout audit, case collision check and
 fabrication readback passed with 273 vias and 110 placements. All display nets
 match the board before the switch (`6bf1caf`). The router drew the gas sensor
-supply (+3V3_SENS, SGP_VDD) differently on the island. 610 host tests passed.
-The ESP-IDF build has not run. No independent review of this change yet. No
-physical measurement. SHORT is an accepted risk. The rest of PANEL and every
+supply (+3V3_SENS, SGP_VDD) differently on the island. 610 host tests and the
+ESP-IDF 6.1.1 build passed in CI on `8650fc9`. Two blind reviews (circuit,
+firmware interface) and an independent change comparison found no material
+issue: [keep the change](rev-2.0-system.md#independent-review-of-the-display-change-on-8650fc9).
+Open from it, firmware only: one BUSY fault at the first refresh stops
+start-up without radio, sensors or updates. No physical measurement. SHORT is an accepted risk. The rest of PANEL and every
 other hold keep their dispositions until the next review. No freeze, power or
 order clearance.
 

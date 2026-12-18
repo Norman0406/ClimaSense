@@ -1679,6 +1679,48 @@ thermal screen) are [rejected alternatives](../research/rev-2.0-display-protecti
   273 vias, 110 placements. 610 host tests passed. No ESP-IDF build, no
   independent review of this change, no physical measurement.
 
+#### Independent review of the display change on 8650fc9
+
+**Keep the change.** Routine review, 18 December 2026. Two blind reviewers on
+different models got the schematic, netlist, board, pad list, order files and
+display firmware with a neutral context note and found the makers' documents
+themselves. A third compared `6bf1caf`, `8867dcd` and `8650fc9` from the files.
+No priority A finding. CI built the firmware and passed the host tests.
+
+- **Circuit.** All 24 J5 nets match [Good Display Rev 1.0 pp.8,29](https://v4.cecdn.yun300.cn/100001_1909185148/GDEY0213B74.pdf).
+  BS1 low, diode polarities, J5 lands against the Kinghelm drawing and pin
+  order after the fold (tail pin 1 on pad 1 within 0.05 mm) agree. Q1 and
+  D2-D4 run at 68% of 30 V, capacitors at 40% or less, R19 0.156 W in the
+  worst regulated case. Boost loop compact, no via in the switch node, sense
+  track from R19's own pad. Not checked: L2 against Sunlord's own datasheet,
+  capacitor bias curves, the controller's sense threshold and frequency.
+- **Circuit notes, no action.** Q1's placement angle differs from U1's in
+  the same footprint. The assembler's orientation is per part number and
+  the fabrication check places Q1 pad for pad on its EasyEDA record. Confirm
+  in the placement preview as [ordering](ordering.md) already requires.
+  Ribbon reach repeats FOLD. C27/C28 and C24 2.2 uF are recorded departures.
+  A stuck Q1 was considered and not raised: single unit, no net benefit
+  from added protection.
+- **Firmware interface.** All six display GPIOs match netlist, module pads
+  and panel pinout (BUSY 6, RST 8, D/C 16, CS 17, SCK 15, MOSI 20). Mode 0,
+  MSB first, 4 MHz against a 20 MHz limit. Reset, registers and BUSY polarity
+  match [SSD1680 Rev 0.14 pp.22,24](https://cdn-learn.adafruit.com/assets/assets/000/097/631/original/SSD1680_Datasheet.pdf)
+  and the panel's sequence. CS stays high through reset, ROM and flashing.
+  A missing panel or SPI error retries and leaves other functions running.
+- **Firmware finding, priority B.** A BUSY fault during the first refresh
+  ([ssd1680.cpp](../../firmware/components/display/src/ssd1680.cpp#L116),
+  [main.cpp](../../firmware/main/main.cpp#L685)) stops start-up: no radio,
+  sensors, updates or status LED, only the USB log. Likely cause a bridge
+  between J5.9 and J5.8 on one unit. Fixable by USB. Predates the switch.
+  Minor: the comment cites pp.24,28 for pp.22,24, the 0.42 s partial time is
+  unconfirmed against the maker's 0.3 s, update option 0xFF for partial
+  refresh is valid per the controller but not matched to maker sample code.
+- **Change comparison.** Against `6bf1caf` only R12/R13 2.2 kohm, C42/C46
+  4.7 uF/50 V, the second C1 ground via, 275 kHz sensor bus and re-routed
+  copper at the USB area, the island and one +3V3 via near J5 differ.
+  Everything `8867dcd` added for the switch and three-wire SPI is gone with
+  no leftover. BOM, placement file and netlist hold the same 110 parts.
+
 #### Display booster switch
 
 Superseded by the section above. Implemented 18 December 2026 for two prototypes. Supersedes direct-feed
