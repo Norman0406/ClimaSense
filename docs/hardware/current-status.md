@@ -2,6 +2,17 @@
 
 **Rev 2.0 · Hold design · Not frozen · Not ordered**
 
+**18 December · Hold dispositions, at `ed07cd8`.**
+A calibrated blind review and an independent disposition review
+[moved the manufacture-stage holds](rev-2.0-review-fix-2026-12-18-resolve.md)
+to order checks, prototype tests, one deferral and two closures. Two items
+remain before the order. A new finding needs one ground via at the main
+converter (U2): its input capacitor (C1) returns over 54 mm of ground. The
+correction is prepared and checked but not applied. The display booster fault
+(SHORT, PANEL) stays a design hold and needs Norman's decision before the
+order. First-power clearance is still undefined, so no prototype test is
+reachable yet. The engineering queue is not yet updated with these results.
+
 **18 December · First power and hold queue, at `a828f60`.**
 Norman [accepted](../decisions.md#rev-20-first-power-on-18-december-2026) that a
 hidden joint defect at the converter's feedback (U2) could cost one prototype's
