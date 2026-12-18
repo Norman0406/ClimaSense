@@ -2456,7 +2456,6 @@ LANDS = {
     "C96446": (0.775, 0.755, 0.79, 1.00),                                                     # 1608 +-0.20 (C3)
     "C377773": (0.95, 0.905, 0.95, 1.35),  # Samsung 2012 +-0.15 like C98192
     "C45783": (0.95, 0.905, 0.95, 1.35), "C1779": (0.95, 0.905, 0.95, 1.35), "C98192": (0.95, 0.905, 0.95, 1.35),   # 2012 +-0.15
-    "C15850": (0.95, 0.92, 0.96, 1.40),                                                       # 2012 +-0.20 (C9)
     "C82046": (1.65, 1.635, 0.91, 1.22),                                                      # onsemi MBR0530T1G
     # Yageo RT0402 (mounting table 1).
     **{code: (0.51, 0.50, 0.50, 0.60) for code in ("C852585", "C852538", "C728557", "C190095")},
@@ -4227,7 +4226,12 @@ def main():
         lib_id = first(comp, "footprint")[1]
         if lib_id in LAND_FOOTPRINTS:
             fields = {first(f, "name")[1]: (f[2] if len(f) > 2 else "") for f in find(first(comp, "fields"), "field")}
-            if fields["LCSC"] in LANDS:
+            if ref in ("C42", "C46"):
+                # Preserve the routed USB pads. Samsung 2012 ±0.15 allows gap 0.81–0.91,
+                # length 0.90–1.00 and width 1.30–1.40 mm (system register, Direct pair).
+                assert fields["LCSC"] == "C98192" and fields["MPN"] == "CL21A475KBQNNNE"
+                was, at, length, width = 0.95, 0.92, 0.96, 1.40
+            elif fields["LCSC"] in LANDS:
                 was, at, length, width = LANDS[fields["LCSC"]]
             else:
                 assert lib_id == "Resistor_SMD:R_0402_1005Metric" and fields["MPN"].startswith("0402WG"), \

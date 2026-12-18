@@ -9,17 +9,10 @@ import numpy as np
 OLD_DIRECT = [1.0, 1.00156, 0.99377, 0.96831, 0.93605, 0.89306, 0.84512, 0.79651, 0.74776, 0.70042, 0.6557, 0.61336, 0.57351, 0.53745, 0.50363, 0.47209, 0.4433, 0.41313, 0.38631, 0.36669, 0.35032, 0.335, 0.31973, 0.30476, 0.29023, 0.27632, 0.26311, 0.25059, 0.23874, 0.22766, 0.21769, 0.20845, 0.19992, 0.19261, 0.18569, 0.17926, 0.17341, 0.16776, 0.16263, 0.15767, 0.15302]
 CAP_4U7 = [4.7, 4.71541, 4.69584, 4.59938, 4.46617, 4.27985, 4.06959, 3.8539, 3.62968, 3.41165, 3.20352, 3.00498, 2.817, 2.64622, 2.48543, 2.33492, 2.19703, 2.0522, 1.92274, 1.82707, 1.74671, 1.67109, 1.59555, 1.52136, 1.44923, 1.38006, 1.31432, 1.25193, 1.19287, 1.13755, 1.08765, 1.04145, 0.99868, 0.96189, 0.92703, 0.8945, 0.86482, 0.83608, 0.80993, 0.78456, 0.7608]
 
-# CL21A106KAYNNNE, Samsung typical DC-bias curve, 0.25 V steps (0 to 10 V).
-# https://product.samsungsem.com/mlcc/CL21A106KAYNNN.do
-CAP_10U = [10.0, 9.97753, 9.9428, 9.88599, 9.73241, 9.5149, 9.27408, 9.01252,
-          8.72752, 8.40875, 8.06651, 7.71391, 7.36192, 7.02205, 6.6851, 6.35718,
-          6.05004, 5.75716, 5.47555, 5.21184, 4.96852, 4.73994, 4.52119, 4.31499,
-          4.12307, 3.94655, 3.78252, 3.62745, 3.48099, 3.34201, 3.21098, 3.08754,
-          2.97115, 2.84764, 2.72414, 2.60846, 2.51518, 2.43743, 2.37032, 2.30983, 2.25326]
 BIAS = np.arange(0, 20.1, .5)
 # Equal initially discharged parts in each string. Independent branch corners.
-DIRECT = np.array(CAP_10U) / 2
-DAMPED = np.interp(BIAS / 2, BIAS, CAP_4U7) / 2
+DIRECT = np.interp(BIAS / 2, BIAS, CAP_4U7) / 2
+DAMPED = DIRECT.copy()  # C42/C46 and C45/C47 all use C98192.
 
 
 def attach_charge():
@@ -34,7 +27,7 @@ def attach_charge():
 
         direct, damped = charge(DIRECT), charge(DAMPED)
         print("Ceramics V, direct/damped/total typical uC, upper constant-C screen uC",
-              voltage, direct, damped, direct+damped, voltage*7.35*1.10*1.15)
+              voltage, direct, damped, direct+damped, voltage*(DIRECT[0]+DAMPED[0])*1.10*1.15)
 
 
 def sweep(dt, damped=True, stress=False, branch=False, short_source=None):
@@ -95,10 +88,11 @@ def sweep(dt, damped=True, stress=False, branch=False, short_source=None):
     return np.array([peak.max(), rising.max(), falling.max(), power.max(), energy.max(), np.max(interrupted)])
 
 
-def bounce(dt, old=False):
+def bounce(dt, old=False, factors=(1., 1.)):
     # Open during first charge. Linear current extinction, then no source.
     # Explicit midpoint, us. Include the two independent review examples.
     direct, damped = (OLD_DIRECT, CAP_4U7) if old else (DIRECT, DAMPED)
+    direct, damped = np.asarray(direct)*factors[0], np.asarray(damped)*factors[1]
     vs, r, l, start, duration = np.array(list(product(
         (4.75, 5., 5.5), (.04, .12), (.1, .2),
         np.r_[np.arange(1, 81)*.05, .760, 1.247], (.05, .1, .2)))).T
@@ -118,7 +112,7 @@ def bounce(dt, old=False):
         dv, dw, di = slope(v+dv*dt/2, w+dw*dt/2, i+di*dt/2, t+dt/2)
         v, w, i = v+dv*dt, w+dw*dt, i+di*dt
     case = (vs == 5) & (r == .04) & (l == .1) & (start == .760) & (duration == .2)
-    print('Original' if old else 'Rebalanced', len(v), 'openings, max and reference V/us',
+    print('Original' if old else 'Series pairs', factors, len(v), 'openings, max and reference V/us',
           worst.max(), worst[case].item())
     return worst
 
@@ -177,6 +171,9 @@ if __name__ == '__main__':
     openings = bounce(.001)
     assert openings.max() < 10
     assert np.allclose(openings, bounce(.0005), atol=.005, rtol=.005)
+    # Repeat the finite-duration contact test with opposing branch tolerances.
+    corner = bounce(.001, factors=(.765, 1.265))
+    assert np.allclose(corner, bounce(.0005, factors=(.765, 1.265)), atol=.005, rtol=.005)
     print('Maxima: V, rising and falling V/us, W and uJ per resistor, interrupted fall V/us')
     print('Direct only', sweep(.004, False))
     coarse = sweep(.008)
@@ -193,7 +190,7 @@ if __name__ == '__main__':
     print('EN rising/falling V', extrema)
     assert extrema[0][1] < 4.5 and extrema[1][0] > 3.8
     assert 196*2*.9975 > 350
-    assert (10 + 4.7)/2*1.10*1.15 < 10
+    assert (DIRECT[0]+DAMPED[0])*1.10*1.15 < 10
     extra = sweep(.004, stress=True)
     print('Extended sensitivity', extra)
     routed = sweep(.002, stress=True, branch=True)
@@ -203,7 +200,9 @@ if __name__ == '__main__':
         print('Short cable, ohm', resistance,
               sweep(.002, stress=True, branch=True, short_source=resistance))
     assert np.allclose(routed, sweep(.004, stress=True, branch=True), rtol=.005)
-    for result in (fine, extra, routed):
-        assert result[0] < 28 and result[1] < 100 and result[2] < 10 and result[5] < 10
-        assert result[3] < 100 and result[4] < 100  # 100 W x 1 us pulse screen
     assert np.allclose(coarse, fine, rtol=.005)
+    for result in (fine, extra, routed):
+        assert result[0] < 28 and result[1] < 100 and result[2] < 10
+        assert result[3] < 100 and result[4] < 100  # 100 W x 1 us pulse screen
+    worst = max(corner.max(), fine[5], extra[5], routed[5])
+    assert worst < 10, f"Interrupted charging reaches {worst:.3f} V/us falling (limit 10)"

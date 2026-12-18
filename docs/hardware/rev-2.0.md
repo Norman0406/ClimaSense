@@ -8,7 +8,7 @@ Revision 1.0's documents ([`schematic.md`](schematic.md), [`layout.md`](layout.m
 
 The [15 December input redesign](../research/rev-2.0-usb-input.md) supersedes the
 direct-input history below. The USB connector (J1) supplies raw VBUS and the
-direct (C42/C46) and damped (C45/C47) series capacitor pairs. The breaker (U15) supplies protected `+5V` and gates the
+[direct 4.7 µF (C42/C46)](rev-2.0-system.md#usb-input-capacitors-on-the-current-board) and damped 4.7 µF (C45/C47) series capacitor pairs. The breaker (U15) supplies protected `+5V` and gates the
 main converter (U2). Its nominal 2 A trip cannot enforce USB power grants.
 
 See [current hardware status](current-status.md) for the active candidate and order readiness.

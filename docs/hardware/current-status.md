@@ -2,6 +2,12 @@
 
 **Rev 2.0 · Hold design · Not frozen · Not ordered**
 
+**18 December · [USB input capacitors](rev-2.0-system.md#usb-input-capacitors-on-the-current-board).**
+C42 and C46 beside the USB socket now use 4.7 µF C98192, the same part as
+C45 and C47. The layout is unchanged. The interrupted-charge check passes.
+Short-cable, switch-pin and inrush sensitivities remain open. Keep both
+prototypes on hold and unpowered. No physical measurements or freeze.
+
 **18 December · [Display supply isolation](rev-2.0-system.md#display-booster-switch).**
 Q2 now switches only the booster. Use three-wire firmware and the updated
 [unpowered checks](rev-2.0-unpowered.md). Earlier first-power studies use

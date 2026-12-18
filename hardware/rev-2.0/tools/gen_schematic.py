@@ -102,7 +102,6 @@ CAP = {  # value -> (footprint, LCSC, MPN)
     "10nF": (C0402, "C318576", "CL05B103KA5NNNC"),
     "1uF": (C0402, "C52923", "CL05A105KA5NQNC"),
     "2.2uF": (C0402, "C12530", "CL05A225MQ5NSNC"),
-    ("10uF/25V", "0805"): (C0805, "C15850", "CL21A106KAYNNNE"),
     # (Samsung lists this 22 uF part as not recommended for new designs and names CL21A226MAYNNNE,
     # C602037, as its replacement: same value, 25 V, X5R, 0805. Not changed (2026-11-25, Norman):
     # this one is a basic part at JLCPCB with 4.5 million in stock, the replacement an extended
@@ -1173,7 +1172,7 @@ def build(lib: Library) -> Schematic:
     sch.power(u, "6", "+5V")
     sch.power(u, "8", "GND")
     sch.nc(u, "10")  # open for the shortest overcurrent blanking
-    direct = cap("10uF/25V", 30.48, 360.68, package="0805")
+    direct = cap("4.7uF/50V", 30.48, 360.68)
     sch.label_at(*direct.pos(1), "VBUS", 90)
     for x, rail, a, b, signal in (
             (129.54, "UV_MID", "196k", "150k", "IN_UV"),
@@ -1217,7 +1216,7 @@ def build(lib: Library) -> Schematic:
     sch.wire((444.5, 368.3), dc.pos(1))
     # Keep both midpoints floating so a single capacitor short leaves a DC block.
     for first, second, name in (
-            (direct, cap("10uF/25V", 30.48, 375.92, package="0805"), "IN_PAIR"),
+            (direct, cap("4.7uF/50V", 30.48, 375.92), "IN_PAIR"),
             (dc, cap("4.7uF/50V", 444.5, 388.62), "DAMP_PAIR")):
         sch.wire(first.pos(2), second.pos(1))
         sch.label_at(*second.pos(1), name, 180)

@@ -1,6 +1,8 @@
 ﻿# Rev 2.0 USB input breaker budget · 15 December 2026
 
-**Four-capacitor update.** The [current input](rev-2.0-usb-input.md#verification) supersedes
+**18 December.** The [4.7 µF pair](../hardware/rev-2.0-system.md#usb-input-capacitors-on-the-current-board) supersedes the transient results below. The interrupted-charge check passes. Short-cable and pin sensitivities remain open.
+
+**Earlier four-capacitor update.** The [current input](rev-2.0-usb-input.md#verification) supersedes
 the older capacitor and tap results below. The direct pad now sits 1.45 mm from the
 branch at (41.07, 26.40) mm. The [model](rev-2.0-input-transient.py) uses equal,
 initially empty pairs. Across 2,064 cold cases the input reaches 11.835 V and

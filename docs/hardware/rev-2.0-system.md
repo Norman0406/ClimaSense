@@ -96,6 +96,208 @@ The register distinguishes requirements, typical values, calculations and missin
 | Sensor regulator [U3](../../hardware/rev-2.0/build/reference/SGM2210-B2.pdf), pp.3–5, 11–12 | 300 mA. Dropout ≤380 mV at 300 mA and 95% output, accuracy tested at 4.3 V. A pass short can feed 5 V to the sensor rail with EN low. Enable ≥1.3 V high and ≤0.4 V low. At least 1 µF input and 1.5–22 µF output effective. Separate from radar current. Check charge time, dropout, 30 mV unloaded ripple and thermal duty together. |
 | Optional radar switches [U13 and U14](../../hardware/rev-2.0/build/reference/tps25200.pdf) pp.4–6, 16, 21, [attachment](../../hardware/rev-2.0/build/reference/SLUA271C.pdf) | Enable 1.9 V high, 0.6 V low. Calculated limit bands 236–355 mA at 5 V and 326–460 mA at 3.3 V. Lower ends constrain startup, upper ends constrain faults. U14 shares the sensor enable but draws from the main converter. Both 0.50 mm pad exits reach ground fill after 0.20 mm (§8.4.1). Two rounded prints cover 87.34% of each exposed land. Check paste transfer, thermal cycling and discharge (480 Ω typical). Fit only one radar. |
 
+### Combined main supply on 18 December 2026 · 6fd5ca9
+
+Desk screens for two prototypes. No change to the [source rules](../decisions.md#rev-20-display-and-radar-power-on-2026-12-15).
+No hardware measurements, first-power clearance or USB compliance result.
+
+- **Run versus outage.** [U15 pp.9–11,39](https://www.ti.com/lit/ds/symlink/tps25947.pdf#page=9)
+  asserts PG after startup and deasserts it on a falling PGTH after a delay.
+  Use [rising limits to start and falling limits to stay on](../research/rev-2.0-usb-input.md).
+  3.868 V is a low falling sense example. It is not required steady input.
+  [U2 §§9.3.9,9.4.6](https://www.ti.com/lit/ds/symlink/tps62932.pdf#page=22)
+  folds frequency back near dropout (98% duty, 7 µs on and 140 ns off typical).
+  No guaranteed hot dropout from typical switch resistance.
+- **Loaded socket example.** At 4.50 V on J1 copper, [provisioning](../research/rev-2.0-fuse-budget.py)
+  plus divider, 10 mA input bias, 3.463 V stress, 80% efficiency, 45 mΩ U15
+  (3 A table point) and 1.5× copper resistance. Iterate input current against
+  local U2 voltage. Peak allocations include 500 mA each for CPU and booster.
+  Q2 charging and activation are sequential. No guaranteed panel peak.
+
+| J6 | USB current (A) | U2 input V | U2 output A | Display allowance mA |
+|---|---:|---:|---:|---:|
+| Empty | 1.311 | 4.371 | 1.096 | 685 |
+| LD2410S | 1.624 | 4.338 | 1.401 | 643 |
+| LD2412 | 1.520 | 4.356 | 1.096 | 745 |
+
+- Allowances use 1.5 A empty or provisional 1.772 A with radar (12 V trip
+  data). At 75% LD2410S takes 1.720 A. At 4.25 V loaded and 80% it takes
+  1.713 A. At 4.75 V source, 4.50 V loaded requires ≤154 mΩ external loop
+  in the 1.624 A case. These are examples, not cable or module ratings.
+- Recomputed DC mesh with current pads, pours, Q2.2 and R19 return, 35 µm
+  copper, 20 µm via walls, equal J1 sharing, U4.29 and U6.6 returns.
+  30 cells/mm feeds and 20 ground vs 20/15 changed U2 by <1.5 mV at 4.50 V.
+  At falling PG 3.868 V the earlier 480 mA display model with LD2410S still
+  gives ~3.832 V locally. With 500 mA CPU alone on the main load budget
+  plus 95 mA other, sensors active, no radar or refresh, U16 can see 25 mV
+  more than U4 vs 18.4 mV low-trip reserve at 1.5× copper. This affects
+  [outage behavior](../research/rev-2.0-recovery.md), not regulated DC margin.
+- **Cold input.** [USB-IF update 45](https://compliance.usb.org/index.asp?UpdateFile=Electrical)
+  separates excess above 100 mA after ≥100 µs below it. Compare with the
+  [50 µC screen, p.32](https://www.usb.org/sites/default/files/USB-IFTestProc1_3.pdf#page=32).
+  Replayed long.cpp from manufacturing-a42f7a3 with precharged 120 µF,
+  20 mΩ/0.5 A replenishment, 5/5.25 V, 40/80/120/160/200/240/300 mΩ,
+  0.05/0.1/0.3/0.6/0.9/1.5 µH, common 0.65/1/1.265 capacitance factors,
+  20 mΩ direct ESR, 520 mΩ damped and 15 nH. Positive excess over 250 µs,
+  1 vs 2 ns midpoint steps agree within 0.001 µC. At 5 V, 120 mΩ, 0.9 µH,
+  nominal, 56.77 µC falls to 22.98 with two 2.2 µF direct parts. Across
+  252 cases, 80 vs zero exceed 50 µC. Worst falling slope rises from 3.74
+  to 5.00 V/µs. Existing bias curves vs constant 1.1 µF equivalent candidate.
+  No direct-path ESL or contact model here. Counts are not probabilities.
+  [C16195009 comparison](rev-2.0-review-fix-2026-12-18.md) remains promising
+  for attachment only. Loaded removal and switch-pin stress stay separate.
+- **Later ramp.** With [Q2 off](#display-booster-switch), C25 and 6.7 µF
+  through L2/D2/D3 leave the initial load. 47.1 µF board plus 12.41 µF
+  from [WROOM Fig. 8-1 p.38](../../hardware/rev-2.0/build/reference/ESP32-C6-WROOM-1-v1.4.pdf#page=38)
+  including C9 via 2 nH. VDD_SPI participation uncertain. For a linear ramp
+  to 3.386 V in 9 nF × 0.816 V / 6.5 µA at 4.262 V, 75%, 15 mA baseline,
+  integrate excess using input power C·V·dV/dt divided by efficiency.
+  59.51/68.62/82.12 µF give 32.3/45.8/66.9 µC (nominal, board upper
+  tolerance, all ×1.38). Bias, ripple and correlated temperature unresolved.
+  Slowing C39 cannot fix initial plug charge and delays short protection.
+- **First energy.** Keep [joint and polarity controls](ordering.md#cold-inspection-records).
+  Q2 does not isolate the CPU from [feedback or bypass faults](#first-power--290c90d).
+  No load-rating increase, reset move or capacitor substitution justified by DC alone.
+
+#### USB input capacitors on the current board
+
+**18 December 2026 · Implemented.** C42/C46 now match C45/C47,
+[Samsung CL21A475KBQNNNE](https://product.samsungsem.com/mlcc/CL21A475KBQNNN.do)
+(C98192, 4.7 µF 50 V X5R). Keep the two parallel 1 Ω dampers. This supersedes
+the 2.2 µF trial and direct 10 µF studies below. See the [comparison](#intermediate-direct-pairs--18-december-2026)
+for the land ranges, mechanical tradeoff and 24/216 inrush screen exceedances.
+
+- Both series branches together give 4.70 µF nominal, 5.95 µF upper estimate,
+  8.92 µF with any one capacitor shorted. Other exposed capacitance excluded.
+- [Transient check](../research/rev-2.0-input-transient.py) passes. Worst
+  finite opening 7.00 V/µs at opposing tolerances, extended instantaneous
+  9.08 V/µs vs 10 limit. Separate ideal short-cable and tap cases still exceed
+  the limit. No physical validation, USB compliance or first-power clearance.
+- Schematic regenerated identically. Placement-only rebuild reproduced 467
+  pad records, including preserved 0.96 × 1.40 mm pads with 0.88 mm gap.
+  No reroute. Against 6fd5ca9 only the two parts' values and IDs changed in
+  the design. ERC, routed DRC, board comparison and layout audit passed with
+  library warnings. Assembly readback matched 57 BOM lines, 114 placements,
+  394 paste apertures and 11 archive files. Plot geometry and CPL unchanged.
+
+#### C42 and C46 comparison on 18 December 2026
+
+Trial **two** [Samsung CL21B225KBYVPJE](https://product.samsungsem.com/mlcc/CL21B225KBYVPJ.do)
+for the prototypes. Below, fitted means C15850 at 6fd5ca9. See [implementation](#direct-pair-verification) before using these results.
+[Maker specification pp.1–2 and §5-4](https://datasheet.lcsc.com/datasheet/pdf/523b51bd9928ed9298ec0553723b0b5e.pdf?productCode=C16195009)
+gives 2.2 µF ±10%, 50 V X7R, 5 mm bend test, existing 0805 lands match.
+Bend test does not imply crack immunity. Samsung typical 1 kHz, 1 V bias
+curve gives +1.86% at 2.5 V per member. [TI p.61 Eq.24](https://www.ti.com/lit/ds/symlink/tps25947.pdf#page=61)
+suggests 1 µF input rated ≥2× supply. Direct pair 1.10 µF nominal,
+0.842–1.392 µF tolerance × temperature before bias. Damped pair adds
+2.35 µF through 0.5 Ω. Upper total 4.36 µF, worst single short 7.34 µF.
+No guaranteed effective minimum or equal division. Either part tolerates full 5.5 V.
+
+Comparisons below are fitted → proposed. Separate models, no measured faults.
+Use the preceding host model with Samsung curves for both, scales 0.765/1/1.265
+independent between branches, matched within each. Midpoint step halving.
+
+- **Connection.** 5/5.5 V, 40/120/240 mΩ, 0.05/0.3/0.9/1.5 µH.
+  100 → 0 of 216 cases exceed 50 µC, maxima 152.79 → 44.59 µC.
+  2 vs 1 ns differs <0.001 µC. [Wider study](rev-2.0-review-fix-2026-12-18.md)
+  leaves source impedance open. At 5.5 V and corner scales, initial 0/1.58/3/4 V
+  gives proposed maxima 44.59/30.81/18.51/10.13 µC with U15 off. Peak per
+  damper 23.3 → 30.2 W, energy 33.6 → 25.6 µJ. No repeated pulse rating inferred.
+- **Unplug.** 5 V, 1.311/1.624/2.2 A, half-cosine current loss in
+  30/50/100/200/1000 ns. Direct/damped/protected paths 8/15/(3 or 5) nH,
+  20/520/40 mΩ, 3 µF protected, switch conducting, constant load for 1.5 µs.
+  Solve common pin voltage by summing branch current derivatives.
+  [TI p.7](https://www.ti.com/lit/ds/symlink/tps25947.pdf#page=7) 10 V/µs falling
+  exceeded in identical 63/270 cases each. 0.2 vs 0.1 ns differs <0.002 V/µs.
+  At 1.624 A both give ~17–23 V/µs at 30 ns and ~6–8.4 at 50 ns.
+  Initial slope scales as parallel L × I × π²/(2T²). Actual T and L unknown.
+- **Breaker opens with cable attached.** Same line and scales, stiff 5.5 V,
+  1.624/2.2/4.4 A imposed half-cosine cutoff over 50 or 500 ns, 20 µs window.
+  At 2.2 A peak 6.65 → 6.99 V. At 4.4 A stress 7.87 → 8.52 V, above the
+  divider's recommended screen in both. Both can exceed falling limit at
+  50 ns, neither at 500 ns. TI response delay does not specify extinction time.
+- **Recovery.** At 1.624 A from 5 to 4.086 V, integrating both input curves
+  plus illustrative 20 µF coupled output gives 14.84 → 13.12 µs of ideal
+  charge support. No guaranteed ride-through. Isolated input discharge through
+  53 kΩ parallel 542 kΩ alone from 5 to 1.58 V gives 384 → 190 ms.
+  Source storage, switch current, backfeed and residual rail state change both.
+  [TI pp.11,38](https://www.ti.com/lit/ds/symlink/tps25947.pdf#page=38)
+  distinguishes nonlatching undervoltage from latched breaker trips.
+  12 µs typical PG filtering and 50 µs typical reverse-block recovery do
+  not guarantee a restart. Retain [fault stops](#fault-isolation-and-restart--16-december-2d209fd).
+
+#### Direct pair verification
+
+**18 December · Superseded trial.** C42/C46 used C16195009. Same copper,
+mask, paste, placement and drills. EasyEDA C0805, 2.00 mm centres against
+1.84 mm routed gives 0.08 mm offset per pad. All 114 placements matched.
+ERC, netlist, routed DRC, layout audit and fabrication readback passed with
+library warnings. The first-charge interruption check **failed**.
+
+- [Updated model](../research/rev-2.0-input-transient.py) gives 17.07 µC
+  quasi-static at 5 V. During initial charging the damped pair can keep
+  drawing current from the smaller direct pair after contact opens.
+  This differs from disconnecting a running board. Across 2,952 linear
+  openings the nominal maximum fall was 8.37 V/µs. Opposing branch scales
+  0.765/1.265 gave 11.44 at both 1 and 0.5 ns steps. Instantaneous stress
+  reached 14.93 vs [10 V/µs at IN](https://www.ti.com/lit/ds/symlink/tps25947.pdf#page=7).
+- Cross-check with preceding 120 µF source, 15 nH/520 mΩ damping,
+  zero direct ESR, 40 mΩ/50 nH cable, ±10% only (direct low, damped high).
+  Start linear extinction every 10 ns during the first 3 µs with positive
+  current. At 100 ns extinction, 5.0/5.5 V gave 9.48/10.48 V/µs vs
+  2.78/3.37 for C15850. The 5.5 V example interrupts ~17 A from stored
+  charge. Cable, timing, current and pin parasitics are illustrative.
+  No observed damage or failure probability. Do not qualify this swap from
+  the loaded unplug comparison alone. Compare an intermediate value against
+  both charging and interruption before adopting a final BOM.
+
+#### Intermediate direct pairs · 18 December 2026
+
+**Prefer 4.7 µF C98192 at C42/C46 for development.** Study only. Keep the
+damped branch and existing copper. No credit for the 2.2 µF part's 5 mm bend
+test with this substitution. Preserve support and separation controls.
+Both prototypes remain on hold.
+
+| Each direct part | 5 V example µC | >50 µC of 216 | Opening during charge V/µs | Extended instantaneous V/µs |
+|---|---:|---:|---:|---:|
+| 2.2 µF C16195009 | 23.15 | 0 | 11.44 | 14.93 |
+| 3.3 µF C16194987 | 28.68 | 7 | 8.31 | 10.77 |
+| 4.7 µF C98192 | 35.02 | 24 | 7.00 | 9.08 |
+| 10 µF C15850 | 56.77 | 100 | — | — |
+
+- Repeat the [216-case comparison](#c42-and-c46-comparison-on-18-december-2026)
+  with typical Samsung curves. Example 120 mΩ, 0.9 µH, nominal. All 24 C98192
+  exceedances occur at 40 mΩ with 0.9/1.5 µH or 120 mΩ with 1.5 µH.
+  Maximum 82.21 µC. None above 50 in the 108 cases ≥120 mΩ and ≤0.9 µH.
+  Counts describe the grid only. Independent capacitance factors, no cable qualification.
+- [Transient script](../research/rev-2.0-input-transient.py), 2,952 openings
+  at ×0.765 direct and ×1.265 damped. Last column includes ×0.65 stress.
+  In-memory DIRECT = DAMPED.copy() passes assertions. Separate short-line
+  sensitivity still exceeds [TI p.7](https://www.ti.com/lit/ds/symlink/tps25947.pdf#page=7)
+  in 16/1,104 ideal 40 mΩ cases and 109/1,104 at 20 mΩ. Six of 24 tap
+  cases exceed 10 V/µs. Loaded removal stays at 63/270 for all four.
+  At 100 ns linear opening, earlier finite 120 µF source, 5/5.5 V,
+  40/80/120 mΩ, 0.05/0.1/0.2 µH, 0/20 mΩ direct ESR, ×0.765/1 direct
+  and ×0.765/1.265 damped, capacitor fall peaks at 9.03/7.49 V/µs
+  for 3.3/4.7. No guarantee at the switch pin.
+- [Samsung 3.3 µF](https://product.samsungsem.com/mlcc/CL21B335KAFNFN.do)
+  CL21B335KAFNFNE 25 V ±10%, pair 1.627 µF at 5 V by typical bias.
+  [Samsung pattern p.34](https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/09/C16194987.pdf#page=34)
+  ±0.10 row permits 1.35 mm width. Current copper is 0.05 mm wider.
+  [C98192](https://product.samsungsem.com/mlcc/CL21A475KBQNNN.do) 50 V
+  X5R ±10%, pair 2.140 µF at 5 V. Gap/length/width 0.88/0.96/1.40 mm
+  within ±0.15 row, width at maximum. Cached JLC pad centre offset 0.08 mm.
+  Retain existing pads per reference to preserve routing. Generator default
+  for C98192 is narrower. Total nominal 4.70 µF, upper 5.95, one short 8.92.
+- Other Samsung parts screened. [CL21K475KBYNNNE](https://product.samsungsem.com/mlcc/CL21K475KBYNNN.do)
+  ±0.20 mm body, 50 V, 29/216 charge exceedances, no verified JLC code.
+  Soft [335](https://product.samsungsem.com/mlcc/CL21B335KOQVPJ.do) and
+  [475](https://product.samsungsem.com/mlcc/CL21B475KQQVPJ.do) have ±0.35 mm length
+  and ±0.25 mm width. The 6.3 V 475 misses TI's twice-supply guidance.
+  [335](https://product.samsungsem.com/mlcc/CL21B335KAB6PN.do) and
+  [475](https://product.samsungsem.com/mlcc/CL21B475KBB6PN.do) B6PN bodies
+  are ±0.25 mm. No verified fit advantage.
+
 ### USB source and recovery checks
 
 The [closing fault checks](rev-2.0-preorder-evidence-2026-12-16.md#power-reset-and-independent-faults)
@@ -236,7 +438,7 @@ instantaneous cable-current removal screen at 5.5 V, 40 mΩ, 0.02–3 µH, vs 9.
 
 #### Four capacitors with damping · routed
 
-The board uses two 10 µF C15850 in series directly (C42/C46) and two 4.7 µF C98192 in series
+Before the 18 December substitution the board used two 10 µF C15850 in series directly (C42/C46) and two 4.7 µF C98192 in series
 after the existing parallel 1 Ω resistors (C45/C47). Two more placements, no DC series
 drop. Separate midpoints block sustained current from a single short in either pair.
 An open loses that branch. A short can exceed the USB capacitance limit. No claim of

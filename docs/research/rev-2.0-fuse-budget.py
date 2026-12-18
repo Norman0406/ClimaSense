@@ -86,7 +86,7 @@ def operating_screen():
     # separately from the conservative sum for this imposed waveform.
     for amps, nh, ns in product((.75, 1.5, 1.8), (.5, 1, 2), (25, 50, 100)):
         edge = nh*1e3*amps*pi**2/(2*ns**2)
-        upper = edge+amps/((7.71391/2)*.765)
+        upper = edge+amps/(2.08736*.765)
         print("removal A/nH/ns, initial and upper V/us", amps, nh, ns, round(edge, 2), round(upper, 2))
         if ns >= 50:
             assert upper < 10

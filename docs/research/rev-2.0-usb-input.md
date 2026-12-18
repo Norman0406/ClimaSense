@@ -1,7 +1,7 @@
 ﻿# Rev 2.0 protected USB input · 15 December 2026
 
 **Development board only. Order on hold.** The schematic, PCB and manufacturing files
-now use the protected input. See [verification below](#verification). The c415074
+now use the protected input. See the [18 December capacitor check](../hardware/rev-2.0-system.md#usb-input-capacitors-on-the-current-board) for current transients. The [original verification](#verification) predates that substitution. The c415074
 baseline in the drawing predates this change.
 
 ![Routed input and part functions](../images/rev-2.0/usb-input-routed.svg)
@@ -30,7 +30,7 @@ did not establish safe recovery, reverse blocking and controlled input charging 
 
 | Input protection switch (U15) pin | Connection and design purpose |
 |---|---|
-| 5 IN | USB socket (J1) VBUS only, two series 10 µF 25 V capacitors (C42/C46, C15850) to ground. R45 and R46 (1 Ω each in parallel) feed two series 4.7 µF 50 V capacitors (C45/C47, C98192) to ground. |
+| 5 IN | USB socket (J1) VBUS only, two series 4.7 µF 50 V capacitors (C42/C46, C98192) to ground. R45 and R46 (1 Ω each in parallel) feed two series 4.7 µF 50 V capacitors (C45/C47, C98192) to ground. |
 | 6 OUT | Protected +5V to existing main converter (U2), sensor regulator (U3) and 5 V radar switch (U13), including all their input capacitors. Add local 4.7 µF 50 V (C44, C98192) and negative spike clamp (D5, anode to ground, cathode OUT, MBR0530T1G C82046). |
 | 1 EN/UVLO | VBUS through 392 kΩ (R44 and R34, each 196 kΩ), 150 kΩ to ground (R35). |
 | 2 OVLO | VBUS through 43 kΩ (R36), 10 kΩ to ground (R37). |
@@ -56,7 +56,7 @@ typical internal pull-up. TI specifies PG low up to 1 V in its weak and strong
 pull-up tests with the input absent, below the 1.10 V falling EN threshold.
 Static checks cannot establish discharge or fast reconnection behavior.
 
-The two branches total 7.35 µF nominal, 9.298 µF with the upper temperature and tolerance factors. Verify the remaining direct
+The two branches total 4.70 µF nominal, 5.946 µF with the upper temperature and tolerance factors. Verify the remaining direct
 capacitance and connector charge against USB Type-C Release 2.5 Table 4-3, including
 source rise, attach timing and bounce. Behind the switch, 36.9 µF nominal at 0.2 V/ms
 (TI Eq. 4) implies 7.38 mA over about 25 ms at 5 V, excluding active loads. This is

@@ -107,7 +107,7 @@ def check_roles(by_ref):
         ("R39", "10k", "PG_SENSE GND"), ("R40", "47k", "+5V BUCK_EN"),
         ("R41", "33k", "BUCK_EN GND"), ("R42", "1.65k", "IN_LIM GND"),
         ("R45", "1R", "VBUS USB_DAMP"), ("R46", "1R", "VBUS USB_DAMP"),
-        ("C42", "10uF/25V", "VBUS IN_PAIR"), ("C46", "10uF/25V", "IN_PAIR GND"),
+        ("C42", "4.7uF/50V", "VBUS IN_PAIR"), ("C46", "4.7uF/50V", "IN_PAIR GND"),
         ("C45", "4.7uF/50V", "USB_DAMP DAMP_PAIR"), ("C47", "4.7uF/50V", "DAMP_PAIR GND"),
     ):
         rows = by_ref.get(ref, [])
