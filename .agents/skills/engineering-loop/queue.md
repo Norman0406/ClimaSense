@@ -26,9 +26,9 @@ set ID external "missing fact and reopening condition" --stage manufacture --met
 ```
 
 Choose `manufacture`, `power` or `commissioning` under the
-[external dependency rules](SKILL.md#before-declaring-an-external-dependency).
+[external dependency rules](procedures.md#before-declaring-an-external-dependency).
 For manufacture, `--designs` must point to the immutable
-[design comparison](SKILL.md#develop-alternatives-before-a-manufacturing-hold)
+[design comparison](procedures.md#develop-alternatives-before-a-manufacturing-hold)
 for the group. Use the design owner's evidence directly. An existing study
 may cover multiple groups. Omit this flag
 for power and commissioning. Keep the engineering evidence separate from
@@ -37,7 +37,7 @@ checks required fields and hashes both files when applicable. The lead verifies 
 and ID coverage. Reopen a record before replacing it. Only supported later
 restrictions can carry forward to eligibility review. Keep them visible.
 
-Record the [lead decision](SKILL.md#engineering-team) in STATE with the
+Record the [lead decision](SKILL.md#lead-decision) in STATE with the
 designer, independent reviewer and reason. Use the existing queue states.
 For implementation use `begin` and verify. For retaining or deferring, use
 `cleared` only after required reviews, evidence-based resolution of objections
