@@ -375,7 +375,6 @@ In addition to the table above (J3 and J4 do not exist on 2.0):
 | U16, reset supervisor below the buttons (C5218924) | Pin 1 upper right, two leads toward the buttons, single lead toward C7. The placement file says 90°. |
 | J5, display connector | Opening towards the sensors (right), pin 1 at the triangle at the lower end of its pad row |
 | SW1, SW2 | Alps SKRTLBE010 (C127481) pointing over the top edge. Three terminals and two frame pads, no pegs or holes. Reject the similar SKRTLAE010 |
-| Q2 (booster supply switch) | The single drain lead faces down towards L2. Gate top right, source top left, viewed from the component side with USB down. Inspect the preview even if the file says 90°. |
 | Q1 (3 pins) | The single pin towards the inductor L2 on its left |
 | D2, D3, D4 | Cathode at the bar on the silkscreen |
 | D5, protection diode (C82046) | CPL 90°. Cathode stripe towards the bottom edge on +5 V. |

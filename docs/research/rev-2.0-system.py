@@ -84,7 +84,7 @@ def check_roles(by_ref):
     # Electrical assumptions used in the register, independent of vendor and package.
     for ref, value, pair in (
         ("R3", "470R", "+3V3 BUCK_FB"), ("R4", "150R", "BUCK_FB GND"),
-        ("R12", "4.7k", "+3V3_SENS I2C_SDA"), ("R13", "4.7k", "+3V3_SENS I2C_SCL"),
+        ("R12", "2.2k", "+3V3_SENS I2C_SDA"), ("R13", "2.2k", "+3V3_SENS I2C_SCL"),
         ("R14", "4.7R", "+3V3_SENS SGP_VDD"), ("C11", "1uF", "SGP_VDD GND"),
         ("R15", "100k", "RADAR_EN GND"), ("R20", "100k", "+3V3 EPD_CS"),
         ("R21", "100k", "SENS_EN GND"), ("R22", "4.7k", "BOARD_ID GND"),
