@@ -143,6 +143,7 @@ Compared the same way as revision 1.0's parts: JLCPCB's footprint of the part nu
 | L2, C54731 | KiCad `L_Sunlord_SWPA4030S` | `IND-SMD_L4.0-W4.0_SLS3DXX` | within 0.03 mm | 1.1 × 3.7 / 1.2 × 4.0 |
 | C17–C24, C15849 | KiCad `C_0603_1608Metric` | `C0603` | within 0.08 mm | 0.9 × 0.95 / 0.8 × 0.9 |
 | C25, C26, C1779 | KiCad `C_0805_2012Metric` | `C0805` | within 0.05 mm | 1.0 × 1.45 / 1.41 × 1.35 |
+| F1, C210355 (2026-12-19) | KiCad `Fuse_0603_1608Metric`, lands set to Bourns' pad layout | `F0603` (JLC Search record of 2026-12-19; `fetch_jlc.py` was refused) | within 0.10 mm (ours ±0.85, theirs ±0.753) | 0.70 × 1.00 / 0.806 × 0.864 |
 
 Pin numbers agree everywhere (JLCPCB numbers J5's two holding pads 25 and 26 and the switch's pads 1 to 5). JLCPCB's symbols give the same pin functions: MOSFET 1 gate, 2 source, 3 drain; diode 1 cathode, 2 anode.
 
@@ -250,6 +251,7 @@ Done in the night after the section above, 2026-12-11 to 12.
 | R1 to R4, R6 to R15, R20 to R30 (0402, UNI-ROYAL) | 0.50, 0.45, 0.50, 1.40 over all, each ±0.05 | 0.45 × 0.50, gap 0.55, 1.45 over all | 0.45 × 0.50, gap 0.50, 1.40 over all | 0.05 (0.00) |
 | R18 (0603, Yageo) | 0.80, 0.90, 0.80, 2.60 overall | 0402 replaced | 0.90 × 0.80, gap 0.80 | [Mounting table 1](rev-2.0-system.md#display-boost-and-shutdown) |
 | R19 (0805, Vishay) | 1.00, 0.95, 1.45, 2.90 overall | 0402 replaced | 0.95 × 1.45, gap 1.00 | [20043 p.9](rev-2.0-system.md#display-boost-and-shutdown) |
+| F1 (0603, Bourns MF-FSMF010X-2, C210355; added 2026-12-19) | 1.00, 0.70, 1.00, each ±0.05 (MF-FSMF Rev. K, p.2, recommended pad layout) | not on the board (KiCad's `Fuse_0603_1608Metric`: 0.875 × 0.95, gap 0.70) | 0.70 × 1.00, gap 1.00 | the nominal value; ±0.05 each way. No copper between the lands on the top layer (p.3: excess solder may short the part) |
 | R31 (0603, Yageo PT0603, C858654; added 2026-12-13) | 0.80, 0.90, 0.80, 2.60 over all ("Chip resistors mounting" V.10 of 2018-02-13, table 1, reflow, 0603; the PT series' data sheet V.3 of 2023-12-04 refers to it) | not on the board (KiCad's `R_0603_1608Metric`: 0.80 × 0.95, gap 0.85, 2.45 over all) | 0.90 × 0.80, gap 0.80, 2.60 over all | the value itself |
 | D2 to D4 (SOD-123, onsemi MBR0530T1G) | 0.91 × 1.22, centres 3.27 | 0.90 × 1.20, centres 3.30 (KiCad's) | 0.91 × 1.22, centres 3.27 | the value itself |
 

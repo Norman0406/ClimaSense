@@ -104,8 +104,10 @@ SUPPLY_PATHS = (
     ("+3V3_SENS", "U3.5", "U5.3", "sensor regulator to SHT45"),
     ("GND", "U5.4", "U3.2", "SHT45 ground back to sensor regulator"),
     # added for the pre-order check of 2026-12-04: the display supply and what was missing
-    ("+3V3", "C2.1", "L2.1", "buck output capacitor to boost inductor"),
-    ("+3V3", "C25.1", "L2.1", "boost input capacitor to boost inductor"),
+    # since 2026-12-19 through the display fuse F1
+    ("+3V3", "C2.1", "F1.1", "buck output capacitor to display fuse"),
+    ("/EPD_3V3F", "F1.2", "L2.1", "display fuse to boost inductor"),
+    ("/EPD_3V3F", "C25.1", "L2.1", "boost input capacitor to boost inductor"),
     ("+3V3", "C2.1", "J5.15", "buck output capacitor to panel supply pin"),
     ("+3V3", "C17.1", "J5.15", "panel supply capacitor to panel supply pin"),
     ("/EPD_SW", "L2.2", "Q1.3", "boost inductor to MOSFET drain"),

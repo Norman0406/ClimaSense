@@ -1,8 +1,8 @@
-# Hold design · Rev 2.0 engineering loop · 18 December 2026, evening
+# Rev 2.0 engineering loop · 18 and 19 December 2026
 
-**One thing stands between this candidate and the full pre-order check: Norman's decision on a lost display contact.** Everything else in the hold queue is corrected, closed, an order check, a deferral or a prototype test. This report gives no clearance to freeze, order or power.
+**The hold queue is empty of design holds: the candidate goes to the full pre-order check.** Norman decided the last open point on 19 December ([display fuse](#display-fuse-f1)). Everything else is corrected, closed, an order check, a deferral or a prototype test. This report gives no clearance to freeze, order or power; only the full pre-order check can say "ready to prepare order".
 
-Candidate at the start: `41c6272` (display on the panel maker's reference circuit, hardware of `f6546ca`). At the end: `bdab92d`, two commits later. Planned build: two assembled prototypes of five PCBs.
+Candidate at the start: `41c6272` (display on the panel maker's reference circuit, hardware of `f6546ca`). After the first day: `bdab92d`, two commits later. The display fuse of 19 December is the commit that carries this text. Planned build: two assembled prototypes of five PCBs.
 
 ## What was done
 
@@ -10,6 +10,7 @@ Candidate at the start: `41c6272` (display on the panel maker's reference circui
 2. **Calibrated blind review** of circuit, layout and assembly on a clean export, one hidden priority-A fault per area. All three were found by the assigned reviewer (a wrong feedback resistor value, a reversed diode in the placement file, a copper bridge across the input switch). No real priority-A finding. Reports were locked by hash before the key was opened.
 3. **Verification** of every B finding by two independent verifiers, then an **independent disposition review** of all 31 rows. It agreed with 27 and objected to four statements about the display fault; its version is recorded below.
 4. **One correction to the board** (`c25f754`) and **one to the bring-up plan** (`bdab92d`), each reviewed independently after it was made.
+5. **19 December: a fire study of the display fault, Norman's decision, and the display fuse F1**, with a blind layout review, a red team and an independent disposition review ([below](#display-fuse-f1)).
 
 ## Correction 1 · Mask webs at the input protection switch (U15)
 
@@ -43,8 +44,8 @@ The bring-up plan said "stop until engineering has qualified safe first power" a
 
 | IDs | Cause | Disposition | Next |
 |---|---|---|---|
-| PANEL (lost contact) | A display ribbon contact lost during a refresh | **Hold design · owner decision before the order** | See below |
-| SHORT | Boost transistor (Q1) shorted, about 2.8 W in the sense resistor (R19) | Closed within the [acceptance](../decisions.md#rev-20-display-circuit-by-the-makers-reference-on-18-december-2026) for the order and supervised use | Unattended use with a panel fitted is not released |
+| PANEL (lost contact), SHORT | A lost ribbon contact or a shorted boost transistor (Q1) leaves about 2.8 W in the sense resistor (R19) with nothing to end it | **Corrected by the display fuse F1** ([decision](../decisions.md#rev-20-display-fuse-on-19-december-2026)); Check at order; Test on prototype | Order day: C210355, no substitute. [Fuse tests](rev-2.0-bring-up.md#display-fuse-tests) T2 to T6; unattended use only after them, the firmware supply check and T7 |
+| J5.16 beside J5.17 | Panel logic supply (+3V3, before the fuse) next to ground in the ribbon socket | Passed to the full pre-order check as a separate cause | Can the accepted ribbon fit bridge the two contacts? |
 | BOOST, PANEL (normal drive) | Pulse stress in normal refresh | Test on prototype | First refresh after the decision above and first-power clearance, board 1 first |
 | U15WEB | Mask webs at U15 | Corrected | Production-file check keeps the 0.15 mm dams |
 | FIRST | Hidden joint defect at U2 feedback | Closed within the [acceptance](../decisions.md#rev-20-first-power-on-18-december-2026) | Bring-up step 3 |
@@ -68,18 +69,45 @@ The bring-up plan said "stop until engineering has qualified safe first power" a
 
 The seven groups that waited as manufacture dependencies are prototype tests now. CC, HOST, ID and OTA keep their power and commissioning gates unchanged.
 
-## The decision that remains
+## Display fuse (F1)
 
-**A lost contact at the display socket during a refresh.** Norman's [acceptance of 18 December](../decisions.md#rev-20-display-circuit-by-the-makers-reference-on-18-december-2026) covers a boost transistor (Q1) that fails by itself. The independent review found a second way into the same state that the text does not cover:
+**The question (18 December).** Norman's [acceptance of 18 December](../decisions.md#rev-20-display-circuit-by-the-makers-reference-on-18-december-2026) covers a boost transistor (Q1) that fails by itself. The independent review found a second way into the same state: a lost contact at the display socket during a refresh. If the current-feedback contact (J5.3) is lost, the controller's reaction is not specified by its maker; in the worst case it holds Q1 on for a refresh, about 2.8 W in the 0.5 W sense resistor (R19) for about 3 s. If a gate-supply contact (J5.21 or J5.23) is lost, the controller keeps pumping, the model crosses Q1's 30 V rating within milliseconds, and a shorted Q1 is permanent. The ribbon and socket pair is the one whose fit was accepted as marginal on 15 December. Firmware cannot remove the supply.
 
-- If the current-feedback contact (J5.3) is lost, the controller's reaction is not specified by its maker. In the worst case it holds Q1 on for the length of a refresh: about 2.8 W in the 0.5 W sense resistor (R19) for about 3 s (typical full refresh, no maximum given).
-- If a gate-supply contact (J5.21 or J5.23) is lost, the controller keeps pumping. The register's model crosses Q1's 30 V rating within milliseconds, and Q1 has no avalanche rating. A shorted Q1 is then permanent: the same heating with no time limit, until R19 opens or the unit is unplugged.
+**Norman's answer (19 December).** The panels must run unattended; a failing display is acceptable if it brings no risk of fire. After a fire study and two questions he chose a self-resetting fuse in the booster's feed before the order, and a firmware supply check before unattended use, because a fuse that cools and closes again would otherwise hide the fault. Words and scope: [decision](../decisions.md#rev-20-display-fuse-on-19-december-2026).
 
-The trigger is specific to this build: the ribbon and socket pair whose fit Norman accepted as marginal on 15 December, fitted by hand, on both units. Firmware cannot shorten the fault: its timeout stops further refreshes but cannot remove the supply. While someone watches, a display that does not update, heat or smell leads to unplugging, so the loss is that board's display and perhaps local damage round R19. Left alone, nothing ends it. No hardware change qualified in any study.
+**The change.** F1, Bourns MF-FSMF010X-2 (C210355, 0603), between +3V3 and the booster's capacitor and coil (C25, L2). A new rear pad TP31 ("3VF") behind the fuse; TP2 ("3V3") moved 10 mm right onto the feed's via before it. Nothing else of the circuit changed.
 
-Three statements of the lead's proposal were corrected by the reviewer and are not relied on: that the firmware timeout shortens the fault, that an earlier model result applied to J5.3 (it was for J5.2), and that the worst case is bounded by the gate drive.
+![Display fuse before and after, to scale](../images/rev-2.0/review-2026-12-18/f1-before-after.png)
 
-Recommendation: order the boards; accept this for supervised use, board 1 first; keep units with a panel attended until evidence shows the heating is contained; take a feed cutoff into the next revision's requirements. Firmware backlog, no gate: hold the panel's reset low after a failed refresh, once checked against the controller's datasheet.
+| Checked | Result |
+|---|---|
+| Schematic | ERC 0 violations; 142 parts, 69 nets, as intended |
+| Board | Full route; 0 differences to the schematic, 0 unrouted; DRC clean; audit passes with the same three jogs as before |
+| Copper against `343c8f6` | Only the fused feed, R19's ground via (59.6 / 22.8 to 59.8 / 22.2), C27's ground via (0.1 mm) and one via's net differ. VGH, VSH1 and the panel's 1.8 V are pinned at their earlier routes |
+| Order files | Readback agrees with the board: 56 BOM lines, 111 placements; F1 on JLCPCB's `F0603` package within 0.10 mm |
+| Case | Collision check passes; bracket to small parts 0.34 mm as before |
+| Lands | Bourns' recommended pad layout (0.70 × 1.00 mm, 1.00 mm apart); no top copper between them |
+| Sources, land register | 68 of 68 source files verified; land baseline updated for F1's net and U15's mask of `c25f754` |
+
+**Reviews.** A blind layout review on the artefacts found no priority-A fault. Its findings: ground pour between the fuse's lands (cleared, `F1_UNDER`), the pad name (now "3VF"), TP2 1.0 mm from TP27 and TP30 (recorded: volts and ohms only), a thin back pour neck beside TP2 (deferred), a library footprint name with resized lands and rounded corners (rejected: the generator asserts the stock values before it changes them). A red team found no support for ignition from the covered faults and four limits, listed below. An independent disposition review kept the fuse and replaced the 0.2 A part shown to Norman by its 0.1 A sibling: with each at its highest resistance, a shorted Q1 draws 1.25 times the trip current of the 0.1 A part and 1.05 times that of the 0.2 A part. Norman is told, not asked; if the 0.1 A part disturbs refreshes, the 0.2 A part goes back in.
+
+The corrected board differs from the reviewed one in the fuse's value, the cleared pour and one silkscreen name. Those three were checked by the lead's own generator runs, pour test and DRC, not by a further reviewer; the full pre-order check reviews the candidate again.
+
+**Reviewer corrections to the lead's figures,** applied: the 0.1 A part trips at 0.33 A at 0 °C, not 0.345; the 0.2 A part's typical trip times are about 20 ms at 1 A and 5 ms at 2 A; "too low to trip" for a hard short of C25 was unsupported; a 3.3 Ω test load can sit below the guaranteed trip current of the 0.2 A part; tests that named component-side lands were replaced by rear-pad tests; a solder bridge as bypass contradicts Bourns, so the bypass is a wire from TP2 to TP31.
+
+**Stage dispositions (independent).**
+
+| Stage | Disposition | Condition |
+|---|---|---|
+| Ordering | No design hold from this cause | T1: C210355 in stock on order day, no substitution, else do not pay |
+| Supervised bring-up | Test on prototype | T2 to T5 on each board, T6 on one |
+| Unattended use with a panel | Test on prototype, per unit; not released until then | T2 to T5 on that unit, T6 once, the firmware supply check, T7 on that unit, and somebody who receives the report |
+
+The tests are in [bring-up step 9](rev-2.0-bring-up.md#display-fuse-tests). One difference from the reviewer's list: readings at the boost outputs (TP18) are left out of T5 and T7, because the bring-up plan forbids probing them.
+
+**What the fuse does not cover** (told to Norman): a fault below the trip current, up to about 1 W from the rail, where charring is not excluded; a hard short of C25, where the 3.3 V converter may restart repeatedly before the fuse opens; a fuse held tripped for months, outside Bourns' statements (48 hours at rated voltage without arcing or burning); the panel's logic contacts J5.16 and J5.17, which are before the fuse; and the sensors' readings while about 0.5 W is dissipated in a tripped fuse.
+
+**Firmware, separate task, no gate for the order:** the supply check ([firmware plan, item 11](../../firmware/README.md#plan)). Also still open: hold the panel's reset low after a failed refresh, once checked against the controller's datasheet.
 
 ## Limits
 
@@ -89,7 +117,10 @@ Recommendation: order the boards; accept this for supervised use, board 1 first;
 - The order remark's list of parts with zero mask expansion does not name J6 and the rear test pads. Its first sentence ("keep the supplied openings unchanged") covers them.
 - JLCPCB publishes no mask registration tolerance. With 0.025 mm expansion the mask may lie on a land edge; TI's drawing shows a mask-defined land as an alternative.
 - The two-second and ten-second figures in bring-up step 3 are the reviewer's, to give "at once" and "steady" a measure. They have no maker source.
-- Agents used: 11 besides the lead (one page fetch, one planter, three blind reviewers, two verifiers, one disposition reviewer, one blind footprint reviewer, one red team, one first-power reviewer). Evidence: `../climasense-engineering-rev-2.0/loop-41c6272/` beside the repository.
+- The fuse's behaviour in a normal refresh is a desk estimate: no current waveform of the booster exists and none can be measured here. The first refreshes on a prototype are the test (T5).
+- T3 loads the fused feed on purpose. It is the one exception to the bring-up plan's rule against injected shorts and is to be reviewed by the full pre-order check before use.
+- Stock on 19 December (JLCPCB index): C210355 15,742, extended part.
+- Agents used: 18 besides the lead (one page fetch, one planter, three blind reviewers, two verifiers, one disposition reviewer, one blind footprint reviewer, one red team, one first-power reviewer on 18 December; a fire study and its reviews, a blind layout reviewer, a red team and a disposition reviewer for the fuse on 19 December). Evidence: `../climasense-engineering-rev-2.0/loop-41c6272/` beside the repository.
 
 ## Maker values relied on
 
@@ -105,4 +136,6 @@ Recommendation: order the boards; accept this for supervised use, board 1 first;
 | SSD1680, Solomon Rev 1.4 | Reaction to a missing sense voltage: not specified | pp.9, 20, 23, 44 |
 | CRCW0805-HP, Vishay 20043 | Short-time overload 2.5 × rated voltage for 5 s; film maximum 155 °C; time to open not given | pp.1, 5, 8 |
 | Si1308EDL, Vishay 63399 | VDS 30 V; no avalanche rating found | pp.1–2 |
+| MF-FSMF010X, Bourns MF-FSMF Rev. K | 15 V, 40 A; holds 0.10 A, trips at 0.30 A at 23 °C; 0.90 to 6.00 Ω; 1.0 s at 0.50 A; 0.5 W typical tripped; hold 0.07 A at 50 °C; lands 0.70 × 1.00 mm, 1.00 mm apart; no hand soldering; trip endurance 48 hours | pp.1–3, 6 |
+| SSD1680, Solomon Rev 1.4 | HV ready detection: command 0x14, flag in status 0x2F bit 5; needs clock and analog enabled | pp.20, 25, 30 |
 | TYPE-C-31-M-12, HRO rev A | Legs 1.01 mm below the seating plane; no soldering method stated | drawing |

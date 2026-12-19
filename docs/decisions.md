@@ -2,6 +2,56 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 display fuse on 19 December 2026
+
+Engineering decision, Norman. Asked whether his acceptance of 18 December also
+covers a ribbon contact lost during a refresh, he answered: "These panels have
+to run unattended. A failing display is acceptable if it doesn't cause any risk
+of fire. When we investigated this, we found that there are no connector
+candidates out there that meet the exact ribbon cable contact requirements."
+Asked about a fuse he added: "Is this really safe? Is there way for me to
+realize that the fuse tripped? I imagine the fuse trips, cools down again,
+maybe in about one minute. And display continues to refresh. Goes into a cycle,
+but in the end I don't notice anything wrong". He then chose "Fuse + firmware
+check": a self-resetting fuse between the 3.3 V rail and the display booster
+before the order, and a firmware supply check before units with a panel run
+unattended.
+
+What follows from it:
+
+- **Board.** F1 between +3V3 and the booster's input (C25, L2). This departs
+  from Good Display's reference circuit by one part and supersedes "no switch,
+  monitor or fuse" in the entry of 18 December below. The panel's logic supply
+  stays before the fuse.
+- **Which fuse.** Norman was shown Bourns MF-FSMF020X-2 (holds 0.2 A). The
+  independent disposition review chose its sibling MF-FSMF010X-2 (C210355,
+  holds 0.10 A, trips at 0.30 A at 23 °C, 15 V), same body and lands. With
+  each fuse at its highest resistance a shorted Q1 draws about 1.25 times the
+  trip current of the 0.1 A part and only 1.05 times that of the 0.2 A part.
+  This is the lead's choice on that review, told to Norman, not asked. If the
+  0.1 A part disturbs refreshes on the prototypes, the 0.2 A part goes back in
+  and the margin is decided again.
+- **Firmware, before unattended use, not before the order.** After each
+  activation read the controller's supply flag (SSD1680 HV ready detection,
+  command 0x14, status 0x2F). On "not ready": stop refreshing and do not retry
+  until reset, switch the controller's analog supply off, show the display
+  fault on the status LED (red, two flashes every 3 s) and report over MQTT.
+  A separate task.
+- **Release.** The order is not held by this cause. Supervised bring-up and
+  unattended use each need the [fuse tests](hardware/rev-2.0-bring-up.md#display-fuse-tests)
+  on the board concerned. No unit with a panel runs unattended before them and
+  before the firmware check exists.
+
+Not covered, and stated to Norman: a fault that draws less than the fuse's trip
+current (up to about 1 W in the booster path is not interrupted), a hard short of C25 that
+may send the 3.3 V converter into repeated restarts, a fuse held tripped for
+months (Bourns states 48 hours at rated voltage without arcing or burning and
+does not intend the part for prolonged overcurrent), and the panel's logic
+contacts J5.16 and J5.17, which are not behind the fuse. Evidence and the
+maker's values: [register](hardware/rev-2.0-system.md#display-fuse--19-december),
+[report](hardware/rev-2.0-review-fix-2026-12-18-loop.md). Reopen if a fuse trips
+in normal refreshes, for a larger build, or if the panel or booster changes.
+
 ## Rev 2.0 first power on 18 December 2026
 
 Accepted risk. Norman accepts for the two assembled prototypes that a hidden
@@ -24,7 +74,8 @@ divider or process, or evidence of a shared joint defect.
 Engineering decision and accepted risk, Norman. The display path is Good
 Display's reference circuit for the GDEY0213B74 (specification p.29) as drawn:
 3.3 V straight to the boost coil (L2) and its capacitor (C25), four-wire SPI
-with a data/command line, no switch, monitor or fuse. This supersedes the
+with a data/command line, no switch, monitor or fuse (a fuse was added on
+19 December, entry above). This supersedes the
 booster isolation below. The feed switch (Q2, R48, R49, C48), three-wire SPI
 and the supervised-refresh firmware are removed. Evidence and the 19 published
 designs compared: [system register](hardware/rev-2.0-system.md#display-circuit-by-the-makers-reference-on-18-december-2026).

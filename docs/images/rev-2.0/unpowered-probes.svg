@@ -149,8 +149,8 @@
 <text x="528.475" y="479" text-anchor="middle" font-size="16" font-weight="700" fill="#82dfcb">C47</text>
 <rect x="612" y="384" width="558" height="232" rx="10" fill="#133d49"/>
 <text x="629" y="412" text-anchor="start" font-size="19" font-weight="700" fill="#f3fbff">D   Display switch  ·  left of ribbon socket</text>
-<text x="629" y="598" text-anchor="start" font-size="16" font-weight="500" fill="#f3fbff">Inspect L2 only. Use C2 right (C) and C26 top (detail below).</text>
-<g data-pad="L2.1"><title>L2.1 · +3V3</title>
+<text x="629" y="598" text-anchor="start" font-size="16" font-weight="500" fill="#f3fbff">Inspect L2 only. C2 right (C) to C26 top reads fuse F1 plus winding.</text>
+<g data-pad="L2.1"><title>L2.1 · EPD_3V3F</title>
 <rect x="733.499" y="473.25" width="27.500" height="92.5" rx="1.5" fill="#517482"/></g>
 <g data-pad="L2.2"><title>L2.2 · EPD_SW</title>
 <rect x="808.499" y="473.25" width="27.500" height="92.5" rx="1.5" fill="#517482"/></g>
@@ -327,6 +327,8 @@
 <g data-pad="TP22.1"><title>TP22.1 · EPD_RST</title>
 <rect x="692.925" y="1076.39" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
 <g data-pad="TP2.1"><title>TP2.1 · +3V3</title>
+<rect x="626.55" y="1094.09" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
+<g data-pad="TP31.1"><title>TP31.1 · EPD_3V3F</title>
 <rect x="718.59" y="1109.135" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
 <g data-pad="TP15.1"><title>TP15.1 · MIC_WS</title>
 <rect x="729.209" y="1183.475" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
@@ -338,8 +340,10 @@
 <rect x="608.85" y="1090.55" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
 <path d="M811.515 1147.19 L879.515 1166.19" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
 <text x="885.515" y="1182.19" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">TP1</text>
+<path d="M630.975 1098.515 L604.975 1030.515" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="598.975" y="1025.515" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">TP2</text>
 <path d="M723.015 1113.56 L776.015 1105.56" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
-<text x="782.015" y="1100.56" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">TP2</text>
+<text x="782.015" y="1100.56" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">TP31</text>
 <path d="M522.119 1184.36 L482.119 1145.36" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
 <text x="476.119" y="1140.36" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">TP3</text>
 <path d="M767.265 1127.72 L803.265 1161.72" fill="none" stroke="#82dfcb" stroke-width="1.5"/>

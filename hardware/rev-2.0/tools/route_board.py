@@ -440,7 +440,7 @@ def run(board, origin, geo, log=print):
 
     # areas of the top layer that carry no copper at all (under the buck inductor)
     for rect in geo.get("copper_free_top", ()):
-        R.block_rect(*rect, layers=(TOP,))
+        R.block_rect(*rect[:4], layers=(TOP,))
 
     # areas the router keeps its own tracks and vias out of, on both layers, with vias a
     # further distance off; hand-drawn copper may enter them (the BMP581's body: its stubs
@@ -2327,8 +2327,8 @@ def run(board, origin, geo, log=print):
 
     ax = geo["antenna_x"]
     zone([(0, 0), (ax, 0), (ax, H), (0, H)], name="Antenna keep-out")
-    for x0, y0, x1, y1 in geo.get("copper_free_top", ()):
-        z = zone([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], name="No copper under the inductor")
+    for x0, y0, x1, y1, *name in geo.get("copper_free_top", ()):      # an area may carry its own name
+        z = zone([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], name=name[0] if name else "No copper under the inductor")
         top_only = pcbnew.LSET()
         top_only.AddLayer(pcbnew.F_Cu)
         z.SetLayerSet(top_only)

@@ -1,9 +1,28 @@
 # ClimaSense hardware status
 
-**Rev 2.0 · Hold design · Not frozen · Not ordered**
+**Rev 2.0 · Awaiting the full pre-order check · Not frozen · Not ordered**
+
+**19 December - Display fuse; the hold queue has no design hold left.**
+Norman decided that units with a panel must be able to run unattended and that
+a failed display is acceptable if it brings no risk of fire
+([decision](../decisions.md#rev-20-display-fuse-on-19-december-2026)). The
+booster is now fed through a self-resetting fuse (F1, Bourns MF-FSMF010X-2,
+C210355) with a rear pad behind it (TP31); TP2 moved onto the feed before it.
+ERC and the netlist comparison pass (142 parts, 69 nets), the routed board has
+0 differences and 0 unrouted, the order files read back with 56 BOM lines and
+111 placements, the case check passes. Against the board before, only the fused
+feed and two ground vias differ. A blind layout review, a red team and an
+independent disposition review found no priority-A fault; the 0.1 A part is the
+disposition's choice over the 0.2 A part first shown
+([report](rev-2.0-review-fix-2026-12-18-loop.md#display-fuse-f1)). Next: the
+full pre-order check of this candidate. Before any unit with a panel runs
+unattended: the [fuse tests](rev-2.0-bring-up.md#display-fuse-tests) and a
+firmware supply check that does not exist yet. Not covered by the fuse: faults
+below its trip current, a hard short of C25, and the panel's logic contacts.
+No board exists, nothing was measured. No freeze, power or order clearance.
 
 **18 December, evening - Engineering loop at `41c6272`, now `bdab92d`.**
-One item remains before the full pre-order check: Norman's decision whether his
+One item remained before the full pre-order check (decided on 19 December, above): Norman's decision whether his
 acceptance of the display fault also covers a ribbon contact lost during a
 refresh, and whether units with a panel may run unattended
 ([report](rev-2.0-review-fix-2026-12-18-loop.md#the-decision-that-remains)).

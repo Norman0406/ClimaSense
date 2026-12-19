@@ -900,7 +900,27 @@ def build(lib: Library) -> Schematic:
                  ref_at=(-1.27, -2.54, "right"), value_at=(1.27, -2.54, "left"))
     lin = l2.pos(1)
     sch.wire(lin, (lin[0] - 7.62, lin[1]))
-    sch.power_at(lin[0] - 7.62, lin[1], "+3V3", (0, -1))
+    # F1 (2026-12-19, Norman: "Fuse + firmware check"): a self-resetting fuse between the 3.3 V rail and
+    # the converter's input capacitor and inductor, and nothing else behind it; the panel's logic supply
+    # (J5.15, J5.16) stays on the rail. Good Display's reference circuit has no fuse here. Without one a
+    # MOSFET that stays on puts the rail across L2 and R19 for good: about 3.4 W in R19, under the display,
+    # with nothing to end it (docs/decisions.md; docs/hardware/rev-2.0-review-fix-2026-12-18-loop.md).
+    # Bourns MF-FSMF010X-2 (data sheet MF-FSMF, rev. K 09/26): 0603, 15 V, 40 A, holds 0.10 A and trips at
+    # 0.30 A at 23 degrees C (holds 0.07 A at 50), 0.90 to 6.00 ohm, at most 1.0 s to trip at 0.50 A, marked
+    # "II". Not the 0.2 A part of the series (MF-FSMF020X-2, C210356, marked "I"; same lands), which the
+    # owner was shown: with the transistor shorted the loop gives 0.53 A at the least, 1.05 times that
+    # part's trip current, and this one's 1.25 times (independent review of 2026-12-19, in the report of
+    # the loop). A refresh draws 3 mA in the mean (Good Display: 10.5 mW). If the first refreshes on a
+    # prototype show that this part disturbs them, the 0.2 A part goes into the same lands.
+    f1 = sch.add("Device:Polyfuse", "F1", "0.1A", lin[0] - 15.24, lin[1], 90,
+                 footprint="Fuse:Fuse_0603_1608Metric",
+                 fields={"LCSC": "C210355", "MPN": "MF-FSMF010X-2"},
+                 ref_at=(-1.27, -3.81, "right"), value_at=(1.27, -3.81, "left"))
+    f_out, f_in = sorted((f1.pos(1), f1.pos(2)), key=lambda p: -p[0])
+    sch.wire((lin[0] - 7.62, lin[1]), f_out)
+    sch.label_at(lin[0] - 7.62, lin[1], "EPD_3V3F", 90)
+    sch.wire(f_in, (f_in[0] - 5.08, f_in[1]))
+    sch.power_at(f_in[0] - 5.08, f_in[1], "+3V3", (0, -1))
     c_bin = cap("4.7uF/25V", lin[0] - 7.62, lin[1] + 3.81)
     sch.power_at(*c_bin.pos(2), "GND", (0, 1))
     lsw = l2.pos(2)
@@ -1246,6 +1266,11 @@ def build(lib: Library) -> Schematic:
     tp = sch.add("Connector:TestPoint", "TP30", "GND", 459.74, 119.38,
                  footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
     sch.power(tp, "1", "GND")
+    # The fuse F1's far side (2026-12-19): with TP2 on the rail it shows the fuse's resistance without
+    # power and the voltage across it while the display refreshes, from the back, the panel in place.
+    tp = sch.add("Connector:TestPoint", "TP31", "EPD_3V3F", 474.98, 119.38,
+                 footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
+    sch.label(tp, "1", "EPD_3V3F")
     return sch
 
 

@@ -1149,9 +1149,24 @@ BOOST = (
     # (Every point the router may attach to is on the 0.1 mm grid: it attaches on the grid, and its
     # tidy-up cuts off as a dead end whatever does not end exactly on a track. A diagonal from the
     # capacitor's pad centre, which is off the grid, cost the board its +3V3 feed here at first.)
-    dict(net="+3V3", pads=("C25.1", "L2.1", "TP2.1"), vias=((49.6, 22.6),), tracks=(
+    # 2026-12-19 (Norman: "Fuse + firmware check"): the fuse F1 stands in this feed, upright left of R19,
+    # where the router's 0.4 mm feed came down from its via at (60.0, 20.9) to the converter. Its rail
+    # land takes that via by a 45 degree step; from its other land the fused feed EPD_3V3F runs where the
+    # router's did, 0.2 mm lower left of the fuse (y 23.2, the land's centre line), under D2 and between
+    # C25 and L2 at y 22.7 onto the link. The link's via and its back pad are on the fused side now (TP31);
+    # the rail's back pad TP2 stands on the feed's via before the fuse.
+    # The feed's drop on the bottom layer from the panel's supply line (y 15.0) to that via is drawn too,
+    # point for point where the router had it on the board before the fuse: left to the router it came
+    # down 0.4 mm further left, and VGH, VDD and VSH1 beside it went other ways.
+    dict(net="+3V3", pads=("F1.1", "TP2.1"), vias=((60.0, 20.9), (60.4, 15.4)), tracks=(
+        (0.4, ((58.8, 21.5), (59.4, 21.5), (60.0, 20.9))),
+        (0.4, ((60.0, 20.9), (60.4, 20.5), (60.4, 15.4)), "bottom"),
+        (0.4, ((60.4, 15.4), (60.4, 15.0))),
+    )),
+    dict(net="EPD_3V3F", pads=("F1.2", "C25.1", "L2.1", "TP31.1"), vias=((49.6, 22.6),), tracks=(
         (0.4, ((50.15, 21.4), (49.6, 21.4), (49.6, 22.6))),
         (0.4, ((49.6, 22.6), (49.6, 25.0))),
+        (0.4, ((58.8, 23.2), (56.3, 23.2), (55.8, 22.7), (49.6, 22.7))),
     )),
     dict(net="GND", pads=("C25.2",), vias=((53.0, 21.4),), tracks=((0.4, ((52.05, 21.4), (53.0, 21.4))),)),
     dict(net="EPD_SW", pads=("L2.2", "Q1.3", "D2.2", "C26.1"), tracks=(
@@ -1166,8 +1181,13 @@ BOOST = (
         (0.3, ((58.69, 24.35), (59.4, 24.35), (59.8, 23.95), (59.9, 23.85), (61.075, 23.85))),
         (0.2, ((61.075, 23.85), (61.8, 23.85), (62.1, 23.55), (62.1, 21.8), (62.4, 21.5), (_J5, 21.5))),
     )),
-    dict(net="GND", pads=("R19.2",), vias=((59.6, 22.8),), tracks=(
-        (0.3, ((59.6, 22.8), (60.775, 22.8), (61.075, 22.5), (61.075, 21.9))),
+    # (Since 2026-12-19 its via stands level with the gap between the fuse's two lands, 0.2 mm right of
+    # them, and its track enters R19's land on the land's centre line, 1.3 mm long. Until then the via
+    # stood at (59.6, 22.8), where the fuse's lower land is now, and the track ran 1.9 mm below the land
+    # and up into it. The place is set by the rings printed round the back pads: a via keeps 0.1 mm from
+    # a ring, here 0.05 mm more from GND's (TP30) and 0.11 mm more from 3V3's (TP2).)
+    dict(net="GND", pads=("R19.2",), vias=((59.8, 22.2),), tracks=(
+        (0.3, ((59.8, 22.2), (60.1, 21.9), (61.075, 21.9))),
     )),
     dict(net="EPD_GDR", pads=("Q1.1", "R18.1", "J5.2"), tracks=(
         (0.2, ((58.69, 25.65), (59.45, 25.65), (59.6, 25.5), (60.05, 25.5))),
@@ -1197,6 +1217,27 @@ PLUS5_FEED = (dict(net="+5V", tracks=(
     # corner down its own diagonal to the resistor's land, 1.5 mm
     (0.4, ((46.0, 30.0), (45.4, 30.6), (44.8, 30.6))),)),)
 PREROUTED = PREROUTED + BOOST
+# Three driving-voltage lines from their back pads to J5, drawn where the router had them on the board
+# before the fuse (2026-12-19; seed 1, point for point): with F1 in the board the router laid them in
+# another order, VDD on VSH1's way on the top layer and VSH1 on the bottom layer round J5's upper end into
+# its pin from the right. Drawn, the board's copper outside the converter's feed stays the reviewed one.
+# VGH: from TP18's via on the bottom layer to the via above the converter, and on the top layer to pin 21.
+# VSH1: on the top layer from TP17's via to pin 20. VDD: on the bottom layer from TP24's via to a via
+# below pin 20's line and on the top layer towards pin 18's stub (J5_UPPER); the router joins the last piece.
+DRIVE_LINES = (
+    dict(net="EPD_VGH", pads=("TP18.1", "J5.21"), vias=((59.7, 19.1),), tracks=(
+        (0.2, ((55.2, 10.0), (55.8, 10.0), (56.6, 9.2), (59.2, 9.2), (59.7, 9.7), (59.7, 19.1)), "bottom"),
+        (0.2, ((55.2, 10.0), (57.7, 12.5), (_J5, 12.5))),
+    )),
+    dict(net="EPD_VSH1", pads=("TP17.1", "J5.20"), tracks=(
+        (0.2, ((53.6, 8.4), (53.6, 9.3), (54.9, 10.6), (55.2, 10.6), (57.6, 13.0), (_J5, 13.0))),
+    )),
+    dict(net="EPD_VDD", pads=("TP24.1",), vias=((58.4, 13.6),), tracks=(
+        (0.2, ((52.0, 10.0), (52.6, 10.0), (56.2, 13.6), (58.4, 13.6)), "bottom"),
+        (0.2, ((58.4, 13.6), (61.2, 13.6))),
+    )),
+)
+PREROUTED = PREROUTED + DRIVE_LINES
 # The top layer between the MOSFET's drain pad and its source and gate pads is kept for ground:
 # it is the one gap through the converter that the switch node does not close, and the router
 # took a +3V3 track through it, under the MOSFET, on its way to the sensor regulator's pull-up.
@@ -1297,14 +1338,26 @@ PLACEMENT["C27"] = (56.9, 21.525, 270)    # VGH pad at the top, level with D2's 
 PLACEMENT["C28"] = (47.3, 28.8, 180)      # VGL pad on the right, towards D4 (level with D4: y 29.0 until 2026-12-08)
 PREROUTED = PREROUTED + (
     dict(net="EPD_VGH", pads=("D2.1", "C27.1"), tracks=((0.3, ((54.9, 20.75), (56.9, 20.75))),)),
-    dict(net="GND", pads=("C27.2",), vias=((57.9, 22.3),), tracks=((0.3, ((56.9, 22.3), (57.9, 22.3))),)),
+    # (its via 0.1 mm nearer the capacitor since 2026-12-19, x 57.8: 0.2 mm from the fuse F1's lands)
+    dict(net="GND", pads=("C27.2",), vias=((57.8, 22.3),), tracks=((0.3, ((56.9, 22.3), (57.8, 22.3))),)),
     # (the link from D4 to C28 is in VGL's own group since 2026-12-08: VGL_ROUND)
     dict(net="GND", pads=("C28.2",), vias=((45.6, 29.0),), tracks=((0.3, ((46.525, 29.0), (45.6, 29.0))),)),
 )
 # The top layer between the boost inductor's pads is kept for ground too (2026-11-25): the router
 # took VGL (-20 V) through there, 0.25 mm from the pad of the switch node.
 BOOST_KEEP_TOP = BOOST_KEEP_TOP + ((50.3, 23.3, 51.9, 26.7),)
-PLACEMENT.update({"TP1": (40.0, 19.6, 0), "TP2": (49.6, 22.6, 0)})
+PLACEMENT.update({"TP1": (40.0, 19.6, 0), "TP2": (60.0, 20.9, 0)})
+# The display fuse (2026-12-19; BOOST has the reason and the tracks): upright, rail land up, 1.05 mm left
+# of R19's lands, 3.5 mm from the frame's nearest post, its rail land 0.3 mm below VGH's line from C27 (the
+# router keeps 0.25 mm there; 0.1 mm higher it stepped that line up by 0.05 mm beside the land). TP31, its far side, where TP2 stood until then.
+PLACEMENT.update({"F1": (58.8, 22.35, 270), "TP31": (49.6, 22.6, 0)})
+BACK_SIDE = BACK_SIDE | {"TP31"}
+# No top copper under the fuse's body between its lands (2026-12-19, both independent reviews of the fuse):
+# the ground pour ran through there, 0.2 mm from each land, and joined two vias into the back pour under a
+# part that works by heating itself; Bourns gives the terminal's length under the body only as a minimum
+# (0.20 mm) and warns that excess solder may short. From 0.15 mm left of the lands to 0.15 mm right of them,
+# from land to land; C27's and R19's ground vias stand outside it and reach the back pour as before.
+F1_UNDER = (58.15, 21.85, 59.45, 22.85, "No copper under the fuse")
 # The buck converter's two ground connections get one via each, drawn by hand where revision
 # 1.0's board has them: at the converter's ground pin (with the input capacitor C1) and at the
 # output capacitor C2. (From 2026-11-23 to 2026-12-06 each had a second one beside it, against "a
@@ -1483,7 +1536,7 @@ SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] != "ClimaSense Rev 2.0"
 TP_LABEL_GAP = 0.4
 TP_LABELS = {
     # (5V above its pad since 2026-12-05: below it, it met USB's name, which stands right of its own pad)
-    "TP1": ("5V", "above"), "TP2": ("3V3", "right"), "TP3": ("3VS", "left"), "TP4": ("GND", "left"),
+    "TP1": ("5V", "above"), "TP2": ("3V3", "left"), "TP3": ("3VS", "left"), "TP4": ("GND", "left"),
     # 2026-12-05 (Norman: labels clearly readable, no via in one). CS above its pad and SCK right of its
     # pad: below them, the two names touched each other, and SCK's ended at the DC pad's circle. 3V3 and
     # RST right of their pads: 3V3 stood above its pad, 0.25 mm under DC's name, and RST's name below
@@ -2218,6 +2271,7 @@ TP_LABELS.update({"TP27": ("SH2", "right"), "TP28": ("R5V", "above")})
 PLACEMENT.update({"TP29": (60.7, 25.34, 0), "TP30": (60.9, 22.807886, 0)})
 BACK_SIDE = BACK_SIDE | {"TP29", "TP30"}
 TP_LABELS.update({"TP29": ("SNS", "left"), "TP30": ("GND", "right")})
+TP_LABELS.update({"TP31": ("3VF", "right")})      # the display converter's 3.3 V behind the fuse F1 (2026-12-19)
 
 # The LD2412's switch U13 (TPS25200) with its limit resistor R28 and input capacitor C34: U10's group
 # moved by (35.1, 6.0), every track as there (SWITCH), below the LD2410S's body and left of the
@@ -2443,6 +2497,11 @@ LANDS = {
     "C2078808": (0.9125, 0.975, 0.95, 1.45),  # Vishay 20043 p.9, CRCW0805-HP e3
     "C313850": (0.9125, 0.975, 0.95, 1.45),  # Vishay 20043 p.9, CRCW0805-HP e3 reflow
     "C858654": (0.825, 0.85, 0.90, 0.80),                                                     # Yageo PT0603 (R31)
+    # F1 (2026-12-19): Bourns MF-FSMF, rev. K 09/26, "Recommended Pad Layout": lands 0.70 +-0.05 long and
+    # 1.00 +-0.05 wide, 1.00 +-0.05 apart (2.40 over all, centres 1.70 apart); KiCad's Fuse_0603: 0.875 x
+    # 0.95, gap 0.70. The data sheet gives no mask opening: the chip parts' margin. It warns that "excess
+    # solder may cause a short circuit" and against hand soldering; the paste stays the land's size.
+    "C210355": (0.7875, 0.85, 0.70, 1.00),
 }
 UNI_ROYAL_0402 = (0.51, 0.475, 0.45, 0.50)
 # Their solder mask opens 0.05 mm round each land (2026-12-12, Norman, after the independent check of the
@@ -2495,7 +2554,7 @@ PART_MASK = {"U5": "Sensor_Humidity:Sensirion_DFN-4_1.5x1.5mm_P0.8mm_SHT4x_NoCen
              "L1": "Inductor_SMD:L_Coilcraft_XAL4020-XXX", "L2": "Inductor_SMD:L_Sunlord_SWPA4030S"}
 LAND_FOOTPRINTS = {"Capacitor_SMD:C_0402_1005Metric", "Capacitor_SMD:C_0603_1608Metric", "Capacitor_SMD:C_0805_2012Metric",
                    "Resistor_SMD:R_0402_1005Metric", "Resistor_SMD:R_0603_1608Metric",
-                   "Resistor_SMD:R_0805_2012Metric", "Diode_SMD:D_SOD-123"}
+                   "Resistor_SMD:R_0805_2012Metric", "Diode_SMD:D_SOD-123", "Fuse:Fuse_0603_1608Metric"}
 # The two SOT-23 parts: KiCad's row centre from the part's middle, the row now, land length and width,
 # corner radius (None: KiCad's quarter). U3: TI's DBV0005A land pattern example, 1.1 x 0.6 with
 # R0.05, rows 2.6 mm apart. U1: ST's SOT23-6L footprint (DS4260), 1.20 x 0.60, rows 2.30 mm apart.
@@ -2599,7 +2658,7 @@ for _ref, _was, _now in (("R1", (31.8, 24.5), (31.8, 24.535)), ("R2", (34.8, 22.
     assert all(abs(a - b) < 1e-6 for a, b in zip(PLACEMENT[_ref][:2], _was)), (_ref, PLACEMENT[_ref])
     PLACEMENT[_ref] = (*_now, PLACEMENT[_ref][2])
 # Tracks that cross a land and moved with it (the third rule)
-_moved("GND", "C27.2", {(56.9, 22.3): (56.9, 22.2), (57.9, 22.3): (57.9, 22.2)})
+_moved("GND", "C27.2", {(56.9, 22.3): (56.9, 22.2), (57.8, 22.3): (57.8, 22.2)})
 _moved("GND", "C29.2", {(44.55, 24.85): (44.65, 24.95), (45.0, 24.85): (45.0, 24.95), (45.65, 24.85): (45.55, 24.95)})
 _moved("GND", "C10.2", {(114.5, 5.2): (114.6, 5.3), (115.0, 5.2): (115.0, 5.3)})
 # R1's ground land lies 0.07 mm lower than KiCad's: the diagonal from U1's ground via ends on the land's
@@ -2622,7 +2681,7 @@ for _net, _pad, _a, _b in (
         ("EPD_VSH2", "C20.1", (59.975, 20.0), (59.92, 20.0)), ("EPD_VSL", "C21.1", (56.8, 7.375), (56.8, 7.32)),
         ("EPD_VGH", "C22.1", (55.2, 7.375), (55.2, 7.32)), ("EPD_VGL", "C23.1", (58.4, 7.375), (58.4, 7.32)),
         ("EPD_VCOM", "C24.1", (60.0, 7.375), (60.0, 7.32)),
-        ("+3V3", "C25.1", (50.15, 21.4), (50.195, 21.4)), ("GND", "C25.2", (52.05, 21.4), (52.005, 21.4)),
+        ("EPD_3V3F", "C25.1", (50.15, 21.4), (50.195, 21.4)), ("GND", "C25.2", (52.05, 21.4), (52.005, 21.4)),
         ("EPD_SW", "C26.1", (54.9, 26.05), (54.9, 26.095)), ("EPD_PUMP", "C26.2", (54.9, 27.95), (54.9, 27.905)),
         ("EPD_VGL", "C28.1", (48.075, 28.8), (47.94, 28.8)),
         ("+3V3_SENS", "C30.1", (113.76, 31.1), (113.73, 31.1)),
@@ -4544,7 +4603,9 @@ def main():
             fanout={"U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U11", "U12", "J1", "D1", "J5", "Q1"},
             prerouted=[{**g, "net": "/" + g["net"] if "/" + g["net"] in nets else g["net"]} for g in PREROUTED],
             reserve_top=[("GND", area) for area in (*EPD_POCKETS, *BOOST_KEEP_TOP, *STRIP_TOP_GROUND)],
-            copper_free_top=[],     # L1_UNDER until 2026-12-13 (Murata's coil; Coilcraft's has no such rule)
+            # (L1_UNDER until 2026-12-13: Murata's coil; Coilcraft's has no such rule.) Since 2026-12-19
+            # the strip between the fuse's two lands, F1_UNDER.
+            copper_free_top=[F1_UNDER],
             router_free_top=list(MIC_ROUTER_FREE_TOP),
             # the BMP581's body and its mask window (2.30 mm, no solder mask under the part): none of
             # the router's tracks under it on either layer (Bosch, BST-BMP5xy-HS000-00, 3.2) nor

@@ -2343,7 +2343,7 @@ covers lost contact, with no assurance against resulting electrical damage.
   and stiffening tape bridging cable and socket. Generic advice. No qualified
   tape geometry for [this Kinghelm pair](#display-cable-fit). Keep power off.
 - [Socket p.1](../../hardware/rev-2.0/build/reference/Kinghelm-M.pdf#page=1)
-  shows 3.1 mm reference height open vs 2.0 closed. [Bracket](../../hardware/case/rev-2.0/gen_case.py#L666)
+  shows 3.1 mm reference height open vs 2.0 closed. [Bracket](../../hardware/case/rev-2.0/gen_case.py#L668)
   rim x69–71.5 starts 0.30 mm past mouth, over the stiffener with 2.25 mm
   nominal vertical gap. Top inspection and tape access are obstructed.
   Check both edges end-on or obliquely before lowering glass. At 2.1 insertion
@@ -2971,6 +2971,66 @@ Keep the [order check](ordering.md#usb-socket-assembly).
 | Display supply [Q1](../../hardware/rev-2.0/build/reference/Si1308EDL.pdf), [L2](../../hardware/rev-2.0/build/reference/SWPA4030S.pdf), [D2–D4 and input D5](../../hardware/rev-2.0/build/reference/MBR0530T1.pdf) | SWPA rev 11 pp.12–13, 47 µH. Rise <40 °C from 20 °C at 0.72 A DC, inductance loss <30% at 0.95 A DC, part ≤125 °C. Off-time winding current adds to heating. [R19](#display-boost-and-shutdown) screens at 474 mA RMS at 500 mW and 2.222 Ω before derating. Check gate drive, 30 V switch and diode stress and charge pump capacitance under bias. D5 is outside the booster. |
 | User-installed radar J6, [LD2410S](../../hardware/rev-2.0/build/reference/LD2410S-v1.04.pdf) or [LD2412](../../hardware/rev-2.0/build/reference/LD2412-v1.01.pdf) | J6.8 supplies the first from switched 3.3 V. J6.7 supplies the second from switched 5 V. Both use nominal 3.3 V serial signals. Preserve case clearance, antenna keepout and mutually exclusive population. |
 | [Reset and setup SW1/SW2](../../hardware/rev-2.0/build/reference/SKRTLBE010.pdf), [lands](../../hardware/rev-2.0/build/reference/SKRT.pdf), [indicator D1](../../hardware/rev-2.0/build/reference/Everlight-19-337.pdf) pp.3–4 | Peg-free switches. The SKRTLAE010 alternate needs absent locating holes (SKRT B-86). 0.40 mm maximum travel to ON, 0.15 mm nominal case clearance. Verify printed return. Common-anode LED, 25 mA continuous rating per die at table conditions. 330 Ω red, 100 Ω green/blue. Green/blue forward voltage can exceed the supply at the data-sheet test current. Check useful brightness on a prototype. |
+
+### Display fuse · 19 December
+
+**F1, Bourns MF-FSMF010X-2 (C210355), between +3V3 and C25/L2 (`EPD_3V3F`).**
+[Decision](../decisions.md#rev-20-display-fuse-on-19-december-2026). Desk
+values on the committed board; no board exists and nothing was measured.
+
+- [Bourns MF-FSMF Rev. K p.1](../../hardware/rev-2.0/build/reference/Bourns-MF-FSMF.pdf#page=1): MF-FSMF010X 15 V, 40 A maximum
+  fault current, holds 0.10 A and trips at 0.30 A at 23 °C, 0.90 Ω minimum,
+  6.00 Ω maximum one hour after reflow (R1max), at most 1.0 s to trip at
+  0.50 A, 0.5 W typical when tripped. MF-FSMF020X: 9 V, 0.20/0.50 A,
+  0.55–3.50 Ω, 0.6 s at 1.00 A. Test "Trip endurance: Vmax, 48 hours":
+  no arcing or burning. No figure for longer.
+- [p.2](../../hardware/rev-2.0/build/reference/Bourns-MF-FSMF.pdf#page=2) derating of the 010X hold current: 0.11 A at 0 °C, 0.08 at
+  40, 0.07 at 50, 0.06 at 60, 0.05 at 70, 0.03 at 85 °C. Pad layout: lands
+  0.70 ±0.05 × 1.00 ±0.05 mm, 1.00 ±0.05 mm apart. The board has 0.70 × 1.00 mm
+  at 1.70 mm centres (`LANDS["C210355"]`).
+- [p.3](../../hardware/rev-2.0/build/reference/Bourns-MF-FSMF.pdf#page=3): body 1.45–1.85 × 0.65–1.05 × 0.30–0.65 mm, terminal
+  0.20 mm minimum. "Hand soldering is not recommended." "Excess solder may
+  cause a short circuit." Marking "II" for 010X, "I" for 020X. Consequence:
+  no top copper between the lands (`F1_UNDER`), rework by hot air, bypass by
+  a wire from TP2 to TP31.
+- [p.6](../../hardware/rev-2.0/build/reference/Bourns-MF-FSMF.pdf#page=6): not intended for repetitive or prolonged overcurrent.
+  A unit left tripped for months is outside the maker's statements.
+- **Normal refresh.** Mean booster input about 3.2 mA (Good Display 10.5 mW,
+  entry below); 35 mA taken as the highest sustained value gives 0.21 V
+  across a 6.0 Ω fuse and is half the hold current at 50 °C.
+  C25 (3.94 µF typical at 3.3 V) is behind the fuse and supplies the coil's
+  pulses. No current waveform exists; the first refreshes are the test
+  ([T5](rev-2.0-bring-up.md#display-fuse-tests)). Estimate, not a guarantee.
+- **Shorted Q1.** 3.3 V across F1, L2 (0.579 Ω maximum) and R19 (2.2 Ω):
+  about 0.37 A with F1 at 6.0 Ω, 1.25 times the trip current at 23 °C
+  (0.33 A trip at 0 °C by the hold derating: 1.1 times); about 0.9 A with F1
+  at 0.9 Ω. With the 020X at 3.5 Ω the ratio was 1.05, which is why the
+  independent disposition chose the 010X. Tripped, the path takes about
+  0.5 W in the fuse and 0.13–0.22 A, 0.04–0.11 W in R19 (0.5 W part).
+- **Not interrupted (residual, owner informed).** A fault below the trip
+  current: up to about 1 W from the rail, of which up to 0.2 W in R19. A hard
+  short of C25: the fuse sees the converter's limit and trips, but the 3.3 V
+  converter (U2) may restart repeatedly before it does; not calculated. The
+  panel's logic supply J5.15/J5.16 is on +3V3 before the fuse, J5.16 beside
+  J5.17 (ground): passed to the pre-order review as a separate cause. With
+  F1 tripped, about 0.5 W of extra heat on the board biases the sensors.
+- **Detection.** A tripped fuse resets when it cools, so the display would
+  resume without a trace. [SSD1680 pp.20, 25, 30](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf#page=25)
+  HV ready detection (command 0x14, flag in status 0x2F) needs clock and
+  analog enabled and is not valid after reset until it has run. Firmware
+  requirement before unattended use, not implemented.
+- **Board.** F1 at (58.8, 22.35) upright, courtyard 0.03 mm clear of Q1's.
+  TP2 moved to the +3V3 via at (60.0, 20.9); TP31 on the C25/L2 via at
+  (49.6, 22.6), where TP2 stood in the entries of 18 December below. R19's
+  ground via at (59.8, 22.2), C27's at x 57.8: silkscreen rings of TP30 and
+  TP2 clear them by 0.154 and 0.212 mm (rule 0.1 mm). Against `343c8f6` only
+  the feed, these two vias and the junction via's net differ; 142 parts,
+  69 nets, 281 vias, 111 placements. Case bracket to small parts 0.34 mm,
+  unchanged. [Picture](../images/rev-2.0/review-2026-12-18/f1-before-after.png).
+- **Reviews.** Blind layout review: no A; pour under the fuse and the pad
+  name corrected. Red team: ignition from the covered faults not supported,
+  charring below the trip current not excluded. Independent disposition:
+  keep the fuse, 010X. Stage results in the [report](rev-2.0-review-fix-2026-12-18-loop.md#display-fuse-f1).
 
 ### Display boost and shutdown
 
