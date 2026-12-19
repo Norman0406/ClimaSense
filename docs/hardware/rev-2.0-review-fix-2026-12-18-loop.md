@@ -45,7 +45,7 @@ The bring-up plan said "stop until engineering has qualified safe first power" a
 | IDs | Cause | Disposition | Next |
 |---|---|---|---|
 | PANEL (lost contact), SHORT | A lost ribbon contact or a shorted boost transistor (Q1) leaves about 2.8 W in the sense resistor (R19) with nothing to end it | **Corrected by the display fuse F1** ([decision](../decisions.md#rev-20-display-fuse-on-19-december-2026)); Check at order; Test on prototype | Order day: C210355, no substitute. [Fuse tests](rev-2.0-bring-up.md#display-fuse-tests) T2 to T6; unattended use only after them, the firmware supply check and T7 |
-| TP2 spacing | TP2 1.04 mm from TP27 (VSH2) and 1.11 mm from TP30 (ground) since the fuse | Kept with a control in bring-up; passed to the full pre-order check | Rail read at TP31; tape on TP27 and TP30 for the fuse readings. Norman may ask for the pad to be moved |
+| TP2 spacing | With the fuse TP2 stood 1.04 mm from TP27 (VSH2) and 1.11 mm from TP30 (ground) | Corrected: TP2 at 61.0 / 17.0, 2.64 mm from its nearest pad | None |
 | J5.16 beside J5.17 | Panel logic supply (+3V3, before the fuse) next to ground in the ribbon socket | Passed to the full pre-order check as a separate cause | Can the accepted ribbon fit bridge the two contacts? |
 | BOOST, PANEL (normal drive) | Pulse stress in normal refresh | Test on prototype | First refresh after the decision above and first-power clearance, board 1 first |
 | U15WEB | Mask webs at U15 | Corrected | Production-file check keeps the 0.15 mm dams |
@@ -76,7 +76,7 @@ The seven groups that waited as manufacture dependencies are prototype tests now
 
 **Norman's answer (19 December).** The panels must run unattended; a failing display is acceptable if it brings no risk of fire. After a fire study and two questions he chose a self-resetting fuse in the booster's feed before the order, and a firmware supply check before unattended use, because a fuse that cools and closes again would otherwise hide the fault. Words and scope: [decision](../decisions.md#rev-20-display-fuse-on-19-december-2026).
 
-**The change.** F1, Bourns MF-FSMF010X-2 (C210355, 0603), between +3V3 and the booster's capacitor and coil (C25, L2). A new rear pad TP31 ("3VF") behind the fuse; TP2 ("3V3") moved 10 mm right onto the feed's via before it. Nothing else of the circuit changed.
+**The change.** F1, Bourns MF-FSMF010X-2 (C210355, 0603), between +3V3 and the booster's capacitor and coil (C25, L2). A new rear pad TP31 ("3VF") behind the fuse, where TP2 stood; TP2 ("3V3") moved 11 mm right onto the feed before it. Nothing else of the circuit changed.
 
 ![Display fuse before and after, to scale](../images/rev-2.0/review-2026-12-18/f1-before-after.png)
 
@@ -94,7 +94,9 @@ The seven groups that waited as manufacture dependencies are prototype tests now
 
 The corrected board differs from the reviewed one in the fuse's value, the cleared pour and one silkscreen name. **An independent verification of the commit itself (`243e55d`)** compared both board files object by object, regenerated the films, fetched Bourns' sheet itself and recomputed the margins. No priority-A finding. Right: the board differs from its parent only by the fuse, TP31, the moved TP2, two ground vias and the cleared area; the fused net carries F1, C25, L2 and TP31 and nothing else; the films, BOM and placement file agree with the board; every quoted maker figure is in the sheet; all 30 rear pads of the probe map are at their places. Wrong, and corrected in the following commit: the limits of the trip test T3 could not be read on a handheld meter and rested on one typical figure; T5's band was not referred to the fuse's resistance; T6 could not be done with the case closed; TP2's new place is 1.04 mm from TP27 and 1.11 mm from TP30; a dead link, a wrong via count (273, not 281), a pad missing in the case script's table, one page number and two figures (about 1.2 instead of 1.25; 2.8 W in a comment that said 3.4 W).
 
-**TP2's spacing is kept, with a control.** Moving the pad again would be a fourth board change for this cause; the loop allows three. The bring-up plan now reads the 3.3 V rail at TP31, which stands where TP2 stood, and has TP27 and TP30 taped before a probe goes on TP2 for the three fuse readings. This is passed to the full pre-order check and to Norman as an open choice: the pad can be moved before the order if he prefers.
+**TP2 moved once more.** Its place on the feed's via was a regression of the fuse change, so it was corrected on the board and not by a rule for the probe: TP2 now stands at 61.0 / 17.0 on a 0.6 mm stub of the same feed, 2.64 mm from its nearest pad. Against `39550ae` the copper differs by that stub alone; board check, audit, order-file readback and case check pass. This last step was checked by the lead's own comparison and the project's checks, not by a further reviewer.
+
+![TP2 before and after, to scale](../images/rev-2.0/review-2026-12-18/tp2-before-after.png)
 
 **Reviewer corrections to the lead's figures,** applied: the 0.1 A part trips at 0.33 A at 0 °C, not 0.345; the 0.2 A part's typical trip times are about 20 ms at 1 A and 5 ms at 2 A; "too low to trip" for a hard short of C25 was unsupported; a 3.3 Ω test load can sit below the guaranteed trip current of the 0.2 A part; tests that named component-side lands were replaced by rear-pad tests; a solder bridge as bypass contradicts Bourns, so the bypass is a wire from TP2 to TP31.
 

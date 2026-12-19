@@ -57,8 +57,8 @@ BACK_PADS = ((40.0, 19.6), (49.6, 22.6), (72.3, 30.6), (44.6, 24.2), (47.6, 15.5
              # 2026-12-10: the radar's three (TP16 RTX, TP25 RRX, TP26 REN); 2026-12-09: TP27 VSH2, TP28 RADAR_5V
              (92.5, 11.4), (94.1, 8.6), (71.6, 20.9), (62.0, 20.5), (92.4, 28.5),
              (60.7, 25.34), (60.9, 22.807886),  # TP29 and TP30, display switch sense and local ground
-             # 2026-12-19: TP2 on the +3V3 via before the display fuse; TP31 took its old place (49.6, 22.6) above
-             (60.0, 20.9))
+             # 2026-12-19: TP2 beside the +3V3 drop before the display fuse; TP31 took its old place (49.6, 22.6) above
+             (61.0, 17.0))
 
 # panel (GDEY0213B74): glass x0, y0, x1, y1, its back FRAME_HEIGHT above the board (gen_pcb.py;
 # not settled, open point 4 of the review). The visible area is from the specification's drawing.

@@ -1154,13 +1154,17 @@ BOOST = (
     # land takes that via by a 45 degree step; from its other land the fused feed EPD_3V3F runs where the
     # router's did, 0.2 mm lower left of the fuse (y 23.2, the land's centre line), under D2 and between
     # C25 and L2 at y 22.7 onto the link. The link's via and its back pad are on the fused side now (TP31);
-    # the rail's back pad TP2 stands on the feed's via before the fuse.
+    # the rail's back pad TP2 stands beside the feed's drop before the fuse (below).
     # The feed's drop on the bottom layer from the panel's supply line (y 15.0) to that via is drawn too,
     # point for point where the router had it on the board before the fuse: left to the router it came
     # down 0.4 mm further left, and VGH, VDD and VSH1 beside it went other ways.
     dict(net="+3V3", pads=("F1.1", "TP2.1"), vias=((60.0, 20.9), (60.4, 15.4)), tracks=(
         (0.4, ((58.8, 21.5), (59.4, 21.5), (60.0, 20.9))),
         (0.4, ((60.0, 20.9), (60.4, 20.5), (60.4, 15.4)), "bottom"),
+        # TP2 beside the drop, 0.6 mm right of it (2026-12-19, after the independent check of the fuse's commit:
+        # on the via at 60.0 / 20.9 it stood 1.04 mm from TP27 and 1.11 mm from TP30, where a probe bridges two
+        # pads). Here its nearest pad is TP27, 2.6 mm away, and VGH's line at x 59.7 is 0.7 mm from its edge.
+        (0.4, ((60.4, 17.0), (61.0, 17.0)), "bottom"),
         (0.4, ((60.4, 15.4), (60.4, 15.0))),
     )),
     dict(net="EPD_3V3F", pads=("F1.2", "C25.1", "L2.1", "TP31.1"), vias=((49.6, 22.6),), tracks=(
@@ -1346,7 +1350,7 @@ PREROUTED = PREROUTED + (
 # The top layer between the boost inductor's pads is kept for ground too (2026-11-25): the router
 # took VGL (-20 V) through there, 0.25 mm from the pad of the switch node.
 BOOST_KEEP_TOP = BOOST_KEEP_TOP + ((50.3, 23.3, 51.9, 26.7),)
-PLACEMENT.update({"TP1": (40.0, 19.6, 0), "TP2": (60.0, 20.9, 0)})
+PLACEMENT.update({"TP1": (40.0, 19.6, 0), "TP2": (61.0, 17.0, 0)})
 # The display fuse (2026-12-19; BOOST has the reason and the tracks): upright, rail land up, 1.05 mm left
 # of R19's lands, 3.5 mm from the frame's nearest post, its rail land 0.3 mm below VGH's line from C27 (the
 # router keeps 0.25 mm there; 0.1 mm higher it stepped that line up by 0.05 mm beside the land). TP31, its far side, where TP2 stood until then.
@@ -1536,7 +1540,7 @@ SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] != "ClimaSense Rev 2.0"
 TP_LABEL_GAP = 0.4
 TP_LABELS = {
     # (5V above its pad since 2026-12-05: below it, it met USB's name, which stands right of its own pad)
-    "TP1": ("5V", "above"), "TP2": ("3V3", "left"), "TP3": ("3VS", "left"), "TP4": ("GND", "left"),
+    "TP1": ("5V", "above"), "TP2": ("3V3", "right"), "TP3": ("3VS", "left"), "TP4": ("GND", "left"),
     # 2026-12-05 (Norman: labels clearly readable, no via in one). CS above its pad and SCK right of its
     # pad: below them, the two names touched each other, and SCK's ended at the DC pad's circle. 3V3 and
     # RST right of their pads: 3V3 stood above its pad, 0.25 mm under DC's name, and RST's name below

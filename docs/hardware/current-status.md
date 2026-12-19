@@ -7,7 +7,8 @@ Norman decided that units with a panel must be able to run unattended and that
 a failed display is acceptable if it brings no risk of fire
 ([decision](../decisions.md#rev-20-display-fuse-on-19-december-2026)). The
 booster is now fed through a self-resetting fuse (F1, Bourns MF-FSMF010X-2,
-C210355) with a rear pad behind it (TP31); TP2 moved onto the feed before it.
+C210355) with a rear pad behind it (TP31, where TP2 stood); TP2 moved 11 mm
+right onto the feed before it.
 ERC and the netlist comparison pass (142 parts, 69 nets), the routed board has
 0 differences and 0 unrouted, the order files read back with 56 BOM lines and
 111 placements, the case check passes. Against the board before, only the fused

@@ -327,7 +327,7 @@
 <g data-pad="TP22.1"><title>TP22.1 · EPD_RST</title>
 <rect x="692.925" y="1076.39" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
 <g data-pad="TP2.1"><title>TP2.1 · +3V3</title>
-<rect x="626.55" y="1094.09" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
+<rect x="617.70" y="1059.575" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
 <g data-pad="TP31.1"><title>TP31.1 · EPD_3V3F</title>
 <rect x="718.59" y="1109.135" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
 <g data-pad="TP15.1"><title>TP15.1 · MIC_WS</title>
@@ -340,7 +340,7 @@
 <rect x="608.85" y="1090.55" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
 <path d="M811.515 1147.19 L879.515 1166.19" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
 <text x="885.515" y="1182.19" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">TP1</text>
-<path d="M630.975 1098.515 L604.975 1030.515" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<path d="M622.125 1064.0 L604.975 1030.515" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
 <text x="598.975" y="1025.515" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">TP2</text>
 <path d="M723.015 1113.56 L776.015 1105.56" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
 <text x="782.015" y="1100.56" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">TP31</text>

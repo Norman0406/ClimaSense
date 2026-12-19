@@ -3022,19 +3022,19 @@ values on the committed board; no board exists and nothing was measured.
   analog enabled and is not valid after reset until it has run. Firmware
   requirement before unattended use, not implemented.
 - **Board.** F1 at (58.8, 22.35) upright, courtyard 0.03 mm clear of Q1's.
-  TP2 moved to the +3V3 via at (60.0, 20.9); TP31 on the C25/L2 via at
+  TP2 moved to (61.0, 17.0) beside the +3V3 feed's bottom drop; TP31 on the C25/L2 via at
   (49.6, 22.6), where TP2 stood in the entries of 18 December below. R19's
-  ground via at (59.8, 22.2), C27's at x 57.8: silkscreen rings of TP30 and
-  TP2 clear them by 0.154 and 0.212 mm (rule 0.1 mm). Against `343c8f6` only
+  ground via at (59.8, 22.2), C27's at x 57.8: the silkscreen ring of TP30
+  clears R19's by 0.154 mm (rule 0.1 mm). Against `343c8f6` only
   the feed, these two vias and the junction via's net differ; 142 parts,
   69 nets, 273 vias as before, 111 placements. Case bracket to small parts 0.34 mm,
   unchanged. [Picture](../images/rev-2.0/review-2026-12-18/f1-before-after.png).
-- **TP2's neighbours.** TP2 stands 1.04 mm from TP27 (VSH2) and 1.11 mm
-  from TP30 (ground), edge to edge; it had 3.7 mm at its old place. A probe
-  that bridges two pads shorts them. No place on the feed's bottom drop
-  keeps the distance to VGH, and this cause has used its three correction
-  rounds. Control in bring-up: read the rail at TP31, cover TP27 and TP30
-  before a probe goes on TP2. Reopen if Norman prefers the pad moved.
+- **TP2's neighbours.** In `243e55d` TP2 stood on the feed's via at
+  (60.0, 20.9), 1.04 mm from TP27 (VSH2) and 1.11 mm from TP30 (ground),
+  edge to edge, where a probe bridges two pads (found by the independent
+  verification). Now 2.64 mm from TP27, 4.81 mm from TP30, 0.70 mm from
+  VGH's line on the bottom layer, 1.48 mm from the nearest via. Copper
+  against `39550ae`: one 0.6 mm stub added, nothing else.
 - **Reviews.** Blind layout review: no A; pour under the fuse and the pad
   name corrected. Red team: ignition from the covered faults not supported,
   charring below the trip current not excluded. Independent disposition:
