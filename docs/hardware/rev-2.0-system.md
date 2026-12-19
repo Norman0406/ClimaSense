@@ -3042,6 +3042,50 @@ values on the committed board; no board exists and nothing was measured.
   no A; board, order files and part right; the test limits, TP2's spacing and
   nine minor points corrected. Stage results in the [report](rev-2.0-review-fix-2026-12-18-loop.md#display-fuse-f1).
 
+- **Margins of MF-FSMF010X, 19 December.** Lead's desk calculation, corrected
+  by an independent review (run folder `findings/f1-margins-review.md`). No maker
+  gives the booster's maximum input current, so the no-trip side is an estimate,
+  not a bound.
+  - **Normal draw.** Typical 3.5 mA at 3.0 V ([Good Display p.10](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf#page=10)).
+    Stacked estimate 40 mA: the controller's output limits on all rails at once
+    ([SSD1680 p.42](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf#page=42))
+    at an assumed 50 % efficiency. The fuse heats with the RMS current, not the
+    average: behind a 0.9 Ω fuse C25 smooths little. Review's simulation, coil
+    peak 0.3 to 0.5 A (given by no maker): 40 mA average is 57 to 86 mA RMS,
+    8 mA is 25 to 39 mA, 3.5 mA is 17 to 26 mA.
+  - **Hold margin** (guaranteed hold, [Bourns p.2](../../hardware/rev-2.0/build/reference/Bourns-MF-FSMF.pdf#page=2),
+    0.9 Ω specimen). At 40 mA: 1.4 to 2.1 at −20 °C, 1.2 to 1.75 at 23 °C,
+    0.9 to 1.4 at 40 °C, 0.7 to 1.05 at 60 °C. At 3.5 to 8 mA: 3.1 to 7 at
+    −20 °C, 2.6 to 6 at 23 °C, 1.5 to 3.5 at 60 °C.
+  - **Charge-up burst.** Input energy at most 2.2 mJ against a typical trip
+    energy of 7.9 mJ at 23 °C: about 5.1, 3.6 and 2.3 at −20, 23 and 60 °C.
+    Typical curves; Bourns gives no minimum time to trip.
+  - **Fault side.** Lowest fault current 0.363 A (fuse 6.0 Ω). Against the trip
+    current scaled with the hold table (lead's scaling, Bourns tabulates hold
+    only): 1.0 at −20 °C, 1.1 at 0 °C, 1.2 at 23 °C, 1.5 at 40 °C, 2.0 at 60 °C.
+    Cold is the weak side. R19 stays under 0.29 W untripped. Tripped is not
+    interrupted: 0.11 to 0.30 A flows on, 0.3 to 0.7 W in the fuse; Bourns tests
+    48 h tripped.
+  - **Alternatives compared, lead's desk work, not reviewed.** One-time chip
+    fuse Littelfuse 0467.250NRHF (C151137; figures from Littelfuse's 2009
+    catalogue, current datasheet not read): 0.545 Ω, opens within 5 s at 200 %
+    and 0.2 s at 300 %; fault 3.1 to 3.5 times its rating, no-open margin about
+    1.9 to 2.3 against the 40 mA estimate, residual zero, but a false opening is
+    permanent. A third TPS25200 at 238 to 353 mA holds R19 under 0.28 W at any
+    temperature, but its limit lies below the assumed coil peaks; its behaviour
+    there is in no maker document (as the [study of 18 December](../research/rev-2.0-display-protection-studies.md#tps2552-1-suitability-on-8867dcd)).
+    MF-FSMF020X: fault margin 1.0 at 23 °C. Norman kept the fitted part.
+  - **Measurement by Norman, 19 December, an indication, not a bound.** Waveshare
+    e-Paper HAT with a Waveshare 2.7 inch panel (about 1.9 times the picture
+    area; controller, sense resistor and coil differ or are unverified), ESP32
+    with his own code, UNI-T UT139C in DC mA in the VCC wire, MAX/MIN, 0.01 mA
+    resolution. Idle 0.05 mA; largest reading over a full refresh after reset
+    9.1 mA for the whole board; one run. The meter averages each reading, so the
+    burst is not resolved. With 9.1 mA and a 0.5 A coil peak the unsmoothed RMS
+    bound is 55 mA: hold margin 2.2 at −20 °C, 1.8 at 23 °C, 1.1 at 60 °C.
+  - **Open.** Average refresh current on the real circuit: test T5.
+
+
 ### Display boost and shutdown
 
 **Normal refresh · 17 December, cf6aabe.** Keep the installed parts and reset

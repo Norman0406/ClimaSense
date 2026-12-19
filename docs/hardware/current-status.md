@@ -1,6 +1,8 @@
 # ClimaSense hardware status
 
-**Rev 2.0 · Awaiting the full pre-order check · Not frozen · Not ordered**
+**Rev 2.0 · Full pre-order check stopped unfinished · Not frozen · Not ordered**
+
+**19 December, later - Pre-order check stopped; fuse kept.** The full Balanced check on `8990b20` stopped twice without a verdict: the first lead on its provider's usage limit in phase 4, the resumed one on Norman's word ("Stop it now") after phase 7 and the closing reproduction, with the red team, both whole-board loss reviews and the report open. Its run folder `../climasense-preorder-2026-12-19` holds the locked reports and 164 consolidated findings; none of priority A was confirmed as a design fault. Two order-remark findings were fixed afterwards (`c3ebd99`, `c987f0c`), so a later check is a delta on a new candidate. Norman kept the 0.1 A fuse after a margin calculation, its review, a comparison of alternatives and a multimeter reading on his own display board ([register](rev-2.0-system.md#display-fuse--19-december)).
 
 **19 December - Display fuse; the hold queue has no design hold left.**
 Norman decided that units with a panel must be able to run unattended and that
