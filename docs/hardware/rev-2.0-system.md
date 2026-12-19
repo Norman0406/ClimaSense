@@ -2988,8 +2988,8 @@ values on the committed board; no board exists and nothing was measured.
   40, 0.07 at 50, 0.06 at 60, 0.05 at 70, 0.03 at 85 °C. Pad layout: lands
   0.70 ±0.05 × 1.00 ±0.05 mm, 1.00 ±0.05 mm apart. The board has 0.70 × 1.00 mm
   at 1.70 mm centres (`LANDS["C210355"]`).
-- [p.3](../../hardware/rev-2.0/build/reference/Bourns-MF-FSMF.pdf#page=3): body 1.45–1.85 × 0.65–1.05 × 0.30–0.65 mm, terminal
-  0.20 mm minimum. "Hand soldering is not recommended." "Excess solder may
+  Body 1.45–1.85 × 0.65–1.05 × 0.30–0.65 mm, terminal 0.20 mm minimum.
+- [p.3](../../hardware/rev-2.0/build/reference/Bourns-MF-FSMF.pdf#page=3): "Hand soldering is not recommended." "Excess solder may
   cause a short circuit." Marking "II" for 010X, "I" for 020X. Consequence:
   no top copper between the lands (`F1_UNDER`), rework by hot air, bypass by
   a wire from TP2 to TP31.
@@ -3002,8 +3002,10 @@ values on the committed board; no board exists and nothing was measured.
   pulses. No current waveform exists; the first refreshes are the test
   ([T5](rev-2.0-bring-up.md#display-fuse-tests)). Estimate, not a guarantee.
 - **Shorted Q1.** 3.3 V across F1, L2 (0.579 Ω maximum) and R19 (2.2 Ω):
-  about 0.37 A with F1 at 6.0 Ω, 1.25 times the trip current at 23 °C
-  (0.33 A trip at 0 °C by the hold derating: 1.1 times); about 0.9 A with F1
+  about 0.37 A with F1 at 6.0 Ω, about 1.2 times the trip current at 23 °C
+  (1.21 with the rail at 3.27 V, R19 +1 % and Q1 at 0.185 Ω; 1.25 nominal;
+  0.33 A trip at 0 °C by the hold derating: 1.1 times). Below the trip
+  current R19 carries at most 0.24 W; about 0.9 A with F1
   at 0.9 Ω. With the 020X at 3.5 Ω the ratio was 1.05, which is why the
   independent disposition chose the 010X. Tripped, the path takes about
   0.5 W in the fuse and 0.13–0.22 A, 0.04–0.11 W in R19 (0.5 W part).
@@ -3025,12 +3027,20 @@ values on the committed board; no board exists and nothing was measured.
   ground via at (59.8, 22.2), C27's at x 57.8: silkscreen rings of TP30 and
   TP2 clear them by 0.154 and 0.212 mm (rule 0.1 mm). Against `343c8f6` only
   the feed, these two vias and the junction via's net differ; 142 parts,
-  69 nets, 281 vias, 111 placements. Case bracket to small parts 0.34 mm,
+  69 nets, 273 vias as before, 111 placements. Case bracket to small parts 0.34 mm,
   unchanged. [Picture](../images/rev-2.0/review-2026-12-18/f1-before-after.png).
+- **TP2's neighbours.** TP2 stands 1.04 mm from TP27 (VSH2) and 1.11 mm
+  from TP30 (ground), edge to edge; it had 3.7 mm at its old place. A probe
+  that bridges two pads shorts them. No place on the feed's bottom drop
+  keeps the distance to VGH, and this cause has used its three correction
+  rounds. Control in bring-up: read the rail at TP31, cover TP27 and TP30
+  before a probe goes on TP2. Reopen if Norman prefers the pad moved.
 - **Reviews.** Blind layout review: no A; pour under the fuse and the pad
   name corrected. Red team: ignition from the covered faults not supported,
   charring below the trip current not excluded. Independent disposition:
-  keep the fuse, 010X. Stage results in the [report](rev-2.0-review-fix-2026-12-18-loop.md#display-fuse-f1).
+  keep the fuse, 010X. Independent verification of the commit `243e55d`:
+  no A; board, order files and part right; the test limits, TP2's spacing and
+  nine minor points corrected. Stage results in the [report](rev-2.0-review-fix-2026-12-18-loop.md#display-fuse-f1).
 
 ### Display boost and shutdown
 

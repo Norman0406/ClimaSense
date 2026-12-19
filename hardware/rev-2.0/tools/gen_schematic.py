@@ -903,7 +903,7 @@ def build(lib: Library) -> Schematic:
     # F1 (2026-12-19, Norman: "Fuse + firmware check"): a self-resetting fuse between the 3.3 V rail and
     # the converter's input capacitor and inductor, and nothing else behind it; the panel's logic supply
     # (J5.15, J5.16) stays on the rail. Good Display's reference circuit has no fuse here. Without one a
-    # MOSFET that stays on puts the rail across L2 and R19 for good: about 3.4 W in R19, under the display,
+    # MOSFET that stays on puts the rail across L2 and R19 for good: about 2.8 W in R19, under the display,
     # with nothing to end it (docs/decisions.md; docs/hardware/rev-2.0-review-fix-2026-12-18-loop.md).
     # Bourns MF-FSMF010X-2 (data sheet MF-FSMF, rev. K 09/26): 0603, 15 V, 40 A, holds 0.10 A and trips at
     # 0.30 A at 23 degrees C (holds 0.07 A at 50), 0.90 to 6.00 ohm, at most 1.0 s to trip at 0.50 A, marked

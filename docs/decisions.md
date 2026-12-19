@@ -26,7 +26,7 @@ What follows from it:
 - **Which fuse.** Norman was shown Bourns MF-FSMF020X-2 (holds 0.2 A). The
   independent disposition review chose its sibling MF-FSMF010X-2 (C210355,
   holds 0.10 A, trips at 0.30 A at 23 °C, 15 V), same body and lands. With
-  each fuse at its highest resistance a shorted Q1 draws about 1.25 times the
+  each fuse at its highest resistance a shorted Q1 draws about 1.2 times the
   trip current of the 0.1 A part and only 1.05 times that of the 0.2 A part.
   This is the lead's choice on that review, told to Norman, not asked. If the
   0.1 A part disturbs refreshes on the prototypes, the 0.2 A part goes back in

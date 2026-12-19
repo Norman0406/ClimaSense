@@ -25,7 +25,7 @@ No board exists, nothing was measured. No freeze, power or order clearance.
 One item remained before the full pre-order check (decided on 19 December, above): Norman's decision whether his
 acceptance of the display fault also covers a ribbon contact lost during a
 refresh, and whether units with a panel may run unattended
-([report](rev-2.0-review-fix-2026-12-18-loop.md#the-decision-that-remains)).
+([report](rev-2.0-review-fix-2026-12-18-loop.md#display-fuse-f1)).
 A calibrated blind review of circuit, layout and assembly found all three
 planted faults and no real priority-A fault. One board correction followed: the
 solder mask at the input protection switch (U15) opens 0.025 mm beyond each land

@@ -382,7 +382,7 @@ All 30 on the back, named on the back silkscreen (TP31 came with the display fus
 | Pad | Name | Net | Where |
 | --- | --- | --- | --- |
 | TP1 | USB | VBUS | Raw USB at 39.6 / 26.4, upstream of the breaker (U15). Use a ground pad as reference. |
-| TP2 | 3V3 | +3V3 | on the via of the +3V3 feed to the display fuse at 60.0 / 20.9, before F1 (since 2026-12-19; at the boost circuit's input until then). 1.0 mm from TP27 and from TP30: volts and ohms only, never a current range |
+| TP2 | 3V3 | +3V3 | on the via of the +3V3 feed to the display fuse at 60.0 / 20.9, before F1 (since 2026-12-19; at the boost circuit's input until then). 1.04 mm from TP27 (VSH2) and 1.11 mm from TP30 (ground), edge to edge: with power on read the rail at TP31 instead, and cover TP27 and TP30 with polyimide tape before a probe goes on TP2 ([bring-up](rev-2.0-bring-up.md#board-1-step-by-step)). Never a current range |
 | TP31 | 3VF | `EPD_3V3F` | behind the display fuse F1, on the via of C25 and L2 at 49.6 / 22.6, where TP2 stood until 2026-12-19. TP2 to TP31 reads the fuse |
 | TP3 | 3VS | +3V3_SENS | at U3. For the LD2410S measure J6.8 against J6.9 |
 | TP4, TP13 | GND | ground | middle of the board; by the display supply |
