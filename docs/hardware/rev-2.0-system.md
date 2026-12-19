@@ -3085,7 +3085,6 @@ values on the committed board; no board exists and nothing was measured.
     bound is 55 mA: hold margin 2.2 at −20 °C, 1.8 at 23 °C, 1.1 at 60 °C.
   - **Open.** Average refresh current on the real circuit: test T5.
 
-
 ### Display boost and shutdown
 
 **Normal refresh · 17 December, cf6aabe.** Keep the installed parts and reset
