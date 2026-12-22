@@ -27,7 +27,7 @@ What follows from it:
   independent disposition review chose its sibling MF-FSMF010X-2 (C210355,
   holds 0.10 A, trips at 0.30 A at 23 °C, 15 V), same body and lands. With
   each fuse at its highest resistance a shorted Q1 draws about 1.2 times the
-  trip current of the 0.1 A part and only 1.05 times that of the 0.2 A part.
+  trip current of the 0.1 A part and only about 1.05 times that of the 0.2 A part.
   This is the lead's choice on that review, told to Norman, not asked. Norman confirmed
   the 0.1 A part on the same day ("Keep the 0.1 A fuse and record the
   calculation", later "Keep the fitted fuse and record the comparison"), after
@@ -35,10 +35,11 @@ What follows from it:
   one-time chip fuse and a current-limit switch
   ([register](hardware/rev-2.0-system.md#display-fuse--19-december)). It must
   not trip in normal operation, and the units will sit in cold rooms. A trip of
-  the self-resetting part on a healthy board costs one refresh; an opened chip
-  fuse would be permanent. The 0.2 A part is not a fallback: at 23 °C its trip
-  current equals the fault current at its highest resistance, so it is not
-  shown to open. The first measurement on the real circuit is test T5 of the
+  the self-resetting part on a healthy board costs that refresh or, when it
+  disturbs the panel's BUSY signal, the display until the next restart; an opened
+  chip fuse would be permanent. The 0.2 A part is not a fallback: at 23 °C the fault
+  current at its highest resistance is barely above its trip current, so it is
+  not shown to open. The first measurement on the real circuit is test T5 of the
   bring-up, before a unit runs unattended.
 - **Firmware, before unattended use, not before the order.** After each
   activation read the controller's supply flag (SSD1680 HV ready detection,
@@ -250,7 +251,8 @@ at the processor. GPIO6 can enable a pull before software runs. The panel shares
 main power and already needs a pull-up. GPIO11 has no documented reset pull.
 Use standard I²C on Rev 2 only. No new parts or eFuse changes. The 100 kHz first
 named here gave way to a 275 kHz request with 2.2 kΩ pull-ups
-([status](hardware/current-status.md)); 100 kHz remains the firmware fallback for bus errors.
+([status](hardware/current-status.md)); 100 kHz remains an option for a
+later firmware; nothing falls back to it today.
 Revisit for changed reset defaults, external JTAG, controller use or panel pull load.
 Verify R22 and every image before boot. See the [register](hardware/rev-2.0-system.md#shared-sensor-bus).
 
