@@ -132,7 +132,7 @@ If either board suffers handling damage at any stage, disconnect power and stop 
 
    A board has passed for supervised use with T2 to T5, and one board with T6. **No unit with a panel runs unattended** before T2 to T5 on that unit, T6 once, the firmware supply check and T7 on that unit, and somebody who receives the report and unplugs it. The existing rule stands: do not probe the boost outputs during these tests. What the fuse does not cover is listed in the [decision](../decisions.md#rev-20-display-fuse-on-19-december-2026).
 
-10. **One radar on one board first.** Match the signed image hash, configuration and commit in step 6. Verify the source, cable and settings for the fitted module under simultaneous loads (Wi-Fi, CO₂, display refresh and the radar) for at least one hour, and record any dark board (a [latched U15](#fault-isolation)). Disconnect USB. For LD2412 confirm the [empty-board enable check](rev-2.0-unpowered.md#only-before-planned-ld2412-fitting) or equivalent evidence on this serial before fitting. Before soldering, check each proposed module against J6 on a bare PCB without forcing the leads. Verify the pin side, supply and ground against the silkscreen. Stop and leave J6 empty for review on a mismatch, bent pins, binding or strain.
+10. **One radar on one board first.** Match the signed image hash, configuration and commit in step 6. Verify the source, cable and settings for the fitted module under simultaneous loads. Disconnect USB. For LD2412 confirm the [empty-board enable check](rev-2.0-unpowered.md#only-before-planned-ld2412-fitting) or equivalent evidence on this serial before fitting. Before soldering, check each proposed module against J6 on a bare PCB without forcing the leads. Verify the pin side, supply and ground against the silkscreen. Stop and leave J6 empty for review on a mismatch, bent pins, binding or strain.
 
     Before using the iron, have engineering confirm safe meter voltage and current in both polarities, support, access and expected paths for the fitted loads, including any connected display. Leave J6 empty if unclear. Fit only one module on the assembly. Keep the iron off the adjacent switches and passives, use no hot air and keep the SCD41 below 200 °C (Sensirion handling instructions §2.2).
 
@@ -142,6 +142,7 @@ If either board suffers handling damage at any stage, disconnect power and stop 
 
     - **LD2410S.** No radar command is needed. At J6.8 against J6.9 expect about 3.3 V within 3.0–3.6 V whenever the sensors are on. Repeat the powered sensor-rail checks from step 8, including the one-second off period, while publishing over Wi-Fi and refreshing the display. Compare with the baseline. When a radar reader is available, check reports for gaps, false detections in an empty room, missed movement and any recurring pattern at the CO₂ or refresh interval. The present firmware cannot verify radar reports.
     - **LD2412.** Use `{"radar":true}` and then `{"radar":false}` on the same topic. Check TP28 or J6.7 against J6.6 follows the 5 V switch. IO3 does not control J6.8. Repeat the loaded board checks.
+    - **One hour of simultaneous loads**, supervised, with the module fitted (without one: the same with J6 empty): Wi-Fi, CO₂, display refresh and radar together. Count dark boards and boot reports that no plug event explains. The reset supervisor (U16) reports the same restart cause as a replug, so only the count shows its trips. Any dark board or [latched U15](#fault-isolation) means stop. An unexplained restart means stop and review TP2.
     - If a check fails, disconnect power and stop fitting modules. Compare with the recorded empty-board baseline on that supply first. Do not remove the soldered module for diagnosis. Obtain engineering clearance for the fault and source before a powered comparison with an empty board. The board 2 gate below still applies. Do not bridge the two supplies or add a capacitor by hand.
 
     **Case materials.** Before enclosing the unit, record the print, foam and any adhesive, check compatibility and allow curing away from sensors. Compare conditioned VOC and NOₓ raw signals and humidity bare, housed and bare again at matched temperature and exposure with another board as a control. Stop for persistent bias. Remove the suspect material and retest without heat treatment.
@@ -184,8 +185,8 @@ The controller's UART0 shares two display lines. With the panel unplugged, TP11 
 | 9 Panel, orientation; TP2–TP31 idle and in ten refreshes (mV, and mA by the T4 value) |  |  |
 | 9 Two hours tripped in the closed case (one board): TP29–TP30 start and end (V), marks, T4 afterwards (Ω) |  |  |
 | 9 Firmware supply check with a load (each unit, once it exists) |  |  |
-| 10 One hour of simultaneous loads: dark board or latched U15 (count) |  |  |
 | 10 Radar (which module) |  |  |
+| 10 One hour of simultaneous loads: dark boards, unexplained restarts (count) |  |  |
 
 ## Recovery checks after design and first-power clearance
 
