@@ -8,7 +8,7 @@ Paths without a link are inside the run folder `D:/Projekte/Hardware/climasense-
 
 ### Inputs and reproduction
 
-- Reproduction from a fresh `git archive` of `8990b20` at the start and again at the close: footprints, full route (seed 1), order files. All steps exit 0. ERC clean, netlist equal (142 parts, 69 nets), DRC with 0 differences and 0 unrouted, `audit_pcb.py` passed, `check_fab.py`: "The order files agree with the board" (`evidence/closing.log`, `evidence/close/`).
+- Reproduction from a fresh `git archive` of `8990b20` at the start and again at the close: footprints, full route (seed 1), order files. All steps exit 0 except the refused `fetch_jlc.py`. ERC clean, netlist equal (142 parts, 69 nets), DRC with 0 differences and 0 unrouted, `audit_pcb.py` passed, `check_fab.py`: "The order files agree with the board" (`evidence/closing.log`, `evidence/close/`).
 - The closing board equals the committed one: 1,074 segments, 273 vias, 150 footprints, all nine Gerbers, both drills and both copper fills by normalised geometry (`evidence/closing-films*.log`, `closing-compare*.log`). BOM and placement file are byte-identical to the checked-out files (Windows line endings; the hashes in the report are of that form).
 - The candidate moved from `8990b20` to `eb110c2` by documents only (tree of `hardware/` `3f706b51`). `50e761d` then changed C24 from 2.2 µF to 1 µF. The tree of `firmware/` (`9bf9c345`) is the same in all.
 - Closing run for `50e761d` from a fresh `git archive` (`evidence/close2/`, `evidence/closing2.log`). All 11 films equal those before the change by normalised geometry, copper fill difference 0, placement file byte-identical, 55 BOM lines, 111 placements. The first `check_fab.py` run there failed because the folder with the saved JLCPCB records had not been copied; with it, the files agree with the board.
@@ -27,7 +27,7 @@ Paths without a link are inside the run folder `D:/Projekte/Hardware/climasense-
 | 19 December, second lead | lead, clean layout, clean footprints B, clean BOM, claim batches 01 to 07, seven finding verifiers, two claim extractors | Claude Fable 5.2, medium |
 | 22 December, third lead | lead | Claude Opus 5.6 |
 | | loss review "operation" (twice), max; assembly review (twice), red teams 1 to 4, high | Claude Opus 5.6 (M1) |
-| | loss review "assembly" (three times), second circuit review, prosecutor (twice), max; second BOM review, extra high; claim batches 08 to 12, disposition reviews 1 to 5, interface check, high | Claude Opus 5.5 (M2) |
+| | loss review "assembly" (three times), second circuit review, prosecutor (twice), max; second BOM review, extra high; claim batches 08 to 12, disposition reviews 1 to 5, interface check, final page check, high | Claude Opus 5.5 (M2) |
 
 Deviations from the Balanced profile:
 
@@ -62,14 +62,15 @@ One clean layout review (284b0d9516a9489c) read excerpts of another report by ac
 - **Prosecutor and fourth disposition review:** the order may go ahead. Both decisions had been taken on heat figures that were too low, so Norman was asked again and chose the stricter answer for the partial short. A heat hazard may not be accepted as a risk under the policy; it is now a test with a gate.
 - **Whole-board loss reviews of `50e761d`, compared after both were locked:** 652298b1925fb9c6 (assembly side) and 556dcda67a5610d5 (operation side). No priority-A finding in either, no new PCB needed. Both name the reset margin, J1 by hand and the placement preview. Only the operation review found the Power Delivery messages (K18, confirmed in the firmware source) and the wide rails; only the assembly review named the radar limits and U8's close pads. The assembly review calls the doubled display capacitors "as in the reference", which is wrong and harmless ([reason](rev-2.0.md)).
 - **Fifth disposition review:** 19 late findings, no order hold. It showed that the heat test could not be done as first written and that a unit failing the charger test sends no report. Both texts were replaced.
-- **Second prosecutor:** would let the order go ahead. Its conditions are in the order table, the bring-up page and this record. Its missing test of the gas sensor cutoff, the meaning of "supervised" and the supervised day were added.
+- **Second prosecutor:** would let the order go ahead. Its conditions are in the order table, the bring-up page and this record. Its missing test of the gas sensor cutoff, the meaning of "supervised" and the supervised day were added. Its condition to write the heat test sheet before first power was not taken: the sheet gates unattended use only, supervised use does not depend on it, and the bring-up page requires it reviewed before the test.
+- **Final page check** (`findings/pagecheck-01.md`, M2, high): commit after nine corrections, all made. Because its test sheet is missing, the lead then moved X1 from the prototype tests to the deferred causes, like X2.
 
 ### Doubts weighed and rejected
 
 - *The button lands are 1.2 mm where Alps draws 1.3 mm.* A misreading: 1.2 mm is the area without copper; the lands are 1.3 × 0.9 mm as drawn.
 - *The microphone's paste covers only 75 % of the ring.* Chosen on 8 December.
 - *Cheaper basic parts for three resistors and capacitors (C307331, C15195, C22935).* They save a few dollars and change reviewed lines.
-- *C25 (C1779) has no stock.* An old record; JLCPCB showed 1,546,044 on 22 December.
+- *C25 (C1779) has no stock.* An old record; JLCPCB showed 1,546,044 on 22 December, and 10,172 of the TPS25200 and 13,761 of C852585, which old records also had at zero.
 - *The 25 µm solder height at U8 has no source.* It is in Bosch's BMP581 data sheet, page 71.
 - *F1's land has a 0.70 mm gap at Bourns.* The drawing shows 1.00 mm, as on the board.
 - *An auto-retry input switch would be better than a latching one.* It would keep heating into a real short.
@@ -523,6 +524,11 @@ Pin map used: module pin to GPIO from CIR L108 and `clean/firmware/components/bo
 | SENS_EN level in reset | 0.26 V / 0.3 V | VE / VF |
 | Document revisions | SGM2210: Oct 2025 / Dec 2021 / Rev B.2. SHT4x: v7.3 / v6.5. SCD4x: v1.7 / v1.5. Kinghelm: Rev L / rev. M. Everlight: Rev 4 / Rev 8 newer | A / B / PM. A / B. A, B / CIR, VE. A, VA / VL. A, docs / src-interfaces |
 | Power-good thresholds | 4.262 / 3.876 V lower bounds / 4.257 / 3.871 V | PM / VF |
+
+- *A separate diode-mode test for a reversed D6 is needed.* Cold check P4 makes the same reading in resistance: positive on 5 V must read high. A reversed D6 reads low and stops the board, an inconclusive meter leaves it uncleared, and the stripe is checked first.
+- *Measure the display's boost voltages during a refresh.* The bring-up forbids probing them; a slip can destroy the panel.
+- *A lower current limit by another R42.* It would halve the heat but trips on the sensor supply's start-up current and leaves little for the radar.
+- *C32 as 1 µF before the order.* The firmware change does more, and the part can be swapped later.
 
 ## Closed observations
 
