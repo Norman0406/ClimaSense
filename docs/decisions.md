@@ -52,6 +52,31 @@ two assembled prototypes of the first order only.
 Reopen for any further order, a changed supply part or current limit, a cracked
 capacitor, a warm spot or a smell on any unit.
 
+## Rev 2.0 VCOM capacitor back to 1 µF on 22 December 2026
+
+Norman: "Yes, change C24 to 1 µF and restart the reviews", after asking why every
+reference circuit uses another value. C24 is Samsung CL10A105KB8NNNC (C15849)
+again, the part of C17 to C23, C27 and C28. Same land, no copper changed.
+
+- **Why it was 2.2 µF.** From 8 December. The SSD1680 datasheet revision 0.14
+  (2019) asks for more than 0.25 µF at 18 V on this pin; the 1 µF part keeps
+  0.17 µF there. No display had shown a fault. Revision 1.4 (2021) no longer
+  has that note and lists 0.47 or 1 µF. Why it was removed is not known.
+- **Why it goes back.** Good Display's circuit for this panel shows 1 µF. So do
+  the 24-pin display circuits traced on 22 December: Adafruit (four breakout and
+  Feather boards, 2.13 inch Bonnet), Waveshare 2.9 inch, hlord2000 and haiha-ux
+  (the last with a 50 V part). The controller reaches about 18 V on this pin
+  only when a waveform tells it to. The five waveforms Waveshare publishes for
+  its 2.13 and 2.9 inch panels hold it at the DC level, about -1.4 V where
+  the setting was read. Near that voltage the 1 µF part keeps about 0.95 µF and
+  the 2.2 µF part 2.0 µF, twice the panel maker's value.
+- **Not proven.** This panel's own stored waveform has not been read. No damage
+  mechanism was found with either value. Look at the first full and partial
+  refreshes for ghosting, uneven contrast or flicker.
+
+Reopen if the first refreshes show such faults or the panel maker names another
+value.
+
 ## Rev 2.0 display fuse on 19 December 2026
 
 Engineering decision, Norman. Asked whether his acceptance of 18 December also
@@ -587,7 +612,7 @@ After that check, on Norman's "Go ahead with all your proposed changes" (2026-12
 
 | Topic | Decision | Notes |
 | --- | --- | --- |
-| Capacitors (2026-12-08) | **C3 and C15 10 µF (C96446); C24 2.2 µF 50 V (C913904); C26 4.7 µF 50 V (C98192)**, on the same footprints | C3 and C15 keep about 4.7 µF each at 5 V, so the modelled peak of a contact bounce after the switch has turned on is 5.6 to 5.9 V, under U3's and U9's 6.0 V absolute maximum (finding B5; with that model's cables: the pre-order check's delta run of 2026-12-13 found higher peaks with cables the Type-C specification allows, "Revision 2.0: a damped capacitor on +5V"). C24 (VCOM) keeps 0.372 µF at 18 V, more than Solomon's 0.25 µF (B7). C26 runs at 41 % of its rating instead of 82 %. |
+| Capacitors (2026-12-08) | **C3 and C15 10 µF (C96446); C24 2.2 µF 50 V (C913904); C26 4.7 µF 50 V (C98192)**, on the same footprints | C3 and C15 keep about 4.7 µF each at 5 V, so the modelled peak of a contact bounce after the switch has turned on is 5.6 to 5.9 V, under U3's and U9's 6.0 V absolute maximum (finding B5; with that model's cables: the pre-order check's delta run of 2026-12-13 found higher peaks with cables the Type-C specification allows, "Revision 2.0: a damped capacitor on +5V"). C24 (VCOM) keeps 0.372 µF at 18 V, more than Solomon's 0.25 µF (B7; reversed on 2026-12-22, back to 1 µF). C26 runs at 41 % of its rating instead of 82 %. |
 | C7's orientation (2026-12-08) | **Along the bottom edge** (Norman) | Lying across the edge, 2.9 mm from it, it was bent along its length when the rails were snapped off (JLCPCB's depaneling guide). C31 was then thought not to turn (no reason recorded); it lies along the top edge since 2026-12-09 (next section). The PCB remark asks for no tab from 90 to 98 mm (114 to 122 since the radar) on the top edge. |
 | Silkscreen and plated holes (2026-12-08) | **Silkscreen 0.15 mm from every solder mask opening; a pad's plated hole 0.28 mm from other copper** | JLCPCB's figures (pad to silkscreen, "PTH to track"); KiCad's were 0.10 and 0.25. `clear_silk` in `gen_pcb.py` trims the silkscreen and the audit fails below 0.15 mm; the hole rule is in the rules file that the script writes. |
 | FH1 and FH2 (2026-12-08) | **The bracket's pins only, no screw** (Norman) | Three of the island's lines pass FH1 1.4 mm away on the bottom layer, under the mask, where a screw head from the back would sit. Their courtyard is the hole plus 0.25 mm. |

@@ -12,8 +12,8 @@ booster is now fed through a self-resetting fuse (F1, Bourns MF-FSMF010X-2,
 C210355) with a rear pad behind it (TP31, where TP2 stood); TP2 moved 11 mm
 right onto the feed before it.
 ERC and the netlist comparison pass (142 parts, 69 nets), the routed board has
-0 differences and 0 unrouted, the order files read back with 56 BOM lines and
-111 placements, the case check passes. Against the board before, only the fused
+0 differences and 0 unrouted, the order files read back with 56 BOM lines (55
+since C24 went back to 1 µF on 22 December) and 111 placements, the case check passes. Against the board before, only the fused
 feed and two ground vias differ. A blind layout review, a red team and an
 independent disposition review found no priority-A fault; the 0.1 A part is the
 disposition's choice over the 0.2 A part first shown

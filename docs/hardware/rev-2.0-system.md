@@ -1635,7 +1635,8 @@ thermal screen) are [rejected alternatives](../research/rev-2.0-display-protecti
   4.7 uF/25 V pump and input capacitors, 1 uF/25 V rails, 3.3 V direct to
   L1, VCI and VDDIO, BS1 to ground. The board matches. Kept departures with
   the reference values: L2 rated 720 mA, R19 0805 0.5 W, R18 0603, C26 and
-  rail capacitors 50 V, C24 2.2 uF, second capacitors C27/C28 at the diodes.
+  rail capacitors 50 V, second capacitors C27/C28 at the diodes. C24 is back
+  at the reference 1 uF since 22 December 2026.
 - **Controller.** [SSD1680 Rev 1.4 p.44, Fig. 13-1, Table 13-1](https://support.newhavendisplay.com/hc/en-us/article_attachments/41741529119127)
   47 uH, Si1304BDL or NX3008NBK, 2.2 ohm 0.05 W, MBR0530, no gate pull-down
   or input capacitor drawn. Nothing in the 3.3 V path except two unexplained
@@ -1698,7 +1699,7 @@ No priority A finding. CI built the firmware and passed the host tests.
   the same footprint. The assembler's orientation is per part number and
   the fabrication check places Q1 pad for pad on its EasyEDA record. Confirm
   in the placement preview as [ordering](ordering.md) already requires.
-  Ribbon reach repeats FOLD. C27/C28 and C24 2.2 uF are recorded departures.
+  Ribbon reach repeats FOLD. C27/C28 are recorded departures.
   A stuck Q1 was considered and not raised: single unit, no net benefit
   from added protection.
 - **Firmware interface.** All six display GPIOs match netlist, module pads
@@ -3123,7 +3124,7 @@ settings pending a pulse bound. These are desk estimates on the committed board.
   Actual startup loss, excitation, temperature, overshoot and timing remain open.
   [C25](https://product.samsungsem.com/mlcc/CL21A475KAQNNN.do) at 3.3 V
   gives 3.94 µF typical. [C24](https://product.samsungsem.com/mlcc/CL10A225KB8NNN.do)
-  gives 0.393/0.331 µF at 17.2/20 V.
+  (2.2 µF until 22 December 2026) gave 0.393/0.331 µF at 17.2/20 V.
 
 - A short between Q1.3 and Q1.2 leaves L2 and R19 across the main rail.
   [DC and transient calculations](rev-2.0-preorder-evidence-2026-12-16.md#display-fault-energy)
@@ -3144,8 +3145,11 @@ settings pending a pulse bound. These are desk estimates on the committed board.
 - **Common electrode (J5 pin 24).** The [panel p.29](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf#page=29)
   shows C12 at 1 µF, 25 V. [SSD1680 rev 1.4 p.44](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf#page=44)
   lists C8 at 0.47 or 1 µF, X5R/X7R, 25 V, dependent on panel loading.
-  Board C24 is 2.2 µF, 50 V for DC bias loss. The [older 0.25 µF at 18 V screen](rev-2.0-preorder-evidence-2026-12-15.md#display-capacitor-at-the-common-electrode)
-  gives 0.373 µF typical, without guaranteeing a minimum or 18 V on this node.
+  Board C24 is 1 µF, 50 V since 22 December 2026
+  ([decision](../decisions.md#rev-20-vcom-capacitor-back-to-1-µf-on-22-december-2026)); it keeps
+  0.95 µF typical at 1.8 V. It was 2.2 µF for DC bias loss before. The [older 0.25 µF at 18 V screen](rev-2.0-preorder-evidence-2026-12-15.md#display-capacitor-at-the-common-electrode)
+  gave 0.373 µF typical for that part and gives 0.173 µF for the present one,
+  without showing 18 V on this node.
 - [SSD1680 pp.22, 24, 28](../../hardware/rev-2.0/build/reference/SSD1680-v1.4.pdf#page=24)
   asserts BUSY during activation and holds it high in deep sleep until hardware reset.
   At 4cde877 a simulated permanently low BUSY let [full refresh](../../firmware/components/display/src/ssd1680.cpp#L115)

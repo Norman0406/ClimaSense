@@ -36853,7 +36853,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "2.2uF/50V"
+		(property "Value" "1uF/50V"
 			(at 514.35 161.29 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -36897,7 +36897,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C913904"
+		(property "LCSC" "C15849"
 			(at 510.54 160.02 0)
 			(hide yes)
 			(show_name no)
@@ -36908,7 +36908,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL10A225KB8NNNC"
+		(property "MPN" "CL10A105KB8NNNC"
 			(at 510.54 160.02 0)
 			(hide yes)
 			(show_name no)
