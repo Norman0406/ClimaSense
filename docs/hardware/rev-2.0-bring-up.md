@@ -130,7 +130,7 @@ If either board suffers handling damage at any stage, disconnect power and stop 
 
    The pass bands of T3 and T6 rest on Bourns' typical tripped power and typical trip curve; the maker guarantees only 1.0 s at 0.50 A. A pass of T5 on two boards says nothing about a fuse at 6 Ω or at 50 °C: the refresh behaviour stays a desk estimate.
 
-   A board has passed for supervised use with T2 to T5, and one board with T6. **No unit with a panel runs unattended** before T2 to T5 on that unit, T6 once, the firmware supply check and T7 on that unit, and somebody who receives the report and unplugs it. The existing rule stands: do not probe the boost outputs during these tests. What the fuse does not cover is listed in the [decision](../decisions.md#rev-20-display-fuse-on-19-december-2026).
+   A board has passed for supervised use with T2 to T5, and one board with T6. **No unit with a panel runs unattended** before T2 to T5 on that unit, T6 once, the firmware supply check and T7 on that unit, and somebody who receives the report and unplugs it. The existing rule stands: do not probe the boost outputs during these tests. **No unit at all, with or without a panel, runs unattended** before the firmware cutoff for a silent gas sensor exists and is on that unit, every supervised test here is passed, and the unit hangs away from curtains, paper and other things that burn easily ([decision](../decisions.md#rev-20-heat-from-supply-faults-on-22-december-2026)). What the fuse does not cover is listed in the [decision](../decisions.md#rev-20-display-fuse-on-19-december-2026).
 
 10. **One radar on one board first.** Match the signed image hash, configuration and commit in step 6. Verify the source, cable and settings for the fitted module under simultaneous loads. Disconnect USB. For LD2412 confirm the [empty-board enable check](rev-2.0-unpowered.md#only-before-planned-ld2412-fitting) or equivalent evidence on this serial before fitting. Before soldering, check each proposed module against J6 on a bare PCB without forcing the leads. Verify the pin side, supply and ground against the silkscreen. Stop and leave J6 empty for review on a mismatch, bent pins, binding or strain.
 
@@ -142,12 +142,12 @@ If either board suffers handling damage at any stage, disconnect power and stop 
 
     - **LD2410S.** No radar command is needed. At J6.8 against J6.9 expect about 3.3 V within 3.0–3.6 V whenever the sensors are on. Repeat the powered sensor-rail checks from step 8, including the one-second off period, while publishing over Wi-Fi and refreshing the display. Compare with the baseline. When a radar reader is available, check reports for gaps, false detections in an empty room, missed movement and any recurring pattern at the CO₂ or refresh interval. The present firmware cannot verify radar reports.
     - **LD2412.** Use `{"radar":true}` and then `{"radar":false}` on the same topic. Check TP28 or J6.7 against J6.6 follows the 5 V switch. IO3 does not control J6.8. Repeat the loaded board checks.
-    - **One hour of simultaneous loads**, supervised, with the module fitted (without one: the same with J6 empty): Wi-Fi, CO₂, display refresh and radar together. Count dark boards and boot reports that no plug event explains. The reset supervisor (U16) reports the same restart cause as a replug, so only the count shows its trips. Any dark board or [latched U15](#fault-isolation) means stop. An unexplained restart means stop and review TP2.
+    - **One hour of simultaneous loads**, supervised, with the module fitted (without one: the same with J6 empty): Wi-Fi, CO₂, display refresh and radar together. Use a 3 A source. Count dark boards and drops of `uptime_s` in `/diag` that no replug or RESET press explains (not `/boot` messages: the broker replays the last one and a confirmed update sends a second). The reset supervisor (U16) reports the same restart cause as a replug, so only the count shows its trips. Any dark board or [latched U15](#fault-isolation) means stop. An unexplained restart means stop and review TP2.
     - If a check fails, disconnect power and stop fitting modules. Compare with the recorded empty-board baseline on that supply first. Do not remove the soldered module for diagnosis. Obtain engineering clearance for the fault and source before a powered comparison with an empty board. The board 2 gate below still applies. Do not bridge the two supplies or add a capacitor by hand.
 
     **Case materials.** Before enclosing the unit, record the print, foam and any adhesive, check compatibility and allow curing away from sensors. Compare conditioned VOC and NOₓ raw signals and humidity bare, housed and bare again at matched temperature and exposure with another board as a control. Stop for persistent bias. Remove the suspect material and retest without heat treatment.
 
-11. **Board 2.** First power only after its own clearance under step 3 and after board 1 has passed step 3 without a stop. Apply step 10 to this board too if fitting radar. See the [safe fallbacks for fit, temperature and radio range](rev-2.0-preorder-evidence-2026-12-15.md#bounded-checks-after-design-clearance).
+11. **Board 2.** First power only after its own clearance under step 3 and after board 1 has passed step 3 without a stop. Apply step 10 to this board too if fitting radar. The one-hour load test of step 10 applies to it either way. See the [safe fallbacks for fit, temperature and radio range](rev-2.0-preorder-evidence-2026-12-15.md#bounded-checks-after-design-clearance).
 
 ## If USB does not work
 
@@ -187,6 +187,7 @@ The controller's UART0 shares two display lines. With the panel unplugged, TP11 
 | 9 Firmware supply check with a load (each unit, once it exists) |  |  |
 | 10 Radar (which module) |  |  |
 | 10 One hour of simultaneous loads: dark boards, unexplained restarts (count) |  |  |
+| Before unattended use: gas sensor cutoff in the firmware, place checked |  |  |
 
 ## Recovery checks after design and first-power clearance
 

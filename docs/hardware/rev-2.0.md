@@ -146,7 +146,7 @@ Not done:
 | Zone (x, mm) | Contents |
 | --- | --- |
 | 0 – 26 | ESP32-C6 module, antenna at the left edge; the status LED left of the panel, above the module's pins, and R22 to its right; the "Up" arrow and the board name on the back, in the antenna's strip (since 2026-12-06) |
-| 26 – 48 | USB-C on the bottom edge, its ESD protection, the input breaker U15 right of the connector with R42, R43 and C43, the capacitor pairs C42/C46 and C45/C47 with R45 and R46, buck converter (the Qwiic connector and its regulator until 2026-12-09); the two buttons on the top edge; the test pads of the sensor bus and the microphone's lines (corrected 2026-12-12, was "the I2C pull-ups at the start of the sensor bus": R12 and R13 sit on the island, at the BMP581's vias) |
+| 26 – 48 | USB-C on the bottom edge, its ESD protection, the input breaker U15 right of the connector with R42, R43 and C43, the capacitor pairs C42/C46 and C45/C47 (C47 reaches x 53) with R45 and R46, buck converter (the Qwiic connector and its regulator until 2026-12-09); the two buttons on the top edge; the test pads of the sensor bus and the microphone's lines (corrected 2026-12-12, was "the I2C pull-ups at the start of the sensor bus": R12 and R13 sit on the island, at the BMP581's vias) |
 | 48 – 62 | Display supply: seven capacitors in a row along the top, the six display lines in the middle, the boost circuit below them |
 | 63.5 – 69 | Display connector J5, opening to the right |
 | 69 – 76 | Room for the tail's fold; the LD2410S supply switch U14 above it and the sensor regulator U3 below |
@@ -221,7 +221,7 @@ Worked out on 2026-12-03 with Norman, for a first test print that checks the boa
 | 12 | CS# | `EPD_CS`, R20 (100 kΩ) to +3V3 |
 | 13 | SCL | `EPD_SCK` |
 | 14 | SDA | `EPD_MOSI` (also read back on this line) |
-| 15, 16 | VDDIO, VCI | +3V3, C17 beside them |
+| 15, 16 | VDDIO, VCI | +3V3, fed from C17 through about 18 mm of track |
 | 17 | VSS | ground |
 | 18 | VDD | C18 |
 | 19 | VPP | open |

@@ -9,20 +9,27 @@ asked with the consequence, the alternatives and a recommendation each time.
 Both answers cover the two assembled prototypes of the first order only.
 
 - **Hard short behind R14** (the gas sensor's 4.7 Ω supply resistor: C11 or
-  inside U7). About 1 to 2 W in R14 a few millimetres from the case, not
+  inside U7). About 1.4 to 2.3 W in R14 before its regulator (U3) overheats and
+  cuts out (Norman was told 1 to 2 W), a few millimetres from the case, not
   interrupted, and not proven to open before plastic chars. Decision: "Order
   now, firmware fix first". The board stays as it is. **No unit runs unattended
   until the firmware switches the sensor rail off when the gas sensor stops
-  answering.** That firmware does not exist yet and is a separate task. A dead
+  answering.** That firmware does not exist yet and is a separate task. The
+  cutoff must stay off until someone looks, and must not act on the short pauses
+  in which the sensor normally does not answer. A dead
   gas sensor then also stops the other sensors of that unit. Not chosen: a
   self-limiting 4.7 Ω part in the same land (Murata PRG15BC4R7MM1RC, C3761249,
   no stock at JLCPCB on that day, data sheet not read).
 - **Partial short on +5V or +3V3**, the display socket's logic contacts
-  (J5.15, J5.16) included. Up to about 9 W at one spot, below the trip of U15
-  and unreported; firmware cannot see it on this board. Decision: "Accept for
+  (J5.15, J5.16) included. Up to 9 W at one spot below the lowest trip point of
+  U15 and up to 11 W below its highest (Norman was told about 9 W), unreported; firmware cannot see it on this board. Decision: "Accept for
   the two prototypes". Unattended use is allowed once a unit has passed every
   supervised test and its other conditions, mounted away from curtains, paper
-  and other things that burn easily. A full short trips U15.
+  and other things that burn easily. A full short on +5V trips U15; on +3V3 the converter (U2) cuts out
+  and keeps retrying. A partial short behind R14 (roughly 5 to 24 Ω, up to about
+  0.6 W each in R14 and the fault) can leave the gas sensor answering, so the
+  cutoff above need not see it. The lead counts it here, as the same event at
+  lower power, and told Norman so in the closing summary.
 
 Reopen for any further order, a changed supply part or current limit, a cracked
 capacitor, a warm spot or a smell on any unit. Neither answer covers a short
