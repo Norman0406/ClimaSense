@@ -2,7 +2,7 @@
 
 Revision 1.0 plus a 2.13" e-paper panel, ambient light and sound sensing, and provision for one of two radar modules. **Hold design · Review incomplete. No order or freeze.** See the [full pre-order report](rev-2.0-preorder-check-2026-12-14.md).
 
-Revision 1.0's documents ([`schematic.md`](schematic.md), [`layout.md`](layout.md), [`footprints.md`](footprints.md), [`ordering.md`](ordering.md)) still hold for everything this page does not mention: supply, USB, sensors, the sensor island.
+Revision 1.0's documents ([`schematic.md`](schematic.md), [`layout.md`](layout.md), [`footprints.md`](footprints.md), [`ordering.md`](ordering.md)) still hold for what neither this page nor the [system register](rev-2.0-system.md) describes. Not for the supply, the USB input, the reset circuit, the converter's enable or the sensor bus: those changed (corrected 2026-12-22).
 
 ## State
 
@@ -106,7 +106,7 @@ Not done:
 | Tail | Folds under the panel into J5 through two unequal bends. No board slot | 2026-12-17 |
 | Pin order at J5 | Panel pin N on connector pin N | 2026-11-24 |
 | Buttons | Two Alps SKRTLBE010 side-push switches without pegs. The case has a BOOT tab and a RESET access hole | 2026-12-15 |
-| Status LED | The LED of 1.0, left of the panel at 9.2 / 5.6, turned by 180°, its light carried up through the case's front beside the picture. Until 2026-12-03 it sat 1.4 mm from the top edge at x 17.95, where the pipe would have passed 0.05 to 0.5 mm from the glass; until 2026-12-04 in the top left corner (8.9 / 2.0) | 2026-12-03 |
+| Status LED | The LED of 1.0, left of the panel at 8.3 / 5.6, turned by 180°, its light carried up through the case's front beside the picture. Until 2026-12-03 it sat 1.4 mm from the top edge at x 17.95, where the pipe would have passed 0.05 to 0.5 mm from the glass; until 2026-12-04 in the top left corner (8.9 / 2.0) | 2026-12-03 |
 | 32 kHz crystal | Dropped (no battery variant of this board): IO0 and IO1 are free for signals | 2026-11-22 |
 | Sensor header J4, serial header J3 | Gone; test pads take over | 2026-11-22 |
 | Test pads | All on the back, bare 1.0 mm pads with their names on the back silkscreen | 2026-11-24 |
@@ -145,8 +145,8 @@ Not done:
 
 | Zone (x, mm) | Contents |
 | --- | --- |
-| 0 – 26 | ESP32-C6 module, antenna at the left edge; the status LED left of the panel, above the module's pins, and R22 in the corner above it; the "Up" arrow and the board name on the back, in the antenna's strip (since 2026-12-06) |
-| 26 – 48 | USB-C on the bottom edge, its ESD protection, the protection switch U10 right of the connector with R23, R24 and C29, buck converter (the Qwiic connector and its regulator until 2026-12-09); the two buttons on the top edge; the test pads of the sensor bus and the microphone's lines (corrected 2026-12-12, was "the I2C pull-ups at the start of the sensor bus": R12 and R13 sit on the island, at the BMP581's vias) |
+| 0 – 26 | ESP32-C6 module, antenna at the left edge; the status LED left of the panel, above the module's pins, and R22 to its right; the "Up" arrow and the board name on the back, in the antenna's strip (since 2026-12-06) |
+| 26 – 48 | USB-C on the bottom edge, its ESD protection, the input breaker U15 right of the connector with R42, R43 and C43, the capacitor pairs C42/C46 and C45/C47 with R45 and R46, buck converter (the Qwiic connector and its regulator until 2026-12-09); the two buttons on the top edge; the test pads of the sensor bus and the microphone's lines (corrected 2026-12-12, was "the I2C pull-ups at the start of the sensor bus": R12 and R13 sit on the island, at the BMP581's vias) |
 | 48 – 62 | Display supply: seven capacitors in a row along the top, the six display lines in the middle, the boost circuit below them |
 | 63.5 – 69 | Display connector J5, opening to the right |
 | 69 – 76 | Room for the tail's fold; the LD2410S supply switch U14 above it and the sensor regulator U3 below |
@@ -221,7 +221,7 @@ Worked out on 2026-12-03 with Norman, for a first test print that checks the boa
 | 12 | CS# | `EPD_CS`, R20 (100 kΩ) to +3V3 |
 | 13 | SCL | `EPD_SCK` |
 | 14 | SDA | `EPD_MOSI` (also read back on this line) |
-| 15, 16 | VDDIO, VCI | +3V3, through C17 (`C17_FEED`) |
+| 15, 16 | VDDIO, VCI | +3V3, C17 beside them |
 | 17 | VSS | ground |
 | 18 | VDD | C18 |
 | 19 | VPP | open |
@@ -243,7 +243,7 @@ Boost and charge pump, as the specification's reference circuit (page 29), with 
 | R19 | 2.2 Ω, 0805 | C2078808 | [Current sense, 500 mW](../research/rev-2.0-display-booster.md) |
 | R20 | 100 kΩ, 0402 | C25741 | `EPD_CS` pull-up; not in the reference circuit |
 | R21 | 100 kΩ, 0402 | C25741 | `SENS_EN` pull-down below module pin 11 (since 2026-12-09; the panel reset's pull-up before) |
-| R22 | 4.7 kΩ, 0402 | C25900 | board ID on IO2, independent of the 2.2 kΩ sensor pull-ups. In the top left corner above the LED (8.4 / 2.6), between the mounting hole's keep-out and the frame foot; its line runs down the LED's left side into pin 27 |
+| R22 | 4.7 kΩ, 0402 | C25900 | board ID on IO2, independent of the 2.2 kΩ sensor pull-ups. Right of the LED, horizontal (10.975 / 6.60): the board ID on its left end, ground on its right |
 | C17–C23, C27, C28 | Samsung CL10A105KB8NNNC, 1 µF, 50 V, X5R, 0603 | C15849 | keeps about 0.15 µF at 20 V, 0.21 µF at 15 V |
 | C24 | Samsung CL10A225KB8NNNC, 2.2 µF, 50 V, X5R, 0603 | C913904 | VCOM, since 2026-12-08 (the 1 µF part above until then): keeps 0.372 µF at 18 V, where the display controller's guidance asks for more than 0.25 µF (the 1 µF part kept 0.173; second pre-order check, B7). Samsung marks it not recommended for new designs; JLCPCB held 362,240 |
 | C3 (and C15 until 2026-12-09) | Samsung CL10A106MA8NRNC, 10 µF, 25 V, X5R, 0603 | C96446 | the two linear regulators' inputs on `+5V`, since 2026-12-08 (the 1 µF part above until then, which kept 0.66 µF at 5 V): each keeps about 4.7 µF at 5 V, and in a model of a cable's bounce at plug-in `+5V` peaks at 5.6 to 5.9 V, under the TLV755P's 6.0 V maximum (up to 6.8 V with 1 µF). U10's own soft start keeps the larger capacitance on `+5V` within USB's inrush rule. A basic part at JLCPCB |
@@ -265,7 +265,7 @@ Boost and charge pump, as the specification's reference circuit (page 29), with 
 | ~~C29~~ | 1 µF, 50 V, 0603 | – | **gone on 2026-12-13** with the USB input like Espressif's DevKit ([`../decisions.md`](../decisions.md)); was: U10's input capacitor |
 | (USB input) | — | — | the USB input fuse of revision 1.0 (its F1) is not on this board (2026-12-06). The number F1 is the display fuse's since 2026-12-19 |
 | C1 | Samsung CL21A226MAQNNNE, 22 µF, 25 V, X5R, 0805 | C45783 | the buck converter's input capacitor, 10 µF on revision 1.0, 22 µF since 2026-12-06; since 2026-12-13 right of U2 on the feed's branch, with C37 beside VIN |
-| U2 | TI TPS62932DRLR, 2 A buck, SOT-583-8 | C3032935 | since 2026-12-13 (the USB input like Espressif's DevKit, [`../decisions.md`](../decisions.md)): VIN 32 V absolute maximum, 3.8 to 30 V working; RT to ground (1.2 MHz), EN open (internal pull-up; rated 6 V). The TPS62A01 (C5157937, VIN 6.5 V) until then. An extended part, 907 in stock on 2026-12-13 |
+| U2 | TI TPS62932DRLR, 2 A buck, SOT-583-8 | C3032935 | since 2026-12-13 (the USB input like Espressif's DevKit, [`../decisions.md`](../decisions.md)): VIN 32 V absolute maximum, 3.8 to 30 V working; RT to ground (1.2 MHz), EN from +5V through R40 and R41 and held low by U15's power-good until +5V is up (rated 6 V). The TPS62A01 (C5157937, VIN 6.5 V) until then. An extended part, 907 in stock on 2026-12-13 |
 | L1 | Coilcraft XAL4020-222MEC, 2.2 µH, 4.0 × 4.0 × 2.1 mm | C3151182 | Buck inductor. 5.6 A at 30% inductance drop, DCR at most 38.7 mΩ. Lands 0.98 × 3.40 mm, 2.37 mm centre pitch, 1.39 mm gap. [Case clearance](rev-2.0-case.md) |
 | C37 | Samsung CL05B104KA5NNNC, 100 nF, 25 V, X7R, 0402 | C155422 | U2's VIN, beside the pin (TI: 0.1 µF as close as possible to VIN and GND), since 2026-12-13 |
 | C38 | Samsung CL05B104KO5NNNC, 100 nF, 16 V, 0402 | C1525 | U2's bootstrap capacitor, BST to SW, since 2026-12-13 |
@@ -300,7 +300,7 @@ Placement, to scale, with the case's walls: [`../images/rev-2.0/mic-light-placem
 | R25 | 100 kΩ, 0402 | C25741 | SD's pull-down (TDK: SD is high impedance outside its half frame); right above the SD pin; the same part as R20 |
 | R47 | 100 Ω, 0402 | C25076 | [Audio data damping](rev-2.0-system.md#microphone-data-damping) next to U11, 1.15 mm above R25. TP14 is on the processor side. |
 | R26, R27 | 100 kΩ, 0402 | C25741 | CC1 and CC2 to `CC_SENSE` (2026-12-08): upright in the strip left of VBUS's left run, at 28.45 / 23.99 and 28.45 / 22.11. R5 (`SENS_EN`'s 100 kΩ pull-up) is gone; its number stays free |
-| C32 | 100 nF, 0402 | C1525 | `CC_SENSE` at IO1 (Espressif asks for 100 nF at an ADC pin), below the module's pins 11 and 12 (20.7 / 27.95) |
+| C32 | 100 nF, 0402 | C1525 | `CC_SENSE` at IO1 (Espressif asks for 100 nF at an ADC pin), below the module's pins 13 and 14 (23.585 / 27.95); R21 stands left of it at 20.965 |
 | U12 | Vishay VEML6031X00, ambient light and IR sensor, 2.67 × 2.45 mm, 6 lands | C3678616 | on the island's top edge above the SGP41 at 118.8 / 2.45 (corrected 2026-12-12, was 94.8 / 2.45), its lands 1.0 mm from the edge, under the case's white wedge; address 0x29, INT open, pins 1 and 4 to ground |
 | C31 | 100 nF, 0402 | C1525 | U12's supply, left of it on the supply pin's (6) line, lying along the top edge since 2026-12-09 (115.92 / 3.05, its land 2.74 mm from the edge; upright and across it, 2.42 mm, until then): its supply land feeds the pin straight |
 | ~~C33~~ | 100 nF, 0402 | – | **gone on 2026-12-13** with the USB input like Espressif's DevKit ([`../decisions.md`](../decisions.md)); was: the old U1's supply pin capacitor |
@@ -362,12 +362,12 @@ Changed against revision 1.0: the six display lines, the microphone's three, the
 
 For the firmware:
 
-- **Read the board ID first** ([`../decisions.md`](../decisions.md), "Board revisions"): IO2 as an input with the internal pull-up, before any other pin is set up. Low is revision 2.0 (R22 holds it at about 0.3 V against the pull-up), high is revision 1.0, where IO2 is open. Only then configure `SENS_EN` (IO10 since 2026-12-09, IO8 from 2026-12-08, IO1 until then), `CC_SENSE` (IO1, an ADC input), the microphone's pins (IO4, IO5, IO0) and the display's, which are other things on 1.0 (IO18 is 1.0's `SENS_EN`, IO11 its `QWIIC_EN`, IO10 its `BMP_INT`, IO16 and IO17 its serial port J3).
+- **Read the board ID first** ([`../decisions.md`](../decisions.md), "Board revisions"): IO2 as an input with the internal pull-up, before any other pin is set up. Then again with the pull-down. Low both times is revision 2.0 (R22 holds it at about 0.3 V against the pull-up); high, then low is revision 1.0, where IO2 is open; high both times is unknown hardware and stops the start. Only then configure `SENS_EN` (IO10 since 2026-12-09, IO8 from 2026-12-08, IO1 until then), `CC_SENSE` (IO1, an ADC input), the microphone's pins (IO4, IO5, IO0) and the display's, which are other things on 1.0 (IO18 is 1.0's `SENS_EN`, IO11 its `QWIIC_EN`, IO10 its `BMP_INT`, IO16 and IO17 its serial port J3).
 - SPI goes through the GPIO matrix; write at 10 MHz or less in mode 0, read back over `EPD_MOSI` at 2.5 MHz at most.
 - The display lines have no series resistors. Lower the pins' drive strength (`gpio_set_drive_capability`, start with setting 1) and look at SCK on its pad.
 - Pulse `EPD_RST` at start. Keep the `EPD_BUSY` pull-up and timeout for an absent panel.
 - Turn the picture by 180°.
-- **Never enable the BMP581's interrupt** (U8, INT_CONFIG, register 0x14): its pin is tied to ground since 2026-12-07, as Bosch recommends for an unused INT and allows only while the interrupt stays disabled. It resets disabled and open-drain (0x35). The firmware writes only registers 0x01, 0x1D, 0x27, 0x28, 0x36, 0x37 and 0x7E.
+- **Never enable the BMP581's interrupt** (U8, INT_CONFIG, register 0x14): its pin is tied to ground since 2026-12-07, as Bosch recommends for an unused INT and allows only while the interrupt stays disabled. It resets disabled and open-drain (0x35). The firmware writes only registers 0x36, 0x37 and 0x7E.
 - **The SHT45's heater within Sensirion's limits, and its strongest setting never during an SCD41 measurement:** pulses of 1 s at most (the sensor ends them itself, 1.1 s at the most) and on less than 10 % of the time (SHT4x datasheet 7.3, table 5 and section 4.9); discard its readings after a pulse until the sensor has cooled. **A 200 mW pulse (100 mA at most) does not start while the SCD41 measures, and no SCD41 measurement starts while one runs** (Norman, 2026-12-14): U3, the SGM2210-3.3 since that day, is rated 300 mA, and the SCD41's 205 mA peak with that heater's 100 mA and the other sensors' 10 mA would take `+3V3_SENS` to about 315 mA; kept apart, the sensors account for about 215 mA. The 110 mW and 20 mW settings add at most 55 and 10 mA, respectively. Neither radar draws from U3. The firmware leaves the heater off. Recheck ripple and thermal duty before using it, even below 300 mA.
 - **Read what the source offers** on IO1 (`CC_SENSE`, ADC1 channel 1, attenuation for 0 to 1.3 V: `ADC_ATTEN_DB_2_5`, ±12 mV; the firmware set the next range, 0 to 1.9 V with ±23 mV, until 2026-12-12, finding C05-S059 of that day's pre-order check). A poll requires four consistent conversions. Accept 108–328 mV for default, 338–621 mV for 1.5 A and 630–1078 mV for 3 A. Values below 100 mV indicate no source. Other readings withdraw permission. See the [voltage assumptions and limitations](../research/rev-2.0-hardware-followup.md#source-detection). Higher grants require five matching polls. The first unsafe poll withdraws permission. Default only permits programming unless the dedicated charger override qualifies. A 1.5 A source allows setup with the switched loads off until the operator confirms that J6 is empty. The [power study](../research/rev-2.0-usb-input.md) tracks timing and load uncertainties.
 - **Keep within the [power budget](../research/rev-2.0-fuse-budget.md)** and the source grant. CC does not distinguish a USB-A charger from a host. The [dedicated charger setting](../research/rev-2.0-usb-detection.md) requires a known 5 V / 2 A charger. Clear it before changing sources. Either radar option and later display refreshes must be included in the load calculation.
@@ -403,7 +403,7 @@ All 30 on the back, named on the back silkscreen (TP31 came with the display fus
 
 **VGH and VGL carry about ±20 V**, and their pads stand 2.3 mm from their neighbours: use a fine probe. VSH2 (5 V) has a pad since 2026-12-09 (TP27). No rail can be isolated on the board; the firmware's measuring command switches the sensor rail and the radar's 5 V off and on (the Qwiic rail until 2026-12-09), and the display refreshes on command, so that each shows as a difference on a USB meter in the cable ([`firmware/README.md`](../../firmware/README.md#measuring-the-rails), "Measuring the rails"; 2026-12-08, review finding 17; written, not run on a board).
 
-**The board's current** shows only roughly since 2026-12-06: between the USB and the 5V pad lies the protection switch, 60 mΩ typical and 99 mΩ at most, rising with its temperature, so 100 mA are about 6 mV. For a real figure, measure in the cable. The USB pad is bare VBUS, before the switch: a probe that slips from it onto ground shorts the supply with nothing of the board in between. **If `+5V` is missing while USB has 5 V**, the switch is off: more than about 7 V at the input, a short behind it (it then tries again as it cools), or its enable line (R24).
+**The board's current** shows only roughly since 2026-12-06: between the USB pad and `+5V` lies the input breaker U15, at most 45 mΩ, so 100 mA are at most about 5 mV. `+5V` has no test pad. For a real figure, measure in the cable. The USB pad is bare VBUS, before the switch: a probe that slips from it onto ground shorts the supply with nothing of the board in between. **If `+5V` is missing while USB has 5 V**, U15 is off: more than about 6.3 V or less than about 4.3 V at the input, an overload it has latched on (it stays off until the plug is out, see [fault isolation](rev-2.0-bring-up.md#fault-isolation)), or a fault at its enable divider (R44, R34, R35).
 
 #### Display switch current probe
 
