@@ -4,36 +4,53 @@ Settled design decisions for ClimaSense. Background and alternatives are in [`re
 
 ## Rev 2.0 heat from supply faults on 22 December 2026
 
-Norman, during the [pre-order check](hardware/rev-2.0-preorder-check-2026-12-19.md),
-asked with the consequence, the alternatives and a recommendation each time.
-Both answers cover the two assembled prototypes of the first order only.
+Norman, during the [pre-order check](hardware/rev-2.0-preorder-check-2026-12-19.md).
+Asked in the morning on figures that were too low, and again the same day with
+corrected ones. The later answers below replace the morning's. They cover the
+two assembled prototypes of the first order only.
 
 - **Hard short behind R14** (the gas sensor's 4.7 Ω supply resistor: C11 or
-  inside U7). About 1.4 to 2.3 W in R14 before its regulator (U3) overheats and
-  cuts out (Norman was told 1 to 2 W), a few millimetres from the case, not
-  interrupted, and not proven to open before plastic chars. Decision: "Order
-  now, firmware fix first". The board stays as it is. **No unit runs unattended
-  until the firmware switches the sensor rail off when the gas sensor stops
-  answering.** That firmware does not exist yet and is a separate task. The
-  cutoff must stay off until someone looks, and must not act on the short pauses
-  in which the sensor normally does not answer. A dead
-  gas sensor then also stops the other sensors of that unit. Not chosen: a
-  self-limiting 4.7 Ω part in the same land (Murata PRG15BC4R7MM1RC, C3761249,
-  no stock at JLCPCB on that day, data sheet not read).
+  inside U7).
+  - Asked: "If its supply shorts hard, the small resistor R14 heats with 1.4 to
+    2.3 W (I said 1 to 2 W). It switches on and off by itself for as long as the
+    unit has power. It may scorch the board and nearby plastic, and nobody has
+    shown that it burns through first. The board would stay unchanged, and no
+    unit runs unattended until new firmware switches this supply off and keeps
+    it off until someone checks. Do you still want that?"
+  - Norman chose no option and asked: "Why don't we add a resistor to the design
+    and have it assembled?" The lead put forward 68 Ω in the same land (Panasonic
+    ERJPA2F68R0X, C542959, about 0.17 W in a hard short). Norman asked about side
+    effects and reference designs. Sensirion's design-in guide recommends 4.7 Ω
+    and 1 µF. Adafruit, AirGradient, agners and RonHeg also fit 4.7 Ω; no board
+    found uses a higher value.
+  - Decision: "Let's stick to the reference design". R14 stays 4.7 Ω and the
+    board stays as it is. The morning's condition stands ("Order now, firmware
+    fix first"): **no unit runs unattended until the firmware switches the
+    sensor rail off when the gas sensor stops answering.** Supervised use is
+    not affected.
+  - That firmware does not exist yet and is a separate task. The cutoff must
+    stay off until someone looks, and must not act on the short pauses in which
+    the sensor normally does not answer. A dead gas sensor then also stops the
+    other sensors of that unit. U3 restarts by itself after each thermal
+    cutout, so it does not end the fault.
 - **Partial short on +5V or +3V3**, the display socket's logic contacts
-  (J5.15, J5.16) included. Up to 9 W at one spot below the lowest trip point of
-  U15 and up to 11 W below its highest (Norman was told about 9 W), unreported; firmware cannot see it on this board. Decision: "Accept for
-  the two prototypes". Unattended use is allowed once a unit has passed every
-  supervised test and its other conditions, mounted away from curtains, paper
-  and other things that burn easily. A full short on +5V trips U15; on +3V3 the converter (U2) cuts out
-  and keeps retrying. A partial short behind R14 (roughly 5 to 24 Ω, up to about
-  0.6 W each in R14 and the fault) can leave the gas sensor answering, so the
-  cutoff above need not see it. The lead counts it here, as the same event at
-  lower power, and told Norman so in the closing summary.
+  (J5.15, J5.16) included.
+  - Asked: "One spot can heat with up to 12 W (I said 9 W), and nothing on this
+    board notices. A loose display contact or a weak short at R14 can also go
+    unnoticed, at lower power. A full short on 3.3 V does not switch the unit
+    off either. Published guidance on the safety standard says circuits below
+    15 W should not ignite material. But a rough estimate says 9 to 12 W would
+    heat the closed case by 45 to 100 °C: enough to soften PETG, burn skin and
+    give off smoke. None of this is tested. The 12 W limit also does not cover
+    a short at the USB input, where only the charger limits the power."
+  - Decision: "Supervised until tested": "Order now. Units run only while
+    someone is there, until a watched heat test with a spare bare board in the
+    closed case has passed. A short at the USB input would still need its own
+    answer before unattended use." This replaces the morning's "Accept for the
+    two prototypes".
 
 Reopen for any further order, a changed supply part or current limit, a cracked
-capacitor, a warm spot or a smell on any unit. Neither answer covers a short
-across a capacitor pair ahead of U15.
+capacitor, a warm spot or a smell on any unit.
 
 ## Rev 2.0 display fuse on 19 December 2026
 
