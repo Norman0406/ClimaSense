@@ -1,6 +1,6 @@
 # Revision 2.0 — e-paper display
 
-Revision 1.0 plus a 2.13" e-paper panel, ambient light and sound sensing, and provision for one of two radar modules. **Hold design · Review incomplete. No order or freeze.** See the [full pre-order report](rev-2.0-preorder-check-2026-12-14.md).
+Revision 1.0 plus a 2.13" e-paper panel, ambient light and sound sensing, and provision for one of two radar modules. **Ready to prepare order since 22 December 2026, not ordered.** See the [pre-order check](rev-2.0-preorder-check-2026-12-19.md) and [current status](current-status.md).
 
 Revision 1.0's documents ([`schematic.md`](schematic.md), [`layout.md`](layout.md), [`footprints.md`](footprints.md), [`ordering.md`](ordering.md)) still hold for what neither this page nor the [system register](rev-2.0-system.md) describes. Not for the supply, the USB input, the reset circuit, the converter's enable or the sensor bus: those changed (corrected 2026-12-22).
 

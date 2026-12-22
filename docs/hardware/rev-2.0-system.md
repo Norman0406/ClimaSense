@@ -1,6 +1,16 @@
 # Rev 2.0 system limits and digital interface audit
 
-**Hold design · 18 December 2026.** The [full pre-order review](rev-2.0-preorder-check-2026-12-16.md)
+**Ready to prepare order · 22 December 2026.** The [current pre-order check](rev-2.0-preorder-check-2026-12-19.md)
+and its [evidence](rev-2.0-preorder-evidence-2026-12-19.md) cover `50e761d`. Its new results that no table below has yet:
+
+- Power Delivery messages of a 3 A charger can pull the sense node (C32) to 488 to 746 mV over the calculated corners, against the 630 mV limit of the 3 A window. The firmware acts on one 10 ms reading ([charger test](rev-2.0-bring-up.md#board-1-step-by-step)).
+- The supply of the humidity sensor (U5) can change at 16 to 24 V/ms under the CO₂ sensor's pulses and 24 to 29 V/ms at turn-on, typical estimates, against Sensirion's 20 V/ms.
+- A fault behind U15 draws at most 2.2 A × 5.5 V = 12.1 W (14.4 W at the highest input U15 accepts). Ahead of U15 only the charger limits it. No processor pin is free to read U15's current output, so seeing a partial short needs a new revision.
+- U3 restarts by itself after a thermal cutout. A hard short behind R14 heats R14 with 1.4 to 2.3 W, on and off.
+- U16's lowest trip point is only 0.5 to 5 mV above the module's 3.0 V minimum.
+- The display's VCOM capacitor (C24) is 1 µF ([decision](../decisions.md#rev-20-vcom-capacitor-back-to-1-µf-on-22-december-2026)).
+
+The earlier [full pre-order review](rev-2.0-preorder-check-2026-12-16.md)
 covers candidate `1dd4dc9bba14c0846a867d000f4fef122242ccec`. The stored and full
 [routes differ](rev-2.0-preorder-evidence-2026-12-16.md#identity-of-the-two-routes).
 Use the [source index](rev-2.0-preorder-evidence-2026-12-16.md#primary-document-index),

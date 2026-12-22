@@ -67,9 +67,11 @@ again, the part of C17 to C23, C27 and C28. Same land, no copper changed.
   Feather boards, 2.13 inch Bonnet), Waveshare 2.9 inch, hlord2000 and haiha-ux
   (the last with a 50 V part). The controller reaches about 18 V on this pin
   only when a waveform tells it to. The five waveforms Waveshare publishes for
-  its 2.13 and 2.9 inch panels hold it at the DC level, about -1.4 V where
+  its 2.13 and 2.9 inch panels for full and partial refreshes hold it at the DC level, about -1.4 V where
   the setting was read. Near that voltage the 1 µF part keeps about 0.95 µF and
   the 2.2 µF part 2.0 µF, twice the panel maker's value.
+- **Against it.** Waveshare's four-grey waveform for the 2.9 inch panel does drive this pin, to about
+  ±15 V. There the 1 µF part keeps about 0.21 µF.
 - **Not proven.** This panel's own stored waveform has not been read. No damage
   mechanism was found with either value. Look at the first full and partial
   refreshes for ghosting, uneven contrast or flicker.
