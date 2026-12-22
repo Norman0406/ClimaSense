@@ -75,6 +75,10 @@ One clean layout review (284b0d9516a9489c) read excerpts of another report by ac
 - *F1's land has a 0.70 mm gap at Bourns.* The drawing shows 1.00 mm, as on the board.
 - *An auto-retry input switch would be better than a latching one.* It would keep heating into a real short.
 - *A fuse ahead of U15.* It would not trip below U15's own limit and adds a failure path.
+- *A separate diode-mode test for a reversed D6 is needed.* Cold check P4 makes the same reading in resistance: positive on 5 V must read high. A reversed D6 reads low and stops the board, an inconclusive meter leaves it uncleared, and the stripe is checked first.
+- *Measure the display's boost voltages during a refresh.* The bring-up forbids probing them; a slip can destroy the panel.
+- *A lower current limit by another R42.* It would halve the heat but trips on the sensor supply's start-up current and leaves little for the radar.
+- *C32 as 1 µF before the order.* The firmware change does more, and the part can be swapped later.
 
 ## Checklist status
 
@@ -524,11 +528,6 @@ Pin map used: module pin to GPIO from CIR L108 and `clean/firmware/components/bo
 | SENS_EN level in reset | 0.26 V / 0.3 V | VE / VF |
 | Document revisions | SGM2210: Oct 2025 / Dec 2021 / Rev B.2. SHT4x: v7.3 / v6.5. SCD4x: v1.7 / v1.5. Kinghelm: Rev L / rev. M. Everlight: Rev 4 / Rev 8 newer | A / B / PM. A / B. A, B / CIR, VE. A, VA / VL. A, docs / src-interfaces |
 | Power-good thresholds | 4.262 / 3.876 V lower bounds / 4.257 / 3.871 V | PM / VF |
-
-- *A separate diode-mode test for a reversed D6 is needed.* Cold check P4 makes the same reading in resistance: positive on 5 V must read high. A reversed D6 reads low and stops the board, an inconclusive meter leaves it uncleared, and the stripe is checked first.
-- *Measure the display's boost voltages during a refresh.* The bring-up forbids probing them; a slip can destroy the panel.
-- *A lower current limit by another R42.* It would halve the heat but trips on the sensor supply's start-up current and leaves little for the radar.
-- *C32 as 1 µF before the order.* The firmware change does more, and the part can be swapped later.
 
 ## Closed observations
 
