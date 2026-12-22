@@ -248,7 +248,9 @@ This acceptance excludes clock timing, unpowered operation, assembly and port fi
 Under delegated engineering authority, [exchange sensor data and display BUSY](images/rev-2.0/sensor-reset.svg)
 at the processor. GPIO6 can enable a pull before software runs. The panel shares
 main power and already needs a pull-up. GPIO11 has no documented reset pull.
-Use standard I²C at 100 kHz on Rev 2 only. No new parts or eFuse changes.
+Use standard I²C on Rev 2 only. No new parts or eFuse changes. The 100 kHz first
+named here gave way to a 275 kHz request with 2.2 kΩ pull-ups
+([status](hardware/current-status.md)); 100 kHz remains the firmware fallback for bus errors.
 Revisit for changed reset defaults, external JTAG, controller use or panel pull load.
 Verify R22 and every image before boot. See the [register](hardware/rev-2.0-system.md#shared-sensor-bus).
 
