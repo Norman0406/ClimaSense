@@ -2,6 +2,32 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 heat from supply faults on 22 December 2026
+
+Norman, during the [pre-order check](hardware/rev-2.0-preorder-check-2026-12-19.md),
+asked with the consequence, the alternatives and a recommendation each time.
+Both answers cover the two assembled prototypes of the first order only.
+
+- **Hard short behind R14** (the gas sensor's 4.7 Ω supply resistor: C11 or
+  inside U7). About 1 to 2 W in R14 a few millimetres from the case, not
+  interrupted, and not proven to open before plastic chars. Decision: "Order
+  now, firmware fix first". The board stays as it is. **No unit runs unattended
+  until the firmware switches the sensor rail off when the gas sensor stops
+  answering.** That firmware does not exist yet and is a separate task. A dead
+  gas sensor then also stops the other sensors of that unit. Not chosen: a
+  self-limiting 4.7 Ω part in the same land (Murata PRG15BC4R7MM1RC, C3761249,
+  no stock at JLCPCB on that day, data sheet not read).
+- **Partial short on +5V or +3V3**, the display socket's logic contacts
+  (J5.15, J5.16) included. Up to about 9 W at one spot, below the trip of U15
+  and unreported; firmware cannot see it on this board. Decision: "Accept for
+  the two prototypes". Unattended use is allowed once a unit has passed every
+  supervised test and its other conditions, mounted away from curtains, paper
+  and other things that burn easily. A full short trips U15.
+
+Reopen for any further order, a changed supply part or current limit, a cracked
+capacitor, a warm spot or a smell on any unit. Neither answer covers a short
+across a capacitor pair ahead of U15.
+
 ## Rev 2.0 display fuse on 19 December 2026
 
 Engineering decision, Norman. Asked whether his acceptance of 18 December also
@@ -44,7 +70,8 @@ What follows from it:
 - **Firmware, before unattended use, not before the order.** After each
   activation read the controller's supply flag (SSD1680 HV ready detection,
   command 0x14, status 0x2F). On "not ready": stop refreshing and do not retry
-  until reset, switch the controller's analog supply off, show the display
+  until reset (from then on every detected trip costs the display until the next
+  restart), switch the controller's analog supply off, show the display
   fault on the status LED (red, two flashes every 3 s) and report over MQTT.
   A separate task.
 - **Release.** The order is not held by this cause. Supervised bring-up and
@@ -57,7 +84,7 @@ current (up to about 1 W in the booster path is not interrupted), a hard short o
 may send the 3.3 V converter into repeated restarts, a fuse held tripped for
 months (Bourns states 48 hours at rated voltage without arcing or burning and
 does not intend the part for prolonged overcurrent), and the panel's logic
-contacts J5.16 and J5.17, which are not behind the fuse. Evidence and the
+contacts J5.15 and J5.16, which are not behind the fuse. Evidence and the
 maker's values: [register](hardware/rev-2.0-system.md#display-fuse--19-december),
 [report](hardware/rev-2.0-review-fix-2026-12-18-loop.md). Reopen if a fuse trips
 in normal refreshes, for a larger build, or if the panel or booster changes.
