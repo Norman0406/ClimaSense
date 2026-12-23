@@ -47,7 +47,7 @@ If either board suffers handling damage at any stage, disconnect power and stop 
    - Check both ends of the [rightmost damping capacitor (C47)](../images/rev-2.0/usb-input-routed.svg) for wetting and lifting. Its ground end connects to more copper. Avoid pressing on the back of the board beneath the pair during probing.
    - At the USB socket (J1), inspect the sixteen contacts for alignment, wetting and bridges. The maker’s short toe allowance leaves little solder visible beyond a tip.
    - Inspect all 24 contacts of the display socket (J5) for wetting and bridges. Refer any doubtful contact for continuity verification or supplier disposition before fitting the panel.
-   - Check solder on all four J1 shell legs in their plated slots. Stop for a loose leg or suspect joint. Do not hand-repair the sockets.
+   - Check solder on all four J1 shell legs in their plated slots, from above and from the back. The slots are only partly filled by design; solder must join leg and land on all four. Look for solder beads around the legs and under the shell, and check that the socket sits flat. Stop for a loose leg or suspect joint. Do not hand-repair the sockets.
 2. **Unpowered screening only.** Follow the [inspection procedure](rev-2.0-unpowered.md)
    with its [probe map](../images/rev-2.0/unpowered-probes.svg) and [reading sheet](rev-2.0-unpowered.csv).
    Check the meter's test voltage and current first. Record settled resistance in both

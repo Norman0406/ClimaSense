@@ -104,6 +104,12 @@ JLC_OWN_LANDS = {"C165948": (("SH",), (0.0, -0.198))}
 # That this check passes such a part says only that the file fits the published drawing: what JLCPCB places by
 # is seen in the order's placement picture alone. The check says so on every run (2026-12-13, pre-order check:
 # with the table gone, U3 passed without a word).
+# The stencil openings at the four legs of J1's shell (option C, Norman, 2026-12-23; docs/decisions.md):
+# centre x, y in the board frame, width, height (mm), corners R0.10. Looked for in the finished F_Paste
+# film against these fixed values, not against the board: missing from both, they would pass every
+# comparison of the two.
+J1_SHELL_FILM = [(28.73, 27.30, 1.00, 3.00), (37.37, 27.30, 1.00, 3.00),
+                 (28.4625, 31.875, 1.525, 1.85), (37.6375, 31.875, 1.525, 1.85)]
 JLC_SECOND_DRAWING = {"C404027": "in the revision 1.0 order JLCPCB's engineer turned it a quarter turn further (its assembly "
                                  "data draws the part otherwise); look at it in the order's \"Confirm Parts Placement\" picture"}
 
@@ -365,6 +371,18 @@ def check_gerbers(pads, rest):
         if sum((round(x - ORIGIN[0], 5), round(-y - ORIGIN[1], 5), round(w, 5), round(h, 5))
                == expected for x, y, w, h, *_ in flashes) != 1:
             problem(f"U6.{pin}: expected one relief-safe print at board x, y, width, height {expected} mm")
+    found = 0
+    for x, y, w, h in J1_SHELL_FILM:
+        a, b = w / 2 - 0.10, h / 2 - 0.10
+        shape = [rounded([(x - a, y - b), (x + a, y - b), (x + a, y + b), (x - a, y + b)], 0.10)]
+        near = [f for f in flashes if abs(f[0] - ORIGIN[0] - x) < (f[2] + w) / 2 and abs(-f[1] - ORIGIN[1] - y) < (f[3] + h) / 2]
+        if (len(near) == 1 and abs(near[0][0] - ORIGIN[0] - x) < TOL and abs(-near[0][1] - ORIGIN[1] - y) < TOL
+                and abs(near[0][2] - w) < TOL and abs(near[0][3] - h) < TOL and deviation(near[0][4], shape) < SHAPE_TOL):
+            found += 1
+        else:
+            have = ", ".join(f"{f[2]:.3f} x {f[3]:.3f} at {f[0] - ORIGIN[0]:.3f} / {-f[1] - ORIGIN[1]:.3f}" for f in near) or "nothing"
+            problem(f"J1's shell: the paste film must have one opening of {w} x {h} mm, corners R0.10, at {x} / {y}; it has {have}")
+    print(f"  J1's shell: {found} of {len(J1_SHELL_FILM)} approved stencil openings in the paste film")
     want = [p for p in pads if "F.Paste" in p["layers"]]
     left, worst = match(flashes, want, "paste_x", "paste_y", "paste")
     for f in left:

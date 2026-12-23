@@ -173,6 +173,13 @@ class Footprint:
                             S("drill", drill), S("layers", "*.Cu", "*.Mask"),
                             S("remove_unused_layers", Sym("no")), S("uuid", self._uid())))
 
+    def slot(self, number, x, y, pad_w, pad_h, drill_w, drill_h):
+        """Plated slot with an oval pad on both sides (a shell's leg)."""
+        self.pad_numbers.append(str(number))
+        self.items.append(S("pad", str(number), Sym("thru_hole"), Sym("oval"), S("at", x, y), S("size", pad_w, pad_h),
+                            S("drill", Sym("oval"), drill_w, drill_h), S("property", Sym("pad_prop_mechanical")),
+                            S("layers", "*.Cu", "*.Mask"), S("remove_unused_layers", Sym("no")), S("uuid", self._uid())))
+
     def npth(self, x, y, drill):
         """Unplated hole (no copper), e.g. for a part's locating pegs."""
         self.items.append(S("pad", "", Sym("np_thru_hole"), Sym("circle"), S("at", x, y), S("size", drill, drill),
@@ -1033,7 +1040,56 @@ def reset_supervisor() -> Footprint:
     return fp
 
 
-FOOTPRINTS = (discharge_bypass, reset_supervisor, ti_rpw0010a, esp32_c6_wroom_1, sgp41, bmp581, led_19_337, kinghelm_fpc_24, alps_skrtlbe010, ti_drv_wson6,
+def hro_type_c_31_m_12() -> Footprint:
+    """J1, HRO TYPE-C-31-M-12 (C165948). Copper, holes and mask are what the board has had since
+    2026-12-11 (gen_pcb.py changed KiCad's footprint until 2026-12-23); the four stencil openings at
+    the shell's legs are new. Origin and outlines are KiCad's, so the placement value stays.
+
+    Land pattern: HRO drawing rev A, 2020-12-08, "Recommend P.C.B layout", measured from the line
+    through the two pegs. Its reasons and the two places that are not HRO's nominal: gen_pcb.py at
+    J1_PEG_Y, docs/hardware/footprints.md.
+
+    Stencil openings at the shell's legs (option C, Norman, 2026-12-23). HRO gives none. JLCPCB's
+    stencil standard (section 5) does not cut openings at through holes that the paste layer lacks,
+    so they are drawn here. The paste lies over the slot and on the solder mask round the land and
+    draws into the slot in reflow. Rear 1.00 x 3.00, front 1.525 x 1.85 mm, corners R0.10: at the
+    0.10 mm stencil 0.299 and 0.281 mm3 of paste. The sizes are ours, not a maker's: the largest
+    that keep 0.3 mm to J1's contact paste and to the nearest foreign copper. gen_fab.py and
+    check_fab.py hold the same four openings as fixed values: change all three together.
+    """
+    assert STENCIL == 0.10
+    peg_y = -2.60
+    fp = Footprint("USB_C_Receptacle_HRO_TYPE-C-31-M-12",
+                   "USB-C receptacle HRO TYPE-C-31-M-12, stencil openings at the shell's legs, 0.10 mm stencil",
+                   "USB Type-C HRO TYPE-C-31-M-12", ref_at=(0, -5.645), value_at=(0, 5.1))
+    for x, a, b in ((-4.7, -1.9, .1), (-4.7, 2, 3.9), (4.7, -1.9, .1), (4.7, 2, 3.9)):
+        fp.line((x, a), (x, b), "F.SilkS", SILK_W)
+    fp.line((-4.7, 3.9), (4.7, 3.9), "F.SilkS", SILK_W)
+    fp.rect(-5.32, -5.27, 5.32, 4.15, "F.CrtYd", CRTYD_W)
+    fp.rect(-4.47, -3.65, 4.47, 3.65, "F.Fab", FAB_W)
+    fp.text("${REFERENCE}", (0, 0), "F.Fab")
+    for sx in (-1, 1):
+        fp.npth(sx * 2.89, peg_y, 0.60)
+    # contacts from 0.50 to 1.64 mm behind the peg line, corners a quarter of the width
+    y, length = round(peg_y - (0.50 + 1.64) / 2, 3), 1.14
+    for name, x in (("A1", -3.20), ("A4", -2.40), ("A5", -1.25), ("A6", -.25), ("A7", .25), ("A8", 1.25),
+                    ("A9", 2.40), ("A12", 3.20), ("B1", 3.20), ("B4", 2.40), ("B5", 1.75), ("B6", .75),
+                    ("B7", -.75), ("B8", -1.75), ("B9", -2.40), ("B12", -3.20)):
+        w = 0.60 if abs(x) > 2 else 0.30
+        fp.pad(name, x, y, w, length, corner_r=w / 4)
+    # shell slots: rear 0.60 x 1.70 (KiCad's place), front 0.60 x 1.40, 3.68 mm in front of the peg line,
+    # 8.65 mm apart (HRO); 0.20 mm ring
+    for sx in (-1, 1):
+        fp.slot("SH", sx * 4.32, -3.13, 1.00, 2.10, 0.60, 1.70)
+        fp.slot("SH", sx * 8.65 / 2, round(peg_y + 3.68, 3), 1.00, 1.80, 0.60, 1.40)
+    for sx in (-1, 1):
+        fp.paste(sx * 4.32, -3.50, 1.00, 3.00, corner_r=0.10)
+        fp.paste(sx * 4.5875, 1.075, 1.525, 1.85, corner_r=0.10)
+    fp.model(f"{MODELS}/USB_C_Receptacle_HRO_TYPE-C-31-M-12.wrl")
+    return fp
+
+
+FOOTPRINTS = (hro_type_c_31_m_12, discharge_bypass, reset_supervisor, ti_rpw0010a, esp32_c6_wroom_1, sgp41, bmp581, led_19_337, kinghelm_fpc_24, alps_skrtlbe010, ti_drv_wson6,
               vishay_veml6031x00, tdk_ics43434, hilink_ld2412_ld2410s)
 
 

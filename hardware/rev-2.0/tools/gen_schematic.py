@@ -352,7 +352,7 @@ def build(lib: Library) -> Schematic:
     # ======================================================================
     title(20.32, 22.86, "USB-C INPUT")
     j1 = sch.add("Connector:USB_C_Receptacle_USB2.0_16P", "J1", "USB-C", 38.1, 53.34,
-                 footprint="Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12",
+                 footprint="climasense:USB_C_Receptacle_HRO_TYPE-C-31-M-12",
                  fields={"LCSC": "C165948", "MPN": "TYPE-C-31-M-12"})
     # Raw USB input. Both series pairs are ahead of the breaker.
     vb = j1.pos("A4")

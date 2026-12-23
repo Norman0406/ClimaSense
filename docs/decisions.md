@@ -2,6 +2,24 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 USB socket stencil openings on 23 December 2026
+
+Norman: "Let's do c", after a to-scale drawing of three sizes. The USB socket
+(J1) gets one stencil opening at each of its four shell legs, in our own paste
+layer and in the project's footprint, so that every later Gerber set has them.
+
+- Size: rear 1.00 × 3.00 mm, front 1.525 × 1.85 mm. The largest set that keeps
+  about 0.3 mm to other paste and copper. Copper, holes and mask do not change.
+- The hand-soldering step asked for on 22 December is dropped. Norman had not
+  asked for it on Rev 1, whose shell legs came back soldered.
+- Accepted: about 0.15 mm³ of solder per slot (estimate), against roughly 1 mm³
+  for a full one. The legs are held at the land and the upper slot wall. No source gives the strength.
+- Therefore: JLCPCB inspects all four legs, and all four slots are looked at
+  before the first plug. A dry or doubtful leg means no plug.
+
+Reopen if a leg comes back dry or loose, paste bridges or solder balls appear at
+J1, or JLCPCB changes the openings.
+
 ## Rev 2.0 heat from supply faults on 22 December 2026
 
 Norman, during the [pre-order check](hardware/rev-2.0-preorder-check-2026-12-19.md).

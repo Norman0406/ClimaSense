@@ -2962,6 +2962,77 @@ This is a precedent for the joints at the same assembler, not a recorded
 method or a strength result. Seating at the tighter pegs stays open.
 Keep the [order check](ordering.md#usb-socket-assembly).
 
+### Blind land recheck · 23 December 2026
+
+One fresh reviewer, given only the measured pads and part numbers, read each
+rendered drawing. No land defect. Closes the parts one footprint reviewer could
+not check on 19 December. No board change.
+
+| Parts | Document read | Result |
+|---|---|---|
+| J1 | [HRO Rev A](https://datasheet.lcsc.com/datasheet/pdf/9e56b777c022540fcce7c7f67825f55e.pdf?productCode=C165948), sheet 1 | Contacts, 0.60 mm pegs at 5.78 mm and slots 0.60 × 1.70 / 1.40 mm match. Slot copper ring 0.20 instead of 0.15 mm, the accepted departure |
+| F1 | [Bourns MF-FSMF Rev. K](https://www.bourns.com/docs/Product-Datasheets/mffsmf.pdf) p.2 | 0.70 × 1.00 mm lands, gap **1.00 mm**: match. Second reading against the 0.70 mm gap claim |
+| L1, L2 | [Coilcraft 806-4](https://www.coilcraft.com/getmedia/6adcb47d-8b55-416c-976e-1e22e0d2848c/xal4000.pdf) p.4, [Sunlord SWPA 2019](https://atta.szlcsc.com/upload/public/pdf/source/20260722/2E1AF3DDC73E718387934E6B7AB7AF01.pdf) p.2 | Match |
+| D2–D5, D6, Q1 | [onsemi Rev. 9](https://www.onsemi.com/pdf/datasheet/mbr0530t1-d.pdf) p.4, [Nexperia 2023](https://datasheet.lcsc.com/datasheet/pdf/937470279fb81970d7c86a3788d96a25.pdf?productCode=C50603) p.8 (reflow), [Vishay 63399](https://www.vishay.com/docs/63399/si1308edl.pdf) p.10 | Match, pin functions agree with the nets |
+| U3 | [SGM2210 Rev. A.3, 2023](https://endrich.com/Datenbl%C3%A4tter/Aktive%20Komponenten/1691571585.pdf) p.13, older than the Rev. B.2 on file | Match |
+| Chip resistors | [UNI-ROYAL V.7](https://uploadcdn.oneyac.com/attachments/files/brand_pdf/uni-ohm/B0/F7/Chip_Series.pdf) p.8, [RESI PTFR V8](https://www.rhopointcomponents.com/download/resi-ptfr-datasheet/) p.3, [Yageo mounting V.10](https://sigma.octopart.com/138820526/technical_drawing/Yageo-RC0402FR-072KL.pdf) p.4, [Vishay 20043](https://www.vishay.com/docs/20043/crcwhpe3.pdf) p.9 | Match the nominal reflow lands (UNI-ROYAL states no process) |
+| Chip capacitors | [Samsung MLCC catalogue, Dec 2025](https://product.samsungsem.com/resources/file/product-catalog/MLCC_2512.pdf) p.48 | Inside every range. C42 and C46 at the upper width limit, 1.40 mm |
+| J6 | [LD2412 V1.01](https://d.hlktech.net/download/HLK-LD2412/1/HLK-LD2412%20Human%20presence%20sensor%20module%20user%20manual%20V1.01%20(1).pdf) pp.7–8, [LD2410S V1.2](https://www.elemon.com.ar/images/industry_news/11-HLK-LD2410S-User-manual-V1.2.pdf) pp.5, 26 | Pin order, pitch and LD2412 rows match. LD2410S column offset is only scaled, not dimensioned |
+
+Not verified: copper balance at the pads. Several documents are distributor
+copies, so a newer maker revision is possible.
+
+**J6 holes and pins, measured in Hi-Link's own files.** Models of the
+[LD2412](https://r0.hlktech.com/download/HLK-LD2412-24G/1/HLK-LD2412-3D%E5%9B%BE.zip) and
+[LD2410S](https://r0.hlktech.com/download/HLK-LD2410S-24G/1/HLK-LD2410S-3D%E5%9B%BE.zip):
+module holes Ø0.90 mm, pins drawn 0.70 mm square (0.99 mm across corners).
+Hi-Link's [LD2410S/2420 footprint](https://r0.hlktech.com/download/HLK-LD2410S-24G/3/HLK-2410S-2420%E5%B0%81%E8%A3%85.zip)
+uses Ø0.90 mm holes in 1.70 mm pads at 2.54 mm. A 0.70 mm square pin does not
+enter 0.90 mm, so the drawn pin is probably generic and the real one thinner
+(inference). Our Ø1.10 mm holes finish at 1.02 mm or more and take either. The
+models give rows 26.20 mm apart (LD2412) and the LD2410S column 1.524 mm from
+its edge, against 1.54 mm on the board. Tolerances are not stated in the models.
+
+**J1 against Rev 1** (`list_pads.py` on both boards). Changed: contact lands
+1.14 instead of 1.45 mm long with centres 0.375 mm nearer the pegs, power and
+ground contacts 0.05 mm inwards, peg holes 0.60 instead of 0.65 mm, front slots
+0.60 × 1.40 instead of 1.20 mm in 1.80 instead of 1.60 mm copper. Unchanged: the
+rear slots, the 0.20 mm ring and, until the change below, no shell paste. Rev 1's soldered legs are
+therefore supporting evidence only, not proof for this footprint.
+
+**J1 shell legs, supplier method.** A JLC staff reply in the Q&A of
+[guide 22101](https://m.jlc.com/portal/server_guide_22101.html) (thread of 2022)
+says they normally add stencil openings at such fixed legs, print from the
+component side and add solder by hand only on request for a fee. The English
+[stencil standard §5](https://jlcpcb.com/help/article/opening-process-standard-of-stencil)
+says openings missing from the paste layer are not cut by default. The sources
+conflict, so the openings are now in our own paste layer (below). Neither requires hand soldering.
+Published hand fee: 3.58 USD per order plus 0.0164 USD per joint
+([prices, 22 October 2026](https://jlcpcb.com/help/article/pcb-assembly-price)).
+Rev 1's actual method is not recorded.
+
+**J1 shell openings built** ([decision](../decisions.md#rev-20-usb-socket-stencil-openings-on-23-december-2026)).
+Full routing run with the committed seed, compared item by item with `50e761d`:
+
+- Same pads, holes, 1,347 tracks and vias, silkscreen, mask, placement file and
+  pour area (difference 0 mm²). New: four paste openings, 391 instead of 387.
+- ERC 0, DRC without a finding, 0 differences from the schematic, 0 open
+  connections, `check_fab.py` agrees. All 55 JLCPCB
+  footprints, downloaded the same day, land pad for pad on ours (largest pad
+  offset 0.195 mm at U3, largest part mean 0.050 mm at U1, J1 judged by pegs and
+  legs). The server refused `fetch_jlc.py` (HTTP 403), so Norman approved a
+  browser user agent for this download. The placement file is byte for byte the
+  frozen one.
+- Both new checks stop on a missing, a shortened and a doubled opening. The old
+  `check_fab.py` passed a board and film that both lacked one.
+- Blind review of both film sets by a fresh agent (same model family): the same
+  four differences, no blocker, better than without openings. Its measurements:
+  0.32 mm to J1's contact paste, 0.33 mm to foreign copper under mask, 0.47 mm to a
+  via, 0.02 mm to silkscreen, 37 and 44 % of the paste on mask. Its estimates:
+  10 to 14 % slot fill, some risk of solder beads, about 0.05 mm of air between
+  the paste and the housing's rear corners (scaled from HRO's drawing).
+- Not verified: paste transfer, wetting and strength on a real board.
+
 ### Right-hand sensor island
 
 | Sensor and primary source | Limits at the selected operating point |

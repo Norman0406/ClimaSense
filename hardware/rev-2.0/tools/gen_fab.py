@@ -6,7 +6,8 @@
 
 Run it with the normal Python:  python hardware/rev-2.0/tools/gen_fab.py
 It first runs check_pcb.py and refuses to write anything if the board does not pass
-(--no-check skips that).
+(--no-check skips that). It also refuses, with or without --no-check, unless J1 on the board has
+exactly the four approved stencil openings at its shell's legs (J1_SHELL_PASTE).
 
 The placement file is not KiCad's position file as it is. JLCPCB turns and centres each part
 as its own footprint for that part number is drawn, and for a few parts that differs from
@@ -40,6 +41,9 @@ import subprocess
 import sys
 import zipfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kisch import find, first, parse  # noqa: E402
 
 HW = Path(__file__).resolve().parent.parent
 KICAD_CLI = r"C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"
@@ -115,6 +119,38 @@ CORRECTIONS = {
 }
 
 
+# The stencil openings at the legs of the USB connector's shell (option C, Norman, 2026-12-23;
+# docs/decisions.md), in the footprint's own frame: x, y, width, height, corner radius (mm). JLCPCB does not
+# cut openings at through holes the paste layer lacks, and the legs are not soldered by hand, so a board
+# without them must not become order files. Fixed on purpose, not read from the footprint library.
+J1_SHELL_PASTE = [(-4.5875, 1.075, 1.525, 1.85, 0.10), (-4.32, -3.50, 1.00, 3.00, 0.10),
+                  (4.32, -3.50, 1.00, 3.00, 0.10), (4.5875, 1.075, 1.525, 1.85, 0.10)]
+
+
+def check_j1_openings():
+    """Stop unless J1 on the board has exactly the four openings of J1_SHELL_PASTE."""
+    board = parse(PCB.read_text(encoding="utf-8"))
+    j1 = [fp for fp in find(board, "footprint")
+          if any(p[1] == "Reference" and p[2] == "J1" for p in find(fp, "property"))]
+    if len(j1) != 1:
+        raise SystemExit(f"{len(j1)} footprints called J1 on the board - no order files written.")
+    have = []
+    for pad in find(j1[0], "pad"):
+        if list(first(pad, "layers")[1:]) != ["F.Paste"]:
+            continue
+        at, (w, h) = first(pad, "at"), map(float, first(pad, "size")[1:3])
+        ratio, margin = first(pad, "roundrect_rratio"), first(pad, "solder_paste_margin")
+        if len(at) > 3 and float(at[3]) or margin and float(margin[1]) or first(pad, "solder_paste_margin_ratio"):
+            raise SystemExit("A stencil opening of J1 is turned or has a paste margin - no order files written.")
+        have.append((float(at[1]), float(at[2]), w, h, float(ratio[1]) * min(w, h) if ratio else 0.0))
+    same = len(have) == len(J1_SHELL_PASTE) and all(
+        abs(a - b) < 0.001 for got, want in zip(sorted(have), J1_SHELL_PASTE) for a, b in zip(got, want))
+    if not same:
+        raise SystemExit("J1 does not have exactly the four approved stencil openings at its shell's legs "
+                         f"- no order files written.\n  approved: {J1_SHELL_PASTE}\n  board:    {sorted(have)}")
+    print("J1: the four approved stencil openings at the shell's legs are on the board")
+
+
 def cli(*args):
     r = subprocess.run([KICAD_CLI, *map(str, args)], capture_output=True, text=True)
     if r.returncode != 0:
@@ -128,6 +164,7 @@ def turn(p, deg):
 
 
 def main():
+    check_j1_openings()
     if "--no-check" not in sys.argv:
         r = subprocess.run([sys.executable, str(HW / "tools" / "check_pcb.py"), "--require-routed"])
         if r.returncode != 0:

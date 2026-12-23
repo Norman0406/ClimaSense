@@ -2593,6 +2593,8 @@ ROW_LANDS = {"U3": (1.1375, 1.295, 0.99, 0.69, None, 0.05), "U1": (0.8875, 1.10,
 # would come within 0.15 mm of SENS_EN's line on the bottom layer (0.18 as they are). The connector
 # sits where its pegs and slots put it, and those stay; the lands moved under its contacts. HRO's
 # contact lands are not proven on a board of ours.
+# Since 2026-12-23 the footprint itself holds all this (climasense:USB_C_Receptacle_HRO_TYPE-C-31-M-12,
+# gen_footprints.py), with the stencil openings at the shell's legs; the two values below place the tracks.
 J1_PEG_Y, J1_LAND = -2.60, (0.50, 1.64)
 J1_Y = round(PLACEMENT["J1"][1] + J1_PEG_Y - sum(J1_LAND) / 2, 3)       # the contact lands' centre, 27.13
 
@@ -4336,27 +4338,11 @@ def main():
                         and pad.IsOnLayer(pcbnew.F_Mask)), f"{ref}: {lib_id} is not KiCad's any more"
                 pad.SetLocalSolderMaskMargin(FromMM(CHIP_MASK))
         if ref == "J1":
-            for pad in fp.Pads():
-                rel = pad.GetFPRelativePosition()
-                x, y = pcbnew.ToMM(rel.x), pcbnew.ToMM(rel.y)
-                if pad.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH:
-                    assert (abs(abs(x) - 2.89) < 0.001 and abs(y - J1_PEG_Y) < 0.001
-                            and abs(pcbnew.ToMM(pad.GetDrillSize().x) - 0.65) < 0.001), "J1's pegs are not KiCad's any more"
-                    pad.SetDrillSize(VECTOR2I(FromMM(0.60), FromMM(0.60)))
-                    pad.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(0.60), FromMM(0.60)))
-                elif pad.GetNumber() == "SH":
-                    assert abs(abs(x) - 4.32) < 0.001 and min(abs(y + 3.13), abs(y - 1.05)) < 0.001, "J1's shell slots are not KiCad's any more"
-                    if y > 0:
-                        pad.SetFPRelativePosition(VECTOR2I(FromMM(math.copysign(8.65 / 2, x)), FromMM(J1_PEG_Y + 3.68)))
-                        pad.SetDrillSize(VECTOR2I(FromMM(0.60), FromMM(1.40)))
-                        pad.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(1.00), FromMM(1.80)))
-                else:
-                    wide = pcbnew.ToMM(pad.GetSize(pcbnew.F_Cu).x) > 0.5
-                    assert (abs(y + 4.045) < 0.001 and abs(pcbnew.ToMM(pad.GetSize(pcbnew.F_Cu).y) - 1.45) < 0.001
-                            and (min(abs(abs(x) - 2.45), abs(abs(x) - 3.25)) < 0.001) == wide), "J1's lands are not KiCad's any more"
-                    pad.SetFPRelativePosition(VECTOR2I(FromMM(math.copysign(abs(x) - 0.05, x) if wide else x),
-                                                       FromMM(J1_PEG_Y - sum(J1_LAND) / 2)))
-                    pad.SetSize(pcbnew.F_Cu, VECTOR2I(FromMM(0.60 if wide else 0.30), FromMM(J1_LAND[1] - J1_LAND[0])))
+            # The land pattern and the stencil openings are the footprint's own (gen_footprints.py,
+            # hro_type_c_31_m_12, 2026-12-23). The copper drawn at J1 above counts on its contact row.
+            rows = {round(pcbnew.ToMM(pad.GetFPRelativePosition().y), 3) for pad in fp.Pads()
+                    if pad.GetAttribute() == pcbnew.PAD_ATTRIB_SMD and pad.IsOnCopperLayer()}
+            assert rows == {round(J1_PEG_Y - sum(J1_LAND) / 2, 3)}, f"J1's contact row is not where its tracks expect it ({rows})"
         board.Add(fp)
         if ref in BACK_SIDE:
             fp.Flip(fp.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
