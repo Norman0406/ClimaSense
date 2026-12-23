@@ -21,16 +21,23 @@ What every section must give:
   Select `xhigh` for Balanced or `max` for Max. Pass the arguments after the name.
   Claude Code finds
   the skill through `.claude/skills/preorder-check/SKILL.md`, which points here.
-- **Subagents:** the Agent tool, `subagent_type` general-purpose (never `fork`), with `model` and
+- **Subagents:** the Agent tool, `subagent_type` general-purpose (never `fork`; M2 as below), with `model` and
   `effort` set on every call; start the agents of one phase in one message so they run in parallel.
 - **M1, M2, M3** follow the session's model (Norman, 2026-12-23: no Fable credits). Read it from the
   session's own instructions and use one row for the whole run, resumed runs included:
 
   | Session (lead) | M1 | M2 | M3 |
   |---|---|---|---|
-  | Opus | `opus` | `sonnet` | `sonnet` |
+  | Opus 5.6 | `opus` | agent type `opus-5-5` | `sonnet` |
+  | Another Opus | `opus` | `sonnet` | `sonnet` |
   | Fable (the run as tuned on 2026-12-12) | `fable` | `opus` | `sonnet` |
   | Sonnet | `sonnet` | `opus` | `sonnet` |
+
+  `opus-5-5` is the project's own agent type (`.claude/agents/opus-5-5.md`), because the `opus` alias
+  always gives the newest Opus. Start M2 with `subagent_type: opus-5-5`, set `effort`, leave `model` out:
+  it would override the file. Tested 2026-12-23: the agent ran on `claude-opus-5-5`. A session only knows
+  the type if the file existed when it started. In phase 0 check on the isolation probe or a one-line
+  agent that M2 really runs on `claude-opus-5-5`; if not, stop and report it.
 
   M3 only prepares material, so it may equal M1 or M2. Any other session model: stop with Review
   incomplete. Never start an agent on `fable` from an Opus or Sonnet session. If an agent's model
