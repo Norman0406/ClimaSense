@@ -11,7 +11,7 @@ What is needed: a multimeter, a USB-C cable and a USB-C port or charger, ideally
 - Hold the board by its edges. Do not touch the sensor openings (SHT45, SGP41, the SCD41's vent hole on top of its cap).
 - **No cleaning**: no isopropanol, no flux remover, no compressed air into the sensors. Sensirion's handling instructions forbid solvents on the SHT45, SGP41 and SCD41.
 - Do not rework the SCD41 by hand (one reflow pass allowed, no added flux).
-- **Plug in with a USB-C-to-C cable** from a USB-C port or charger until step 8 has been measured. A USB-C source only switches its 5 V on once it sees the board, with a controlled ramp. A USB-A-to-C cable carries live 5 V into the socket, and the overshoot at that moment may pass the regulators' 6.0 V limit (finding 6 of [`REVIEW.md`](../../REVIEW.md); calculated, not measured). A PC's USB-C port is a good first source: it limits current if something is shorted.
+- **Plug in with a USB-C-to-C cable** from a USB-C port or charger until step 8 has been measured. A USB-C source only switches its 5 V on once it sees the board, with a controlled ramp. A USB-A-to-C cable carries live 5 V into the socket, and the overshoot at that moment may pass the regulators' 6.0 V limit (finding 6 of [`REVIEW.md`](reviews/REVIEW.md); calculated, not measured). A PC's USB-C port is a good first source: it limits current if something is shorted.
 
 ## 1. Look at it (unpowered)
 
@@ -119,7 +119,7 @@ Steps 1 to 6 again. The quick checks are the resistance check, the voltages at f
 
 ## 8. Measurements that need time or an oscilloscope
 
-These answer the open questions of revision 2.0 ([`REVIEW.md`](../../REVIEW.md), finding 3 and "Questions only hardware can answer") and the list in [`next-revision.md`](next-revision.md#what-to-measure-on-the-10-boards-first).
+These answer the open questions of revision 2.0 ([`REVIEW.md`](reviews/REVIEW.md), finding 3 and "Questions only hardware can answer") and the list in [`next-revision.md`](next-revision.md#what-to-measure-on-the-10-boards-first).
 
 - **CO2, from day 5 on** (2026-12-05 for boards that arrived today): the SCD41 needs up to five days after soldering to reach full accuracy ([`ordering.md`](ordering.md#the-scd41-and-the-reflow-temperature)). Then compare the two boards with each other, and with outdoor air (about 420 ppm, by a window open for a while). Two sensors that agree and read outdoor air right came through JLCPCB's standard reflow profile unharmed, and the next order can use it too.
 - **Temperature against a reference thermometer**, the board hung as it will be (landscape, USB cable down), after an hour of running: how much the board warms the SHT45. This is step 10 of the firmware plan and measurement 1 of `next-revision.md`. A cold start (board off for an hour, then on) measures the self-heating without a reference; how, and how the firmware could correct it: [`../research/self-heating-compensation.md`](../research/self-heating-compensation.md).
@@ -168,4 +168,4 @@ Fill in as you go; one column per board (the label on each, e.g. its MAC's last 
 
 **JLCPCB's answer and counter-offer (2026-12-01).** JLCPCB confirmed the insufficient joint on one board's X-ray image (the root cause is still being looked into) and offered a 50 USD coupon. That about matches what the second assembled board added to the order: half the parts (86.42 / 2) plus one bare board (21.20 / 5), about 47 USD. It does not cover the board's share of the setup, stencil and loading fees. Counter-offer sent the same day: 90 USD, half of the 187.64 USD paid, because the paid X-ray inspection had shown the fault before the boards shipped. The reply also asks for the coupon's terms: minimum order value, expiry date, and whether it applies to assembly orders. Waiting for their answer.
 
-**For the next order.** These are the board's smallest pads (0.25 × 0.275 mm, the datasheet's size); Bosch's handling instruction asks for 25 µm more on each side, and JLCPCB's own footprint uses 0.30 × 0.30 mm ([`REVIEW.md`](../../REVIEW.md), finding 19). Revision 2.0's footprint was changed to Bosch's mounting instruction after this result (commit `11b4cad`).
+**For the next order.** These are the board's smallest pads (0.25 × 0.275 mm, the datasheet's size); Bosch's handling instruction asks for 25 µm more on each side, and JLCPCB's own footprint uses 0.30 × 0.30 mm ([`REVIEW.md`](reviews/REVIEW.md), finding 19). Revision 2.0's footprint was changed to Bosch's mounting instruction after this result (commit `11b4cad`).

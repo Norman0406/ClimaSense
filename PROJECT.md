@@ -20,8 +20,8 @@ hardware/case/  printed cases per revision (build123d scripts)
 firmware/   ESP32 firmware
 docs/       Design notes, research, decisions
             docs/hardware/ is flat: pages for one revision are named rev-X.Y-*.md (decided 2026-11-30;
-            the frozen rev-1.0 folder links to the shared notes there)
-REVIEW*.md  design reviews of revision 2.0 with the status of their findings
+            the frozen rev-1.0 folder links to the shared notes there). Exception: docs/hardware/reviews/
+            holds the early design reviews of revision 2.0 (REVIEW*.md), moved from the root 2026-12-23
 ```
 
 ## Where things are
@@ -34,7 +34,7 @@ REVIEW*.md  design reviews of revision 2.0 with the status of their findings
 
 - Check [decisions](docs/decisions.md) before revisiting a choice. Record consequential decisions there with assumptions, evidence and reasons to revisit. Research and alternatives live in `docs/research/`, future ideas in `docs/hardware/next-revision.md`.
 - Revision 1.0: `docs/hardware/schematic.md` (pin map, BOM with JLCPCB numbers), `layout.md` (board concept, zones, design rules, routing approach, open review findings), `footprints.md`, `ordering.md`, `rev-1.0-bring-up.md` (each board's results).
-- Revision 2.0: `docs/hardware/rev-2.0.md` (design history and context; differences from 1.0, complete pin table, test pads), `rev-2.0-history.md` (how it got there), `rev-2.0-bring-up.md`, `rev-2.0-case.md`, the last section of `ordering.md` (ordering steps), the pre-order checks `rev-2.0-preorder-check*.md` with their evidence pages (the newest one is in force), reviews in `REVIEW*.md` and `docs/hardware/rev-2.0-review-*.md`.
+- Revision 2.0: `docs/hardware/rev-2.0.md` (design history and context; differences from 1.0, complete pin table, test pads), `rev-2.0-history.md` (how it got there), `rev-2.0-bring-up.md`, `rev-2.0-case.md`, the last section of `ordering.md` (ordering steps), the pre-order checks `rev-2.0-preorder-check*.md` with their evidence pages (the newest one is in force), reviews in `docs/hardware/reviews/REVIEW*.md` and `docs/hardware/rev-2.0-review-*.md`.
 - Firmware structure (tasks, sensor schedule, components, testing): `docs/firmware/architecture.md`; build, flash, releases, display, board revisions: `firmware/README.md`.
 
 ## Working rules (Norman's, apply to every agent)

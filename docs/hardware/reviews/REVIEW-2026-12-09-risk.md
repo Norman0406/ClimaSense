@@ -179,7 +179,7 @@ No fault: every pin, pull resistor, value and address agrees with the makers' do
 
   Nothing is damaged while J5 and J6 are empty. **Fixed (5f6b16a), documents:** 0.15.0 or newer must be the first image, J5 and J6 stay empty until the log reads revision 2.0, and 0.15.0 is not released yet. Releasing it is question 5.
 - **B, UART0 is reachable** on the test pads TP11 (`EPD_DC` = TXD0, IO16, pin 25) and TP7 (`EPD_CS` = RXD0, IO17, pin 24) with the panel unplugged. The documents said it was gone. If USB data is dead, the ROM log and esptool (`--before no-reset`) work through a 3.3 V adapter. **Fixed (5f6b16a):** `rev-2.0.md`, `decisions.md`, `firmware/README.md`, `sdkconfig.defaults`.
-- **B, revision 1.0's bring-up page is wrong for 2.0:** TP3 reads 0 V at power-up since `SENS_EN` has its pull-down, J3 is gone, and the release trap above. **Fixed (5f6b16a):** [`docs/hardware/rev-2.0-bring-up.md`](docs/hardware/rev-2.0-bring-up.md), with:
+- **B, revision 1.0's bring-up page is wrong for 2.0:** TP3 reads 0 V at power-up since `SENS_EN` has its pull-down, J3 is gone, and the release trap above. **Fixed (5f6b16a):** [`docs/hardware/rev-2.0-bring-up.md`](../rev-2.0-bring-up.md), with:
   - first power at 3.5 V on TP23 with a 100 mA limit. An open R3 or a bridge at U2's pins 2–3 would put the buck's input onto `+3V3`, and neither shows in a resistance check; at 3.5 V the module stays within its 3.0–3.6 V;
   - expected values and log lines;
   - recovery over UART0;
@@ -220,7 +220,7 @@ All 42 lines resolve to the schematic's part, value, rating, case and variant. 8
 
 To scale, the board as it was above or left, the proposal below or right; green is new copper on the top layer. **Accepted by Norman on 2026-12-09 ("Yes, all three"); routed and checked, see [Result](#result-of-the-board-changes).**
 
-![Proposal sheet](docs/images/rev-2.0/risk-review-proposal.png)
+![Proposal sheet](../../images/rev-2.0/risk-review-proposal.png)
 
 **A, C34 turned along the edge.** C34 is placed at (80.3, 31.4) with its axis along x:
 - its `+5V` land takes a 0.3 mm track straight from U13's input pin;
@@ -265,7 +265,7 @@ The remark has the new bottom stretch 92–99 (`ordering.md`; the remark is now 
 
 Question 2, decided after the review: Norman asked for the proper fix. A first sheet ran the ground on the top layer over the three lines and changed layer twice under the router's `+3V3_SENS` run; Norman found it untidy and asked for a cleaner way. **The second sheet was accepted (Norman, 2026-12-09: "Yes"):**
 
-![Microphone ground, second proposal](docs/images/rev-2.0/mic-ground-proposal.png)
+![Microphone ground, second proposal](../../images/rev-2.0/mic-ground-proposal.png)
 
 - **Bottom layer, 0.2 mm:** from the ground via at the bridge's main end (99.6, 31.7) along y 31.7, beside the lines and 0.5 mm from `MIC_WS`, across the bridge to x 108.6, then at 45° up to one new via (110.3, 30.0). The via at the bridge was there before, set by `tie_patches()`; it is now part of the hand-drawn run, and both layers' pours enclose it.
 - **Top layer, 0.2 mm:** from the new via at 45° into C30's ground via (112.8, 32.1) of `MIC_LOCAL`, where the microphone's ground already comes up.

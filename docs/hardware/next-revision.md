@@ -232,7 +232,7 @@ What it costs:
 - **The test pads are under the panel.** They would move to the back as bare pads, which need no assembly.
 - **Warm air under the panel.** The ESP32 and the buck converter sit in a pocket behind the glass. The carrier has to let that air out upwards, away from the sensors. The panel is rated to 50 °C; not measured.
 - **The SGP41 needs shade**, as on revision 1.0 and as under [Sensors](#sensors) above.
-- **Revision 2.0 is reworked**: the display zone placed and routed again, the check before ordering repeated (done: the rework on 2026-11-24, the check as the review of the same day, [`../../REVIEW.md`](../../REVIEW.md)).
+- **Revision 2.0 is reworked**: the display zone placed and routed again, the check before ordering repeated (done: the rework on 2026-11-24, the check as the review of the same day, [`reviews/REVIEW.md`](reviews/REVIEW.md)).
 
 Measurement 7 below still shows what the sensors gain by facing the room. It is no longer the only reason: a flat front with the display and the sensors behind it needs this arrangement whatever the measurement says.
 

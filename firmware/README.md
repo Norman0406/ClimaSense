@@ -467,7 +467,7 @@ mqtt-exporter subscribes to all topics by default; to keep these out of Promethe
 
 ## Measuring the rails
 
-What each supply rail draws, read as a difference on a USB meter in the cable: the board has no shunts, and no rail can be isolated on it (revision 2.0 review, finding 17, [`REVIEW.md`](../REVIEW.md)). **Written on 2026-12-08, not run on a board.**
+What each supply rail draws, read as a difference on a USB meter in the cable: the board has no shunts, and no rail can be isolated on it (revision 2.0 review, finding 17, [`REVIEW.md`](../docs/hardware/reviews/REVIEW.md)). **Written on 2026-12-08, not run on a board.**
 
 The board takes a measuring command on `<base>/<id>/set/rails` and answers on `<base>/<id>/rails`. As with `set/config`, only with "Configuration over MQTT" switched on, and a retained command is refused. The command is a JSON object with any of these fields:
 
@@ -492,7 +492,7 @@ Put the meter between the USB supply and the board and let the board run for a f
 
 ## Measuring the LED
 
-What each colour of the status LED draws, to settle finding 18 of [`REVIEW.md`](../REVIEW.md) (green and blue may be dim: their forward voltage of 2.7 to 3.8 V leaves little across 100 Ω at 3.3 V). In normal use a multimeter cannot read it: the LED is dimmed with PWM, each colour is balanced against the others, and the colour check at start holds each colour only 0.4 s. Run on board 2 (`2d5f44`) with 0.19.0 on 2026-12-12: green 3.94 mA, red 4.06 mA, blue 3.96 mA at 3.297 V, so finding 18 does not show there (`docs/hardware/rev-1.0-bring-up.md`, "Results").
+What each colour of the status LED draws, to settle finding 18 of [`REVIEW.md`](../docs/hardware/reviews/REVIEW.md) (green and blue may be dim: their forward voltage of 2.7 to 3.8 V leaves little across 100 Ω at 3.3 V). In normal use a multimeter cannot read it: the LED is dimmed with PWM, each colour is balanced against the others, and the colour check at start holds each colour only 0.4 s. Run on board 2 (`2d5f44`) with 0.19.0 on 2026-12-12: green 3.94 mA, red 4.06 mA, blue 3.96 mA at 3.297 V, so finding 18 does not show there (`docs/hardware/rev-1.0-bring-up.md`, "Results").
 
 The board takes an LED mode as plain text on `<base>/<id>/set/led` and answers on `<base>/<id>/led`. As with `set/config` and `set/rails`, only with "Configuration over MQTT" switched on, and a retained command is refused. The modes:
 

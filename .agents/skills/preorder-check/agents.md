@@ -150,7 +150,7 @@ Give each only its own approach below. Both assess the complete unmodified candi
   nets, polarity, electrical requirements and physical fit. Write `<RUN>/findings/loss-assembly.md`.
 
 ## Claim extractor (phase 5), model M3
-> Read `docs/decisions.md`, `AGENTS.md`, `PROJECT.md`, every `REVIEW*.md`, every `docs/hardware/*.md` and the
+> Read `docs/decisions.md`, `AGENTS.md`, `PROJECT.md`, every `docs/hardware/reviews/REVIEW*.md`, every `docs/hardware/*.md` and the
 > relevant research, generator exceptions, firmware and actual operating paths. List every
 > technical claim required for correctness, including undocumented dependencies. Keep a
 > private claim ledger and produce a separate neutral question per ID that gives no

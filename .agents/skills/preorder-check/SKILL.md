@@ -356,7 +356,7 @@ specialist check the original features and dependencies obscured by each injecti
 an unmodified copy. Record clean coverage before reconciling with earlier decisions.
 
 ### 5. Decision audit (after blind reports are locked)
-A **claim extractor** lists every technical claim that the board's correctness depends on in `docs/decisions.md`, `AGENTS.md`, `PROJECT.md`, `REVIEW*.md`,
+A **claim extractor** lists every technical claim that the board's correctness depends on in `docs/decisions.md`, `AGENTS.md`, `PROJECT.md`, `docs/hardware/reviews/REVIEW*.md`,
 prior checks, hardware notes, research, generator exceptions and firmware. Include undocumented
 assumptions exposed by the actual implementation. Separate requirements from technical claims and accepted risks.
 Exclude only the preference itself. Verify suitability of mandated parts, combinations,

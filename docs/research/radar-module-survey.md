@@ -369,4 +369,4 @@ Read on 2026-12-10 unless noted. Prices are snapshots.
 - **R1** [`radar-presence.md`](radar-presence.md): the LD2410C's data, the LD2412's Bluetooth, the cover table, the XM125's price, the panel's extent.
 - **R2** [`../hardware/rev-2.0.md`](../hardware/rev-2.0.md): J6, U13, R28, C35 (the LD2412's measured peak of 191.7 mA), the source rule for the LD2412's 5 V, the test pads.
 - **R3** [`../../hardware/rev-2.0/tools/gen_footprints.py`](../../hardware/rev-2.0/tools/gen_footprints.py), `hilink_ld2412_ld2410s`; `hardware/rev-2.0/climasense.kicad_pcb` as of commit d5d219b (J6 at x 88, y 17, unrotated; the parts on `+3V3_SENS`: C4 at x 70.2, C9 at x 104.1, U3 at x 69.7, the SHT45 at x 123.8).
-- **R4** [`../../REVIEW-2026-12-10.md`](../../REVIEW-2026-12-10.md): the heat model's 0.45 W → SHT45 +1.1 K open, +3.6 K under the panel.
+- **R4** [`../hardware/reviews/REVIEW-2026-12-10.md`](../hardware/reviews/REVIEW-2026-12-10.md): the heat model's 0.45 W → SHT45 +1.1 K open, +3.6 K under the panel.
