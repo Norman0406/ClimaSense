@@ -51,7 +51,7 @@ about Norman, **for this skill only**:
    picture is still drawn for every such change (phase 8 of the pre-order check) and linked from the
    report.
 2. **Downloads:** use the standing permission in `PROJECT.md` without asking. Fetch a maker's document or JLCPCB's footprint file (`fetch_jlc.py`) when no copy
-   exists in an earlier run folder (`../climasense-preorder-*/`, `../climasense-review-*/`). Same
+   exists in an earlier run folder (`preorder/*/`, `../climasense-review-*/`). Same
    limits as the pre-order check: part numbers and document names only, never pose as a browser.
 3. **Commits on `main`**, one fix per commit. Never push or tag.
 4. **Material corrections only.** Review first. Make changes only in phase 4.

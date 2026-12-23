@@ -37,6 +37,13 @@ the file, not only the summary. For every role consulting datasheets, include th
 > In your assigned result include each distinct datasheet finding, including matches, gaps and
 > rejected options. Give the part, value or missing bound, conditions and source page or figure.
 
+The run folder lies in the repository and most of it is git-ignored. A Grep or `rg` started in `<RUN>`
+or in the repository root skips the ignored subfolders without a word. Include this in every brief that
+has files to search:
+
+> Start every search in the input folder named here itself, never in a folder above it. A search from
+> above skips these files without a message, so an empty result there proves nothing.
+
 ## Isolation probe (phase 0)
 
 Use the circuit and footprint reviewer effort. Send only the following text.

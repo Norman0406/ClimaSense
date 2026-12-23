@@ -41,6 +41,23 @@ hardware/*/fab/*.zip
 # JLCPCB's own footprints for check_fab.py, fetched by fetch_jlc.py: EasyEDA's drawings, not ours to publish.
 hardware/*/jlc/
 
+# --- Pre-order checks ---
+# Only the record of a run is versioned (.agents/skills/preorder-check/SKILL.md, "Run folder and state"):
+# exports, blind copies, makers' PDFs and EasyEDA's drawings stay local.
+/preorder/*/*
+!/preorder/*/*.md
+!/preorder/*/findings/
+!/preorder/*/evidence/
+!/preorder/*/analysis/
+!/preorder/*/order/
+!/preorder/*/calibration/
+/preorder/*/calibration/*
+!/preorder/*/calibration/KEY.md
+!/preorder/*/datasheets/
+/preorder/*/datasheets/*
+!/preorder/*/datasheets/*.md
+/preorder/**/*.pdf
+
 # --- Claude Code ---
 # Agent worktrees are temporary checkouts.
 .claude/worktrees/

@@ -22,6 +22,8 @@ docs/       Design notes, research, decisions
             docs/hardware/ is flat: pages for one revision are named rev-X.Y-*.md (decided 2026-11-30;
             the frozen rev-1.0 folder links to the shared notes there). Exception: docs/hardware/reviews/
             holds the early design reviews of revision 2.0 (REVIEW*.md), moved from the root 2026-12-23
+preorder/   one folder per pre-order check: findings, evidence, frozen order files (large or
+            third-party files stay unversioned)
 ```
 
 ## Where things are

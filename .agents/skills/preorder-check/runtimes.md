@@ -16,13 +16,27 @@ What every section must give:
 
 ## Claude Code
 
-- **Start:** Use `/preorder-check [max] [delta [<date>]]` in a Claude Fable 5.2 session.
+- **Start:** Use `/preorder-check [max] [delta [<date>]]` in the session's preselected model,
+  Opus, Fable or Sonnet. The lead never needs another model than the one it runs on.
   Select `xhigh` for Balanced or `max` for Max. Pass the arguments after the name.
   Claude Code finds
   the skill through `.claude/skills/preorder-check/SKILL.md`, which points here.
 - **Subagents:** the Agent tool, `subagent_type` general-purpose (never `fork`), with `model` and
   `effort` set on every call; start the agents of one phase in one message so they run in parallel.
-- **M1** `fable`, **M2** `opus`, **M3** `sonnet` (the run as tuned on 2026-12-12).
+- **M1, M2, M3** follow the session's model (Norman, 2026-12-23: no Fable credits). Read it from the
+  session's own instructions and use one row for the whole run, resumed runs included:
+
+  | Session (lead) | M1 | M2 | M3 |
+  |---|---|---|---|
+  | Opus | `opus` | `sonnet` | `sonnet` |
+  | Fable (the run as tuned on 2026-12-12) | `fable` | `opus` | `sonnet` |
+  | Sonnet | `sonnet` | `opus` | `sonnet` |
+
+  M3 only prepares material, so it may equal M1 or M2. Any other session model: stop with Review
+  incomplete. Never start an agent on `fable` from an Opus or Sonnet session. If an agent's model
+  is refused, stop and report it. Never replace M1 or M2 by the other. "Another model" in the
+  briefs then means the other one of M1 and M2. Record the row and each agent's model in
+  `STATE.md` and the report.
 - **Effort:** Use the values in `agents.md` directly (`max`, `xhigh`, `high`, `medium`).
 - **kicad-happy:** the Claude Code plugin `kicad-happy`, enabled in `.claude/settings.json`; its skills
   are `kicad-happy:kicad`, `kicad-happy:emc`, `kicad-happy:spice`, `kicad-happy:lcsc`,

@@ -18,8 +18,9 @@ Record the root, branch and full SHA in `STATE.md`. Build the isolated candidate
 that exact commit. Give agents absolute input paths tied to the verified export.
 Before resuming, making corrections, committing or freezing, rerun the helper with
 `--expected <current-candidate-SHA>`. Check the root against the record. Advance the
-record only for this run's verified commits. Stop on unexpected changes. Keep isolated
-reproduction and private blind copies outside the checkout.
+record only for this run's verified commits. Stop on unexpected changes. Keep the isolated
+reproduction and private blind copies in the run folder's unversioned subfolders, never in
+`hardware/`, `docs/` or `firmware/`.
 
 **Runtime.** This skill is written for any coding agent that can start subagents with a chosen
 model and reasoning effort. Before phase 0, read `runtimes.md` and use the section for the agent you
@@ -77,7 +78,7 @@ about Norman **for this skill only**:
 4. Reverse a refuted technical decision only within the policy's delegated authority.
    Record the reason, source and date in `docs/decisions.md`. Preserve product choices.
 5. **Correction phase only.** Until phase 8, reproduce and investigate in a disposable copy
-   of the committed candidate outside the checkout. Keep blind and calibration files isolated.
+   of the committed candidate in the run folder (`repro/`). Keep blind and calibration files isolated.
    Only correct verified material defects that pass the keep rule. Defer cosmetic changes,
    speculative improvements and nonessential margin tuning. Never change architecture,
    meaningful cost or performance without Norman's approval.
@@ -122,11 +123,22 @@ Otherwise revert the commit (`git revert`) and report the finding with what was 
 
 ## Run folder and state
 
-- Run folder: `../climasense-preorder-<start date>/` (a delta run: `../climasense-preorder-<start date>-delta/`) beside the verified local main checkout.
+- Run folder: `preorder/<start date>/` (a delta run: `preorder/<start date>-delta/`) in the root of the verified
+  local main checkout, never beside it or in a temp folder (Norman, 2026-12-23: the run of 19 December lay beside
+  the checkout, was lost with that PC and left no base for a delta).
   Never reuse a different run's state or outputs. For a same-day collision use a fresh
   directory with a unique suffix and record the actual path in the report. Everything
-  downloaded, exported, analysed or written by subagents goes there: `blind/`, `calibration/`,
-  `datasheets/`, `jlc/`, `analysis/` (kicad-happy), `evidence/`, `pictures/`, `findings/`.
+  downloaded, exported, analysed or written by subagents goes there: `repro/`, `base/`, `clean/`, `blind/`,
+  `calibration/`, `datasheets/`, `jlc/`, `analysis/` (kicad-happy), `evidence/`, `pictures/`, `findings/`, `order/`.
+- **What git keeps** (allowlist in `.gitignore`): the `.md` files in the run folder's root, `findings/`,
+  `evidence/`, `analysis/`, `calibration/KEY.md`, `datasheets/*.md` (sources with URL, revision and SHA-256) and `order/`.
+  The rest stays local: git can rebuild it from the commit, or, as with makers' PDFs and EasyEDA's drawings, it is
+  not ours to publish. The repository is public: put no secret, login or personal data in a versioned file.
+- **Commit the record** by explicit path (`git add preorder/<run>`) at the end of the run, and also when it stops
+  early or is handed over. Look at the staged list first. Never while a blind report is still open: the key and
+  findings must not appear in git before the reports are locked. Tell Norman that it is safe elsewhere only after a push.
+- Never give a blind agent this folder, only its own subfolder. Earlier runs' folders are project history like the
+  reports in `docs/hardware/`: out of every blind brief and out of `clean/`.
 - Keep `STATE.md` in the run folder: phase, start commit, findings with their status, commits made,
   rounds done, open items. Update it at the end of every phase and every fix. After a context
   compaction or restart, verify the recorded checkout and candidate before continuing.
@@ -147,8 +159,9 @@ full, because scripts are cheap and catch side effects nobody expected. Where th
 silent, the full run's text applies.
 
 ### Choosing the base
-- Named by date: the run folder `../climasense-preorder-<date>[-delta]/` and its report
-  `docs/hardware/rev-2.0-preorder-check-<date>[-delta].md`. Not named: the newest run that has both.
+- Named by date: the run folder `preorder/<date>[-delta]/` and its report
+  `docs/hardware/rev-2.0-preorder-check-<date>[-delta].md`. Not named: the newest run that has both. The runs up
+  to 2026-12-19 have no folder in the repository and cannot be a base.
 - The base's **end commit** is the one its report and `STATE.md` give (for a run with work done
   after it, as on 2026-12-12, the commit the run itself ended on; commits after it are part of the
   delta).
@@ -501,10 +514,10 @@ the matching `rev-2.0-preorder-evidence-<start date>.md` (delta suffix for both 
 Link the previous report and document inherited scope. Keep historical verdicts intact.
 Commit any authorized changed order files with the candidate before recording its SHA.
 Preserve the exact verified ZIP, BOM and CPL from phase 10 together in `<RUN>/order/`,
-record that location and compute SHA-256 on each file there. The ZIP is git-ignored.
+record that location and compute SHA-256 on each file there. Git keeps `order/` byte for byte, the ZIP included.
 Verify its member list and contents against the reviewed Gerbers and drills, and the CSVs
-against the reviewed BOM and CPL. Do not force-add the ZIP. Hash the actual upload copies
-after any line-ending conversion. Update `docs/hardware/current-status.md`
+against the reviewed BOM and CPL. The ZIP in `hardware/rev-2.0/fab/` stays ignored: do not force-add it.
+Hash the actual upload copies after any line-ending conversion. Update `docs/hardware/current-status.md`
 with the actual verdict, candidate and evidence. Freeze only if ready. Commit authorized
 docs and pictures separately. Never push. Give only the policy summary and evidence link
 in chat. No verdict here authorizes payment.
