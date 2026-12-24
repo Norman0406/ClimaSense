@@ -33,7 +33,8 @@ stale file cannot go unnoticed. Written for the pre-order check of 2026-12-04.
    on ours: their anchors are not their centres. The unplated holes of JLCPCB's drawing (a
    connector's pegs) must land on unplated holes of ours of the same part, and
    count like pads (2026-12-11). One part is judged by its holes alone, the USB connector: its
-   lands are its maker's on our board and JLCPCB's own on JLCPCB's drawing (JLC_OWN_LANDS).
+   lands are its maker's on our board and JLCPCB's own on JLCPCB's drawing (JLC_OWN_LANDS). D6's two
+   lands stand further apart on ours, by the exact amount written in JLC_OWN_SPACING.
 
 When a direct record is missing, jlc/jlcsearch/<LCSC>.json may hold the original
 response from https://jlcsearch.tscircuit.com/api/easyeda_components/<LCSC>.
@@ -98,6 +99,12 @@ JLC_EXTRA_PADS = {("C5221601", "5")}    # SHT45: KiCad's footprint leaves the ce
 # land is no measure of the part's place: the pads named here are (the shell's legs), and the pegs.
 # A land of JLCPCB's must still lie on our land of its name, and off it by exactly this (0.01 mm).
 JLC_OWN_LANDS = {"C165948": (("SH",), (0.0, -0.198))}
+# D6 (C513108, PMEG3020EP), since 2026-12-24: our two lands are Nexperia's for SOD128, 2.20 mm from the part's
+# middle; JLCPCB draws this part number with its general SMAF lands, 1.96 mm from the middle (the same package under
+# C50603 has them at 2.20). Both of JLCPCB's lands lie 0.240 mm further in, one to each side, so the part's middle
+# and its direction are the same. That is over PLACE_TOL, which stays: each land named here must lie off ours by
+# exactly this (JLCPCB's drawing's frame, 0.01 mm), so a shifted or turned part still fails.
+JLC_OWN_SPACING = {"C513108": {"1": (0.240, 0.0), "2": (-0.240, 0.0)}}
 # TLV75533PDBVR (C404027) is laid over our pads like every other part since 2026-12-13: the file carries the
 # rotation the EasyEDA drawing of the part number fits again (gen_fab.py's docstring). Until then a table here,
 # JLC_TWO_DRAWINGS, judged it by the quarter turn JLCPCB's engineer added in the revision 1.0 order.
@@ -616,6 +623,12 @@ def check_parts(pads, rest, jlc):
                 if math.hypot(bx - near["x"] - ex, by - near["y"] - ey) > 0.01:
                     problem(f"placement: {ref} ({number}): JLCPCB's land {num} lies {bx - near['x']:+.3f} / {by - near['y']:+.3f} mm "
                             f"from ours; {ex:+.3f} / {ey:+.3f} with the part in its place (JLC_OWN_LANDS)")
+            elif num in JLC_OWN_SPACING.get(number, {}):
+                ex, ey = turn(JLC_OWN_SPACING[number][num], rot)
+                if math.hypot(bx - near["x"] - ex, by - near["y"] - ey) > 0.01:
+                    problem(f"placement: {ref} ({number}): JLCPCB's land {num} lies {bx - near['x']:+.3f} / {by - near['y']:+.3f} mm "
+                            f"from ours; {ex:+.3f} / {ey:+.3f} with the part in its place (JLC_OWN_SPACING)")
+                shifts.setdefault(ref, []).append((bx - near["x"], by - near["y"]))     # the part's mean is judged as always
             # a ring's pieces lie off its anchor on purpose, on JLCPCB's drawing as on ours
             elif near["shape"] != "custom":
                 offsets[ref] = max(offsets.get(ref, 0.0), d)
@@ -671,6 +684,11 @@ def check_parts(pads, rest, jlc):
         if there:
             print(f"  placement: {', '.join(there)} ({number}) judged by its pegs and the pads {', '.join(seat)}; its lands are the maker's, "
                   f"{math.hypot(ex, ey):.3f} mm from those of JLCPCB's drawing, as stated in JLC_OWN_LANDS")
+    for number, lands in JLC_OWN_SPACING.items():
+        there = [r for r in refs if lcsc[r] == number and number not in no_file]
+        if there:
+            print(f"  placement: {', '.join(there)} ({number}): JLCPCB's lands stand closer together than the maker's on our board, "
+                  f"{', '.join(f'{n}: {math.hypot(*v):.3f} mm' for n, v in lands.items())}, as stated in JLC_OWN_SPACING")
     for number, note in JLC_SECOND_DRAWING.items():
         there = sorted(r["Designator"] for r in cpl if lcsc[r["Designator"]] == number)
         failed = number in no_file or any(p.startswith("placement") and f"({number}" in p for p in problems)
