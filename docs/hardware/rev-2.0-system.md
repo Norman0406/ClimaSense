@@ -2945,8 +2945,9 @@ not supplier tolerances, measured defects or bounds on liquid flux.
 
 [HRO J1 p.2](../../hardware/rev-2.0/build/reference/HRO-revA.pdf#page=2) shows
 four 1.01 mm shell legs, recessed about 0.59 mm in 1.60 mm stock. The four
-plated slots (0.60 × 1.40 or 1.70 mm) have no paste. Require a separate
-soldering plan and inspect wetting on all four. A full-land 0.10 mm print
+plated slots (0.60 × 1.40 or 1.70 mm) had no paste until the
+[stencil openings of 23 December](../decisions.md#rev-20-usb-socket-stencil-openings-on-23-december-2026),
+which replace the separate soldering plan. Inspect wetting on all four. A full-land 0.10 mm print
 would supply only 0.16–0.19 mm³ wet paste per slot before transfer losses.
 Ø0.50 pegs in Ø0.60 holes give 0.05 mm nominal radial play at 5.78 mm pitch.
 Check seating and slot alignment in the supplier overlay. The [CPL correction](../../hardware/rev-2.0/tools/gen_fab.py#L85)
