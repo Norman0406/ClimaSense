@@ -1184,9 +1184,9 @@ BOOST = (
     )),
     # Two vias at each end of the switching loop's ground, C25's and R19's (below), since 2026-12-24
     # (review finding F33): the loop closes on the bottom layer, and one via at each end carried it.
-    dict(net="GND", pads=("C25.2",), vias=((53.0, 21.2), (53.0, 21.95)), tracks=(
+    dict(net="GND", pads=("C25.2",), vias=((53.0, 21.2), (53.0, 22.0)), tracks=(
         (0.4, ((52.05, 21.4), (52.8, 21.4), (53.0, 21.2))),
-        (0.4, ((52.05, 21.4), (52.45, 21.4), (53.0, 21.95))))),
+        (0.4, ((52.05, 21.4), (52.4, 21.4), (53.0, 22.0))))),
     dict(net="EPD_SW", pads=("L2.2", "Q1.3", "D2.2", "C26.1"), tracks=(
         (0.3, ((52.6, 25.0), (54.9, 25.0))),
         (0.3, ((54.9, 25.0), (56.91, 25.0))),
