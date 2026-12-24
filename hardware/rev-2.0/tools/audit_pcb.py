@@ -126,6 +126,8 @@ SUPPLY_PATHS = (
     ("/EPD_VDD", "C18.1", "J5.18", "panel core capacitor to panel pin"),
     ("+3V3", "C2.1", "D1.5", "buck output capacitor to LED anodes"),
     ("+3V3_SENS", "U3.5", "C4.1", "sensor regulator to its output capacitor"),
+    ("+3V3_SENS", "C30.1", "U11.5", "microphone capacitor to its supply pin"),
+    ("GND", "C30.2", "U11.3", "microphone capacitor ground to port ring"),
     ("+5V", "C3.1", "U3.1", "sensor regulator input capacitor to its input"),
     ("+5V", "C34.1", "U13.6", "radar switch input capacitor to its input"),
     ("+3V3", "C40.1", "U14.6", "LD2410S input capacitor to its switch"),

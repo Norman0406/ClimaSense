@@ -258,7 +258,7 @@ PLACEMENT = {
     # with the sound port's ring: TDK wants it close to the ground pin (the ring), on the same layer,
     # with no vias between (DS-000069, 9 and fig. 12). Beside the ring and not above the part, because
     # above it the three signal pins leave.
-    "C30": (61.28, 31.1, 180),    # crosswise below the microphone, outside its courtyard (2026-12-07, MIC_LOCAL)
+    "C30": (62.9, 29.4, 270),     # upright right of the microphone, outside its courtyard (2026-12-24, MIC_LOCAL)
     # SD's 100 kOhm pull-down right above the SD pin (pad 1 at 88.8 / 25.7, straight above it)
     "R25": (61.31, 25.7, 0),
     # VEML6031X00 at the top edge above the SGP41, its copper 1.0 mm from the edge, its 100 nF
@@ -951,12 +951,15 @@ MIC_LOCAL = (
     # via stands inside, between the pins and the supply's run. MIC_ROUTER_FREE_TOP keeps the
     # router's copper off the top layer round the part, so that nothing else joins the
     # microphone's supply or ground pins.
+    # 2026-12-24 (review finding F108): C30 stands upright beside the microphone, right of it and below
+    # SCK's via, 3 mm of track from pin 5 instead of 6.5 mm. Supply still reaches the capacitor first, from
+    # below on its right, and runs on up between SCK's via and the case's wall to pin 5; its ground
+    # land joins the port's ring by 1.5 mm. Its body ends at x 115.2, 0.4 mm from the SHT45 cell's wall
+    # (x 115.6), its courtyard 0.2 mm from it.
     dict(net="+3V3_SENS", pads=("U11.5", "C30.1"), vias=((89.8, 32.1),),
-         # the 0.2 mm piece runs straight up from the via to where the second branch joins, steps 0.07 mm
-         # at 45 degrees onto the land's centre line and enters the land on it (2026-12-14, review-fix:
-         # it ran 4 degrees off the vertical)
-         tracks=((0.2, ((89.8, 32.1), (89.8, 31.8), (89.73, 31.73), (89.73, 31.1))),   # 0.2 mm like the router's branches from here (2026-12-13)
-                 (0.3, ((89.76, 31.1), (90.8, 31.1), (91.2, 30.7), (91.2, 27.5), (90.878, 27.178),
+         tracks=((0.2, ((89.8, 32.1), (89.8, 31.8), (91.0, 31.8), (91.5, 31.3), (91.5, 29.3), (91.135, 28.935),
+                        (90.9, 28.935))),
+                 (0.3, ((90.9, 28.935), (90.9, 28.8), (91.2, 28.5), (91.2, 27.5), (90.878, 27.178),
                         (89.7, 27.178))),)),
     # The microphone's ground feed runs through R25's ground pad, drawn here at 0.2 mm on the path the
     # router took at 0.4 (2026-12-09, Norman: pad balance; R25's pad took 0.8 mm of copper against the
@@ -965,6 +968,7 @@ MIC_LOCAL = (
     # ground via. 0.2 mm adds about 20 mOhm to a feed that carries the microphone's 0.5 mA.
     dict(net="GND", pads=("C30.2", "U11.3", "U11.2", "R25.2"), vias=((88.8, 32.1), (90.5, 26.4)),
          tracks=((0.3, ((88.8, 32.1), (88.8, 30.0))),     # ends in the ring, 0.35 mm from the hole
+                 (0.3, ((90.9, 29.865), (90.165, 29.865), (89.55, 29.25))),     # C30 into the ring, on its middle line
                  (0.2, ((87.9, 28.0), (87.9, 28.35), (88.3, 28.75))),     # L/R into the ring, 0.36 mm from the hole
                  (0.2, ((88.5, 23.9), (89.3, 23.9), (89.8, 24.4), (89.8, 25.7), (90.3, 25.7), (90.5, 25.9), (90.5, 26.4))),
                  (0.2, ((90.5, 26.4), (89.6, 27.3), (89.6, 31.3), (88.8, 32.1)), "bottom"))),
@@ -2704,7 +2708,7 @@ for _ref, _was, _now in (("R1", (31.8, 24.5), (31.8, 24.535)), ("R2", (34.8, 22.
                          ("C10", (115.0, 5.725), (115.0, 5.735)), ("C13", (110.0, 25.7), (110.035, 25.7)),
                          ("C14", (110.0, 24.3), (110.035, 24.3)), ("C27", (56.9, 21.525), (56.9, 21.47)),
                          ("C28", (47.3, 28.8), (47.22, 28.8)), ("C29", (45.0, 25.625), (45.0, 25.68)),
-                         ("C30", (113.28, 31.1), (113.265, 31.1)), ("C31", (115.92, 3.05), (115.935, 3.05)),
+                         ("C31", (115.92, 3.05), (115.935, 3.05)),
                          ("C32", (23.57, 27.95), (23.585, 27.95)), ("C33", (31.9, 18.58), (31.915, 18.58)),
                          ("C34", (80.3, 31.4), (80.335, 31.4)),
                          ("D2", (54.9, 22.4), (54.9, 22.385)), ("D3", (58.35, 28.8), (58.365, 28.8))):
@@ -2736,7 +2740,6 @@ for _net, _pad, _a, _b in (
         ("EPD_3V3F", "C25.1", (50.15, 21.4), (50.195, 21.4)), ("GND", "C25.2", (52.05, 21.4), (52.005, 21.4)),
         ("EPD_SW", "C26.1", (54.9, 26.05), (54.9, 26.095)), ("EPD_PUMP", "C26.2", (54.9, 27.95), (54.9, 27.905)),
         ("EPD_VGL", "C28.1", (48.075, 28.8), (47.94, 28.8)),
-        ("+3V3_SENS", "C30.1", (113.76, 31.1), (113.73, 31.1)),
         ("GND", "C32.2", (23.09, 27.95), (23.12, 27.95)),
         ("RADAR_5V", "C35.1", (94.8, 28.5), (94.845, 28.5)),
         ("EPD_SW", "D2.2", (54.9, 24.05), (54.9, 24.02)), ("EPD_PUMP", "D3.2", (56.7, 28.8), (56.73, 28.8)),
