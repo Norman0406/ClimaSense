@@ -128,6 +128,8 @@ Full table, conditions and script: [reset line](../research/rev-2.0-recovery.md#
 | `check_fab.py` | pass, 55 lines, 111 parts | pass, 56 lines, 115 parts |
 | **Full route without `--keep`**, isolated copy | passed | **passes all checks.** No supply path differs by more than 1 mΩ and no net by more than 1 mm. A few track pieces of `+3V3`, `EPD_RST` and `GND` lie otherwise |
 
+All of them were run again on `b4881d3`; after it only this report changed. The generators, run again, give the same tracks, vias and pours, and Gerbers that differ in their date lines only.
+
 The committed board is a `--keep` board. In an earlier state of this run a full route exchanged the lanes of two display lines (`EPD_BUSY` 61 → 84 mm); the final state does not.
 
 **Two entries were added or carried over in `check_fab.py`.** Neither moves a general limit:
@@ -296,3 +298,7 @@ JLCPCB's own records, about 17:45.
 | `3ddb848` | Make the reset line's capacitor 10 nF, so that a falling supply still resets the processor in time |
 | `3e8b036` | State the reset line's figures as cases, not limits, and complete its test steps |
 | `cd239f6` | Draw the changed board and register what the reviewers read |
+| `d5d5d23` | Report the board changes of 24 December and withdraw the board's clearance |
+| `b4881d3` | Follow the disposition review: D6's risk stays a question, fewer added steps |
+
+Commit `3bd526c` calls the TDK capacitor crack-resistant as a fact in its message. That goes further than the evidence; the section above is right.
