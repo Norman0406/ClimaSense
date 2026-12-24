@@ -13,19 +13,15 @@ simple, cheap or cosmetic from the check's list, board only.
 - **The frozen set may not be orderable as it stands.** It names C1855726 for U1. JLCPCB showed 0 in
   stock at 16:59 and 255 at 17:46, which is 3,613 fewer than it had promised to advance orders.
 - **What changed:** D6 leaks less when warm, U1 has a new number, four input capacitors are of TDK's crack-resistant
-  type as far as search results show, four small resistors, one capacitor and two test pads were added, and 15 parts
-  moved, most of them closer to the pins they serve. 149 parts and 57 parts list lines instead of 142 and 55.
-- **Added last, against D6's leakage:** R54, 220 Ω from 3.3 V to ground
-  ([decision](../decisions.md#rev-20-standing-load-against-the-bypass-diodes-leakage-on-24-december-2026)). By calculation
-  D6 can now get 20 to 24 °C hotter before a warm restart endangers the processor. That is margin, not proof.
-  **Open:** R54 warms the humidity sensor more than the figure Norman approved it on. The requesting agent is asking whether it may stay
-  ([figures](rev-2.0-review-fix-2026-12-24.md#what-to-know)).
-- **One gap in the order file check:** JLCPCB's drawing of R54 could not be fetched, so `check_fab.py` stops at that part and passes
-  everything else. It takes one page saved from a browser ([step](ordering.md#revision-20)), before the next freeze.
+  type as far as search results show, three small resistors, one capacitor and two test pads were added, and 15 parts
+  moved, most of them closer to the pins they serve. 148 parts and 56 parts list lines instead of 142 and 55.
+- **Not on the board:** R54, a resistor against D6's leakage in a hot start. It was built and taken out again the same evening on Norman's decision,
+  because it would have warmed the humidity sensor all the time ([decision](../decisions.md#rev-20-load-r54-built-and-taken-out-again-on-24-december-2026)).
+  A warm closed unit still has to cool down before it is plugged in.
 - **On order day look at these first:** U6 (191 in stock), SW1 and SW2 (210) and U5 (3,575). JLCPCB's page showed
   nothing left of them after advance orders ([list](ordering.md#revision-20)).
-- **Recommended next:** a pre-order check of the board on `main`, then the order. That check asks Norman
-  [one question](rev-2.0-review-fix-2026-12-24.md#questions-for-the-next-pre-order-check): the risk D6 still leaves, with R54 counted in. The two sentences for the assembly remark were
+- **Recommended next:** a full new pre-order check of the board on `main`, then the order. That check asks Norman
+  [one question](rev-2.0-review-fix-2026-12-24.md#questions-for-the-next-pre-order-check): the risk D6 still leaves. The two sentences for the assembly remark were
   approved and added the same evening.
 - The case program did not run on the new board, and its list of low parts is out of date. By separate
   calculation every moved part clears the committed case.
