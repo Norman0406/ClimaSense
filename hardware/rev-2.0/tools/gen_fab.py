@@ -56,7 +56,7 @@ LAYERS = "F.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts"
 # KiCad footprint -> (degrees to add to the rotation, where JLCPCB's part centre lies in the
 # footprint's own frame: x to the right, y down, in mm, footprint not rotated)
 CORRECTIONS = {
-    # EasyEDA 2026-12-15. C50603 pin 1 starts left of centre, C5218924
+    # EasyEDA 2026-12-24. C513108 pin 1 starts left of centre, as C50603 before it, C5218924
     # pin 1 starts bottom right. Both project footprints are drawn as placed.
     "D6": (90, (0.0, 0.0)),
     "U16": (90, (0.0, 0.0)),

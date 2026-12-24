@@ -1014,8 +1014,8 @@ def ti_rpw0010a() -> Footprint:
 
 
 def discharge_bypass() -> Footprint:
-    """Nexperia PMEG3050EP, drawing SOD128 p. 3. Cathode toward USB."""
-    fp = Footprint("Nexperia_SOD128", "PMEG3050EP Schottky bypass", "Nexperia SOD128",
+    """D6, a Nexperia Schottky diode in SOD128 (PMEG3020EP since 2026-12-24), drawing SOD128 p. 3. Cathode toward USB."""
+    fp = Footprint("Nexperia_SOD128", "Schottky bypass D6, Nexperia SOD128 (CFP5)", "Nexperia SOD128",
                    ref_at=(0, -3.7), value_at=(0, 3.7))
     for pin, y in ((1, 2.2), (2, -2.2)):
         fp.pad(pin, 0, y, 2.1, 1.4, mask_margin=.10, paste_margin=-.10)

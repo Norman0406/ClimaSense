@@ -1244,10 +1244,16 @@ def build(lib: Library) -> Schematic:
     sch.text(20.32, 393.7, "TP1 measures raw USB. U15 latches off on overload. R42 sets the nominal 2 A trip.", size=1.27)
     # See docs/research/rev-2.0-recovery.md for polarity, leakage and threshold margins.
     sch.power_at(*c_reset.pos(1), "+3V3", (0, -1))
-    discharge = sch.add("Device:D_Schottky", "D6", "PMEG3050EP", 463.55, 356.87, 270,
+    # D6 since 2026-12-24 PMEG3020EP (C513108; before PMEG3050EP, C50603, same SOD128 land, height and
+    # marking bar): warm, it leaks about two fifths as much. With three times the typical leakage a hot
+    # start lifts the 3.3 V rail over 3.6 V at about 67 C instead of 53 C. It drops about 26 mV more, so
+    # at switch-off the output stands up to 257 mV above the input at 15 C by the study's model with the
+    # typical curve (286 mV at 0 C); TI asks for at most 300. PMEG4050EP leaks far less and passes 300 mV
+    # in every case (docs/decisions.md, 2026-12-24).
+    discharge = sch.add("Device:D_Schottky", "D6", "PMEG3020EP", 463.55, 356.87, 270,
                         footprint="climasense:Nexperia_SOD128",
                         ref_at=(3.81,-1.27,"left"), value_at=(3.81,1.27,"left"),
-                        fields={"LCSC": "C50603", "MPN": "PMEG3050EP,115"})
+                        fields={"LCSC": "C513108", "MPN": "PMEG3020EP,115"})
     sch.power(discharge, "1", "+5V")
     sch.power(discharge, "2", "+3V3")
     reset = sch.add("climasense:TLV803EA30", "U16", "TLV803EA30DBZR", 514.35, 356.87,
