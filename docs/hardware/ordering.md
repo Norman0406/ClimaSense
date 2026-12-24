@@ -119,7 +119,7 @@ the current BOM, board and placement file before payment.
 3. Before payment, resolve [USB socket assembly](#usb-socket-assembly) and the [pressure sensor clearance](#pressure-sensor-clearance) and check the Gerbers and first placement preview. Establish Sensirion product number **3.000.960** for C3659362 from the label or an unambiguous supplier answer. Check the cap marking as described below. Resolve stock, price, advance terms and any required later stop before committing funds.
    - **X-ray:** confirm that U6, U7, U8 and U11 will be X-rayed. If JLCPCB refuses, stop until Norman has decided whether the sensor tests alone are enough.
    - **Packing:** JLCPCB's assembly terms (5.8) take packing wishes after the order. Repeat the remark's two packing sentences in the order chat, in the same message as the question on drying.
-   - **Drying:** leave "Bake Components" at No. Ask in the order chat whether U6, U7 or U12 will be dried, and at what temperature. Stop above 70 °C for U6 or U7, or above 110 °C for U12 (the makers' storage limits). The acceptance of 13 December names the SCD41 only. U6 needs no drying: Sensirion's current datasheet (1.7, section 4.4) rates it at MSL 1.
+   - **Drying:** leave "Bake Components" at No. Ask in the order chat whether U6, U7 or U12 will be dried, and at what temperature. Stop above 70 °C for U6 or U7, or above 110 °C for U12 (the makers' storage limits). The acceptance of 13 December names the SCD41 only. U6 and U7 need no drying: Sensirion's current datasheets (SCD4x 1.7, section 4.4; SGP41 1.0) rate both at MSL 1. U12 is MSL 2a, with four weeks of floor life.
 4. Compare the returned production data before production release. Check the engineer's final placement picture before approving assembly. Stop for any discrepancy. Leave J6 empty for Norman.
 
 **[Next build](../decisions.md#rev-20-prototype-quantity-on-17-december-2026).** At JLCPCB verify PCB quantity **5** and PCBA quantity **2**. Leave three bare. Stop if the quote changes these quantities or the assembly process. The [12 December review](rev-2.0-preorder-check-2026-12-12.md) and [13 December delta](rev-2.0-preorder-check-2026-12-13-delta.md) cover earlier circuits. Their file sets and conclusions cannot clear the current design.
@@ -275,7 +275,7 @@ request alongside the assembly remark during authorized supplier review.
   corners, joints on 2, 3, 7 and 8, clearance from 3 to 5 and the other
   [critical gaps](rev-2.0-unpowered.md).
   Include both joints of R43 and C43, the underside joint of regulator feedback lead U2 pin 8,
-  both underside terminations of L2 and all 24 J5 tails. Separately, photograph the four shell legs of the USB socket (J1) from the component side, so that the fillet between leg and land is visible on each. A second picture from the bottom face is welcome but decides nothing: the slots are only partly filled by design. A leg need not protrude. Supply the requested
+  both underside terminations of L2 and all 24 J5 tails. Separately, photograph the four shell legs of the USB socket (J1) from the component side, obliquely from the left and from the right, so that the fillet between leg and land is visible on each. A second picture from the bottom face is welcome but decides nothing: the slots are only partly filled by design. A leg need not protrude. Supply the requested
   sensor X-rays with board identification. Agree the method and review sample
   detail for hidden joints before commitment. If a projection hides a required
   feature, resolve it with a different angle or equivalent joint evidence.
@@ -329,7 +329,7 @@ Why, from JLCPCB's pages as read on 2026-12-04 (sources in the pre-order check):
 
 #### Supported rail removal
 
-- **The rails** should stay attached for supported cutting unless the supplier confirms an equivalent low-stress method. Support the board and slotted island flat. Cut each routed tab free at the rail and trim the stub flush without twisting or cutting into the board. Stop if the edge tracks or parts could be damaged. Keep dust off the open sensors and the microphone port while cutting and filing, with the board held so that it falls away from them; no tape on the sensors, no blown air. Check the 0.3 mm case allowance.
+- **The rails** should stay attached for supported cutting unless the supplier confirms an equivalent low-stress method. Support the board and slotted island flat. Cut the tab at 103–109 mm of the bottom edge first, while the other tabs still hold the board: it sits on the sensor island, 8 mm from the pressure sensor (U8). Cut each routed tab free at the rail and trim the stub flush without twisting or cutting into the board. Stop if the edge tracks or parts could be damaged. Keep dust off the open sensors and the microphone port while cutting and filing, with the board held so that it falls away from them; no tape on the sensors, no blown air. Check the 0.3 mm case allowance.
 - The microphone (U11) sits on top of the sensor island with its port through the board. TDK AN-100 Rev 1.5 p4 warns against manual snapping. Do not score, snap or bend the assembled panel.
 
 ### Assembly options
