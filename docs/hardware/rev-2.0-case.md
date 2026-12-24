@@ -56,7 +56,7 @@ As the [1.0 case](rev-1.0-case.md#printing): 0.10 mm layers, first layer 0.20 mm
 
 ## Putting it together
 
-Once per printed case, with the board that goes into it, before the panel goes in and with the board unpowered. Best before step 9 of bring-up; if the panel is already connected, release J5 and lay it aside. Mark case and board with the same number.
+Once per printed case, with the board that goes into it, before the panel goes in and with the board unpowered. Best before the first test of the bring-up that uses the case (step 8); if the panel is already connected, release J5 and lay it aside. Mark case and board with the same number.
 
 - **Pocket.** The pocket of the front shell measures at least 59.5 × 29.5 mm. Else sand or reprint.
 - **Rests.** Measure the board's thickness at the sensor end with calipers first (1.44 to 1.76 mm is within tolerance). Board in the back shell, no bracket, no panel, no screws. Lay one strip of thin paper (0.05 mm or less, such as tissue, about 1 mm wide) under the upper ledge and one under the hood's rest. Lead each out through the vent slot beside it, never through the seam, which clamps it. Close the shells with light finger pressure only.
@@ -69,9 +69,9 @@ Once per printed case, with the board that goes into it, before the panel goes i
 - **Glass.** With the bracket fitted, a 1.1 mm card (the panel's upper thickness) on its deck in place of the panel, shells closed: the card is loose. The case as drawn leaves 1.25 mm, so normally no foam is fitted and the glass keeps a little play. Foam strips (0.3 mm) on the glass's three closed edges, outside the visible area, only if a 1.35 mm card is loose too.
 - **Cable.** The USB cable that will be used, not connected to any supply or computer, clicks home with the board in the back shell, and again in the closed case.
 
-Then, for each unit:
+Then, for each unit. The final closing comes only when this board has passed step 9 of the [bring-up](rev-2.0-bring-up.md#board-1-step-by-step) and the one-hour load test of step 10, which applies without a radar too. Tests that need the case or the panel earlier (microphone in step 8, step 9 with T6) use the steps below as far as the test asks for them. Open the case again afterwards.
 
-0. Solder the radar module (LD2412 or LD2410S) into J6 with its antennas facing the room, and trim its pins on the back to at most 3.0 mm (the back plate is 3.4 mm behind the board). Then close the shells once more with light finger pressure, without bracket, panel (laid aside as above) and screws: the seam must look as it did in the rests check. If not, a pin, a joint or a tilted module is in the way.
+0. Only with a radar. It is soldered and tested in step 10 of the bring-up, not here. Its antennas face the room, and its pins on the back are at most 3.0 mm long (the back plate is 3.4 mm behind the board). Close the shells once more with light finger pressure, without bracket, panel (laid aside as above) and screws: the seam must look as it did in the rests check. If not, a pin, a joint or a tilted module is in the way.
 1. Back shell on the table, inside up. Board straight down onto it, parts up, H3 and H4 over the two pins at the right end. Bracket onto the board, its pins in FH1 and FH2.
 2. Unplug USB. With the panel held open above the bracket, its tail into J5, lock closed; fold the panel down onto the deck. The fold bends once ([`rev-2.0.md`](rev-2.0.md#panel-tail-and-frame)). Copper tape on the deck, which Good Display asks for behind the panel, is not drawn.
 3. Front shell: tilt it, set its right end's hooks into the windows in the back shell's end wall, swing its left end down. The back shell's lip goes into the step inside the front shell's wall.
