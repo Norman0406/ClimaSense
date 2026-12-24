@@ -130,6 +130,14 @@ CAP = {  # value -> (footprint, LCSC, MPN)
     # Display's reference circuit draws it (docs/decisions.md, 2026-12-22).
     "10uF/25V": (C0603, "C96446", "CL10A106MA8NRNC"),
     "4.7uF/50V": (C0805, "C98192", "CL21A475KBQNNNE"),
+    # The two series pairs ahead of the breaker, C42/C46 and C45/C47 (2026-12-24, F59): TDK's
+    # crack-resistant type, 4.7 uF 50 V X7R 0805, a conductive resin layer in each termination that takes
+    # up board flexure (TDK, "Commercial grade, soft termination, C series", February 2023). Both parts of
+    # a pair lie along the board, so one bend loads both, and with both cracked only the USB source limits
+    # the short. TDK's catalogue number is C2012X7R1H475K125AE (none in stock at JLCPCB); its sheet names
+    # the item description C2012X7R1H475KT***S, which this order number is. An extended part, 3,998 in
+    # stock at JLCPCB on 2026-12-24. Its body is up to 2.45 x 1.50 x 1.50 mm.
+    ("4.7uF/50V", "soft"): (C0805, "C49296963", "C2012X7R1H475KT0A0S"),
 }
 
 
@@ -1192,7 +1200,7 @@ def build(lib: Library) -> Schematic:
     sch.power(u, "6", "+5V")
     sch.power(u, "8", "GND")
     sch.nc(u, "10")  # open for the shortest overcurrent blanking
-    direct = cap("4.7uF/50V", 30.48, 360.68)
+    direct = cap("4.7uF/50V", 30.48, 360.68, package="soft")
     sch.label_at(*direct.pos(1), "VBUS", 90)
     for x, rail, a, b, signal in (
             (129.54, "UV_MID", "196k", "150k", "IN_UV"),
@@ -1232,12 +1240,12 @@ def build(lib: Library) -> Schematic:
         sch.wire(damping.pos(2), (x, 368.3))
     sch.wire((419.1, 368.3), (444.5, 368.3))
     sch.label_at(419.1, 368.3, "USB_DAMP", 180)
-    dc = cap("4.7uF/50V", 444.5, 375.92)
+    dc = cap("4.7uF/50V", 444.5, 375.92, package="soft")
     sch.wire((444.5, 368.3), dc.pos(1))
     # Keep both midpoints floating so a single capacitor short leaves a DC block.
     for first, second, name in (
-            (direct, cap("4.7uF/50V", 30.48, 375.92), "IN_PAIR"),
-            (dc, cap("4.7uF/50V", 444.5, 388.62), "DAMP_PAIR")):
+            (direct, cap("4.7uF/50V", 30.48, 375.92, package="soft"), "IN_PAIR"),
+            (dc, cap("4.7uF/50V", 444.5, 388.62, package="soft"), "DAMP_PAIR")):
         sch.wire(first.pos(2), second.pos(1))
         sch.label_at(*second.pos(1), name, 180)
         sch.power_at(*second.pos(2), "GND", (0, 1))

@@ -13212,7 +13212,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C98192"
+		(property "LCSC" "C49296963"
 			(at 444.5 388.62 0)
 			(hide yes)
 			(show_name no)
@@ -13223,7 +13223,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL21A475KBQNNNE"
+		(property "MPN" "C2012X7R1H475KT0A0S"
 			(at 444.5 388.62 0)
 			(hide yes)
 			(show_name no)
@@ -15182,7 +15182,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C98192"
+		(property "LCSC" "C49296963"
 			(at 30.48 375.92 0)
 			(hide yes)
 			(show_name no)
@@ -15193,7 +15193,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL21A475KBQNNNE"
+		(property "MPN" "C2012X7R1H475KT0A0S"
 			(at 30.48 375.92 0)
 			(hide yes)
 			(show_name no)
@@ -15721,7 +15721,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C98192"
+		(property "LCSC" "C49296963"
 			(at 444.5 375.92 0)
 			(hide yes)
 			(show_name no)
@@ -15732,7 +15732,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL21A475KBQNNNE"
+		(property "MPN" "C2012X7R1H475KT0A0S"
 			(at 444.5 375.92 0)
 			(hide yes)
 			(show_name no)
@@ -16131,7 +16131,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C98192"
+		(property "LCSC" "C49296963"
 			(at 30.48 360.68 0)
 			(hide yes)
 			(show_name no)
@@ -16142,7 +16142,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL21A475KBQNNNE"
+		(property "MPN" "C2012X7R1H475KT0A0S"
 			(at 30.48 360.68 0)
 			(hide yes)
 			(show_name no)
