@@ -145,8 +145,8 @@ grounded 5 V radar enable unless equivalent evidence already resolves this
 on that serial. A bridge at U13 pin 4 can prevent startup after soldering.
 P5a checks a different path. Use the same meter precautions above. With
 USB down and the rear facing you, TP26 is the 1 mm pad beside `REN`,
-0.7 mm right and 9.7 mm above TP3. Check TP26 to TP4 (`GND`) without
-pressing on R42 opposite TP4. Verify zero volts before each direction.
+0.7 mm right and 9.7 mm above TP3. Check TP26 to TP13 (`GND`, near the
+top edge; no part stands behind it). Verify zero volts before each direction.
 Record both settled readings in the serial notes. Stop both boards for
 review on a persistent link, uncertain contact or identification. Leave J6
 empty. Parallel paths prevent using 100 kΩ as a pass criterion.

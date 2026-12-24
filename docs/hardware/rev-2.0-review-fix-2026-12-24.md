@@ -6,18 +6,18 @@ finding of this run holds the design. Two assembled prototypes, supervised, as p
 **Recommended next step:** a new pre-order check of the board on `main`, then the order. The frozen order files of 23
 December cannot be relied on any more: their USB protector (U1) has no free stock at JLCPCB.
 
-**Decisions Norman still has to make for this board: none.**
+**Decisions needed from Norman now: none.** [Two questions](#questions-for-the-next-pre-order-check) wait for that check, before any order.
 
 ## What changed
 
 | # | Asked for | Result |
 | --- | --- | --- |
-| 1 | Bypass diode that leaks less when warm (D6) | **Done.** Nexperia PMEG3020EP. It leaks about two fifths as much. The critical diode temperature for a hot restart rises from about 54 to 67 °C |
+| 1 | Bypass diode that leaks less when warm (D6) | **Done.** Nexperia PMEG3020EP. It leaks about two fifths as much, so a warm restart is less risky. The risk is not gone, see below |
 | 2 | Second ground via at the converter (U2) | **Done** |
 | 3 | Resistors in both radar data lines | **Done.** 330 Ω each (R51, R52), 2 mm from the processor |
-| 4 | One bend must not crack both input capacitors of a pair | **Done by a better part, not by moving them.** TDK type, sold as crack-resistant. TDK itself does not confirm that yet |
+| 4 | One bend must not crack both input capacitors of a pair | **Made less likely, not impossible.** The pairs stay where they are, with capacitors of a TDK type that search results call crack-resistant. We could not open TDK's own page to confirm it |
 | 5 | Parts around the USB breaker (U15) as TI asks | **Done, except one.** No separate 100 nF at its input: a single cracked one would short the USB port |
-| 6 | JLCPCB basic parts for four small capacitors | **Done** (C34, C37, C39, C43). Two parts with an extra fee fewer |
+| 6 | JLCPCB basic parts for four small capacitors | **Done** (C34, C37, C39, C43). Two parts with an extra fee fewer; item 4 adds one again |
 | 7 | Capacitors closer to processor, display and microphone | **Done, except one.** No ground track over the bridge to the sensors: it would carry heat to them |
 | 8 | Small tidying | **Done where it helps.** Test pads for 5 V and reset on the back, silkscreen kept inside the edge, doubled track pieces removed |
 | + | USB protector out of stock (U1) | **Done.** TI's automotive version, C915089, same copper |
@@ -28,15 +28,22 @@ Four parts and two test pads are new, 15 parts moved, 10 have a new number. The 
 
 ## What to know
 
-- **D6 can still cost a processor module.** Nexperia gives no maximum for the leakage of a hot diode, and nobody has measured its temperature in
-  the closed case. So a warm closed unit still cools down before it is plugged in again.
-- **The reset chip (U16) gives more current than TI recommends for about 3 µs** whenever it resets the processor: 10 mA, recommended 5 mA, allowed 20 mA.
-- **Order day:** U6 (191 in stock), the two buttons (210) and U5 had less stock than JLCPCB had already promised to others. An assembly order may or may not
-  get them; that shows only in the order form.
+- **A warm restart can still destroy the processor module, and perhaps the display, of one or both units.** Nexperia gives no maximum for the leakage of a
+  hot diode (D6), and nobody has measured its temperature in the closed case. So a warm closed unit cools down before it is plugged in again. A power cut is the gap in that rule: it restarts
+  both units by itself. If the mains fails, pull the plugs before it returns.
+- **The reset chip (U16) carries more current than TI recommends for about 3 µs** whenever it resets the processor: 10 mA, where TI recommends at most 5 mA. The limit beyond which TI expects damage is 20 mA.
+- **Order day:** U6 (191 in stock), the two buttons (210) and U5. As we read JLCPCB's page, nothing of them is left after the advance orders of others. Whether an assembly order still
+  gets them shows only in the order form.
 - **Look at U1 in the placement preview.** JLCPCB draws the new part turned by a quarter. Its single pin must point to the USB socket.
-- **Firmware, not touched:** many 3 A USB-C chargers could lock a unit out until it is replugged. This was already on the list as the next firmware task; the
+- **Firmware, not touched:** with many 3 A USB-C chargers a unit could stop measuring until it is replugged or RESET is pressed. Nothing is damaged. This was already the next firmware task; the
   [appendix](#firmware-findings-not-touched) has the cause in the code. Settle it before a unit runs unattended.
 - **Nothing was measured.** No board of this revision exists. The case program did not run; the clearances to the case were calculated separately.
+
+## Questions for the next pre-order check
+
+1. **D6:** does Norman accept, for the two supervised prototypes, that a warm restart can still cost the module and perhaps the display of one or both? *Recommended: yes.* The diode is the
+   better one of three on this land, the cooling rule covers every restart by hand, and the check in the closed case shows how warm it gets. A no means a redesign of that corner.
+2. **Assembly remark:** add [two sentences](#sentences-for-the-assembly-remark), one on when the microphone passes its X-ray, one on picking up the pressure sensor? *Recommended: yes, together with F19.*
 
 ## Before and after
 
@@ -93,10 +100,10 @@ Drawn to scale from the board files, always seen from the front. Left the start 
 
 | Question | Result | Limit |
 | --- | --- | --- |
-| Peak through U16 or SW1 at the highest 3.3 V | 10.4 mA, above 5 mA for about 3 µs | U16 20 mA absolute, **5 mA recommended**; SW1 50 mA |
+| Peak through U16 or SW1 at the highest 3.3 V | 10.4 mA, above 5 mA for about 3 µs | U16 20 mA absolute maximum, **5 mA recommended**; SW1 50 mA |
 | EN while held low | 0.13 V, at most 0.40 V | low below 0.75 V |
 | Release | 0.10 to 0.18 ms after U16, which holds for 130 to 270 ms | supply stable for 50 µs before |
-| Falling supply | reset 7 to 9 µs later than without the parts, 74 to 116 µs with 100 nF | flash needs 2.7 V |
+| Falling supply, five cases | reset 7 to 9 µs later than without the parts, up to 20 µs with the weakest U16 TI allows; 74 to 116 µs with 100 nF | flash needs 2.7 V. The supply is below it for 0 to 30 µs before the reset, without the parts 0 to 22 µs. **Not fully covered, before or now** |
 
 Full table, conditions and script: [reset line](../research/rev-2.0-recovery.md#reset-line--24-december-2026).
 
@@ -104,9 +111,11 @@ Full table, conditions and script: [reset line](../research/rev-2.0-recovery.md#
 
 - **Proven:** TDK's catalogue "soft termination" (February 2023) lists C2012X7R1H475K125AE as the crack-resistant part of this value. It also says that the item description on the label differs from the part
   number in the last five digits.
-- **Not proven:** that KT0A0S is the label name of that part. TDK's product page and two distributors say so in search extracts only; the pages refuse automatic requests, and the PDF at JLCPCB's record is
-  TDK's general series.
-- **If it is an ordinary part:** value, voltage and land stay right, only the added safety is missing. It is one line to read in a browser on order day ([steps](ordering.md#revision-20)).
+- **Not proven:** that KT0A0S is the label name of that part. Everything that says so was seen as a search extract only, because the pages refuse automatic requests:
+  [TDK's product page](https://product.tdk.com/en/search/capacitor/ceramic/mlcc/info?part_no=C2012X7R1H475K125AE), [Digi-Key](https://www.digikey.com/en/products/detail/tdk-corporation/C2012X7R1H475K125AE/10413500) and
+  [TTI](https://www.tti.com/content/ttiinc/en/apps/part-detail.html?partsNumber=C2012X7R1H475K125AE&mfgShortname=TDK). TDK sheets at Farnell show the pattern: a sibling with soft termination is called ...KT\*\*\*S, the
+  [ordinary part](https://www.farnell.com/datasheets/3245647.pdf) of our value ...KT\*\*\*\*. The PDF at JLCPCB's record is TDK's general series.
+- **If it is an ordinary part:** value, voltage and land stay right, only the added safety is missing. It is one line to read in a browser before the next freeze ([step](ordering.md#revision-20)).
 
 ## Checks
 
@@ -167,6 +176,7 @@ many faults these reviewers would have missed. All agents ran on the session's m
 | 2 | New U1, no C48 or R53 | order files (blind) 0/2/6, red team 0/0/6, verifier for six B findings of round 1 |
 | 3 | New U1, **C48 = 100 nF**, R53 | circuit (blind) 0/1/5, layout (blind) 0/2/4, red team 0/1/7 |
 | Last, one reviewer | New U1, **C48 = 10 nF**, R53, new test steps | 0/0/7, and a verdict on three open B findings |
+| Dispositions, one reviewer | The present board, all findings, this report | no hold; seven objections, 17 errors in texts |
 
 The blind circuit and layout reviewers of round 3 never saw 10 nF. The last reviewer compared both exports: only C48's value and number differ, copper and Gerbers are identical.
 
@@ -179,40 +189,55 @@ The blind circuit and layout reviewers of round 3 never saw 10 nF. The last revi
 | 100 nF resets too late in a steep collapse | red team 3 B1 | confirmed by own calculation | Closed: 10 nF |
 | Reset chip above its recommended current | own calculation, circuit 3 C2 | confirmed, below the maximum | Closed: known when Norman approved R53. 680 Ω would avoid it for 6 µs more delay |
 | Two via holes at C25 0.45 mm apart, own rule 0.50 | red team 1 C1 | confirmed | Closed: `7adb519` |
-| D6 in a hot start | F65 | reduced, not removed | Test on prototype, before unattended use; cool-down rule stays |
-| USB source change locks a unit out (firmware) | circuit 1 B1 | confirmed, B, worse than stated | Firmware task, before unattended use |
-| Brownout history never works (firmware) | circuit 3 B1 | confirmed, C | Firmware task, before unattended use |
-| Breaker may latch off at a very short contact gap | circuit 1 B2 | confirmed as a mechanism, B; replugging clears it | Defer: 2.2 nF at U15 pin 10 in the next revision |
-| Humidity sensor reads warm | layout 1 B3, layout 3 B2 | confirmed, C; 0.4 to 1.1 K estimated, not 0.5 to 4 K | Test on prototype: leave the closed unit off for two hours, note the first temperature after switching on and record two hours. The rise is its own heat |
-| Antenna over the base board, two screws 3 mm away | layout 1 B1, layout 3 B1 | confirmed as a deviation, C | Closed on Norman's word (F45); signal strength is measured in bring-up step 8 |
-| J1's and J5's leads may stand 0.10 mm high | assembly B1 | confirmed as a drawing fact, C | Check at order as planned; bring-up already tests the plug both ways round |
-| Microphone, X-ray without pass criterion | footprints B1, assembly B2 | confirmed, B | Open: F19, dropped with item 9. Wording below |
+| D6 in a hot start | F65 | reduced, not removed | Test on prototype (bring-up, item 6 for unattended use), cooling rule until then. Norman's acceptance is asked for in the next pre-order check |
+| D6 lets the output stand more than 0.3 V above the input at switch-off, in the cold | own calculation | 326 mV at 0 °C with 40 mV added, before 300 mV; without the added 40 mV 286 mV. TI recommends 300 mV at most and warns of "unpredictable behavior, and in extreme cases, possible device damage" (SLUSEA4D p. 39) | Defer. TI itself recommends such a diode. Reopen if the 3.3 V leaves its band or the converter fails after unplugging |
+| USB source change locks a unit out (firmware) | circuit 1 B1 | confirmed, B, worse than stated; loss of function only | Test on prototype (bring-up step 7), firmware change before unattended use. **Not yet in the page's list for unattended use:** line below |
+| Brownout history never works (firmware) | circuit 3 B1 | confirmed, C | Defer. Reopen if a unit keeps restarting on its own charger |
+| Breaker may latch off at a very short contact gap | circuit 1 B2 | confirmed as a mechanism, B; replugging clears it | Defer: 2.2 nF at U15 pin 10 in the next revision. Reopen at any latch in normal use, as the bring-up page says |
+| Humidity sensor reads warm | layout 1 B3, layout 3 B2 | confirmed, C. Estimates from 0.4 to 1.1 K up to 1.0 to 4.1 K with an LD2412; nobody has settled which is right | Test on prototype. **The bring-up page has no such test yet:** line below |
+| Antenna over the base board, two screws 3 mm away | layout 1 B1, layout 3 B1 | confirmed as a deviation, C | No change now, on Norman's word (F45). Test on prototype: signal strength, bring-up step 8. Nylon screws are the cheap remedy; if they are not enough, a new board is |
+| J1's and J5's leads may stand 0.10 mm high | assembly B1 | confirmed as a drawing fact, C | Check at order as planned (record of all 24 joints of J5), look on receipt; for J1 the plug both ways round |
+| Microphone, X-ray without pass criterion | footprints B1, assembly B2 | confirmed, B | Check at order: hold the two pictures against the sentence below, whether or not the remark carries it (F19, dropped with item 9) |
 | Microphone, less solder paste than the maker's pattern | the same | rejected | Closed: same amount as the maker's thinner stencil; its gaps are usual |
-| Pressure sensor's pick-up not described in full | order files B2 | confirmed as an omission, C | Open: wording below. The proposed "vacuum on the rim" would be wrong |
+| Pressure sensor's pick-up not described in full | order files B2 | confirmed as an omission, C | Defer: optional sentence below. The proposed "vacuum on the rim" would be wrong. Reopen if a sensor is dead or far off |
 | Tabs, no instruction on their removal | assembly B3 | rejected | Closed: in `ordering.md`, which that reviewer did not have |
 | Rail width not given | parts list B3, order files B1 | known, F25 | Check at order, production file |
 | CO₂ sensor from an old lot | parts list B2 | known, F08 | Check at order |
 | Thin stock, U15 said to be at 0 | parts list B1, red team 1 B1 | stock confirmed; U15 rejected: 6,710 at JLCPCB, the index was out of date | Check at order |
 
-**Two sentences for the assembly remark, not added** because the wording tasks were dropped. Worth taking up with F19 before the order:
+An independent reviewer then judged these dispositions and this report. **No hold.** It objected to seven labels or gates, named the missing row on the 0.3 V, and found 17 errors in the texts; all are corrected
+above, except two lines that belong to pages outside this run's order:
+
+- Bring-up page, list for unattended use: "The USB source is judged by three readings in a row and the history clears after ten quiet minutes; checked on this unit."
+- Bring-up page, step 8: "Leave the closed unit off for two hours, note the first temperature after switching on, record two hours. The rise is its own heat. Switch the second unit on briefly at the end to see whether the room
+  drifted. Repeat with the radar that will be fitted. Above about 0.5 K: correct it in software and recalculate the humidity."
+
+Its advice to drop routine steps was followed where this run had added them: the TP33 readings are for fault finding only, the look at C48, the note on D6's lands and U1's moisture note are gone. The older meter check of both buttons stays.
+
+#### Sentences for the assembly remark
+
+Not added, because the wording tasks were dropped:
 
 - "U11 passes if the solder ring is closed all round (voids are fine, no gap right through the ring), the sound hole is free of solder and no pads are bridged. If not, tell us before any rework."
 - "U8: pick on the closed middle of the lid with a small nozzle, not over the two port holes 0.47 and 0.64 mm from the centre; low acceleration at pick-up and placing." (Bosch HS000-00 p. 18, DS004-13 p. 68)
 
-**C findings left as they are,** none a fault: 0.15 mm neck and a second path in the CO₂ sensor's supply; `MIC_SCK` outermost at the bottom edge, outside the ground pour; a ground track 0.30 mm from a slot at x 100; USB
+**C findings left as they are,** none a fault, the full lists are in the run folder: 0.15 mm neck and a second path in the CO₂ sensor's supply; `MIC_SCK` outermost at the bottom edge, outside the ground pour; a ground track 0.30 mm from a slot at x 100; USB
 without series resistors; three signals without test pad; no designators printed; vias open in 17 test pads; C1, C2, C5 and C35 "not recommended for new designs" (alternative C602037); the remark says buttons overhang "up to 0.7 mm", the
-drawing gives 0.15, and "16 contacts" of J1, which has 12 openings; the display window sits 0.5 mm off (case); no firmware reads a radar yet; an interrupted update trial counts as failed (`firmware/components/ota/src/ota.cpp:285-293`).
+drawing gives 0.15, and "16 contacts" of J1, which has 12 openings; the display window sits 0.5 mm off (case); a unit that only ever sees a USB-A charger cannot be set up; the X-ray of every board is not a published standard service and the
+shielding bag is a paid extra; the microphone is at its end of life; no page tells the owner to keep solvents away from the open sensors; no firmware reads a radar yet; an interrupted update trial counts as failed (`firmware/components/ota/src/ota.cpp:285-293`).
 
 ### Firmware findings, not touched
 
 **1. Lockout after changes of the USB source.** Part of the known task "source detection by three readings".
 
 - `firmware/components/board/include/board/source_current.h:141-153` and `firmware/components/board/src/board.cpp:200-202`: one 10 ms reading outside the present class switches the loads off and restarts.
-  A 3 A charger's unanswered USB PD messages can cause such a reading. With five or more offers the simulation lost power in the first seconds in nearly every start.
+  A 3 A charger's unanswered USB PD messages can cause such a reading. In the simulation nearly every start with a charger of five or more offers lost power in the first seconds; with seven offers 93 % then waited for ever.
 - `source_current.h:99-107` with `board.cpp:221`: the second such event at any later time gives `Lockout`. The history never clears while the unit runs.
 - `firmware/main/main.cpp:562-577` and `:501-505`: the waits after a lockout, and in "setup only" with Wi-Fi configured, have no way out but the button or replugging.
-- **What helped in the simulation:** keep the settled class until three readings in a row disagree (`firmware/components/board/src/source_current.cpp:73-78`, one unknown reading resets it now). Then clear the history after about ten quiet minutes.
-  **Do not** simply restart from the waiting loops: in `Lockout` that repeats every six seconds.
+- `firmware/main/main.cpp:562-565`: a first start that sees too low a class never looks again.
+- **What cured it in the simulation:** keep the settled class until three readings in a row disagree (`firmware/components/board/src/source_current.cpp:73-78`, one unknown reading resets it now).
+- **Judged necessary too, not simulated:** clear the history after about ten quiet minutes; keep judging the source after a restricted first start; leave "setup only" when the source allows normal use.
+- **Do not** simply restart from the waiting loops: in `Lockout` that repeats every six seconds.
 - Calculated from published message timings, not measured. Test: a USB PD charger of 45 W or more, five starts, read `cc_startup_min_mv` and `previous_cc_withdrawal`.
 
 **2. The brownout record never takes effect.** `board.cpp:221-222`, `source_current.h:37-54`: U16 resets the processor before its own detector acts, which reads as a power-on and clears the record. With a weak source the unit restarts again and again
@@ -227,7 +252,26 @@ without saying why. Smallest answer: say in code and texts that this case is not
 - Whether an assembly order may use stock promised to advance orders.
 - The case program on the new board.
 - How many faults the reviewers of this run would miss: no calibration.
-- Compared with a pre-order check there was no decision audit, no analyser run and only one footprint review. This run gives no verdict on ordering.
+- Compared with a pre-order check there was no decision audit, only one full footprint review, and of the analysers only the thermal and EMC tools the layout reviewers ran themselves. This run gives no verdict on ordering.
+
+## Stock on 24 December
+
+JLCPCB's own records, about 17:45.
+
+| Part | In stock | Left after advance orders |
+| --- | ---: | ---: |
+| U6 (C3659362) | 191 | 0 (6 short) |
+| SW1, SW2 (C127481) | 210 | 0 (689 short) |
+| U1 of the frozen set (C1855726) | 255 | 0 (3,613 short) |
+| U5 (C5221601) | 3,575 | 0 (360 short) |
+| J5 (C3249999) | 946 | 945 |
+| U4 (C5366877) | 2,887 | 1,070 |
+| R42 (C25869) | 1,174 | 1,141 |
+| U7 (C3659325) | 1,326 | 1,253 |
+| U1 (C915089) | 1,821 | 1,491 |
+| U3 (C5151474) | 5,264 | 2,663 |
+| C42, C45 to C47 (C49296963) | 3,998 | 3,998 |
+| U15 (C2864845) | 6,710 | 6,279 |
 
 ## Commits
 

@@ -13,7 +13,7 @@ and left the choice to the requesting agent, which chose 10 nF.
 - **Reason and evidence:** EN was 50 mm of track without a capacitor, which Espressif's circuit has; nothing showed a fault. A capacitor
   alone would send more than U16's 20 mA maximum through it at every switch-off, so R53 limits the pulse to 10.4 mA. That is
   **above the 5 mA TI recommends**, for about 3 µs at a time.
-- **Why not 100 nF:** when the 3.3 V supply collapses steeply, the processor and its flash would run on for 67 to 138 µs below the
+- **Why not 100 nF:** when the 3.3 V supply collapses steeply, the processor and its flash would run on for up to 138 µs below the
   flash's 2.7 V, against 0 to 22 µs without a capacitor. With 10 nF it is 0 to 30 µs, all in the five cases calculated; a slower U16 adds to each
   ([values](research/rev-2.0-recovery.md#reset-line--24-december-2026)). The processor's own brownout detector does not cover the gap: it
   looks only about every 280 µs.
@@ -75,14 +75,16 @@ Engineering decision within Norman's request above. Replaces the
 The frozen order files of 23 December still carry PMEG3050EP, with the rules of that decision.
 
 - **Decision:** D6 becomes Nexperia PMEG3020EP (C513108), same land, same direction. A closed warm unit still cools down
-  before a restart until it has passed the heat check (item 6 of the [list](hardware/rev-2.0-bring-up.md#before-unattended-use)).
+  before a restart until it has passed the heat check and Norman has accepted the risk left
+  (item 6 of the [list](hardware/rev-2.0-bring-up.md#before-unattended-use)). **Not an accepted risk yet:** Norman has not been asked.
 - **Reason and evidence:** by its typical curves it leaks about two fifths of the old part when warm. In a hot start the
   3.3 V rail passes 3.6 V at about 67 °C at D6 instead of 54 °C with three times the typical leakage, and at 49 instead of
   37 °C with ten times. The price is 26 mV more output above input at switch-off: 286 mV at 0 °C, 326 mV with 40 mV added,
   where TI recommends at most 300 mV. PMEG4050EP leaks least but passes 300 mV in every case.
   [Table](research/rev-2.0-recovery.md#leakage-reset-and-normal-operation). Calculated, not measured.
 - **Risk left:** the maker gives no maximum for the leakage when hot, and nobody has measured D6's temperature in the closed
-  case. A part far worse than typical could still damage the processor module in a hot start.
+  case. A part far worse than typical could still damage the processor module, and perhaps the display, in a hot start. One
+  power cut restarts both units at once.
 - **Depends on:** R3 and R4 at 470 and 150 Ω, the reset hold of U16 (up to 0.27 s), typical curves.
 - **Revisit if:** the chip runs more than 15 °C above the room in the closed case, TP2 exceeds 3.40 V, a unit restarts for no
   known reason, or U2's maker names 300 mV a hard limit.

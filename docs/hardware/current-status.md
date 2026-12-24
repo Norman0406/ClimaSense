@@ -15,9 +15,10 @@ simple, cheap or cosmetic from the check's list, board only.
 - **What changed:** D6 leaks less when warm, U1 has a new number, four input capacitors are of TDK's crack-resistant
   type as far as search results show, three small resistors, one capacitor and two test pads were added, and 15 parts
   moved, most of them closer to the pins they serve. 148 parts and 56 parts list lines instead of 142 and 55.
-- **On order day look at these first:** U6 (191 in stock), SW1 and SW2 (210) and U5 (3,575) had less stock than
-  JLCPCB had promised to advance orders ([list](ordering.md#revision-20)).
-- **Recommended next:** a pre-order check of the board on `main`, then the order. No decision by Norman is open.
+- **On order day look at these first:** U6 (191 in stock), SW1 and SW2 (210) and U5 (3,575). JLCPCB's page showed
+  nothing left of them after advance orders ([list](ordering.md#revision-20)).
+- **Recommended next:** a pre-order check of the board on `main`, then the order. That check asks Norman
+  [two questions](rev-2.0-review-fix-2026-12-24.md#questions-for-the-next-pre-order-check): the risk D6 still leaves, and two sentences for the assembly remark.
 - The case program did not run on the new board, and its list of low parts is out of date. By separate
   calculation every moved part clears the committed case.
 

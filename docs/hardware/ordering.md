@@ -150,17 +150,9 @@ Use `fetch_jlc.py` during the authorized review to request current drawings for 
   | SW1, SW2, push buttons (C127481) | 210 | **0** (689 short) |
   | U1 of the frozen set (C1855726) | 255 | **0** (3,613 short) |
   | U5, humidity sensor (C5221601) | 3,575 | **0** (360 short) |
-  | J5, ribbon socket (C3249999) | 946 | 945 |
-  | R42, 1.65 kΩ (C25869) | 1,174 | 1,141 |
-  | U7, gas sensor (C3659325) | 1,326 | 1,253 |
-  | U1 (C915089) | 1,821 | 1,491 |
-  | U4, processor module (C5366877) | 2,887 | 1,070 |
-  | C42, C45 to C47 (C49296963) | 3,998 | 3,998 |
-  | U3, sensor regulator (C5151474) | 5,264 | 2,663 |
-  | U15, input breaker (C2864845) | 6,710 | 6,279 |
 
-- **C42, C45, C46, C47:** open TDK's product page of C2012X7R1H475K125AE in a browser and read the line "TDK Item Description". If it names C2012X7R1H475KT…S, the ordered part is TDK's crack-resistant type. If not, the part still fits and works; only that benefit is missing ([register](rev-2.0-system.md#board-changes-after-the-pre-order-check--24-december-2026)).
-- **U1 is moisture level 2** (C1855726 was level 1), like the switches U13 to U15: a year out of the sealed bag. JLCPCB's standard handling covers it.
+  All others had more than 900 left ([figures](rev-2.0-review-fix-2026-12-24.md#stock-on-24-december)).
+- **Before the next freeze, not on order day:** whether C49296963 (C42, C45 to C47) is TDK's crack-resistant type. Open TDK's product page of C2012X7R1H475K125AE in a browser and read the line "TDK Item Description": C2012X7R1H475KT…S means yes. If not, the part still fits and works; only that benefit is missing ([register](rev-2.0-system.md#board-changes-after-the-pre-order-check--24-december-2026)).
 
 **Capacitor identity.** Compare every capacitor row directly with the frozen BOM, including the two 100 nF USB input bypasses C34 and C37 and soft-start capacitor C39. Stop on a mismatch pending review of fit, voltage, dielectric and effective capacitance. Check the series pairs C42/C46 and C45/C47 separately. Since 2026-12-24 the ten numbers are C45783 CL21A226MAQNNNE, C96446 CL10A106MA8NRNC, C98192 CL21A475KBQNNNE (C4, C9, C26 and C44), C49296963 C2012X7R1H475KT0A0S (TDK, 4.7 µF 50 V X7R 0805: C42, C45, C46 and C47; chosen as TDK's crack-resistant type, which TDK's own documents read so far do not confirm), C1525 CL05B104KO5NNNC, C52923 CL05A105KA5NQNC, C15849 CL10A105KB8NNNC, C1779 CL21A475KAQNNNE, C307331 CL05B104KB54PNC (C34 and C37), C15195 CL05B103KB5NNNC (C39, C43 and C48). The frozen set has nine: C98192 at the four series capacitors too, C155422 CL05B104KA5NNNC and C318576 CL05B103KA5NNNC for the last two.
 
@@ -409,7 +401,7 @@ In addition to the table above (J3 and J4 do not exist on 2.0):
 | Part | What to look for |
 | --- | --- |
 | J1, USB connector (since 2026-12-11) | Its two pegs on the board's two 0.6 mm holes and its four shell legs in the slots. **The contact pads of JLCPCB's drawing do not lie on ours, and that is expected:** ours are HRO's, 1.14 mm long; JLCPCB's are 1.30 mm long, begin 0.12 mm further from the pegs and reach 0.28 mm further towards the board's middle. A J1 moved until the pads fit is 0.2 mm off its pegs |
-| D6, converter bypass (PMEG3020EP, C513108; C50603 in the frozen set) | Stripe toward the USB socket, on protected +5 V. The placement file says 90°. JLCPCB's drawing of C513108 has its two pads 0.24 mm closer to the middle than ours, on both sides alike: the part must sit centred. |
+| D6, converter bypass (PMEG3020EP, C513108; C50603 in the frozen set) | Stripe toward the USB socket, on protected +5 V. The placement file says 90° |
 | U16, reset supervisor below the buttons (C5218924) | Pin 1 upper right, two leads toward the buttons, single lead toward C7. The placement file says 90°. |
 | J5, display connector | Opening towards the sensors (right), pin 1 at the triangle at the lower end of its pad row |
 | SW1, SW2 | Alps SKRTLBE010 (C127481) pointing over the top edge. Three terminals and two frame pads, no pegs or holes. Reject the similar SKRTLAE010 |
