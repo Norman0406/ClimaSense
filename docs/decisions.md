@@ -12,12 +12,12 @@ and left the choice to the requesting agent, which chose 10 nF.
   is the net `RESET`. R6, U16, the buttons and the track's course stay.
 - **Reason and evidence:** EN was 50 mm of track without a capacitor, which Espressif's circuit has; nothing showed a fault. A capacitor
   alone would send more than U16's 20 mA maximum through it at every switch-off, so R53 limits the pulse to 10.4 mA. That is
-  **above the 5 mA TI recommends**, for at most 2.7 µs at a time.
+  **above the 5 mA TI recommends**, for about 3 µs at a time.
 - **Why not 100 nF:** when the 3.3 V supply collapses steeply, the processor and its flash would run on for 67 to 138 µs below the
-  flash's 2.7 V, against 0 to 22 µs without a capacitor. With 10 nF it is 0 to 30 µs
+  flash's 2.7 V, against 0 to 22 µs without a capacitor. With 10 nF it is 0 to 30 µs, all in the five cases calculated; a slower U16 adds to each
   ([values](research/rev-2.0-recovery.md#reset-line--24-december-2026)). The processor's own brownout detector does not cover the gap: it
   looks only about every 280 µs.
-- **Price:** the reset takes hold 7 to 9 µs later than without the parts, and the line is filtered ten times less than with 100 nF.
+- **Price:** the reset takes hold 7 to 9 µs later than without the parts (up to 20 µs with the weakest U16 TI allows), and the line is filtered ten times less than with 100 nF.
 - **Other alternatives:** the capacitor alone (over U16's maximum), neither part (line stays open to interference), Espressif's 1 µF (made
   for boards without a supervisor).
 - **Depends on:** U16 as fitted, calculated values.
