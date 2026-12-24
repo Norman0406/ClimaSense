@@ -295,6 +295,8 @@ NAME_SIZE = SILK_TEXT
 # second pre-order check). A piece of outline shorter than its own width is left out: it would
 # print as a dot.
 SILK_TO_PAD = 0.15
+# The footprints' outlines end this far inside the board's edge (clip_silk_to_board, 2026-12-24, F17).
+SILK_TO_EDGE = 0.1
 # C11's outline gives way to the SGP41's (U7) beside it, by KiCad's 0.1 mm between silkscreen
 # items (m_SilkClearance below); until 2026-12-08 both kept their library's 0.12 mm lines for it.
 SILK_YIELDS = {"C11": ("U7",)}
@@ -1861,7 +1863,7 @@ CORNER = (
                  (0.2, ((31.55, 20.4), (31.55, 22.3))))),
     # EN: from a via inside the module by pin 3, under the module and up on the top layer to the
     # reset switch, crossing the band (the router joins pin 3 to R6 beside it)
-    dict(net="EN", pads=("U4.3", "SW1.2", "U16.2"), vias=((_LOW[3], _LOW_VIA), (28.0, 12.8)),
+    dict(net="EN", pads=("U4.3", "SW1.2", "U16.2", "TP33.1"), vias=((_LOW[3], _LOW_VIA), (28.0, 12.8)),
          tracks=((0.2, ((_LOW[3], _LOW_PAD), (_LOW[3], _LOW_VIA))),
                  # The turn is 16.6 - 14.5 mm to the right of the pin row, off the router grid.
                  (0.2, ((_LOW[3], _LOW_VIA), (_LOW[3], 16.6), (round(_LOW[3] + 2.1, 2), 14.5), (26.3, 14.5), (28.0, 12.8)), "bottom"),
@@ -2308,6 +2310,10 @@ TP_LABELS.update({"TP27": ("SH2", "right"), "TP28": ("R5V", "above")})
 PLACEMENT.update({"TP29": (60.7, 25.34, 0), "TP30": (60.9, 22.807886, 0)})
 BACK_SIDE = BACK_SIDE | {"TP29", "TP30"}
 TP_LABELS.update({"TP29": ("SNS", "left"), "TP30": ("GND", "right")})
+# 5 V behind the USB breaker and the module's reset line, each on its own line's bottom track (2026-12-24, F32).
+PLACEMENT.update({"TP32": (42.7, 19.5, 0), "TP33": (24.0, 14.5, 0)})
+BACK_SIDE = BACK_SIDE | {"TP32", "TP33"}
+TP_LABELS.update({"TP32": ("5V", "left"), "TP33": ("EN", "above")})
 TP_LABELS.update({"TP31": ("3VF", "below", (0.9, 0.0))})      # the display converter's 3.3 V behind the fuse F1 (2026-12-19;
                                                  # right of the pad stands C25's second ground via, 2026-12-24)
 
@@ -2921,7 +2927,7 @@ PREROUTED = PREROUTED + (
         (0.6, ((41.08,26.4),(41.08,27.5))),
         (0.4, ((41.08,27.5),(41.08,28.0),(42.53,29.45),(42.95,29.45),(42.95,31.50))),
         (0.3, ((41.3,26.4),(41.5,26.2),(41.5,24.65))),)),
-    dict(net="+5V", pads=("U15.6","C37.1","C1.1","U2.3","D5.1","C44.1","D6.1"),
+    dict(net="+5V", pads=("U15.6","C37.1","C1.1","U2.3","D5.1","C44.1","D6.1","TP32.1"),
          vias=((42.0,22.7),(42.7,17.1)), tracks=(
         (0.3, ((42.0,22.7),(42.0,26.2),(42.1,26.3))),           # through the OUT strip
         (0.5, ((42.1,26.3),(42.1,26.555),(42.745,27.2))),       # and into C44's land
@@ -3412,6 +3418,48 @@ def clear_silk(board):
             if g.GetClass() == "PCB_SHAPE" and g.GetLayer() in SILK_MASK and g.GetShape() == pcbnew.SHAPE_T_SEGMENT:
                 cut(fp, g, [ps for layer, ps in theirs if layer == g.GetLayer()],
                     board.GetDesignSettings().m_SilkClearance, "gives way to " + ", ".join(others))
+    return report
+
+
+def clip_silk_to_board(board):
+    """Cut the footprints' silkscreen lines SILK_TO_EDGE inside the board's outline (2026-12-24, F17): J1's
+    library outline follows the shell past the edge, where nothing can be printed. Lines only: no arc, ring or
+    mark comes near the edge, and one that does stops the build. Returns one line per change."""
+    report = []
+    inset = lambda g: FromMM(SILK_TO_EDGE) + g.GetWidth() // 2
+    for fp in board.GetFootprints():
+        for g in list(fp.GraphicalItems()):
+            if g.GetLayer() not in SILK_MASK or not isinstance(g, pcbnew.PCB_SHAPE):
+                continue
+            x0, y0, x1, y1 = (P(0, 0).x + inset(g), P(0, 0).y + inset(g), P(W, H).x - inset(g), P(W, H).y - inset(g))
+            box = g.GetBoundingBox()
+            half = g.GetWidth() // 2
+            if (box.GetLeft() + half >= x0 and box.GetTop() + half >= y0
+                    and box.GetRight() - half <= x1 and box.GetBottom() - half <= y1):
+                continue
+            if g.GetShape() != pcbnew.SHAPE_T_SEGMENT:
+                raise SystemExit(f"clip_silk_to_board: {fp.GetReference()} has a silkscreen shape at the board edge that is no line")
+            a, b = g.GetStart(), g.GetEnd()
+            t0, t1 = 0.0, 1.0                                 # Liang-Barsky against the inset rectangle
+            for p, q in ((a.x - b.x, a.x - x0), (b.x - a.x, x1 - a.x), (a.y - b.y, a.y - y0), (b.y - a.y, y1 - a.y)):
+                if p == 0:
+                    if q < 0:
+                        t0, t1 = 1.0, 0.0
+                elif p < 0:
+                    t0 = max(t0, q / p)
+                else:
+                    t1 = min(t1, q / p)
+            at = lambda t: VECTOR2I(int(round(a.x + (b.x - a.x) * t)), int(round(a.y + (b.y - a.y) * t)))
+            mm = lambda p: f"({pcbnew.ToMM(p.x) - ORIGIN[0]:.2f}, {pcbnew.ToMM(p.y) - ORIGIN[1]:.2f})"
+            was = f"{mm(a)}-{mm(b)}"
+            if (t1 - t0) * math.hypot(b.x - a.x, b.y - a.y) < g.GetWidth():
+                fp.Remove(g)
+                report.append(f"{fp.GetReference()}: line {was} left out (outside the board)")
+                continue
+            start, end = at(t0), at(t1)
+            g.SetStart(start)
+            g.SetEnd(end)
+            report.append(f"{fp.GetReference()}: line {was} cut to {mm(start)}-{mm(end)} (board edge)")
     return report
 
 
@@ -4493,7 +4541,7 @@ def main():
         box(pcbnew.Cmts_User, x0, y0, x1, y1)
 
     # --- the footprints' silkscreen kept off the pads (SILK_TO_PAD) ----------------------------
-    silk_changes = clear_silk(board)
+    silk_changes = clear_silk(board) + clip_silk_to_board(board)
     (HW / "build").mkdir(exist_ok=True)
     (HW / "build" / "silk.txt").write_text("\n".join(silk_changes) + "\n", encoding="utf-8")
     print(f"silkscreen: {len(silk_changes)} outline lines, rings and marks kept {SILK_TO_PAD} mm off the pads "
@@ -4502,7 +4550,7 @@ def main():
     # --- silkscreen labels ---------------------------------------------------
     # Reference designators are not printed (see above); these few labels are.
     for text, x, y, size, *angle in SILK_LABELS:
-        size = SILK_TEXT_MIN if text == "BOOT" else max(size, SILK_TEXT)
+        size = max(size, SILK_TEXT)
         label = pcbnew.PCB_TEXT(board)
         label.SetText(text)
         if angle:
@@ -4510,7 +4558,7 @@ def main():
         label.SetPosition(P(x, y))
         label.SetLayer(pcbnew.F_SilkS)
         label.SetTextSize(VECTOR2I(FromMM(size), FromMM(size)))
-        label.SetTextThickness(FromMM(SILK_LINE_MIN if text == "BOOT" else SILK_STROKE))
+        label.SetTextThickness(FromMM(SILK_STROKE))
         board.Add(label)
         LABEL_BOXES.append(text_box(label))
     for ref, (text, side, *nudge) in TP_LABELS.items():

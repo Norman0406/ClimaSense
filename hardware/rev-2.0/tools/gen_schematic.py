@@ -1113,7 +1113,7 @@ def build(lib: Library) -> Schematic:
     r_rlim = res("330k", 287.02, 233.68)                       # R28
     sch.label_at(*r_rlim.pos(1), "RADAR_ILIM", 180)
     sch.power_at(*r_rlim.pos(2), "GND", (0, 1))
-    cap_between("100nF/50V", 220.98, 220.98, "+5V")           # C34 (above 16 V since the direct-input design)
+    cap_between("100nF/50V", 215.9, 220.98, "+5V")            # C34 (above 16 V since the direct-input design)
     j_r = sch.add("climasense:HLK-LD2412_LD2410S", "J6", "HLK-LD2412 or HLK-LD2410S", 345.44, 226.06,
                   in_bom=False, ref_at=(-12.7, -14.61, "left"), value_at=(-12.7, -12.07, "left"))
     sch.label(j_r, "1", "RADAR_TX")
@@ -1300,6 +1300,14 @@ def build(lib: Library) -> Schematic:
     tp = sch.add("Connector:TestPoint", "TP31", "EPD_3V3F", 474.98, 119.38,
                  footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
     sch.label(tp, "1", "EPD_3V3F")
+    # 5 V behind the USB breaker and the module's reset line on back pads (2026-12-24, review-fix, F32):
+    # until then +5V was measured on a capacitor's land and EN on the reset switch's.
+    tp = sch.add("Connector:TestPoint", "TP32", "+5V", 490.22, 119.38,
+                 footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
+    sch.power(tp, "1", "+5V")
+    tp = sch.add("Connector:TestPoint", "TP33", "EN", 505.46, 119.38,
+                 footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
+    sch.label(tp, "1", "EN")
     return sch
 
 
