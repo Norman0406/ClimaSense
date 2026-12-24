@@ -146,8 +146,16 @@ means that D6 has to be hotter before its leakage lifts the rail over the module
   in that case with or without R54. A 0603 part would run at half or more of its 100 mW.
 - **The budget's −4 mA** is the corner of a screen: lowest input voltage, lowest efficiency, the other loads as budgeted and a display step nobody has measured.
   The 0.1 A fuse in the display's supply does not limit a short step. The display's real peak decides, see the [display example](rev-2.0-fuse-budget.md#verification-of-the-operating-combinations).
-- **Heat:** 50 mW in R54 and about 6 mW more in the converter. With a sheet model of the copper that is 0.02 to 0.09 °C at the humidity sensor, 0.6 to 1.1 °C at the
-  processor module and 1.3 to 1.8 °C at D6, which uses up that much of the 20 to 24 °C gained.
+- **Heat:** 50 mW in R54 and about 6 mW more in the converter, all the time. At the humidity sensor (U5) this is a constant shift on top of the self-heating it has anyway;
+  1 °C there reads about 3 % relative humidity too low. Two sources, and neither is a measurement of this board:
+
+  | Source | Rise at U5 from R54 | Limits |
+  | --- | ---: | --- |
+  | **Scaled from revision 1.0.** In its printed case, Wi-Fi power save off warmed the SHT45 by [0.37 °C](self-heating-compensation.md#badezimmer-in-its-printed-case-2026-12-05), on a free board by 0.11 °C | in the case 0.10 to 0.15 °C, or 0.16 to 0.21 °C with R54's place counted in; free board 0.03 to 0.08 °C | One run. The power of that step was not measured: 0.14 to 0.20 W from the data sheet's currents (71 to 78 mA receiving, 17 to 28 mA asleep). Another board, other slots, another case. R54 is nearer to the sensor than the processor, half as much again by the sheet model |
+  | **Sheet models of this board's copper,** two of them | open board 0.02 to 0.09 °C, closed case 0.3 to 0.4 °C, closed case with still air 0.9 to 1.0 °C | Everything hangs on the assumed heat transfer: 12 to 20, 6.6 and 4 W/m²K for both sides together. The scaled measurement fits 9 to 10 |
+
+  The same models give 1.3 to 5 °C at D6 (about 2 with the heat transfer that fits the measurement), which comes off the 20 to 24 °C gained, and 0.6 to 4 °C at the processor module (about 1.5).
+  To be measured on the first unit together with all other self-heating.
 - **After power is lost** the rail empties about four times faster through these resistors. A falling supply gets a little steeper: the [reset line's table](#reset-line--24-december-2026) includes it.
 
 `rev-2.0-recovery.py` calculates the fitted parts, `rev-2.0-recovery.py no-R54` the left column,

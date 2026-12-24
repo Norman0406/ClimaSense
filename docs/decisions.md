@@ -16,12 +16,15 @@ Norman approved one 220 Ω resistor from +3V3 to ground on the evening of 24 Dec
 - **Margin, no guarantee.** Calculated from typical curves, not measured, and Nexperia gives no maximum when hot. The cooling rule and the check in
   the closed case stay. **The risk left is not accepted yet:** Norman has not been asked.
 - **0805 instead of 0603:** R54 takes 50 mW, 60 mW at 3.6 V. That is under half of the larger part's 125 mW and more than half of the smaller one's 100 mW.
-- **Price:** about 11 mA more from the USB supply and 56 mW of heat, by calculation less than 0.1 °C at the humidity sensor. In a steep collapse of the supply the
+- **Price:** about 11 mA more from the USB supply and 56 mW of heat all the time. At the humidity sensor in the closed case that is 0.1 to 0.2 °C when scaled from a measurement on
+  revision 1.0, and 0.3 to 1 °C by models of this board: a constant shift on top of its present self-heating ([sources and limits](research/rev-2.0-recovery.md#standing-load-r54--24-december-2026)). In a steep collapse of the supply the
   module's flash runs up to 4 µs longer below its 2.7 V (0 to 32 µs in the cases calculated). At the lowest input voltage, with a 3.3 V radar and an assumed 500 mA display step, the
   input budget keeps 44 instead of 61 mA, and at a poorer efficiency it is 4 mA short instead of 13 mA over. The display's real step is unknown.
 - **Other alternatives:** D6 alone as changed the same day (the lower temperatures above); PMEG4050EP, which leaks least but passes TI's 300 mV in every case.
+- **Approved on a figure that was too low.** Norman had been told "less than 0.05 °C" at the humidity sensor. The requesting agent is correcting that with them and names a load that is on only
+  during reset as the alternative. Until Norman answers, R54 stands as approved and the alternative is not built.
 - **Depends on:** PMEG3020EP at D6, R3 and R4 at 470 and 150 Ω, the reset hold of U16, typical curves.
-- **Revisit if:** a point of the decision on D6 comes up, or the display's measured step does not fit the budget.
+- **Revisit if:** Norman prefers the switched load, a point of the decision on D6 comes up, the display's measured step does not fit the budget, or the humidity sensor's self-heating on the first unit is too large to correct.
 
 ## Rev 2.0 capacitor and resistor in the reset line on 24 December 2026
 
