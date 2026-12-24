@@ -837,6 +837,8 @@ reels, actual joints and safe first energy remain unverified.
   p.1. R6 normally limits sink current to 0.33 mA at 3.3 V. A bypass leaves
   no such limit for the open drain (±20 mA absolute) or RESET (50 mA rating).
   The actual fault current is unknown. Screen with RESET released.
+  Since 24 December 2026 R53 (330 Ω) limits both to 10.4 mA even with R6 bypassed,
+  but the module can then no longer be reset.
 - **Enable bridges.** [TPS25947](../../hardware/rev-2.0/build/reference/tps25947.pdf#page=7)
   pp.7, 10 and 39 and [TPS62932](../../hardware/rev-2.0/build/reference/tps62932.pdf#page=6)
   p.6. Nominal PGTH crossing 1.20 × 36.1/10 = 4.332 V before timing
@@ -3117,6 +3119,7 @@ What changed and why is in the [report](rev-2.0-review-fix-2026-12-24.md) and th
 | U11 ICS-43434 | DS-000069 v1.2 Fig. 12 | Supply capacitor beside pin 5 and the ground ring | C30 3.1 mm to pin 5 (6.5 before), 1.6 mm to the ring |
 | U1 TPD2E2U06QDCKRQ1 (C915089) | TI SLLSEJ9E against SLLSEG9C | Pins 1 and 2 the lines, 3 ground; package drawing DCK0003A 4220745/F with the same outline, lands and stencil; 5.5 V working voltage, 1.5 pF typical and 1.9 pF at most, 9.7 V at 1 A, 12.4 V at 5 A, 5.5 A and 75 W, ±25 / ±30 kV: all equal. Differences: moisture level 2 (260 °C, one year) instead of 1, human body model ±10 instead of ±4 kV, charged device ±1 instead of ±1.5 kV, storage to 150 instead of 155 °C | Same copper. JLCPCB draws this number a quarter turn otherwise: the placement file says 90 instead of 180 |
 | R51, R52, 330 Ω | radar manuals: 3.3 V serial, 115,200 baud | One in each line, 2.2 and 2.3 mm of track from U4's pins 16 and 17 | At most 10 mA into a module without supply. With 100 pF of line and input the edge takes about 0.07 µs, a bit 8.7 µs |
+| C48, 100 nF (C307331), and R53, 330 Ω (C25104) | TLV803E SLVSES2J pp. 6, 8, 9; ESP32-C6-WROOM-1 v1.4 pp. 16, 26, 27, 40 and Fig. 9-1, which has both places (capacitor at the button, resistor drawn as 0 Ω) | C48 0.4 mm below U4's pin 3, its ground via 0.8 mm from the land's centre. R53 divides the line: 36.6 mm `EN` to the module, 12.7 mm `RESET` to U16 and SW1 (one net of 49.7 mm before) | Peak 10.4 mA through U16, **above its recommended 5 mA for at most 27 µs**, below its 20 mA maximum. EN at most 0.40 V when held low against 0.75 V. Reset takes hold 48 to 75 µs later ([values](../research/rev-2.0-recovery.md#reset-line--24-december-2026)) |
 
 **Gaps after the move, in mm.** To the bottom edge: C42 5.9, C46 3.7, C45 and C47 1.9, R45 3.8, R46 1.8. To the socket's shell lands: C42 0.91, C46 1.25. Between C42 and C46 1.00. Each pair still has parallel axes, so one bend can load both of a pair; the [no-tab stretch](ordering.md) stays.
 

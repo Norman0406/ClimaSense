@@ -619,7 +619,7 @@ def build(lib: Library) -> Schematic:
     # seed; the board has been laid out anew since.
     sch.wire(n_en, (n_en[0] + 7.62, n_en[1]))
     sch.label_at(n_en[0] + 7.62, n_en[1], "EN", 0)
-    sch.label(sw_rst, "2", "EN")
+    sch.label(sw_rst, "2", "RESET")
     g1 = sw_rst.pos(1)
     sch.wire(g1, (g1[0], g1[1] + 3.81))
     sch.power_at(g1[0], g1[1] + 3.81, "GND", (0, 1))
@@ -1276,7 +1276,7 @@ def build(lib: Library) -> Schematic:
                     fields={"LCSC": "C5218924", "MPN": "TLV803EA30DBZR"})
     sch.power(reset, "3", "+3V3")
     sch.power(reset, "1", "GND")
-    sch.label(reset, "2", "EN")
+    sch.label(reset, "2", "RESET")
     # R47 damps the data edge at U11. R25 stays on the source side, TP14 on the MCU side.
     data = res("100R", 260.35, 313.69, horizontal=True)
     sch.label_at(*data.pos(1), "MIC_SD", 180)
@@ -1294,6 +1294,24 @@ def build(lib: Library) -> Schematic:
         r = res("330R", 345.44, y, horizontal=True)
         sch.label_at(*r.pos(1), net + "_MCU", 180)
         sch.label_at(*r.pos(2), net, 0)
+
+    # C48 and R53 (2026-12-24, layout review of the review-fix run): 100 nF from EN to ground beside the
+    # module's pin, because EN is 50 mm of track from there to the reset switch, and 330 ohm between that
+    # track and the parts that pull it low, U16 and SW1. Without R53 the capacitor would drive well over
+    # U16's 20 mA (TLV803E, SLVSES2J p. 6, absolute maximum) at every power-down; with it the pulse is at
+    # most 3.386 V / 327 ohm = 10.4 mA and passes the recommended 5 mA for under 30 us. EN is low at
+    # 0.11 V plus at most U16's 0.3 V, against the module's limit of 0.25 x VDD (0.75 V at 3.0 V). It rises
+    # to 0.75 x VDD in 1.0 to 1.5 ms after U16's 130 to 270 ms and falls to 0.25 x VDD in 50 to 75 us after
+    # U16's 50 us (docs/research/rev-2.0-reset.py). Espressif's reference circuit has this resistor's place
+    # (R2 beside SW1, module data sheet v1.4, figure 9-1, drawn as 0 ohm). 330 ohm is R9's part.
+    reset_cap = cap("100nF/50V", 71.12, 114.30)
+    sch.label_at(*reset_cap.pos(1), "EN", 90)
+    sch.power_at(*reset_cap.pos(2), "GND", (0, 1))
+    assert counters["C"] == 48
+    r = res("330R", 345.44, 264.16, horizontal=True)
+    sch.label_at(*r.pos(1), "EN", 180)
+    sch.label_at(*r.pos(2), "RESET", 0)
+    assert counters["R"] == 53
 
     # Local probe pair for the display switch current, separate from total booster input.
     tp = sch.add("Connector:TestPoint", "TP29", "EPD_RESE", 444.50, 119.38,

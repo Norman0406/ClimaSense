@@ -482,10 +482,13 @@
 <g data-pad="U14.6"><title>U14.6 +3V3</title><rect x="815.77" y="2028.15" width="22.95" height="15.30" rx="2" fill="#517482"/></g>
 <g data-pad="U14.7"><title>U14.7 GND</title><rect x="851.48" y="1961.85" width="51.00" height="81.60" rx="2" fill="#517482"/></g>
 <text x="867" y="1953" font-size="17" fill="#eef4f6" font-weight="bold">U14</text>
-<rect x="30" y="2190" width="1140" height="175" rx="10" fill="#133d49"/>
-<text x="50" y="2222" font-size="17" fill="#eef4f6" font-weight="bold">F5    Reset released    /    S4    Controls    ·    Front below processor module    ·    USB down</text>
-<g data-pad="C5.1"><title>C5.1 +3V3</title><rect x="227.40" y="2283.60" width="45.60" height="64.80" rx="2" fill="#517482"/></g>
-<g data-pad="C5.2"><title>C5.2 GND</title><rect x="140.52" y="2283.60" width="45.60" height="64.80" rx="2" fill="#517482"/></g>
+<rect x="30" y="2184" width="1140" height="181" rx="10" fill="#133d49"/>
+<text x="300" y="2222" font-size="17" fill="#eef4f6" font-weight="bold">F5    Reset released    /    S4    Controls    ·    Front below processor module    ·    USB down</text>
+<g data-pad="C5.1"><title>C5.1 +3V3</title><rect x="220.20" y="2286.00" width="45.60" height="64.80" rx="2" fill="#517482"/></g>
+<g data-pad="C5.2"><title>C5.2 GND</title><rect x="133.32" y="2286.00" width="45.60" height="64.80" rx="2" fill="#517482"/></g>
+<g data-pad="C48.1"><title>C48.1 /EN</title><rect x="251.40" y="2192.40" width="26.40" height="25.44" rx="2" fill="#517482"/></g>
+<g data-pad="C48.2"><title>C48.2 GND</title><rect x="251.40" y="2237.04" width="26.40" height="25.44" rx="2" fill="#517482"/></g>
+<text x="208" y="2256" font-size="17" fill="#eef4f6" font-weight="bold">C48</text>
 <g data-pad="C32.1"><title>C32.1 /CC_SENSE</title><rect x="916.68" y="2228.40" width="25.44" height="26.40" rx="2" fill="#517482"/></g>
 <g data-pad="C32.2"><title>C32.2 GND</title><rect x="872.04" y="2228.40" width="25.44" height="26.40" rx="2" fill="#82dfcb"/></g>
 <g data-pad="R6.1"><title>R6.1 +3V3</title><rect x="317.64" y="2289.60" width="21.60" height="24.00" rx="2" fill="#ffd16f"/></g>

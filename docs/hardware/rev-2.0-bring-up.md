@@ -33,14 +33,14 @@ What is different from revision 1.0:
 
 Do steps 1 and 2 on **both assemblies** before considering step 3. Keep USB, display, radar and all power disconnected. All test pads are on the back. Use TP4 or TP13 for ground.
 
-**TP2 moved.** Since the display fuse, TP2 ("3V3") stands 11 mm further right, left of the ribbon socket's back, 2.6 mm from its nearest pad (TP27). The pad at its old place is TP31 ("3VF"), behind the fuse. Two pads are new since 24 December: TP32 ("5V", the protected 5 V behind the input switch) and TP33 ("EN", the module's reset line: grounding it acts like the RESET button). TP24 ("VDD") moved 10 mm toward the panel socket. Read the names on the board, not the place.
+**TP2 moved.** Since the display fuse, TP2 ("3V3") stands 11 mm further right, left of the ribbon socket's back, 2.6 mm from its nearest pad (TP27). The pad at its old place is TP31 ("3VF"), behind the fuse. Two pads are new since 24 December: TP32 ("5V", the protected 5 V behind the input switch) and TP33 ("EN", the module's reset line: grounding it acts like the RESET button). TP33 stands on the module's side of the 330 Ω resistor R53, the button and the supervisor (U16) on the other, net `RESET`. TP24 ("VDD") moved 10 mm toward the panel socket. Read the names on the board, not the place.
 
 If either board suffers handling damage at any stage, disconnect power and stop both boards for review. Repeat unpowered screening and obtain clearance before reconnecting. With any fitted load, first confirm support, safe meter stimulus, access and expected paths with engineering as in step 10. Keep the original empty-board records.
 
 1. **Look,** with a magnifier and JLCPCB's X-ray pictures:
    - pin 1 of U1, U2, U3, U8, U11, U13, U14 and U16 (the placement preview's list in [`ordering.md`](ordering.md)). At D1 check the cathode row against the [physical colour map](ordering.md#revision-20). The triangle indicates the blue cathode, Everlight Rev 8 pin 2.
    - Look at both ends of the milled slots, also on the bare boards: one ends 0.30 mm from a track.
-   - Check all three joints of the reset supervisor (U16) and both ends of its bypass capacitor (C7). With USB down, pin 1 is upper right. Two leads face the buttons and the single lead faces C7.
+   - Check all three joints of the reset supervisor (U16) and both ends of its bypass capacitor (C7). With USB down, pin 1 is upper right. Two leads face the buttons and the single lead faces C7. Then R53, upright left of U16, and C48, upright below the module's third contact from the left: with R53 open neither the button nor the supervisor can reset the module.
    - Check R3 and R4 (the buck converter's divider), R22 (board ID) and the two switch pull-downs for missing parts, lifted ends and bridges in the same pass. With USB down, R15 is vertical just left of the 5 V radar switch (U13). R21 is horizontal below processor contact 11, between R8 and C32.
    - (C36 and R31, the damped capacitor on +5V of the morning of 2026-12-13, went the same day with the USB input like Espressif's DevKit; their check here went with them.)
    - Check the USB data protector (U1) for bridges. Use the [unpowered guide](rev-2.0-unpowered.md) for the converter (U2) in this same pass. On U2, VIN is pin 3, EN is pin 2 and SW is pin 5. Inspect the feedback path through R3 and R4 as well.
@@ -86,6 +86,7 @@ If either board suffers handling damage at any stage, disconnect power and stop 
    | --- | --- |
    | TP1 | The charger's 5 V: 4.75 to 5.5 V on the bare board (vSafe5V of the USB Type-C specification). Outside it the source is not the intended one: stop. Under load, within the approved input range at the board. |
    | TP2 | 3.25 to 3.37 V (about 3.31 V at nominal feedback; the band is the converter's reference limits from 0 to 85 °C with the fitted 0.1 % divider, 3.252 to 3.361 V, TI SLUSEA4D §8.5). See the [tolerance calculation](rev-2.0-preorder-evidence-2026-12-14.md#from-plug-to-load). A reading below 3.25 V leaves less than the calculated margin to the reset supervisor (U16): stop and review. A steady reading does not prove transient compliance. |
+   | TP33 | The same as TP2 with RESET released. Hold RESET: about 0.1 V, not 0, because R53 (330 Ω) and R6 (10 kΩ) divide the supply. Still 3.3 V: R53, the button or its joints are open, and the supervisor (U16) may not reach the module either: stop. Near 0 V with RESET released: C48 or the line is shorted. About 0.1 V with RESET released: U16 holds the reset, so check TP2. |
    | TP3 and J6.8 | Both near 0 V with no firmware |
    | C32 at the USB current sense input | Compare with the source advertisement and the log. A plausible voltage alone does not grant a current budget. |
 

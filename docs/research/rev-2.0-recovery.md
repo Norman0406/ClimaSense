@@ -13,7 +13,7 @@ on hardware and final assembly preview remain unverified.
 | --- | --- | --- |
 | Shutdown bypass (D6), above the USB input | [PMEG3050EP,115 • C50603](https://jlcpcb.com/partdetail/Nexperia-PMEG3050EP115/C50603) | Routes discharge around the main 3.3 V converter (U2). Stripe on protected +5 V, anode on +3V3. |
 | Reset supervisor (U16), below the buttons | [TLV803EA30DBZR • C5218924](https://jlcpcb.com/partdetail/TI-TLV803EA30DBZR/C5218924) | Holds the processor (U4) in reset during low supply and delays release after recovery. Open drain shares the reset button and existing 10 kΩ pull-up (R6). |
-| Local bypass (C7), beside the supervisor | Move the existing 1 µF from EN to +3V3, ground unchanged | Decouples the supervisor and removes the large capacitor its output would otherwise have to discharge. |
+| Local bypass (C7), beside the supervisor | Move the existing 1 µF from EN to +3V3, ground unchanged | Decouples the supervisor and removes the large capacitor its output would otherwise have to discharge. Since 24 December 2026 a smaller one is back on EN, [behind a resistor](#reset-line--24-december-2026). |
 | Converter feedback (R3 and R4), beside U2 | [470 Ω • C478872](https://jlcpcb.com/partdetail/RESI-PTFR0402B470RP9/C478872) and [150 Ω • C2693064](https://jlcpcb.com/partdetail/RESI-PTFR0402B150RP9/C2693064) | Preserve the ratio, drain diode leakage and keep reset release below the calculated regulated voltage. Both are 0.1%, 25 ppm/°C. |
 
 The two new parts and tighter resistors were listed in stock during the
@@ -119,6 +119,37 @@ TI's 300 mV is a recommendation. PMEG3020EP keeps it with typical curves from 0 
 PMEG3020EP's data sheet gives 310 mV at most at 1 A and 3 mA at most at 30 V, both at 25 °C, and no maximum when hot.
 In the start-up model above, a stalled rail at 65 °C and twice the typical leakage now reaches 1.95 V instead of 3.35 V.
 `rev-2.0-recovery.py` calculates the fitted part; `rev-2.0-recovery.py PMEG3050EP` gives the earlier results.
+
+## Reset line · 24 December 2026
+
+EN had 50 mm of track from the module to the RESET button and no capacitor. C48 (100 nF) now stands at the
+module's pin, and R53 (330 Ω) between that track and the two parts that pull it low, U16 and SW1
+([decision](../decisions.md#rev-20-capacitor-and-resistor-in-the-reset-line-on-24-december-2026)).
+Run `python docs/research/rev-2.0-reset.py`. Calculated, nothing measured.
+
+| Question | Result | Limit and source |
+| --- | --- | --- |
+| Peak current when U16 or the button discharges C48 | 10.0 mA nominal, 10.4 mA at 3.386 V and R53 1 % low | U16: ±20 mA absolute maximum, **±5 mA recommended** ([SLVSES2J p. 6](https://www.ti.com/lit/ds/symlink/tlv803e.pdf#page=6)). The pulse is above 5 mA for at most 27 µs per discharge. Button: 50 mA |
+| EN while held low | 0.11 to 0.13 V, at most 0.40 V if U16 drops its full 0.3 V (p. 8) | the module reads low up to 0.25 × VDD, 0.75 V at 3.0 V (module data sheet v1.4, p. 26) |
+| Release | EN reaches 0.75 × VDD 1.1 to 1.5 ms after U16 or the button lets go | U16's own 130 to 270 ms come first; the module asks for 50 µs (p. 27) |
+| Reset takes hold later | 48 µs nominal, 75 µs at worst, after U16's own 30 to 50 µs | see below |
+
+**The price is a later reset when the supply falls.** The table takes U16's lowest threshold (3.018 V) and slowest reaction, a
+constant load and no credit for the load falling with the supply:
+
+| Load, output capacitance | Rail falls by | Rail when EN counts as low, before | With C48 and R53 |
+| --- | ---: | ---: | ---: |
+| 90 mA, 35.4 µF | 2.5 V/ms | 2.89 V | 2.73 V |
+| 90 mA, 17.9 µF | 5.0 V/ms | 2.77 V | 2.43 V |
+| 205 mA, 35.4 µF | 5.8 V/ms | 2.73 V | 2.33 V |
+| 205 mA, 17.9 µF | 11.5 V/ms | 2.45 V | 1.33 V |
+| 355 mA, 35.4 µF | 10.0 V/ms | 2.52 V | 1.66 V |
+
+So in a steep collapse the processor's own brownout detector stops it, not U16. The firmware leaves it on at Espressif's default,
+[about 2.51 V by their own estimate](https://github.com/espressif/esp-idf/blob/v5.4/components/esp_system/port/soc/esp32c6/Kconfig.system).
+What U16 is there for stays: once it has tripped it holds EN low for at least 130 ms, C48 is empty long before, and
+the processor starts only from a recovered supply. A smaller R53 would save little (220 Ω: about 20 µs) and raise the peak to 16 mA;
+a larger one would delay the reset further.
 
 ## Physical evidence and remaining work
 

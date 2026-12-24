@@ -132,8 +132,9 @@ PLACEMENT = {
     # line; the supply pad of the 10 uF is level with those of R6 and R8. The supply trunk ran
     # through all three pad centres in one straight line until 2026-12-08; now it passes below the
     # two resistors' lands (TRUNKS).
-    "C5": (8.95, 29.5, 180),                 # 22 uF at the 3V3 pin (0.3 mm lower since 2026-12-24, for C6)
+    "C5": (8.80, 29.55, 180),                # 22 uF at the 3V3 pin (lower since 2026-12-24, for C6 and C48)
     "C6": (8.785, 27.75, 180),               # 100 nF, between the pin and C5 (2026-12-24; behind C5 before)
+    "C48": (10.2, 27.655, 270),              # 100 nF from EN to ground under the EN pin, EN land up (2026-12-24)
     "R6": (pin_x(3) + 1.2, 28.7, 90),        # EN pull-up
     # EN capacitor, its long side along the bottom edge, 2.9 mm from it: EN pad left, ground pad right
     # (2026-12-08, Norman; second pre-order check, B12: across the edge, a chip capacitor this close to the
@@ -627,12 +628,13 @@ PREROUTED = (
     # Higher up C6 would lie on the module's pin 1 mark. Each capacitor's ground land has its own via.
     dict(net="+3V3", pads=("U4.2", "C5.1", "C6.1"), tracks=(
         (0.6, ((9.1, 25.8), (9.1, 26.5))),
-        (0.4, ((9.1, 26.5), (9.25, 26.65), (9.25, 28.85), (9.9, 29.5))),
-        (0.4, ((9.9, 29.5), (9.9, 30.2))),
+        (0.4, ((9.1, 26.5), (9.25, 26.65), (9.25, 29.05), (9.75, 29.55))),
     )),
     dict(net="GND", pads=("C6.2",), vias=((7.5, 27.95),), tracks=(
         (0.3, ((8.32, 27.75), (7.7, 27.75), (7.5, 27.95))),)),
-    dict(net="GND", pads=("C5.2",), vias=((8.05, 30.6),), tracks=((0.4, ((8.05, 29.5), (8.05, 30.6))),)),
+    dict(net="GND", pads=("C5.2",), vias=((7.9, 30.65),), tracks=((0.4, ((7.9, 29.55), (7.9, 30.65))),)),
+    # C48's ground land takes its own short track to its own via
+    dict(net="GND", pads=("C48.2",), vias=((10.75, 28.72),), tracks=((0.3, ((10.2, 28.12), (10.2, 28.17), (10.75, 28.72))),)),
 )
 # Small parts whose ground land is kept out of the pour (2026-12-08, Norman: pad balance). Each takes
 # its 0.2 mm track to its via and no spokes, as the land on its other end takes one 0.2 mm track: with
@@ -1863,14 +1865,20 @@ CORNER = (
                  (0.2, ((31.55, 20.4), (31.55, 22.3))))),
     # EN: from a via inside the module by pin 3, under the module and up on the top layer to the
     # reset switch, crossing the band (the router joins pin 3 to R6 beside it)
-    dict(net="EN", pads=("U4.3", "SW1.2", "U16.2", "TP33.1"), vias=((_LOW[3], _LOW_VIA), (28.0, 12.8)),
+    dict(net="EN", pads=("U4.3", "TP33.1", "C48.1", "R6.2", "R53.1"), vias=((_LOW[3], _LOW_VIA), (28.0, 12.8)),
          tracks=((0.2, ((_LOW[3], _LOW_PAD), (_LOW[3], _LOW_VIA))),
+                 # from the pin through C48's land to the pull-up R6 (2026-12-24)
+                 (0.2, ((_LOW[3], _LOW_PAD), (_LOW[3], 27.06), (10.2, 27.19))),
+                 (0.2, ((10.2, 27.19), (10.6, 27.19), (11.53, 28.12), (11.53, 28.25))),
                  # The turn is 16.6 - 14.5 mm to the right of the pin row, off the router grid.
                  (0.2, ((_LOW[3], _LOW_VIA), (_LOW[3], 16.6), (round(_LOW[3] + 2.1, 2), 14.5), (26.3, 14.5), (28.0, 12.8)), "bottom"),
-                 # into the middle terminal from below since 2026-12-09 (REVIEW.md, finding 9; Norman):
-                 # the two outer ones are ground and join the pour
-                 (0.2, ((29.65, 5.6), (29.65, 4.1))),
-                 (0.2, ((28.0, 12.8), (28.0, 5.5), (29.4, 4.1), (35.6, 4.1), (36.0, 3.7), (36.0, 2.8))))),
+                 (0.2, ((28.0, 12.8), (28.0, 7.98))))),
+    # behind R53 (2026-12-24): the supervisor's output and the switch
+    # into the switch's middle terminal from below since 2026-12-09 (REVIEW.md, finding 9; Norman):
+    # the two outer ones are ground and join the pour
+    dict(net="RESET", pads=("R53.2", "SW1.2", "U16.2"),
+         tracks=((0.2, ((29.65, 5.6), (29.65, 4.1))),
+                 (0.2, ((28.0, 7.02), (28.0, 5.5), (29.4, 4.1), (35.6, 4.1), (36.0, 3.7), (36.0, 2.8))))),
     # BOOT from its pull-up R7 into the BOOT switch's middle terminal from below, as EN's (left to the
     # router, it climbed between the left ground terminal and the middle one and entered from the side)
     dict(net="BOOT", pads=("R7.2", "SW2.2"), tracks=((0.2, ((24.3, 5.91), (26.29, 5.91), (28.0, 4.2), (28.0, 2.8))),)),
@@ -2286,6 +2294,7 @@ RADAR_LINES = (
     dict(net="GND", pads=("R15.2", "R28.2"), vias=((76.2, 27.9),), tracks=(
         (0.2, ((76.93, 27.9), (76.2, 27.9), (75.9, 28.2), (75.9, 28.99))),)),
 )
+PLACEMENT["R53"] = (28.0, 7.5, 90)        # in EN's way to U16 and SW1, the module's side down (2026-12-24)
 PLACEMENT.update({"R51": (22.6, 5.8, 90), "R52": (20.9, 5.8, 90)})     # the pins' lands down, towards the module
 PLACEMENT["R15"] = (75.9, 29.5, 90)       # RADAR_EN's pull-down beside U13: enable pad down, ground pad up,
                                           # 0.33 mm from the via at (76.8, 28.7)
@@ -2710,7 +2719,7 @@ for _ref, _was, _now in (("R1", (31.8, 24.5), (31.8, 24.535)), ("R2", (34.8, 22.
                          ("R24", (41.0, 25.89), (41.0, 25.85)), ("R25", (113.31, 25.7), (113.3, 25.7)),
                          ("R26", (28.45, 23.99), (28.45, 24.025)), ("R27", (28.45, 22.11), (28.45, 22.075)),
                          ("R28", (77.44, 27.9), (77.475, 27.9)),
-                         ("C2", (35.05, 9.0), (35.095, 9.0)), ("C5", (8.95, 29.5), (8.995, 29.5)),
+                         ("C2", (35.05, 9.0), (35.095, 9.0)), ("C5", (8.80, 29.55), (8.845, 29.55)),
                          ("C9", (104.1, 15.1), (104.1, 15.195)),
                          ("C10", (115.0, 5.725), (115.0, 5.735)), ("C13", (110.0, 25.7), (110.035, 25.7)),
                          ("C14", (110.0, 24.3), (110.035, 24.3)), ("C27", (56.9, 21.525), (56.9, 21.47)),

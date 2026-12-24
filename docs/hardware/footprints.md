@@ -400,9 +400,9 @@ Coilcraft shows no prohibition on copper under this inductor. The earlier restri
 | --- | --- | --- | --- |
 | D6, Nexperia PMEG3020EP (C513108) | 2.10 × 1.40 mm, 4.40 mm between centres, mask 0.10 mm: unchanged | Nexperia, SOD128 reflow footprint in the data sheet of this part, the same as PMEG3050EP's | JLCPCB draws its lands 0.24 mm further in on both sides (general SMAF lands). `check_fab.py` states this distance for this part number alone (`JLC_OWN_SPACING`), to 0.01 mm; its general limit stays 0.20 mm |
 | C42, C45, C46, C47, TDK C2012X7R1H475KT0A0S (C49296963) | 0.88 × 1.20 mm, gap 0.98 mm | TDK's reflow pattern for C2012: gap 0.9–1.2, length 0.7–0.9, width 0.9–1.2 | within 0.2 mm |
-| C34, C37 (C307331) and C39, C43 (C15195), Samsung, 0402 | 0.53 × 0.55 mm, gap 0.40 mm: unchanged | Samsung's product pages: 1.00 × 0.50 × 0.50 mm, each ±0.05, the land row of C1525 | within 0.2 mm |
+| C34, C37, C48 (C307331) and C39, C43 (C15195), Samsung, 0402 | 0.53 × 0.55 mm, gap 0.40 mm: unchanged | Samsung's product pages: 1.00 × 0.50 × 0.50 mm, each ±0.05, the land row of C1525 | within 0.2 mm |
 | U1, TI TPD2E2U06QDCKRQ1 (C915089) | unchanged, see [its row](#the-usb-input-like-espressifs-devkit-2026-12-13) above | TI SLLSEJ9E, the same drawing DCK0003A 4220745/F as before | JLCPCB draws the rows 1.90 mm apart, TI's lands are 2.20: each pad 0.15 mm off, the part centred. The drawing is turned a quarter against the one of C1855726, so the angle in `CORRECTIONS` changed from 270 to 180 |
-| R51, R52, UniRoyal (C25104) | the board's 0402 resistor land | as R9 | within 0.2 mm |
+| R51, R52, R53, UniRoyal (C25104) | the board's 0402 resistor land | as R9 | within 0.2 mm |
 
 - **Library differences stay as they are (review finding F34).** KiCad's check reports one warning for every part whose lands `gen_pcb.py` sets after its maker, because KiCad's library footprint has others. Copies of KiCad's footprints with our lands would remove the warnings and add a second place where every land is kept.
 - **Silkscreen at the board's edge (F17):** `gen_pcb.py` cuts outlines 0.1 mm inside the edge (`SILK_TO_EDGE`). Only the USB connector's outline (J1) crossed it. The two label sizes that differed from their neighbours now match.

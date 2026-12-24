@@ -178,7 +178,8 @@ The list went from 27 parts to 15. The closing run was clean on all eight boards
 
 **Moves after the pre-order check (2026-12-24; [report with pictures](rev-2.0-review-fix-2026-12-24.md)).** The hand-drawn groups in `gen_pcb.py` carry the coordinates and the reasons. All other nets keep their copper.
 - **USB corner (U15).** C44 and D5 stand at the two ends of U15's output strip, R42, R43 and C43 at its right side with their ground at pin 8. The setting nets no longer pass below the chip. R40's 5 V, R38's tap and TP32 stay on the back.
-- **Module (U4).** C6 stands between pin 2 and C5, on a 0.4 mm piece of the trunk. C5 went 0.3 mm down.
+- **Module (U4).** C6 stands between pin 2 and C5, on a 0.4 mm piece of the trunk. C5 went 0.35 mm down and 0.15 mm left. C48 stands upright between C6 and R6, 0.18 mm outside the module's courtyard, with its ground via at 10.75 / 28.72.
+- **Reset line.** R53 stands upright in the line at 28.0 / 7.5. `EN` runs from the module through C48 to R6 and under the module to R53, `RESET` from there to U16 and SW1. The track lies where it lay.
 - **Panel socket (J5).** C17, C18 and C19 lie left of the pins instead of at the left end of the capacitor row. The panel's supply line is 0.3 mm wide up to the drop to the display fuse and is drawn by hand from C2 on (`C17_FEED`). The booster's ground has two vias at each end.
 - **Microphone (U11).** C30 stands upright right of the part, below SCK's via. C30's slanted entry described above is gone.
 - **Radar lines.** 330 Ω (R51, R52) at the module's pins 16 and 17, each line 4 to 5 mm longer (93.7 and 96.3 mm).

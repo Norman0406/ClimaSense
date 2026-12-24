@@ -92,6 +92,7 @@ def check_roles(by_ref):
         ("R29", "100R", "MIC_SCK_MCU MIC_SCK"),
         ("R30", "100R", "MIC_WS_MCU MIC_WS"), ("R51", "330R", "RADAR_RX_MCU RADAR_RX"),
         ("R52", "330R", "RADAR_TX_MCU RADAR_TX"), ("R38", "26.1k", "+5V PG_SENSE"),
+        ("R6", "10k", "+3V3 EN"), ("C48", "100nF/50V", "EN GND"), ("R53", "330R", "EN RESET"),
         ("R39", "10k", "PG_SENSE GND"), ("R40", "47k", "+5V BUCK_EN"),
         ("R41", "33k", "BUCK_EN GND"), ("R42", "1.65k", "IN_LIM GND"),
         ("R45", "1R", "VBUS USB_DAMP"), ("R46", "1R", "VBUS USB_DAMP"),
