@@ -92,8 +92,7 @@ use provisionally. Reopen for hotter operation or a sustained stalled source.
 In the [500 mA display example](rev-2.0-fuse-budget.md#verification-of-the-operating-combinations)
 with 3.3 V radar, retaining the prior 3.463 V stress voltage leaves 26 mA
 at 82% efficiency and a 22 mA deficit at 80% with 10 mA extra draw.
-At the revised 3.386 V DC maximum these become 61 and 13 mA spare,
-and 44 and −4 mA since [R54](#standing-load-r54--24-december-2026).
+At the revised 3.386 V DC maximum these become 61 and 13 mA spare.
 Actual display peak and duration remain unknown. Retain the display policy.
 
 **Correction, 24 December 2026.** Between Nexperia's curves the leakage follows a straight line
@@ -113,53 +112,37 @@ read from the data sheet's vector graphics (the reading reproduces the script's 
 | 0 °C with 40 mV added | 292 / 300 mV | **317 / 326 mV** | 387 / 395 mV |
 | 15 °C, both reservoirs / all cases | 231 / 239 mV | 257 / 266 mV | 326 / 334 mV |
 | 15 °C with 40 mV added | 271 / 279 mV | 297 / **306 mV** | 366 / 374 mV |
-| 3.6 V passed in reset without R54, D6 at (1 / 3 / 5 / 10 times typical leakage) | 71 / 54 / 46 / 37 °C | 86 / 67 / 59 / 49 °C | 124 / 104 / 96 / 85 °C |
+| 3.6 V passed in reset, D6 at (1 / 3 / 5 / 10 times typical leakage) | 71 / 54 / 46 / 37 °C | 86 / 67 / 59 / 49 °C | 123 / 104 / 96 / 85 °C |
 
 TI's 300 mV is a recommendation. PMEG3020EP keeps it with typical curves from 0 °C up; with the
 40 mV added it is over by up to 26 mV at 0 °C. PMEG4050EP leaks least but is over it in every case.
 PMEG3020EP's data sheet gives 310 mV at most at 1 A and 3 mA at most at 30 V, both at 25 °C, and no maximum when hot.
-In the start-up model above, a stalled rail at 65 °C and twice the typical leakage then reaches 1.95 V instead of 3.35 V.
-All of this is without R54, which was added a few hours later.
+In the start-up model above, a stalled rail at 65 °C and twice the typical leakage now reaches 1.95 V instead of 3.35 V.
+`rev-2.0-recovery.py` calculates the fitted part; `rev-2.0-recovery.py PMEG3050EP` gives the earlier results.
+The temperatures at which 3.6 V is passed are for a 5.25 V source, at 5.5 V about 1 °C lower. Above 85 °C they use the data sheets' 125 °C curves too.
+The risk lasts for up to 0.27 s at every power-up and for as long as someone holds RESET.
 
-### Standing load R54 · 24 December 2026
+### More load or a shorter hold, looked at and not fitted · 24 December 2026
 
-R54 (220 Ω, 1 %, 0805, [C17557](https://jlcpcb.com/partdetail/C17557)) lies from +3V3 to ground and draws 15 mA whenever the unit
-has power ([decision](../decisions.md#rev-20-standing-load-against-the-bypass-diodes-leakage-on-24-december-2026)). While U16 holds
-the module in reset, only R3 and R4 loaded the rail, and U2 cannot take current back out of its output. More load at that moment
-means that D6 has to be hotter before its leakage lifts the rail over the module's 3.6 V.
+While the module is in reset only R3 and R4 load the 3.3 V rail, with 5.8 mA at 3.6 V, and U2 cannot take current back out of its output.
+R54, 220 Ω from +3V3 to ground, was built on that evening and taken out again
+([decision](../decisions.md#rev-20-load-r54-built-and-taken-out-again-on-24-december-2026)). Run `rev-2.0-recovery.py alternatives`.
+Typical curves, 5.25 V source, 17.9 to 35.4 µF at the output, the rail starting at its highest set value of 3.386 V. Nothing measured.
 
-| Question, all with PMEG3020EP | Without R54 | With R54 |
-| --- | ---: | ---: |
-| Load at 3.6 V in reset, resistors at their highest | 5.8 mA | 21.8 mA |
-| **3.6 V passed in reset, D6 at** (1 / 3 / 5 / 10 times typical leakage), 5.25 V source | 86 / 67 / 59 / 49 °C | **110 / 90 / 81 / 69 °C** |
-| the same with a 5.5 V source | 85 / 67 / 58 / 48 °C | 109 / 89 / 80 / 68 °C |
-| Start-up model, highest rail before U2 runs: 65 °C, twice the leakage | 1.95 V | 0.60 V |
-| Start-up model: 85 °C, three times the leakage | 3.93 V | 2.71 V |
-| Output above input at switch-off, 0 °C, all cases / with 40 mV added | 285.6 / 325.6 mV | 285.3 / 325.3 mV |
-| Load on U2 with the module in reset, 3.31 V (TI names no minimum) | 5.3 mA | 20.4 mA |
-| Input margin with an **assumed** 500 mA display step, 3.3 V radar, 3.868 V input: 82 % efficiency / 80 % and 10 mA extra | 61 / 13 mA | 44 / **−4 mA** |
+| Option | 3.6 V passed at D6 with 1 / 3 / 5 / 10 times the typical leakage | What speaks against it |
+| --- | ---: | --- |
+| **As fitted:** U16 holds for up to 270 ms | 86 / 67 / 59 / 49 °C | |
+| R54, 220 Ω from +3V3 to ground | 110 / 90 / 81 / 69 °C | 15 mA and 56 mW for as long as the unit has power, which also warms the humidity sensor. 17 mA less input margin |
+| 820 Ω from +3V3 to the net `RESET`, no heat in operation | 95 / 76 / 67 / 57 °C | U16 would have to sink about 4.4 mA with R6's share. TI guarantees 0.3 V at 2 mA (3.3 V supply, SLVSES2J p. 8) |
+| U16 with a 10 ms hold (6.5 to 13.5 ms), TLV803EC30DBZR, C2877924 | 86–87 / 67–68 / 59–60 / 49–50 °C | Practically no gain: that is long enough for the leakage to charge the output capacitors |
+| U16 with a 40 µs hold (at most 90 µs) | 108–118 / 88–97 / 79–88 / 67–76 °C | No 3.08 V version: neither TI's order list (SLVSES2J) nor JLCPCB has one. The 2.93 V version TLV803EB29DBZR (C2869935) had 48 in stock at JLCPCB and may trip as late as 2.87 V instead of 3.02 V when the supply falls. No help while RESET is held. Not checked: whether the module, once running, draws more than D6 leaks |
+| Revision 1.0's 10 kΩ and 1 µF instead of U16, about 14 ms | 86–87 / 67–68 / 59–60 / 49–50 °C | No gain either, and no protection against short dips of the supply |
 
-- **Margin, no guarantee.** Calculated from typical curves, nothing measured. Nexperia gives no maximum when hot.
-- Above 85 °C the script now also uses the 125 °C curve of the data sheets. Between curves the leakage follows a straight line over 1/T.
-- **R54 itself** takes 50 mW at 3.31 V and 60 mW at 3.6 V. The part is rated 125 mW up to 70 °C, falling to 0 at 155 °C, so 60 mW is
-  allowed up to about 114 °C. If D6 or U2 shorts, the rail stands near 5 V and R54 takes up to 140 mW at 5.5 V, a little over its rating. The module is over its limit
-  in that case with or without R54. A 0603 part would run at half or more of its 100 mW.
-- **The budget's −4 mA** is the corner of a screen: lowest input voltage, lowest efficiency, the other loads as budgeted and a display step nobody has measured.
-  The 0.1 A fuse in the display's supply does not limit a short step. The display's real peak decides, see the [display example](rev-2.0-fuse-budget.md#verification-of-the-operating-combinations).
-- **Heat:** 50 mW in R54 and about 6 mW more in the converter, all the time. At the humidity sensor (U5) this is a constant shift on top of the self-heating it has anyway;
-  1 °C there reads about 3 % relative humidity too low. Two sources, and neither is a measurement of this board:
+**R54's heat at the humidity sensor (U5),** in the closed case, a constant shift on top of its other self-heating (1 °C reads about 3 % relative humidity too low):
 
-  | Source | Rise at U5 from R54 | Limits |
-  | --- | ---: | --- |
-  | **Scaled from revision 1.0.** In its printed case, Wi-Fi power save off warmed the SHT45 by [0.37 °C](self-heating-compensation.md#badezimmer-in-its-printed-case-2026-12-05), on a free board by 0.11 °C | in the case 0.10 to 0.15 °C, or 0.16 to 0.21 °C with R54's place counted in; free board 0.03 to 0.08 °C | One run. The power of that step was not measured: 0.14 to 0.20 W from the data sheet's currents (71 to 78 mA receiving, 17 to 28 mA asleep). Another board, other slots, another case. R54 is nearer to the sensor than the processor, half as much again by the sheet model |
-  | **Sheet models of this board's copper,** two of them | open board 0.02 to 0.09 °C, closed case 0.3 to 0.4 °C, closed case with still air 0.9 to 1.0 °C | Everything hangs on the assumed heat transfer: 12 to 20, 6.6 and 4 W/m²K for both sides together. The scaled measurement fits 9 to 10 |
-
-  The same models give 1.3 to 5 °C at D6 (about 2 with the heat transfer that fits the measurement), which comes off the 20 to 24 °C gained, and 0.6 to 4 °C at the processor module (about 1.5).
-  To be measured on the first unit together with all other self-heating.
-- **After power is lost** the rail empties about four times faster through these resistors. A falling supply gets a little steeper: the [reset line's table](#reset-line--24-december-2026) includes it.
-
-`rev-2.0-recovery.py` calculates the fitted parts, `rev-2.0-recovery.py no-R54` the left column,
-and `rev-2.0-recovery.py PMEG3050EP no-R54` the results before 24 December.
+- 0.1 to 0.2 °C when scaled from revision 1.0, where Wi-Fi power save off warmed the SHT45 in its printed case by
+  [0.37 °C](self-heating-compensation.md#badezimmer-in-its-printed-case-2026-12-05). One run on another board in another case; the power of that step was not measured (0.14 to 0.20 W from data sheet currents).
+- 0.3 to 0.4 °C by two sheet models of this board's copper, up to 1 °C with still air. Everything hangs on the assumed heat transfer.
 
 ## Reset line · 24 December 2026
 
@@ -178,26 +161,24 @@ and as 600 Ω (0.3 V at 0.5 mA, all that is guaranteed at 1.7 V).
 | Reset takes hold later on a steady supply | 6 µs, 9 µs with U16 as 150 Ω | after U16's own 30 to 50 µs |
 
 **A falling supply decides the size of C48.** The table takes U16's lowest threshold (3.018 V) and a reaction of 50 µs, U16
-as 75 Ω, a constant load, R54's 15 mA on top of the load named, and no credit for either falling with the supply. Each cell: time after the threshold until the module
+as 75 Ω, a constant load and no credit for the load falling with the supply. Each cell: time after the threshold until the module
 reads EN as low / 3.3 V rail at that moment / how long the rail was below 2.7 V, the least the module's flash needs (p. 28).
 
 | Load, output capacitance | Rail falls by | No capacitor | **10 nF, fitted** | 100 nF, first choice |
 | --- | ---: | ---: | ---: | ---: |
-| 90 mA, 35.4 µF | 3.0 V/ms | 50 µs / 2.87 V / 0 | **57 µs / 2.85 V / 0** | 125 µs / 2.65 V / 18 µs |
-| 90 mA, 17.9 µF | 5.9 V/ms | 50 µs / 2.72 V / 0 | **57 µs / 2.68 V / 3 µs** | 133 µs / 2.23 V / 79 µs |
-| 205 mA, 35.4 µF | 6.2 V/ms | 50 µs / 2.71 V / 0 | **57 µs / 2.66 V / 6 µs** | 134 µs / 2.18 V / 83 µs |
-| 355 mA, 35.4 µF | 10.5 V/ms | 50 µs / 2.49 V / 20 µs | **58 µs / 2.42 V / 27 µs** | 155 µs / 1.39 V / 125 µs |
-| 205 mA, 17.9 µF | 12.3 V/ms | 50 µs / 2.40 V / 24 µs | **58 µs / 2.31 V / 32 µs** | no reset above 0.7 V |
-
-R54 makes the time below 2.7 V up to 4 µs longer: with 10 nF it was 0, 0, 2, 26 and 30 µs before.
+| 90 mA, 35.4 µF | 2.5 V/ms | 50 µs / 2.89 V / 0 | **57 µs / 2.87 V / 0** | 124 µs / 2.70 V / 0 |
+| 90 mA, 17.9 µF | 5.0 V/ms | 50 µs / 2.77 V / 0 | **57 µs / 2.73 V / 0** | 131 µs / 2.36 V / 67 µs |
+| 205 mA, 35.4 µF | 5.8 V/ms | 50 µs / 2.73 V / 0 | **57 µs / 2.69 V / 2 µs** | 133 µs / 2.25 V / 78 µs |
+| 355 mA, 35.4 µF | 10.0 V/ms | 50 µs / 2.52 V / 18 µs | **58 µs / 2.44 V / 26 µs** | 152 µs / 1.49 V / 120 µs |
+| 205 mA, 17.9 µF | 11.5 V/ms | 50 µs / 2.45 V / 22 µs | **58 µs / 2.36 V / 30 µs** | 166 µs / 1.12 V / 138 µs |
 
 **These are cases to compare, not limits:**
 
 - TI gives the 50 µs for a fall to 10 % below the threshold; a typical part takes 30 µs. On a slow fall it can take longer. Counted only from 2.72 V,
-  the rail is below 2.7 V for 45 to 49 µs without a capacitor and 52 to 57 µs with 10 nF. All three columns shift alike.
-- With U16 as 150 Ω the 10 nF column is about 1 µs later, as 600 Ω 10 to 12 µs later and the rail up to 0.15 V lower. With 100 nF and 600 Ω
-  only the slowest fall gives a low level above 0.7 V at all.
-- The module's highest Wi-Fi current alone (382 mA, p. 27) on 17.9 µF makes 22 V/ms: 36 µs below 2.7 V without a capacitor, 45 µs with 10 nF, no reset
+  the rail is below 2.7 V for 44 to 49 µs without a capacitor and 51 to 57 µs with 10 nF. All three columns shift alike.
+- With U16 as 150 Ω the 10 nF column is about 1 µs later, as 600 Ω 10 to 12 µs later and the rail up to 0.14 V lower. With 100 nF the
+  steepest falls then give no low level above 0.7 V at all.
+- The module's highest Wi-Fi current alone (382 mA, p. 27) on 17.9 µF makes 21 V/ms: 35 µs below 2.7 V without a capacitor, 44 µs with 10 nF, no reset
   above 0.7 V with 100 nF.
 
 **The processor's own brownout detector is no substitute for U16.** It looks at the supply only about every 280 µs

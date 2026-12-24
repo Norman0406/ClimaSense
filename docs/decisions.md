@@ -2,29 +2,22 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
-## Rev 2.0 standing load against the bypass diode's leakage on 24 December 2026
+## Rev 2.0 load R54, built and taken out again on 24 December 2026
 
-Norman approved one 220 Ω resistor from +3V3 to ground on the evening of 24 December 2026, for this value only. It extends the
-[decision on the bypass diode D6](#rev-20-bypass-diode-pmeg3020ep-on-24-december-2026) of the same day.
+One resistor from +3V3 to ground against the leakage of a hot [bypass diode D6](#rev-20-bypass-diode-pmeg3020ep-on-24-december-2026). Norman approved it, saw it built, and
+decided on the same day to take it out. Nothing replaces it. The board is again the one from before it (`db60581`).
 
-- **Decision:** R54, 220 Ω, 1 %, 0805 (UNI-ROYAL 0805W8F2200T5E, C17557, a basic part), stands between D6 and the panel's row of
-  capacitors, with its own ground via. It draws 15 mA whenever the unit has power. No other part moved.
-- **Reason and evidence:** while U16 holds the processor in reset (up to 0.27 s) only R3 and R4 loaded the 3.3 V rail, and the
-  converter cannot take current out of its output. A hot D6 then lifts the rail over the module's 3.6 V. With R54 that takes
-  about 110 °C at D6 with a typical part, 90 °C with three times and 69 °C with ten times the typical leakage, instead of 86, 67 and 49 °C
-  ([table](research/rev-2.0-recovery.md#standing-load-r54--24-december-2026)).
-- **Margin, no guarantee.** Calculated from typical curves, not measured, and Nexperia gives no maximum when hot. The cooling rule and the check in
-  the closed case stay. **The risk left is not accepted yet:** Norman has not been asked.
-- **0805 instead of 0603:** R54 takes 50 mW, 60 mW at 3.6 V. That is under half of the larger part's 125 mW and more than half of the smaller one's 100 mW.
-- **Price:** about 11 mA more from the USB supply and 56 mW of heat all the time. At the humidity sensor in the closed case that is 0.1 to 0.2 °C when scaled from a measurement on
-  revision 1.0, and 0.3 to 1 °C by models of this board: a constant shift on top of its present self-heating ([sources and limits](research/rev-2.0-recovery.md#standing-load-r54--24-december-2026)). In a steep collapse of the supply the
-  module's flash runs up to 4 µs longer below its 2.7 V (0 to 32 µs in the cases calculated). At the lowest input voltage, with a 3.3 V radar and an assumed 500 mA display step, the
-  input budget keeps 44 instead of 61 mA, and at a poorer efficiency it is 4 mA short instead of 13 mA over. The display's real step is unknown.
-- **Other alternatives:** D6 alone as changed the same day (the lower temperatures above); PMEG4050EP, which leaks least but passes TI's 300 mV in every case.
-- **Approved on a figure that was too low.** Norman had been told "less than 0.05 °C" at the humidity sensor. The requesting agent is correcting that with them and names a load that is on only
-  during reset as the alternative. Until Norman answers, R54 stands as approved and the alternative is not built.
-- **Depends on:** PMEG3020EP at D6, R3 and R4 at 470 and 150 Ω, the reset hold of U16, typical curves.
-- **Revisit if:** Norman prefers the switched load, a point of the decision on D6 comes up, the display's measured step does not fit the budget, or the humidity sensor's self-heating on the first unit is too large to correct.
+- **What it was:** R54, 220 Ω, 0805 (C17557), 15 mA whenever the unit has power. Commits `d9c6620` to `565640e`.
+- **Why it went:** it warmed the humidity sensor for as long as the unit has power, by an estimated 0.1 to 1 °C in the closed case. Norman had approved it on "less than 0.05 °C". Against that stands a case that
+  needs an unusually leaky diode in a unit that is still hot when it starts or is reset.
+- **What remains:** without it a hot D6 lifts the 3.3 V rail over the module's 3.6 V in reset at about 86, 67, 59 and 49 °C, with 1, 3, 5 and 10 times the typical leakage. With R54 it
+  took 110, 90, 81 and 69 °C. That holds for up to 0.27 s at every power-up, and for as long as someone holds RESET. Calculated from typical curves, not measured; Nexperia gives no maximum when hot.
+  So a warm closed unit still cools down before it is plugged in, and the heat check on the first unit stays.
+- **Norman chose the removal knowing that a small risk remains.** Whether it is accepted is a question for the next pre-order check.
+- **Alternatives, none built** ([values and sources](research/rev-2.0-recovery.md#more-load-or-a-shorter-hold-looked-at-and-not-fitted--24-december-2026)): U16 with a 10 ms hold gains nothing. With a 40 µs hold it
+  would do about as well as R54, but there is no 3.08 V version of it, JLCPCB had 48 of the 2.93 V one, and it does not help while RESET is held. 820 Ω to the net `RESET` heats nothing in operation and gains 8 to 9 °C, but U16 would have to
+  sink about 4.4 mA, and TI guarantees its low level only at 2 mA. Revision 1.0's resistor and capacitor instead of U16 gain nothing and lose the protection against short dips.
+- **Revisit if:** the first unit's heat check fails, or a point of the decision on D6 comes up.
 
 ## Rev 2.0 capacitor and resistor in the reset line on 24 December 2026
 
@@ -38,7 +31,7 @@ and left the choice to the requesting agent, which chose 10 nF.
   alone would send more than U16's 20 mA maximum through it at every switch-off, so R53 limits the pulse to 10.4 mA. That is
   **above the 5 mA TI recommends**, for about 3 µs at a time.
 - **Why not 100 nF:** when the 3.3 V supply collapses steeply, the processor and its flash would run on for up to 138 µs below the
-  flash's 2.7 V, against 0 to 22 µs without a capacitor. With 10 nF it is 0 to 30 µs, all in the five cases calculated (0 to 32 µs since R54); a slower U16 adds to each
+  flash's 2.7 V, against 0 to 22 µs without a capacitor. With 10 nF it is 0 to 30 µs, all in the five cases calculated; a slower U16 adds to each
   ([values](research/rev-2.0-recovery.md#reset-line--24-december-2026)). The processor's own brownout detector does not cover the gap: it
   looks only about every 280 µs.
 - **Price:** the reset takes hold 7 to 9 µs later than without the parts (up to 20 µs with the weakest U16 TI allows), and the line is filtered ten times less than with 100 nF.
@@ -88,7 +81,7 @@ number 10 the antenna. Details, pictures and checks: [report](hardware/rev-2.0-r
   island; the supply already runs 0.8 mm beside the bus.
 - **Reason and evidence:** the [pre-order check's findings](../preorder/2026-12-23/findings/FINDINGS.md) named by number
   in the report, the makers' layout advice, and the board's own checks. None of these was a fault that had to be fixed.
-- **Depends on:** the same circuit apart from R51 and R52 (R54, C48, R53 and U1 have entries of their own above); the committed case, checked by calculation only.
+- **Depends on:** the same circuit apart from R51 and R52 (C48, R53 and U1 have entries of their own above); the committed case, checked by calculation only.
 - **Revisit if:** a new pre-order check finds a fault in the moved parts, TDK's page names C49296963 an ordinary part and a
   crack-resistant one is in stock, or a radar module does not answer through 330 Ω.
 
@@ -100,16 +93,16 @@ The frozen order files of 23 December still carry PMEG3050EP, with the rules of 
 
 - **Decision:** D6 becomes Nexperia PMEG3020EP (C513108), same land, same direction. A closed warm unit still cools down
   before a restart until it has passed the heat check and Norman has accepted the risk left
-  (item 6 of the [list](hardware/rev-2.0-bring-up.md#before-unattended-use)). **Not an accepted risk yet:** Norman has not been asked.
+  (item 6 of the [list](hardware/rev-2.0-bring-up.md#before-unattended-use)). **Not an accepted risk yet:** the next pre-order check asks Norman.
 - **Reason and evidence:** by its typical curves it leaks about two fifths of the old part when warm. In a hot start the
   3.3 V rail passes 3.6 V at about 67 °C at D6 instead of 54 °C with three times the typical leakage, and at 49 instead of
-  37 °C with ten times (90 and 69 °C since [R54](#rev-20-standing-load-against-the-bypass-diodes-leakage-on-24-december-2026) was added that evening). The price is 26 mV more output above input at switch-off: 286 mV at 0 °C, 326 mV with 40 mV added,
+  37 °C with ten times. The price is 26 mV more output above input at switch-off: 286 mV at 0 °C, 326 mV with 40 mV added,
   where TI recommends at most 300 mV. PMEG4050EP leaks least but passes 300 mV in every case.
   [Table](research/rev-2.0-recovery.md#leakage-reset-and-normal-operation). Calculated, not measured.
 - **Risk left:** the maker gives no maximum for the leakage when hot, and nobody has measured D6's temperature in the closed
-  case. A part far worse than typical could still damage the processor module, and perhaps the display, in a hot start. One
-  power cut restarts both units at once.
-- **Depends on:** R3 and R4 at 470 and 150 Ω, R54 at 220 Ω, the reset hold of U16 (up to 0.27 s), typical curves.
+  case. A part far worse than typical could still damage the processor module, and perhaps the display, in a hot start or while
+  RESET is held on a hot unit. One power cut restarts both units at once.
+- **Depends on:** R3 and R4 at 470 and 150 Ω, the reset hold of U16 (up to 0.27 s), typical curves.
 - **Revisit if:** the chip runs more than 15 °C above the room in the closed case, TP2 exceeds 3.40 V, a unit restarts for no
   known reason, or U2's maker names 300 mV a hard limit.
 
@@ -537,7 +530,7 @@ Engineering choice for the development board. Use a Schottky bypass (D6)
 around the main converter and a 3.08 V supervisor (U16) to drive EN.
 The precise 470 Ω and 150 Ω feedback resistors drain leakage while preserving
 the original ratio. Reuse C7 at the supervisor supply. This adds two
-placements and about 5.33 mA of divider draw (since 24 December 2026 R54 adds [15 mA](#rev-20-standing-load-against-the-bypass-diodes-leakage-on-24-december-2026)). The [study](research/rev-2.0-recovery.md)
+placements and about 5.33 mA of divider draw. The [study](research/rev-2.0-recovery.md)
 supports ordinary indoor outages. Revisit for hotter use, different loads,
 changes to supply tolerance, unexpected resets or failed restarts.
 The circuit cannot clear a latched protection fault. No new risk acceptance.
