@@ -4,19 +4,23 @@ Settled design decisions for ClimaSense. Background and alternatives are in [`re
 
 ## Rev 2.0 capacitor and resistor in the reset line on 24 December 2026
 
-Approved by Norman on 24 December 2026: both parts together, 100 nF and 330 Ω.
+Norman approved both parts on 24 December 2026, first with 100 nF. After the red team's finding Norman was shown 100 nF and 10 nF
+and left the choice to the requesting agent, which chose 10 nF.
 
-- **Decision:** C48, 100 nF (C307331), from EN to ground at the processor module's pin, and R53, 330 Ω (C25104), between that line
-  and the two parts that pull it low: the supervisor U16 and the RESET button. The line behind R53 is the net `RESET`.
-  R6, U16, the buttons and the track's course stay.
+- **Decision:** C48, 10 nF (C15195, the part of C39 and C43), from EN to ground at the processor module's pin, and R53, 330 Ω
+  (C25104), between that line and the two parts that pull it low: the supervisor U16 and the RESET button. The line behind R53
+  is the net `RESET`. R6, U16, the buttons and the track's course stay.
 - **Reason and evidence:** EN was 50 mm of track without a capacitor, which Espressif's circuit has; nothing showed a fault. A capacitor
   alone would send more than U16's 20 mA maximum through it at every switch-off, so R53 limits the pulse to 10.4 mA. That is
-  **above the 5 mA TI recommends**, for at most 27 µs at a time ([values](research/rev-2.0-recovery.md#reset-line--24-december-2026)).
-- **Price:** the reset takes hold 48 to 75 µs later. If the 3.3 V supply collapses steeply, the processor's own brownout detector
-  acts first. U16 still holds the processor until the supply is back.
-- **Alternatives:** the capacitor alone (over U16's maximum), neither part (line stays open to interference), 220 Ω (16 mA for 20 µs
-  less delay), Espressif's 1 µF (ten times the delay).
-- **Depends on:** the brownout detector staying on in the firmware, calculated values.
+  **above the 5 mA TI recommends**, for at most 2.7 µs at a time.
+- **Why not 100 nF:** when the 3.3 V supply collapses steeply, the processor and its flash would run on for 67 to 138 µs below the
+  flash's 2.7 V, against 0 to 22 µs without a capacitor. With 10 nF it is 0 to 30 µs
+  ([values](research/rev-2.0-recovery.md#reset-line--24-december-2026)). The processor's own brownout detector does not cover the gap: it
+  looks only about every 280 µs.
+- **Price:** the reset takes hold 7 to 9 µs later than without the parts, and the line is filtered ten times less than with 100 nF.
+- **Other alternatives:** the capacitor alone (over U16's maximum), neither part (line stays open to interference), Espressif's 1 µF (made
+  for boards without a supervisor).
+- **Depends on:** U16 as fitted, calculated values.
 - **Revisit if:** a unit restarts for no known reason, TP33 does not fall below 0.4 V with RESET held, or U16 is replaced.
 
 ## Rev 2.0 USB protector TPD2E2U06-Q1 on 24 December 2026

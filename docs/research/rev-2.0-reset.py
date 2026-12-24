@@ -1,52 +1,79 @@
 """Rev 2.0 reset line: C48 on EN, R53 before U16 and SW1. Plain Python, no input files.
 
-Sources: TLV803E SLVSES2J pp. 6, 8, 9; ESP32-C6-WROOM-1 v1.4 pp. 16, 26, 27. Results and their use
-are in rev-2.0-recovery.md, "Reset line".
+Sources: TLV803E SLVSES2J pp. 6, 8, 9, 12; ESP32-C6-WROOM-1 v1.4 pp. 16, 26 to 28. Results and their
+use are in rev-2.0-recovery.md, "Reset line". U16's output is a resistance: 75 ohm is the hot typical
+part of figure 7-11 at 1.7 V, 150 ohm the guaranteed 0.3 V at 2 mA.
 """
-from itertools import product
-from math import log
+from math import exp, log
 
-R6, R53, C48 = 10e3, 330., 100e-9       # 1 %, 1 %, 10 %
-RAIL = 3.307                            # +3V3, nominal; 3.386 V at most (rev-2.0-recovery.md)
-HIGH = 3.386
+R6, R53, C48 = 10e3, 330., 10e-9        # 1 %, 1 %, 10 %
+RAIL, HIGH = 3.307, 3.386               # +3V3, nominal and at most (rev-2.0-recovery.md)
 TRIP = 3.018                            # U16's lowest falling threshold
+DELAY = 50e-6                           # U16's slowest reaction
+FLASH = 2.7                             # the module's flash needs at least this
+TYPICAL, WEAK = 75., 150.               # U16's output
 
 
-def low_level(rail, r53, r6, u16):
-    return u16 + (rail - u16) * r53 / (r53 + r6)
+def pulse(c, limit=5e-3):
+    """Highest current through U16 or the button, and the longest time it stays above the limit."""
+    peak = HIGH / (R53 * .99)
+    return peak * 1e3, R53 * 1.01 * c * 1.1 * log(peak / limit) * 1e6
 
 
-def discharge(start, rail, c, r53, u16):
-    """Seconds until EN has fallen to a quarter of a steady rail, from U16's output turning on."""
-    low = low_level(rail, r53, R6, u16)
-    return r53 * R6 / (r53 + R6) * c * log((start - low) / (rail / 4 - low))
+def held_low(rail, u16_volts):
+    return u16_volts + (rail - u16_volts) * R53 * 1.01 / (R53 * 1.01 + R6 * .99)
 
 
-def rail_at_reset(amps, farads, fitted, u16_delay=50e-6, step=1e-7):
-    """Time and rail when EN passes a quarter of a rail that falls at a constant current."""
-    t, en = 0., TRIP
+def rise(c, r6, start):
+    """EN from its low level to 0.75 x VDD through R6."""
+    return r6 * c * log((RAIL - start) / (RAIL / 4)) * 1e6
+
+
+def steady_fall(c, u16):
+    """EN from the full rail to 0.25 x VDD on a steady rail, U16 already on."""
+    r = R53 + u16
+    low = RAIL * r / (r + R6)
+    return r * R6 / (r + R6) * c * log((RAIL - low) / (RAIL / 4 - low)) * 1e6
+
+
+def collapse(slope, c, u16, step=2e-8):
+    """Rail falling at `slope` V/s from its nominal value. Time after the trip point and rail when EN is
+    at 0.25 x VDD, and how long the rail has been below the flash's minimum by then. c = 0: no C48, no R53."""
+    t = (TRIP - RAIL) / slope
+    en = RAIL
     while True:
         t += step
-        rail = TRIP - amps / farads * t
-        if rail <= 1.0:
+        rail = TRIP - slope * t
+        if rail < .7:                       # U16's output is not specified below
             return None
-        pull = (en - .1) / (R53 * 1.01) if t > u16_delay else 0.
-        en = en + step / (C48 * 1.1) * ((rail - en) / R6 - pull) if fitted else (0. if t > u16_delay else rail)
-        if en <= rail / 4:
-            return t * 1e6, rail
+        on = t >= DELAY
+        if not c:
+            en = rail * u16 / (u16 + R6) if on else rail
+        else:
+            g = 1 / R6 + (1 / (R53 * 1.01 + u16) if on else 0)
+            target = rail / R6 / g
+            en = target + (en - target) * exp(-step * g / (c * 1.1))
+        if on and en <= rail / 4:
+            return t * 1e6, rail, max(0., t - (TRIP - FLASH) / slope) * 1e6
 
 
-print("Peak through U16 or SW1, mA: nominal %.1f, highest %.1f" % (RAIL / R53 * 1e3, HIGH / (R53 * .99) * 1e3))
-print("Above 5 mA for at most, us: %.0f" % (R53 * 1.01 * C48 * 1.1 * log(HIGH / (R53 * .99) / 5e-3) * 1e6))
-for drop in (.02, .3):
-    levels = [low_level(v, R53 * a, R6 * b, drop) for v, a, b in product((3.0, HIGH), (.99, 1.01), (.99, 1.01))]
-    print("EN held low, V, with %.2f V left at U16: %.2f to %.2f" % (drop, min(levels), max(levels)))
-for name, c, r6, start in (("shortest", C48 * .9, R6 * .99, .40), ("nominal", C48, R6, .11), ("longest", C48 * 1.1, R6 * 1.01, 0.)):
-    print("Rise to 0.75 VDD, ms, %s: %.2f" % (name, r6 * c * log((RAIL - start) / (RAIL / 4)) * 1e3))
-print("Fall to 0.25 VDD, us: nominal %.0f, slowest %.0f" % (
-    discharge(TRIP, TRIP, C48, R53, .02) * 1e6, discharge(HIGH, 3.0, C48 * 1.1, R53 * 1.01, .3) * 1e6))
-print("Rail when EN counts as low, U16 at its 50 us maximum. Constant load, no credit for the load falling:")
-for amps, farads in ((.09, 35.4e-6), (.09, 17.9e-6), (.205, 35.4e-6), (.205, 17.9e-6), (.355, 35.4e-6)):
-    row = [rail_at_reset(amps, farads, fitted) for fitted in (False, True)]
-    print("  %3.0f mA, %.1f uF, %4.1f V/ms: " % (amps * 1e3, farads * 1e6, amps / farads / 1e3) + ", ".join(
-        "%s %s" % (name, "%.0f us, %.2f V" % r if r else "not before 1 V") for name, r in zip(("without C48", "with"), row)))
+if __name__ == "__main__":
+    print("Capacitor at EN, F: ", C48)
+    print("Peak through U16 or SW1 %.1f mA, above 5 mA for at most %.1f us" % pulse(C48))
+    print("EN held low, V: %.2f with a typical U16, at most %.2f with its full 0.3 V" % (
+        RAIL * (R53 + TYPICAL) / (R53 + TYPICAL + R6), held_low(HIGH, .3)))
+    print("EN rises to 0.75 x VDD in %.0f to %.0f us, nominal %.0f" % (
+        rise(C48 * .9, R6 * .99, .40), rise(C48 * 1.1, R6 * 1.01, 0), rise(C48, R6, .11)))
+    print("EN falls to 0.25 x VDD on a steady rail in %.1f us, %.1f with a weak U16" % (
+        steady_fall(C48, TYPICAL), steady_fall(C48 * 1.1, WEAK)))
+    print("\nRail falling at a constant current, U16 at its lowest threshold and slowest. After the trip point:")
+    print("time until EN is low / rail then / time the rail was below 2.7 V")
+    for u16 in (TYPICAL, WEAK):
+        print("U16 as %.0f ohm" % u16)
+        for amps, farads in ((.09, 35.4e-6), (.09, 17.9e-6), (.205, 35.4e-6), (.355, 35.4e-6), (.205, 17.9e-6)):
+            slope = amps / farads
+            row = "  %3.0f mA, %.1f uF, %4.1f V/ms" % (amps * 1e3, farads * 1e6, slope / 1e3)
+            for name, c in (("no C48", 0), ("10 nF", 10e-9), ("100 nF", 100e-9)):
+                r = collapse(slope, c, u16)
+                row += "  | %s: " % name + ("%4.0f us %.2f V %3.0f us" % r if r else "not above 0.7 V")
+            print(row)

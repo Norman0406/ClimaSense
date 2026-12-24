@@ -1295,16 +1295,18 @@ def build(lib: Library) -> Schematic:
         sch.label_at(*r.pos(1), net + "_MCU", 180)
         sch.label_at(*r.pos(2), net, 0)
 
-    # C48 and R53 (2026-12-24, layout review of the review-fix run): 100 nF from EN to ground beside the
+    # C48 and R53 (2026-12-24, layout review of the review-fix run): 10 nF from EN to ground beside the
     # module's pin, because EN is 50 mm of track from there to the reset switch, and 330 ohm between that
     # track and the parts that pull it low, U16 and SW1. Without R53 the capacitor would drive well over
     # U16's 20 mA (TLV803E, SLVSES2J p. 6, absolute maximum) at every power-down; with it the pulse is at
-    # most 3.386 V / 327 ohm = 10.4 mA and passes the recommended 5 mA for under 30 us. EN is low at
-    # 0.11 V plus at most U16's 0.3 V, against the module's limit of 0.25 x VDD (0.75 V at 3.0 V). It rises
-    # to 0.75 x VDD in 1.0 to 1.5 ms after U16's 130 to 270 ms and falls to 0.25 x VDD in 50 to 75 us after
-    # U16's 50 us (docs/research/rev-2.0-reset.py). Espressif's reference circuit has this resistor's place
-    # (R2 beside SW1, module data sheet v1.4, figure 9-1, drawn as 0 ohm). 330 ohm is R9's part.
-    reset_cap = cap("100nF/50V", 71.12, 114.30)
+    # most 3.386 V / 327 ohm = 10.4 mA and passes the recommended 5 mA for under 3 us. 10 nF, not the
+    # 100 nF first chosen (red team, same day): in a steep fall of the rail EN is low 7 to 9 us later than
+    # without a capacitor, with 100 nF it was 74 to 138 us and the module ran on below its flash's 2.7 V
+    # (docs/research/rev-2.0-reset.py). EN is low at 0.13 V, 0.40 V with U16's full 0.3 V, against the
+    # module's limit of 0.25 x VDD, and rises to 0.75 x VDD in 0.11 to 0.15 ms after U16's 130 to 270 ms.
+    # Espressif's reference circuit has this resistor's place (R2 beside SW1, module data sheet v1.4,
+    # figure 9-1, drawn as 0 ohm). 330 ohm is R9's part, 10 nF that of C39 and C43.
+    reset_cap = cap("10nF/50V", 71.12, 114.30)
     sch.label_at(*reset_cap.pos(1), "EN", 90)
     sch.power_at(*reset_cap.pos(2), "GND", (0, 1))
     assert counters["C"] == 48

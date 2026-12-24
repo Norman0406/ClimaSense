@@ -134,7 +134,7 @@ PLACEMENT = {
     # two resistors' lands (TRUNKS).
     "C5": (8.80, 29.55, 180),                # 22 uF at the 3V3 pin (lower since 2026-12-24, for C6 and C48)
     "C6": (8.785, 27.75, 180),               # 100 nF, between the pin and C5 (2026-12-24; behind C5 before)
-    "C48": (10.2, 27.655, 270),              # 100 nF from EN to ground under the EN pin, EN land up (2026-12-24)
+    "C48": (10.2, 27.655, 270),              # 10 nF from EN to ground under the EN pin, EN land up (2026-12-24)
     "R6": (pin_x(3) + 1.2, 28.7, 90),        # EN pull-up
     # EN capacitor, its long side along the bottom edge, 2.9 mm from it: EN pad left, ground pad right
     # (2026-12-08, Norman; second pre-order check, B12: across the edge, a chip capacitor this close to the

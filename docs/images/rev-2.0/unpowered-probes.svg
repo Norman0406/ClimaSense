@@ -503,4 +503,10 @@
 <g data-pad="R21.2"><title>R21.2 GND</title><rect x="793.32" y="2229.60" width="21.60" height="24.00" rx="2" fill="#517482"/></g>
 <text x="658" y="2344" font-size="17" fill="#eef4f6" font-weight="bold">R8 top</text>
 <text x="745" y="2298" font-size="17" fill="#eef4f6" font-weight="bold">R21 left</text>
+<path d="M1010 2240 L1010 2350" fill="none" stroke="#517482" stroke-width="2"/>
+<g data-pad="R53.2"><title>R53.2 /RESET</title><rect x="1040.00" y="2262.00" width="24.00" height="21.60" rx="2" fill="#ffd16f"/></g>
+<g data-pad="R53.1"><title>R53.1 /EN</title><rect x="1040.00" y="2307.60" width="24.00" height="21.60" rx="2" fill="#ffd16f"/></g>
+<text x="1078" y="2279" font-size="17" fill="#eef4f6" font-weight="bold">R53 top</text>
+<text x="1078" y="2325" font-size="17" fill="#eef4f6" font-weight="bold">bottom</text>
+<text x="1030" y="2352" font-size="14" fill="#eef4f6">right of module, top</text>
 </svg>
