@@ -75,10 +75,11 @@ PLACE_TOL = 0.2
 SHIFT_TOL = 0.05
 # A part number whose pads are spread otherwise than ours and unevenly between its rows, so that the mean
 # of its pads' offsets is not zero although the two origins coincide: the mean's limit for it.
-# C1855726 (U1, TI TPD2E2U06 in SC70-3, 2026-12-13): JLCPCB's drawing has its rows 1.90 mm apart, TI's lands
+# C915089 (U1, TI TPD2E2U06QDCKRQ1 in SC70-3, 2026-12-24; its plain version C1855726 before, drawn with the
+# same spacing a quarter turn otherwise): JLCPCB's drawing has its rows 1.90 mm apart, TI's lands
 # (DCK0003A) are 2.20 mm apart, both origins midway between the rows; with two pads in one row and one in
 # the other the mean is (2 x 0.15 - 0.15) / 3 = 0.050 mm towards the single pad.
-SHIFT_TOL_OF = {"C1855726": 0.06}
+SHIFT_TOL_OF = {"C915089": 0.06}
 
 # JLCPCB's footprints number some pads differently from ours: (LCSC, their number) -> our number
 JLC_PAD_NAMES = {

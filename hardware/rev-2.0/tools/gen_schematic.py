@@ -396,13 +396,17 @@ def build(lib: Library) -> Schematic:
     sch.label_at(*r_cc2.pos(1), "CC2", 0)
     sch.power_at(*r_cc2.pos(2), "GND", (0, 1))
 
-    # TI TPD2E2U06DCKR (2026-12-13, with the USB input like Espressif's DevKit): two diodes from the
+    # TI TPD2E2U06 in SC70-3 (2026-12-13, with the USB input like Espressif's DevKit): two diodes from the
     # data lines to ground, no supply pin, breakdown 6.5 to 8.5 V, 1.5 pF (SLLSEG9C, 6.5). It replaces
     # ST's USBLC6-2SC6Y, whose supply pin sat on +5V (2026-12-08 to 2026-12-13), which was then
-    # tied to raw VBUS and could ring above that part's 6 V. An extended part at JLCPCB, 1,378 in stock
-    # (2026-12-13).
-    u_esd = sch.add("Power_Protection:TPD2E2U06DCK", "U1", "TPD2E2U06DCKR", 109.22, 48.26,
-                    fields={"LCSC": "C1855726", "MPN": "TPD2E2U06DCKR"},
+    # tied to raw VBUS and could ring above that part's 6 V.
+    # Since 2026-12-24 its automotive version TPD2E2U06QDCKRQ1 (Norman): JLCPCB had none of the plain
+    # one left (C1855726: 1,378 on 2026-12-13, 27 on 2026-12-23, 0 on 2026-12-24) and 1,821 of this one,
+    # also an extended part. TI's sheets (SLLSEJ9E against SLLSEG9C) give the same pins, the same package
+    # drawing DCK0003A (4220745/F), 5.5 V, 1.5 pF, 12.4 V at 5 A, 5.5 A / 75 W and 25 / 30 kV. It is
+    # moisture level 2 (one year out of the bag), the plain one level 1.
+    u_esd = sch.add("Power_Protection:TPD2E2U06DCK", "U1", "TPD2E2U06QDCKRQ1", 109.22, 48.26,
+                    fields={"LCSC": "C915089", "MPN": "TPD2E2U06QDCKRQ1"},
                     ref_at=(5.08, -7.62, "left"), value_at=(5.08, -5.08, "left"))
     sch.label(u_esd, "1", "USB_DN")
     sch.label(u_esd, "2", "USB_DP")

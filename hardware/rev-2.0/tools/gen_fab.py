@@ -60,13 +60,16 @@ CORRECTIONS = {
     # pin 1 starts bottom right. Both project footprints are drawn as placed.
     "D6": (90, (0.0, 0.0)),
     "U16": (90, (0.0, 0.0)),
-    # U1 is TI's TPD2E2U06 in SC70-3 since 2026-12-13 (C1855726; ST's SOT-23-6 before, 270 here). Its
-    # line is by reference, ahead of Q1's SOT-323 line below. Measured 2026-12-13 on JLCPCB's drawing
-    # ("SC-70-3_L2.0-W1.3-P0.65-LS2.1-BL"): it has pins 1 and 2 along its lower edge, ours has them on the
-    # left; turned by 270 every pin lands on ours of its number, origin in the middle (its rows 1.9 mm
-    # apart, TI's lands 2.2: each 0.15 mm off, the mean 0). A "...-BL" drawing: only the placement
-    # preview shows whether the data JLCPCB places by agrees with it.
-    "U1": (270, (0.0, 0.0)),                                            # U1  (C1855726)
+    # U1 is TI's TPD2E2U06QDCKRQ1 in SC70-3 since 2026-12-24 (C915089). Its line is by reference, ahead of
+    # Q1's SOT-323 line below. Measured 2026-12-24 on JLCPCB's drawing
+    # ("SC-70-3_L2.0-W1.3-P0.65-LS2.1-BR"): it has pins 1 and 2 on its right, pin 1 at the lower end, ours
+    # has them on the left with pin 1 at the upper end; turned by 180 every pin lands on ours of its
+    # number, origin in the middle (its rows 1.9 mm apart, TI's lands 2.2: each 0.15 mm off).
+    # THE ANGLE BELONGS TO THE PART NUMBER: JLCPCB draws the plain TPD2E2U06DCKR (C1855726, here until
+    # 2026-12-24) a quarter turn otherwise ("...-BL", pins 1 and 2 along the lower edge, 270 here), though
+    # TI makes both in one package. Only the placement preview shows whether the data JLCPCB places by
+    # agrees with the drawing.
+    "U1": (180, (0.0, 0.0)),                                            # U1  (C915089)
     # U2 is TI's TPS62932 in SOT-583-8 since 2026-12-13 (C3032935). Measured the same day on JLCPCB's
     # drawing ("SMD-8_L2.1-W1.2-P0.50-LS1.6-BL"): pins 1 to 4 along its lower edge, ours down the left
     # side; turned by 270 every pin lands on ours of its number, origin in the middle (its rows 1.26 mm

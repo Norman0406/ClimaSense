@@ -2634,7 +2634,8 @@ LAND_FOOTPRINTS = {"Capacitor_SMD:C_0402_1005Metric", "Capacitor_SMD:C_0603_1608
 # since 2026-12-14 its sister SGM2210-3.3 (the same land pattern, rev. B.2, October 2025, p. 13):
 # its data sheet's "Recommended land pattern" (rev. B, May 2024, package outline SOT-23-5) has 0.69 x 0.99
 # lands, rows 2.59 mm apart, square corners (KiCad's quarter kept); the mask as before. U1 is TI's
-# TPD2E2U06 in SC70-3 (DCK0003A, "Example board layout" in SLLSEG9C): 0.95 x 0.40 with R0.05, rows 2.2 mm
+# TPD2E2U06 in SC70-3 (DCK0003A, "Example board layout" in SLLSEG9C; the automotive version there since
+# 2026-12-24 has the same drawing 4220745/F in SLLSEJ9E): 0.95 x 0.40 with R0.05, rows 2.2 mm
 # apart, pins 1 and 2 1.3 mm apart, mask NSMD 0.07 at most (0.05 here, CHIP_MASK); KiCad's SOT-323 has 0.925
 # x 0.45, rows 1.775 apart. Their ground lands lie in the pour (MASK_DEFINED).
 ROW_LANDS = {"U3": (1.1375, 1.295, 0.99, 0.69, None, 0.05), "U1": (0.8875, 1.10, 0.95, 0.40, 0.05, CHIP_MASK)}

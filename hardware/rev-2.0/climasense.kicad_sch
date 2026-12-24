@@ -14433,7 +14433,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "TPD2E2U06DCKR"
+		(property "Value" "TPD2E2U06QDCKRQ1"
 			(at 114.3 43.18 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14477,7 +14477,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C1855726"
+		(property "LCSC" "C915089"
 			(at 109.22 48.26 0)
 			(hide yes)
 			(show_name no)
@@ -14488,7 +14488,7 @@
 				)
 			)
 		)
-		(property "MPN" "TPD2E2U06DCKR"
+		(property "MPN" "TPD2E2U06QDCKRQ1"
 			(at 109.22 48.26 0)
 			(hide yes)
 			(show_name no)

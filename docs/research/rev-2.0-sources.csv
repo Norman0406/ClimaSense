@@ -15,7 +15,8 @@ L2,SWPA4030S.pdf,Mirror,17,b8dce93b47f4127c607e3cd0080f25ce32798f2d4dc17d7fb8063
 Q1,Si1308EDL.pdf,Maker,11,a86d6f766f259d8b170a01081f577055f37b527257a0f9af497c8f2c33625c9a,https://www.vishay.com/docs/63399/si1308edl.pdf
 SW1 SW2,SKRT.pdf,Maker,2,3ad21dbfcd7187004bc327875b978ca90d118e825a36a69540f0043aec83ffce,https://tech.alpsalpine.com/cms.media/product_catalog_ta_02_skrt_en_01ec237785.pdf
 SW1 SW2,SKRTLBE010.pdf,Maker,6,54c3a8b04460904608fabb655dd99a0e6322baef5d88bb96525ea2f5523157c7,https://tech.alpsalpine.com/cms.media/product_spec_skrtlbe010_en_811f572771.pdf
-U1,tpd2e2u06.pdf,Maker,23,a133b86ea3d3c3d34667339b92d3b5e98d541d10e9775d63e7cdfa153794f4ed,https://www.ti.com/lit/ds/symlink/tpd2e2u06.pdf
+U1,tpd2e2u06-q1.pdf,Maker,24,dca8b4e0bc48d8fceac96882eb49bd629c3c627ee259196ec19a42a115b1a0c6,https://www.ti.com/lit/ds/symlink/tpd2e2u06-q1.pdf
+U1 until 24 December 2026,tpd2e2u06.pdf,Maker,23,a133b86ea3d3c3d34667339b92d3b5e98d541d10e9775d63e7cdfa153794f4ed,https://www.ti.com/lit/ds/symlink/tpd2e2u06.pdf
 U11,AN-100.pdf,Archive,13,27b580b89a239a98f545cd0f3676b60052d69518fdee49348a9661ac74c0ece0,https://d17t6iyxenbwp1.cloudfront.net/s3fs-public/2026-03/AN-100-00-MEMS-Microphone-Handling-and-Assembly-Guide-v1.5_3.pdf
 U11,AN-1003.pdf,Archive,11,5e64b5a04ed9fea9a24c49808b8b4f626015b87a19bce57ce03b455d5404cb90,https://d17t6iyxenbwp1.cloudfront.net/s3fs-public/2026-03/AN-1003%20%E2%80%93%20Recommendations%20for%20Mounting%20and%20Connecting%20InvenSense%20MEMS%20Microphones_1.pdf
 U11,AN-1124.pdf,Archive,5,58421f657cc0d3eb5d59d3b4915a0f04c3ccc57a9f163b130dab6b8c35df2c4f,https://d17t6iyxenbwp1.cloudfront.net/s3fs-public/2026-03/AN-1124%20Recommendations-for-Sealing-InvenSense-Bottom-Port_0.pdf

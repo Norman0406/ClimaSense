@@ -2,6 +2,21 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 USB protector TPD2E2U06-Q1 on 24 December 2026
+
+Approved by Norman on 24 December 2026, for this part number only.
+
+- **Decision:** U1 becomes TI TPD2E2U06QDCKRQ1 (C915089), the automotive version of TPD2E2U06DCKR (C1855726).
+  Land, copper and place stay as they are.
+- **Reason and evidence:** JLCPCB had no C1855726 left (27 on 23 December, 0 on 24 December), and 1,821 of C915089. TI's data
+  sheets SLLSEJ9E and SLLSEG9C give the same pins, package drawing, working voltage, capacitance, clamping and discharge
+  rating. It is moisture level 2 instead of 1 ([comparison](hardware/rev-2.0-system.md#board-changes-after-the-pre-order-check--24-december-2026)).
+- **The placement angle changed with the part number,** from 180 to 90: JLCPCB draws the two a quarter turn apart. `check_fab.py`
+  passes at 90 only. The placement preview has the last word on order day.
+- **Consequence:** the frozen order files of 23 December name C1855726 and cannot be ordered while it has no stock.
+- **Depends on:** JLCPCB's drawing of C915089 as read on 24 December.
+- **Revisit if:** the preview shows U1's single pin anywhere but toward the USB socket, or C915089 runs out.
+
 ## Rev 2.0 board changes after the pre-order check on 24 December 2026
 
 Norman: "Number 8 is already confirmed from rev 1, resistors are fine. For the rest … Everything for the
@@ -843,7 +858,7 @@ Decided 2026-12-13 (Norman), after the delta pre-order check of that day found t
 | The input | **The connector's VBUS is `+5V`; no protection switch, no fuse, no damped capacitor** | U10 (TPS25200), R23, R24, C29, C36, R31, C33 and TP23 go. Every part on `+5V` is rated 20 V or more, so the ringing needs no part to stop it: with the delta check's simulator unchanged and U10 replaced by a link, `+5V` peaks at 13.95 V at plug-in and 9.84 V for a contact bounce from a 5.5 V source (7,360 runs, cables up to the Type-C limits). The analysis no longer depends on U10's unpublished timing. Reverses "a protection switch … and nothing else" (2026-12-06), U1's supply pin on `+5V` with C33 (2026-12-08) and the damped capacitor (2026-12-13, above) |
 | U2, the 3.3 V buck | **TI TPS62932DRLR** (C3032935, SOT-583-8): VIN 32 V absolute maximum, 3.8 to 30 V working, 2 A | RT to ground (1.2 MHz), EN open (its pull-up enables; EN is rated 6 V), C1 22 µF and **C37** 100 nF 25 V at VIN, **C38** 100 nF bootstrap, **C39** 10 nF soft start (about 1 ms), R3 47 kΩ over R4 15 kΩ (3.31 V). The 2 A part, not the 3 A TPS62933 on the same pins: TI asks an inductor whose saturation current is at least the high-side limit, 4.0 A against 5.8 A. Output: C2 and C5, about 20 µF effective at 3.3 V, inside TI's range for 3.3 V at 1.2 MHz (10 µF least, 30 typical) |
 | L1 | **Coilcraft XAL4020-222MEC** (C3151182), 2.2 µH, 4.0 × 4.0 × 2.1 mm | Saturation 5.6 A at 30 % drop, 38.7 mΩ at most (Document 806-1). Lands Coilcraft's: 0.98 × 3.4 mm, 2.37 mm apart (Document 806-4). Its size was asked about ("Do we really have to change it, just because it's big?"): kept, at 1.2 MHz. Murata's ban on copper under the coil (`L1_UNDER`) went with Murata's part |
-| U1 | **TI TPD2E2U06DCKR** (C1855726, SC70-3): two diodes to ground, no supply pin | Breakdown 6.5 to 8.5 V, 1.5 pF; TI's DCK0003A lands. ST's USBLC6-2SC6Y had its supply pin on `+5V`, rated 6 V |
+| U1 | **TI TPD2E2U06DCKR** (C1855726, SC70-3; [its automotive version](#rev-20-usb-protector-tpd2e2u06-q1-on-24-december-2026) since 2026-12-24): two diodes to ground, no supply pin | Breakdown 6.5 to 8.5 V, 1.5 pF; TI's DCK0003A lands. ST's USBLC6-2SC6Y had its supply pin on `+5V`, rated 6 V |
 | U3 | **SG Micro SGM2211-3.3** (C3294707), SOT-23-5 with the TLV755P's pins; **since 2026-12-14 the SGM2210-3.3** (row "U3 again" below) | VIN, EN and VOUT rated 24 V, 2.7 to 20 V working, 500 mA; SG Micro's own land pattern (0.69 × 0.99 mm, rows 2.59 mm apart). SG Micro allows 1.5 to 10 µF effective on the output: `+3V3_SENS` carries 7.3 µF nominal since C9 is 4.7 µF (2026-12-13), 8.0 µF at most |
 | C34 | **100 nF 25 V** (Samsung CL05B104KA5NNNC, C155422; C37 the same) | +5V rings to 14 V at plug-in; C1525 is a 16 V part |
 | Test pads | **TP1 (5V) sits on the via where VBUS came up for TP23**; TP23 goes | One `+5V` pad instead of two, now the same net |
