@@ -1,0 +1,24 @@
+{
+  "changes": {
+    "R12": {
+      "before": 2200.0,
+      "after": 2200.0,
+      "before_str": "2.2k",
+      "after_str": "2.2k",
+      "unit": "ohms"
+    },
+    "R13": {
+      "before": 2200.0,
+      "after": 2200.0,
+      "before_str": "2.2k",
+      "after_str": "2.2k",
+      "unit": "ohms"
+    }
+  },
+  "affected_subcircuits": [],
+  "summary": {
+    "components_changed": 2,
+    "subcircuits_affected": 0,
+    "spice_verified": false
+  }
+}

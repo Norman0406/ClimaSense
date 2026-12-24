@@ -1,0 +1,88 @@
+{
+  "changes": {
+    "R3": {
+      "before": 470.0,
+      "after": 470.0,
+      "before_str": "470R",
+      "after_str": "470",
+      "unit": "ohms"
+    },
+    "R4": {
+      "before": 150.0,
+      "after": 150.0,
+      "before_str": "150R",
+      "after_str": "150",
+      "unit": "ohms"
+    }
+  },
+  "affected_subcircuits": [
+    {
+      "type": "design_observations",
+      "label": "design observation #design_observations",
+      "components": [
+        "R3",
+        "R4"
+      ],
+      "delta": [],
+      "before": {},
+      "after": {},
+      "tolerance": []
+    },
+    {
+      "type": "power_regulators",
+      "label": "power regulator U2",
+      "components": [
+        "R3",
+        "R4",
+        "C5",
+        "C2",
+        "C40",
+        "C7",
+        "C17",
+        "C6",
+        "C1",
+        "C3",
+        "C44",
+        "C34",
+        "C37"
+      ],
+      "delta": [],
+      "before": {},
+      "after": {},
+      "tolerance": [
+        {
+          "field": "estimated_vout",
+          "nominal": 3.307,
+          "worst_low": 3.302,
+          "worst_high": 3.312,
+          "spread_pct": 0.3
+        }
+      ]
+    },
+    {
+      "type": "voltage_dividers",
+      "label": "voltage divider R3/R4",
+      "components": [
+        "R3",
+        "R4"
+      ],
+      "delta": [],
+      "before": {},
+      "after": {},
+      "tolerance": [
+        {
+          "field": "ratio",
+          "nominal": 0.241935,
+          "worst_low": 0.241569,
+          "worst_high": 0.242302,
+          "spread_pct": 0.3
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "components_changed": 2,
+    "subcircuits_affected": 3,
+    "spice_verified": false
+  }
+}

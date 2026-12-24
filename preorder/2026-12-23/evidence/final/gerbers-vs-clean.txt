@@ -1,0 +1,57 @@
+Legend: '<' is the export the reviewers saw (clean-3/fab/gerbers), '>' the set that is uploaded (order/, same as hardware/rev-2.0/fab/gerbers).
+Order set (order/, 24 December 2026) against the Gerbers the blind reviewers saw (clean-3/fab/gerbers): lines that differ
+== climasense-B_Cu.gbl
+< G04 #@! TF.CreationDate,2026-12-24T01:21:12+01:00*
+> G04 #@! TF.CreationDate,2026-12-23T13:39:43+01:00*
+< G04 Created by KiCad (PCBNEW 10.0.8) date 2026-12-24 01:21:12*
+> G04 Created by KiCad (PCBNEW 10.0.8) date 2026-12-23 13:39:43*
+== climasense-B_Mask.gbs
+< G04 #@! TF.CreationDate,2026-12-24T01:21:12+01:00*
+> G04 #@! TF.CreationDate,2026-12-23T13:39:43+01:00*
+< G04 Created by KiCad (PCBNEW 10.0.8) date 2026-12-24 01:21:12*
+> G04 Created by KiCad (PCBNEW 10.0.8) date 2026-12-23 13:39:43*
+== climasense-B_Paste.gbp
+< G04 #@! TF.CreationDate,2026-12-24T01:21:12+01:00*
+> G04 #@! TF.CreationDate,2026-12-23T13:39:43+01:00*
+< G04 Created by KiCad (PCBNEW 10.0.8) date 2026-12-24 01:21:12*
+> G04 Created by KiCad (PCBNEW 10.0.8) date 2026-12-23 13:39:43*
+== climasense-B_Silkscreen.gbo
+< G04 #@! TF.CreationDate,2026-12-24T01:21:12+01:00*
+> G04 #@! TF.CreationDate,2026-12-23T13:39:43+01:00*
+< G04 Created by KiCad (PCBNEW 10.0.8) date 2026-12-24 01:21:12*
+> G04 Created by KiCad (PCBNEW 10.0.8) date 2026-12-23 13:39:43*
+== climasense-Edge_Cuts.gm1
+< G04 #@! TF.CreationDate,2026-12-24T01:21:12+01:00*
+> G04 #@! TF.CreationDate,2026-12-23T13:39:43+01:00*
+< G04 Created by KiCad (PCBNEW 10.0.8) date 2026-12-24 01:21:12*
+> G04 Created by KiCad (PCBNEW 10.0.8) date 2026-12-23 13:39:43*
+== climasense-F_Cu.gtl
+< G04 #@! TF.CreationDate,2026-12-24T01:21:12+01:00*
+> G04 #@! TF.CreationDate,2026-12-23T13:39:43+01:00*
+< G04 Created by KiCad (PCBNEW 10.0.8) date 2026-12-24 01:21:12*
+> G04 Created by KiCad (PCBNEW 10.0.8) date 2026-12-23 13:39:43*
+== climasense-F_Mask.gts
+< G04 #@! TF.CreationDate,2026-12-24T01:21:12+01:00*
+> G04 #@! TF.CreationDate,2026-12-23T13:39:43+01:00*
+< G04 Created by KiCad (PCBNEW 10.0.8) date 2026-12-24 01:21:12*
+> G04 Created by KiCad (PCBNEW 10.0.8) date 2026-12-23 13:39:43*
+== climasense-F_Paste.gtp
+< G04 #@! TF.CreationDate,2026-12-24T01:21:12+01:00*
+> G04 #@! TF.CreationDate,2026-12-23T13:39:43+01:00*
+< G04 Created by KiCad (PCBNEW 10.0.8) date 2026-12-24 01:21:12*
+> G04 Created by KiCad (PCBNEW 10.0.8) date 2026-12-23 13:39:43*
+== climasense-F_Silkscreen.gto
+< G04 #@! TF.CreationDate,2026-12-24T01:21:12+01:00*
+> G04 #@! TF.CreationDate,2026-12-23T13:39:43+01:00*
+< G04 Created by KiCad (PCBNEW 10.0.8) date 2026-12-24 01:21:12*
+> G04 Created by KiCad (PCBNEW 10.0.8) date 2026-12-23 13:39:43*
+== climasense-NPTH.drl
+< ; DRILL file KiCad 10.0.8 date 2026-12-24T01:21:12
+> ; DRILL file KiCad 10.0.8 date 2026-12-23T13:39:43
+< ; #@! TF.CreationDate,2026-12-24T01:21:12+01:00
+> ; #@! TF.CreationDate,2026-12-23T13:39:43+01:00
+== climasense-PTH.drl
+< ; DRILL file KiCad 10.0.8 date 2026-12-24T01:21:12
+> ; DRILL file KiCad 10.0.8 date 2026-12-23T13:39:43
+< ; #@! TF.CreationDate,2026-12-24T01:21:12+01:00
+> ; #@! TF.CreationDate,2026-12-23T13:39:43+01:00

@@ -1,0 +1,17 @@
+{
+  "changes": {
+    "R42": {
+      "before": 1650.0,
+      "after": 1650.0,
+      "before_str": "1.65k",
+      "after_str": "1.65k",
+      "unit": "ohms"
+    }
+  },
+  "affected_subcircuits": [],
+  "summary": {
+    "components_changed": 1,
+    "subcircuits_affected": 0,
+    "spice_verified": false
+  }
+}

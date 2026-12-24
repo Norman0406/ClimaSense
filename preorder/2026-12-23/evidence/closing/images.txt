@@ -1,0 +1,7 @@
+board-angle.png (784, 1568, 3) 939 (np.int64(257), np.int64(165), np.int64(1293), np.int64(655))
+board-bottom.png (728, 1568, 3) 80 (np.int64(1051), np.int64(466), np.int64(1148), np.int64(526))
+board-fpc.png (872, 1568, 3) 0 
+board-island.png (984, 984, 3) 0 
+board-side.png (336, 1568, 3) 0 
+board-top.png (728, 1568, 3) 794 (np.int64(411), np.int64(455), np.int64(522), np.int64(528))
+designators.png (948, 3074, 3) 1257 (np.int64(1815), np.int64(102), np.int64(1876), np.int64(151))

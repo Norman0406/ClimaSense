@@ -1,0 +1,17 @@
+{
+  "changes": {
+    "R22": {
+      "before": 4700.0,
+      "after": 4700.0,
+      "before_str": "4.7k",
+      "after_str": "4.7k",
+      "unit": "ohms"
+    }
+  },
+  "affected_subcircuits": [],
+  "summary": {
+    "components_changed": 1,
+    "subcircuits_affected": 0,
+    "spice_verified": false
+  }
+}

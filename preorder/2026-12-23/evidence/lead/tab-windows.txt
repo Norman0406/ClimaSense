@@ -1,0 +1,57 @@
+PROPOSED open windows
+-- top 7-24
+   H1    MountingHole_3.2mm_M3      x   1.90..  5.10  edge 1.90  beside 1.90
+   D1    LED_RGB_Everlight_19-337_1 x   7.38..  9.22  edge 4.50  beside 0.00
+   R22   R_0402_1005Metric          x  10.28.. 11.68  edge 6.35  beside 0.00
+   R11   R_0402_1005Metric          x  16.43.. 16.93  edge 4.67  beside 0.00
+   R9    R_0402_1005Metric          x  17.70.. 18.20  edge 4.67  beside 0.00
+   R10   R_0402_1005Metric          x  18.97.. 19.47  edge 4.67  beside 0.00
+   R7    R_0402_1005Metric          x  24.05.. 24.55  edge 4.74  beside 0.05
+   SW2   Alps_SKRTLBE010_SidePush   x  25.50.. 27.15  edge 0.40  beside 1.50
+-- top 40-48
+   SW1   Alps_SKRTLBE010_SidePush   x  36.85.. 38.50  edge 0.40  beside 1.50
+   C17   C_0603_1608Metric          x  49.98.. 50.83  edge 5.50  beside 1.98
+-- top 78-97
+   U14   TI_WSON-6-1EP_2x2mm_P0.65m x  74.78.. 75.22  edge 4.55  beside 2.78
+   R32   R_0402_1005Metric          x  75.80.. 76.30  edge 3.83  beside 1.70
+   C41   C_0402_1005Metric          x  76.30.. 76.90  edge 6.33  beside 1.10
+   R33   R_0402_1005Metric          x  76.90.. 77.40  edge 3.83  beside 0.60
+   J6    HiLink_LD2412_LD2410S      x  83.34.. 92.66  edge 3.05  beside 0.00
+-- bottom 18-28
+   FH1   MountingHole_2.2mm_M2      x  14.40.. 16.60  edge 1.60  beside 1.40
+   R30   R_0402_1005Metric          x  15.15.. 15.60  edge 5.65  beside 2.40
+   R8    R_0402_1005Metric          x  18.97.. 19.47  edge 4.60  beside 0.00
+   R29   R_0402_1005Metric          x  20.10.. 21.50  edge 2.45  beside 0.00
+   R21   R_0402_1005Metric          x  20.27.. 21.66  edge 5.80  beside 0.00
+   C32   C_0402_1005Metric          x  22.86.. 24.32  edge 5.77  beside 0.00
+   J1    USB_C_Receptacle_HRO_TYPE- x  27.70.. 30.95  edge 1.20  beside 0.00
+-- bottom 57-68
+   C26   C_0805_2012Metric          x  54.23.. 55.58  edge 5.62  beside 1.42
+   TP10  TestPoint_Pad_D1.0mm       x  54.70.. 55.70  edge 4.10  beside 1.30
+   D3    D_SOD-123                  x  56.27.. 60.45  edge 4.59  beside 0.00
+   U3    SOT-23-5                   x  68.41.. 71.00  edge 3.81  beside 0.41
+-- bottom 85-92
+   J6    HiLink_LD2412_LD2410S      x  84.61.. 91.39  edge 3.05  beside 0.00
+   TP28  TestPoint_Pad_D1.0mm       x  91.90.. 92.90  edge 5.00  beside 0.00
+   C35   C_0805_2012Metric          x  94.37.. 95.32  edge 4.82  beside 2.37
+-- bottom 103-109
+   R12   R_0402_1005Metric          x 107.60..109.00  edge 6.35  beside 0.00
+   U11   TDK_InvenSense_LGA-6_3.5x2 x 111.60..113.61  edge 3.94  beside 2.60
+CLOSED now
+-- top 69-78
+   C40   C_0402_1005Metric          x  71.70.. 72.30  edge 4.77  beside 0.00
+   U14   TI_WSON-6-1EP_2x2mm_P0.65m x  72.83.. 75.22  edge 4.55  beside 0.00
+   R32   R_0402_1005Metric          x  75.80.. 76.30  edge 3.83  beside 0.00
+   C41   C_0402_1005Metric          x  76.30.. 76.90  edge 6.33  beside 0.00
+   R33   R_0402_1005Metric          x  76.90.. 77.40  edge 3.83  beside 0.00
+-- bottom 68-74
+   U3    SOT-23-5                   x  68.41.. 71.00  edge 3.81  beside 0.00
+   TP3   TestPoint_Pad_D1.0mm       x  71.80.. 72.80  edge 2.90  beside 0.00
+   C4    C_0805_2012Metric          x  71.83.. 74.58  edge 3.93  beside 0.00
+-- top 97-103
+   J6    HiLink_LD2412_LD2410S      x  95.61.. 97.31  edge 7.77  beside 0.00
+   U6    Sensirion_SCD4x-1EP_10.1x1 x 104.25..105.75  edge 4.60  beside 1.25
+-- bottom 109-120
+   R12   R_0402_1005Metric          x 108.55..109.00  edge 6.35  beside 0.00
+   U11   TDK_InvenSense_LGA-6_3.5x2 x 111.60..114.00  edge 3.94  beside 0.00
+   C30   C_0402_1005Metric          x 112.53..114.00  edge 2.62  beside 0.00

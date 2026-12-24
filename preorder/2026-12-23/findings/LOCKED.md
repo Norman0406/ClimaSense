@@ -1,0 +1,46 @@
+# Locked blind reports
+- blind-layout.md, 26098 bytes, SHA-256 00e1bea148542e7f27417d0484bfbeea1e315aa1bff1565c6c3118c015c41a9c, locked 2026-12-23 21:35
+- blind-assembly.md, 22374 bytes, SHA-256 16dc9d70b4060f1619995a35010fa2d445f0c7a4bd1966cfdc2b90d8327ff747, locked 2026-12-23 21:41
+- blind-circuit.md, 30536 bytes, SHA-256 23be99650a9ec5953ad0b5d04378a9ff58e2189154579a60e17f725a13011db1, locked 2026-12-23 21:49
+- blind-pre-mortem.md, 23521 bytes, SHA-256 4736f25d4267e11630468134594c35153e09f7798f38eda20ee2eff52c714822, locked 2026-12-23 21:53
+- blind-bom.md, 35790 bytes, SHA-256 8f8e0bd04fc1ab7142537b671f336e0aa68d471a9ceaf3cf7b612c85ef254325, locked 2026-12-23 21:53
+- blind-footprints-1.md, 31053 bytes, SHA-256 23b57cb00f1eaf58faa140e53677e03965670101b2dc01204e9bfc772b88d084, locked 2026-12-23 22:20
+- blind-footprints-2.md, 70421 bytes, SHA-256 3e2762776f08dfdfe4acb579d71ceefbcb50343f08f68e160bbdbc2add63c384, locked 2026-12-23 23:30
+- verify-power.md, 24821 bytes, SHA-256 8b19630667631371ade28e77daaacaa0edf22c0c52869612635a7214b2af65a5, locked 2026-12-23 23:44
+6fe0f3bae705632eb35e5004cb39649ce362e0e5406c717a965da5c82922f79e *findings/claims.md
+d3dcc5be0bae903354e616ca75f4f749642a39d46d731369357de8207548e17d *findings/claims-questions.md
+- clean-layout.md, 32231 bytes, SHA-256 20138ef48d47aa55bde1f060e1f41d79f19128b988ad2992eeffc3abdb4e5bfa, locked 2026-12-23 23:48
+- verify-operation.md, 28130 bytes, SHA-256 5c807bbf4297b11a74e93204a84be149578e870588a8c69e2ab125d6b744acd8, locked 2026-12-23 23:51
+- clean-bom.md, 37718 bytes, SHA-256 751ad136bd84301d144362b1cc48b1f780a216452d47c1a42c5c0cb23e8f2f28, locked 2026-12-23 23:59
+- claims-verified-01.md, 41928 bytes, SHA-256 eddd20e6837d655849329fd0c3261abae1547a15ba00a21ddac62bdab4963cf7, locked 2026-12-24 00:06
+- claims-verified-04.md, 37377 bytes, SHA-256 c17a9d5cfe4e7108a184db7cfb75587222d96c89728883e20ad5588795d1ba5c, locked 2026-12-24 00:06
+- claims-verified-02.md, 48635 bytes, SHA-256 5f8cab635bd2a41936d4f116b0731ed8f6cf11a35e69bd930970b1086bf23c4e, locked 2026-12-24 00:08
+- claims-verified-07.md, 40445 bytes, SHA-256 524c036875c80dbeb481830621ff31ce3b762c27d513705be4723a48010be2ca, locked 2026-12-24 00:09
+- claims-verified-08.md, 50311 bytes, SHA-256 0da106399701b2fc2ad7be8a357b20818f0839bda2dd11940f1f1c14b117fdff, locked 2026-12-24 00:10
+- claims-verified-03.md, 61669 bytes, SHA-256 22664c12c9cfc6a7029194ec44080bd24ece00a879dcad0d147c165d6f74493b, locked 2026-12-24 00:10
+- claims-verified-10.md, 30254 bytes, SHA-256 62111683a0f3f3ac455cd9d25b0f8973f4cd1b3c9a67d141e6f77d606d56bb6d, locked 2026-12-24 00:10
+- clean-footprints.md, 36547 bytes, SHA-256 e5a6448e805b642968d8a72531bcdb8f53a439e9a92739ae644c346398864f7e, locked 2026-12-24 00:14
+- clean-circuit.md, 36066 bytes, SHA-256 423e819d2efcb846d8765e82cf2295b74849efdaa9d7c4a136832bc825fe7127, locked 2026-12-24 00:16
+- claims-verified-09.md, 31405 bytes, SHA-256 683373842a610f24b132abc6cfe263f27253cc7821808d1b92ecffd200f6f7db, locked 2026-12-24 00:16
+- verify-margins.md, 24635 bytes, SHA-256 f60c65d64787d1ef9cef195c8e531e1e953d3205916c93209d0227546f1e5b0a, locked 2026-12-24 00:17
+- claims-verified-05.md, 49016 bytes, SHA-256 1a703e485f09634d369e423341c305f9f9777d89ca7f3f6d7e5d3cf47fe2db66, locked 2026-12-24 00:20
+- verify-electrical.md, 24951 bytes, SHA-256 ba7edae2abd34c55bb9b40de5bc6ad1ac84b5a97db14cd487692df822e14a13b, locked 2026-12-24 00:20
+- verify-case.md, 21859 bytes, SHA-256 5a59dc07fdc0e0823667b19ba0b62932817e3234ab0276d71b2fbf1e14383a32, locked 2026-12-24 00:21
+- claims-verified-13.md, 29925 bytes, SHA-256 d88c734e10442ec55613ed2c0302b10a269447de8d4c83199049dac9827763e5, locked 2026-12-24 00:27
+- claims-verified-06.md, 31410 bytes, SHA-256 e95b259825bc4d8a146b66d398665cf955c3c08d51849561ad89feb10b4b28f9, locked 2026-12-24 00:28
+- verify-joints.md, 25904 bytes, SHA-256 e1d56d0620b4511d6c214b82e6aaf88baf8c0cec273dbc37b077b3912aa2c765, locked 2026-12-24 00:29
+- claims-verified-12.md, 42577 bytes, SHA-256 eb893f9e423bed271013368f5433de4f880b8f67e65547d4e1bacaf781a3e0ef, locked 2026-12-24 00:34
+- verify-sound-heat.md, 23543 bytes, SHA-256 c55141eb2010d035d22a1ac03f5ecae2f7dab7dd6ee628964ad363c6396a38ae, locked 2026-12-24 00:39
+- claims-verified-11.md, 55382 bytes, SHA-256 55d52f4556f5b8be35fd41c1799c89a76849abf1326ce45f576b88dce700722b, locked 2026-12-24 00:41
+- verify-remarks.md, 21856 bytes, SHA-256 c6db896bd211b35a06357cbb0657b1f43b7fe20abb087af92b3d2e46d548be33, locked 2026-12-24 00:51
+- verify-d6-check.md, 12722 bytes, SHA-256 cf464005f915741f7d353f705d454183e925aa6a04392c6675408e157965b7b9, locked 2026-12-24 01:01
+- disposition-1.md, 34837 bytes, SHA-256 dcc98cd78d709cd5169405ee35845d3d6bf01ed2d17793b0e36a4b1fb5541f67, locked 2026-12-24 01:17
+- redteam-1.md, 22505 bytes, SHA-256 22d9eba8362e0e7ddaa1ebd3adec7cde9819fcd5de45885e93a4be1f97c2ef32, locked 2026-12-24 01:31
+- verify-instructions.md, 23725 bytes, SHA-256 d224cee06d00da2631bd49fcf5f22fdf540a9f4c127dcd6a2a0d33c28cb2d6d8, locked 2026-12-24 01:48
+- redteam-2.md, 18852 bytes, SHA-256 e30c5bb29b4f6efb1f881e9188ed4ebaacc6edcdbcd22dc8dc91b5c9586912f0, locked 2026-12-24 02:03
+- loss-assembly.md, 44859 bytes, SHA-256 b0c7adebd4047c9d82e0ff9756a4d3b583955f0bbb64c79b4f480d906f7de9af, locked 2026-12-24 02:29
+- loss-operation.md, 36459 bytes, SHA-256 3ffd6f211ed4c24087b891390fdc5207fddebaebcff8c728516d248fdffcc53e, locked 2026-12-24 02:40
+- redteam-3.md, 20557 bytes, SHA-256 813bad4025c62d69da9a8942f10a1fa92d4d5c396df48a4a9da398b7af075279, locked 2026-12-24 02:54
+- disposition-2.md, 22854 bytes, SHA-256 8f770b7e77e09fe345fa56892da5e9f4b8fb7f7f3ff963d6d75c223b2a64be4d, locked 2026-12-24 02:55
+- prosecutor.md, 28143 bytes, SHA-256 e2e7fcba18ae5e0e44ab3128a9a4b4fdd90cdcde9c9b9708428f87633d99dfbc, locked 2026-12-24 03:51
+- last-check.md, 20593 bytes, SHA-256 f3a21000e49fc20ce20fdf422e43325bb5a46c02fa8fe6a12fcc6bdae05bafeb, locked 2026-12-24 04:03

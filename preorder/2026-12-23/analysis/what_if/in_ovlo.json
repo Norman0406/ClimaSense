@@ -1,0 +1,45 @@
+{
+  "changes": {
+    "R36": {
+      "before": 43000.0,
+      "after": 43000.0,
+      "before_str": "43k",
+      "after_str": "43k",
+      "unit": "ohms"
+    },
+    "R37": {
+      "before": 10000.0,
+      "after": 10000.0,
+      "before_str": "10k",
+      "after_str": "10k",
+      "unit": "ohms"
+    }
+  },
+  "affected_subcircuits": [
+    {
+      "type": "voltage_dividers",
+      "label": "voltage divider R36/R37",
+      "components": [
+        "R36",
+        "R37"
+      ],
+      "delta": [],
+      "before": {},
+      "after": {},
+      "tolerance": [
+        {
+          "field": "ratio",
+          "nominal": 0.188679,
+          "worst_low": 0.185637,
+          "worst_high": 0.19176,
+          "spread_pct": 3.2
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "components_changed": 2,
+    "subcircuits_affected": 1,
+    "spice_verified": false
+  }
+}

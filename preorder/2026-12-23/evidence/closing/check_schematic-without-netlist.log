@@ -1,0 +1,2 @@
+ERC: 0 violation(s)
+Netlist: build/expected_netlist.json missing - run gen_schematic.py first
