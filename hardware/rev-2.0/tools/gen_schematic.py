@@ -572,8 +572,9 @@ def build(lib: Library) -> Schematic:
         # Since 2026-12-09 (Norman, the radar replaces the Qwiic port): IO19 receives the module's TX
         # (RADAR_TX), IO18 sends to its RX (RADAR_RX); the UART goes through the GPIO matrix, so the
         # two may be swapped in firmware. Until then QWIIC_SDA (IO19), QWIIC_SCL (IO18), QWIIC_EN (IO3).
+        # Since 2026-12-24 both lines pass a 330 ohm resistor beside the pins (R51, R52, drawn at the end).
         "18": "EPD_MOSI", "23": "EPD_SCK", "24": "EPD_CS", "25": "EPD_DC",
-        "16": "RADAR_RX", "17": "RADAR_TX", "26": "RADAR_EN",
+        "16": "RADAR_RX_MCU", "17": "RADAR_TX_MCU", "26": "RADAR_EN",
         # (Until 2026-12-07: MIC_SD IO0, MIC_SCK IO16, MIC_WS IO17; MOSI IO3, SCK IO18, DC IO4, RST IO5,
         # CS IO15, BUSY IO1; QWIIC_EN IO11, SENS_EN IO10, QWIIC_SDA IO19, QWIIC_SCL IO20.)
     }
@@ -1273,6 +1274,19 @@ def build(lib: Library) -> Schematic:
     data = res("100R", 260.35, 313.69, horizontal=True)
     sch.label_at(*data.pos(1), "MIC_SD", 180)
     sch.label_at(*data.pos(2), "MIC_SD_SRC", 0)
+
+    # R51 and R52 (2026-12-24, review finding F76): 330 ohm in each of the radar's serial lines, beside
+    # the processor's pins. RADAR_RX runs along the board's top edge behind the case's vents, and neither
+    # line has a surge part; the resistors limit what a discharge drives into IO18 and IO19, and to 10 mA
+    # what IO18 can feed into a module whose supply is off (3.3 V / 330 ohm; the firmware's rule stays).
+    # At 115200 baud a bit lasts 8.7 us; 330 ohm with 50 pF is 17 ns. The chip's weak pull-up (45 kohm
+    # typical) lifts a received low by 24 mV. 330 ohm is R9's part. R48 to R50 were parts of circuits
+    # that were studied or taken out again, so their numbers stay free.
+    counters["R"] = 50
+    for net, y in (("RADAR_RX", 248.92), ("RADAR_TX", 256.54)):
+        r = res("330R", 345.44, y, horizontal=True)
+        sch.label_at(*r.pos(1), net + "_MCU", 180)
+        sch.label_at(*r.pos(2), net, 0)
 
     # Local probe pair for the display switch current, separate from total booster input.
     tp = sch.add("Connector:TestPoint", "TP29", "EPD_RESE", 444.50, 119.38,

@@ -2222,6 +2222,10 @@ SENSOR_BUS_FEEDS = (dict(net="+3V3_SENS", tracks=((0.4, (
 # 0.12 capacitive against 0.43 and 0.37 with both on the bottom 0.2 mm apart (TX moved down to y 1.8
 # instead: 0.26 and 0.20); over the whole pair, which also runs side by side for 21 mm at the module
 # and 5 mm under the LD2412, the coupling falls to about 45 % (REVIEW-2026-12-10.md, "After the review").
+# Since 2026-12-24 each line passes a 330 ohm resistor above its pin (R51 in RX, R52 in TX; review
+# finding F76): from the pin up on the top layer through the resistor to a via beside its outer land, and
+# on the bottom layer down between the pins into the lane as before, 5 mm more on each. The two stand
+# in the row of R9 to R11, clear of BOOT's via at 23.5 / 5.2.
 # IO3, the LD2412's enable line, keeps the Qwiic enable line's way to R15, now straight past where
 # the Qwiic regulator stood; the router takes it on from R15 to the switch.
 _UPPER[16] = ("RADAR_RX",) + _UPPER[16][1:]
@@ -2229,15 +2233,23 @@ RADAR_RX_VIA = (40.6, 4.1)      # RX onto the top layer for the edge run (2026-1
 _UPPER[17] = ("RADAR_TX",) + _UPPER[17][1:]
 _UPPER[26] = ("RADAR_EN",) + _UPPER[26][1:]
 RADAR_LINES = (
-    dict(net="RADAR_RX", pads=("U4.16", "J6.2", "J6.11", "TP25.1"), vias=((_UP[16], _UP_VIA), RADAR_RX_VIA), tracks=tuple(_upper(
-        16, ((40.0, 4.7), RADAR_RX_VIA),
+    dict(net="RADAR_RX_MCU", pads=("U4.16", "R51.1"), tracks=(
+        (0.2, ((_UP[16], _UP_PAD), (_UP[16], 7.13), (22.6, 6.7), (22.6, 6.28))),)),
+    dict(net="RADAR_TX_MCU", pads=("U4.17", "R52.1"), tracks=(
+        (0.2, ((_UP[17], _UP_PAD), (_UP[17], 7.56), (20.9, 6.7), (20.9, 6.28))),)),
+    dict(net="RADAR_RX", pads=("R51.2", "J6.2", "J6.11", "TP25.1"), vias=((21.85, 5.0), RADAR_RX_VIA), tracks=(
+        (0.2, ((22.6, 5.32), (22.17, 5.32), (21.85, 5.0))),
+        (0.2, ((21.85, 5.0), (_UP[16], 6.18), (_UP[16], 9.3), (23.43, 9.7), (26.2, 9.7), (31.2, 4.7), (40.0, 4.7),
+               RADAR_RX_VIA), "bottom"),
         (0.2, (RADAR_RX_VIA, (40.6, 1.4), (41.0, 1.0), (86.33, 1.0), (86.73, 1.4), (86.73, 3.9))),
         (0.2, ((86.73, 3.9), (86.73, 5.1), (87.13, 5.5), (93.7, 5.5), (94.1, 5.9), (94.1, 10.76), (94.5, 11.16),
-               (96.46, 11.16)), "bottom")))),
+               (96.46, 11.16)), "bottom"))),
 
-    dict(net="RADAR_TX", pads=("U4.17", "J6.1", "J6.10", "TP16.1"), vias=((_UP[17], _UP_VIA),), tracks=tuple(_upper(
-        17, ((41.2, 5.1), (44.9, 1.4), (83.79, 1.4), (84.19, 1.8), (84.19, 3.9), (84.19, 5.5), (84.59, 5.9),
-             (92.1, 5.9), (92.5, 6.3), (92.5, 13.3), (92.9, 13.7), (96.46, 13.7))))),
+    dict(net="RADAR_TX", pads=("R52.2", "J6.1", "J6.10", "TP16.1"), vias=((20.9, 4.55),), tracks=(
+        (0.2, ((20.9, 5.32), (20.9, 4.55))),
+        (0.2, ((20.9, 4.55), (20.9, 8.9), (22.3, 10.3), (26.2, 10.3), (31.4, 5.1), (41.2, 5.1),
+             (44.9, 1.4), (83.79, 1.4), (84.19, 1.8), (84.19, 3.9), (84.19, 5.5), (84.59, 5.9),
+             (92.1, 5.9), (92.5, 6.3), (92.5, 13.3), (92.9, 13.7), (96.46, 13.7)), "bottom"))),
     # RADAR_EN by hand (Norman, 2026-12-09: the router's way was 100 mm with 6 vias): up at x 38.9,
     # right at y 6.6 above the display lines and between the display's capacitor rows,
     # down at x 71.6, over to U13 on the bottom layer as the router had it; its pull-down R15 beside
@@ -2252,6 +2264,7 @@ RADAR_LINES = (
     dict(net="GND", pads=("R15.2", "R28.2"), vias=((76.2, 27.9),), tracks=(
         (0.2, ((76.93, 27.9), (76.2, 27.9), (75.9, 28.2), (75.9, 28.99))),)),
 )
+PLACEMENT.update({"R51": (22.6, 5.8, 90), "R52": (20.9, 5.8, 90)})     # the pins' lands down, towards the module
 PLACEMENT["R15"] = (75.9, 29.5, 90)       # RADAR_EN's pull-down beside U13: enable pad down, ground pad up,
                                           # 0.33 mm from the via at (76.8, 28.7)
 # the three radar lines' test pads (2026-12-10): TX's and RX's on their drops (above), RADAR_EN's on
