@@ -67,7 +67,7 @@ Once per printed case, with the board that goes into it, before the panel goes i
   - Do not test the lower ledge this way and do not sand the ring of the microphone's channel: the ring lifts the board there, so a strip can hold in a case that is right.
   - Then take the strips out and close again. The seam closes; with a thick board a hairline (up to 0.1 mm) may stay open, and stays open: forced shut, a board of 1.76 mm would be bent at the sensor island. If it stays open wider, look for something in the way (socket, buttons, lip). If you find nothing, have it reviewed.
 - **Glass.** With the bracket fitted, a 1.1 mm card (the panel's upper thickness) on its deck in place of the panel, shells closed: the card is loose. The case as drawn leaves 1.25 mm, so normally no foam is fitted and the glass keeps a little play. Foam strips (0.3 mm) on the glass's three closed edges, outside the visible area, only if a 1.35 mm card is loose too.
-- **Cable.** The USB cable that will be used, not connected to any supply or computer, clicks home with the board in the back shell, and again in the closed case.
+- **Cable.** The USB cable that will be used, not connected to any supply or computer, clicks home with the board in the back shell, and again in the closed case. If it stops short: a cable with a slimmer plug, or file the lower edge of the opening by up to 0.6 mm. USB Type-C allows plug bodies up to 12.85 × 7.0 mm, the opening as drawn is 0.23 mm short of that at its lower edge.
 
 Then, for each unit. The final closing comes only when this board has passed step 9 of the [bring-up](rev-2.0-bring-up.md#board-1-step-by-step) and the one-hour load test of step 10, which applies without a radar too. Tests that need the case or the panel earlier (microphone in step 8, step 9 with T6) use the steps below as far as the test asks for them. Open the case again afterwards.
 
@@ -76,6 +76,7 @@ Then, for each unit. The final closing comes only when this board has passed ste
 2. Unplug USB. With the panel held open above the bracket, its tail into J5, lock closed; fold the panel down onto the deck. The fold bends once ([`rev-2.0.md`](rev-2.0.md#panel-tail-and-frame)). Copper tape on the deck, which Good Display asks for behind the panel, is not drawn.
 3. Front shell: tilt it, set its right end's hooks into the windows in the back shell's end wall, swing its left end down. The back shell's lip goes into the step inside the front shell's wall.
 4. Turn the case over. Two M3 × 8 screws from the back into H1 and H2. Hold the shells together so that the seam is as in the rests check. Turn each screw until its head touches, then at most a quarter turn more. If the seam stayed open in the rests check, stop when the head touches. Never pull a seam shut that stays open under finger pressure.
+5. On the wall: screw heads at most 7 mm wide and 2.3 mm thick. The case slides on without pressing. A longer head pushes the back plate against the sensor end of the board.
 
 ## Desk easel
 
@@ -176,6 +177,7 @@ The case reviewer of the [third independent review](rev-2.0-preorder-check-2.md#
 ## Not known until one is printed
 
 - **The BOOT tab's nub.** The button's tip stands 0.12 to 0.32 mm past the board's edge (switch and routed edge together); the tab's inner face is 0.3 mm from the edge, 0.08 mm from the nominal tip. `NUB` in the script adds a nub of 0.1 or 0.2 mm on the tab; since the tab's lower end has 1.3 mm to the board's edge (2026-12-08) it should not be needed, and 0.2 would press the stem about 0.12 mm at rest. Try the tab on a printed piece of the top wall against a real board: the switch must click, and hold for the 3 s press that opens the setup portal.
+- **For the next print:** the USB opening 0.6 mm lower and 13.4 mm wide, with the vents below it adapted; a recess of 0.3 mm opposite RESET; the grille closed over 8 × 8 mm above the pressure sensor (U8), because Bosch wants no direct light on its lid and about a quarter of the sky above it shows through. With today's files keep sun and lamps off the grille when the pressure matters. Nothing on the lid itself, no tape or glue inside the sensor chamber.
 - How hard the tab presses (estimated 2 to 3 N with the switch) and whether the 0.8 mm hinge lasts.
 - The display window against a real panel, and whether the lip and skirt hold the glass without rattling.
 - **The hood:** whether the light that still reaches the SGP41 (none straight since 2026-12-08: the side wall closed below 5.0 mm and the labyrinth wall; only what the walls scatter) is low enough, and whether it still gets enough air: the cold-light test with the end wall lit from the side, and a breath test.
