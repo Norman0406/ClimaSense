@@ -70,7 +70,8 @@ Run `python docs/research/rev-2.0-fuse-budget.py` for the simultaneous load,
 removal, discharge and partial fault calculations. The operating screen uses
 the pre-recovery parts list, including the 1.65 kΩ setting and latch-off
 TPS259474L. See the [revised load calculation](rev-2.0-recovery.md#leakage-reset-and-normal-operation)
-for the new feedback divider, supervisor and tighter voltage tolerance.
+for the new feedback divider, supervisor, tighter voltage tolerance and,
+since 24 December 2026, the standing load R54 (17 to 20 mA less margin).
 
 The [panel specification, p. 10](https://evelta.com/content/datasheets/496-GDEY0213B74.pdf#page=10)
 lists 3.5 mA typical at 3 V and leaves maximum blank. The power booster
