@@ -1,12 +1,13 @@
 # Board improvements · Rev 2.0 · 24 December 2026
 
-**Scoped review complete. The board on `main` is not cleared for order.** It passes all its own checks, and no
-finding of this run holds the design. Two assembled prototypes, supervised, as planned.
+**Scoped review complete. The board on `main` is not cleared for order.** No finding of this run holds the design. The board passes all its own checks but one point of
+the order file check: JLCPCB's drawing of the newest resistor (R54) could not be fetched. Two assembled prototypes, supervised, as planned.
 
 **Recommended next step:** a new pre-order check of the board on `main`, then the order. The frozen order files of 23
 December cannot be relied on any more: their USB protector (U1) has no free stock at JLCPCB.
 
-**Decisions needed from Norman now: none.** [One question](#questions-for-the-next-pre-order-check) waits for that check, before any order.
+**Decision needed from Norman before that check:** may R54 stay? It warms the humidity sensor more than the figure Norman approved it on ([what to know](#what-to-know)). The requesting agent is asking.
+[One more question](#questions-for-the-next-pre-order-check), on D6, waits for the check itself.
 
 ## What changed
 
@@ -22,16 +23,21 @@ December cannot be relied on any more: their USB protector (U1) has no free stoc
 | 8 | Small tidying | **Done where it helps.** Test pads for 5 V and reset on the back, silkscreen kept inside the edge, doubled track pieces removed |
 | + | USB protector out of stock (U1) | **Done.** TI's automotive version, C915089, same copper |
 | + | Reset line without a capacitor | **Done.** 10 nF at the processor (C48), 330 Ω before the button and the reset chip (R53) |
+| + | Hot start: more room for the diode's leakage | **Done, last of all.** One 220 Ω resistor from 3.3 V to ground (R54). The diode may get 20 to 24 °C hotter before a warm restart becomes dangerous ([details](#standing-load-r54-added-last)) |
 
-Four parts and two test pads are new, 15 parts moved, 10 have a new number. The board has 148 parts, 56 parts list lines and
-115 placements per board.
+Five parts and two test pads are new, 15 parts moved, 10 have a new number. The board has 149 parts, 57 parts list lines and
+116 placements per board.
 
 ## What to know
 
 - **A warm restart can still destroy the processor module, and perhaps the display, of one or both units.** Nexperia gives no maximum for the leakage of a
-  hot diode (D6), and nobody has measured its temperature in the closed case. So a warm closed unit cools down before it is plugged in again. A power cut is the gap in that rule: it restarts
+  hot diode (D6), and nobody has measured its temperature in the closed case. By calculation it takes about 110 °C at D6 with a typical part, 90 °C with one that leaks three times as much and 69 °C with ten times. So a warm closed unit cools down before it is plugged in again. A power cut is the gap in that rule: it restarts
   both units by itself. If the mains fails, pull the plugs before it returns.
 - **The reset chip (U16) carries more current than TI recommends for about 3 µs** whenever it resets the processor: 10 mA, where TI recommends at most 5 mA. The limit beyond which TI expects damage is 20 mA.
+- **R54 costs a little all the time:** 15 mA, and heat that makes the humidity sensor read a little too warm. In the closed case that is 0.1 to 0.2 °C when scaled from a measurement on revision 1.0, and 0.3 to 1 °C by models of this board
+  (1 °C is about 3 % humidity too low). It is a constant shift on top of the warmth of the other parts, which the first unit has to show anyway. Norman approved R54 on "less than 0.05 °C", which was too low; the
+  requesting agent is correcting that with them.
+- **Before the next freeze:** save JLCPCB's drawing of R54 from a browser ([step](ordering.md#revision-20)), because their server refused the script.
 - **Order day:** U6 (191 in stock), the two buttons (210) and U5. As we read JLCPCB's page, nothing of them is left after the advance orders of others. Whether an assembly order still
   gets them shows only in the order form.
 - **Look at U1 in the placement preview.** JLCPCB draws the new part turned by a quarter. Its single pin must point to the USB socket.
@@ -42,7 +48,8 @@ Four parts and two test pads are new, 15 parts moved, 10 have a new number. The 
 ## Questions for the next pre-order check
 
 1. **D6:** does Norman accept, for the two supervised prototypes, that a warm restart can still cost the module and perhaps the display of one or both? *Recommended: yes.* The diode is the
-   better one of three on this land, the cooling rule covers every restart by hand, and the check in the closed case shows how warm it gets. A no means a redesign of that corner.
+   better one of three on this land. R54 raises the temperature it takes from 86 to 110 °C for a typical part and from 49 to 69 °C for one that leaks ten times as much. The cooling rule covers every restart by hand, and the check in the closed case
+   shows how warm the unit gets. All of it is calculated from typical curves; the maker promises nothing when hot. A no means a redesign of that corner.
 2. **Assembly remark:** add [two sentences](#sentences-for-the-assembly-remark), one on when the microphone passes its X-ray, one on picking up the pressure sensor? *Recommended: yes, together with F19.* **Answered the same evening: yes.** Both are in [`ordering.md`](ordering.md) now.
 
 ## Before and after
@@ -62,6 +69,7 @@ Drawn to scale from the board files, always seen from the front. Left the start 
 | Item 7, display, back | ![Display, back](../images/rev-2.0/review-2026-12-24/display-back.png) |
 | Item 7, microphone | ![Microphone](../images/rev-2.0/review-2026-12-24/microphone.png) |
 | Item 8, test pads on the back | ![Test pads](../images/rev-2.0/review-2026-12-24/test-pads-back.png) |
+| R54, front | ![Standing load](../images/rev-2.0/review-2026-12-24/standing-load-front.png) |
 
 ---
 
@@ -77,13 +85,14 @@ Drawn to scale from the board files, always seen from the front. Left the start 
   all firmware. **Status light resistors (F40):** stay, confirmed by Norman on revision 1.0.
 - **Added by Norman during the run:** U1 → C915089 only; then a capacitor and 330 Ω in the reset line. The capacitor was first 100 nF. After the red team's finding Norman was shown both
   values and left the choice to the requesting agent, which chose 10 nF.
+- **Added by Norman after the run:** one 220 Ω resistor against D6's leakage, on top of `db60581`. This value only.
 - F numbers are those of the [pre-order check's list](../../preorder/2026-12-23/findings/FINDINGS.md).
 
 ## Items in detail
 
 | Item | Finding | What was done | Left out, and why |
 | --- | --- | --- | --- |
-| 1 | F65 | D6 PMEG3050EP → PMEG3020EP (C513108), same SOD128 land, bar to the USB side as before. 3.6 V passed in reset at 86 / 67 / 49 °C with 1, 3 and 10 times the typical leakage, before 71 / 54 / 37 °C. At switch-off the output stands 286 mV above the input at 0 °C, 326 mV with 40 mV added; TI recommends 300 mV at most | PMEG4050EP leaks less still, but passes 300 mV in every case |
+| 1 | F65 | D6 PMEG3050EP → PMEG3020EP (C513108), same SOD128 land, bar to the USB side as before. 3.6 V passed in reset at 86 / 67 / 49 °C with 1, 3 and 10 times the typical leakage, before 71 / 54 / 37 °C ([with R54](#standing-load-r54-added-last) 110 / 90 / 69 °C). At switch-off the output stands 286 mV above the input at 0 °C, 326 mV with 40 mV added; TI recommends 300 mV at most | PMEG4050EP leaks less still, but passes 300 mV in every case |
 | 2 | F06 | Ground via at (37.2, 16.0), clear of `/BUCK_EN` | |
 | 3 | F76 | R51, R52, 330 Ω, already on the parts list. Edge about 0.07 µs against 8.7 µs per bit at 115,200 baud. At most 10 mA into a radar without supply | The lines are 4 to 5 mm longer |
 | 4 | F59 | C42, C45, C46, C47 → TDK C2012X7R1H475KT0A0S (C49296963): 4.7 µF, 50 V, X7R, 0805 | Pulling a pair apart lengthens the input loop. No maker gives a figure for turning one by 90°, so none is turned. Each pair still has parallel axes: the no-tab stretch and the cold check of each pair stay |
@@ -94,7 +103,7 @@ Drawn to scale from the board files, always seen from the front. Left the start 
 | U1 | round 1, A1 | TPD2E2U06DCKR → TPD2E2U06QDCKRQ1. Same pins, package drawing, working voltage, capacitance and clamping. Moisture level 2 instead of 1. Placement file angle 90 instead of 180 | |
 | EN | round 1, layout B2 | C48 10 nF (C15195) at the module's pin 3, R53 330 Ω (C25104) before U16 and SW1. TP33 stands on the module's side. New net `RESET` behind R53 | |
 
-**Nets:** 69 → 72 in the generator's list. New: `RADAR_RX_MCU`, `RADAR_TX_MCU`, `RESET`. Other connections changed: `EN`, `RADAR_RX`, `RADAR_TX` (split by the three), `+5V` (TP32), `GND` (C48).
+**Nets:** 69 → 72 in the generator's list. New: `RADAR_RX_MCU`, `RADAR_TX_MCU`, `RESET`. Other connections changed: `EN`, `RADAR_RX`, `RADAR_TX` (split by the three), `+5V` (TP32), `GND` (C48), then `+3V3` and `GND` (R54).
 
 ### Reset line, worked through with the fitted values
 
@@ -103,7 +112,7 @@ Drawn to scale from the board files, always seen from the front. Left the start 
 | Peak through U16 or SW1 at the highest 3.3 V | 10.4 mA, above 5 mA for about 3 µs | U16 20 mA absolute maximum, **5 mA recommended**; SW1 50 mA |
 | EN while held low | 0.13 V, at most 0.40 V | low below 0.75 V |
 | Release | 0.10 to 0.18 ms after U16, which holds for 130 to 270 ms | supply stable for 50 µs before |
-| Falling supply, five cases | reset 7 to 9 µs later than without the parts, up to 20 µs with the weakest U16 TI allows; 74 to 116 µs with 100 nF | flash needs 2.7 V. The supply is below it for 0 to 30 µs before the reset, without the parts 0 to 22 µs. **Not fully covered, before or now** |
+| Falling supply, five cases | reset 7 to 9 µs later than without the parts, up to 20 µs with the weakest U16 TI allows; 74 to 116 µs with 100 nF | flash needs 2.7 V. The supply is below it for 0 to 30 µs before the reset, without the parts 0 to 22 µs (since R54 0 to 32 and 0 to 24 µs). **Not fully covered, before or now** |
 
 Full table, conditions and script: [reset line](../research/rev-2.0-recovery.md#reset-line--24-december-2026).
 
@@ -119,16 +128,16 @@ Full table, conditions and script: [reset line](../research/rev-2.0-recovery.md#
 
 ## Checks
 
-| Check, on `3ddb848`'s board | Start | Now |
-| --- | --- | --- |
-| `check_schematic.py` | pass, 142 parts, 69 nets | pass, 148 parts, 72 nets |
-| `check_pcb.py --require-routed` | pass | pass, no open connection |
-| `audit_pcb.py` | pass | pass |
-| `gen_images.py`, `gen_fab.py` | | ran |
-| `check_fab.py` | pass, 55 lines, 111 parts | pass, 56 lines, 115 parts |
-| **Full route without `--keep`**, isolated copy | passed | **passes all checks.** No supply path differs by more than 1 mΩ and no net by more than 1 mm. A few track pieces of `+3V3`, `EPD_RST` and `GND` lie otherwise |
+| Check | Start | `3ddb848`, without R54 | `d9c6620`, with R54 |
+| --- | --- | --- | --- |
+| `check_schematic.py` | pass, 142 parts, 69 nets | pass, 148 parts, 72 nets | pass, 149 parts, 72 nets |
+| `check_pcb.py --require-routed` | pass | pass, no open connection | pass, no open connection |
+| `audit_pcb.py` | pass | pass | pass |
+| `gen_images.py`, `gen_fab.py` | | ran | ran |
+| `check_fab.py` | pass, 55 lines, 111 parts | pass, 56 lines, 115 parts | **stops at one point:** no drawing of C17557 to compare R54 with. Everything else passes, 57 lines, 116 parts |
+| **Full route without `--keep`**, isolated copy | passed | **passes all checks.** No supply path differs by more than 1 mΩ and no net by more than 1 mm. A few track pieces of `+3V3`, `EPD_RST` and `GND` lie otherwise | **passes all checks** |
 
-All of them were run again on `b4881d3`; after it only this report changed. The generators, run again, give the same tracks, vias and pours, and Gerbers that differ in their date lines only.
+The generators, run again, give the same tracks, vias and pours, and Gerbers that differ in their date lines only.
 
 The committed board is a `--keep` board. In an earlier state of this run a full route exchanged the lanes of two display lines (`EPD_BUSY` 61 → 84 mm); the final state does not.
 
@@ -163,8 +172,8 @@ Bold: slightly worse. The 22 µF gave its place to the 100 nF, which needs to be
 Own calculation from the committed case's dimensions; the case program did not run and no case file changed.
 
 - **Smallest gaps of moved or new parts:** C30's outline 0.19 mm to the wall of the sensor chamber (the case asks for 0.1; the body has 0.45), R53 0.83 mm, R51 and R52 1.23 mm and D5 1.50 mm to posts of the bracket.
-  All others at least 1.80 mm. The TDK capacitors are at most 1.50 mm high, the bracket's deck is at 3.55 mm.
-- **`LOW_PARTS` in `gen_case.py` no longer matches for** C5, C6, C17, C18, C19, C30, C42, C43, C44, C46, D5, R42, R43, R45, R46. Missing: C48, R51, R52, R53. Its height of 1.45 mm is 0.05 mm below TDK's maximum. (R18, R19, D6 and U16
+  R54 has 7.18 mm to the nearest post. All others at least 1.80 mm. The TDK capacitors are at most 1.50 mm high, the bracket's deck is at 3.55 mm.
+- **`LOW_PARTS` in `gen_case.py` no longer matches for** C5, C6, C17, C18, C19, C30, C42, C43, C44, C46, D5, R42, R43, R45, R46. Missing: C48, R51, R52, R53, R54. Its height of 1.45 mm is 0.05 mm below TDK's maximum. (R18, R19, D6 and U16
   differed by up to 0.05 mm before.) **`BACK_PADS`:** TP24 moved, TP32 and TP33 are missing; the nearest support is 3.6 mm away.
 
 ## Review
@@ -245,9 +254,45 @@ shielding bag is a paid extra; the microphone is at its end of life; no page tel
 **2. The brownout record never takes effect.** `board.cpp:221-222`, `source_current.h:37-54`: U16 resets the processor before its own detector acts, which reads as a power-on and clears the record. With a weak source the unit restarts again and again
 without saying why. Smallest answer: say in code and texts that this case is not detected. The sentence in the bring-up page on a "recognized brownout" can be tested in software only.
 
+## Standing load R54, added last
+
+Norman approved one 220 Ω resistor after the run above had ended. [Decision](../decisions.md#rev-20-standing-load-against-the-bypass-diodes-leakage-on-24-december-2026) ·
+[calculation](../research/rev-2.0-recovery.md#standing-load-r54--24-december-2026).
+
+**Why.** After power returns, the reset chip holds the processor for up to 0.27 s. In that time only the two feedback resistors load the 3.3 V supply, and the converter cannot draw current out of it. A hot D6
+leaks from 5 V into 3.3 V and lifts it, past 3.6 V in the worst case, the processor module's limit. More load at that moment carries more leakage off.
+
+| D6 reaches 3.6 V in reset at, by calculation | Typical leakage | 3 times | 5 times | 10 times |
+| --- | ---: | ---: | ---: | ---: |
+| PMEG3050EP (frozen set of 23 December) | 71 °C | 54 °C | 46 °C | 37 °C |
+| PMEG3020EP | 86 °C | 67 °C | 59 °C | 49 °C |
+| **PMEG3020EP with R54** | **110 °C** | **90 °C** | **81 °C** | **69 °C** |
+
+At a 5.25 V supply; at 5.5 V about 1 °C less. The reviewer got the same within 1 °C from its own reading of the curves.
+
+- **Part:** 0805 (UNI-ROYAL 0805W8F2200T5E, C17557, basic, 817,640 in stock at 19:47) instead of 0603. It takes 50 mW, 40 % of its 125 mW; a 0603 part would run at half of its 100 mW, and at 60 % at 3.6 V.
+- **Place:** upright at 48.6 / 9.1 under the 3.3 V trunk, 4.8 mm from D6, own ground via. No other part and no other track moved; one trunk piece is split where R54 joins it. One stitching via moved and one was added.
+- **What it costs:** 15 mA and 56 mW all the time (heat at the humidity sensor see [above](#what-to-know)); up to 4 µs more below 2.7 V in a steep collapse of the supply; 17 mA of input margin. With an **assumed** 500 mA display step, a 3.3 V radar and the lowest input
+  voltage 44 mA are left instead of 61, and at the poorer efficiency 4 mA are missing where 13 were left. The display's real step is unknown.
+- **What it changes on the bench:** the cold readings of F2 are about 207, 123 and 162 Ω instead of 470, 150 and 620; TP2 reads about 160 Ω to ground; P4a's limit for a good D6 is 0.15 instead of 0.2 V. The probe map stays, R54 is no probe point.
+- **What stays:** the cooling rule and the check in the closed case. At that check's limit (chip at 50 °C) a diode with ten times the typical leakage had no margin before and now has about 19 °C, if D6 is no warmer than the chip.
+- **JLCPCB's drawing:** EasyEDA's server and JLC Search both answered HTTP 403, one request each. No other way was tried and no other part's drawing was used. All 23 other resistors' drawings lie the same way, so a quarter turn is unlikely, but nothing shows it.
+
+**Review:** one fresh reviewer saw the exports before and after, and the project's texts only after its own result was written. No finding on the board or the circuit.
+
+| Finding on R54 | Verdict | Disposition |
+| --- | --- | --- |
+| B1: with an open D6 row P4a can read 0.19 to 0.25 V at 0.5 mA, because the current now flows through R54 and D5. "Good below 0.2 V" could pass it | confirmed by own estimate (0.08 V over 162 Ω and about 0.17 V at D5) | Closed: good below 0.15 V, in guide, sheet and bring-up page |
+| B2: the sheet read C2 with red on ground, the two others with red toward 3.3 V. The ratio rule then calls a good board wrong | confirmed: C2 left is ground | Closed: tips swapped in the sheet, rule limited to that direction |
+| C1: heat figures were those of an open board | confirmed with the lead's own model. A measurement on revision 1.0, named by the requesting agent, scales to 0.1 to 0.2 °C in the case, against 0.3 to 1 °C by the models | Closed in the texts: they give [both sources and their limits](../research/rev-2.0-recovery.md#standing-load-r54--24-december-2026). Test on prototype with all other self-heating. Whether R54 stays is Norman's to say |
+| C2, C3: "17 to 20 mA" is 17 to 18; one register row called the old diode the fitted one | confirmed | Closed |
+
+It also named a load through a smaller R6 only during reset (no heat in operation, about half the gain) as a weaker alternative. Not built: the approval covers R54. The requesting agent puts a load that is on only during reset to Norman as the alternative.
+
 ## Not verified
 
 - Anything on real hardware: temperatures, reset timing, D6's leakage, radio range, USB chargers.
+- R54's angle at JLCPCB: no drawing was available, so neither `check_fab.py` nor anybody has compared it.
 - U1's angle at JLCPCB, until the placement preview. Its drawing was read on 24 December with one plain request after earlier ones had been refused.
 - That the TDK capacitor is the crack-resistant type, and its capacitance under voltage.
 - A maximum for D6's leakage when hot, and TI's reaction time of U16 on a slow fall: the makers give none.
@@ -300,5 +345,10 @@ JLCPCB's own records, about 17:45.
 | `cd239f6` | Draw the changed board and register what the reviewers read |
 | `d5d5d23` | Report the board changes of 24 December and withdraw the board's clearance |
 | `b4881d3` | Follow the disposition review: D6's risk stays a question, fewer added steps |
+| `948172e` | This report completed |
+| `20a51fa`, `db60581` | The two sentences in the assembly remark, and the register line on U8 (by the requesting agent) |
+| `d9c6620` | Load the 3.3 V rail with 220 ohm against the bypass diode's leakage in a hot start |
+| `9304929` | Bring decision, cold checks and hot start limits in line with the standing load R54 |
+| the two after it | Corrections after R54's review; pictures, status and this report |
 
 Commit `3bd526c` calls the TDK capacitor crack-resistant as a fact in its message. That goes further than the evidence; the section above is right.
