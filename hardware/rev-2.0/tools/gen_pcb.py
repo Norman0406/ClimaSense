@@ -2895,8 +2895,13 @@ PREROUTED = PREROUTED + (
     dict(net="BUCK_FB", pads=("U2.8", "R3.2", "R4.1"), tracks=((0.25, ((35.26, 18.1), (35.26, 19.5), (36.16, 19.5))),)),
     dict(net="+3V3", pads=("L1.2", "C2.1"), tracks=((0.6, ((35.26, 9.0), (35.26, 12.015))),)),
     # ground: pin 4 to C37 and its via, RT (pin 1) and R4 to C1 and its via, C2 to its via
-    dict(net="GND", pads=("U2.4", "C37.2"), vias=((37.9, 15.3),), tracks=(
-        (0.3, ((36.74, 16.6), (37.17, 16.17), (37.9, 16.17), (37.9, 15.3))),)),
+    # A second via (37.2, 15.95) stands above the corner between pin 4 and C37 since 2026-12-24 (F06): with one,
+    # the converter's ground pin hung on a single plated hole. 0.20 mm to BUCK_EN's track, 0.65 mm between the
+    # holes, its hole 0.365 mm from pin 4's land (0.33 at y 16.0, under audit_pcb.py's 0.35). Above C37 or on
+    # its other side (37.2 / 15.3, 38.5 / 15.6) a via would stand on BUCK_EN.
+    dict(net="GND", pads=("U2.4", "C37.2"), vias=((37.9, 15.3), (37.2, 15.95)), tracks=(
+        (0.3, ((36.74, 16.6), (37.17, 16.17), (37.2, 16.17), (37.9, 16.17), (37.9, 15.3))),
+        (0.3, ((37.2, 16.17), (37.2, 15.95))))),
     # Preserve the existing USB-area stitch when rebuilding the C1 return.
     dict(net="GND", pads=(), vias=((28.5, 19.5),), tracks=()),
     # C1's second ground via (39.5, 17.8) lands on the bottom pour that pin 4's via (37.9, 15.3) uses.
