@@ -132,8 +132,8 @@ PLACEMENT = {
     # line; the supply pad of the 10 uF is level with those of R6 and R8. The supply trunk ran
     # through all three pad centres in one straight line until 2026-12-08; now it passes below the
     # two resistors' lands (TRUNKS).
-    "C5": (8.95, 29.2, 180),                 # 10 uF at the 3V3 pin
-    "C6": (9.42, 31.6, 180),                 # 100 nF
+    "C5": (8.95, 29.5, 180),                 # 22 uF at the 3V3 pin (0.3 mm lower since 2026-12-24, for C6)
+    "C6": (8.785, 27.75, 180),               # 100 nF, between the pin and C5 (2026-12-24; behind C5 before)
     "R6": (pin_x(3) + 1.2, 28.7, 90),        # EN pull-up
     # EN capacitor, its long side along the bottom edge, 2.9 mm from it: EN pad left, ground pad right
     # (2026-12-08, Norman; second pre-order check, B12: across the edge, a chip capacitor this close to the
@@ -618,11 +618,19 @@ PREROUTED = (
         (0.2, ((33.0, 25.3), (33.0, 24.8), (34.0, 23.8)), "bottom"),
         (0.2, ((33.0, 24.8), (31.0, 22.8), (30.8, 22.8)), "bottom"),
     )),
-    # ESP32 supply pin to its two capacitors, as wide as the pin
+    # ESP32 supply pin to its two capacitors. Since 2026-12-24 (review finding F30) the 100 nF C6 stands
+    # first, 2.0 mm from the pin, and C5 behind it; until then C6 hung behind C5, 5.9 mm from the pin.
+    # The track is 0.4 mm wide through C6's land, narrower than the land (0.53 mm), so that the land keeps
+    # its own outline and takes no more copper than the ground land; 2 mm of it add under 1 mOhm.
+    # Higher up C6 would lie on the module's pin 1 mark. Each capacitor's ground land has its own via.
     dict(net="+3V3", pads=("U4.2", "C5.1", "C6.1"), tracks=(
-        (0.6, ((9.1, 25.8), (9.1, 28.4), (9.9, 29.2))),
-        (0.4, ((9.9, 29.2), (9.9, 31.6))),
+        (0.6, ((9.1, 25.8), (9.1, 26.5))),
+        (0.4, ((9.1, 26.5), (9.25, 26.65), (9.25, 28.85), (9.9, 29.5))),
+        (0.4, ((9.9, 29.5), (9.9, 30.2))),
     )),
+    dict(net="GND", pads=("C6.2",), vias=((7.5, 27.95),), tracks=(
+        (0.3, ((8.32, 27.75), (7.7, 27.75), (7.5, 27.95))),)),
+    dict(net="GND", pads=("C5.2",), vias=((8.05, 30.6),), tracks=((0.4, ((8.05, 29.5), (8.05, 30.6))),)),
 )
 # Small parts whose ground land is kept out of the pour (2026-12-08, Norman: pad balance). Each takes
 # its 0.2 mm track to its via and no spokes, as the land on its other end takes one 0.2 mm track: with
@@ -2537,18 +2545,16 @@ UNI_ROYAL_0402 = (0.51, 0.475, 0.45, 0.50)
 # 0.14 mm from the land (MASK_TO_COPPER in route_board.py reads the margin from the pad). The paste
 # stays the land's size.
 CHIP_MASK = 0.05
-# Not the land that lies inside a wider track of its own net: C6's supply land, 0.53 mm wide, on the end of
-# the 0.6 mm +3V3 trunk, which covers three quarters of both its sides and its whole lower edge. There is
-# no copper edge there for a margin to keep the mask off: the opening itself forms the land, and 0.05 mm
-# round it would bare a quarter more than Samsung's land (0.074 mm2 on 0.29; a tenth on C6's other land,
-# as on the board's other lands, whose openings bare only the first 0.05 mm of the tracks into them). It
-# keeps the land's size, as before. audit_pcb.py lists such a land under "Pad balance" (copper exposed
-# beyond the land) if routing ever puts another one inside a wider track.
+# A land that lies inside a wider track of its own net would need the exception below: the opening itself
+# then forms the land. C6's supply land was one until 2026-12-24, on the end of the 0.6 mm +3V3 trunk;
+# since then a 0.4 mm track runs through it, narrower than the land, and it takes the margin as every
+# other. audit_pcb.py lists such a land under "Pad balance" (copper exposed beyond the land) if routing
+# ever puts another one inside a wider track.
 # U3's ground land (ROW_LANDS below) lies in the ground pour on every side, joined solidly: all of the 0.05 mm
 # round it is ground copper, and an opening that much larger would bare a quarter more than TI's land (0.17 mm2
 # on 0.66). TI's drawing has this case too, "solder mask defined": the opening is the land's size, with metal
 # under the mask round it. It keeps the land's size. U1's ground land lies in the pour in the same way.
-MASK_DEFINED = {"C6.1", "U3.2", "U1.3"}
+MASK_DEFINED = {"U3.2", "U1.3"}
 # The same 0.05 mm on three parts with KiCad's footprints whose terminals lie flat under them (2026-12-12,
 # Norman: "Yes, check them"): their makers give lands and no mask opening, and at the land's own size a mask
 # printed a little off lies on one edge of every land, where a part without leads can stand on it
@@ -2668,8 +2674,8 @@ for _ref, _was, _now in (("R1", (31.8, 24.5), (31.8, 24.535)), ("R2", (34.8, 22.
                          ("R24", (41.0, 25.89), (41.0, 25.85)), ("R25", (113.31, 25.7), (113.3, 25.7)),
                          ("R26", (28.45, 23.99), (28.45, 24.025)), ("R27", (28.45, 22.11), (28.45, 22.075)),
                          ("R28", (77.44, 27.9), (77.475, 27.9)),
-                         ("C2", (35.05, 9.0), (35.095, 9.0)), ("C5", (8.95, 29.2), (8.995, 29.2)),
-                         ("C6", (9.42, 31.6), (9.435, 31.6)), ("C9", (104.1, 15.1), (104.1, 15.195)),
+                         ("C2", (35.05, 9.0), (35.095, 9.0)), ("C5", (8.95, 29.5), (8.995, 29.5)),
+                         ("C9", (104.1, 15.1), (104.1, 15.195)),
                          ("C10", (115.0, 5.725), (115.0, 5.735)), ("C13", (110.0, 25.7), (110.035, 25.7)),
                          ("C14", (110.0, 24.3), (110.035, 24.3)), ("C27", (56.9, 21.525), (56.9, 21.47)),
                          ("C28", (47.3, 28.8), (47.22, 28.8)), ("C29", (45.0, 25.625), (45.0, 25.68)),

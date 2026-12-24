@@ -89,6 +89,7 @@ SUPPLY_PATHS = (
     ("+3V3", "C7.1", "U16.3", "local bypass to reset supervisor"),
     ("+3V3", "C2.1", "U16.3", "buck output capacitor to reset supervisor"),
     ("+3V3", "C5.1", "U4.2", "ESP32 decoupling capacitor to its supply pin"),
+    ("+3V3", "C6.1", "U4.2", "ESP32 100 nF capacitor to its supply pin"),
     ("+5V", "U15.6", "U13.6", "breaker to radar switch input"),
     ("/RADAR_5V", "U13.1", "J6.7", "radar switch to LD2412 supply pin"),
     ("+3V3", "C2.1", "U14.6", "buck output capacitor to LD2410S switch"),
