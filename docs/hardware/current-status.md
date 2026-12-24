@@ -1,51 +1,53 @@
 # ClimaSense hardware status
 
-**Rev 2.0 · New candidate, not frozen · Not ordered**
+**Rev 2.0 · Ready to prepare order · Not ordered**
+
+**24 December - Pre-order check finished.** Five PCBs, two assembled, as
+supervised prototypes. [Report](rev-2.0-preorder-check-2026-12-23.md) ·
+[evidence](rev-2.0-preorder-evidence-2026-12-23.md) ·
+[order steps](ordering.md#revision-20)
+
+- **Frozen set:** commit `366d497f97480d55f29e5cefa8420926b5e57ec7`, files in
+  `preorder/2026-12-23/order/` of this repository:
+
+  | File | SHA-256 |
+  |---|---|
+  | `climasense-2.0-gerbers.zip` | `3d76385446b8e71fc44fc69b669073b2be7679a2afd9380157ef2ebe842dad47` |
+  | `climasense-2.0-bom.csv` | `e453c2535804b05ff09c7a13af9b53353badb6da366d30c793e242a7ef3ae78b` |
+  | `climasense-2.0-cpl.csv` | `02ffc2b36b7e9c30f31d21c29b57b8c4bfcc143239330a883a79dff8bd1d82e5` |
+
+- **Not included:** ordering, payment, power on any board, unattended use.
+- **No decision is needed before the order.** Norman's decisions of 22 December
+  still hold: R14 stays at the reference value, units run
+  [supervised until tested](../decisions.md#rev-20-heat-from-supply-faults-on-22-december-2026),
+  C24 is 1 µF.
+- **Know before paying:** the bypass diode (D6) can cost the processor module of one or
+  both units if a warm closed unit restarts. A closed unit cools down before it is
+  plugged in again. Swapping D6 later is hand work on both boards
+  ([decision](../decisions.md#rev-20-bypass-diode-kept-for-the-prototypes-on-24-december-2026)).
+- **On order day:** the [table for the order](rev-2.0-preorder-check-2026-12-23.md#for-norman-at-the-order).
+  All 55 lines were in stock on 23 December, U1 lowest with 27.
+- **Before unattended use:** the [list in the bring-up page](rev-2.0-bring-up.md#before-unattended-use),
+  with Norman's decision on D6. The heat test may well fail; then
+  unattended use needs a new revision.
+- **Firmware next**, each its own task: source detection by three readings, gas
+  sensor cutoff, display supply check. Without the first one many 3 A USB-C
+  chargers may not work.
+
+Everything below is history. Its holds and open points were settled or carried
+over by this report.
 
 **23 December - Stencil openings at the USB socket.** J1's four shell legs now
 get solder from our own paste layer; the hand-soldering step is dropped
 ([decision](../decisions.md#rev-20-usb-socket-stencil-openings-on-23-december-2026),
 [results](rev-2.0-system.md#blind-land-recheck--23-december-2026)). Copper, holes,
-mask, silkscreen and placement are unchanged. **The frozen set below no longer
-matches the design: do not order from it.** Before the order: commit, then a
-`preorder-check delta`, which freezes the new files.
+mask, silkscreen and placement did not change. These are the files frozen above.
 
-| Candidate in `hardware/rev-2.0/fab/` | SHA-256 |
-|---|---|
-| `climasense-2.0-gerbers.zip` (another hash on every run) | `3d76385446b8e71fc44fc69b669073b2be7679a2afd9380157ef2ebe842dad47` |
-| `climasense-2.0-bom.csv` (only J1's footprint name differs) | `e453c2535804b05ff09c7a13af9b53353badb6da366d30c793e242a7ef3ae78b` |
-| `climasense-2.0-cpl.csv` (unchanged) | `02ffc2b36b7e9c30f31d21c29b57b8c4bfcc143239330a883a79dff8bd1d82e5` |
-
-**22 December - Pre-order check finished.** Five PCBs, two assembled, as
-supervised prototypes. [Report](rev-2.0-preorder-check-2026-12-19.md) ·
-[evidence](rev-2.0-preorder-evidence-2026-12-19.md) ·
-[order steps](ordering.md#revision-20)
-
-- **Frozen set, superseded on 23 December:** commit `50e761d298354ce2cb11dad841ca9596e3de9cae`, files in
-  `D:/Projekte/Hardware/climasense-preorder-2026-12-19/order/` (not its subfolder
-  `superseded-c24-2u2`, the old set):
-
-  | File | SHA-256 |
-  |---|---|
-  | `climasense-2.0-gerbers.zip` | `a431068d4a4024fc9e21d42be4d6d3265abbc120c464b08eab04ef87bdad1ac2` |
-  | `climasense-2.0-bom.csv` | `79b2c149ef14ec6eecf254e3d9356213e0cff9bcba92ae5ef916596ff394715a` |
-  | `climasense-2.0-cpl.csv` | `02ffc2b36b7e9c30f31d21c29b57b8c4bfcc143239330a883a79dff8bd1d82e5` |
-
-- **Not included:** ordering, payment, power on any board, unattended use.
-- **No decision is pending before the order.** Norman decided on 22 December:
-  R14 stays at the reference value, units run
-  [supervised until tested](../decisions.md#rev-20-heat-from-supply-faults-on-22-december-2026),
-  C24 goes back to 1 µF.
-- **On order day:** stock of all 55 lines (U15 had 48 left on 22 December), J1's
-  stencil openings in the production file, X-ray, drying, production file, placement preview.
-- **Before unattended use:** the [list in the bring-up page](rev-2.0-bring-up.md#before-unattended-use).
-  The heat test may well fail; then unattended use needs a new revision.
-- **Firmware next**, each its own task: gas sensor cutoff, display supply check,
-  source detection by three readings. Without the last one many 3 A USB-C
-  chargers may not work.
-
-Everything below is history. Its holds and open points were settled or carried
-over by this report.
+**22 December - Earlier frozen set, superseded: do not order from it.** Commit
+`50e761d298354ce2cb11dad841ca9596e3de9cae`, files in
+`D:/Projekte/Hardware/climasense-preorder-2026-12-19/order/`, hashes in the
+[report of that check](rev-2.0-preorder-check-2026-12-19.md#technical-evidence)
+([evidence](rev-2.0-preorder-evidence-2026-12-19.md)).
 
 **19 December, later - Pre-order check stopped; fuse kept.** The full Balanced check on `8990b20` stopped twice without a verdict: the first lead on its provider's usage limit in phase 4, the resumed one on Norman's word ("Stop it now") after phase 7 and the closing reproduction, with the red team, both whole-board loss reviews and the report open. Its run folder `../climasense-preorder-2026-12-19` holds the locked reports and 164 consolidated findings; none of priority A was confirmed as a design fault. Two order-remark findings were fixed afterwards (`c3ebd99`, `c987f0c`), so a later check is a delta on a new candidate. Norman kept the 0.1 A fuse after a margin calculation, its review, a comparison of alternatives and a multimeter reading on his own display board ([register](rev-2.0-system.md#display-fuse--19-december)).
 

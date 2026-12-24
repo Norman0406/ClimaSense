@@ -2,6 +2,23 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 bypass diode kept for the prototypes on 24 December 2026
+
+Engineering decision of the [pre-order check](hardware/rev-2.0-preorder-check-2026-12-23.md), for the
+two assembled prototypes. **Not an accepted risk:** Norman has not been asked to accept a hot start.
+
+- **Decision:** D6 stays PMEG3050EP. A closed unit cools to room temperature before it is plugged in
+  again. Before a unit runs unattended, either a diode with less leakage is fitted after a review, or
+  Norman accepts that a hot start can cost the processor module, and perhaps the display, of one or both units.
+- **Reason and evidence:** no diode on this land has both low leakage and a low forward drop.
+  Parts that leak about twenty times less let the output stand about 0.35 V above the input at
+  switch-off, where TI recommends at most 0.3 V; the fitted part gives 0.26 V
+  ([comparison](../preorder/2026-12-23/findings/last-check.md)). Calculated, not measured.
+- **Depends on:** R3 and R4 at 470 and 150 Ω, the reset hold of U16 (up to 0.27 s), typical leakage curves.
+- **Revisit if:** the chip runs more than 15 °C above the room in the closed case, TP2 exceeds 3.40 V,
+  a unit restarts for no known reason, or D6 is to be bought again. Extends the
+  [decision of 15 December](#rev-20-shutdown-and-reset-on-2026-12-15).
+
 ## Rev 2.0 USB socket stencil openings on 23 December 2026
 
 Norman: "Let's do c", after a to-scale drawing of three sizes. The USB socket

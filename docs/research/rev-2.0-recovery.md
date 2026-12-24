@@ -95,6 +95,12 @@ at 82% efficiency and a 22 mA deficit at 80% with 10 mA extra draw.
 At the revised 3.386 V DC maximum these become 61 and 13 mA spare.
 Actual display peak and duration remain unknown. Retain the display policy.
 
+**Correction, 24 December 2026.** Between Nexperia's curves the leakage follows a straight line
+over 1/T, not over °C as assumed above. At 1.7 V and 65 °C a typical part leaks about 4.1 mA, not
+3.6 mA. While the module is held in reset, 3.6 V is passed at about 72 °C for a typical part and
+about 54 °C for three times the typical leakage
+([check](../../preorder/2026-12-23/findings/last-check.md)). The script is unchanged.
+
 ## Physical evidence and remaining work
 
 The independent electrical reviewer supported the approach for ordinary
