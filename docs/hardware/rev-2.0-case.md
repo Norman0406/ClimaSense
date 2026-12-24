@@ -56,20 +56,23 @@ As the [1.0 case](rev-1.0-case.md#printing): 0.10 mm layers, first layer 0.20 mm
 
 ## Putting it together
 
-Once per printed case, before the panel goes in, with the board unpowered:
+Once per printed case, with the board that goes into it, before the panel goes in and with the board unpowered:
 
 - **Pocket.** The pocket of the front shell measures at least 59.5 × 29.5 mm. Else sand or reprint.
-- **Rests.** Board in the back shell, no bracket, no panel, no screws. Lay a thin strip of paper (0.05 mm or less, such as tissue) under both ledges and under the hood's rest. Close the shells with light finger pressure only. Good: each strip pulls out with light drag or lies loose; a small gap is allowed. If a strip holds or tears, or the seam stays open, do not force it: take the board out, sand that rest a little, remove the dust and repeat. Stop after 0.3 mm in all, and never sand the ring of the microphone's channel. If every strip pulls out freely and only a hairline (up to 0.1 mm) stays open, the board is thick: leave the seam open. Forced shut, a board of 1.76 mm would be bent at the sensor island.
+- **Rests.** Measure the board's thickness with calipers first (1.44 to 1.76 mm is within tolerance). Board in the back shell, no bracket, no panel, no screws. Lay a thin strip of paper (0.05 mm or less, such as tissue) under both ledges and under the hood's rest. Close the shells with light finger pressure only. Good: each strip pulls out with light drag or lies loose; a small gap is allowed.
+  - Board up to 1.65 mm and a strip holds or tears: do not force it. Take the board out, sand that rest a little, remove the dust and repeat. Stop after 0.3 mm in all, and never sand the ring of the microphone's channel.
+  - Board over 1.65 mm: a strip can hold although the case is right. Sand nothing and leave the seam open by a hairline (up to 0.1 mm). Forced shut, a board of 1.76 mm would be bent at the sensor island.
+  - The seam stays open although every strip is free, or by more than 0.1 mm on a thick board: look for something else in the way (socket, buttons, lip) before sanding anything.
 - **Glass.** With the bracket fitted, a 1.1 mm card (the panel's upper thickness) on its deck in place of the panel, shells closed: the card is loose. The case as drawn leaves 1.25 mm, so normally no foam is fitted and the glass keeps a little play. Foam strips (0.3 mm) on the glass's three closed edges, outside the visible area, only if a 1.35 mm card is loose too.
-- **Cable.** The USB cable that will be used clicks home with the board in the back shell, and again in the closed case.
+- **Cable.** The USB cable that will be used, not connected to any supply or computer, clicks home with the board in the back shell, and again in the closed case.
 
 Then, for each unit:
 
-0. Solder the radar module (LD2412 or LD2410S) into J6 with its antennas facing the room, and trim its pins on the back to less than 3.5 mm.
+0. Solder the radar module (LD2412 or LD2410S) into J6 with its antennas facing the room, and trim its pins on the back to at most 3.0 mm (the back plate is 3.5 mm behind the board). Then close the shells once more with light finger pressure, without bracket, panel and screws: the seam must look as it did in the rests check. If not, a pin or a joint is in the way.
 1. Back shell on the table, inside up. Board straight down onto it, parts up, H3 and H4 over the two pins at the right end. Bracket onto the board, its pins in FH1 and FH2.
 2. Unplug USB. With the panel held open above the bracket, its tail into J5, lock closed; fold the panel down onto the deck. The fold bends once ([`rev-2.0.md`](rev-2.0.md#panel-tail-and-frame)). Copper tape on the deck, which Good Display asks for behind the panel, is not drawn.
 3. Front shell: tilt it, set its right end's hooks into the windows in the back shell's end wall, swing its left end down. The back shell's lip goes into the step inside the front shell's wall.
-4. Turn the case over. Two M3 × 8 screws from the back into H1 and H2. Stop when the seam closes. Never pull a seam shut that stays open under finger pressure.
+4. Turn the case over. Two M3 × 8 screws from the back into H1 and H2. Turn each until its head touches, then at most a quarter turn more. If the seam stayed open in the rests check, stop when the head touches. Never pull a seam shut that stays open under finger pressure.
 
 ## Desk easel
 
