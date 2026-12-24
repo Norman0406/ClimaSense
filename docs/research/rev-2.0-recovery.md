@@ -112,7 +112,7 @@ read from the data sheet's vector graphics (the reading reproduces the script's 
 | 0 °C with 40 mV added | 292 / 300 mV | **317 / 326 mV** | 387 / 395 mV |
 | 15 °C, both reservoirs / all cases | 231 / 239 mV | 257 / 266 mV | 326 / 334 mV |
 | 15 °C with 40 mV added | 271 / 279 mV | 297 / **306 mV** | 366 / 374 mV |
-| 3.6 V passed in reset, D6 at (1 / 3 / 5 / 10 times typical leakage) | 71 / 53 / 46 / 37 °C | 86 / 67 / 59 / 49 °C | 124 / 104 / 96 / 85 °C |
+| 3.6 V passed in reset, D6 at (1 / 3 / 5 / 10 times typical leakage) | 71 / 54 / 46 / 37 °C | 86 / 67 / 59 / 49 °C | 124 / 104 / 96 / 85 °C |
 
 TI's 300 mV is a recommendation. PMEG3020EP keeps it with typical curves from 0 °C up; with the
 40 mV added it is over by up to 26 mV at 0 °C. PMEG4050EP leaks least but is over it in every case.

@@ -407,7 +407,7 @@
 <text x="412" y="1509" font-size="17" fill="#eef4f6" font-weight="bold">C43</text>
 <rect x="612" y="1320" width="558" height="274" rx="10" fill="#133d49"/>
 <text x="628" y="1346" font-size="19" fill="#eef4f6" font-weight="bold">P6 / P6a / P6b    Display</text>
-<g data-pad="L2.1"><title>L2.1 +3V3</title><rect x="701.05" y="1358.35" width="31.90" height="107.30" rx="2" fill="#517482"/></g>
+<g data-pad="L2.1"><title>L2.1 /EPD_3V3F</title><rect x="701.05" y="1358.35" width="31.90" height="107.30" rx="2" fill="#517482"/></g>
 <g data-pad="L2.2"><title>L2.2 /EPD_SW</title><rect x="788.05" y="1358.35" width="31.90" height="107.30" rx="2" fill="#517482"/></g>
 <text x="662" y="1417" font-size="17" fill="#eef4f6" font-weight="bold">L2</text>
 <g data-pad="C26.1"><title>C26.1 /EPD_SW</title><rect x="851.12" y="1429.98" width="39.15" height="27.55" rx="2" fill="#ffd16f"/></g>

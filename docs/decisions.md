@@ -25,12 +25,13 @@ Approved by Norman on 24 December 2026, for this part number only.
 
 - **Decision:** U1 becomes TI TPD2E2U06QDCKRQ1 (C915089), the automotive version of TPD2E2U06DCKR (C1855726).
   Land, copper and place stay as they are.
-- **Reason and evidence:** JLCPCB had no C1855726 left (27 on 23 December, 0 on 24 December), and 1,821 of C915089. TI's data
+- **Reason and evidence:** JLCPCB had no C1855726 left when this was decided (27 on 23 December, 0 on 24 December at 16:59), and 1,821 of
+  C915089. At 17:46 it had 255 again, all claimed by advance orders. TI's data
   sheets SLLSEJ9E and SLLSEG9C give the same pins, package drawing, working voltage, capacitance, clamping and discharge
   rating. It is moisture level 2 instead of 1 ([comparison](hardware/rev-2.0-system.md#board-changes-after-the-pre-order-check--24-december-2026)).
 - **The placement angle changed with the part number,** from 180 to 90: JLCPCB draws the two a quarter turn apart. `check_fab.py`
   passes at 90 only. The placement preview has the last word on order day.
-- **Consequence:** the frozen order files of 23 December name C1855726 and cannot be ordered while it has no stock.
+- **Consequence:** the frozen order files of 23 December name C1855726. They can be ordered only if JLCPCB's BOM step finds it.
 - **Depends on:** JLCPCB's drawing of C915089 as read on 24 December.
 - **Revisit if:** the preview shows U1's single pin anywhere but toward the USB socket, or C915089 runs out.
 
@@ -72,7 +73,7 @@ The frozen order files of 23 December still carry PMEG3050EP, with the rules of 
 - **Decision:** D6 becomes Nexperia PMEG3020EP (C513108), same land, same direction. A closed warm unit still cools down
   before a restart until it has passed the heat check (item 6 of the [list](hardware/rev-2.0-bring-up.md#before-unattended-use)).
 - **Reason and evidence:** by its typical curves it leaks about two fifths of the old part when warm. In a hot start the
-  3.3 V rail passes 3.6 V at about 67 °C at D6 instead of 53 °C with three times the typical leakage, and at 49 instead of
+  3.3 V rail passes 3.6 V at about 67 °C at D6 instead of 54 °C with three times the typical leakage, and at 49 instead of
   37 °C with ten times. The price is 26 mV more output above input at switch-off: 286 mV at 0 °C, 326 mV with 40 mV added,
   where TI recommends at most 300 mV. PMEG4050EP leaks least but passes 300 mV in every case.
   [Table](research/rev-2.0-recovery.md#leakage-reset-and-normal-operation). Calculated, not measured.

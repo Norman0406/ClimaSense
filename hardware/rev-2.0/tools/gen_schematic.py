@@ -400,8 +400,8 @@ def build(lib: Library) -> Schematic:
     # data lines to ground, no supply pin, breakdown 6.5 to 8.5 V, 1.5 pF (SLLSEG9C, 6.5). It replaces
     # ST's USBLC6-2SC6Y, whose supply pin sat on +5V (2026-12-08 to 2026-12-13), which was then
     # tied to raw VBUS and could ring above that part's 6 V.
-    # Since 2026-12-24 its automotive version TPD2E2U06QDCKRQ1 (Norman): JLCPCB had none of the plain
-    # one left (C1855726: 1,378 on 2026-12-13, 27 on 2026-12-23, 0 on 2026-12-24) and 1,821 of this one,
+    # Since 2026-12-24 its automotive version TPD2E2U06QDCKRQ1 (Norman): JLCPCB had run out of the
+    # plain one (C1855726: 1,378 on 2026-12-13, 27 on 2026-12-23, 0 on 2026-12-24) and had 1,821 of this one,
     # also an extended part. TI's sheets (SLLSEJ9E against SLLSEG9C) give the same pins, the same package
     # drawing DCK0003A (4220745/F), 5.5 V, 1.5 pF, 12.4 V at 5 A, 5.5 A / 75 W and 25 / 30 kV. It is
     # moisture level 2 (one year out of the bag), the plain one level 1.

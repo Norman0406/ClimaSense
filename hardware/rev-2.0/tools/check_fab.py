@@ -67,9 +67,9 @@ TOL = 0.002                      # mm; Gerber coordinates have six decimals, the
 # segment or a rounded corner where a sharp one is drawn (0.05 mm radius: 0.02 mm) differ by more.
 SHAPE_TOL = 0.01
 # Placement: JLCPCB's pad centres against ours (added 2026-12-08, second pre-order check: the check
-# passed U11 shifted by 0.25 mm). Measured on right files: one pad up to 0.163 mm off (U3 and U9;
-# 0402 parts 0.077, their pads spaced otherwise), a part's mean
-# up to 0.033 mm (U3, U9; Q1 0.029, J1 0.027, all others 0.011 or less). The limits lie above those;
+# passed U11 shifted by 0.25 mm). Measured on the right files of 2026-12-24: one pad up to 0.195 mm off
+# (U3, 0.005 mm below the limit), a part's mean up to 0.050 mm (U1, which has its own entry below). Parts
+# with an entry in JLC_OWN_LANDS or JLC_OWN_SPACING are judged by that. The limits lie above those;
 # 0.05 mm is the review's limit for a change of a part's offset.
 PLACE_TOL = 0.2
 SHIFT_TOL = 0.05

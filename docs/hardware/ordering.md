@@ -110,7 +110,7 @@ the current BOM, board and placement file before payment.
 
 **Ready to prepare order, 2026-12-24.** The [pre-order check](rev-2.0-preorder-check-2026-12-23.md) cleared the files named in [current status](current-status.md), for five PCBs with two assembled, and nothing else. It does not order or pay: that is Norman's step. Its [table for the order](rev-2.0-preorder-check-2026-12-23.md#for-norman-at-the-order) is the short form of the following steps. Use the [supplier gates](rev-2.0-preorder-evidence-2026-12-15.md#order-and-receipt-gates) for payment, production approval and receipt. If a critical check is only available after payment, first establish a way to prevent production and resolve a mismatch or stop with an agreed remedy.
 
-**Later on 24 December the board on `main` moved on from that frozen set** ([review-fix](rev-2.0-review-fix-2026-12-24.md)). This page and both remarks now describe the new board, which is **not cleared for order**. The frozen set is the last cleared one. It belongs with this page and the remarks as they stood then, and **cannot be ordered while JLCPCB has no stock of its U1** (C1855726: 27 on 23 December, 0 on 24 December): `git show 90dc279:docs/hardware/ordering.md`. The remarks are not the same for the two boards: the PCB remark differs in its sentence on C6, the assembly remark in the number and angle of U1.
+**Later on 24 December the board on `main` moved on from that frozen set** ([review-fix](rev-2.0-review-fix-2026-12-24.md)). This page and both remarks now describe the new board, which is **not cleared for order**. The frozen set is the last cleared one. It belongs with this page and the remarks as they stood then, and **depends on JLCPCB finding its U1** (C1855726: 27 in stock on 23 December, 0 on 24 December at 16:59, 255 at 17:46, but none left after the advance orders of others): `git show 90dc279:docs/hardware/ordering.md`. The remarks are not the same for the two boards: the PCB remark differs in its sentence on C6, the assembly remark in the number and angle of U1.
 
 **Before submitting the order**, revisit the [gas sensor assembly question](#gas-sensor-pre-order-check).
 
@@ -142,7 +142,23 @@ Use `fetch_jlc.py` during the authorized review to request current drawings for 
 
 **Stock on the day.** Recheck every line for two complete BOM sets plus actual assembly losses and any minimum or advance terms. The [review snapshot](rev-2.0-preorder-evidence-2026-12-14.md) covers the planning quantities only. Pay particular attention to the discontinued microphone (U11), USB protector (U1), converter (U2), CO₂ sensor (U6) and display socket (J5). No allocation is assumed.
 
-- **Lowest in JLCPCB's own records on 24 December, about 17:00:** U6 (C3659362) 191, the push buttons SW1 and SW2 (C127481) 210, U1 (C915089) 1,821, U5 (C5221601) 3,575, C42/C45 to C47 (C49296963) 3,998, U15 (C2864845) 6,710. U1's former number C1855726 had 0. A third-party index that day showed 0 for U15 and 11 for C1855726: read JLCPCB's page, not an index.
+- **Lowest in JLCPCB's own records on 24 December, about 17:45.** The page shows two figures: "In Stock", and "Available Order Qty", what is left after the advance orders of others. With 0 left it switches to advance ordering. Whether an assembly order may still take from the stock cannot be seen without a login: the BOM step decides. A third-party index that day showed 0 for U15: read JLCPCB's page, not an index.
+
+  | Part | In stock | Left after advance orders |
+  | --- | ---: | ---: |
+  | U6, CO₂ sensor (C3659362) | 191 | **0** (6 short) |
+  | SW1, SW2, push buttons (C127481) | 210 | **0** (689 short) |
+  | U1 of the frozen set (C1855726) | 255 | **0** (3,613 short) |
+  | U5, humidity sensor (C5221601) | 3,575 | **0** (360 short) |
+  | J5, ribbon socket (C3249999) | 946 | 945 |
+  | R42, 1.65 kΩ (C25869) | 1,174 | 1,141 |
+  | U7, gas sensor (C3659325) | 1,326 | 1,253 |
+  | U1 (C915089) | 1,821 | 1,491 |
+  | U4, processor module (C5366877) | 2,887 | 1,070 |
+  | C42, C45 to C47 (C49296963) | 3,998 | 3,998 |
+  | U3, sensor regulator (C5151474) | 5,264 | 2,663 |
+  | U15, input breaker (C2864845) | 6,710 | 6,279 |
+
 - **C42, C45, C46, C47:** open TDK's product page of C2012X7R1H475K125AE in a browser and read the line "TDK Item Description". If it names C2012X7R1H475KT…S, the ordered part is TDK's crack-resistant type. If not, the part still fits and works; only that benefit is missing ([register](rev-2.0-system.md#board-changes-after-the-pre-order-check--24-december-2026)).
 - **U1 is moisture level 2** (C1855726 was level 1), like the switches U13 to U15: a year out of the sealed bag. JLCPCB's standard handling covers it.
 
@@ -410,7 +426,7 @@ In addition to the table above (J3 and J4 do not exist on 2.0):
 | U13, LD2412 5 V switch by the bottom edge, left of the radar outline (C128401) | CPL 270°. Pin 1 is at the upper right triangle (x 78.60, y 29.425 mm). Check three lands above, three below and the centre land. |
 | U14, LD2410S 3.3 V switch above the fold (C128401) | CPL 180°. Pin 1 is at the lower right triangle (x 75.00, y 6.00 mm), facing C41. Check three lands on each side, split centre paste and no bridges to R32 or R33. |
 | C4, local bypass immediately right of U3 | Same 4.7 µF 0805 part as C9 (C98192). Reject the former 0402 match |
-| U1, USB protection (SC70-3, above the USB connector) | Since 2026-12-24 C915089, TI's TPD2E2U06-Q1 (C1855726 in the frozen set): its single pin (3, ground) towards the connector, pins 1 (D-) and 2 (D+) towards the module. The file's 90 is KiCad's angle plus 180: JLCPCB's drawing ("…-BR") has pins 1 and 2 on its right. It draws the earlier number a quarter turn otherwise ("…-BL", 180 in the frozen set), so **look at this part first in the preview**. A part with its single pin anywhere but towards the connector is a quarter or half turn off |
+| U1, USB protection (SC70-3, above the USB connector) | Since 2026-12-24 C915089, TI's TPD2E2U06-Q1 (C1855726 in the frozen set): its single pin (3, ground) towards the connector, pins 1 (D-) and 2 (D+) towards the top edge, away from the connector. The file's 90 is KiCad's angle plus 180: JLCPCB's drawing ("…-BR") has pins 1 and 2 on its right. It draws the earlier number a quarter turn otherwise ("…-BL", 180 in the frozen set), so **look at this part first in the preview**. A part with its single pin anywhere but towards the connector is a quarter or half turn off |
 | U2, buck converter (SOT-583-8, 2.1 × 1.2 mm, below the inductor L1) | Since 2026-12-13 C3032935, TI's TPS62932: pin 1 at the mark, at the bottom of the right-hand row (y 18.1); pins 1 to 4 up that row (x 36.74), 5 to 8 down the left one. The file's 90 is KiCad's angle plus 270: JLCPCB's drawing ("…-BL") has pins 1 to 4 along its lower edge. Eight pins in two rows fit the pads turned by half a turn as well: judge by the pin-1 dot |
 | L1, XAL4020 inductor (4 × 4 mm) | C3151182 centred at CPL (135.260, −73.200) mm, top, 90°. The pair runs vertically. The cached 2.40 mm supplier pitch puts each pad about 0.015 mm **outward** from the 2.37 mm board centres. Check both contacts. Stop for a quarter turn, a significant mismatch or a translation intended to fix pitch. |
 | TP1–TP22, TP24–TP33, J6, H1–H4, FH1, FH2, PNL1, PNL2 | **Empty**, and not in the parts list; J6 is the radar module Norman fits |
