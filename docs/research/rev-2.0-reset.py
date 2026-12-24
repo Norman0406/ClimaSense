@@ -13,7 +13,6 @@ RAIL, HIGH = 3.307, 3.386               # +3V3, nominal and at most (rev-2.0-rec
 TRIP = 3.018                            # U16's lowest falling threshold
 DELAY = 50e-6                           # U16's slowest reaction, for a fall to 10 % below its threshold
 FLASH = 2.7                             # the module's flash needs at least this
-R54 = 3.307 / (220 * .98)               # A, the standing load since the evening of 24 December, counted as constant
 TYPICAL, WEAK, LEAST = 75., 150., 600.  # U16's output
 
 
@@ -73,9 +72,9 @@ if __name__ == "__main__":
     print("\nRail falling at a constant current, U16 at its lowest threshold and slowest. After the trip point:")
     print("time until EN is low / rail then / time the rail was below 2.7 V")
     for u16, start in ((TYPICAL, TRIP), (WEAK, TRIP), (LEAST, TRIP), (TYPICAL, TRIP * .9)):
-        print("U16 as %.0f ohm, reaction time from %.2f V; the load named plus R54's %.0f mA" % (u16, start, R54 * 1e3))
+        print("U16 as %.0f ohm, reaction time from %.2f V" % (u16, start))
         for amps, farads in ((.09, 35.4e-6), (.09, 17.9e-6), (.205, 35.4e-6), (.355, 35.4e-6), (.205, 17.9e-6), (.382, 17.9e-6)):
-            slope = (amps + R54) / farads
+            slope = amps / farads
             row = "  %3.0f mA, %.1f uF, %4.1f V/ms" % (amps * 1e3, farads * 1e6, slope / 1e3)
             for name, c in (("no C48", 0), ("10 nF", 10e-9), ("100 nF", 100e-9)):
                 r = collapse(slope, c, u16, start)

@@ -1,7 +1,7 @@
 """USB outage study. Python 3 + NumPy. See rev-2.0-recovery.md for assumptions.
 
 Arguments: the diode (D6), PMEG3020EP if left out (fitted since 24 December 2026) or PMEG3050EP (before).
-no-R54 leaves out the standing load R54, 220 ohm from +3V3 to ground (fitted since the same evening)."""
+"alternatives" gives only the loads and shorter reset holds looked at on 24 December 2026. None of them is fitted."""
 import sys
 from itertools import product
 
@@ -33,9 +33,7 @@ if "PMEG3050EP" not in sys.argv[1:]:
     UA85 = np.array([5032, 5446, 5815, 6063, 6496, 6898, 7171, 7579, 7978])
     UA125 = np.array([44200, 46140, 49260, 51380, 55080, 58490, 60610, 62850, 65160])
 TOL = .001 + 60 * 25e-6
-# R54: UNI-ROYAL 0805W8F2200T5E, 1 % and 100 ppm/K over up to 100 K. mA per V, lowest and highest.
-R54 = (0, 0) if "no-R54" in sys.argv[1:] else (1/(.22*1.02), 1/(.22*.98))
-SINK = 1/(.62*(1+TOL)) + R54[0]     # what surely loads the rail while the module is held in reset
+SINK = 1/(.62*(1+TOL))    # mA per V: R3 and R4, all that surely loads the rail while the module is held in reset
 TRIP = 3.08 * .98
 RELEASE = 3.08 * 1.02 * 1.015
 
@@ -50,9 +48,9 @@ def feedback(tol):
 
 def operating_load():
     # Same assumptions as rev-2.0-fuse-budget.py, provisioning row.
-    # Count entire new divider, R54 and 1.2 uA supervisor. No leakage credit.
+    # Count entire new divider and 1.2 uA supervisor. No leakage credit.
     for rail in (feedback(TOL)[1], 3.463):
-        extra = rail * (1/(.62*(1-TOL)) + R54[1]) + .0012
+        extra = rail / (.62*(1-TOL)) + .0012
         for name, limit, low, high in (("bare", 1500, 0, 0),
                                        ("3V3", 1800/1.016, 305, 0),
                                        ("5V", 1800/1.016, 0, 205)):
@@ -61,26 +59,53 @@ def operating_load():
                 print("Rail, module, efficiency, input margin mA",
                       round(rail, 4), name, eff, round(limit-total, 1))
     # At the 3.6 V operating ceiling with the maximum 5.5 V input,
-    # can the divider and R54 absorb reverse leakage? No converter sinking.
+    # can the divider alone absorb reverse leakage? No converter sinking.
     bias = 5.5-3.6
     room, hot = [np.interp(bias, VOLTS, curve) for curve in (UA25, UA85)]
     for temp in (50, 65, 85):
         typical = room * (hot/room)**((temp-25)/60)/1000
-        print("C, typical leakage mA, load at 3.6 V / typical",
-              temp, round(typical, 3), round(3.6*SINK/typical, 2))
+        print("C, typical leakage mA, divider capacity / typical",
+              temp, round(typical, 3), round(3.6/(.62*(1+TOL))/typical, 2))
 
 
 def reset_limit(source=5.25, rail=3.6):
-    # Module held in reset, only the divider and R54 sink current: temperature of D6 at which its leakage
+    # Module held in reset, only the divider sinks current: temperature of D6 at which its leakage
     # lifts the rail to 3.6 V. Between the curves the leakage follows a straight line over 1/T.
-    curves = [(t, np.interp(source-rail, VOLTS, c)) for t, c in ((298.15, UA25), (358.15, UA85), (398.15, UA125))]
+    grid = np.arange(20, 170, .1)
     for scale in (1, 3, 5, 10):
-        want = rail*SINK*1000/scale
-        (t1, low), (t2, high) = curves[:2] if want <= curves[1][1] else curves[1:]
-        slope = np.log(high/low)/(1/t1-1/t2)
         print("Source V, 3.6 V passed in reset, leakage multiple, D6 at C", source, scale,
-              round(1/(1/t1-np.log(want/low)/slope)-273.15))
-    print("   load at 3.6 V, mA", round(rail*SINK, 1))
+              round(np.interp(rail*SINK/scale, leakage(grid, source-rail), grid)))
+
+
+def leakage(celsius, bias):
+    # Typical leakage of D6 in mA: a straight line over 1/T between the curves for 25, 85 and 125 C.
+    x = 1/(np.asarray(celsius)+273.15)
+    warm, hot, top = 1/298.15, 1/358.15, 1/398.15
+    a, b, c = [np.log(np.interp(bias, VOLTS, curve)/1000) for curve in (UA25, UA85, UA125)]
+    return np.exp(np.where(x > hot, a+(b-a)*(warm-x)/(warm-hot), b+(c-b)*(hot-x)/(hot-top)))
+
+
+def alternatives(source=5.25, start=3.3857):
+    # Temperature of D6 at which the rail climbs from its highest set value to 3.6 V before the module starts.
+    # Ohms from +3V3 to ground during the hold at their highest; hold plus 0.18 ms, the slowest rise of EN with R53 and C48.
+    # No check that the module, once running, draws more than D6 leaks.
+    grid = np.arange(20, 170, .1)
+    low, high = leakage(grid, source-3.6), leakage(grid, source-start)
+    for name, seconds, ohms in (("as fitted, 270 ms", .27, 0), ("220 ohm to ground", .27, 220*1.02),
+                                ("820 ohm to RESET, U16 60 ohm", .27, 820*1.02+60),
+                                ("hold 13.5 ms", .01368, 0), ("hold 90 us", .00027, 0),
+                                ("10 kohm and 1 uF of revision 1.0", .0139, 0)):
+        sink = SINK + (1000/ohms if ohms else 0)
+        for farads in (17.89e-6, 35.38e-6):
+            steps = max(2000, round(seconds/2e-5))
+            v = np.full((4, len(grid)), start)
+            top = v.copy()
+            for _ in range(steps):
+                leak = np.array([[1], [3], [5], [10]]) * (high+(low-high)*(v-start)/(3.6-start))
+                v = np.maximum(start, v+seconds/steps*(leak-v*sink)/1000/farads)
+                top = np.maximum(top, v)
+            print("%-34s %4.1f uF, D6 at C" % (name, farads*1e6),
+                  [round(float(grid[np.argmax(row >= 3.6)]), 1) for row in top])
 
 
 def shutdown(dt, shift, celsius=0):
@@ -101,7 +126,7 @@ def shutdown(dt, shift, celsius=0):
         ir = np.where(cr > 0, np.clip((i-r)/rr, 0, radar), radar)
         sensor = np.where(cs > 0, np.clip((i-s)/rs, 0, .216), .216)
         diode = np.interp(o-i, drop, AMPS)
-        return ((diode-ir-sensor)/ci, -(load+diode+o*(SINK/1000-1/62000))/co,
+        return ((diode-ir-sensor)/ci, -(load+diode+o*(1/(620*(1+TOL))-1/62000))/co,
                 (ir-radar)/np.where(cr > 0, cr, 1), (sensor-.216)/np.where(cs > 0, cs, 1))
 
     for _ in range(int(500/dt)):
@@ -119,7 +144,7 @@ def shutdown(dt, shift, celsius=0):
 
 
 def precharge(dt):
-    # V, mA, ms, uF. Only the divider and R54 sink current. No CPU load assumed.
+    # V, mA, ms, uF. Only the divider sinks current. No CPU load assumed.
     rows = np.array(list(product((25, 50, 65, 85), (1, 2, 3), (17.89, 35.38),
                                  (0, 1), (0, 1))))
     temp, scale, cap, linear, stalled = rows.T
@@ -132,11 +157,13 @@ def precharge(dt):
         leakage *= (np.interp(vr, VOLTS, UA85)/leakage)**((temp-25)/60)
         leakage *= np.minimum(1, vr)**np.where(linear, 1, 2)
         v += np.where((ms < 55) | (stalled > 0),
-                      dt*(scale*leakage/1000-v*SINK)/cap, 0)
+                      dt*(scale*leakage/1000-v/(.62*(1+TOL)))/cap, 0)
     return rows, v
 
 
 if __name__ == '__main__':
+    if "alternatives" in sys.argv[1:]:
+        sys.exit(alternatives())
     operating_load()
     reset_limit()
     reset_limit(5.5)

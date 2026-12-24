@@ -56,8 +56,6 @@ RES = {  # value -> (LCSC, MPN)
     "150R": ("C2693064", "PTFR0402B150RP9"),
     "100R": ("C25076", "0402WGF1000TCE"),
     "330R": ("C25104", "0402WGF3300TCE"),
-    # the standing load on +3V3, R54: 1/8 W, 0805 (checked at JLCPCB on 2026-12-24: a basic part, 817,640 in stock)
-    "220R": ("C17557", "0805W8F2200T5E"),
     "2.2k": ("C25879", "0402WGF2201TCE"),
     "4.7k": ("C25900", "0402WGF4701TCE"),
     "5.1k": ("C25905", "0402WGF5101TCE"),
@@ -90,7 +88,7 @@ RES = {  # value -> (LCSC, MPN)
     "47k": ("C25792", "0402WGF4702TCE"),
 }
 RES_FOOTPRINT = {"0.5R": R0603, "1R": "Resistor_SMD:R_0805_2012Metric",
-                 "2.2R": "Resistor_SMD:R_0805_2012Metric", "220R": "Resistor_SMD:R_0805_2012Metric"}
+                 "2.2R": "Resistor_SMD:R_0805_2012Metric"}
 C0603 = "Capacitor_SMD:C_0603_1608Metric"
 CAP = {  # value -> (footprint, LCSC, MPN)
     "100nF": (C0402, "C1525", "CL05B104KO5NNNC"),
@@ -1316,18 +1314,6 @@ def build(lib: Library) -> Schematic:
     sch.label_at(*r.pos(1), "EN", 180)
     sch.label_at(*r.pos(2), "RESET", 0)
     assert counters["R"] == 53
-
-    # R54 (2026-12-24, Norman): 220 ohm from +3V3 to ground, a standing load of 15 mA. While U16 holds the
-    # module in reset, for up to 0.27 s at every start, only the feedback divider (620 ohm) drew current from
-    # the rail, and U2 cannot sink any (TPS62932, PFM); a hot D6 then leaks from +5 V into it. With R54 the
-    # rail passes 3.6 V at about 90 C at D6 instead of 67 with three times the typical leakage, and at 69
-    # instead of 49 with ten times (docs/research/rev-2.0-recovery.py; no maker's maximum when hot, so this
-    # is margin and no guarantee). 0805: 53 mW at the highest 3.386 V are 43 % of its 125 mW, all the time;
-    # an 0603 would run at 53 %, and UNI-ROYAL's land values for it contradict each other by 0.1 mm.
-    r = res("220R", 408.94, 356.87)
-    sch.power_at(*r.pos(1), "+3V3", (0, -1))
-    sch.power_at(*r.pos(2), "GND", (0, 1))
-    assert counters["R"] == 54
 
     # Local probe pair for the display switch current, separate from total booster input.
     tp = sch.add("Connector:TestPoint", "TP29", "EPD_RESE", 444.50, 119.38,
