@@ -1,9 +1,28 @@
 # ClimaSense hardware status
 
-**Rev 2.0 · Ready to prepare order · Not ordered**
+**Rev 2.0 · Board changed since its clearance · Not cleared for order · Not ordered**
 
-**24 December - Pre-order check finished.** Five PCBs, two assembled, as
-supervised prototypes. [Report](rev-2.0-preorder-check-2026-12-23.md) ·
+**24 December, evening - Optional improvements on the board.** Norman asked for everything
+simple, cheap or cosmetic from the check's list, board only.
+[Report](rev-2.0-review-fix-2026-12-24.md) ·
+[decisions](../decisions.md#rev-20-board-changes-after-the-pre-order-check-on-24-december-2026)
+
+- **The board and `hardware/rev-2.0/fab/` on `main` are not cleared.** They need a new
+  pre-order check before anything is ordered from them. Until then the frozen set below, from
+  before these changes, is the last cleared one.
+- **The frozen set may not be orderable as it stands.** It names C1855726 for U1. JLCPCB showed 0 in
+  stock at 16:59 and 255 at 17:46, which is 3,613 fewer than it had promised to advance orders.
+- **What changed:** D6 leaks less when warm, U1 has a new number, four input capacitors are of TDK's crack-resistant
+  type as far as search results show, three small resistors, one capacitor and two test pads were added, and 15 parts
+  moved, most of them closer to the pins they serve. 148 parts and 56 parts list lines instead of 142 and 55.
+- **On order day look at these first:** U6 (191 in stock), SW1 and SW2 (210) and U5 (3,575) had less stock than
+  JLCPCB had promised to advance orders ([list](ordering.md#revision-20)).
+- **Recommended next:** a pre-order check of the board on `main`, then the order. No decision by Norman is open.
+- The case program did not run on the new board, and its list of low parts is out of date. By separate
+  calculation every moved part clears the committed case.
+
+**24 December, morning - Pre-order check finished: the last cleared set.** Its status then was "Ready to prepare
+order", for commit `366d497` only. Five PCBs, two assembled, as supervised prototypes. [Report](rev-2.0-preorder-check-2026-12-23.md) ·
 [evidence](rev-2.0-preorder-evidence-2026-12-23.md) ·
 [order steps](ordering.md#revision-20)
 
@@ -21,12 +40,12 @@ supervised prototypes. [Report](rev-2.0-preorder-check-2026-12-23.md) ·
   still hold: R14 stays at the reference value, units run
   [supervised until tested](../decisions.md#rev-20-heat-from-supply-faults-on-22-december-2026),
   C24 is 1 µF.
-- **Know before paying:** the bypass diode (D6) can cost the processor module of one or
+- **Know before paying for this set:** its bypass diode (D6, PMEG3050EP) can cost the processor module of one or
   both units if a warm closed unit restarts. A closed unit cools down before it is
   plugged in again. Swapping D6 later is hand work on both boards
   ([decision](../decisions.md#rev-20-bypass-diode-kept-for-the-prototypes-on-24-december-2026)).
 - **On order day:** the [table for the order](rev-2.0-preorder-check-2026-12-23.md#for-norman-at-the-order).
-  All 55 lines were in stock on 23 December, U1 lowest with 27.
+  All 55 lines were in stock on 23 December, U1 lowest with 27. A day later U1 was not, see above.
 - **Before unattended use:** the [list in the bring-up page](rev-2.0-bring-up.md#before-unattended-use),
   with Norman's decision on D6. The heat test may well fail; then
   unattended use needs a new revision.
