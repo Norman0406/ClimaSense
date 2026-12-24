@@ -83,7 +83,7 @@ def pin_check(pads):
 def check_roles(by_ref):
     # Electrical assumptions used in the register, independent of vendor and package.
     for ref, value, pair in (
-        ("R3", "470R", "+3V3 BUCK_FB"), ("R4", "150R", "BUCK_FB GND"),
+        ("R3", "470R", "+3V3 BUCK_FB"), ("R4", "150R", "BUCK_FB GND"), ("R54", "220R", "+3V3 GND"),
         ("R12", "2.2k", "+3V3_SENS I2C_SDA"), ("R13", "2.2k", "+3V3_SENS I2C_SCL"),
         ("R14", "4.7R", "+3V3_SENS SGP_VDD"), ("C11", "1uF", "SGP_VDD GND"),
         ("R15", "100k", "RADAR_EN GND"), ("R20", "100k", "+3V3 EPD_CS"),
@@ -115,7 +115,7 @@ def compare_options():
             for v in (3.3857, 3.463):
                 for vin, eff, bias in ((4.25, .82, 0), (3.868, .80, 10)):
                     demand = power["demand"]("provisioning", module, vin, v, eff)
-                    overhead = v/(.620*.9975) + .0012 + added
+                    overhead = v/(.620*.9975) + v/(.220*.98) + .0012 + added  # R3/R4, R54 at 1 % and 100 K
                     ceilings.append(500 + (limit-demand-bias)*vin*eff/v - overhead)
             print(module, "extra mA", added, "worst screened display allowance mA", round(min(ceilings), 2))
 

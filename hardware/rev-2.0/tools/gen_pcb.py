@@ -2569,6 +2569,9 @@ LANDS = {
     "C2078808": (0.9125, 0.975, 0.95, 1.45),  # Vishay 20043 p.9, CRCW0805-HP e3
     "C313850": (0.9125, 0.975, 0.95, 1.45),  # Vishay 20043 p.9, CRCW0805-HP e3 reflow
     "C858654": (0.825, 0.85, 0.90, 0.80),                                                     # Yageo PT0603 (R31)
+    # R54 (2026-12-24): UNI-ROYAL "Thick Film Chip Resistors" SMD-SP-001 V.11, section 11.3, 0805: A gap 1.0,
+    # B land 1.0, C width 1.3, D over all 3.0, each +-0.1: the nominal values
+    "C17557": (0.9125, 1.00, 1.00, 1.30),
     # F1 (2026-12-19): Bourns MF-FSMF, rev. K 09/26, "Recommended Pad Layout": lands 0.70 +-0.05 long and
     # 1.00 +-0.05 wide, 1.00 +-0.05 apart (2.40 over all, centres 1.70 apart); KiCad's Fuse_0603: 0.875 x
     # 0.95, gap 0.70. The data sheet gives no mask opening: the chip parts' margin. It warns that "excess
@@ -3132,6 +3135,14 @@ PREROUTED += (
         (0.2, ((31.56, 9.2), (32.2, 9.2), (32.4, 9.0))),
         (0.2, ((31.55, 5.6), (31.55, 6.65), (32.4, 7.5), (32.4, 9.0))))),
     dict(net="+3V3", pads=("D6.2",), tracks=((0.6, ((42.1, 9.0), (42.1, 7.32))),)),
+)
+# The standing load R54 (2026-12-24) hangs from the +3V3 trunk behind D6, 220 ohm to ground: its heat, 50 mW,
+# goes into the ground pour through its own land and via, 4.8 mm beside D6's lands (sheet model of the board:
+# D6 gains 1.3 to 1.8 K, U5 less than 0.1 K).
+PLACEMENT["R54"] = (48.6, 9.1, 270)
+PREROUTED += (
+    dict(net="+3V3", pads=("R54.1",), tracks=((0.4, ((48.6, 8.1), (48.6, 7.32))),)),
+    dict(net="GND", pads=("R54.2",), vias=((48.6, 11.35),), tracks=((0.4, ((48.6, 10.1), (48.6, 11.35))),)),
 )
 
 
