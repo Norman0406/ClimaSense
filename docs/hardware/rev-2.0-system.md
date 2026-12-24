@@ -3122,6 +3122,17 @@ What changed and why is in the [report](rev-2.0-review-fix-2026-12-24.md) and th
 | C48, 10 nF (C15195), and R53, 330 Ω (C25104) | TLV803E SLVSES2J pp. 6, 8, 9, 12; ESP32-C6-WROOM-1 v1.4 pp. 16, 26 to 28, 40 and Fig. 9-1, which has both places (capacitor at the button, resistor drawn as 0 Ω) | C48 0.4 mm below U4's pin 3, its ground via 0.8 mm from the land's centre. R53 divides the line: 36.6 mm `EN` to the module, 12.7 mm `RESET` to U16 and SW1 (one net of 49.7 mm before) | Peak 10.4 mA through U16, **above its recommended 5 mA for about 3 µs**, below its 20 mA maximum. EN at most 0.40 V when held low against 0.75 V. In a falling supply the reset takes hold 7 to 9 µs later than without the parts in the cases calculated; 100 nF would have made it 74 to 116 µs ([values](../research/rev-2.0-recovery.md#reset-line--24-december-2026)) |
 | Processor's brownout detector | ESP32-C6 manual v1.2 p. 427; ESP-IDF 6.1.1 | Looks at the supply about every 280 µs; level about 2.51 V, an estimate | No substitute for U16 when the supply falls fast |
 
+**Read again by the reviewers of 24 December, nothing changed on the board:**
+
+| Part | Source | Fact | Consequence |
+|---|---|---|---|
+| U8 BMP581, pick-up | BST-BMP5xy-HS000-00 p. 18; BST-BMP581-DS004-13 p. 68, Fig. 29 | Vacuum on the package's shoulders, "not on the gel", and low acceleration at pick-up and placing, "when handling BMP580". This part has a closed lid with two port holes of 0.03 mm, 0.47 and 0.64 mm from its centre toward the corner beside pin 1's | The remark names nozzle, collet and 5 N only. "Vacuum on the rim" would be wrong here: a nozzle that seals at the rim encloses both holes |
+| U16 TLV803EA30, reaction | SLVSES2J pp. 8, 9, 21 | 50 µs at most applies to a fall to 10 % below the threshold. Output 0.3 V at 2 mA only at 3.3 V, at 0.5 mA at 1.7 V | On a slow fall the reset can come later, with and without C48 ([cases](../research/rev-2.0-recovery.md#reset-line--24-december-2026)) |
+| Reset cause | ESP32-C6 manual v1.2 p. 306, Table 8.1-1; module data sheet v1.4 p. 28 | EN low reads as a power-on and clears the low-power memory | The firmware's record of a brownout never survives, because U16 acts first (`board.cpp:221-222`) |
+| U15 ITIMER open | SLVSFC9C pp. 10, 11, 31, 38 | "Minimum possible delay"; 1.8 µA, 1.51 V. The 2 µs count from the end of that delay | About 6 µs with 5 pF assumed at the pin. A plug contact open for some 20 to 730 µs can latch U15 off until the plug is pulled. 2.2 nF at pin 10 (TI's example, about 1.9 ms) would prevent it: for a later revision |
+| U5 beside U6 | SCD4x v1.7 Table 4 | Low-power mode, the firmware's default: 3.2 mA typical, 15 mA in periodic mode | U5 reads about 0.4 to 1.1 K warm by estimate, 1 K being about 3 % relative humidity. To be measured on the first unit |
+| U11, paste ring | ST AN4211 rev. 4 pp. 3, 8, 9 | Ring gaps of 0.25 and 0.30 mm in ST's own examples | Our 0.34 mm gaps are usual. The paste stays; its volume equals the maker's pattern printed 0.075 mm thick (InvenSense AN-1068, seen as a search extract only) |
+
 **Gaps after the move, in mm.** To the bottom edge: C42 5.9, C46 3.7, C45 and C47 1.9, R45 3.8, R46 1.8. To the socket's shell lands: C42 0.91, C46 1.25. Between C42 and C46 1.00. Each pair still has parallel axes, so one bend can load both of a pair; the [no-tab stretch](ordering.md) stays.
 
 ### Right-hand sensor island
