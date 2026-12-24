@@ -94,12 +94,15 @@ CAP = {  # value -> (footprint, LCSC, MPN)
     "100nF": (C0402, "C1525", "CL05B104KO5NNNC"),
     # Since 2026-12-13 (the USB input like Espressif's DevKit, docs/research/usb-input-simple.md): +5V is
     # the connector's VBUS and rings at plug-in to 14 V by the model, above C1525's 16 V less margin:
-    # the 100 nF on +5V (C34, C37) are Samsung's 25 V part. Checked at JLCPCB on 2026-12-13: an
-    # extended part, 143,812 in stock.
-    "100nF/25V": (C0402, "C155422", "CL05B104KA5NNNC"),
-    # the buck converter's soft start, C39 (TI asks 6.8 nF at least; 10 nF gives about 1 ms): an
-    # extended part, 84,292 in stock (2026-12-13)
-    "10nF": (C0402, "C318576", "CL05B103KA5NNNC"),
+    # the 100 nF on +5V (C34, C37) must stand more than 16 V. Since 2026-12-24 Samsung's 50 V X7R part
+    # (until then the 25 V CL05B104KA5NNNC, C155422, an extended part), and the 10 nF parts, the buck
+    # converter's soft start C39 (TI asks 6.8 nF at least; 10 nF gives about 1 ms) and U15's slew
+    # capacitor C43, its 50 V X7R sister (until then the 25 V CL05B103KA5NNNC, C318576, extended). Both
+    # are basic parts at JLCPCB, so two loading fees less per order (checked on 2026-12-24: 20.3 and
+    # 4.1 million in stock). Samsung's product pages of 2026-12-24 give both 1.00 x 0.50 x 0.50 mm, each
+    # +-0.05: the size, height and lands of the parts they replace.
+    "100nF/50V": (C0402, "C307331", "CL05B104KB54PNC"),
+    "10nF/50V": (C0402, "C15195", "CL05B103KB5NNNC"),
     "1uF": (C0402, "C52923", "CL05A105KA5NQNC"),
     "2.2uF": (C0402, "C12530", "CL05A225MQ5NSNC"),
     # (Samsung lists this 22 uF part as not recommended for new designs and names CL21A226MAYNNNE,
@@ -427,16 +430,16 @@ def build(lib: Library) -> Schematic:
     sch.power_at(152.4, vin[1], "+5V", (0, -1))
     c_in = cap("22uF", 152.4, vin[1] + 3.81)                 # C1
     sch.power_at(*c_in.pos(2), "GND", (0, 1))
-    c_hf = sch.add("Device:C", "C37", "100nF/25V", 162.56, vin[1] + 3.81, footprint=CAP["100nF/25V"][0],
-                   fields={"LCSC": CAP["100nF/25V"][1], "MPN": CAP["100nF/25V"][2]},
+    c_hf = sch.add("Device:C", "C37", "100nF/50V", 162.56, vin[1] + 3.81, footprint=CAP["100nF/50V"][0],
+                   fields={"LCSC": CAP["100nF/50V"][1], "MPN": CAP["100nF/50V"][2]},
                    ref_at=(3.81, -1.27, "left"), value_at=(3.81, 1.27, "left"))
     sch.power_at(*c_hf.pos(2), "GND", (0, 1))
     sch.power(u_buck, "4", "GND")
     sch.power(u_buck, "1", "GND")                            # RT: 1.2 MHz
     sch.label(u_buck, "2", "BUCK_EN")
     sch.label(u_buck, "7", "BUCK_SS")
-    c_ss = sch.add("Device:C", "C39", "10nF", 157.48, 66.04, footprint=CAP["10nF"][0],
-                   fields={"LCSC": CAP["10nF"][1], "MPN": CAP["10nF"][2]},
+    c_ss = sch.add("Device:C", "C39", "10nF/50V", 157.48, 66.04, footprint=CAP["10nF/50V"][0],
+                   fields={"LCSC": CAP["10nF/50V"][1], "MPN": CAP["10nF/50V"][2]},
                    ref_at=(3.81, -1.27, "left"), value_at=(3.81, 1.27, "left"))
     sch.label_at(*c_ss.pos(1), "BUCK_SS", 0)
     sch.power_at(*c_ss.pos(2), "GND", (0, 1))
@@ -1101,7 +1104,7 @@ def build(lib: Library) -> Schematic:
     r_rlim = res("330k", 287.02, 233.68)                       # R28
     sch.label_at(*r_rlim.pos(1), "RADAR_ILIM", 180)
     sch.power_at(*r_rlim.pos(2), "GND", (0, 1))
-    cap_between("100nF/25V", 220.98, 220.98, "+5V")           # C34 (25 V retained from the direct-input design)
+    cap_between("100nF/50V", 220.98, 220.98, "+5V")           # C34 (above 16 V since the direct-input design)
     j_r = sch.add("climasense:HLK-LD2412_LD2410S", "J6", "HLK-LD2412 or HLK-LD2410S", 345.44, 226.06,
                   in_bom=False, ref_at=(-12.7, -14.61, "left"), value_at=(-12.7, -12.07, "left"))
     sch.label(j_r, "1", "RADAR_TX")
@@ -1209,7 +1212,7 @@ def build(lib: Library) -> Schematic:
     sch.power_at(*limit.pos(2),"GND",(0,1))
     slew = res("100R",281.94,360.68)
     sch.label_at(*slew.pos(1),"IN_SLEW",90)
-    cd = cap("10nF",281.94,375.92)
+    cd = cap("10nF/50V",281.94,375.92)
     sch.wire(slew.pos(2),cd.pos(1))
     sch.label_at(*cd.pos(1),"SLEW_CAP",180)
     sch.power_at(*cd.pos(2),"GND",(0,1))

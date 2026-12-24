@@ -14932,7 +14932,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF/25V"
+		(property "Value" "100nF/50V"
 			(at 224.79 222.25 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14976,7 +14976,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C155422"
+		(property "LCSC" "C307331"
 			(at 220.98 220.98 0)
 			(hide yes)
 			(show_name no)
@@ -14987,7 +14987,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL05B104KA5NNNC"
+		(property "MPN" "CL05B104KB54PNC"
 			(at 220.98 220.98 0)
 			(hide yes)
 			(show_name no)
@@ -15241,7 +15241,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF/25V"
+		(property "Value" "100nF/50V"
 			(at 166.37 43.18 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15285,7 +15285,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C155422"
+		(property "LCSC" "C307331"
 			(at 162.56 41.91 0)
 			(hide yes)
 			(show_name no)
@@ -15296,7 +15296,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL05B104KA5NNNC"
+		(property "MPN" "CL05B104KB54PNC"
 			(at 162.56 41.91 0)
 			(hide yes)
 			(show_name no)
@@ -32010,7 +32010,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10nF"
+		(property "Value" "10nF/50V"
 			(at 285.75 377.19 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -32054,7 +32054,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C318576"
+		(property "LCSC" "C15195"
 			(at 281.94 375.92 0)
 			(hide yes)
 			(show_name no)
@@ -32065,7 +32065,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL05B103KA5NNNC"
+		(property "MPN" "CL05B103KB5NNNC"
 			(at 281.94 375.92 0)
 			(hide yes)
 			(show_name no)
@@ -34222,7 +34222,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10nF"
+		(property "Value" "10nF/50V"
 			(at 161.29 67.31 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -34266,7 +34266,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C318576"
+		(property "LCSC" "C15195"
 			(at 157.48 66.04 0)
 			(hide yes)
 			(show_name no)
@@ -34277,7 +34277,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL05B103KA5NNNC"
+		(property "MPN" "CL05B103KB5NNNC"
 			(at 157.48 66.04 0)
 			(hide yes)
 			(show_name no)
