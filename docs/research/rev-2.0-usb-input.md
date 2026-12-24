@@ -30,14 +30,14 @@ did not establish safe recovery, reverse blocking and controlled input charging 
 
 | Input protection switch (U15) pin | Connection and design purpose |
 |---|---|
-| 5 IN | USB socket (J1) VBUS only, two series 4.7 µF 50 V capacitors (C42/C46, C98192) to ground. R45 and R46 (1 Ω each in parallel) feed two series 4.7 µF 50 V capacitors (C45/C47, C98192) to ground. |
+| 5 IN | USB socket (J1) VBUS only, two series 4.7 µF 50 V capacitors (C42/C46) to ground. R45 and R46 (1 Ω each in parallel) feed two series 4.7 µF 50 V capacitors (C45/C47) to ground. All four C49296963 since 2026-12-24, C98192 before. |
 | 6 OUT | Protected +5V to existing main converter (U2), sensor regulator (U3) and 5 V radar switch (U13), including all their input capacitors. Add local 4.7 µF 50 V (C44, C98192) and negative spike clamp (D5, anode to ground, cathode OUT, MBR0530T1G C82046). |
 | 1 EN/UVLO | VBUS through 392 kΩ (R44 and R34, each 196 kΩ), 150 kΩ to ground (R35). |
 | 2 OVLO | VBUS through 43 kΩ (R36), 10 kΩ to ground (R37). |
 | 4 PGTH | OUT through 26.1 kΩ (R38), 10 kΩ to ground (R39). |
 | 3 PG | Drive main converter enable U2.2, previously floating. Pull up to OUT through 47 kΩ (R40) and down through 33 kΩ (R41), keeping EN below its rating during normal operation. |
 | 9 ILM, 10 ITIMER | 1.65 kΩ (R42) to ground, timer open for shortest blanking. Check the 1.800–2.200 A trip range at nominal resistance against both sustained and pulsed demand. |
-| 7 dVdt, 8 GND | 100 Ω (R43) in series with 10 nF (C43, C318576) to ground because tolerance can take it above 10 nF. Short ground return to plane. |
+| 7 dVdt, 8 GND | 100 Ω (R43) in series with 10 nF (C43, C15195; C318576 until 2026-12-24) to ground because tolerance can take it above 10 nF. Short ground return to plane. |
 
 TI §6.3 note 2 calls for at least 350 kΩ above 5 V. The [upper pair](https://www.lcsc.com/product-detail/C852585.html)
 remains at or above 391.02 kΩ. R44, R34, R35, R38 and R39 use 0.1%, 25 ppm/K. R36 and R37 use 1%, 100 ppm/K.
@@ -96,6 +96,14 @@ would demand 1353 mA even in the first source case, above the original 1 A break
 These are demand estimates before tripping. The breaker cannot enforce a host grant.
 
 ## Verification
+
+**24 December 2026 · the breaker's surroundings after TI's layout advice.** The direct pair and the
+damping resistors moved 0.3 to 0.35 mm away from the board edge (C42/C46 at x 40.15, y 27.5/29.7, R45/R46
+at x 43.925, y 29.45/31.50), the output capacitor C44 to 43.65 / 27.2, the clamp D5 to 44.1 / 20.75, and
+R42, R43 and C43 to U15's right side with their grounds at pin 8. The breaker's output reaches C44
+in 2.9 mm (8.6 before) and raw USB runs 0.6 to 0.7 mm wide. The input loop did not grow: from the
+direct pair to U15 3.2 mm (3.5 before). TI's capacitor between IN and GND is the pair C42/C46. A single 100 nF part beside it, straight from raw USB
+to ground, was left out: one crack in it would short the USB port, which the pairs exist to prevent. The entries below describe the boards of their dates.
 
 **16 December 2026 · horizontal damping resistors.** R45 and R46 now sit
 one above the other beside C45. The closest pad is 1.475 mm from the bottom

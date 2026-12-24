@@ -176,6 +176,14 @@ The closing run was clean on all eight boards KiCad counted and kept seed 4 (215
 
 The list went from 27 parts to 15. The closing run was clean on all eight boards KiCad counted and kept seed 2 (221 router vias, 2088.8 mm of track).
 
+**Moves after the pre-order check (2026-12-24; [report with pictures](rev-2.0-review-fix-2026-12-24.md)).** The hand-drawn groups in `gen_pcb.py` carry the coordinates and the reasons. All other nets keep their copper.
+- **USB corner (U15).** C44 and D5 stand at the two ends of U15's output strip, R42, R43 and C43 at its right side with their ground at pin 8. The setting nets no longer pass below the chip. R40's 5 V, R38's tap and TP32 stay on the back.
+- **Module (U4).** C6 stands between pin 2 and C5, on a 0.4 mm piece of the trunk. C5 went 0.3 mm down.
+- **Panel socket (J5).** C17, C18 and C19 lie left of the pins instead of at the left end of the capacitor row. The panel's supply line is 0.3 mm wide up to the drop to the display fuse and is drawn by hand from C2 on (`C17_FEED`). The booster's ground has two vias at each end.
+- **Microphone (U11).** C30 stands upright right of the part, below SCK's via. C30's slanted entry described above is gone.
+- **Radar lines.** 330 Ω (R51, R52) at the module's pins 16 and 17, each line 4 to 5 mm longer (93.7 and 96.3 mm).
+- **Tidiness.** `route_board.py` writes a piece of track once when two groups name it twice. `clip_silk_to_board` ends footprint outlines 0.1 mm inside the board's edge. The generator stops if a copper pad reaches into the antenna's rule area.
+
 ## Decided
 
 - **Landscape arrangement** as above, with USB on the bottom long edge next to the power parts.

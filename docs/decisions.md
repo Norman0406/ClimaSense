@@ -2,10 +2,59 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 board changes after the pre-order check on 24 December 2026
+
+Norman: "Number 8 is already confirmed from rev 1, resistors are fine. For the rest … Everything for the
+next revision, everything simple or saving money, cosmetics, we can do today." Then: "We can leave 10, and
+let's only to the board changes. No firmware or case." Number 8 is the resistors of the status light,
+number 10 the antenna. Details, pictures and checks: [report](hardware/rev-2.0-review-fix-2026-12-24.md).
+
+- **Status light (F40):** 330 Ω and 100 Ω stay. Norman confirmed them on revision 1.0.
+- **Antenna (F45):** module and board outline stay as they are, on Norman's word.
+- **Capacitors ahead of the input switch (C42, C46, C45, C47):** TDK C2012X7R1H475KT0A0S (C49296963)
+  instead of moving a pair apart, because each pair stands between USB power and ground and a wider pair
+  lengthens the input loop. Search extracts of TDK's and two distributors' pages name the part as TDK's crack-resistant
+  type; the pages themselves refused access. So nothing relies on it: the no-tab stretch and the cold checks stay
+  ([proven and not proven](hardware/rev-2.0-system.md#board-changes-after-the-pre-order-check--24-december-2026)).
+- **No single 100 nF part at U15's input,** although TI asks for one: a crack in it would short the USB
+  port. The pair C42/C46 is that capacitor.
+- **330 Ω in both radar data lines (R51, R52),** the value the parts list already had. They limit a
+  discharge and the current into a radar module without supply.
+- **JLCPCB basic parts** for C34, C37 (C307331) and C39, C43 (C15195).
+- **Capacitors nearer to the pins** of the processor module, the panel socket, the microphone and U15; a second ground via at
+  the converter and at each end of the display booster's loop; test pads for 5 V and EN.
+- **Left out:** a ground track beside the sensor bus on the middle bridge (F107), because it would carry heat to the sensor
+  island; the supply already runs 0.8 mm beside the bus.
+- **Reason and evidence:** the [pre-order check's findings](../preorder/2026-12-23/findings/FINDINGS.md) named by number
+  in the report, the makers' layout advice, and the board's own checks. None of these was a fault that had to be fixed.
+- **Depends on:** the same circuit apart from R51 and R52; the committed case, checked by calculation only.
+- **Revisit if:** a new pre-order check finds a fault in the moved parts, TDK's page names C49296963 an ordinary part and a
+  crack-resistant one is in stock, or a radar module does not answer through 330 Ω.
+
+## Rev 2.0 bypass diode PMEG3020EP on 24 December 2026
+
+Engineering decision within Norman's request above. Replaces the
+[decision of the same day](#rev-20-bypass-diode-kept-for-the-prototypes-on-24-december-2026) for the board on `main`.
+The frozen order files of 23 December still carry PMEG3050EP, with the rules of that decision.
+
+- **Decision:** D6 becomes Nexperia PMEG3020EP (C513108), same land, same direction. A closed warm unit still cools down
+  before a restart until it has passed the heat check (item 6 of the [list](hardware/rev-2.0-bring-up.md#before-unattended-use)).
+- **Reason and evidence:** by its typical curves it leaks about two fifths of the old part when warm. In a hot start the
+  3.3 V rail passes 3.6 V at about 67 °C at D6 instead of 53 °C with three times the typical leakage, and at 49 instead of
+  37 °C with ten times. The price is 26 mV more output above input at switch-off: 286 mV at 0 °C, 326 mV with 40 mV added,
+  where TI recommends at most 300 mV. PMEG4050EP leaks least but passes 300 mV in every case.
+  [Table](research/rev-2.0-recovery.md#leakage-reset-and-normal-operation). Calculated, not measured.
+- **Risk left:** the maker gives no maximum for the leakage when hot, and nobody has measured D6's temperature in the closed
+  case. A part far worse than typical could still damage the processor module in a hot start.
+- **Depends on:** R3 and R4 at 470 and 150 Ω, the reset hold of U16 (up to 0.27 s), typical curves.
+- **Revisit if:** the chip runs more than 15 °C above the room in the closed case, TP2 exceeds 3.40 V, a unit restarts for no
+  known reason, or U2's maker names 300 mV a hard limit.
+
 ## Rev 2.0 bypass diode kept for the prototypes on 24 December 2026
 
 Engineering decision of the [pre-order check](hardware/rev-2.0-preorder-check-2026-12-23.md), for the
-two assembled prototypes. **Not an accepted risk:** Norman has not been asked to accept a hot start.
+two assembled prototypes. **Not an accepted risk:** Norman has not been asked to accept a hot start. Holds for boards
+from the order files of 23 December; the board on `main` has [another diode](#rev-20-bypass-diode-pmeg3020ep-on-24-december-2026) since the same day.
 
 - **Decision:** D6 stays PMEG3050EP. A closed unit cools to room temperature before it is plugged in
   again. Before a unit runs unattended, either a diode with less leakage is fitted after a review, or

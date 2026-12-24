@@ -99,7 +99,26 @@ Actual display peak and duration remain unknown. Retain the display policy.
 over 1/T, not over °C as assumed above. At 1.7 V and 65 °C a typical part leaks about 4.1 mA, not
 3.6 mA. While the module is held in reset, 3.6 V is passed at about 72 °C for a typical part and
 about 54 °C for three times the typical leakage
-([check](../../preorder/2026-12-23/findings/last-check.md)). The script is unchanged.
+([check](../../preorder/2026-12-23/findings/last-check.md)). The script's start-up part still assumes the old line.
+
+**Another diode, 24 December 2026.** D6 is now [PMEG3020EP • C513108](https://jlcpcb.com/partdetail/C513108)
+on the same land ([decision](../decisions.md#rev-20-bypass-diode-pmeg3020ep-on-24-december-2026)).
+The table above and the text describe PMEG3050EP. The same model with Nexperia's curves for the new part,
+read from the data sheet's vector graphics (the reading reproduces the script's PMEG3050EP values):
+
+| Typical curves, output above input at switch-off | PMEG3050EP | PMEG3020EP | PMEG4050EP |
+| --- | ---: | ---: | ---: |
+| 0 °C, both reservoirs / all cases | 252 / 260 mV | 277 / 286 mV | 347 / 355 mV |
+| 0 °C with 40 mV added | 292 / 300 mV | **317 / 326 mV** | 387 / 395 mV |
+| 15 °C, both reservoirs / all cases | 231 / 239 mV | 257 / 266 mV | 326 / 334 mV |
+| 15 °C with 40 mV added | 271 / 279 mV | 297 / **306 mV** | 366 / 374 mV |
+| 3.6 V passed in reset, D6 at (1 / 3 / 5 / 10 times typical leakage) | 71 / 53 / 46 / 37 °C | 86 / 67 / 59 / 49 °C | 124 / 104 / 96 / 85 °C |
+
+TI's 300 mV is a recommendation. PMEG3020EP keeps it with typical curves from 0 °C up; with the
+40 mV added it is over by up to 26 mV at 0 °C. PMEG4050EP leaks least but is over it in every case.
+PMEG3020EP's data sheet gives 310 mV at most at 1 A and 3 mA at most at 30 V, both at 25 °C, and no maximum when hot.
+In the start-up model above, a stalled rail at 65 °C and twice the typical leakage now reaches 1.95 V instead of 3.35 V.
+`rev-2.0-recovery.py` calculates the fitted part; `rev-2.0-recovery.py PMEG3050EP` gives the earlier results.
 
 ## Physical evidence and remaining work
 

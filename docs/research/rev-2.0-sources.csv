@@ -1,7 +1,8 @@
 refs,file,source,pages,sha256,url
 D1,Everlight-19-337.pdf,Maker,13,20990b41beab81cbc0da25070fe15e00f4e491f6b905b12110f1e118559cee8e,https://en.everlight.com/wp-content/uploads/2021/02/19-337-R6GHBHC-A01-2T.pdf
 D2 D3 D4 D5,MBR0530T1.pdf,Maker,5,bdb4bc1d08be2d1523de26b2ae1f0b6fdfce7e2922d29a0fed7f0d71e402abb7,https://www.onsemi.com/pdf/datasheet/mbr0530t1-d.pdf
-D6,PMEG3050EP.pdf,Mirror,12,35c7ba4dff4c4e4c39da084178751e30af87fbdc4faf1d3164b67940ace4ce39,https://assets.nexperia.com/documents/data-sheet/PMEG3050EP.pdf
+D6,PMEG3020EP.pdf,Mirror,12,e7de6323e57bac110cf05094f92e93e5cbeb8dcad7b9e6036b8f38e455ac22c9,https://datasheet.lcsc.com/datasheet/pdf/db3c26fb8168b3dcc21e766ca91fcf60.pdf?productCode=C513108
+D6 until 24 December 2026,PMEG3050EP.pdf,Mirror,12,35c7ba4dff4c4e4c39da084178751e30af87fbdc4faf1d3164b67940ace4ce39,https://assets.nexperia.com/documents/data-sheet/PMEG3050EP.pdf
 J1,HRO-revA.pdf,Mirror,2,a035e379fcb676bccde9f09645c3ef1703b3f4b6d19b3efd57262fdbfa9d329a,https://www.hestore.hu/prod_getfile.php?id=21618
 J1,USB-Type-C-2.5.pdf,Standard index,442,6636cd61387a2f78b0fa96c8ea86ccc0f39ec59f98821cdb57b206d31445a328,https://www.usb.org/document-library/usb-type-cr-cable-and-connector-specification-release-25
 J5,GDEY0213B74.pdf,Maker,37,8e9cff4cebe80809db23c8779c9abfdb8a0fae708ad35708f0e543e12bed1038,https://v4.cecdn.yun300.cn/100001_1909185147/GDEY0213B74.pdf

@@ -112,29 +112,29 @@
 <path d="M172.31 559.746 L201.31 552.746" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
 <text x="207.31" y="547.746" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">C1</text>
 <g data-pad="R46.1"><title>R46.1 · VBUS</title>
-<rect x="375.024" y="517.625" width="14.25" height="21.75" rx="1.5" fill="#ffd16f"/></g>
+<rect x="375.02" y="513.12" width="14.25" height="21.75" rx="1.5" fill="#ffd16f"/></g>
 <g data-pad="R46.2"><title>R46.2 · USB_DAMP</title>
-<rect x="404.275" y="517.625" width="14.25" height="21.75" rx="1.5" fill="#ffd16f"/></g>
+<rect x="404.27" y="513.12" width="14.25" height="21.75" rx="1.5" fill="#ffd16f"/></g>
 <g data-pad="C46.1"><title>C46.1 · IN_PAIR</title>
-<rect x="319.149" y="491.749" width="14.399" height="21" rx="1.5" fill="#ffd16f"/></g>
+<rect x="319.60" y="488.00" width="13.20" height="18.00" rx="1.5" fill="#ffd16f"/></g>
 <g data-pad="C46.2"><title>C46.2 · GND</title>
-<rect x="346.750" y="491.749" width="14.399" height="21" rx="1.5" fill="#82dfcb"/></g>
+<rect x="347.50" y="488.00" width="13.20" height="18.00" rx="1.5" fill="#82dfcb"/></g>
 <g data-pad="C42.1"><title>C42.1 · VBUS</title>
-<rect x="346.750" y="458.749" width="14.399" height="21" rx="1.5" fill="#ffd16f"/></g>
+<rect x="347.50" y="455.00" width="13.20" height="18.00" rx="1.5" fill="#ffd16f"/></g>
 <g data-pad="C42.2"><title>C42.2 · IN_PAIR</title>
-<rect x="319.149" y="458.749" width="14.399" height="21" rx="1.5" fill="#ffd16f"/></g>
+<rect x="319.60" y="455.00" width="13.20" height="18.00" rx="1.5" fill="#ffd16f"/></g>
 <g data-pad="R45.1"><title>R45.1 · VBUS</title>
-<rect x="375.024" y="486.875" width="14.25" height="21.75" rx="1.5" fill="#ffd16f"/></g>
+<rect x="375.02" y="482.37" width="14.25" height="21.75" rx="1.5" fill="#ffd16f"/></g>
 <g data-pad="R45.2"><title>R45.2 · USB_DAMP</title>
-<rect x="404.275" y="486.875" width="14.25" height="21.75" rx="1.5" fill="#ffd16f"/></g>
+<rect x="404.27" y="482.37" width="14.25" height="21.75" rx="1.5" fill="#ffd16f"/></g>
 <g data-pad="C47.1"><title>C47.1 · DAMP_PAIR</title>
-<rect x="494.200" y="513.875" width="14.25" height="20.25" rx="1.5" fill="#ffd16f"/></g>
+<rect x="494.35" y="515.00" width="13.20" height="18.00" rx="1.5" fill="#ffd16f"/></g>
 <g data-pad="C47.2"><title>C47.2 · GND</title>
-<rect x="521.350" y="513.875" width="14.25" height="20.25" rx="1.5" fill="#82dfcb"/></g>
+<rect x="522.25" y="515.00" width="13.20" height="18.00" rx="1.5" fill="#82dfcb"/></g>
 <g data-pad="C45.1"><title>C45.1 · USB_DAMP</title>
-<rect x="440.199" y="513.875" width="14.25" height="20.25" rx="1.5" fill="#ffd16f"/></g>
+<rect x="440.35" y="515.00" width="13.20" height="18.00" rx="1.5" fill="#ffd16f"/></g>
 <g data-pad="C45.2"><title>C45.2 · DAMP_PAIR</title>
-<rect x="467.349" y="513.875" width="14.25" height="20.25" rx="1.5" fill="#ffd16f"/></g>
+<rect x="468.25" y="515.00" width="13.20" height="18.00" rx="1.5" fill="#ffd16f"/></g>
 <path d="M353.950 469.249 L345.950 450.249" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
 <text x="339.950" y="445.249" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">C42</text>
 <path d="M326.349 502.249 L326.349 526.25" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
@@ -285,7 +285,7 @@
 <g data-pad="TP1.1"><title>TP1.1 · VBUS</title>
 <rect x="807.09" y="1142.765" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
 <g data-pad="TP24.1"><title>TP24.1 · EPD_VDD</title>
-<rect x="697.349" y="997.625" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<rect x="607.08" y="1017.10" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
 <g data-pad="TP19.1"><title>TP19.1 · EPD_VSL</title>
 <rect x="654.869" y="983.465" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
 <g data-pad="TP12.1"><title>TP12.1 · MIC_SCK</title>
@@ -338,12 +338,18 @@
 <rect x="699.119" y="1176.395" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
 <g data-pad="TP27.1"><title>TP27.1 · EPD_VSH2</title>
 <rect x="608.85" y="1090.55" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
+<g data-pad="TP32.1"><title>TP32.1 · +5V</title>
+<rect x="779.65" y="1081.70" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
+<g data-pad="TP33.1"><title>TP33.1 · EN</title>
+<rect x="945.15" y="1037.45" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<path d="M784.08 1086.12 L872.08 1088.12" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="878.08" y="1094.12" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">TP32</text>
 <path d="M811.515 1147.19 L879.515 1166.19" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
 <text x="885.515" y="1182.19" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">TP1</text>
 <path d="M622.125 1064.0 L604.975 1030.515" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
 <text x="598.975" y="1025.515" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">TP2</text>
-<path d="M723.015 1113.56 L776.015 1105.56" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
-<text x="782.015" y="1100.56" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">TP31</text>
+<path d="M723.015 1113.56 L692 1130" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="687" y="1143" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">TP31</text>
 <path d="M522.119 1184.36 L482.119 1145.36" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
 <text x="476.119" y="1140.36" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">TP3</text>
 <path d="M767.265 1127.72 L803.265 1161.72" fill="none" stroke="#82dfcb" stroke-width="1.5"/>
@@ -390,15 +396,15 @@
 <g data-pad="U15.9"><title>U15.9 /IN_LIM</title><rect x="297.30" y="1477.80" width="15.60" height="6.50" rx="2" fill="#517482"/></g>
 <g data-pad="U15.10"><title>U15.10 unconnected-(U15-ITIMER-Pad10)</title><rect x="297.30" y="1460.25" width="15.60" height="16.90" rx="2" fill="#517482"/></g>
 <text x="199" y="1493" font-size="17" fill="#eef4f6" font-weight="bold">U15</text>
-<g data-pad="R42.1"><title>R42.1 /IN_LIM</title><rect x="328.50" y="1379.00" width="11.70" height="13.00" rx="2" fill="#ffd16f"/></g>
-<g data-pad="R42.2"><title>R42.2 GND</title><rect x="353.20" y="1379.00" width="11.70" height="13.00" rx="2" fill="#82dfcb"/></g>
-<text x="328" y="1372" font-size="17" fill="#eef4f6" font-weight="bold">R42</text>
-<g data-pad="R43.1"><title>R43.1 /IN_SLEW</title><rect x="328.50" y="1410.20" width="11.70" height="13.00" rx="2" fill="#ffd16f"/></g>
-<g data-pad="R43.2"><title>R43.2 /SLEW_CAP</title><rect x="353.20" y="1410.20" width="11.70" height="13.00" rx="2" fill="#ffd16f"/></g>
-<text x="389" y="1422" font-size="17" fill="#eef4f6" font-weight="bold">R43</text>
-<g data-pad="C43.1"><title>C43.1 /SLEW_CAP</title><rect x="293.92" y="1551.25" width="13.78" height="14.30" rx="2" fill="#ffd16f"/></g>
-<g data-pad="C43.2"><title>C43.2 GND</title><rect x="318.10" y="1551.25" width="13.78" height="14.30" rx="2" fill="#82dfcb"/></g>
-<text x="296" y="1586" font-size="17" fill="#eef4f6" font-weight="bold">C43</text>
+<g data-pad="R42.1"><title>R42.1 /IN_LIM</title><rect x="329.80" y="1463.50" width="11.70" height="13.00" rx="2" fill="#ffd16f"/></g>
+<g data-pad="R42.2"><title>R42.2 GND</title><rect x="354.50" y="1463.50" width="11.70" height="13.00" rx="2" fill="#82dfcb"/></g>
+<text x="376" y="1476" font-size="17" fill="#eef4f6" font-weight="bold">R42</text>
+<g data-pad="R43.1"><title>R43.1 /IN_SLEW</title><rect x="329.80" y="1503.80" width="11.70" height="13.00" rx="2" fill="#ffd16f"/></g>
+<g data-pad="R43.2"><title>R43.2 /SLEW_CAP</title><rect x="354.50" y="1503.80" width="11.70" height="13.00" rx="2" fill="#ffd16f"/></g>
+<text x="331" y="1540" font-size="17" fill="#eef4f6" font-weight="bold">R43</text>
+<g data-pad="C43.1"><title>C43.1 /SLEW_CAP</title><rect x="387.65" y="1508.09" width="14.30" height="13.78" rx="2" fill="#ffd16f"/></g>
+<g data-pad="C43.2"><title>C43.2 GND</title><rect x="387.65" y="1483.91" width="14.30" height="13.78" rx="2" fill="#82dfcb"/></g>
+<text x="412" y="1509" font-size="17" fill="#eef4f6" font-weight="bold">C43</text>
 <rect x="612" y="1320" width="558" height="274" rx="10" fill="#133d49"/>
 <text x="628" y="1346" font-size="19" fill="#eef4f6" font-weight="bold">P6 / P6a / P6b    Display</text>
 <g data-pad="L2.1"><title>L2.1 +3V3</title><rect x="701.05" y="1358.35" width="31.90" height="107.30" rx="2" fill="#517482"/></g>
@@ -441,9 +447,9 @@
 <g data-pad="R2.1"><title>R2.1 /CC2</title><rect x="833.65" y="1692.44" width="15.50" height="13.95" rx="2" fill="#ffd16f"/></g>
 <g data-pad="R2.2"><title>R2.2 GND</title><rect x="833.65" y="1662.98" width="15.50" height="13.95" rx="2" fill="#82dfcb"/></g>
 <text x="796" y="1691" font-size="17" fill="#eef4f6" font-weight="bold">R2</text>
-<g data-pad="C42.1"><title>C42.1 /VBUS</title><rect x="1020.89" y="1824.65" width="29.76" height="43.40" rx="2" fill="#ffd16f"/></g>
-<g data-pad="C42.2"><title>C42.2 /IN_PAIR</title><rect x="963.85" y="1824.65" width="29.76" height="43.40" rx="2" fill="#ffd16f"/></g>
-<text x="990" y="1814" font-size="17" fill="#eef4f6" font-weight="bold">C42</text>
+<g data-pad="C42.1"><title>C42.1 /VBUS</title><rect x="1022.44" y="1816.90" width="27.28" height="37.20" rx="2" fill="#ffd16f"/></g>
+<g data-pad="C42.2"><title>C42.2 /IN_PAIR</title><rect x="964.78" y="1816.90" width="27.28" height="37.20" rx="2" fill="#ffd16f"/></g>
+<text x="990" y="1804" font-size="17" fill="#eef4f6" font-weight="bold">C42</text>
 <rect x="30" y="1896" width="558" height="274" rx="10" fill="#133d49"/>
 <text x="46" y="1922" font-size="19" fill="#eef4f6" font-weight="bold">P5a    5 V radar switch</text>
 <g data-pad="C34.1"><title>C34.1 +5V</title><rect x="150.71" y="2070.75" width="11.66" height="12.10" rx="2" fill="#ffd16f"/></g>
@@ -478,8 +484,8 @@
 <text x="867" y="1953" font-size="17" fill="#eef4f6" font-weight="bold">U14</text>
 <rect x="30" y="2190" width="1140" height="175" rx="10" fill="#133d49"/>
 <text x="50" y="2222" font-size="17" fill="#eef4f6" font-weight="bold">F5    Reset released    /    S4    Controls    ·    Front below processor module    ·    USB down</text>
-<g data-pad="C5.1"><title>C5.1 +3V3</title><rect x="227.40" y="2269.20" width="45.60" height="64.80" rx="2" fill="#517482"/></g>
-<g data-pad="C5.2"><title>C5.2 GND</title><rect x="140.52" y="2269.20" width="45.60" height="64.80" rx="2" fill="#517482"/></g>
+<g data-pad="C5.1"><title>C5.1 +3V3</title><rect x="227.40" y="2283.60" width="45.60" height="64.80" rx="2" fill="#517482"/></g>
+<g data-pad="C5.2"><title>C5.2 GND</title><rect x="140.52" y="2283.60" width="45.60" height="64.80" rx="2" fill="#517482"/></g>
 <g data-pad="C32.1"><title>C32.1 /CC_SENSE</title><rect x="916.68" y="2228.40" width="25.44" height="26.40" rx="2" fill="#517482"/></g>
 <g data-pad="C32.2"><title>C32.2 GND</title><rect x="872.04" y="2228.40" width="25.44" height="26.40" rx="2" fill="#82dfcb"/></g>
 <g data-pad="R6.1"><title>R6.1 +3V3</title><rect x="317.64" y="2289.60" width="21.60" height="24.00" rx="2" fill="#ffd16f"/></g>

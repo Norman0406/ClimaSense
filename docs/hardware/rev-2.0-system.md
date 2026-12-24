@@ -101,7 +101,7 @@ The register distinguishes requirements, typical values, calculations and missin
 | Lower USB socket [J1](../../hardware/rev-2.0/build/reference/HRO-revA.pdf), [Type-C 2.5](../../hardware/rev-2.0/build/reference/USB-Type-C-2.5.pdf), [data protection U1](../../hardware/rev-2.0/build/reference/tpd2e2u06.pdf) | Two 5.1 kΩ terminations. U1 is a ground-referenced two-line clamp, 1.5 pF typical per line. TI SLLSEG9C pp.3–6, §10.1 gives ±25/30 kV contact/air for U1 only. Both data pins map correctly. Return geometry and the device test cannot bound stress at U4. HRO drawing p.2 shell ring 0.15 mm below generic 0.18 mm PTH minimum. Board 0.20 mm meets published slot guidance at its limit. Peg fit and shell soldering remain open. |
 | Input breaker [U15](../../hardware/rev-2.0/build/reference/tps25947.pdf), pp.7–11, Table 7-3 | IN falling limit 10 V/µs. 1.65 kΩ gives 1.8–2.2 A at TI's 12 V test point. Neither the 5 V trip point nor 1.5 A source protection follows. Both [series pairs](#usb-input-fault-protection) precede U15. A sustained 2 A short across the whole damped pair puts 1 W into each 0.5 W resistor. One failed capacitor still leaves its series mate. Fast trip can reapply current. The 500 ns and 2 µs typical figures have separate test conditions. Verify fault clearing and [connection envelope](../research/rev-2.0-usb-input.md). |
 | Main converter [U2](../../hardware/rev-2.0/build/reference/tps62932.pdf), pp.3–7 and [inductor L1](../../hardware/rev-2.0/build/reference/XAL4000.pdf) | 3.8–30 V operating, 2 A output. 2.2 µH, 38.7 mΩ maximum DCR, 52 MHz typical self-resonance at 25 °C. The 5.6 A typical 30% inductance loss point cannot qualify a TPS62933 swap with a 5.8 A high-side limit (§10.2.2.7). At 3.868 V input only 68 mV remains above minimum before further dip. Enable is driven by power good. Ignore obsolete floating-enable descriptions. |
-| Recovery bypass [D6](../../hardware/rev-2.0/build/reference/PMEG3050EP.pdf), pp.4–5, 7–8 and [reset supervisor U16](../../hardware/rev-2.0/build/reference/tlv803e.pdf), p.8 | Anode main, cathode protected 5 V. 330 µA typical at 5 V reverse and 25 °C gives 205 mV into 620 Ω in a constant-current estimate. Hot equilibrium and discharge remain open. Supervisor 3.08 V nominal, ±2%, 200 ms nominal delay. Open drain shares 10 kΩ reset pull-up. [Recovery model and limitations](../research/rev-2.0-recovery.md). |
+| Recovery bypass [D6](../../hardware/rev-2.0/build/reference/PMEG3020EP.pdf), pp.1–5 and [reset supervisor U16](../../hardware/rev-2.0/build/reference/tlv803e.pdf), p.8 | Anode main, cathode protected 5 V. PMEG3020EP since 24 December 2026: 130 µA typical at 5 V reverse and 25 °C gives 81 mV into 620 Ω in a constant-current estimate (PMEG3050EP before: 330 µA, 205 mV). No maximum below 30 V reverse and none when hot. Discharge remains open. Supervisor 3.08 V nominal, ±2%, 200 ms nominal delay. Open drain shares 10 kΩ reset pull-up. [Recovery model and limitations](../research/rev-2.0-recovery.md). |
 | Main processor [U4 module](../../hardware/rev-2.0/build/reference/ESP32-C6-WROOM-1-v1.4.pdf) pp.11,26, [chip](../../hardware/rev-2.0/build/reference/ESP32-C6-v1.6.pdf) pp.16–18, 33–36, 64–65 | 3.0–3.6 V. Inputs high ≥0.75 and low ≤0.25 times rail. Outputs high ≥0.8 and low ≤0.1 at high impedance. The 500 mA provisioning allocation is a budget. Reset pulls are not guaranteed precision resistors. See [TRM](../../hardware/rev-2.0/build/reference/ESP32-C6-TRM-v1.2.pdf), [errata](../../hardware/rev-2.0/build/reference/ESP32-C6-errata-v1.3.pdf) and [layout guidance](../../hardware/rev-2.0/build/reference/ESP32-C6-design.pdf). |
 | Sensor regulator [U3](../../hardware/rev-2.0/build/reference/SGM2210-B2.pdf), pp.3–5, 11–12 | 300 mA. Dropout ≤380 mV at 300 mA and 95% output, accuracy tested at 4.3 V. A pass short can feed 5 V to the sensor rail with EN low. Enable ≥1.3 V high and ≤0.4 V low. At least 1 µF input and 1.5–22 µF output effective. Separate from radar current. Check charge time, dropout, 30 mV unloaded ripple and thermal duty together. |
 | Optional radar switches [U13 and U14](../../hardware/rev-2.0/build/reference/tps25200.pdf) pp.4–6, 16, 21, [attachment](../../hardware/rev-2.0/build/reference/SLUA271C.pdf) | Enable 1.9 V high, 0.6 V low. Calculated limit bands 236–355 mA at 5 V and 326–460 mA at 3.3 V. Lower ends constrain startup, upper ends constrain faults. U14 shares the sensor enable but draws from the main converter. Both 0.50 mm pad exits reach ground fill after 0.20 mm (§8.4.1). Two rounded prints cover 87.34% of each exposed land. Check paste transfer, thermal cycling and discharge (480 Ω typical). Fit only one radar. |
@@ -194,6 +194,8 @@ No hardware measurements, first-power clearance or USB compliance result.
 (C98192, 4.7 µF 50 V X5R). Keep the two parallel 1 Ω dampers. This supersedes
 the 2.2 µF trial and direct 10 µF studies below. See the [comparison](#intermediate-direct-pairs--18-december-2026)
 for the land ranges, mechanical tradeoff and 24/216 inrush screen exceedances.
+**24 December 2026:** all four are now TDK C2012X7R1H475KT0A0S (C49296963), same value and voltage, X7R
+([facts and open point](#board-changes-after-the-pre-order-check--24-december-2026)).
 
 - Both series branches together give 4.70 µF nominal, 5.95 µF upper estimate,
   8.92 µF with any one capacitor shorted. Other exposed capacitance excluded.
@@ -505,6 +507,8 @@ continued service after failure. Common flex stress and actual loop inductance r
   Cached supplier centres differ by 0.08 mm per pad. Routed centres in board mm
   are C42/C46 at x 40.15, y 27.85/30.05 and R45/R46 at x 43.925,
   y 29.75/31.80, both 0°. C45/C47 sit at x 48.20/51.80, y 31.50, both 0°.
+  Since 24 December: C42/C46 at y 27.50/29.70 with lands 0.88 × 1.20 mm on 1.86 mm centres,
+  R45/R46 at y 29.45/31.50. The clearances in the next three lines are the earlier board's.
   The 0.30 mm protected trace clears C42 by 0.20 mm.
   The closest new ground via clears the C46 mask by 0.09 mm. The direct pair midpoint
   is 2.2 mm and the return to pour 1.0 mm. Damped midpoint and track to via are 1.790 and 0.995 mm.
@@ -740,9 +744,9 @@ mask expansion. Gaps identify inspection sites, not bridge probabilities.
   R3 joints. A lifted FB lead remains distinct from a grounded FB node.
   With the 620 Ω shunt example above, expected in-circuit X/Y/Z are
   292/132/310 Ω vs 284/92/297 Ω misloaded. No fixed meter pass bands.
-- **Bypasses.** [D6 pp.1,4](../../hardware/rev-2.0/build/reference/PMEG3050EP.pdf)
+- **Bypasses.** [D6 pp.1,4](../../hardware/rev-2.0/build/reference/PMEG3020EP.pdf)
   bar = cathode 1, toward USB on protected 5 V. Reversed, it feeds the
-  main rail even with U2 disabled (275 mV maximum drop at 1 A and
+  main rail even with U2 disabled (310 mV maximum drop at 1 A and
   25 °C junction). Check orientation directly. Prioritize U15.5–6 (0.20 mm)
   and U2.7–8 (soft start to FB, 0.20 mm). U2.3–5 gap 0.858 mm.
   Include protected 5 V to sensor output in unpowered short screening.
@@ -815,7 +819,7 @@ reels, actual joints and safe first energy remain unverified.
   metallic short example exceeds both winding figures and the resistor
   limit. It gives no time to damage. A stuck gate loses drive as its source rises.
   [MBR0530T1](../../hardware/rev-2.0/build/reference/MBR0530T1.pdf#page=1)
-  and [PMEG3050EP](../../hardware/rev-2.0/build/reference/PMEG3050EP.pdf#page=1)
+  and [PMEG3020EP](../../hardware/rev-2.0/build/reference/PMEG3020EP.pdf#page=1)
   identify cathode bands. D2 up, D3 and D4 right, D5 and D6 down with USB down.
 - **Input.** [TPS25947 rev C](../../hardware/rev-2.0/build/reference/tps25947.pdf#page=5)
   pp.5–9, 30 and 39–41. PG pin 3 is open drain and low during startup.
@@ -2488,6 +2492,9 @@ are nominal pad bounding-box gaps in mm. [Samsung MLCC handling §§4-10-3–5](
 flags connector insertion, lead fitting and screw loads. [Murata layout guidance](https://www.murata.com/en-global/support/faqs/capacitor/ceramiccapacitor/mnt/0027)
 favours low-bending locations. These are general precautions. No verified
 strain limit or flexible termination credit for the fitted parts.
+**24 December 2026:** the capacitors and resistors here were changed or moved. New distances to
+the edge and the socket are in the [section of that day](#board-changes-after-the-pre-order-check--24-december-2026);
+those below are the earlier board's.
 
 - **Socket load.** C42/C46 run parallel to the bottom edge, 0.88/0.91 from
   J1 shell lands. Support the socket area and avoid cable leverage. C45/C47
@@ -3095,6 +3102,23 @@ missing. Matches with existing entries are in the tables of the [run's reports](
 | Assembly | JLCPCB assembly terms 5.8, capabilities | Packing wishes are taken after the order. Standard process 240 ± 5 °C. X-ray list without U7's package | F08, F38, F109 |
 | Bending | Samsung MLCC catalogue pp. 19, 37, 44 | Chips tested at 1 mm of bend for 5 s; stress is highest beside a cutting line | No tab beside C40 (F05) |
 
+### Board changes after the pre-order check · 24 December 2026
+
+What changed and why is in the [report](rev-2.0-review-fix-2026-12-24.md) and the [decision](../decisions.md#rev-20-board-changes-after-the-pre-order-check-on-24-december-2026). Positions are in board mm, distances edge to edge as `audit_pcb.py` measures them. Calculated or read, nothing measured on a board.
+
+| Part | Source | Fact | Consequence |
+|---|---|---|---|
+| D6 PMEG3020EP (C513108) | Nexperia, 1 January 2023, Tables 2, 7, Figs. 4, 5, 14 | Bar and pin 1 are the cathode. 30 V, 2 A, SOD128. Forward 275 mV typical, 310 mV at most at 1 A. Reverse 130 µA typical at 5 V, 1 mA typical and 3 mA at most at 30 V, all at 25 °C. No maximum when hot | About two fifths of PMEG3050EP's leakage when warm. 3.6 V passed in reset at 86 / 67 / 49 °C with 1, 3 and 10 times the typical leakage. At switch-off 286 mV above the input at 0 °C, 326 mV with 40 mV added ([model](../research/rev-2.0-recovery.md#leakage-reset-and-normal-operation)). Cold row P4 reads 0.1 to 5 kΩ |
+| C42, C45, C46, C47 TDK C2012X7R1H475KT0A0S (C49296963) | JLCPCB's record; TDK catalogue "soft termination", February 2023 | 4.7 µF, 50 V, X7R, ±10 %, 0805. **Proven:** TDK's soft termination part of this value is C2012X7R1H475K125AE, and the item description on TDK's label differs from the part number in the last five digits. **Not proven:** that KT0A0S is that part. TDK's own page and two distributors name it as the label code of the soft part, but were seen as search extracts only; the PDF at JLCPCB's record is TDK's general series | If it is an ordinary part, only the resistance to cracking is missing; value, rating and land stay right. To check on order day in a browser: TDK's page of C2012X7R1H475K125AE, line "TDK Item Description". Capacitance under bias was not read |
+| C34, C37 CL05B104KB54PNC (C307331); C39, C43 CL05B103KB5NNNC (C15195) | Samsung product pages | 100 nF and 10 nF, 50 V, X7R, ±10 %, 1.00 × 0.50 × 0.50 mm, each ±0.05 | JLCPCB basic parts, same lands |
+| U15 TPS259474L | SLVSFC9C, layout guidelines, p. 60 | Capacitor between IN and GND at the pins, output capacitor and clamp at OUT, setting parts at their pins with ground at pin 8, wide supply copper | Output capacitor (C44) 2.9 mm of track from OUT (8.6 before), socket to IN 10.1 mΩ (13.9 before). C42/C46 is the input capacitor; no single 100 nF part beside it |
+| U4 module | Espressif module data sheet and hardware design guidelines | 100 nF close to the supply pin | C6 1.3 mm from pin 2 (5.9 mm of track before), C5 3.3 mm |
+| J5 with the panel | GDEY0213B74 p. 29 | Supply, core and source capacitors at the socket | C18 2.7 mm from its pin (15.9 before), C17 7.5 mm (17.7), C19 8 mm |
+| U11 ICS-43434 | DS-000069 v1.2 Fig. 12 | Supply capacitor beside pin 5 and the ground ring | C30 3.1 mm to pin 5 (6.5 before), 1.6 mm to the ring |
+| R51, R52, 330 Ω | radar manuals: 3.3 V serial, 115,200 baud | One in each line, 2.2 and 2.3 mm of track from U4's pins 16 and 17 | At most 10 mA into a module without supply. With 100 pF of line and input the edge takes about 0.07 µs, a bit 8.7 µs |
+
+**Gaps after the move, in mm.** To the bottom edge: C42 5.9, C46 3.7, C45 and C47 1.9, R45 3.8, R46 1.8. To the socket's shell lands: C42 0.91, C46 1.25. Between C42 and C46 1.00. Each pair still has parallel axes, so one bend can load both of a pair; the [no-tab stretch](ordering.md) stays.
+
 ### Right-hand sensor island
 
 | Sensor and primary source | Limits at the selected operating point |
@@ -3502,7 +3526,7 @@ and flash stalls separately. No eFuse change.
   unmeasured. CS and clock share 46.9 mm. ROM UART0 TX toggles command while CS is pulled
   high by 100 kΩ. Keep the panel disconnected for UART recovery and never power it separately.
   Verify flash, display reset, full and partial refresh, stuck BUSY and software restart together.
-- **Radar, hold when fitted.** GPIO18 transmits to module RX, GPIO19 receives TX.
+- **Radar, hold when fitted.** GPIO18 transmits to module RX, GPIO19 receives TX, each through 330 Ω (R51, R52) since 24 December 2026.
   Header pairs 2/11 and 1/10 respectively. The 3.3 V descriptions in the manuals do not
   bound thresholds, sink currents or unpowered injection. During reset the weak pulls can
   source about 73 µA each into grounded pins at nominal values. Reverse injection during main
@@ -3646,7 +3670,8 @@ the manufacturer's document through another host. The receiver is only a compari
 |---|---|---|---|
 | D1 | [Everlight-19-337](../../hardware/rev-2.0/build/reference/Everlight-19-337.pdf) | [Maker](https://en.everlight.com/wp-content/uploads/2021/02/19-337-R6GHBHC-A01-2T.pdf) | 13 |
 | D2 D3 D4 D5 | [MBR0530T1](../../hardware/rev-2.0/build/reference/MBR0530T1.pdf) | [Maker](https://www.onsemi.com/pdf/datasheet/mbr0530t1-d.pdf) | 5 |
-| D6 | [PMEG3050EP](../../hardware/rev-2.0/build/reference/PMEG3050EP.pdf) | [Mirror](https://assets.nexperia.com/documents/data-sheet/PMEG3050EP.pdf) | 12 |
+| D6 | [PMEG3020EP](../../hardware/rev-2.0/build/reference/PMEG3020EP.pdf) | [Mirror](https://datasheet.lcsc.com/datasheet/pdf/db3c26fb8168b3dcc21e766ca91fcf60.pdf?productCode=C513108) | 12 |
+| D6 until 24 December 2026 | [PMEG3050EP](../../hardware/rev-2.0/build/reference/PMEG3050EP.pdf) | [Mirror](https://assets.nexperia.com/documents/data-sheet/PMEG3050EP.pdf) | 12 |
 | J1 | [HRO-revA](../../hardware/rev-2.0/build/reference/HRO-revA.pdf) | [Mirror](https://www.hestore.hu/prod_getfile.php?id=21618) | 2 |
 | J1 | [USB-Type-C-2.5](../../hardware/rev-2.0/build/reference/USB-Type-C-2.5.pdf) | [Standard index](https://www.usb.org/document-library/usb-type-cr-cable-and-connector-specification-release-25) | 442 |
 | J5 | [GDEY0213B74](../../hardware/rev-2.0/build/reference/GDEY0213B74.pdf) | [Maker](https://v4.cecdn.yun300.cn/100001_1909185147/GDEY0213B74.pdf) | 37 |

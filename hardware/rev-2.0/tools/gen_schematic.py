@@ -130,13 +130,16 @@ CAP = {  # value -> (footprint, LCSC, MPN)
     # Display's reference circuit draws it (docs/decisions.md, 2026-12-22).
     "10uF/25V": (C0603, "C96446", "CL10A106MA8NRNC"),
     "4.7uF/50V": (C0805, "C98192", "CL21A475KBQNNNE"),
-    # The two series pairs ahead of the breaker, C42/C46 and C45/C47 (2026-12-24, F59): TDK's
+    # The two series pairs ahead of the breaker, C42/C46 and C45/C47 (2026-12-24, F59): meant to be TDK's
     # crack-resistant type, 4.7 uF 50 V X7R 0805, a conductive resin layer in each termination that takes
-    # up board flexure (TDK, "Commercial grade, soft termination, C series", February 2023). Both parts of
-    # a pair lie along the board, so one bend loads both, and with both cracked only the USB source limits
-    # the short. TDK's catalogue number is C2012X7R1H475K125AE (none in stock at JLCPCB); its sheet names
-    # the item description C2012X7R1H475KT***S, which this order number is. An extended part, 3,998 in
-    # stock at JLCPCB on 2026-12-24. Its body is up to 2.45 x 1.50 x 1.50 mm.
+    # up board flexure. Both parts of a pair lie along the board, so one bend loads both, and with both
+    # cracked only the USB source limits the short. Proven: TDK's catalogue number C2012X7R1H475K125AE is
+    # soft termination (TDK, "Commercial grade, soft termination, C series", February 2023; none in stock at
+    # JLCPCB). NOT proven: that the order number below is the same part. Search extracts of TDK's product
+    # page ("Item Description C2012X7R1H475KT***S") and of two distributors say so, the pages themselves
+    # were refused, and the PDF at JLCPCB's record is TDK's general series. If it is a normal part, it is
+    # as good as the one before and only this benefit is missing. An extended part, 3,998 in stock at
+    # JLCPCB on 2026-12-24. The soft type's body is up to 2.45 x 1.50 x 1.50 mm.
     ("4.7uF/50V", "soft"): (C0805, "C49296963", "C2012X7R1H475KT0A0S"),
 }
 

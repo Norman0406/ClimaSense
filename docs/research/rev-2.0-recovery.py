@@ -1,4 +1,7 @@
-"""USB outage study. Python 3 + NumPy. See rev-2.0-recovery.md for assumptions."""
+"""USB outage study. Python 3 + NumPy. See rev-2.0-recovery.md for assumptions.
+
+Argument: the diode (D6), PMEG3020EP if left out (fitted since 24 December 2026) or PMEG3050EP (before)."""
+import sys
 from itertools import product
 
 import numpy as np
@@ -15,6 +18,17 @@ COLD = np.array([0, 176.73, 210.64, 224.16, 239.01, 247.58, 253.28, 258.08, 266.
 VOLTS = np.arange(1, 5.01, .5)
 UA25 = np.array([206, 226, 246, 267, 286, 306, 328, 347, 366])
 UA85 = np.array([11844, 13002, 14152, 14811, 15891, 16953, 17571, 18381, 19230])
+if "PMEG3050EP" not in sys.argv[1:]:
+    # PMEG3020EP figures 4 and 5, typical, read from the vector lines of the data sheet of 1 January 2023.
+    # The same reading of PMEG3050EP's sheet gives the values above within 0.1 mV and 0.5 uA at 25 C.
+    ROOM = np.array([0, 76.92, 119.13, 136.07, 154.70, 165.81, 173.28, 179.88, 191.30,
+                     199.21, 210.73, 219.33, 226.84, 232.17, 237.03, 241.06, 245.40,
+                     249.36, 252.47, 255.90])
+    COLD = np.array([0, 195.49, 229.07, 242.70, 257.53, 266.36, 272.91, 277.80, 286.47,
+                     293.08, 301.45, 308.60, 314.37, 318.30, 322.15, 325.45, 328.89,
+                     331.30, 333.42, 336.05])
+    UA25 = np.array([83.9, 94.2, 104.3, 112.7, 119.7, 124.6, 133.4, 140.8, 148.6])
+    UA85 = np.array([5032, 5446, 5815, 6063, 6496, 6898, 7171, 7579, 7978])
 TOL = .001 + 60 * 25e-6
 TRIP = 3.08 * .98
 RELEASE = 3.08 * 1.02 * 1.015
@@ -50,14 +64,25 @@ def operating_load():
               temp, round(typical, 3), round(3.6/(.62*(1+TOL))/typical, 2))
 
 
-def shutdown(dt, shift):
+def reset_limit(source=5.25, rail=3.6):
+    # Module held in reset, only the divider sinks current: temperature of D6 at which its leakage
+    # lifts the rail to 3.6 V. Between the curves the leakage follows a straight line over 1/T.
+    room, hot = [np.interp(source-rail, VOLTS, curve) for curve in (UA25, UA85)]
+    slope = np.log(hot/room)/(1/298.15-1/358.15)
+    sink = rail/(.62*(1+TOL))*1000
+    for scale in (1, 3, 5, 10):
+        print("3.6 V passed in reset, leakage multiple, D6 at C", scale,
+              round(1/(1/298.15-np.log(sink/(scale*room))/slope)-273.15))
+
+
+def shutdown(dt, shift, celsius=0):
     # V, A, us, uF. After buck regulation stops, no credit for reset or
     # load shedding. Zero local storage stresses the constant-load case.
     rows = np.array(list(product((10., 20., 36.9), (17.89, 35.38), (.017, .5),
                                  (.09, .205, .355), (0., 7.37, 14.4),
                                  (0., 3.414, 7.884), (.1, .2), (.8, 1.6))))
     ci, co, load, radar, cr, cs, rr, rs = rows.T
-    drop = (ROOM + (COLD-ROOM)*25/65 + 20.1*AMPS + shift*(AMPS > 0))/1000
+    drop = (ROOM + (COLD-ROOM)*(25-celsius)/65 + 20.1*AMPS + shift*(AMPS > 0))/1000
     vi = np.full_like(ci, 3.868)
     vo = np.full_like(ci, 3.463)
     state = vi, vo, vi-rr*radar, np.full_like(ci, 3.3)
@@ -105,6 +130,7 @@ def precharge(dt):
 
 if __name__ == '__main__':
     operating_load()
+    reset_limit()
     print("Trip min, release max V", TRIP, RELEASE)
     for tol in (.016, TOL):
         print("Tolerance, rail V", tol, feedback(tol))
@@ -118,6 +144,9 @@ if __name__ == '__main__':
         for load in (.09, .205, .355):
             print("With both reservoirs, radar A", load,
                   round(max(v[both & (rows[:, 3] == load)]), 2))
+        for celsius in (15, 25):
+            warm = shutdown(.1, shift, celsius)[1]
+            print("At C", celsius, "peak mV", round(max(warm), 1), "with both reservoirs", round(max(warm[both]), 1))
     rows, v = precharge(.005)
     assert np.max(abs(v-precharge(.01)[1])) < .002
     for t, scale in product((25, 50, 65, 85), (1, 2, 3)):
