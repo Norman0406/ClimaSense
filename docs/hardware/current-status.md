@@ -18,7 +18,8 @@ simple, cheap or cosmetic from the check's list, board only.
 - **On order day look at these first:** U6 (191 in stock), SW1 and SW2 (210) and U5 (3,575). JLCPCB's page showed
   nothing left of them after advance orders ([list](ordering.md#revision-20)).
 - **Recommended next:** a pre-order check of the board on `main`, then the order. That check asks Norman
-  [two questions](rev-2.0-review-fix-2026-12-24.md#questions-for-the-next-pre-order-check): the risk D6 still leaves, and two sentences for the assembly remark.
+  [one question](rev-2.0-review-fix-2026-12-24.md#questions-for-the-next-pre-order-check): the risk D6 still leaves. The two sentences for the assembly remark were
+  approved and added the same evening.
 - The case program did not run on the new board, and its list of low parts is out of date. By separate
   calculation every moved part clears the committed case.
 

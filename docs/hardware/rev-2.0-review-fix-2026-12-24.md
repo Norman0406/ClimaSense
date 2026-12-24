@@ -6,7 +6,7 @@ finding of this run holds the design. Two assembled prototypes, supervised, as p
 **Recommended next step:** a new pre-order check of the board on `main`, then the order. The frozen order files of 23
 December cannot be relied on any more: their USB protector (U1) has no free stock at JLCPCB.
 
-**Decisions needed from Norman now: none.** [Two questions](#questions-for-the-next-pre-order-check) wait for that check, before any order.
+**Decisions needed from Norman now: none.** [One question](#questions-for-the-next-pre-order-check) waits for that check, before any order.
 
 ## What changed
 
@@ -43,7 +43,7 @@ Four parts and two test pads are new, 15 parts moved, 10 have a new number. The 
 
 1. **D6:** does Norman accept, for the two supervised prototypes, that a warm restart can still cost the module and perhaps the display of one or both? *Recommended: yes.* The diode is the
    better one of three on this land, the cooling rule covers every restart by hand, and the check in the closed case shows how warm it gets. A no means a redesign of that corner.
-2. **Assembly remark:** add [two sentences](#sentences-for-the-assembly-remark), one on when the microphone passes its X-ray, one on picking up the pressure sensor? *Recommended: yes, together with F19.*
+2. **Assembly remark:** add [two sentences](#sentences-for-the-assembly-remark), one on when the microphone passes its X-ray, one on picking up the pressure sensor? *Recommended: yes, together with F19.* **Answered the same evening: yes.** Both are in [`ordering.md`](ordering.md) now.
 
 ## Before and after
 
@@ -218,7 +218,7 @@ Its advice to drop routine steps was followed where this run had added them: the
 
 #### Sentences for the assembly remark
 
-Not added, because the wording tasks were dropped:
+Not added during the run, because the wording tasks were dropped. Added afterwards, on Norman's word of the same evening:
 
 - "U11 passes if the solder ring is closed all round (voids are fine, no gap right through the ring), the sound hole is free of solder and no pads are bridged. If not, tell us before any rework."
 - "U8: pick on the closed middle of the lid with a small nozzle, not over the two port holes 0.47 and 0.64 mm from the centre; low acceleration at pick-up and placing." (Bosch HS000-00 p. 18, DS004-13 p. 68)
