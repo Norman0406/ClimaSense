@@ -841,7 +841,11 @@ PLACEMENT.update({
     # VSL (22), VGL (23), VCOM (24).
     # (2026-12-05: the row stands 2.5 mm further in. The capacitors lie across the top edge, the
     # edge the assembly rail is snapped off at, and their ground pads were 2.9 mm from it; now 5.4 mm.)
-    **{f"C{n}": (50.4 + 1.6 * i, DRIVE_CAP_Y, 90) for i, n in enumerate((17, 18, 19, 22, 21, 23, 24))},
+    **{f"C{n}": (55.2 + 1.6 * i, DRIVE_CAP_Y, 90) for i, n in enumerate((22, 21, 23, 24))},
+    # C17 to C19 stood at the row's left end until 2026-12-24, 11 to 15 mm of track from J5 (review
+    # finding F70). Now they lie left of J5's pins 15 to 20, between VSH1's line and MOSI's: C18 (VDD)
+    # 3 mm of track from its pin, C17 (the panel's 3.3 V) 6 mm, C19 (VSH1) 8 mm.
+    "C17": (56.5, 13.8, 180), "C18": (60.2, 13.8, 180), "C19": (55.0, 12.2, 180),
     # VSH2 is the panel's pin 5, among the lower pins: its capacitor lies left of that pin, the
     # voltage pad towards it.
     "C20": (59.2, 20.0, 180),
@@ -1166,21 +1170,17 @@ BOOST = (
     # The feed's drop on the bottom layer from the panel's supply line (y 15.0) to that via is drawn too,
     # point for point where the router had it on the board before the fuse: left to the router it came
     # down 0.4 mm further left, and VGH, VDD and VSH1 beside it went other ways.
-    dict(net="+3V3", pads=("F1.1", "TP2.1"), vias=((60.0, 20.9), (60.4, 15.4)), tracks=(
-        (0.4, ((58.8, 21.5), (59.4, 21.5), (60.0, 20.9))),
-        (0.4, ((60.0, 20.9), (60.4, 20.5), (60.4, 15.4)), "bottom"),
-        # TP2 beside the drop, 0.6 mm right of it (2026-12-19, after the independent check of the fuse's commit:
-        # on the via at 60.0 / 20.9 it stood 1.04 mm from TP27 and 1.11 mm from TP30, where a probe bridges two
-        # pads). Here its nearest pad is TP27, 2.6 mm away, and VGH's line at x 59.7 is 0.7 mm from its edge.
-        (0.4, ((60.4, 17.0), (61.0, 17.0)), "bottom"),
-        (0.4, ((60.4, 15.4), (60.4, 15.0))),
-    )),
+    # (Drawn in one piece with the panel's supply line since 2026-12-24: C17_FEED.)
     dict(net="EPD_3V3F", pads=("F1.2", "C25.1", "L2.1", "TP31.1"), vias=((49.6, 22.6),), tracks=(
         (0.4, ((50.15, 21.4), (49.6, 21.4), (49.6, 22.6))),
         (0.4, ((49.6, 22.6), (49.6, 25.0))),
         (0.4, ((58.8, 23.2), (56.3, 23.2), (55.8, 22.7), (49.6, 22.7))),
     )),
-    dict(net="GND", pads=("C25.2",), vias=((53.0, 21.4),), tracks=((0.4, ((52.05, 21.4), (53.0, 21.4))),)),
+    # Two vias at each end of the switching loop's ground, C25's and R19's (below), since 2026-12-24
+    # (review finding F33): the loop closes on the bottom layer, and one via at each end carried it.
+    dict(net="GND", pads=("C25.2",), vias=((53.0, 21.2), (53.0, 21.95)), tracks=(
+        (0.4, ((52.05, 21.4), (52.8, 21.4), (53.0, 21.2))),
+        (0.4, ((52.05, 21.4), (52.45, 21.4), (53.0, 21.95))))),
     dict(net="EPD_SW", pads=("L2.2", "Q1.3", "D2.2", "C26.1"), tracks=(
         (0.3, ((52.6, 25.0), (54.9, 25.0))),
         (0.3, ((54.9, 25.0), (56.91, 25.0))),
@@ -1198,8 +1198,10 @@ BOOST = (
     # stood at (59.6, 22.8), where the fuse's lower land is now, and the track ran 1.9 mm below the land
     # and up into it. The place is set by the rings printed round the back pads: a via keeps 0.1 mm from
     # a ring, here 0.05 mm more from GND's (TP30) and 0.11 mm more from 3V3's (TP2).)
-    dict(net="GND", pads=("R19.2",), vias=((59.8, 22.2),), tracks=(
+    # (The second via, 2026-12-24, in the back pad TP30, midway between R19's lands.)
+    dict(net="GND", pads=("R19.2", "TP30.1"), vias=((59.8, 22.2), (60.9, 22.88)), tracks=(
         (0.3, ((59.8, 22.2), (60.1, 21.9), (61.075, 21.9))),
+        (0.3, ((61.075, 21.9), (61.075, 22.705), (60.9, 22.88))),
     )),
     dict(net="EPD_GDR", pads=("Q1.1", "R18.1", "J5.2"), tracks=(
         (0.2, ((58.69, 25.65), (59.45, 25.65), (59.6, 25.5), (60.05, 25.5))),
@@ -1234,20 +1236,17 @@ PREROUTED = PREROUTED + BOOST
 # another order, VDD on VSH1's way on the top layer and VSH1 on the bottom layer round J5's upper end into
 # its pin from the right. Drawn, the board's copper outside the converter's feed stays the reviewed one.
 # VGH: from TP18's via on the bottom layer to the via above the converter, and on the top layer to pin 21.
-# VSH1: on the top layer from TP17's via to pin 20. VDD: on the bottom layer from TP24's via to a via
-# below pin 20's line and on the top layer towards pin 18's stub (J5_UPPER); the router joins the last piece.
+# VSH1: on the top layer from TP17's via to pin 20, past C19 (2026-12-24). VDD is drawn with J5_UPPER.
 DRIVE_LINES = (
     dict(net="EPD_VGH", pads=("TP18.1", "J5.21"), vias=((59.7, 19.1),), tracks=(
         (0.2, ((55.2, 10.0), (55.8, 10.0), (56.6, 9.2), (59.2, 9.2), (59.7, 9.7), (59.7, 19.1)), "bottom"),
         (0.2, ((55.2, 10.0), (57.7, 12.5), (_J5, 12.5))),
     )),
-    dict(net="EPD_VSH1", pads=("TP17.1", "J5.20"), tracks=(
+    dict(net="EPD_VSH1", pads=("TP17.1", "J5.20", "C19.1"), tracks=(
         (0.2, ((53.6, 8.4), (53.6, 9.3), (54.9, 10.6), (55.2, 10.6), (57.6, 13.0), (_J5, 13.0))),
+        (0.2, ((55.72, 12.2), (56.8, 12.2))),
     )),
-    dict(net="EPD_VDD", pads=("TP24.1",), vias=((58.4, 13.6),), tracks=(
-        (0.2, ((52.0, 10.0), (52.6, 10.0), (56.2, 13.6), (58.4, 13.6)), "bottom"),
-        (0.2, ((58.4, 13.6), (61.2, 13.6))),
-    )),
+    dict(net="GND", pads=("C19.2",), vias=((53.2, 12.2),), tracks=((0.2, ((54.28, 12.2), (53.2, 12.2))),)),
 )
 PREROUTED = PREROUTED + DRIVE_LINES
 # The top layer between the MOSFET's drain pad and its source and gate pads is kept for ground:
@@ -1263,10 +1262,18 @@ BOOST_KEEP_TOP = ((57.5, 23.6, 58.1, 26.4),)
 # pin 8. On the pin's own line it stood 0.1 mm too near the line of pin 16 below (y 15.0) for a track
 # to pass: with the lands of that day the router took +3V3 past it on the top layer, 0.1 mm lower,
 # and stepped back up beside it (a jog of 0.14 mm in the audit).
+# 2026-12-24 (review finding F70): C18 lies 2 mm left of the pads, its supply land on pin 18's line and
+# its ground land on pin 17's, which runs on below it; both ground ends have a via. VDD's back pad TP24
+# moved with it, from below the capacitor row to 1.7 mm above a via between C18 and the pads.
 J5_UPPER = (
-    dict(net="EPD_VDD", pads=("J5.18",), tracks=((0.2, ((_J5, 14.0), (round(_J5 - 2.0, 2), 14.0))),)),
-    dict(net="GND", pads=("J5.17",), vias=((round(_J5 - 2.7, 2), 14.3),),
-         tracks=((0.2, ((_J5, 14.5), (round(_J5 - 2.5, 2), 14.5), (round(_J5 - 2.7, 2), 14.3))),)),
+    dict(net="EPD_VDD", pads=("J5.18", "C18.1", "TP24.1"), vias=((62.2, 13.9),), tracks=(
+        (0.2, ((_J5, 14.0), (62.3, 14.0), (62.2, 13.9), (62.1, 13.8), (60.92, 13.8))),
+        (0.2, ((62.2, 13.9), (62.2, 12.2)), "bottom"),
+    )),
+    dict(net="GND", pads=("J5.17", "C18.2"), vias=((62.1, 14.75), (58.35, 13.9)), tracks=(
+        (0.2, ((_J5, 14.5), (62.35, 14.5), (62.1, 14.75))),
+        (0.2, ((62.35, 14.5), (59.9, 14.5), (59.48, 14.08), (59.48, 13.8), (58.45, 13.8), (58.35, 13.9))),
+    )),
 )
 PREROUTED = PREROUTED + J5_UPPER
 # Five pads on the back that stood in the bottom layer's busiest stretch, between the USB
@@ -1310,17 +1317,18 @@ PREROUTED = PREROUTED + SCL_FEED
 # circuit); VDD's TP24 came on 2026-12-05 (below), VSH2's TP27 on 2026-12-09 on its line to J5
 # (VSH2_PAD). RST's pad stands on a via of its hand-drawn line (RST_PAD).
 _ROW = (round(DRIVE_CAP_Y + 1.8, 3), round(DRIVE_CAP_Y + 3.4, 3))     # 1.0 and 2.6 mm below the capacitors' signal pads
-DRIVE_PADS = {"TP17": ("EPD_VSH1", "C19", 53.6, _ROW[0]), "TP18": ("EPD_VGH", "C22", 55.2, _ROW[1]),
+DRIVE_PADS = {"TP17": ("EPD_VSH1", None, 53.6, _ROW[0]), "TP18": ("EPD_VGH", "C22", 55.2, _ROW[1]),
               "TP19": ("EPD_VSL", "C21", 56.8, _ROW[0]), "TP20": ("EPD_VGL", "C23", 58.4, _ROW[1]),
-              "TP21": ("EPD_VCOM", "C24", 60.0, _ROW[0]),
-              # the panel's 1.8 V, added 2026-12-05 (Norman): the row continued to the left
-              "TP24": ("EPD_VDD", "C18", 52.0, _ROW[1])}
+              "TP21": ("EPD_VCOM", "C24", 60.0, _ROW[0])}
+# (TP17 kept its place when C19 went to J5 on 2026-12-24. The panel's 1.8 V on TP24, added 2026-12-05
+# (Norman), stood at the row's left end until then: J5_UPPER.)
 PLACEMENT.update({"TP23": (*USB_PAD, 0), "TP25": (*QWIIC_PAD, 0)})
 PREROUTED = PREROUTED + tuple(
-    dict(net=name, pads=(f"{cap}.1", f"{ref}.1"), vias=((x, y),),
-         tracks=((0.2, ((x, round(DRIVE_CAP_Y + 0.775, 3)), (x, y))),))
+    dict(net=name, pads=(f"{cap}.1", f"{ref}.1") if cap else (f"{ref}.1",), vias=((x, y),),
+         tracks=((0.2, ((x, round(DRIVE_CAP_Y + 0.775, 3)), (x, y))),) if cap else ())
     for ref, (name, cap, x, y) in DRIVE_PADS.items())
 PLACEMENT.update({ref: (x, y, 0) for ref, (name, cap, x, y) in DRIVE_PADS.items()})
+PLACEMENT["TP24"] = (62.2, 12.2, 0)
 # VGL from TP20's via to D4 and C28, drawn by hand round the boost converter (2026-12-08, Norman; review,
 # open point 12): on the bottom layer down x 59.1 as before, to above the converter, left at y 20.6 above
 # C25 (0.4 mm from BUSY's run at y 20.0 and from C25's ground via), down x 48.8 outside L2 (0.2 mm from
@@ -1569,7 +1577,7 @@ TP_LABELS = {
     # USB right of its pad, under the fuse, where the RST line and the fuse's pads leave no room for a
     # via anyway. (Left of the pad the name touched the RST line's via and lay over the protection part
     # U1; below it, it had a via of the USB data line in it. Both vias are drawn by hand.)
-    "TP23": ("USB", "below", (0.7, 0.0)), "TP24": ("VDD", "below"), "TP25": ("3VQ", "right"),
+    "TP23": ("USB", "below", (0.7, 0.0)), "TP24": ("VDD", "above"), "TP25": ("3VQ", "right"),
 }
 # their hand-placed labels from before go: every test pad is on the back now, so no label on the
 # component side names one (the 3V3 and 5V pads moved, and their old labels had stayed behind)
@@ -2296,7 +2304,8 @@ TP_LABELS.update({"TP27": ("SH2", "right"), "TP28": ("R5V", "above")})
 PLACEMENT.update({"TP29": (60.7, 25.34, 0), "TP30": (60.9, 22.807886, 0)})
 BACK_SIDE = BACK_SIDE | {"TP29", "TP30"}
 TP_LABELS.update({"TP29": ("SNS", "left"), "TP30": ("GND", "right")})
-TP_LABELS.update({"TP31": ("3VF", "right")})      # the display converter's 3.3 V behind the fuse F1 (2026-12-19)
+TP_LABELS.update({"TP31": ("3VF", "below", (0.9, 0.0))})      # the display converter's 3.3 V behind the fuse F1 (2026-12-19;
+                                                 # right of the pad stands C25's second ground via, 2026-12-24)
 
 # The LD2412's switch U13 (TPS25200) with its limit resistor R28 and input capacitor C34: U10's group
 # moved by (35.1, 6.0), every track as there (SWITCH), below the LD2410S's body and left of the
@@ -2461,10 +2470,26 @@ PREROUTED = PREROUTED + J5_GND
 # from the pins (independent review of 2026-12-14, docs/hardware/rev-2.0-review-2026-12-14.md, N2).
 # Drawn on the path seed 10 found on 2026-12-13: down from C17's land, on a 45 degree line past TP24,
 # along y 13.3 and into J5.16, with J5.15 on a branch below.
-C17_FEED = (dict(net="+3V3", pads=("C17.1", "J5.16", "J5.15"), tracks=(
-    (0.2, ((50.4, 7.32), (50.4, 9.3), (54.4, 13.3), (57.3, 13.3), (59.0, 15.0), (63.6, 15.0))),
-    (0.2, ((62.4, 15.0), (62.9, 15.5), (63.6, 15.5))),
-)),)
+# 2026-12-24: with C17 to C19 beside J5 (review finding F70) the line starts at the end of its 0.6 mm trunk,
+# runs left of the three parts and below C17, and is 0.3 mm wide up to the pins: it also carries the
+# display converter's current to the via at 60.4 / 15.4. C17 hangs on it, 6 mm before the pins.
+# The trunk itself, from C2, is drawn too, where the router had it.
+C17_FEED = (dict(net="+3V3", pads=("C2.1", "C17.1", "J5.16", "J5.15", "F1.1", "TP2.1"),
+                 vias=((60.4, 15.4), (60.0, 20.9)), tracks=(
+    (0.6, ((35.26, 9.0), (38.7, 9.0), (40.4, 7.3), (50.4, 7.3))),
+    (0.3, ((50.4, 7.3), (50.4, 8.5), (51.2, 9.3), (51.2, 13.05), (52.7, 14.55), (58.6, 14.55), (59.45, 15.4),
+           (60.4, 15.4), (62.3, 15.4))),
+    (0.2, ((62.3, 15.4), (62.4, 15.5), (63.6, 15.5))),
+    (0.2, ((62.3, 15.4), (62.7, 15.0), (63.6, 15.0))),
+    (0.3, ((57.22, 14.55), (57.22, 13.8))),
+    # the drop to the display fuse F1 (BOOST has the reasons), its via on the line itself
+    (0.4, ((60.4, 15.4), (60.4, 20.5), (60.0, 20.9)), "bottom"),
+    (0.4, ((60.0, 20.9), (59.4, 21.5), (58.8, 21.5))),
+    # TP2 beside the drop, 0.6 mm right of it (2026-12-19, after the independent check of the fuse's commit:
+    # on the via at 60.0 / 20.9 it stood 1.04 mm from TP27 and 1.11 mm from TP30, where a probe bridges two
+    # pads). Here its nearest pad is TP27, 2.6 mm away, and VGH's line at x 59.7 is 0.7 mm from its edge.
+    (0.4, ((60.4, 17.0), (61.0, 17.0)), "bottom"),
+)), dict(net="GND", pads=("C17.2",), vias=((54.75, 13.8),), tracks=((0.3, ((55.78, 13.8), (54.75, 13.8))),)))
 PREROUTED = PREROUTED + C17_FEED
 
 # Lands by their makers' drawings (2026-12-11, Norman, after a report of every deviation and two to-scale
@@ -2705,7 +2730,6 @@ _moved("GND", "C28.2", {(46.5, 28.4): (46.5, 28.8)})
 # Tracks along a part that end in a land: the end at the land's centre (the second rule)
 for _net, _pad, _a, _b in (
         ("GND", "C2.2", (34.1, 9.0), (34.19, 9.0)),
-        ("EPD_VDD", "C18.1", (52.0, 7.375), (52.0, 7.32)), ("EPD_VSH1", "C19.1", (53.6, 7.375), (53.6, 7.32)),
         ("EPD_VSH2", "C20.1", (59.975, 20.0), (59.92, 20.0)), ("EPD_VSL", "C21.1", (56.8, 7.375), (56.8, 7.32)),
         ("EPD_VGH", "C22.1", (55.2, 7.375), (55.2, 7.32)), ("EPD_VGL", "C23.1", (58.4, 7.375), (58.4, 7.32)),
         ("EPD_VCOM", "C24.1", (60.0, 7.375), (60.0, 7.32)),
@@ -2955,8 +2979,8 @@ PLACEMENT.update({
     "R32": (76.05, 4.525, 90), "R33": (77.15, 4.525, 90),
 })
 POWER_NETS += ("/RADAR_3V3",)
-# Start at C17 to keep it in the panel feed, then route directly from the
-# buck to C40. Without a separate path, 17 mm of J5's 0.2 mm feed also
+# C17's trunk first, to keep it in the panel feed (drawn by hand since 2026-12-24, C17_FEED), then
+# directly from the buck to C40. Without a separate path, J5's feed also
 # carries the LD2410S load and couples its steps to the panel.
 TRUNKS += (("C17.1", "C2.1"), ("C2.1", "C40.1"))
 GROUND_OFF_POUR += ("C40", "C41", "R32", "R33")
