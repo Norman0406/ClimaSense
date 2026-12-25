@@ -34,7 +34,7 @@ std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::str
                 errors.push_back({m.key, "the unit switched itself off before; unplug it for ten seconds or press BOOT"});
             } else if (const auto on = boolean(m); on && m.key == "radar" && *on && !features.radar_power) {
                 errors.push_back({m.key, "the USB-C source offers " + std::string(features.source) +
-                                             "; radar requires no_radar off and 3 A USB-C or a dedicated USB-A charger"});
+                                             "; radar requires radar_installed on and 3 A USB-C or a dedicated USB-A charger"});
             } else if (on && m.key != "qwiic" && *on && !features.sensor_latch.empty()) {
                 errors.push_back({m.key, "the supply is held off (" + std::string(features.sensor_latch) +
                                              "); check the board, then release it in the setup portal"});
@@ -62,7 +62,7 @@ std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::str
             if (!features.radar) {
                 errors.push_back({m.key, "this board has no radar connector"});
             } else if (const auto on = boolean(m); on && *on && !features.no_radar) {
-                errors.push_back({m.key, "drives the radar connector, which must be empty: set no_radar first"});
+                errors.push_back({m.key, "drives the radar connector, which must be empty: set radar_installed to false first"});
             } else if (on) {
                 command.radar_wire_test = *on;
             }

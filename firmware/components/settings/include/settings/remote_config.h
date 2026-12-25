@@ -14,9 +14,9 @@
 // on a board with a display; the light sensor's settings (veml6031...) only on a board with the light
 // sensor, the microphone's (ics43434...) only on a board with the microphone (BoardFeatures, from
 // board::parts(): the parts the board was built with, not whether they answer, so that a broken part
-// can still be switched off), no_radar and dedicated_usb_a only on a board with the radar's switch, input_limit_ma
-// only on one that reads its input current. Elsewhere a
-// command that carries them is refused.
+// can still be switched off), radar_installed and dedicated_usb_a only on a board with the radar's
+// switch, input_limit_ma only on one that reads its input current. Elsewhere a command that carries
+// them is refused.
 #pragma once
 
 #include <cstdint>
@@ -103,8 +103,8 @@ ConfigChange apply_config(std::string_view json, const AllSettings &current, std
 // The configuration report (retained): every field a command can set, and the ones only the portal
 // can, without the passwords (only whether one is set).
 // {"id":...,"name":...,"status_led":true,"tag_scan":true,"mqtt_config":true,
-//  "display_refresh_s":180 (only with a display),"no_radar":false,"dedicated_usb_a":false (only with the radar's
-//  switch),"input_limit_ma":1100 (only with the input current reading),"interval_s":15,"state_message":true,
+//  "display_refresh_s":180 (only with a display),"radar_installed":false,"dedicated_usb_a":false (only with the
+//  radar's switch),"input_limit_ma":1100 (only with the input current reading),"interval_s":15,"state_message":true,
 //  "ha_discovery":false,"ha_prefix":"homeassistant","sntp_server":...,"timezone":...,
 //  "wifi_power_save":"min","sht45":true,"scd41":"low_power","scd41_interval_s":15,"sgp41":true,"bmp58x":true,
 //  "veml6031":true,"veml6031_interval_s":5,"veml6031_gain":"auto","veml6031_integration":"auto" (only with

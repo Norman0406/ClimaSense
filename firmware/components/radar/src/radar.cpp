@@ -135,7 +135,7 @@ void task(void *)
                 ESP_LOGE(kTag, "5 V not switched off: %s", esp_err_to_name(err));
             }
             if (found == Module::None) {
-                ESP_LOGW(kTag, "no radar module found. With an empty connector, tick \"No radar installed\"");
+                ESP_LOGW(kTag, "no radar module found although \"Radar installed\" is ticked");
             }
             break;
         case Search::Step::None:

@@ -101,7 +101,7 @@ bool qwiic_rail_on();
 // (radar/radar.h) and the measuring command switch it. ESP_ERR_NOT_SUPPORTED on a board without it.
 esp_err_t set_radar_supply(bool on);
 bool radar_supply_on();
-// The setting "No radar installed", as admit_power() got it: J6 is confirmed empty.
+// "Radar installed" is off, as admit_power() got it: J6 counts as empty.
 bool no_radar();
 // The radar's receive line on UART1, an input. While the module on J6 certainly has its supply it gets
 // the chip's pull-up (decided 2026-12-11, docs/research/radar-presence.md), otherwise the pull-down, so
@@ -114,10 +114,10 @@ enum class RadarFeed : uint8_t {
     FiveVolts,     // LD2412
 };
 esp_err_t listen_radar(bool on, RadarFeed feed);
-// The transmit line drives only while the LD2412's 5 V is on, or with J6 confirmed empty (the wire
+// The transmit line drives only while the LD2412's 5 V is on, or with "Radar installed" off (the wire
 // test); ESP_ERR_INVALID_STATE otherwise. Never for the LD2410S, which needs no commands.
 esp_err_t drive_radar_tx(bool on);
-// The levels of the wire test (board/radar_wire.h). Only with J6 confirmed empty. Leaves both lines
+// The levels of the wire test (board/radar_wire.h). Only with "Radar installed" off. Leaves both lines
 // plain inputs.
 esp_err_t probe_radar_wire(RadarWireLevels &levels);
 

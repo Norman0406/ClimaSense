@@ -225,7 +225,7 @@ struct DiscoveryInfo {
     // board that has them.
     bool light_sensor = false;
     bool microphone = false;
-    // A board with the radar connector: the occupancy sensor, or with "No radar installed"
+    // A board with the radar connector: the occupancy sensor, or without "Radar installed"
     // (radar_expected false) its removal.
     bool radar_connector = false;
     bool radar_expected = false;

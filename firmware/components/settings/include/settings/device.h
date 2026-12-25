@@ -47,8 +47,9 @@ struct DeviceSettings {
     // Revision 2.0: above this mean input current over ten seconds, in mA as read, the unit switches
     // itself off (board/input_current.h). Stored on every board, used and offered only there.
     uint16_t input_limit_ma = board::kDefaultInputLimitMa;
-    // Explicit confirmation that J6 is empty. Erased settings reserve radar power.
-    bool no_radar = false;
+    // Revision 2.0: a radar module is fitted on J6. Off by default (decided 2026-12-25): the connector
+    // gets no 5 V, and 1.5 A USB-C is enough for normal use. To be set before a module is fitted.
+    bool radar_installed = false;
 };
 
 enum class DeviceProblem : uint8_t {

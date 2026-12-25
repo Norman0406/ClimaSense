@@ -62,7 +62,7 @@ struct RailFeatures {
     // Why the sensor rail is held off (board::to_string(SensorLatch)), empty if it is not:
     // "sensors":true and "radar":true are refused then.
     std::string_view sensor_latch = {};
-    // "No radar installed" is set: J6 is confirmed empty, which the wire test needs.
+    // "Radar installed" is off: J6 counts as empty, which the wire test needs.
     bool no_radar = false;
 };
 

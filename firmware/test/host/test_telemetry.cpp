@@ -1007,7 +1007,7 @@ TEST(Radar, DiscoveryOnlyOnABoardWithTheConnector)
         return std::nullopt;
     };
     EXPECT_FALSE(presence(false, false));
-    EXPECT_EQ(presence(true, false), "");  // "No radar installed": the entity goes
+    EXPECT_EQ(presence(true, false), "");  // "Radar installed" is off: the entity goes
     const auto announced = presence(true, true);
     ASSERT_TRUE(announced);
     EXPECT_THAT(*announced, HasSubstr("\"device_class\":\"occupancy\""));

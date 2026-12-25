@@ -636,7 +636,7 @@ TEST(SettingsPage, PowerSetupKeepsSettingsButOmitsBothFirmwareRoutes)
     model.setup_only = true;
     model.radar = true;
     const auto page = portal::render_settings_page(model);
-    EXPECT_THAT(page, HasSubstr("name=\"no_radar\""));
+    EXPECT_THAT(page, HasSubstr("name=\"radar_installed\""));
     EXPECT_THAT(page, HasSubstr("id=\"save\""));
     EXPECT_THAT(page, Not(HasSubstr("id=\"fwfile\"")));
     EXPECT_THAT(page, Not(HasSubstr("id=\"fwurl\"")));
@@ -893,16 +893,17 @@ TEST(ApplyForm, DedicatedUsbACountsOnlyWithItsMarker)
     EXPECT_TRUE(r.device.dedicated_usb_a);
 }
 
-TEST(SettingsPage, EmptyRadarConnectorRequiresExplicitConfirmation)
+TEST(ApplyForm, RadarInstalledCountsOnlyWithItsMarker)
 {
     settings::DeviceSettings device;
-    auto confirmed = portal::apply_form("charger_form=1&no_radar=1", current_net(), device);
-    ASSERT_TRUE(confirmed.ok());
-    EXPECT_TRUE(confirmed.device.no_radar);
-    EXPECT_FALSE(confirmed.device.dedicated_usb_a);
-    EXPECT_TRUE(portal::apply_form("device_form=1", current_net(), confirmed.device).device.no_radar);
-    EXPECT_FALSE(portal::apply_form("charger_form=1", current_net(), confirmed.device).device.no_radar);
-    EXPECT_FALSE(portal::apply_form("charger_form=1&no_radar=0", current_net(), device).device.no_radar);
+    EXPECT_FALSE(device.radar_installed);  // no radar unless somebody says so
+    const auto fitted = portal::apply_form("charger_form=1&radar_installed=1", current_net(), device);
+    ASSERT_TRUE(fitted.ok());
+    EXPECT_TRUE(fitted.device.radar_installed);
+    EXPECT_FALSE(fitted.device.dedicated_usb_a);
+    // The page of a board without the connector leaves it; unticked on one with it: off.
+    EXPECT_TRUE(portal::apply_form("device_form=1", current_net(), fitted.device).device.radar_installed);
+    EXPECT_FALSE(portal::apply_form("charger_form=1", current_net(), fitted.device).device.radar_installed);
 }
 
 TEST(SettingsPage, InputLimitOnlyOnABoardThatReadsItsCurrent)
@@ -948,15 +949,17 @@ TEST(SettingsPage, RadarCheckboxOnlyOnABoardWithTheRadarSwitch)
     std::string page = portal::render_settings_page(m);
     EXPECT_THAT(page, Not(HasSubstr("charger_form")));
     EXPECT_THAT(page, Not(HasSubstr("dedicated_usb_a")));
-    EXPECT_THAT(page, Not(HasSubstr("no_radar")));
+    EXPECT_THAT(page, Not(HasSubstr("radar_installed")));
 
     m.radar = true;
     page = portal::render_settings_page(m);
     EXPECT_THAT(page, HasSubstr("name=\"charger_form\""));
-    EXPECT_THAT(page, HasSubstr("name=\"no_radar\" value=\"1\">"));
+    EXPECT_THAT(page, HasSubstr("name=\"radar_installed\" value=\"1\">"));  // off by default: not ticked
     EXPECT_THAT(page, HasSubstr("name=\"dedicated_usb_a\" value=\"1\">"));  // off by default: not ticked
     device.dedicated_usb_a = true;
+    device.radar_installed = true;
     page = portal::render_settings_page(m);
+    EXPECT_THAT(page, HasSubstr("name=\"radar_installed\" value=\"1\" checked>"));
     EXPECT_THAT(page, HasSubstr("name=\"dedicated_usb_a\" value=\"1\" checked>"));
     // In the device section, inside the settings form.
     EXPECT_GT(page.find("name=\"dedicated_usb_a\""), page.find("name=\"device_form\""));

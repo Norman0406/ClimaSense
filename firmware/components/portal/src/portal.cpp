@@ -128,9 +128,9 @@ PageModel base_model()
     m.input_current = g_context.input_current;
     m.setup_only = g_context.setup_only;
     if (m.setup_only) {
-        m.notice = "Setup only on 1.5 A USB-C. If the radar connector is empty, select No radar installed "
-                   "under Device and save. With a radar, leave it unchecked and use 3 A USB-C or a configured "
-                   "dedicated 5 V / 2 A USB-A charger.";
+        m.notice = "Setup only: 1.5 A USB-C is not enough for a radar. With a radar, use 3 A USB-C or a "
+                   "configured dedicated 5 V / 2 A USB-A charger. Without one, untick Radar installed under "
+                   "Device and save.";
     }
     m.pressure_sensor = g_context.pressure_sensor;
     m.sensor_latch = board::explain(board::sensor_latch());

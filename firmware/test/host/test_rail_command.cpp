@@ -227,7 +227,7 @@ TEST(RailCommand, RadarOnlyWhenTheSourceOffersEnough)  // board/source_current.h
     const auto on = parse_rail_command(R"({"radar":true})", weak);
     ASSERT_FALSE(on.has_value());
     EXPECT_EQ(on.error().front().field, "radar");
-    EXPECT_EQ(on.error().front().message, "the USB-C source offers default; radar requires no_radar off and 3 A USB-C or a dedicated USB-A charger");
+    EXPECT_EQ(on.error().front().message, "the USB-C source offers default; radar requires radar_installed on and 3 A USB-C or a dedicated USB-A charger");
     const auto off = parse_rail_command(R"({"radar":false})", weak);
     ASSERT_TRUE(off.has_value());
     EXPECT_EQ(off->radar, false);

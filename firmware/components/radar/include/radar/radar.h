@@ -19,7 +19,7 @@ esp_err_t start();
 // nullopt if the task was not started.
 std::optional<Reading> reading();
 
-// The wire test of J6 (board/radar_wire.h), with no module fitted and board::no_radar() confirmed.
+// The wire test of J6 (board/radar_wire.h), with no module fitted and "Radar installed" off.
 // Takes about 50 ms. NotRun if the lines are not free. App task only.
 board::RadarWire wire_test();
 

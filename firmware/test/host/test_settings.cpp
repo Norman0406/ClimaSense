@@ -543,18 +543,18 @@ TEST(DeviceSettings, SettingsStoredBeforeTheDisplayExistedStillLoad)
     EXPECT_FALSE(loaded.value.dedicated_usb_a);    // nor this
 }
 
-TEST(DeviceSettings, EmptyRadarConnectorRequiresValidStoredConfirmation)
+TEST(DeviceSettings, RadarInstalledIsOffByDefaultAndRoundTrips)
 {
     FakeStore store;
     DeviceSettings d;
-    EXPECT_FALSE(settings::load_device(store, d).value.no_radar);
-    d.no_radar = true;
+    EXPECT_FALSE(settings::load_device(store, d).value.radar_installed);
+    d.radar_installed = true;
     EXPECT_FALSE(settings::save_device(store, d));
-    EXPECT_TRUE(settings::load_device(store, DeviceSettings{}).value.no_radar);
-    store.committed[key::kNoRadar] = "yes";
+    EXPECT_TRUE(settings::load_device(store, DeviceSettings{}).value.radar_installed);
+    store.committed[key::kRadarInstalled] = "yes";
     const auto bad = settings::load_device(store, DeviceSettings{});
-    EXPECT_TRUE(bad.rejected);
-    EXPECT_FALSE(bad.value.no_radar);
+    EXPECT_TRUE(bad.rejected);  // main.cpp then keeps the radar's power reserved
+    EXPECT_FALSE(bad.value.radar_installed);
 }
 
 TEST(DeviceSettings, DedicatedUsbAIsOffByDefaultAndRoundTrips)

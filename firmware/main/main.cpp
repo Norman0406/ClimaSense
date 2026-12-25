@@ -560,7 +560,7 @@ void handle_led_request(const telemetry::LedRequest &request, bool board_known, 
 // device, so only a fresh admission can enable either rail or the display.
 void setup_only(const portal::Context &context)
 {
-    ESP_LOGW(kTag, "1.5 A USB-C: setup only. Confirm empty J6 in the portal or use a stronger supply");
+    ESP_LOGW(kTag, "1.5 A USB-C: setup only. Untick Radar installed in the portal or use a stronger supply");
     // Loads are never switched on in this mode, but the supply is still judged: once it has offered
     // 3 A for five seconds, a restart gives the unit a normal start. Not while someone uses the portal.
     const auto wait_button = [] {
@@ -719,7 +719,8 @@ extern "C" void app_main()
     if (board::pins().cc_sense != board::kNoPin) {
         board::set_input_limit(device.value.input_limit_ma);
         const bool valid = !device.store_failed && !device.rejected;
-        qualify_power(store, valid && device.value.dedicated_usb_a, valid && device.value.no_radar);
+        // Unreadable settings count as a radar that may be fitted: its power stays reserved.
+        qualify_power(store, valid && device.value.dedicated_usb_a, valid && !device.value.radar_installed);
     }
     ESP_LOGI(kTag, "device %s, name \"%.*s\"", net::device_id(),
              static_cast<int>(settings::display_name(device.value, net::device_id()).size()),
@@ -809,9 +810,10 @@ extern "C" void app_main()
     if (board_known) {
         ESP_ERROR_CHECK(sensors::start_task(sensor_settings.value));
     }
-    // Not with "No radar installed", and not with a supply held off after a fault: then the radar's
-    // 5 V stays off as well.
-    if (has_radar_switch && board::radar_power_allowed() && board::sensor_latch() == board::SensorLatch::None) {
+    // Only with "Radar installed", so that an empty connector never gets 5 V, and not with a supply held
+    // off after a fault: then the radar's 5 V stays off as well.
+    const bool radar_expected = has_radar_switch && device.value.radar_installed;
+    if (radar_expected && board::radar_power_allowed() && board::sensor_latch() == board::SensorLatch::None) {
         if (const esp_err_t err = radar::start(); err != ESP_OK) {
             ESP_LOGE(kTag, "radar reader not started: %s", esp_err_to_name(err));
         }
@@ -845,7 +847,6 @@ extern "C" void app_main()
     if (on_trial) {
         ESP_LOGW(kTag, "firmware %s is on trial after an update", esp_app_get_description()->version);
     }
-    const bool radar_expected = has_radar_switch && !device.value.no_radar;
     const telemetry::Identity identity{net::device_id(), display_name, esp_app_get_description()->version,
                                        std::string(board::to_string(board::revision())), parts.light_sensor,
                                        parts.microphone, has_radar_switch, radar_expected};
