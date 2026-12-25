@@ -1,0 +1,26 @@
+@audit
+C154|yes|confirmed|The order fixes every value relied on; 2 oz copper would break the mask dams|barcode area and order form read separately
+C155|yes|confirmed with a gap|All features meet JLCPCB's minima; no reserve at J1's rings (0.20 mm, recommended 0.25), the microphone hole (0.50 mm) and the copper at a slot end|measured from Gerbers and board file
+C156|yes|confirmed|Slots, notch and bridges within the milling limits and strong enough; snapping instead of cutting would strain C9 to about 0.09 %|two calculations
+C157|yes|confirmed|Rails need 70 mm; JLCPCB will probably ask about the 2.5 mm rule|capability page and terms
+C158|yes|confirmed with a gap|C34 stands 4.6 mm from the allowed tab range 85 to 92 mm and is not one of a pair (F477)|distances by own script
+C159|yes|confirmed|Makers ask for separation with the least bending; the written cutting rules stand in `ordering.md`, which the reviewer did not have|none
+C160|yes|confirmed|No gap in a return path costs function; 8 mV offset at the CO2 sensor's peak; clock beside data at the microphone 0.1 to 0.3 V estimated|offset by a second estimate
+C161|yes|confirmed with a gap|Drops at most 25 mV; a lasting fault just below U15's trip heats the 0.2 mm branches (F453)|drops by a second method
+C162|yes|confirmed|No contact path from shell or legs to other copper|distances calculated again
+C163|no|confirmed|Gaps under the mask are enough for 40 V; bare pads at 0.2 mm lie below the IPC value for uncoated copper|two rule runs
+C164|no|confirmed with a gap|Access is enough; TP1 stands 1.0 to 1.2 mm from a grounded leg of J1 (F476)|distances by own script
+C201|yes|confirmed with a gap|Held by three bridges and one tab; the far top edge may give up to 0.2 mm under the squeegee (F478)|none
+C202|yes|confirmed with a gap|Within tolerance at JLCPCB's stated accuracy, thinnest at J5 and U8|none
+@findings
+| F476 | B | A probe that slips off TP1 (5 V before the input switch U15) onto the grounded back leg of the USB socket, 1.0 to 1.2 mm away, shorts the USB source. Reviewer's check: cover the two back legs with Kapton tape for the bench | claims-14 F-B1 | F436 | Lead: the source's own limit acts, the board is not in the path; one line for the bring-up page |  |
+| F477 | B | C34 (100 nF, 5 V, single) stands 4.6 mm from the allowed tab range 85 to 92 mm of the bottom edge, C47 4.3 mm from 57 to 68 mm (one of a pair). Reviewer's change: ask for 87 to 92 mm and measure 5 V to ground after the rails are off | claims-14 F-B2 | F307, F415 | Lead: C34 is discussed in `ordering.md`; the wish could go into the order notes without a board change |  |
+| F478 | B | While paste is printed the far top edge of the sensor end is not supported and may give up to 0.2 mm (estimate). Reviewer's change: ask for support pins under it | claims-14 F-B7 | claim C201 | JLCPCB measures the paste (SPI) in Standard assembly; a wish for the order notes |  |
+| F479 | C | Reserves at the minimum: microphone hole 0.50 mm (0.42 mm at the worst drill), J1's leg rings 0.20 mm (recommended 0.25), microphone clock 0.70 mm from the edge under the tabs, ground copper 0.30 mm from a slot end | claims-14 F-B4, F-B5, F-B8, F-C4 | decision of 2026-12-14 (hole), order note 7 (rings) | Lead: each is stated in the order notes or decided; look at them in JLCPCB's production files |  |
+| F480 | C | No test pads for the middle of the two input capacitor pairs, USB data and the gas sensor's own supply | claims-14 F-C3 | F436 | The points are reachable on the parts themselves; next layout |  |
+| F481 | C | Bare high-voltage pads (up to 20 V) 0.2 mm from other nets, below the IPC value for uncoated copper | claims-14 F-C1 | - | Meets JLCPCB's limits; next layout |  |
+| F482 | C | Microphone clock and data run side by side for about 70 mm; estimated coupling 0.1 to 0.3 V, below the 0.8 V limit | claims-14 F-C5 | F417 | Next layout |  |
+@sources
+F415|claims-14 F-B3
+F453|claims-14 F-B6
+F464|claims-14 F-B9

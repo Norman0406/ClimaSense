@@ -1,0 +1,11 @@
+@audit
+@findings
+| F507 | B | The 5 V tracks behind U15 (0.3 and 0.4 mm, in places one via) are narrower than its limit of 2.2 A asks: 60 and 37 K for a track standing alone; at the normal 0.6 A under 4 K | layout-test-2 B3 | layout calibration, `evidence/calibration/neck_heat.txt` | Lead: between the ground pours 14 to 38 K for the narrower 0.15 mm neck of the first test, so less here; no limit of board or case is reached |  |
+@sources
+F405|layout-test-2 B1
+F418|layout-test-2 B2
+F402|layout-test-2 B4
+F472|layout-test-2 C2
+F417|layout-test-2 C5
+F420|layout-test-2 C1, C6, C7, C9
+F497|layout-test-2 C8

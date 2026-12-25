@@ -1,0 +1,34 @@
+P_iso	100 ?µA
+P_430	430 ?mV|≥ ?25 ?V|25 ?V or more
+P_fpc	8\.15|6\.00 ?±|14\.30
+P_epd_conn	Do not connect or disconnect|while the EPD
+P_bond	bonding|IC bond|pressure on the panel
+P_105	10\.5 ?mW
+P_keep	keep open|[Kk]eep it open
+S_vsl	−9 (V|to)|−17 ?(to|V|and)|VSL
+S_abs	6\.0 V
+S_dsleep	deep.sleep.{0,30}µA
+S_por	8B|0x0C
+S_int	should not interrupt|interrupt this
+Q_rth	300 ?°C/W|AN826|AN813
+J5_250	250 ?V|4\.50|2\.50 min|BANNED|NOT MATING|empty lock
+R_supply	200 ?mA
+R_cur	92\.4|42\.9|191\.7
+R_cover	λ|12\.4|18\.6
+R_metal	metal
+R_radome	radome
+R_103	V1\.03|V1\.04|V1\.3
+E_gpio2	GPIO2\b|IO2.{0,40}(pull|reset)
+E_wpu	WPU|GPIO18|IO18
+E_gpio15	GPIO15
+E_float	EN pin floating|not be left floating|leave the EN
+E_must	not a must
+E_vias	vias.{0,40}(EPAD|ground pad)|EPAD|9 ?vias|nine
+E_usb	as far away|return vias
+E_15	15 ?mm
+E_tx	309|354 ?mA|78 ?mA
+E_voh	0\.8 ?(×)? ?VDD|0\.1 ?(×)? ?VDD
+E_flash	suspend|page program|0\.3 ?/ ?3
+E_prof	preheat|150.{0,6}200 ?°C
+E_brown	brownout
+E_eol	GPIO3\b|GPIO10

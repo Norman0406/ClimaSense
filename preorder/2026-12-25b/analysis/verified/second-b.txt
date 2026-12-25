@@ -1,0 +1,4 @@
+F459|B, firmware|Confirmed, only after a crash in about the last second of the 9 s; the heater cut-off at the start of the panic path, before the first run with sensors
+F471|A|Confirmed: TI's 5 mA (SLVSES2J 7.3) has no exception for pulses, the board passes it at every power-down (6.3 to 10.4 mA for about 2 us). R53 698 or 750 ohm, same pads; a smaller C48 does not help
+F449|C|Rejected for operation: the 30 V/ms cannot be read from the curve, Sensirion itself calls the CO2 sensor's current spikes negligible; no resistor
+F517|B|Confirmed as a deviation from guidance, not a specified limit (TI's section 8 is "not part of the component specification", TI's own example sits as close). Highest load about 0.9 A. A written decision of the owner; 1.87 k with 5.36 k only if the 2 A charger is to be covered

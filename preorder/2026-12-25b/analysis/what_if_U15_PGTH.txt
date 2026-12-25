@@ -1,0 +1,7 @@
+What-If Analysis: R38 26.1k -> 26.1k, R39 10k -> 10k
+
+Affected subcircuits: 1
+
+  voltage divider R38/R39:
+    ratio tolerance: 0.2766 .. 0.2774 (±0.1%)
+

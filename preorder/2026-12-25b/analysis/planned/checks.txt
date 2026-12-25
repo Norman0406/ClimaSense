@@ -1,0 +1,44 @@
+# What was run on the planned board (disposable copy of the candidate, 25 December 2026)
+
+Two passes: (1) today's tracks kept, only the changed places drawn again: this is `climasense.kicad_pcb` here; (2) everything routed from scratch.
+
+Pass 1, every step exit 0: gen_schematic, check_schematic, gen_pcb --keep, check_pcb, audit_pcb, gen_fab, check_fab
+Pass 2, every step exit 0: gen_pcb, check_pcb, audit_pcb, gen_fab, check_fab
+
+check_schematic, last lines (pass 1):
+    Footprints: 155 parts checked - every part has a footprint and every pin a pad
+    Plot: <copy>\round3\hardware\rev-2.0\build\climasense.pdf
+
+check_pcb, last lines (pass 1):
+    Board vs schematic: 0 difference(s)
+    Unrouted connections: 0
+    Renders: <copy>\round3\hardware\rev-2.0\build\pcb_3d_top.png, <copy>\round3\hardware\rev-2.0\build\pcb_top.svg
+
+audit_pcb, last lines (pass 1):
+       0.151 mm  C25    Line         at  51.10 / 20.66   nearest C25.1
+       0.151 mm  C25    Line         at  51.10 / 22.13   nearest C25.1
+    
+    Via drills nearer than 0.35 mm to a land of the leadless parts: none
+    
+    Areas a maker wants free of copper (the part's own lands are allowed)
+       U4   free   antenna: keepout zone (Espressif, ESP32-C6-WROOM-1 datasheet, pin layout and land pattern)
+       U5   free   humidity sensor: "There shall be no copper under the sensor other than at the pin pads" (Sensirion, SHT4x datasheet 7.3, figure 17)
+       U8   free   pressure sensor: "We do not recommend vias or traces under the BMP581" (Bosch, BST-BMP581-DS004, section 8.2)
+       U12  free   light sensor: metal strip between its lands (Vishay, VEML6031X00 datasheet, page 12)
+       SW1  free   button: area without pattern (Alps Alpine, SKRT drawing 2)
+       SW2  free   button: area without pattern (Alps Alpine, SKRT drawing 2)
+
+gen_fab, last lines (pass 1):
+    Gerbers: <copy>\round3\hardware\rev-2.0\fab\climasense-2.0-gerbers.zip  (11 files: B_Cu.gbl, B_Mask.gbs, B_Paste.gbp, B_Silkscreen.gbo, Edge_Cuts.gm1, F_Cu.gtl, F_Mask.gts, F_Paste.gtp, F_Silkscreen.gto, climasense-NPTH.drl, climasense-PTH.drl)
+    Parts list: <copy>\round3\hardware\rev-2.0\fab\climasense-2.0-bom.csv  (58 part types, 117 parts)
+    Placement: <copy>\round3\hardware\rev-2.0\fab\climasense-2.0-cpl.csv  (117 parts, corrected for JLCPCB's footprints: D6, J1, J5, Q1, SW1, SW2, U1, U2, U3, U4, U11, U16)
+
+check_fab, last lines (pass 1):
+      placement: D6 (C513108): JLCPCB's lands stand closer together than the maker's on our board, 1: 0.240 mm, 2: 0.240 mm, as stated in JLC_OWN_SPACING
+      archive: 11 files, the same as in fab/gerbers/
+    
+    The order files agree with the board.
+
+check_order_remarks.py: PCB remark 198 of 200 characters, assembly remark 497 of 500, plain ASCII, tab stretches equal to the list in `pages/ordering.md`
+docs/research scripts (reset, system, recovery, hardware-bounds, input-sense, d6-margin): exit 0 with the new values
+Placement file: byte for byte today's. Parts list: R53 on its own line (C25132), 58 lines.

@@ -1,0 +1,26 @@
+@audit
+C082|yes|confirmed with a gap|Wired as TDK asks; C30 stands nearer to the ground ring than to the supply pin (F488)|Gerbers and board file
+C083|yes|confirmed|Guaranteed levels miss the module's thresholds by 0.3 to 0.4 V each way, as accepted on 16 December; very likely works|none
+C084|yes|confirmed with a gap|Microphone's times kept at 16 and 48 kHz; Espressif publishes no I2S times for the ESP32-C6|constants in the program
+C085|yes|confirmed|No overshoot, rise 1 to 4 ns|field solution and formula
+C086|yes|confirmed with a gap|Held in every listed state; if the sensor supply alone collapses the clocks go on for about 10 s (F487)|two paths in the program
+C087|yes|confirmed|At most 0.24 V on the sensor bus's data line, no false edge|estimate by hand
+C088|yes|confirmed with a gap|Fits; the finished hole may be 0.42 mm (F479)|Gerbers
+C089|yes|confirmed with a gap|Land and mask as TDK's; less paste than TDK's pattern and wider gaps in the ring (F426)|Gerbers and paste layer
+C090|no|confirmed|Resonance at about 10 kHz, outside the band at 16 kHz|none
+C184|yes|confirmed with a gap|40 to 50 C inside at a room of 35 C with the LD2412, limit of the panel 50 C (F486)|two paths of heat
+C185|yes|confirmed|8 to 9 W stay below the trip of U15 and nothing reports them; the printed case softens first (F453)|trip level and limits downstream
+C186|no|confirmed|U5 reads 0.5 to 4 K too warm in a closed case (F438)|none
+C187|no|confirmed|LD2412 0.5 to 3 K at the sensors, LD2410S nothing|none
+C188|yes|confirmed|Below 70 C in normal use; in a limit fault U3, U13 and U14 end in their own thermal shutdown|power budget
+C304|yes|refined|An open supply joint at U11 with working sensors is not noticed: the clocks then feed it through its protection diodes (F487)|two places in the program
+@findings
+| F486 | B | With the LD2412 in the closed case the air inside may reach the panel's limit of 50 C once the room is at about 35 C (estimate). Reviewer's check: closed case for 2 h, humidity sensor and chip against a room thermometer | claims-07 F5 | claim C184; heat test before unattended use | Lead: belongs to the heat test already required before unattended use |  |
+| F487 | B | The microphone's clocks can run into U11 without supply: an open joint at its pad 5, or a sensor supply that collapses alone (about 10 s). Reviewer's check without power: diode test from TP12 and TP15 to TP3, 0.5 to 0.7 V | claims-07 F4, F6 | claims C086, C304 | Harms the microphone only |  |
+| F488 | C | C30 stands 1.6 mm from U11's ground ring and 3.2 mm from its supply pin; TDK asks for the same distance or nearer to the supply. TDK's level table ends at 3.3 V, the rail reaches 3.35 V. Duct resonance at 10 kHz lifts 8 to 12 kHz at the 48 kHz rate | claims-07 F7, F9, F11 | claim C082 | Lead: known and calculated (165 mV headroom); next layout |  |
+| F489 | B | The microphone's guaranteed output levels (0.65 and 0.35 of the supply) miss the ESP32-C6's thresholds (0.75 and 0.25) by 0.3 to 0.4 V | claims-07 F2 | claim C083, accepted by Norman on 16 December | Lead: no new fact; the firmware's signal check shows a failure at the first start |  |
+@sources
+F453|claims-07 F1 (A there, for unattended use)
+F426|claims-07 F3 (B there)
+F479|claims-07 F8
+F438|claims-07 F10 (C there)

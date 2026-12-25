@@ -1,0 +1,27 @@
+@audit
+C018|yes|confirmed|Every value as TI's table; coil cannot saturate; charge at start 41 to 164 mA|table comparison, charge
+C019|yes|confirmed|4.44 V at the converter with 1 A from the weakest allowed source and cable, 4.28 V at 1.5 A; needs 4.13 V at most|resistance by script and by hand
+C020|yes|confirmed|3.291 to 3.417 V at 0 to 85 C (project 3.298 to 3.409), 3.266 to 3.442 V over the full range|two limits of the reference
+C021|yes|confirmed|Open R3, shorted R4, a bridge at FB or a turned D6 give 4.4 to 5.4 V; the meter finds all but a lifted FB pin (F470)|net list and copper gaps
+C022|yes|confirmed with a gap|15.5 to 37 uF, above TI's least; stability with 60 uF more behind the radar switch not provable without an oscilloscope|none
+C023|yes|confirmed|As TI asks near the chip; C1 3 mm away, its ground through tracks; a 3.3 V track runs under the coil 0.195 mm from the switching pad (F472)|board and Gerbers
+C024|yes|confirmed|1.8 to 2.3 V on, 2.74 V at the overvoltage limit, 6 V allowed|none
+C025|yes|confirmed with a gap|Right way round, ratings ample; Nexperia's sheet refused the request|Gerber and land
+C026|yes|confirmed with a gap|Held by D6 to its forward voltage, TI's own remedy; whether that stays below 0.3 V is not shown|none
+C027|yes|unproven|The verifier looked at the converter switched off (at most 0.5 V, harmless), not at the running converter without load, where the project sees the limit. D6's leakage when hot has no maker's figure|none
+C028|yes|confirmed|92 mV to the release; the lowest trip leaves 0 mV at the module (F405)|resistance by script
+C029|yes|confirmed|Clean restart; the firmware's lockout after two brown-outs is hardly reachable, U16 acts first (F473)|none
+C030|yes|confirmed|0.14 V at EN with RESET held; button's contacts right|Alps' drawing
+C031|yes|confirmed|6.5 to 9.8 mA for microseconds against 5 mA recommended, 20 mA absolute (F471)|two calculations
+C032|yes|confirmed|37 to 57 us; rail at 2.3 to 3.0 V then|by hand
+C429|yes|confirmed|22 mW loss, a wanted bleed|both sheets
+C430|yes|confirmed|3.76 to 3.96 V, only with an intact feedback path|none
+@findings
+| F470 | B | One assembly fault at the converter's feedback (R3 open, R4 shorted, FB bridged or lifted) or a turned D6 puts 4.4 to 5.4 V on the 3.3 V parts at the first power. Reviewer's check: resistance of TP2 to ground (470 to 503 ohm) and D6 in diode mode before power | claims-02 F-B1 | claim C021, accepted for one prototype | Lead: covered by rows F2, P4 and P4a of the unpowered page; only a lifted FB pin stays, first power is watched at TP2 |  |
+| F471 | C | U16 discharges C48 through R53 with 6.5 to 9.8 mA for some microseconds, TI recommends 5 mA, 20 mA is the absolute maximum. Reviewer's change: R53 680 ohm | claims-02 F-B2 (B there) | F252, verified 24 December: keep, a larger R53 costs margin at EN | Lead: no new fact |  |
+| F472 | C | A 3.3 V track runs under the coil L1, 0.195 mm from its switching pad; C1 and R4 return to ground through tracks | claims-02 F-C1, F-C2 | - | The gap is above JLCPCB's limit, a mask web lies between them; next layout |  |
+| F473 | C, firmware | The firmware's lockout after two brown-outs is hardly ever reached, because U16 resets the chip first and the history is lost | claims-02 F-C4 | F259 of 24 December (B, firmware) | Lead: branch firmware-2.0-prep waits longer before each new start on a collapsing supply and keeps the history across crashes (cdce757, b70360b, not run) |  |
+| F474 | C | Samsung marks CL21A226MAQNNNE (C1, C2, C5, C35) as not for new designs | claims-02 F-C3 | F233 of 24 December | Stock is ample |  |
+| F475 | C | A computer behind an unpowered hub may give only 4.40 V, below the board's highest start limit of 4.43 V | claims-02 F-C5 | - | One line for the programming instructions: use the computer's own port |  |
+@sources
+F405|claims-02 F-B3

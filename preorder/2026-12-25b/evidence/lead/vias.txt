@@ -1,0 +1,11 @@
+TP34 1 /BOARD_ID opening to nearest hole edge 1.952 mm, ring 0.15, via net GND
+TP35 1 /CC_SENSE opening to nearest hole edge 0.631 mm, ring 0.15, via net /USB_DP
+TP36 1 /BOOT opening to nearest hole edge -0.150 mm, ring 0.15, via net /BOOT
+TP37 1 /SENS_EN opening to nearest hole edge 0.793 mm, ring 0.15, via net GND
+TP38 1 /BUCK_EN opening to nearest hole edge 1.192 mm, ring 0.15, via net GND
+R22 1 /BOARD_ID opening to nearest hole edge 1.300 mm, ring 0.15, via net GND
+R22 2 /IN_LIM opening to nearest hole edge 1.583 mm, ring 0.15, via net GND
+R42 1 /IN_LIM opening to nearest hole edge 0.881 mm, ring 0.15, via net GND
+R42 2 GND opening to nearest hole edge 0.250 mm, ring 0.15, via net GND
+C50 1 /IN_TIMER opening to nearest hole edge 0.686 mm, ring 0.15, via net GND
+C50 2 GND opening to nearest hole edge 0.718 mm, ring 0.15, via net GND

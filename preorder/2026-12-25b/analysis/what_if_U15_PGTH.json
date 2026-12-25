@@ -1,0 +1,45 @@
+{
+  "changes": {
+    "R38": {
+      "before": 26100.0,
+      "after": 26100.0,
+      "before_str": "26.1k",
+      "after_str": "26.1k",
+      "unit": "ohms"
+    },
+    "R39": {
+      "before": 10000.0,
+      "after": 10000.0,
+      "before_str": "10k",
+      "after_str": "10k",
+      "unit": "ohms"
+    }
+  },
+  "affected_subcircuits": [
+    {
+      "type": "voltage_dividers",
+      "label": "voltage divider R38/R39",
+      "components": [
+        "R38",
+        "R39"
+      ],
+      "delta": [],
+      "before": {},
+      "after": {},
+      "tolerance": [
+        {
+          "field": "ratio",
+          "nominal": 0.277008,
+          "worst_low": 0.276608,
+          "worst_high": 0.277409,
+          "spread_pct": 0.3
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "components_changed": 2,
+    "subcircuits_affected": 1,
+    "spice_verified": false
+  }
+}

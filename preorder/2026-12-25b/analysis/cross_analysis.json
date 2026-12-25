@@ -1,0 +1,380 @@
+{
+  "analyzer_type": "cross_analysis",
+  "schema_version": "1.4.0",
+  "inputs": {
+    "source_files": [
+      "<repo>\\preorder\\2026-12-25b\\analysis\\schematic.json",
+      "<repo>\\preorder\\2026-12-25b\\analysis\\pcb.json"
+    ],
+    "source_hashes": {
+      "<repo>\\preorder\\2026-12-25b\\analysis\\schematic.json": "308131a30c128f308ad61318d5fb2667360d7fa6bc16279a2ed2c0b22fcccf5b",
+      "<repo>\\preorder\\2026-12-25b\\analysis\\pcb.json": "e89a194b03ea8e2b3524e816c489dde1482799823d4a4d1b74bff085461902a6"
+    },
+    "run_id": "20261225T143206Z-6f13e9",
+    "config_hash": null,
+    "upstream_artifacts": {
+      "schematic": {
+        "path": "<repo>\\preorder\\2026-12-25b\\analysis\\schematic.json",
+        "sha256": "308131a30c128f308ad61318d5fb2667360d7fa6bc16279a2ed2c0b22fcccf5b",
+        "schema_version": "1.4.0",
+        "run_id": "20261225T143206Z-6f13e9"
+      },
+      "pcb": {
+        "path": "<repo>\\preorder\\2026-12-25b\\analysis\\pcb.json",
+        "sha256": "e89a194b03ea8e2b3524e816c489dde1482799823d4a4d1b74bff085461902a6",
+        "schema_version": "1.4.0",
+        "run_id": "20261225T143206Z-6f13e9"
+      }
+    }
+  },
+  "compat": {
+    "minimum_consumer_version": "1.4.0",
+    "deprecated_fields": [],
+    "experimental_fields": []
+  },
+  "diagnostics": [],
+  "elapsed_s": 0.1,
+  "summary": {
+    "total_findings": 4,
+    "by_severity": {
+      "error": 0,
+      "warning": 2,
+      "info": 2
+    }
+  },
+  "findings": [
+    {
+      "detector": "check_esd_coverage_gaps",
+      "rule_id": "EG-001",
+      "category": "esd_protection",
+      "summary": "Connector J1: 4 unprotected signal pin(s)",
+      "description": "External connector J1 (USB-C) has 4 unprotected signal net(s): CC1, __unnamed_2, CC2, __unnamed_3.",
+      "components": [
+        "J1"
+      ],
+      "nets": [
+        "CC1",
+        "__unnamed_2",
+        "CC2",
+        "__unnamed_3"
+      ],
+      "pins": [],
+      "severity": "info",
+      "confidence": "heuristic",
+      "evidence_source": "topology",
+      "recommendation": "Add TVS or ESD clamp diodes on unprotected external nets.",
+      "fix_params": {
+        "type": "add_protection",
+        "components": [
+          {
+            "type": "tvs_diode",
+            "nets": [
+              "CC1",
+              "__unnamed_2",
+              "CC2",
+              "__unnamed_3"
+            ]
+          }
+        ],
+        "basis": "IEC 61000-4-2 requires ESD protection on accessible pins"
+      },
+      "report_context": {
+        "section": "Esd Protection",
+        "impact": "ESD damage on unprotected pins",
+        "standard_ref": "IEC 61000-4-2"
+      },
+      "schema_era": "v3.0",
+      "finding_id": "cross_analysis:EG-001:j1",
+      "stages": [
+        "pre_fab"
+      ]
+    },
+    {
+      "detector": "check_cross_validation",
+      "rule_id": "XV-001",
+      "category": "design_sync",
+      "summary": "4 component(s) in PCB but not schematic",
+      "description": "Extra in PCB: FH1, FH2, PNL1, PNL2.",
+      "components": [
+        "FH1",
+        "FH2",
+        "PNL1",
+        "PNL2"
+      ],
+      "nets": [],
+      "pins": [],
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "topology",
+      "recommendation": "Verify these are intentional (mounting holes, test points, fiducials).",
+      "report_context": {
+        "section": "Design Sync",
+        "impact": "",
+        "standard_ref": ""
+      },
+      "schema_era": "v3.0",
+      "finding_id": "cross_analysis:XV-001:fh1",
+      "stages": [
+        "pre_fab"
+      ]
+    },
+    {
+      "detector": "check_return_path_enhanced",
+      "rule_id": "RP-002",
+      "category": "return_path",
+      "summary": "Net /USB_DAMP: 0% reference plane coverage",
+      "description": "High-speed net /USB_DAMP has only 0% reference plane coverage.",
+      "components": [],
+      "nets": [
+        "/USB_DAMP"
+      ],
+      "pins": [],
+      "severity": "warning",
+      "confidence": "heuristic",
+      "evidence_source": "topology",
+      "recommendation": "Re-route signal to avoid reference plane gaps.",
+      "report_context": {
+        "section": "Return Path",
+        "impact": "Increased loop area and EMI",
+        "standard_ref": ""
+      },
+      "schema_era": "v3.0",
+      "finding_id": "cross_analysis:RP-002:/usb_damp",
+      "stages": [
+        "layout"
+      ]
+    },
+    {
+      "detector": "check_return_path_enhanced",
+      "rule_id": "RP-002",
+      "category": "return_path",
+      "summary": "Net /USB_DP: 90% reference plane coverage",
+      "description": "High-speed net /USB_DP has only 90% reference plane coverage.",
+      "components": [],
+      "nets": [
+        "/USB_DP"
+      ],
+      "pins": [],
+      "severity": "warning",
+      "confidence": "heuristic",
+      "evidence_source": "topology",
+      "recommendation": "Re-route signal to avoid reference plane gaps.",
+      "report_context": {
+        "section": "Return Path",
+        "impact": "Increased loop area and EMI",
+        "standard_ref": ""
+      },
+      "schema_era": "v3.0",
+      "finding_id": "cross_analysis:RP-002:/usb_dp",
+      "stages": [
+        "layout"
+      ]
+    }
+  ],
+  "assessments": [],
+  "checks_run": [
+    {
+      "check": "CC-001",
+      "ran": true,
+      "reason_skipped": null,
+      "items_examined": 3,
+      "findings": 0
+    },
+    {
+      "check": "EG-001",
+      "ran": true,
+      "reason_skipped": null,
+      "items_examined": 3,
+      "findings": 1
+    },
+    {
+      "check": "DA-001",
+      "ran": true,
+      "reason_skipped": null,
+      "items_examined": 5,
+      "findings": 0
+    },
+    {
+      "check": "XV-001..003",
+      "ran": true,
+      "reason_skipped": null,
+      "items_examined": 163,
+      "findings": 1
+    },
+    {
+      "check": "XV-004",
+      "ran": true,
+      "reason_skipped": null,
+      "items_examined": 117,
+      "findings": 0
+    },
+    {
+      "check": "NR-001",
+      "ran": true,
+      "reason_skipped": null,
+      "items_examined": 1113,
+      "findings": 0
+    },
+    {
+      "check": "RP-002",
+      "ran": true,
+      "reason_skipped": null,
+      "items_examined": 1113,
+      "findings": 2
+    },
+    {
+      "check": "TW-001",
+      "ran": true,
+      "reason_skipped": null,
+      "items_examined": 3,
+      "findings": 0
+    },
+    {
+      "check": "PS-002",
+      "ran": true,
+      "reason_skipped": null,
+      "items_examined": 88,
+      "findings": 0
+    },
+    {
+      "check": "VS-002",
+      "ran": true,
+      "reason_skipped": null,
+      "items_examined": 271,
+      "findings": 0
+    },
+    {
+      "check": "DP-005",
+      "ran": false,
+      "reason_skipped": "no differential pairs classified in schematic net_classifications",
+      "items_examined": 0,
+      "findings": 0
+    }
+  ],
+  "trust_summary": {
+    "total_findings": 4,
+    "trust_level": "low",
+    "by_confidence": {
+      "deterministic": 1,
+      "heuristic": 3,
+      "datasheet_backed": 0
+    },
+    "by_evidence_source": {
+      "datasheet": 0,
+      "topology": 4,
+      "heuristic_rule": 0,
+      "symbol_footprint": 0,
+      "bom": 0,
+      "geometry": 0,
+      "api_lookup": 0
+    },
+    "provenance_coverage_pct": 0.0
+  },
+  "audience_summary": {
+    "designer": {
+      "total_findings": 4,
+      "by_severity": {
+        "error": 0,
+        "warning": 2,
+        "info": 2
+      },
+      "by_category": {
+        "esd_protection": 1,
+        "design_sync": 1,
+        "return_path": 2
+      },
+      "top_issues": [
+        {
+          "detector": "check_return_path_enhanced",
+          "rule_id": "RP-002",
+          "category": "return_path",
+          "summary": "Net /USB_DAMP: 0% reference plane coverage",
+          "description": "High-speed net /USB_DAMP has only 0% reference plane coverage.",
+          "components": [],
+          "nets": [
+            "/USB_DAMP"
+          ],
+          "pins": [],
+          "severity": "warning",
+          "confidence": "heuristic",
+          "evidence_source": "topology",
+          "recommendation": "Re-route signal to avoid reference plane gaps.",
+          "report_context": {
+            "section": "Return Path",
+            "impact": "Increased loop area and EMI",
+            "standard_ref": ""
+          },
+          "schema_era": "v3.0",
+          "finding_id": "cross_analysis:RP-002:/usb_damp",
+          "stages": [
+            "layout"
+          ]
+        },
+        {
+          "detector": "check_return_path_enhanced",
+          "rule_id": "RP-002",
+          "category": "return_path",
+          "summary": "Net /USB_DP: 90% reference plane coverage",
+          "description": "High-speed net /USB_DP has only 90% reference plane coverage.",
+          "components": [],
+          "nets": [
+            "/USB_DP"
+          ],
+          "pins": [],
+          "severity": "warning",
+          "confidence": "heuristic",
+          "evidence_source": "topology",
+          "recommendation": "Re-route signal to avoid reference plane gaps.",
+          "report_context": {
+            "section": "Return Path",
+            "impact": "Increased loop area and EMI",
+            "standard_ref": ""
+          },
+          "schema_era": "v3.0",
+          "finding_id": "cross_analysis:RP-002:/usb_dp",
+          "stages": [
+            "layout"
+          ]
+        }
+      ]
+    },
+    "reviewer": {
+      "total_findings": 2,
+      "by_category": {
+        "return_path": 2
+      },
+      "top_issues": [
+        {
+          "rule_id": "RP-002",
+          "severity": "warning",
+          "summary": "Net /USB_DAMP: 0% reference plane coverage",
+          "recommendation": "Re-route signal to avoid reference plane gaps.",
+          "category": "return_path"
+        },
+        {
+          "rule_id": "RP-002",
+          "severity": "warning",
+          "summary": "Net /USB_DP: 90% reference plane coverage",
+          "recommendation": "Re-route signal to avoid reference plane gaps.",
+          "category": "return_path"
+        }
+      ]
+    },
+    "manager": {
+      "risk_level": "low",
+      "blocker_count": 0,
+      "warning_count": 2,
+      "stage_readiness": {
+        "schematic": "pass",
+        "layout": "needs_review",
+        "pre_fab": "pass",
+        "bring_up": "pass"
+      },
+      "one_liner": "2 warnings across 1 category."
+    }
+  },
+  "capability_mode_ref": {
+    "source": "analysis/capability_mode.json",
+    "run_id": "20261225T143206Z-6f13e9"
+  }
+}

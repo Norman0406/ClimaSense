@@ -1,0 +1,13 @@
+HEAD a74a727f8d0ca78927a2be26fefdc2f70ae0b5e9, 2026-12-26 00:48
+git tree of hardware/ at 6eee0c5: 970c6654f9811bebb362ee8424364e29737d3c04
+git tree of hardware/ at HEAD:    970c6654f9811bebb362ee8424364e29737d3c04
+git tree of firmware/ at 6eee0c5: 695b8f19df9d6179607134efb6b1dd7b1d0c6619
+git tree of firmware/ at HEAD:    695b8f19df9d6179607134efb6b1dd7b1d0c6619
+ docs/decisions.md                  |   4 +-
+ docs/hardware/next-revision.md     |   2 +-
+ docs/hardware/ordering.md          |  46 ++++++---
+ docs/hardware/rev-2.0-bring-up.md  |  18 ++--
+ docs/hardware/rev-2.0-case.md      |   2 +-
+ docs/hardware/rev-2.0-system.md    | 202 ++++++++++++++++++++++++++++++++++++-
+ docs/hardware/rev-2.0-unpowered.md |   2 +-
+ 7 files changed, 245 insertions(+), 31 deletions(-)

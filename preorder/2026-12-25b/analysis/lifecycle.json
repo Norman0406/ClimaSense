@@ -1,0 +1,1927 @@
+{
+  "analyzer_type": "lifecycle",
+  "schema_version": "1.4.0",
+  "audit_date": "2026-12-25T15:41:39+01:00",
+  "components_checked": 57,
+  "components_with_mpn": 57,
+  "components_without_mpn": 0,
+  "sources_available": [
+    "lcsc"
+  ],
+  "findings": [
+    {
+      "mpn": "0402B102K500NT",
+      "references": [
+        "C50"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 4171445
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "0402B102K500NT: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for 0402B102K500NT could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "C50"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "0402WGF1000TCE",
+      "references": [
+        "R10",
+        "R11",
+        "R29",
+        "R30",
+        "R43",
+        "R47"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 7728457
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "0402WGF1000TCE: unknown (6 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for 0402WGF1000TCE could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R10",
+        "R11",
+        "R29",
+        "R30",
+        "R43",
+        "R47"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "0402WGF1002TCE",
+      "references": [
+        "R37",
+        "R6",
+        "R7",
+        "R8"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 36841069
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "0402WGF1002TCE: unknown (4 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for 0402WGF1002TCE could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R37",
+        "R6",
+        "R7",
+        "R8"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "0402WGF1003TCE",
+      "references": [
+        "R15",
+        "R20",
+        "R21",
+        "R25",
+        "R26",
+        "R27"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 14708148
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "0402WGF1003TCE: unknown (6 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for 0402WGF1003TCE could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R15",
+        "R20",
+        "R21",
+        "R25",
+        "R26",
+        "R27"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "0402WGF1004TCE",
+      "references": [
+        "R33"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 3557523
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "0402WGF1004TCE: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for 0402WGF1004TCE could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R33"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "0402WGF1651TCE",
+      "references": [
+        "R42"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 1074
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "0402WGF1651TCE: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for 0402WGF1651TCE could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R42"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "0402WGF2201TCE",
+      "references": [
+        "R12",
+        "R13"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 4773658
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "0402WGF2201TCE: unknown (2 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for 0402WGF2201TCE could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R12",
+        "R13"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "0402WGF3300TCE",
+      "references": [
+        "R51",
+        "R52",
+        "R53",
+        "R9"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 2026892
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "0402WGF3300TCE: unknown (4 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for 0402WGF3300TCE could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R51",
+        "R52",
+        "R53",
+        "R9"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "0402WGF3302TCE",
+      "references": [
+        "R41"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 1502863
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "0402WGF3302TCE: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for 0402WGF3302TCE could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R41"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "0402WGF3303TCE",
+      "references": [
+        "R28",
+        "R32"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 507572
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "0402WGF3303TCE: unknown (2 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for 0402WGF3303TCE could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R28",
+        "R32"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "0402WGF4302TCE",
+      "references": [
+        "R36"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 622164
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "0402WGF4302TCE: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for 0402WGF4302TCE could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R36"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "0402WGF4701TCE",
+      "references": [
+        "R22"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 13329985
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "0402WGF4701TCE: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for 0402WGF4701TCE could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R22"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "0402WGF4702TCE",
+      "references": [
+        "R40"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 3726952
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "0402WGF4702TCE: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for 0402WGF4702TCE could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R40"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "0402WGF470KTCE",
+      "references": [
+        "R14"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 150028
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "0402WGF470KTCE: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for 0402WGF470KTCE could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R14"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "0402WGF5101TCE",
+      "references": [
+        "R1",
+        "R2"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 8508723
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "0402WGF5101TCE: unknown (2 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for 0402WGF5101TCE could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R1",
+        "R2"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "19-337/R6GHBHC-A01/2T",
+      "references": [
+        "D1"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 9162
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "19-337/R6GHBHC-A01/2T: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for 19-337/R6GHBHC-A01/2T could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "D1"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "BMP581",
+      "references": [
+        "U8"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 15432
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "BMP581: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for BMP581 could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "U8"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "C2012X7R1H475KT0A0S",
+      "references": [
+        "C42",
+        "C45",
+        "C46",
+        "C47"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 3995
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "C2012X7R1H475KT0A0S: unknown (4 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for C2012X7R1H475KT0A0S could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "C42",
+        "C45",
+        "C46",
+        "C47"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "CL05A105KA5NQNC",
+      "references": [
+        "C11",
+        "C12",
+        "C40",
+        "C41",
+        "C7"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 11850151
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "CL05A105KA5NQNC: unknown (5 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for CL05A105KA5NQNC could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "C11",
+        "C12",
+        "C40",
+        "C41",
+        "C7"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "CL05B103KB5NNNC",
+      "references": [
+        "C39",
+        "C43",
+        "C48"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 4014973
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "CL05B103KB5NNNC: unknown (3 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for CL05B103KB5NNNC could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "C39",
+        "C43",
+        "C48"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "CL05B104KB54PNC",
+      "references": [
+        "C34",
+        "C37"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 20310350
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "CL05B104KB54PNC: unknown (2 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for CL05B104KB54PNC could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "C34",
+        "C37"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "CL05B104KO5NNNC",
+      "references": [
+        "C10",
+        "C13",
+        "C14",
+        "C30",
+        "C31",
+        "C32",
+        "C38",
+        "C49",
+        "C6",
+        "C8"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 41405739
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "CL05B104KO5NNNC: unknown (10 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for CL05B104KO5NNNC could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "C10",
+        "C13",
+        "C14",
+        "C30",
+        "C31",
+        "C32",
+        "C38",
+        "C49",
+        "C6",
+        "C8"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "CL10A105KB8NNNC",
+      "references": [
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23",
+        "C24",
+        "C27",
+        "C28"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 12138468
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "CL10A105KB8NNNC: unknown (10 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for CL10A105KB8NNNC could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23",
+        "C24",
+        "C27",
+        "C28"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "CL10A106MA8NRNC",
+      "references": [
+        "C3"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 4409696
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "CL10A106MA8NRNC: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for CL10A106MA8NRNC could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "C3"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "CL21A226MAQNNNE",
+      "references": [
+        "C1",
+        "C2",
+        "C35",
+        "C5"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 3927463
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "CL21A226MAQNNNE: unknown (4 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for CL21A226MAQNNNE could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "C1",
+        "C2",
+        "C35",
+        "C5"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "CL21A475KAQNNNE",
+      "references": [
+        "C25"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 1492887
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "CL21A475KAQNNNE: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for CL21A475KAQNNNE could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "C25"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "CL21A475KBQNNNE",
+      "references": [
+        "C26",
+        "C4",
+        "C44",
+        "C9"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 259747
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "CL21A475KBQNNNE: unknown (4 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for CL21A475KBQNNNE could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "C26",
+        "C4",
+        "C44",
+        "C9"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "CRCW08051R00FKEAHP",
+      "references": [
+        "R45",
+        "R46"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 4154
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "CRCW08051R00FKEAHP: unknown (2 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for CRCW08051R00FKEAHP could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R45",
+        "R46"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "CRCW08052R20FKEAHP",
+      "references": [
+        "R19"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 12573
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "CRCW08052R20FKEAHP: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for CRCW08052R20FKEAHP could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R19"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "ESP32-C6-WROOM-1-N8",
+      "references": [
+        "U4"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 3049
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "ESP32-C6-WROOM-1-N8: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for ESP32-C6-WROOM-1-N8 could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "U4"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "ICS-43434",
+      "references": [
+        "U11"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 4182
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "ICS-43434: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for ICS-43434 could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "U11"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "KH-FPC0.5-H2.0SMT-24P-QCHF",
+      "references": [
+        "J5"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 946
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "KH-FPC0.5-H2.0SMT-24P-QCHF: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for KH-FPC0.5-H2.0SMT-24P-QCHF could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "J5"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "MBR0530T1G",
+      "references": [
+        "D2",
+        "D3",
+        "D4",
+        "D5"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 125562
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "MBR0530T1G: unknown (4 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for MBR0530T1G could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "D2",
+        "D3",
+        "D4",
+        "D5"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "MF-FSMF010X-2",
+      "references": [
+        "F1"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 15103
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "MF-FSMF010X-2: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for MF-FSMF010X-2 could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "F1"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "PMEG3020EP,115",
+      "references": [
+        "D6"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 29466
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "PMEG3020EP,115: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for PMEG3020EP,115 could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "D6"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "PTFR0402B150RP9",
+      "references": [
+        "R4"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 4215
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "PTFR0402B150RP9: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for PTFR0402B150RP9 could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R4"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "PTFR0402B470RP9",
+      "references": [
+        "R3"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 46061
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "PTFR0402B470RP9: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for PTFR0402B470RP9 could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R3"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "RC0603FR-071ML",
+      "references": [
+        "R18"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 2994395
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "RC0603FR-071ML: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for RC0603FR-071ML could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R18"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "RT0402BRD0710KL",
+      "references": [
+        "R39"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 1607260
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "RT0402BRD0710KL: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for RT0402BRD0710KL could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R39"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "RT0402BRD07150KL",
+      "references": [
+        "R35"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 47719
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "RT0402BRD07150KL: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for RT0402BRD07150KL could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R35"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "RT0402BRD07196KL",
+      "references": [
+        "R34",
+        "R44"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 13638
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "RT0402BRD07196KL: unknown (2 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for RT0402BRD07196KL could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R34",
+        "R44"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "RT0402BRD0726K1L",
+      "references": [
+        "R38"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 5996
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "RT0402BRD0726K1L: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for RT0402BRD0726K1L could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "R38"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "SCD41-D-R1",
+      "references": [
+        "U6"
+      ],
+      "status": "unknown",
+      "sources": {},
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "SCD41-D-R1: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for SCD41-D-R1 could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "U6"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "SGM2210-3.3XN5G/TR",
+      "references": [
+        "U3"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 5170
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "SGM2210-3.3XN5G/TR: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for SGM2210-3.3XN5G/TR could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "U3"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "SGP41-D-R4",
+      "references": [
+        "U7"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 2264
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "SGP41-D-R4: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for SGP41-D-R4 could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "U7"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "SHT45-AD1B-R2",
+      "references": [
+        "U5"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 4055
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "SHT45-AD1B-R2: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for SHT45-AD1B-R2 could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "U5"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "SI1308EDL-T1-GE3",
+      "references": [
+        "Q1"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 19478
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "SI1308EDL-T1-GE3: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for SI1308EDL-T1-GE3 could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "Q1"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "SKRTLBE010",
+      "references": [
+        "SW1",
+        "SW2"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 192
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "SKRTLBE010: unknown (2 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for SKRTLBE010 could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "SW1",
+        "SW2"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "SWPA4030S470MT",
+      "references": [
+        "L2"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 11417
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "SWPA4030S470MT: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for SWPA4030S470MT could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "L2"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "TLV803EA30DBZR",
+      "references": [
+        "U16"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 11339
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "TLV803EA30DBZR: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for TLV803EA30DBZR could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "U16"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "TPD2E2U06QDCKRQ1",
+      "references": [
+        "U1"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 2000
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "TPD2E2U06QDCKRQ1: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for TPD2E2U06QDCKRQ1 could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "U1"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "TPS25200DRVR",
+      "references": [
+        "U13",
+        "U14"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 9987
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "TPS25200DRVR: unknown (2 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for TPS25200DRVR could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "U13",
+        "U14"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "TPS259474LRPWR",
+      "references": [
+        "U15"
+      ],
+      "status": "unknown",
+      "sources": {},
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "TPS259474LRPWR: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for TPS259474LRPWR could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "U15"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "TPS62932DRLR",
+      "references": [
+        "U2"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 10418
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "TPS62932DRLR: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for TPS62932DRLR could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "U2"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "TYPE-C-31-M-12",
+      "references": [
+        "J1"
+      ],
+      "status": "unknown",
+      "sources": {},
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "TYPE-C-31-M-12: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for TYPE-C-31-M-12 could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "J1"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "VEML6031X00",
+      "references": [
+        "U12"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 3116
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "VEML6031X00: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for VEML6031X00 could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "U12"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    },
+    {
+      "mpn": "XAL4020-222MEC",
+      "references": [
+        "L1"
+      ],
+      "status": "unknown",
+      "sources": {
+        "lcsc": {
+          "in_stock": true,
+          "stock_qty": 11065
+        }
+      },
+      "detector": "audit_bom",
+      "rule_id": "LC-ACT",
+      "category": "lifecycle",
+      "severity": "info",
+      "confidence": "deterministic",
+      "evidence_source": "api_lookup",
+      "summary": "XAL4020-222MEC: unknown (1 ref(s)) \u2014 LCSC returns no lifecycle status",
+      "description": "Lifecycle status for XAL4020-222MEC could not be determined: LCSC returns no lifecycle status. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+      "components": [
+        "L1"
+      ],
+      "nets": [],
+      "pins": [],
+      "report_context": {
+        "section": "Lifecycle",
+        "impact": "",
+        "standard_ref": ""
+      }
+    }
+  ],
+  "lifecycle_summary": {
+    "active": 0,
+    "nrnd": 0,
+    "last_time_buy": 0,
+    "obsolete": 0,
+    "discontinued": 0,
+    "unknown": 57
+  },
+  "capability_note": "LCSC (jlcsearch) exposes no lifecycle/obsolescence status \u2014 every part reads 'unknown' by construction. Use DigiKey, Mouser, or element14 credentials for a real lifecycle audit.",
+  "observations": [
+    "LCSC-only audit: lifecycle status unavailable from this source (all statuses 'unknown' by construction)"
+  ],
+  "summary": {
+    "total_findings": 57,
+    "by_severity": {
+      "error": 0,
+      "warning": 0,
+      "info": 57
+    },
+    "components_checked": 57,
+    "lifecycle_issues": 57,
+    "temperature_issues": 0
+  },
+  "trust_summary": {
+    "total_findings": 57,
+    "trust_level": "high",
+    "by_confidence": {
+      "deterministic": 57,
+      "heuristic": 0,
+      "datasheet_backed": 0
+    },
+    "by_evidence_source": {
+      "datasheet": 0,
+      "topology": 0,
+      "heuristic_rule": 0,
+      "symbol_footprint": 0,
+      "bom": 0,
+      "geometry": 0,
+      "api_lookup": 57
+    },
+    "provenance_coverage_pct": 0.0
+  }
+}

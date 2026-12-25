@@ -1,0 +1,11 @@
+@audit
+@findings
+| F500 | C | D6 and the low-ohm divider at U2 depart from TI's example circuit; both help and should stay. The maker's sheet for D6's leakage could not be fetched; it must stay below about 6.7 mA. Reviewer's check: hold RESET (SW1) and read TP2, 3.30 to 3.41 V | clean-circuit C-2 | register: D6 margin of 25 December | Lead: the maker's values stand in the register (5.5 mA typical at 85 C and 1.7 V), calculated in docs/research/rev-2.0-d6-margin.py |  |
+@sources
+F473|clean-circuit B-1 (B there)
+F491|clean-circuit B-2
+F404|clean-circuit C-1 (C there)
+F462|clean-circuit C-3 (C there)
+F494|clean-circuit C-4
+F427|clean-circuit C-5
+F470|clean-circuit P0 c, d

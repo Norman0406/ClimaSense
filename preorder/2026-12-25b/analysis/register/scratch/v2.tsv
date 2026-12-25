@@ -1,0 +1,21 @@
+D14b	claims-verified-15	245 ?± ?5|245±5|[Rr]eflow soldering principles
+D10b	claims-verified-14	201 ?%
+G1	claims-verified-01	K125AE|KT\*\*\*S|3245647|4464535
+G2	final-footprints-c5	0\.30 thick|0\.30 mm thick|thick
+G3	loss-operation	135 ?µs
+G4	blind-circuit	3\.3 ?V I/O|HLK-LD2412
+VFB	claims-verified-02,blind-circuit,verified-board,verified-power,loss-assembly	784|792
+RFBT	final-bom-c5,clean-circuit,blind-circuit	10 (to|–|-) ?300|very light load
+ENf	claims-verified-02,claims-verified-10,clean-circuit	1\.17|1\.4 ?µA
+SS	final-circuit-c5,loss-operation	6\.8.nF|0\.1.µF ceramic|100.nF capacitor|exceed the input|step tests|2 ?oz
+F500	second-look	wide and short|exceed the input|100.nF|GND terminal must|noisy|interface connector|interrupt|2 ?oz
+2oz	blind-layout,final-layout	2 ?oz
+RJA	claims-verified-02,claims-verified-07	112\.2|60\.2|76 ?/ ?32|41\.7
+FCCM	clean-circuit,final-circuit-c5	62933F|ILS_NOC
+DIP	verified-power	200 ?mV
+FLOAT	final-circuit-c5	not leave floating|left floating|floating
+SR	final-circuit-c5,clean-circuit,claims-verified-01,claims-verified-02	5\.5 ?A|1\.076|0\.850|0\.85 /|22\.2|201
+DVDT	clean-circuit,final-circuit-c5	2000 ?/ ?SR|2000/SR|0\.81|100 ?Ω
+RB	clean-circuit	4\.86|22.{0,6}36 mV
+DIV	final-circuit-c5,loss-operation	20 ?(×|x|times)|OUT.to.IN|C_IN ≥ ?2|TVS
+RAT	claims-verified-01,claims-verified-02,verified-board	CdVdt|CITIMER|[-−]0\.3 ?V|0\.67|±2 ?kV

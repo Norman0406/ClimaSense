@@ -1,0 +1,72 @@
+{
+  "changes": {
+    "R6": {
+      "before": 10000.0,
+      "after": 10000.0,
+      "before_str": "10k",
+      "after_str": "10k",
+      "unit": "ohms"
+    },
+    "R53": {
+      "before": 330.0,
+      "after": 330.0,
+      "before_str": "330R",
+      "after_str": "330",
+      "unit": "ohms"
+    },
+    "C48": {
+      "before": 1e-08,
+      "after": 1e-08,
+      "before_str": "10nF/50V",
+      "after_str": "10n",
+      "unit": "farads"
+    }
+  },
+  "affected_subcircuits": [
+    {
+      "type": "rc_filters",
+      "label": "rc filter R53/C48",
+      "components": [
+        "R53",
+        "C48"
+      ],
+      "delta": [],
+      "before": {},
+      "after": {},
+      "tolerance": [
+        {
+          "field": "cutoff_hz",
+          "nominal": 48228.77,
+          "worst_low": 43410.23,
+          "worst_high": 54128.81,
+          "spread_pct": 22.2
+        }
+      ]
+    },
+    {
+      "type": "rc_filters",
+      "label": "rc filter R6/C48",
+      "components": [
+        "R6",
+        "C48"
+      ],
+      "delta": [],
+      "before": {},
+      "after": {},
+      "tolerance": [
+        {
+          "field": "cutoff_hz",
+          "nominal": 1591.55,
+          "worst_low": 1432.54,
+          "worst_high": 1786.25,
+          "spread_pct": 22.2
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "components_changed": 3,
+    "subcircuits_affected": 2,
+    "spice_verified": false
+  }
+}

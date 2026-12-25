@@ -1,0 +1,79 @@
+{
+  "changes": {
+    "R1": {
+      "before": 5100.0,
+      "after": 5100.0,
+      "before_str": "5.1k",
+      "after_str": "5.1k",
+      "unit": "ohms"
+    },
+    "R2": {
+      "before": 5100.0,
+      "after": 5100.0,
+      "before_str": "5.1k",
+      "after_str": "5.1k",
+      "unit": "ohms"
+    },
+    "R26": {
+      "before": 100000.0,
+      "after": 100000.0,
+      "before_str": "100k",
+      "after_str": "100k",
+      "unit": "ohms"
+    },
+    "R27": {
+      "before": 100000.0,
+      "after": 100000.0,
+      "before_str": "100k",
+      "after_str": "100k",
+      "unit": "ohms"
+    }
+  },
+  "affected_subcircuits": [
+    {
+      "type": "voltage_dividers",
+      "label": "voltage divider R26/R1",
+      "components": [
+        "R26",
+        "R1"
+      ],
+      "delta": [],
+      "before": {},
+      "after": {},
+      "tolerance": [
+        {
+          "field": "ratio",
+          "nominal": 0.048525,
+          "worst_low": 0.04761,
+          "worst_high": 0.049457,
+          "spread_pct": 3.8
+        }
+      ]
+    },
+    {
+      "type": "voltage_dividers",
+      "label": "voltage divider R27/R2",
+      "components": [
+        "R27",
+        "R2"
+      ],
+      "delta": [],
+      "before": {},
+      "after": {},
+      "tolerance": [
+        {
+          "field": "ratio",
+          "nominal": 0.048525,
+          "worst_low": 0.04761,
+          "worst_high": 0.049457,
+          "spread_pct": 3.8
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "components_changed": 4,
+    "subcircuits_affected": 2,
+    "spice_verified": false
+  }
+}

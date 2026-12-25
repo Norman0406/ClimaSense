@@ -1,0 +1,27 @@
+@audit
+C033|yes|confirmed|Ratings sufficient, dropout margin 0.29 V|resistance and sheet limit apart
+C034|yes|confirmed|217 mA peak (project 215); heater of the SGP41 off after 9.5 s; nothing in the firmware can start the SHT45's heater|sum by part and firmware read
+C035|yes|confirmed|7.1 to 13.2 uF effective at the output (1.5 to 22 allowed), 3.0 uF at the input|two derating curves
+C036|yes|confirmed with a gap|3.17 to 3.40 V; dip about 50 mV against the project's 131 to 331 mV as upper bounds; the SHT45's limit of 20 V/ms may be exceeded, known and accepted (F449)|two models
+C037|yes|confirmed|1 to 3 mV against 30 mV|none
+C038|yes|confirmed|About 0.15 ms, 0.29 A|charge and current
+C039|yes|confirmed with a gap|Allowed by Rev. B.2; which revision of the chip is fitted is not known|sheet and diode path
+C040|yes|confirmed with a gap|No overshoot expected; SG Micro publishes no recovery curve for it|graph and equation
+C041|yes|confirmed with a gap|All sensors with published data reset; TDK's sheet of the microphone could not be fetched|none
+C042|yes|confirmed|238 to 353 mA. A short at the output cycles in U13 without any sign (F447)|TI's equation
+C043|yes|confirmed|328 to 458 mA, less than 7 mV at 50 mA|TI's equation
+C044|yes|confirmed|Off at most 0.2 V, on at least 2.57 V|both makers' limits
+C045|yes|confirmed with a gap|Typical 0.10 to 0.19 A; no maker's sheet for the LD2412's peak|none
+C046|yes|confirmed|At most 1.20 A at 3.9 V, 0.58 A below the lowest trip; the project's stress cases assume more|two sums
+C047|yes|confirmed|Module 3.21 to 3.46 V, J6 pin 8 3.20 to 3.46 V|resistance by board and hand
+C048|yes|confirmed|All source classes within the limits; the setting for a USB-A charger rests on the user's word, accepted|thresholds against the USB-C ranges
+@findings
+| F447 | B | A solder bridge at J6 (pin 7 or 8 to its ground neighbour) makes the radar switch U13 or U14 cycle hot at 1.3 to 1.9 W; the input switch does not trip and no signal reports it. Reviewer's check: resistance at J6 6-7 and 8-9 before power | claims-03 F1 | claim C042; bring-up step 10 and row P1 | Lead: J6 is empty as delivered; step 10 looks at these pairs after soldering a module, row P1 measures the bare board |  |
+| F448 | B | U13's lowest limit (238 mA) is 19 % above the LD2412's stated 200 mA, whose only source is a second-hand page | claims-03 F4 | decision on R28 of 12 December | Lead: decided with Hi-Link's own manual and a measured peak of 191.7 mA |  |
+| F449 | C | The SHT45 may restart when the CO2 sensor's current step moves the sensor rail faster than 20 V/ms: a lost reading, no damage | claims-03 F3 (B there) | claim C038, bring-up step 10 (count of failures) | Lead: known and accepted, observed in the one-hour test |  |
+@sources
+F402|claims-03 F2
+F403|claims-03 F2
+F404|claims-03 F8
+F407|claims-03 F5
+F423|claims-03 F7

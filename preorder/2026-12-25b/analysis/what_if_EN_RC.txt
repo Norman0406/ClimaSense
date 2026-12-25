@@ -1,0 +1,10 @@
+What-If Analysis: R6 10k -> 10k, R53 330R -> 330, C48 10nF/50V -> 10n
+
+Affected subcircuits: 2
+
+  rc filter R53/C48:
+    cutoff_hz tolerance: 43.41kHz .. 54.13kHz (±11.1%)
+
+  rc filter R6/C48:
+    cutoff_hz tolerance: 1.43kHz .. 1.79kHz (±11.1%)
+

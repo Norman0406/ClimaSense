@@ -1,0 +1,23 @@
+5 V nets: ['+5V', '/RADAR_5V', '/VBUS']
+5 V items 122 5 V pours 0 others 1172
+/VBUS /EPD_BUSY B.Cu about 3.2 mm near 41.5 20.4
++5V /EPD_BUSY B.Cu about 0.4 mm near 41.5 22.8
+/VBUS /CC1 F.Cu about 0.2 mm near 31.2 24.7
+/VBUS /CC2 F.Cu about 0.0 mm near 29.4 21.6
+/VBUS /PG_SENSE F.Cu about 0.0 mm near 40.9 25.4
++5V /BUCK_EN F.Cu about 0.0 mm near 39.6 16.4
+/VBUS /USB_DP F.Cu about 0.0 mm near 30.9 22.9
++5V /USB_DAMP F.Cu about 0.0 mm near 45.0 29.5
+/VBUS /BUCK_EN F.Cu about 0.0 mm near 40.9 24.9
++5V /IN_SLEW F.Cu about 0.0 mm near 42.7 25.4
++5V /IN_LIM F.Cu about 0.0 mm near 42.7 24.5
++5V /IN_TIMER F.Cu about 0.0 mm near 42.7 24.0
+/VBUS unconnected-(J1-SBU2-PadB8) F.Cu about 0.0 mm near 31.4 27.2
+/VBUS /CC_SENSE F.Cu about 0.0 mm near 29.4 23.1
+/VBUS /BUCK_EN B.Cu about 0.0 mm near 40.2 20.8
++5V unconnected-(U3-NC-Pad4) F.Cu about 0.0 mm near 68.8 29.7
+/VBUS /IN_UV F.Cu about 0.0 mm near 40.9 24.0
+/VBUS /IN_OV F.Cu about 0.0 mm near 40.9 24.5
+/VBUS /IN_PAIR F.Cu about 0.0 mm near 39.3 27.6
++5V /PG_SENSE F.Cu about 0.0 mm near 37.1 23.2
+/VBUS /UV_MID F.Cu about 0.0 mm near 35.3 20.9

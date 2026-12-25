@@ -1,0 +1,18 @@
+11 members; missing [] extra []
+same climasense-B_Cu.gbl
+same climasense-B_Mask.gbs
+same climasense-B_Paste.gbp
+same climasense-B_Silkscreen.gbo
+same climasense-Edge_Cuts.gm1
+same climasense-F_Cu.gtl
+same climasense-F_Mask.gts
+same climasense-F_Paste.gtp
+same climasense-F_Silkscreen.gto
+same climasense-NPTH.drl
+same climasense-PTH.drl
+same climasense-2.0-bom.csv
+same climasense-2.0-cpl.csv
+9f706202171c5bdefa7b278bb9358076c4c65e88a27e655deb5bc3d66108a4f7 climasense-2.0-bom.csv
+07e3fab212d174983737c3b9b31ca0617f9b61046955b1d3a48b8a5201401022 climasense-2.0-cpl.csv
+bf54aaa613d2bc933b8654402b09ebb10a8636337318f41bf71bab01dbf701a5 climasense-2.0-gerbers.zip
+5b3fe8ad91a3cb48a7c0855a6499527587eea27651918a63c9a3dd8ffb41290e remarks.txt

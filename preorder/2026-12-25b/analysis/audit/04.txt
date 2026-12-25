@@ -1,0 +1,21 @@
+@audit
+C049|yes|confirmed with a gap|Fit for full speed; seven layer changes without return vias, no 90 ohm pair, no places for series parts; Espressif advises them (F421)|same routing works on revision 1.0
+C050|yes|confirmed|Same pins, package, 1.5 pF class, clamp and rating as the plain part|both TI sheets
+C051|yes|confirmed|4.90 to 5.05 kohm; no power through the sense arms|two calculations
+C052|yes|confirmed|Classes apart, 22 mV or more to each limit|two calculations
+C053|yes|confirmed with a gap|14.6 mV static error stays inside the margins; Espressif gives no figure with the radio on|none
+C054|yes|confirmed|Same single faults, plus an open R1 or R2; wrong only in one position of the plug (F454)|script and hand analysis
+C055|yes|confirmed|Dips to 497 to 615 mV for 0.2 to 9 ms against 630 mV; one low reading sheds the loads, the second locks out (F401)|none here; the project's own calculation of 19 December, 488 to 746 mV
+C056|no|refined|13 to 23 ms in normal operation; erasing flash during an update can exceed 60 ms (F455)|none
+C057|yes|confirmed with a gap|0.3 to 0.6 V and 10 to 20 uA into the unpowered pin; no rating published|none
+C058|no|confirmed|20 to 32 mA against 2.5 mA, accepted|none
+C059|yes|confirmed|Both ways of programming reachable; a serial adapter works against the panel's select line while the program runs|board file
+C306|yes|refined|An awake computer is seen within about 1 s, also after a restart; a sleeping or suspended one is not (F456)|none
+@findings
+| F454 | A by the reviewer | An open R1, R2, R26 or R27, or a bridge across R26 or R27, doubles the reading of the USB source in one position of the plug: the firmware takes 1.5 A for 3 A, default USB for 1.5 A. Reviewer's check: TP35 with a known source, plug turned both ways | claims-04 F1 | F79 of 23 December (C, verified: row S1, each source with the plug turned), claim C054 | Lead: known and covered by row S1 and step 8 of the bring-up, both before radar or unattended use; limit of U15 and of the source stay. To a finding verifier because of the priority |  |
+| F455 | B, firmware | Erasing flash during an update can stop the watch over the USB source for longer than the 60 ms the USB-C standard allows | claims-04 F3 | claim C056, accepted | Lead: branch firmware-2.0-prep wakes the watch from the timer interrupt (cc29024, not run) |  |
+| F456 | B, firmware | With the setting for a USB-A charger, a sleeping or suspended computer is taken for a charger | claims-04 F4 | claims C048, C306; accepted at the user's risk | Lead: known; the portal warns, the setting is off by default |  |
+| F457 | C | A computer port that advertises 1.5 or 3 A over USB-C gets full operation, the documents say programming only | claims-04 F10 | - | Electrically allowed; the sentence in the documents to be corrected |  |
+@sources
+F401|claims-04 F2 (A there)
+F421|claims-04 F5

@@ -1,0 +1,7 @@
+What-If Analysis: R43 100R -> 100, C43 10nF/50V -> 10n
+
+Affected subcircuits: 1
+
+  rc filter R43/C43:
+    cutoff_hz tolerance: 143.25kHz .. 178.63kHz (±11.1%)
+

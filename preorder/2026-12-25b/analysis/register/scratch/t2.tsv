@@ -1,0 +1,43 @@
+T25_eq	98322|96754|97399
+T25_01	0\.1 µF at (the )?IN|bypass.{0,30}IN
+T25_irev	3 ?(-|–|to) ?5 µA|[Rr]everse.{0,30}(block|current).{0,30}TPS25200|TPS25200.{0,80}reverse
+T25_pad	PowerPAD|DRV0006
+T25_155	155 ?°?C
+T25_fault	[Dd]eglitch
+T25_fold	foldback|constant.current
+T25_647	647|590 to 710|590/647
+T_vpor	VPOR|0\.7 V
+T_dbz	DBZ
+T_350na	350 ?nA
+T_5ma	±5 ?mA|5 mA
+S_acc	±1 ?% at 25|±1\.5 ?%
+S_drop	80 ?/ ?95|130 mV|380 mV|240
+S_cout	1 ?(-|–|to) ?22 µF|1\.5 ?(-|–|to) ?22|1\.5 to 22|22 µF effective
+S_cin	2\.2 µF.{0,30}(recommend|IN)|at least 1 µF
+S_tja	166|170 ?°C/W
+S_ramp	135 µs|soft.start
+S_reg	48 µV|0\.003
+M_206	206
+M_disc	DISCONTINUED|discontinued
+M_solderrm	SOLDERRM|0\.008 in
+M_vf375	375
+D6_ifsm	50 A
+D6_1ma	1 mA.{0,30}typ|0\.07 V|0\.047
+D6_land	1\.9 ?× ?1\.2|1\.2 ?× ?1\.9|1\.4 ?× ?2\.1|2\.1 ?× ?1\.4
+L1_xal	806|XAL4020
+L1_irms	Irms|4\.0 A|6\.7 A|7\.1 A
+L2_srf	8\.4 MHz|0\.445|0\.579
+L2_us	ultrasonic
+F1_land	MF-FSMF.{0,200}(land|pad)|0\.70 ?× ?1\.00|1\.00 ?× ?1\.00
+F1_solv	solvent
+F1_9v	\b9 V\b
+TDK	125A[CE]|delivery code
+TDK_bias	bias
+TDK_land	0\.9 ?(-|–|to) ?1\.2|land table
+SAM_bend	[Bb]end
+SAM_fuse	fuse
+SAM_screw	screw holes
+SAM_nrnd	NRND|not recommended for new
+FH	Fenghua|FH 
+CRCW_pulse	[Pp]ulse.{0,40}(CRCW|W)|CRCW.{0,60}pulse
+KNOW	Knowles|5 mm stress

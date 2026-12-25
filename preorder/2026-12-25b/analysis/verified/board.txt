@@ -1,0 +1,8 @@
+F448|C|Rejected, C: 238 mA at least against the module maker's own measured peak of 191.7 mA. Useful test: voltage between TP32 and TP28 with the radar running, about 20 mV, over 100 mV is a fault. Keep R28
+F451|C|Confirmed that the parts are missing, C: the input capacitors take a discharge of 15 kV with about 1 V of rise, U15 stands 28 V; no semiconductor on the CC pins. A clamp would add a fault of its own
+F458|-|Confirmed, B, assembly or part fault: read TP3 to ground without power, below about 105 ohm do not power; no finger on R14. Cracks that come later need the current reading before unattended use
+F462|C|Confirmed, C, no effect today: written rule, never write the chip's fuses on this board. Lowering the rail would take U16's margin
+F470|-|Confirmed, B, single assembly fault: TP2 to ground 450 to 510 ohm on both boards before power. An open joint at U2 pin 8 reads the same 503 ohm: look at it with a magnifier, do not press on it
+F476|-|Confirmed, B, handling: 1.34 mm. Tape over J1's two rear legs on the back, black probe fixed on TP4 first. Measuring at C42 instead is rejected, its neighbours are nearer
+F477|C|Confirmed as geometry, C: 4.6 mm against a rule of thumb of 5 mm. Leave the order as it is; support the board while cutting, then TP32 to ground, stop below 1 kohm
+F478|C|Rejected for U8 and U11, they stand next to the tab that must stay; C for the far end. A tab at the top there is the worse remedy. Optional sentence for the order notes: support the sensor end from below

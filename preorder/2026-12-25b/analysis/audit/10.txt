@@ -1,0 +1,29 @@
+@audit
+C112|yes|confirmed|Holes, order of the pins and signals match both makers' drawings|drill file and Gerbers
+C113|no|confirmed with a gap|Fits with the antenna up; which side the LD2410S pins leave from is not published|none
+C114|yes|confirmed|As accepted: a mirrored LD2412 gets 5 V on its output pin and is probably lost, the board survives (F410)|none
+C115|no|confirmed|1.1 mm holes take 0.64 mm pins|drill file
+C116|yes|confirmed with a gap|Currents and voltages fit; the converter's pulses at light load lie below 100 kHz, which the LD2410S's maker asks to avoid without a number (F491)|limits by formula and curve
+C117|yes|confirmed|At most 63 uA at reset; both switches block backwards|none
+C118|no|confirmed|Wide margin; the modules' input levels are not published|none
+C119|no|confirmed|No clamp, as accepted|none
+C120|no|confirmed|5 V only by command and with a strong source; the 3.3 V for the small module ignores "no radar"|none
+C121|no|confirmed with a gap|2 to 3 mm to the front instead of 6.2 mm, front plate at the limit of its thickness (F492); accepted, to be tested|case model and list of measures
+C424|yes|confirmed|The new pads change nothing|none
+C425|yes|refined|True for the pads named; TP32 (5 V) stands 1.9 mm from TP8 (a 3.3 V input of the module) and TP1 1.35 mm from J1's leg (F490, F476)|exposed copper from the mask Gerber
+C426|no|confirmed|Readings as in the bring-up page; the meter adds at most 0.5 %|none
+C427|no|confirmed with a gap|Each name nearest to its own pad; SCK and one GND also near a neighbour (F493)|pictures of the back
+C428|yes|confirmed with a gap|Spacers must be 8 mm or more with a support near the middle: the bring-up page asks for 10 mm and a fifth spacer at FH2; the reviewer did not have it|none
+@findings
+| F490 | A by the reviewer | A probe that bridges TP32 (5 V) and TP8 (display's busy line), 1.9 mm apart, puts 5 V on an input of the module that stands 3.6 V at most. Reviewer's check: measure 5 V elsewhere or with an insulated tip | claims-10 F2, claims-14 F-C2 (C there) | claim C425 | Lead: a tip has to lie across both pads; a piece of tape over TP8 while TP32 is used removes it. To a finding verifier |  |
+| F491 | B | At light load the converter's pulses come below 100 kHz (10 to 20 mV estimated); the LD2410S's maker asks for no clear peak there | claims-10 F5 | claim C116 | Lead: known; only a trial with the module can show whether it matters |  |
+| F492 | B | The radar's antenna stands 2 to 3 mm behind the case front, Hi-Link asks for multiples of 6.2 mm; the 0.9 mm front plate is at the limit of its thickness | claims-10 F6, F7 | claim C121, accepted, to be tested | Lead: case, not board; the case can be printed again |  |
+| F493 | C | The names SCK (TP5) and one GND (TP30) stand almost as near to a neighbouring pad; several names differ from the net names | claims-10 F14 | - | Lead: the back's drawing in the bring-up page shows each pad |  |
+| F494 | C, firmware | The small radar module gets its 3.3 V even with "no radar" set; with today's firmware the serial pins are not released when a radar supply goes off, and no radar is read | claims-10 F11, F12, F15 | claim C120 | Lead: branch firmware-2.0-prep reads the modules (472fdc1) and ties the receive line to their supply (22beaeb), not run |  |
+@sources
+F410|claims-10 F1 (A there)
+F436|claims-10 F4 (B there)
+F476|claims-10 F3
+F479|claims-10 F8 (B there)
+F456|claims-10 F16
+F451|claims-10 F13

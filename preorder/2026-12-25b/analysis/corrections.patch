@@ -1,0 +1,1148 @@
+diff --git a/docs/decisions.md b/docs/decisions.md
+index fc1953f..4dd6d72 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -2,6 +2,65 @@
+ 
+ Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
+ 
++## Rev 2.0 small layout corrections on 25 December 2026
++
++Three points of the pre-order check where the board broke the wording of a maker or of JLCPCB. No fault was shown in any of them. Norman on the first: "this should be fixable", on the
++second: "let's fix it", then "yes, start the last correction round". [Picture](images/rev-2.0/preorder-2026-12-25b/last-corrections.png).
++
++- **C50, the timer capacitor at the input switch:** its solder lands are 0.45 × 0.55 mm with a gap of 0.50 mm instead of 0.40 × 0.50 with 0.40. They now reach 0.20 mm out beyond the part, like
++  those of the board's small resistors, and stay inside Fenghua's ranges. JLCPCB does not support "high density" lands.
++- **The two buttons (SW1, SW2):** the four ground holes of their metal frames stand beside the switches, not under them. Alps asks for that so that flux from soldering the back cannot creep into a
++  switch. This order solders the front only.
++- **The milled slots and the cut round the humidity sensor (U5):** their inner corners are drawn round, 0.75 mm, as the cutter leaves them anyway. JLCPCB takes no slots with sharp corners, and the
++  remark has no room for a sentence on it.
++- **Price:** 271 vias instead of 272. No part moves. Parts list and placement file are not touched by these three.
++- **Left alone:** the solder amount under the gas sensor (U7). It equals Sensirion's own recipe, and more would bring bridges
++  ([facts](hardware/rev-2.0-system.md#second-look-at-binding-sentences--25-december-2026)).
++- **Revisit if:** the slots, the buttons or the setting parts of the input switch (U15) move, or the back is ever soldered by wave.
++
++## Rev 2.0 larger reset resistor R53 on 25 December 2026
++
++Norman: "fix?", answered with a proposal, then "yes, start the last correction round". Changes one value of the
++[reset line](#rev-20-capacitor-and-resistor-in-the-reset-line-on-24-december-2026).
++
++- **Decision:** R53 is 750 Ω (UniRoyal, C25132) instead of 330 Ω, on the same lands.
++- **Reason:** at every switch-off the reset chip (U16) empties the capacitor C48 through R53. That was a pulse of up to 10.4 mA. TI recommends at most 5 mA and makes no exception for short pulses
++  (SLVSES2J, section 7.3); 20 mA is its absolute limit. Now it is at most 4.6 mA.
++- **Price:** one more line in the parts list, 58 in all, for an extended part. When the 3.3 V supply collapses steeply, the processor is stopped 8 to 9 µs later than with 330 Ω: after up to 39 µs
++  below the 2.7 V its flash needs instead of 30, in the five cases calculated ([values](research/rev-2.0-recovery.md#reset-line--24-december-2026)).
++- **Unchanged:** the RESET button, the release delay, the filtering. `RST` (TP33) reads about 0.25 V instead of 0.1 V while the reset is held; the module takes up to 0.75 V as low.
++- **Alternatives:** 680 Ω (5.04 mA in the worst corner); 4.7 nF for C48 as well, which would win the 8 to 9 µs back for another line in the parts list and half the filtering.
++- **Revisit if:** a unit restarts for no known reason, TP33 does not fall below 0.5 V with RESET held, or U16 is replaced.
++
++## Rev 2.0 order remarks without a PDF on 25 December 2026
++
++Norman: "we are not going to submit a PDF. Our order remarks need to fit in the field". Replaces the
++[decision of the same day](#rev-20-order-remarks-shortened-instructions-in-a-pdf-on-25-december-2026).
++
++- **Decision:** the order is the three order files, a PCB remark of at most 200 characters and an assembly remark of at most 500. No other file.
++- **Where the rest went:** into the message for the order chat, and into the list Norman goes through on the production file and the placement picture.
++  [What the remarks no longer say](hardware/ordering.md#assembly-options).
++- **New in the remarks:** stencil openings of all ICs, both connectors and the LED exactly as drawn, no air on the CO₂ sensor (U6) and the microphone (U11), the notch stays open, parts near edges are intended.
++- **Check:** `hardware/rev-2.0/tools/check_order_remarks.py` stops if a remark is too long or the PCB remark names other tab stretches than the page. The generator of the PDF is gone.
++- **Risk left:** JLCPCB no longer reads heating rates, nozzle forces and the size of single mask openings from us. The first are its standard process, the last show in the production file.
++- **Revisit if:** the form's limits change, or JLCPCB refuses a point.
++
++## Rev 2.0 no fixed charger on 25 December 2026
++
++Asked which charger the units will run on, Norman: "I don't know. We should have a system that automatically adapts to different chargers." Then "yes, start the last correction round and
++instruct the firmware thread" to the following.
++
++- **Decision:** no particular charger is prescribed. The limit of the input switch (U15) stays at 2 A (R42 1.65 kΩ, R22 4.7 kΩ). The firmware adapts the load to the charger; the board already has
++  what that needs.
++- **How:** `CC` (IO1) shows what a USB-C source offers, 0.5, 1.5 or 3 A. IO2 reads the board's own current. A USB-A charger shows nothing special on `CC`; it can perhaps be told from a computer by its
++  joined data lines, which go straight to the processor (IO12, IO13). That part is an idea from data sheets, not tested.
++- **Departs from:** TI's advice that a supply be rated above U15's limit (SLVSFC9C, section 8.3, a part TI excludes from its specification). Only a 3 A charger meets it.
++- **What that means:** on a 1.5 or 2 A charger an overload can pull the charger down before U15 trips. The unit then restarts again and again instead of staying off. It does not get hotter for that:
++  a fault behind U15 never gets more than the weaker of charger and U15 lets through.
++- **Alternatives:** 1.87 kΩ with 5.36 kΩ covers 2 A chargers, 2.61 kΩ with 7.5 kΩ also 1.5 A sources. The second leaves too little room for normal use and for reading the board ID.
++- **Not covered:** a short ahead of U15, at the USB socket. Only the charger limits it ([before unattended use](hardware/rev-2.0-bring-up.md#before-unattended-use), point 4).
++- **Revisit if:** a unit restarts in a loop, or USB-A chargers cannot be told from computers.
++
+ ## Rev 2.0 USB test pad away from the socket's legs on 25 December 2026
+ 
+ Norman: "Could we move the test pad further away?" and, after a [to-scale picture](images/rev-2.0/tp1-move.png), "yes, put the test pad move on the real board".
+@@ -89,7 +148,8 @@ short that draws less than the input switch's 2 A must not heat an unattended un
+   leaving an unattended unit dark; a hard short does not wait for it.
+ - **R22 stays at 4.7 kΩ** (Norman, 25 December: "ok, keep 4.7k", after a comparison with 3.9 and 3.3 kΩ). A smaller value drives U15 harder but brings it nearer to its fast trip, which does not
+   latch. 3.9 kΩ on the same lands is the fallback if the first board does not switch off at all ([figures](hardware/rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026)). This does not accept an untested cut-off.
+-- **The 2 A limit stays,** set by R42 alone. It works without the processor and is what a hard short needs. Firmware covers the range below it.
++- **The 2 A limit stays,** set by R42 alone. It works without the processor and is what a hard short needs. Firmware covers the range below it, also for
++  [weaker chargers](#rev-20-no-fixed-charger-on-25-december-2026).
+ - **Later revisions need another ID.** IO2 is taken as "low" with a current on it. A later board gets a fixed divider level near the top of IO2's range, about 2.5 to 3.3 V, one step per revision. Today's firmware
+   reads that as unknown hardware and runs only the safe basics. Such a board reads its current on another ADC pin. A board with the same pins as 2.0 may stay "low" and add a small fixed offset.
+ - **Not proven:** that U15 stays off until it is replugged after such a trip. TI's documents support it for this variant ([sources](hardware/rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026)), but no test with a processor on this pin is published. To be [tested on the first board](hardware/rev-2.0-bring-up.md#input-current-and-cut-off), cold and warm, before unattended use.
+@@ -118,6 +178,8 @@ Answers the question of the [pre-order check](hardware/rev-2.0-preorder-check-20
+ 
+ ## Rev 2.0 order remarks shortened, instructions in a PDF, on 25 December 2026
+ 
++**Replaced on the same evening:** [no PDF goes with the order](#rev-20-order-remarks-without-a-pdf-on-25-december-2026).
++
+ Engineering decision of the [pre-order check](hardware/rev-2.0-preorder-check-2026-12-24.md) (F289, F290, F311). Replaces the long remarks of 12 to 24 December.
+ 
+ - **Decision:** JLCPCB gets two short remarks that fit its form, and a two-page PDF with every instruction, attached to the assembly remark. The PCB remark itself names the stretches in which a tab may stand. `hardware/rev-2.0/tools/gen_order_notes.py` writes the PDF from the board, the placement file and the
+@@ -149,6 +211,8 @@ decided on the same day to take it out. Nothing replaces it. The board is again
+ Norman approved both parts on 24 December 2026, first with 100 nF. After the red team's finding Norman was shown 100 nF and 10 nF
+ and left the choice to the requesting agent, which chose 10 nF.
+ 
++**R53 is 750 Ω since the evening of 25 December** ([decision](#rev-20-larger-reset-resistor-r53-on-25-december-2026)). The figures below belong to 330 Ω.
++
+ - **Decision:** C48, 10 nF (C15195, the part of C39 and C43), from EN to ground at the processor module's pin, and R53, 330 Ω
+   (C25104), between that line and the two parts that pull it low: the supervisor U16 and the RESET button. The line behind R53
+   is the net `RESET`. R6, U16, the buttons and the track's course stay.
+diff --git a/docs/hardware/current-status.md b/docs/hardware/current-status.md
+index a241020..a4c00be 100644
+--- a/docs/hardware/current-status.md
++++ b/docs/hardware/current-status.md
+@@ -2,7 +2,18 @@
+ 
+ **Rev 2.0 · Changed after the check · Not cleared · Not ordered**
+ 
+-**25 December, last change - The test pad `USB` stands away from the USB socket.** Norman's decision during the running pre-order check: a probe that slips at the old
++**25 December, evening - Last corrections of the pre-order check.** Small changes on the board, the order without a PDF, and the pages for bring-up and cold checks brought in line.
++Decisions: [layout](../decisions.md#rev-20-small-layout-corrections-on-25-december-2026) · [reset resistor](../decisions.md#rev-20-larger-reset-resistor-r53-on-25-december-2026) ·
++[order remarks](../decisions.md#rev-20-order-remarks-without-a-pdf-on-25-december-2026) · [chargers](../decisions.md#rev-20-no-fixed-charger-on-25-december-2026) ·
++[picture](../images/rev-2.0/preorder-2026-12-25b/last-corrections.png)
++
++- **Do not order yet.** The full pre-order check goes on with this board. No verdict yet.
++- **Changed on the board:** one resistor in the reset line (R53, 750 Ω instead of 330), the solder lands of one small capacitor (C50), four ground holes that now stand beside the two buttons, round
++  corners in the milled slots. 58 part types, 117 parts, 271 vias. No part moved. The project's own checks pass, also for a board routed from scratch.
++- **Changed for the order:** both remarks say everything in JLCPCB's own fields. No PDF.
++- **Open:** the case program has not run with the changed outline; the case's fins keep clear of the round corners by calculation.
++
++**25 December, before that - The test pad `USB` stands away from the USB socket.** Norman's decision during the running pre-order check: a probe that slips at the old
+ place could short the charger's 5 V to a leg of the socket. [Decision](../decisions.md#rev-20-usb-test-pad-away-from-the-sockets-legs-on-25-december-2026) ·
+ [picture](../images/rev-2.0/tp1-move.png)
+ 
+@@ -11,7 +22,7 @@ place could short the charger's 5 V to a leg of the socket. [Decision](../decisi
+   The project's own checks pass, also for a board routed from scratch.
+ - **Open:** the case program has not run with the new place. By calculation its nearest support post stays 5 mm clear.
+ 
+-**25 December, before that - Shorter ground path for the USB input capacitors.** Norman's decision during the running pre-order check: one more ground via
++**25 December, earlier - Shorter ground path for the USB input capacitors.** Norman's decision during the running pre-order check: one more ground via
+ beside C42 and C46, and one back track 0.8 mm higher. [Decision](../decisions.md#rev-20-ground-return-of-the-input-capacitors-on-25-december-2026) ·
+ [picture](../images/rev-2.0/input-ground-return.png)
+ 
+@@ -74,13 +85,13 @@ supervised prototypes. [Report](rev-2.0-preorder-check-2026-12-24.md) ·
+ 
+ - **Not included:** ordering, payment, power on any board, unattended use.
+ - **New since 23 December:** the board changes of 24 December are now checked. The two order remarks were far too
+-  long for JLCPCB's form; they are short now, and a two-page PDF carries the instructions
+-  ([decision](../decisions.md#rev-20-order-remarks-shortened-instructions-in-a-pdf-on-25-december-2026)).
++  long for JLCPCB's form; they are short now, and a two-page PDF carried the instructions
++  ([decision](../decisions.md#rev-20-order-remarks-shortened-instructions-in-a-pdf-on-25-december-2026), dropped the same evening).
+ - **Warm restart accepted:** on 25 December Norman [accepted](../decisions.md#rev-20-warm-restart-accepted-for-the-supervised-tests-on-25-december-2026) the small
+   risk of a warm restart for the supervised tests. No special socket. After an hour of its first closed run each unit's chip may be at most
+   15 °C above the room, and cold check P4b looks for a leaky D6. Unattended use stays a later question.
+ - **Before the boards arrive:** the [corrections to the instructions](rev-2.0-preorder-check-2026-12-24.md#corrections-to-the-instructions)
+-  have to be put into the pages.
++  are in the pages since the evening of 25 December.
+ - **On order day:** the [table for the order](rev-2.0-preorder-check-2026-12-24.md#for-norman-at-the-order). Look at U6, SW1,
+   SW2 and U5 first: on 24 December advance orders of others claimed all of JLCPCB's stock.
+ - **Before unattended use:** the [list in the bring-up page](rev-2.0-bring-up.md#before-unattended-use). The heat test may
+diff --git a/docs/hardware/footprints.md b/docs/hardware/footprints.md
+index 19e9188..4473542 100644
+--- a/docs/hardware/footprints.md
++++ b/docs/hardware/footprints.md
+@@ -402,9 +402,9 @@ Coilcraft shows no prohibition on copper under this inductor. The earlier restri
+ | C42, C45, C46, C47, TDK C2012X7R1H475KT0A0S (C49296963) | 0.88 × 1.20 mm, gap 0.98 mm | TDK's reflow pattern for C2012: gap 0.9–1.2, length 0.7–0.9, width 0.9–1.2 | within 0.2 mm |
+ | C34, C37 (C307331) and C39, C43, C48 (C15195), Samsung, 0402 | 0.53 × 0.55 mm, gap 0.40 mm: unchanged | Samsung's product pages: 1.00 × 0.50 × 0.50 mm, each ±0.05, the land row of C1525 | within 0.2 mm |
+ | U1, TI TPD2E2U06QDCKRQ1 (C915089) | unchanged, see [its row](#the-usb-input-like-espressifs-devkit-2026-12-13) above | TI SLLSEJ9E, the same drawing DCK0003A 4220745/F as before | JLCPCB draws the rows 1.90 mm apart, TI's lands are 2.20: each pad 0.15 mm off, the part centred. The drawing is turned a quarter against the one of C1855726, so the angle in `CORRECTIONS` changed from 270 to 180 |
+-| R51, R52, R53, UniRoyal (C25104) | the board's 0402 resistor land | as R9 | within 0.2 mm |
++| R51, R52 (C25104) and R53 (C25132, 750 Ω; C25104 until 2026-12-25), UniRoyal | the board's 0402 resistor land | as R9 | within 0.2 mm |
+ | C49, Samsung CL05B104KO5NNNC (C1525), since 2026-12-25 | 0.53 × 0.55 mm, gap 0.40 mm | as the board's other C1525 parts | within 0.2 mm |
+-| C50, Fenghua 0402B102K500NT (C1523), since 2026-12-25 | 0.40 × 0.50 mm, gap 0.40 mm | Fenghua's reflow lands: gap 0.30–0.50, length 0.35–0.45, width 0.40–0.60 | within 0.2 mm |
++| C50, Fenghua 0402B102K500NT (C1523), since 2026-12-25 | 0.45 × 0.55 mm, gap 0.50 mm, 1.40 over all (0.40 × 0.50, gap 0.40 for some hours) | Fenghua's reflow lands: gap 0.30–0.50, length 0.35–0.45, width 0.40–0.60. 0.20 mm beyond the part at each end, as the board's 0402 resistors: JLCPCB's assembly terms (2.1) want no "high density" lands | within 0.2 mm |
+ 
+ - **Library differences stay as they are (review finding F34).** KiCad's check reports one warning for every part whose lands `gen_pcb.py` sets after its maker, because KiCad's library footprint has others. Copies of KiCad's footprints with our lands would remove the warnings and add a second place where every land is kept.
+ - **Silkscreen at the board's edge (F17):** `gen_pcb.py` cuts outlines 0.1 mm inside the edge (`SILK_TO_EDGE`). Only the USB connector's outline (J1) crossed it. The two label sizes that differed from their neighbours now match.
+diff --git a/docs/hardware/layout.md b/docs/hardware/layout.md
+index 633dc87..295bbdb 100644
+--- a/docs/hardware/layout.md
++++ b/docs/hardware/layout.md
+@@ -180,6 +180,9 @@ The list went from 27 parts to 15. The closing run was clean on all eight boards
+ - **USB corner (U15).** C44 and D5 stand at the two ends of U15's output strip, R42, R43 and C43 at its right side with their ground at pin 8. Since 2026-12-25 C50 stands in R42's place, R42 1.8 mm further right with R22 beside it and a ground via of their own; C49 took R22's place at the module ([picture](../images/rev-2.0/input-sense.png)). `BOARD_ID` runs 56 mm to IO2 with four vias, mostly on the back: 28 mm² less ground there (1.4 %). The setting nets no longer pass below the chip. R40's 5 V, R38's tap and TP32 stay on the back.
+ - **Ground of C42 and C46 (2026-12-25).** Their second via at 40.15 / 28.3 stands between C42 and C46 and leads under R38's +5V track (y 27.4 on the back) and round its via at 43.65 / 27.9 to pin 8 of U15: about 11 mm instead of 24 ([picture](../images/rev-2.0/input-ground-return.png)). Keep the back clear between y 27.6 and the lines to the island there.
+ - **USB test pad (TP1, 2026-12-25).** It stands at 32.6 / 19.4, on a 0.4 mm stub beside the VBUS track on the back, 7.6 mm from J1's nearest leg and from every other bare metal. On the via at 39.6 / 26.4 it was 1.3 mm from that leg ([picture](../images/rev-2.0/tp1-move.png)). The via stays. The pad and its stub take 6 mm² of back ground.
++- **Slot corners (2026-12-25).** The inner corners of the two slots and of the cut round U5 are drawn with R 0.75 mm (`CUT_R`), half their width. JLCPCB takes no slots with sharp corners, and the cutter leaves about this radius anyway. The case's fins stay clear of it.
++- **Button frames (2026-12-25).** The ground vias of SW1's and SW2's frame lands stand beside the switches at y 1.5 (x 24.7, 31.4, 32.6 and 39.3), none under a body. Alps wants no through hole there because of flux from soldering the back. The stitching via at 32.2 / 3.0 went.
++- **C50 (2026-12-25).** Its lands are 0.45 × 0.55 mm with a gap of 0.50 mm, inside the maker's ranges and as far out as those of the 0402 resistors. Part and place are the same.
+ - **Test pads for bring-up from the back (2026-12-25).** TP34 (`CUR`), TP35 (`CC`) and TP37 (`SEN`) stand on their lines' back tracks. TP36 (`BOOT`) needed a via in its line at 28.0 / 4.2, clear of the word BOOT on the front. TP38 (`PG`) stands at the end of a 2.2 mm branch, because its line has no room for a name. No part moved. Two ground stitching vias went (26.2 / 24.0 and 57.7 / 27.0), 6 mm² of back copper with them.
+ - **Module (U4).** C6 stands between pin 2 and C5, on a 0.4 mm piece of the trunk. C5 went 0.35 mm down and 0.15 mm left. C48 stands upright between C6 and R6, 0.18 mm outside the module's courtyard, with its ground via at 10.75 / 28.72.
+ - **Reset line.** R53 stands upright in the line at 28.0 / 7.5. `EN` runs from the module through C48 to R6 and under the module to R53, `RESET` from there to U16 and SW1. The track lies where it lay.
+diff --git a/docs/hardware/next-revision.md b/docs/hardware/next-revision.md
+index c42656f..4ca6470 100644
+--- a/docs/hardware/next-revision.md
++++ b/docs/hardware/next-revision.md
+@@ -316,6 +316,7 @@ The stack, with the frame at 4.6 mm:
+ - **Thermal tracks could be thinner.** The tracks across the slot and into the SHT45 tongue are 0.2 mm; 0.15 mm is allowed and would remove a quarter of the copper that carries heat. See the review in [`layout.md`](layout.md).
+ - **Revision 2.0's microphone is at its end of life.** TDK's product page lists the ICS-43434 as "EOL" (snapshot of 2026-12-02; "Production" on 2026-01-20), and DigiKey as obsolete (pre-order check of 2026-12-12, source table and final BOM review). TDK's notice [PCN-000772](https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/8884/PCN-000772_.pdf) of 15 January 2026 gives the dates: last orders 15 June 2026, last shipments 15 January 2027. JLCPCB held 4,482 on 2026-12-12, enough for revision 2.0's five boards and for spares; a later build needs another microphone and another land. TDK's I2S part T5848 (C20344623) runs from 1.62 to 1.98 V on an eight-pad land, so it is no drop-in; no pin-compatible bottom-port I2S microphone was in stock at JLCPCB that day.
+ - **Revision 2.0's deferred points** are in the [pre-order check of 23 December 2026](rev-2.0-preorder-check-2026-12-23.md#deferred). Several were done on 24 December 2026, among them the bypass diode D6 ([report](rev-2.0-review-fix-2026-12-24.md)).
++- **From the pre-order check of 25 December 2026** ([findings](../../preorder/2026-12-25b/findings/FINDINGS.md)), none worth a change now: the two short ground tracks to the gas sensor's (U7) middle pad could go, they take some of the gap under it (F498); the microphone's clock and data could run further apart and over unbroken ground (F417, F482); the two USB data lines could run as a pair with ground vias beside them (F421, F497).
+ - Still deferred from before: battery operation, 5 GHz Wi-Fi. The ambient light sensor and the microphone are in [section 4](#4-more-sensors).
+ 
+ ## What to measure on the 1.0 boards first
+diff --git a/docs/hardware/ordering.md b/docs/hardware/ordering.md
+index c6f87d8..b0a48d3 100644
+--- a/docs/hardware/ordering.md
++++ b/docs/hardware/ordering.md
+@@ -108,17 +108,18 @@ rotation, stencil cuts, ≥25 µm solder height and ≥50 µm body clearance.
+ Older reports and examples below describe earlier designs. Resolve discrepancies against
+ the current BOM, board and placement file before payment.
+ 
+-**Ready to prepare order, 2026-12-25.** The [pre-order check](rev-2.0-preorder-check-2026-12-24.md) cleared the four files named in [current status](current-status.md), for five PCBs with two assembled, and nothing else. It does not order or pay: that is Norman's step. Its [table for the order](rev-2.0-preorder-check-2026-12-24.md#for-norman-at-the-order) is the short form of the following steps. Use the [supplier gates](rev-2.0-preorder-evidence-2026-12-15.md#order-and-receipt-gates) for payment, production approval and receipt. If a critical check is only available after payment, first establish a way to prevent production and resolve a mismatch or stop with an agreed remedy.
++**Order only the set that [current hardware status](current-status.md) names as cleared for the present board,** if it names one. The report linked there has the short table for order day; the following steps are its long form. Use the [supplier gates](rev-2.0-preorder-evidence-2026-12-15.md#order-and-receipt-gates) for payment, production approval and receipt. If a critical check is only available after payment, first establish a way to prevent production and resolve a mismatch or stop with an agreed remedy.
+ 
+-**The message for JLCPCB's order chat.** Paste it right after placing the order: JLCPCB takes such points only then. Point 1 also covers the X-ray (PDF, part 2, item 4).
++**The message for JLCPCB's order chat.** Paste it right after placing the order: JLCPCB takes such points only then. It says what the two remarks have no room for. No file goes with the order but the three order files ([decision](../decisions.md#rev-20-order-remarks-without-a-pdf-on-25-december-2026)).
+ 
+ ```
+ Please answer these points before production:
+-1. Have you read the attached PDF climasense-2.0-order-notes.pdf (2 pages), and can you follow every point? If not, which one?
+-2. The notch in the short edge at 0 mm, under the antenna end of U4 (6.3 x 20.0 mm, PDF page 1, item 5), is intentional. Will you mill it exactly as drawn, with no bridge, tab or rail in it?
+-3. Please place the tabs only inside the given stretches (PCB remark, PDF item 2), neighbouring tabs on a long edge at most 60 mm apart. Tracks run 0.7 to 0.9 mm inside the edge there by design. If you want to move a tab, please ask first.
+-4. Please do not bake U6 and U7: both are MSL 1 and need no drying (do not store or dry them above 70 C, not even briefly). U12 is MSL 2a: if you must dry it on its tape, at most 45 C. Will you dry any of these three, and how?
+-5. Please pack the assembled boards in metallised shielding ESD bags: no pink or blue polyethylene bags, no bubble foil or foam on the boards, no adhesive tape inside, no vacuum.
++1. Have you read the PCB remark and the assembly remark to the end, and can you follow every sentence? If not, which one?
++2. The notch in the short edge at 0 mm, under the antenna end of U4 (6.3 x 20.0 mm, 7 to 27 mm from the top edge), is intentional. Will you mill it exactly as drawn, with no bridge, tab or rail in it?
++3. Please place the tabs only inside the stretches named in the PCB remark, neighbouring tabs on a long edge at most 60 mm apart. Tracks run 0.7 to 0.9 mm inside the edge there by design. If you want to move a tab, please ask first.
++4. Some parts stand closer than 2.5 mm to a milled slot, to the notch or to a short edge, on purpose: C8 0.75 mm, R13 1.6, D1 1.7, C9 2.0, C6 2.3, U5 2.45 mm. J1, SW1 and SW2 overhang the long edges. Please do not move any of them. J6 stays empty. Leave the lock of J5 as delivered.
++5. Please do not bake U6 and U7: both are MSL 1 and need no drying (do not store or dry them above 70 C, not even briefly). U12 is MSL 2a: if you must dry it on its tape, at most 45 C. Will you dry any of these three, and how?
++6. Please pack the assembled boards in metallised shielding ESD bags: no pink or blue polyethylene bags, no bubble foil or foam on the boards, no adhesive tape inside, no vacuum.
+ ```
+ 
+ **Stop:** approve neither the production file nor the placement before every point has a clear answer. If a point is refused, U6 or U7 is to be dried, U12 is to be dried above 45 °C on its tape, a bridge or tab stands in the notch, or a tab stands elsewhere, do not approve: ask JLCPCB to correct it or to cancel. This works only with both manual confirmations of step 2 switched on, so check them again before paying. On the production file measure all tabs from the U4 end, seen from the top.
+@@ -129,12 +130,12 @@ Please answer these points before production:
+ 
+ **Display fuse F1 on order day (since 2026-12-19).** The BOM line must be C210355, Bourns MF-FSMF010X-2, an extended part (15,742 in JLCPCB's index on 19 December). No substitute: not C210356 (MF-FSMF020X-2, the 0.2 A part of the same series and body, marking "I") and no other maker's 0603 fuse, whose trip current and resistance decide whether a display fault is interrupted ([register](rev-2.0-system.md#display-fuse--19-december)). If it is out of stock or offered with a replacement, do not pay; the choice goes back to engineering. In the placement preview F1 stands upright between D2 and R19, left of the ribbon socket; it has no polarity.
+ 
+-1. Select the Gerber ZIP, BOM and CPL together from the **frozen set** in [current status](current-status.md). They are in the check's run folder (`preorder/<run>/order/` in this repository, for every check after 2026-12-23), not in `hardware/rev-2.0/fab/`: the ZIP there gets another hash with every new export. Check SHA-256 of the four actual attachments (these three and the order notes, a PDF) against that review. Stop at any mismatch. Counts alone cannot identify them. The present board has **57 BOM lines and 117 top placements** (the set frozen on 24 December: 56 and 115, on 23 December: 55 and 111). The order notes belong to the set they are frozen with: never attach them to another one. Take the frozen PDF, do not write it again on order day: every run gives another hash. Match every designator once across the BOM and CPL. Check every line for two assemblies (234 placements in total), including four fitted TPS25200 switches (U13 and U14) and two CO₂ sensors (U6, C3659362). Allow for spares, actual assembly losses and minimum order quantities as described below.
+-2. Select Standard assembly, top only, two of five, a uniform 0.10 mm stencil and manual confirmation of both production data and placement. Disable automatic approval. Leave JLCPCB's depaneling service off: the rails are cut at home. If the form offers ESD bags as packaging, choose them: without a choice JLCPCB packs in bubble wrap ([its guide](https://jlcpcb.com/help/article/smt-after-sales-customer-self-inspection-guide)). Enter the two short remarks below and attach the order notes (`climasense-2.0-order-notes.pdf`, two pages, from the frozen set) to the assembly remark with "Attach". The order page takes no attachment for the PCB remark, so that remark carries the tab positions itself and points to the PDF. **Stop** if the assembly remark takes no PDF.
++1. Select the Gerber ZIP, BOM and CPL together from the **frozen set** in [current status](current-status.md). They are in the check's run folder (`preorder/<run>/order/` in this repository, for every check after 2026-12-23), not in `hardware/rev-2.0/fab/`: the ZIP there gets another hash with every new export. Check SHA-256 of these three files against that review. Stop at any mismatch. Counts alone cannot identify them. The present board has **58 BOM lines and 117 top placements** (57 lines until the evening of 25 December; the set frozen on 24 December: 56 and 115, on 23 December: 55 and 111). The frozen folder also holds both remarks as text. Match every designator once across the BOM and CPL. Check every line for two assemblies (234 placements in total), including four fitted TPS25200 switches (U13 and U14) and two CO₂ sensors (U6, C3659362). Allow for spares, actual assembly losses and minimum order quantities as described below.
++2. Select Standard assembly, top only, two of five, a uniform 0.10 mm stencil and manual confirmation of both production data and placement. Disable automatic approval. Leave JLCPCB's depaneling service off: the rails are cut at home. If the form offers ESD bags as packaging, choose them: without a choice JLCPCB packs in bubble wrap ([its guide](https://jlcpcb.com/help/article/smt-after-sales-customer-self-inspection-guide)). Enter the two short remarks below and leave "Attach" empty: the remarks are complete as they are. **Stop** if a field cuts one off.
+ 3. Before payment, resolve [USB socket assembly](#usb-socket-assembly) and the [pressure sensor clearance](#pressure-sensor-clearance) and check the Gerbers and first placement preview. Establish Sensirion product number **3.000.960** for C3659362 from the label or an unambiguous supplier answer. Check the cap marking as described below. Resolve stock, price, advance terms and any required later stop before committing funds.
+-   - **X-ray:** confirm that U6, U7, U8 and U11 will be X-rayed. If the form has no option for it, point 1 of the message covers it (PDF, part 2, item 4), and the answer comes after the order. If JLCPCB refuses, stop until Norman has decided whether the sensor tests alone are enough.
+-   - **Right after the order:** send the [message](#revision-20) above; JLCPCB's assembly terms (5.8) take packing wishes only then. Read both remarks back to their last word in the order's details and open the attached PDF there. Approve neither production file nor placement before the answer. **Stop** if a point is refused or the production file differs from the notes. If JLCPCB takes no tab positions from the remark or the PDF, the rails have to be drawn into the Gerber files: back to engineering.
+-   - **Drying:** leave "Bake Components" at No. Point 4 of the message asks for the rest. Stop if U6 or U7 is to be dried at all (70 °C is only the maker's limit for short storage), or U12 on its tape above 45 °C: Vishay names 192 hours at 40 °C for that. Off the tape its limit is the storage maximum of 110 °C. If the answer does not say whether U12 is on its tape, 45 °C applies. The acceptance of 13 December names the SCD41 only. U6 and U7 need no drying: Sensirion's current datasheets (SCD4x 1.7, section 4.4; SGP41 1.0) rate both at MSL 1. U12 is MSL 2a, with four weeks of floor life below 30 °C and 60 % humidity.
++   - **X-ray:** confirm that U6, U7, U8 and U11 will be X-rayed. If the form has no option for it, the assembly remark asks for it and point 1 of the message for an answer, which comes after the order. If JLCPCB refuses, stop until Norman has decided whether the sensor tests alone are enough.
++   - **Right after the order:** send the [message](#revision-20) above; JLCPCB's assembly terms (5.8) take packing wishes only then. Read both remarks back to their last word in the order's details. Approve neither production file nor placement before the answer. **Stop** if a point is refused or the production file differs from the list under [Board options](#board-options). If JLCPCB takes no tab positions from the remark, the rails have to be drawn into the Gerber files: back to engineering.
++   - **Drying:** leave "Bake Components" at No. The assembly remark says it for U6 and U7, point 5 of the message asks for the rest. Stop if U6 or U7 is to be dried at all (70 °C is only the maker's limit for short storage), or U12 on its tape above 45 °C: Vishay names 192 hours at 40 °C for that. Off the tape its limit is the storage maximum of 110 °C. If the answer does not say whether U12 is on its tape, 45 °C applies. The acceptance of 13 December names the SCD41 only. U6 and U7 need no drying: Sensirion's current datasheets (SCD4x 1.7, section 4.4; SGP41 1.0) rate both at MSL 1. U12 is MSL 2a, with four weeks of floor life below 30 °C and 60 % humidity.
+ 4. Compare the returned production data before production release. Check the engineer's final placement picture before approving assembly. Stop for any discrepancy. Leave J6 empty for Norman.
+ 
+ **[Next build](../decisions.md#rev-20-prototype-quantity-on-17-december-2026).** At JLCPCB verify PCB quantity **5** and PCBA quantity **2**. Leave three bare. Stop if the quote changes these quantities or the assembly process. The [12 December review](rev-2.0-preorder-check-2026-12-12.md) and [13 December delta](rev-2.0-preorder-check-2026-12-13-delta.md) cover earlier circuits. Their file sets and conclusions cannot clear the current design.
+@@ -277,7 +278,7 @@ JLCPCB's published guidance on stencils, read 2026-12-14 (recorded because the e
+ 
+ Not found, and marked as such: whether an upgraded part was ever sold under the old numbers between April and August 2023 (datasheet 1.4 was not on hand), and Sensirion's Information Letter 243401 on the change to MSL 1. A look that costs nothing before the order: a data matrix on the side wall of the caps of revision 1.0's SCD41s shows that JLCPCB's stock of November 2026 was the upgraded part; it supports the expectation for the next reel and proves nothing about it.
+ 
+-**Not waited for: the reflow profile and the drying** (Norman, 2026-12-13; [`../decisions.md`](../decisions.md), "Revision 2.0: JLCPCB's reflow profile and drying taken as they are"). The remark still names the peak at U6 and U7, the time above 220 °C and the cooling rate (it has no sentence on drying; corrected 2026-12-13, pre-order check, delta run), but the order does not wait for JLCPCB's answers to them (approving the production does wait since 25 December, see the [message](#revision-20) and its stop, because drying concerns U7 and U12 too): revision 1.0's order was placed with JLCPCB's reflow-profile warning accepted, and the sensors it concerns came out working (Norman: "both sensors turned out fine"). That order's page lists Standard PCBA, solder paste "High temp.", "Nitrogen reflow soldering: No", "Bake Components: No" and "Special stencil: No" (read 2026-12-13): order the same way, and leave the baking at No if the form offers it. The setting covers the module as well: Espressif rates U4 MSL 3 (module datasheet 1.4, 12.1: soldered within 168 hours of unpacking, otherwise baked), and the remark has no sentence on it. What the order relies on is JLCPCB's own handling (its help article "Moisture Sensitivity Level (MSL) for Electronic Parts", updated 2026-09-09: such parts stored dry, every batch's exposure time tracked, parts over their limit dried again) and revision 1.0's two modules, soldered on an order with the baking at No (pre-order check, delta run, 2026-12-13).
++**Not waited for: the reflow profile and the drying** (Norman, 2026-12-13; [`../decisions.md`](../decisions.md), "Revision 2.0: JLCPCB's reflow profile and drying taken as they are"). The remark names the peak at U6 and U7 (until 25 December also the time above 220 °C and the cooling rate, for which the form has no room), but the order does not wait for JLCPCB's answers to them (approving the production does wait since 25 December, see the [message](#revision-20) and its stop, because drying concerns U7 and U12 too): revision 1.0's order was placed with JLCPCB's reflow-profile warning accepted, and the sensors it concerns came out working (Norman: "both sensors turned out fine"). That order's page lists Standard PCBA, solder paste "High temp.", "Nitrogen reflow soldering: No", "Bake Components: No" and "Special stencil: No" (read 2026-12-13): order the same way, and leave the baking at No if the form offers it. The setting covers the module as well: Espressif rates U4 MSL 3 (module datasheet 1.4, 12.1: soldered within 168 hours of unpacking, otherwise baked), and the remark has no sentence on it. What the order relies on is JLCPCB's own handling (its help article "Moisture Sensitivity Level (MSL) for Electronic Parts", updated 2026-09-09: such parts stored dry, every batch's exposure time tracked, parts over their limit dried again) and revision 1.0's two modules, soldered on an order with the baking at No (pre-order check, delta run, 2026-12-13).
+ 
+ **On 2026-12-10** (JLCPCB's parts API, the review's table in [`reviews/REVIEW-2026-12-10.md`](reviews/REVIEW-2026-12-10.md)): all 42 lines orderable except the SCD41 (C3659294: 236 in stock, none orderable, "Pre-order"); C3659362 269 in stock, 74 orderable. The lowest of the rest: J5 970, SGP41 1,206, SHT45 1,732, U1 3,272 (C2969755, since 2026-12-10: C7519 was offered only as a pre-order of 67), the module 3,127. Parts for five boards 253.23 USD at JLCPCB's prices for those quantities, before the assembly fees.
+ 
+@@ -296,7 +297,7 @@ the evidence for the [unpowered checks](rev-2.0-unpowered.md). Send the followin
+ request alongside the assembly remark during authorized supplier review.
+ 
+ - For both serials, provide the actual feeder or reel loading records for U2,
+-  R3, R4, R18, R42 and R43 tied to the placements and production lot.
++  R3, R4, R18, R22, R42, R43, R53 and C50 tied to the placements and production lot.
+ - For each board, show the input switch (U15) in one legible joint record
+   covering both rows and both sides of central pins 5 and 6. Include the
+   corners, joints on 2, 3, 7 and 8, clearance from 3 to 5 and the other
+@@ -325,9 +326,9 @@ first-power clearance is in place.
+   - The numbers may have gaps: JLCPCB makes spare boards and does not ship them all.
+   - **One sequence across all orders and revisions** (2026-12-09, Norman): no revision in the prefix. A reorder starts again at its original value (JLCPCB's help page "How to mark on PCB"): set the starting value of every later order, or of a reorder in "Edit Order" in the cart, above the highest number of the boards received before, with room for the gaps.
+   - "Remove Mark" (no marking at all) would also be free on two layers; with neither option, the order number goes on the rails or anywhere on the board.
+-- **PCB remark** (replaces revision 1.0's; "the remark" in the notes below means the two short remarks together with the order notes):
++- **PCB remark** (at most 200 characters; replaces revision 1.0's). "The remark" in the notes below means these two short remarks, in the older notes the long ones before them:
+ 
+-  > Rails on long edges only, mouse bites, NO V-cut. Tabs only within (mm from left): top 7-24,40-48,78-97; bottom 18-26,57-68,85-92,103-109 (1 tab must). Mask as drawn. 0.5mm hole NPTH. See PDF at PCBA
++  > Rails on long edges only, NO V-cut. Mouse-bite tabs only at (mm from U4 end) top 7-24,40-48,78-97; bottom 18-26,57-68,85-92,103-109 (1 tab must), holes max 0.4mm in. Notch stays open. Mask as drawn.
+ 
+ Why, from JLCPCB's pages as read on 2026-12-04 (sources in the pre-order check):
+ 
+@@ -352,7 +353,9 @@ Why, from JLCPCB's pages as read on 2026-12-04 (sources in the pre-order check):
+   - Rails on the two long edges, no V-cut, no rail on a short edge. Tooling holes and fiducials are there, only in the rails, none on the board: the form says that JLCPCB adds them by default when the design has none, its mouse-bite guide leaves them to the customer when a panel is only described. JLCPCB's panels are at least 70 mm wide, so the rails may be wider than usual. That is fine.
+   - No tab in any of the 9 stretches outside the seven of the PCB remark: top 0–7, 24–40, 48–78, 97–127 mm; bottom 0–18, 26–57, 68–85, 92–103, 109–127 mm. Ask to move any tab that stands there. One tab at 103–109 mm of the bottom edge. Measure every tab: at least 5 mm long ([JLCPCB's minimum](https://jlcpcb.com/capabilities/Capabilities) with mouse bites) and wholly inside its stretch. By its [mouse-bite guide](https://jlcpcb.com/blog/mouse-bite-panelization-guide) JLCPCB adjusts the positions of a panel that is only described in words or a drawing. This look at the production file is what protects the capacitors, not the remark.
+   - No hole edge more than 0.40 mm inside the outline, at least 0.30 mm from copper.
+-  - The notch under the antenna at U4's end is open: no bridge, tab or rail in it (PDF, part 1, item 5).
++  - The notch under the antenna at U4's end is open: 6.3 × 20.0 mm, 7 to 27 mm from the top edge, inner corners round (R 1.0 mm), no bridge, tab or rail in it.
++  - The two closed slots and the cut round the humidity sensor (U5) are 1.5 mm wide and drawn with round inner corners (R 0.75 mm, since 25 December). None is filled, bridged or missing.
++  - The 0.5 mm hole under the microphone (U11) is not plated. The four copper rings at J1's shell legs are still 0.20 mm wide.
+ - Verify routed tabs outside the excluded stretches. Check the mask against the approved films and remark, including one 2.30 mm square at U8, dams between J5 contacts, and the intentional 1:1 exceptions at U1.3 and U3.2 (on the set of 23 December also C6.1). The current U2 and U15 artwork has 0.025 mm expansion and 0.15 mm dams; the extra exposed ground at U2 pins 1 and 4 is a check at order (process check, [register](rev-2.0-system.md)). Expansion as drawn, per side: 0.05 mm on chip resistors and capacitors, D1 to D5, F1, L1, L2, Q1, the 24 contacts of J5, U1, U3, U5, U7 and U11 to U14; 0.025 mm at U2 and U15; 0.07 mm at U16; 0.10 mm at D6 and U6; none at J1, SW1, SW2, U4 and J5's two anchors. Stop if the 0.15 mm dams at U15 are lost or any opening is resized. Check the readable serial number and prefix in the 2 × 10 mm rear field on the qrb layer.
+ 
+ #### Supported rail removal
+@@ -365,16 +368,27 @@ Why, from JLCPCB's pages as read on 2026-12-04 (sources in the pre-order check):
+ - Standard, top side, **2 of 5**, "Confirm parts placement" with "do not confirm automatically".
+ - **Stencil thickness 0.10 mm** for assembly. Confirm availability, cost and actual cuts before commitment.
+ - **U7 paste.** [Sensirion’s SGP41 datasheet, §5.4](https://sensirion.com/media/documents/5FE8673C/61E96F50/Sensirion_Gas_Sensors_Datasheet_SGP41.pdf#page=19) recommends no-clean Type 3 paste under IPC J-STD-005A. [JLCPCB’s assembly terms, §4.3](https://jlcpcb.com/help/article/terms-and-conditions-of-jlcpcb-assembly-service) specify no-clean paste. If a paste specification is supplied for the line, check the powder grade against Type 3 and record any difference. The grade is otherwise unknown. This adds no hold to the order.
+-- **Assembly remark**, with the order notes attached. The previous open joints involved a BMP580 on Rev 1.0. Specify the current BMP581 and its [clearance requirements](#pressure-sensor-clearance).
++- **Assembly remark** (at most 500 characters, nothing attached). The previous open joints involved a BMP580 on Rev 1.0. Specify the current BMP581 and its [clearance requirements](#pressure-sensor-clearance).
+ 
+-  > Attached PDF is part of this order: follow it or ask us before production. No washing. Stencil 0.10 mm, openings of J1 U6 U7 U8 U11 U13 U14 U15 exactly as our paste layer. ONE reflow pass, U6/U7 max 245 C. X-ray U6 U7 U8 U11 on every board; no rework of these, ask us. Do not open J5 latch. J1 flat, solder on all 4 legs; ask before hand soldering. U1/U3: orientation as in PDF, not by rotation number. J6 stays empty. Pack in metallised ESD bags, no foam, no tape, no vacuum.
++  > Open sensors: no washing, cleaning or coating; no air on U6/U11. Do not bake U6/U7. Stencil 0.10 mm, openings of all ICs, J1, J5, D1 exactly as our paste layer. ONE reflow pass, U6/U7 max 245 C. X-ray U6 U7 U8 U11 on every board; NO rework of these, ask us. Pick them as their makers require. J1 flat, solder on all 4 shell legs; ask before hand soldering. U1: single pin points to J1. U3: side with 3 pins points to top edge. Parts near edges/slots intended. Metallised ESD bags, no foam or tape.
+ 
+ - No board cleaning, no conformal coating. Disable substitutions and stop on any missing or changed part. The following historical screening criteria do not authorize a substitute. No substitutes for the sensors, the regulators, the module, J1, J5, SW1, SW2, D1, L2, F1, U1, U13 or U14 (their lands, pin order or current-limit law fit these parts only), and none on any other line unless it meets the part's limits (pre-order check of 2026-12-12, blind BOM review; the list widened and the capacitors' rule made one statement by its final review): Q1 at least 30 V, Vgs(th) at most 1.5 V and Rds(on) at most 400 mΩ, D2 to D4 at least 30 V, at least 0.5 A and a forward voltage of at most 430 mV at 0.5 A (Good Display's specification, page 29; JLCPCB's best-stocked MBR0530 alternative, LRC LMBR0530T1G, C18863, has 450 mV and does not qualify), L1 only an inductor of TI's recommended LC combinations for the TPS62932 at 1.2 MHz, the capacitors only with the same value, size and dielectric and no lower voltage rating than the part in the BOM (C4, C9, C17 to C24, C26 to C28 are 50 V parts, C25 a 25 V part), the resistors only with the same value, size and tolerance (until 2026-12-14 this line still named U10, R31, C29 and the TPS62A01 of the board before the DevKit-style USB input: [`rev-2.0-review-2026-12-14.md`](rev-2.0-review-2026-12-14.md)). JLCPCB does not pick a substitute by itself: it places only the parts selected in the order's matching list, and a part that runs short is left off the board and refunded ("Component Matching Guidelines for PCBA Orders" and its assembly terms, 4.1; read 2026-12-12), so this rule is for whoever ticks another part there.
+ - Before selecting any permitted substitute, check its exact manufacturer part number against the board’s pinout, land pattern, mask, paste, placement and case clearance. Verify ratings across operating conditions and tolerances, including effective capacitance at the applied DC bias and Q1’s maximum on-resistance at the available gate drive. Keep the original part if any of these checks is missing. No substitution is approved by these screening criteria. Review any change against the frozen files and repeat affected engineering checks before accepting it.
+ - Accept the standard profile warning for the specified current U6 and U7 under the [13 December decision](../decisions.md#revision-20-jlcpcbs-reflow-profile-and-drying-taken-as-they-are). Stop on contrary evidence or a changed process.
+ 
+   **Meaning of the profile warning.** Retain the agreed standard process and apply the limits in the remark. The actual SCD4x datasheet v1.7 p26 Table 41 requires average rise <3 °C/s, peak ≤245 °C including the cap, peak duration <30 s, time above 220 °C <60 s and cooling magnitude <4 °C/s above 220 °C. The accepted warning and standard moisture handling apply within the recorded scope. No new profile record is required. Reopen on a different article or specific evidence of a violation. Support the board when separating the routed tabs. Avoid bending the sensor island.
+-- **The form's limits.** JLCPCB's order page takes 200 characters as PCB remark and 500 as assembly remark, and up to three files of 10 MB with the assembly remark (read in the page's script on 25 December 2026). Until then this page said that no limit was published, and the remarks had grown to 2,399 and 4,229 characters: the form would have cut them, and most rules for the sensors with them. Everything longer now stands in the **[order notes](../../hardware/rev-2.0/fab/climasense-2.0-order-notes.pdf)**. `python hardware/rev-2.0/tools/gen_order_notes.py` writes them from the board, the placement file and the list of tab stretches above, and stops if a remark is too long or the PCB remark does not name exactly these stretches. Run it again after a change to any of them, and freeze the PDF with the order files. The former long remarks: `git show f6cc6ee:docs/hardware/ordering.md`.
++- **The form's limits.** JLCPCB's order page takes 200 characters as PCB remark and 500 as assembly remark (read in the page's script on 25 December 2026). **Both remarks have to stand by themselves: Norman sends no PDF with the order** ([decision](../decisions.md#rev-20-order-remarks-without-a-pdf-on-25-december-2026)). `python hardware/rev-2.0/tools/check_order_remarks.py` checks their length and that the PCB remark names exactly the tab stretches of the list above. Run it after every change to either. Earlier versions: the long remarks of up to 4,229 characters, `git show f6cc6ee:docs/hardware/ordering.md`; the two-page PDF of 25 December, `git show aa674ed:hardware/rev-2.0/fab/climasense-2.0-order-notes.pdf`.
++
++**What the remarks no longer say, and who covers it** (25 December 2026). The reasons further below were written for the longer versions; they still give the makers' sources.
++
++| Left out | Covered by |
++| --- | --- |
++| Tooling holes and fiducials only in the rails, the 0.5 mm hole under U11 unplated, the narrow copper rings at J1's legs, the slots, single mask openings (U8, U2, U15) | the [list for the production file](#board-options); the PCB remark says "Mask as drawn" |
++| Pictures of U1 and U3 | one sentence each in the assembly remark, the table of the [placement preview](#placement-preview-what-is-new) |
++| Heating and cooling rates, time above 220 °C, no wave or vapour phase | "ONE reflow pass", JLCPCB's standard profile as [accepted on 13 December](../decisions.md#revision-20-jlcpcbs-reflow-profile-and-drying-taken-as-they-are) |
++| Nozzles, forces and pick points of U6, U7, U8 and U11 | "Pick them as their makers require"; the figures stand below, in case JLCPCB asks |
++| J5's lock, J6 empty, U12's drying, bags without polyethylene, no vacuum | the message for the order chat |
++| When the X-ray of the microphone passes: solder ring closed all round, hole free, five small pads soldered, nothing bridged | whoever reads the pictures on receipt |
+ 
+ Why the rework, nozzle and packaging sentences (2026-12-09, risk review, BOM pass): the X-ray the remark asks for invites a rework when it finds a fault, and the makers of three sensors forbid or advise against it. Sensirion's SCD4x datasheet (1.7, section 4.5): no extra flux, no second reflow; Sensirion's SGPxx handling instructions (1.2, November 2020): no manual soldering, a nozzle opening over 2 mm that stays off the sensor's centre 1.5 mm, at most 4 N when placing; Bosch's BMP5xy handling instructions (BST-BMP5xy-HS000-00): "Re-work is generally not recommended", a low-stress nozzle, a rubber collet, at most 5 N. A report lets us decide per board. Packaging: Sensirion's SGPxx instructions say not to use antistatic polyethylene bags ("light blue, pink or rose color") and to be careful with bubble foil and foam, its SHTxx instructions (9, June 2025) name metal-in shielding bags, paper or cardboard instead; such plastics outgas and offset the humidity and gas sensors. The SHT45 is left out of the rework sentence: Sensirion allows a rework of up to five seconds at 350 °C.
+ 
+@@ -392,6 +406,8 @@ Why the remark's sentence on U3 and U1 (pre-order check of 2026-12-12; a claim v
+ 
+ Why that sentence was rewritten on 2026-12-22 (pre-order check, three reviewers): "where the rotation disagrees, the pads and the triangle are right" could prompt a needless turn. The physical description says what is right and asks for a question instead. U15 joined the aperture list because a solder bridge between its centre pins 5 and 6 bypasses the input switch and TI's example prints two windows on each; the two packing prohibitions are Sensirion's (SCD4x handling instructions 2.0, pages 2 and 3).
+ 
++Why the remark names all ICs, both connectors and D1 (25 December 2026, pre-order check, F508): by its [stencil standard](https://jlcpcb.com/help/article/opening-process-standard-of-stencil) JLCPCB reshapes the opening of every part the order does not name, unless a remark asks for "apertures exactly the same as your paste layer". Until then the remark named eight parts, and U2, U3, U4, U5, U12, U16, Q1, D1 and J5 would have got JLCPCB's own openings (U5 a longer one, U2 and U4 narrower ones). The chip parts stay out of the list: there JLCPCB's shapes help against solder beads. No air on U6, because Sensirion's SCD4x handling instructions (2.0, page 3) keep "strong air blasts" off its membrane (F509). "Parts near edges/slots intended", because JLCPCB's assembly terms (2.3) want 2.5 mm from a part's body to an edge; six parts at the slots, the notch and the sensors' short edge stand closer on purpose (F464, point 4 of the message). On the long edges the rails give the distance.
++
+ Why J1 has its own stencil openings (Norman, 23 December 2026, [decision](../decisions.md#rev-20-usb-socket-stencil-openings-on-23-december-2026)): JLCPCB's English stencil standard does not cut openings that the paste layer lacks, JLC's staff say they usually add them, so ours are drawn. They replace the hand step asked for on 22 December. That check's estimate still stands: a full slot needs roughly 1 mm³ of solder. Ours give about 0.15 mm³ each (0.30 and 0.28 mm³ of paste, half of it metal), an estimated 10 to 14 % of the free slot, so the remark says that partial fill is accepted and wetting is not optional. The solder is meant to join each leg to the land and the upper slot wall. No source gives a strength for that. Hence the inspection here, the look at [all four slots](rev-2.0-bring-up.md) before the first plug, and hand soldering by JLCPCB only as a repair.
+ 
+ Why vapour-phase soldering is ruled out for U5, U6, U7 and U8 as well (pre-order check of 2026-12-12, blind BOM review; U8 added by its second red team): Sensirion's documents do so for each of its three (SCD4x datasheet, section 4.5: "not compatible with vapor phase reflow soldering"; SGP41 datasheet, section 5.4; SHTxx handling instructions of 06/2025, footnote 5), Bosch's for the BMP581 (BST-BMP5xy-HS000, section 3.2: "Vapor Phase soldering is not recommended due to liquids in the soldering process possibly damaging the sensor"), and the remark named it for U11 alone. JLCPCB's published profiles are for a reflow oven, so the words change nothing there; they make the remark say what the makers say.
+@@ -451,7 +467,7 @@ Historical comparison only. The 15 December closing run checked 86 placements ag
+ 
+ ### In the Gerber viewer
+ 
+-- The outline with two closed slots, the cut round the SHT45 tongue and the notch under the antenna: 6.3 × 20 mm in the short edge at U4's end, 7 to 27 mm from the top edge, inner corners round.
++- The outline with two closed slots with round ends, the cut round the SHT45 tongue with round inner corners, and the notch under the antenna: 6.3 × 20 mm in the short edge at U4's end, 7 to 27 mm from the top edge, inner corners round.
+ - Exactly 37 round test pads open on the back (TP1–TP22 and TP24–TP38, with TP23 removed; 32 on the frozen set of 24 December, without TP34 to TP38; 30 on the set of 23 December, without TP32 and TP33 too), plus holes; no via open on the front; no paste on the test pads.
+ - On the back silkscreen, top right of the back view: the solid 2 × 10 mm field for the serial number. "Up" and the board's name stand at the other end, on the sensor island.
+ - Paste layer: one opening at each of J1's four shell legs, 1.00 × 3.00 mm at the rear pair and 1.525 × 1.85 mm at the front pair.
+diff --git a/docs/hardware/rev-2.0-bring-up.md b/docs/hardware/rev-2.0-bring-up.md
+index 79df650..9098f71 100644
+--- a/docs/hardware/rev-2.0-bring-up.md
++++ b/docs/hardware/rev-2.0-bring-up.md
+@@ -1,15 +1,15 @@
+ # Bringing up revision 2.0
+ 
+-**For the board on `main` since 25 December 2026**, with the [input current reading](../decisions.md#rev-20-input-current-reading-and-cut-off-on-25-december-2026). It is not cleared for order yet ([status](current-status.md)). The [cleared board of 24 December](rev-2.0-preorder-check-2026-12-24.md) has no notch under the antenna, no TP34 to TP38 and six older pad names, and differs at R22, R42, C43, C49 and C50: for a board built from its files use this page as of `git show 734f843:docs/hardware/rev-2.0-bring-up.md`. **Read first:** a few places on this page still need the [corrections of 25 December](rev-2.0-preorder-check-2026-12-24.md#corrections-to-the-instructions). Where they differ, the corrections count. For a board built from the replaced order files of 23 December use this page and the checklist of that state (`git show 90dc279:docs/hardware/rev-2.0-bring-up.md`): that board has another bypass diode (D6), with stricter heat rules. No board has been built or tested, and no review clears a board for power. Start with the [unpowered checklist](rev-2.0-unpowered.md) for both assembled prototypes. Then [step 3](#board-1-step-by-step) clears one board at a time. Units run [supervised only](#before-unattended-use) until its list is met. See also the [bounded prototype tests](rev-2.0-preorder-evidence-2026-12-15.md#bounded-checks-after-design-clearance). The first-power conditions must match the hardware and firmware actually cleared. A multimeter and diagnostic logs cannot exclude transients or prove damage limits.
++**For the board on `main` since 25 December 2026**, with the [input current reading](../decisions.md#rev-20-input-current-reading-and-cut-off-on-25-december-2026). It is not cleared for order yet ([status](current-status.md)). The [cleared board of 24 December](rev-2.0-preorder-check-2026-12-24.md) has no notch under the antenna, no TP34 to TP38 and six older pad names, and differs at R22, R42, C43, C49 and C50: for a board built from its files use this page as of `git show 734f843:docs/hardware/rev-2.0-bring-up.md`. For a board built from the replaced order files of 23 December use this page and the checklist of that state (`git show 90dc279:docs/hardware/rev-2.0-bring-up.md`): that board has another bypass diode (D6), with stricter heat rules. No board has been built or tested, and no review clears a board for power. Start with the [unpowered checklist](rev-2.0-unpowered.md) for both assembled prototypes. Then [step 3](#board-1-step-by-step) clears one board at a time. Units run [supervised only](#before-unattended-use) until its list is met. See also the [bounded prototype tests](rev-2.0-preorder-evidence-2026-12-15.md#bounded-checks-after-design-clearance). The first-power conditions must match the hardware and firmware actually cleared. A multimeter and diagnostic logs cannot exclude transients or prove damage limits.
+ 
+-Before fitting the display, check the [contact limits](rev-2.0-system.md#display-cable-fit) and [ribbon fit](rev-2.0-system.md#display-ribbon-mechanics--17-december-7b669a5). A cable that slides in does not establish reliable contact. Use only the [accepted pair](../decisions.md#rev-20-display-cable-acceptance-on-15-december-2026). Stop on binding or damage. Never close the lock empty. Check that both side buttons return freely when closing the case. Verify both with power disconnected and the board in the front shell, before the back shell covers the test pads, while a second person presses the button: both in ohms with the red probe on the pad and the black on TP4. BOOT at TP36: near 0 Ω pressed, about 10 kΩ released. RESET at TP33: about 330 Ω pressed, about 10 kΩ released (R53 stands in the line; a continuity beeper stays silent). Stop on preload or a missed press.
++Before fitting the display, check the [contact limits](rev-2.0-system.md#display-cable-fit) and [ribbon fit](rev-2.0-system.md#display-ribbon-mechanics--17-december-7b669a5). A cable that slides in does not establish reliable contact. Use only the [accepted pair](../decisions.md#rev-20-display-cable-acceptance-on-15-december-2026). Stop on binding or damage. Never close the lock empty. Check that both side buttons return freely when closing the case. Verify both with power disconnected and the board in the front shell, before the back shell covers the test pads, while a second person presses the button: both in ohms with the red probe on the pad and the black on TP4. BOOT at TP36: near 0 Ω pressed, about 10 kΩ released. RESET at TP33: about 750 Ω pressed, about 10 kΩ released (R53 stands in the line; a continuity beeper stays silent). Stop on preload or a missed press.
+ 
+ After separate first-power clearance only, record the USB classification in each plug orientation. Power down the approved source before reversing the plug. Check for inconsistent readings and power faults. If shutdown of the display is uncertain, disconnect power. Software cannot remove the display supply. Do not deliberately interrupt a live connector, apply reversed power, inject a short or connect the radar for an incorrect-configuration trial. The one defined exception is the trip test of the display fuse (F1) in the [fuse tests](#display-fuse-tests), exactly as written there.
+ 
+ What is different from revision 1.0:
+ 
+ - **Radar configuration.** Before fitting either module, clear **No radar installed** on a 3 A USB-C supply, verify `no_radar:false` after restart and disconnect power. Use 3 A USB-C or an admitted dedicated USB-A charger rated at least 5 V / 2 A with radar. With J6 empty, check that 1.5 A USB-C starts in setup only until confirmed empty. Verify live refresh after confirmation and refusal of a 5 V radar enable command. Never test an incorrect declaration with radar fitted.
+-- **USB operating limits.** Use an awake computer only for active programming. Disconnect after flashing and before sleep. For operation use a dedicated fixed-output charger rated for the board configuration. Avoid multiport chargers that redistribute power. See the [accepted risks](../decisions.md#rev-20-usb-suspend-and-downgrade-risks-on-2026-12-15).
++- **USB operating limits.** Use an awake computer only for active programming, at one of its own ports: behind a hub without its own supply the voltage can be too low for the board to start. Disconnect after flashing and before sleep. For operation use a dedicated fixed-output charger rated for the board configuration. Avoid multiport chargers that redistribute power. See the [accepted risks](../decisions.md#rev-20-usb-suspend-and-downgrade-risks-on-2026-12-15).
+ - **USB-A handling.** For a cleared board, connect the cable with the dedicated charger unpowered, then power the charger. Leave the cable in place through outages. Before moving to another supply or computer, clear the [dedicated charger override](../../firmware/README.md) on the rated charger and confirm the saved setting is off. A restricted restart can lose MQTT. If uncertain, do not transfer. Prefer USB-C for programming. Live USB-A insertion is an [accepted risk](../decisions.md#rev-20-usb-a-connection-risk-accepted-on-2026-12-15), never a required test.
+ - **Enable states.** With the pins floating at cold start, R21 holds the sensor regulator (U3, TP3) and 3.3 V radar switch (U14, J6.8) off. The 5 V radar switch (U13, TP28) has its own control. The [supply split](rev-2.0-sensor-supply.md) leaves the two 3.3 V outputs under one enable. A CPU restart alone does not establish that the sensors lost power. Do not press RESET on a board that is hot to the touch, not even briefly. Unplug it and let it cool first: the bypass diode D6 leaks with heat and can lift the 3.3 V rail while the module draws nothing, for as long as the button is held. **First closed run of each unit:** after an hour of steady running read `chip_temperature_c` (in the `/diag` message) and a separate room thermometer. At most 15 °C above the room is good. If it is more, unplug the unit, let it cool and have it reviewed. Until that reading is good, let a warm closed unit cool down before you plug it in again or press RESET. A power cut needs no action and no special socket: Norman [accepted](../decisions.md#rev-20-warm-restart-accepted-for-the-supervised-tests-on-25-december-2026) the small risk of a warm restart for the supervised tests. If a unit does not come back after one, run no closed unit before the cause is known. Do the ten starts of the BOOT check with a unit that has not been running. At first power anything warm is a stop (step 3). Later a bare board on the bench may get warm. One too hot to keep a finger on is a fault sign: leave it unplugged and have the cause reviewed before it is powered again.
+ - **First firmware.** Reserve 0.20.0 for the first verified power-aware release. Check the actual tag and ensure every bootable OTA slot is compatible. Through 0.19.1 the pin map and admission policy are incompatible. Verify IO11 sensor data, IO7 clock and IO6 display BUSY in both images before flashing. Earlier maps can drive the display BUSY line and the radar pins incorrectly. USB flashing bypasses the update version guard. Require the signed image qualified with the cleared hardware, current-sense setting, load limits, gas heater timing and reset behaviour. No image is qualified here.
+@@ -35,7 +35,7 @@ What is different from revision 1.0:
+ 
+ Do steps 1 and 2 on **both assemblies** before considering step 3. Keep USB, display, radar and all power disconnected. All test pads are on the back. Use TP4 or TP13 for ground.
+ 
+-<a id="face-down"></a>**From step 3 on the board lies face down,** until the panel goes on. Everything measured with power on, and BOOT and RESET, can be reached from the back: solder no wire on the front for a test. Put the spacers on the front side of the corner holes (H1 to H4) and the M2 one at the small hole near the middle of the top edge (FH2). The tallest part is the CO₂ sensor (U6), 6.8 mm. Lay the board on a clean, insulating surface; nothing may touch the sensors. Press lightly with the probes, the board bends between the spacers. The front is still needed for steps 1 and 2 (no power), for the colours of the LED and for the display's plug.
++<a id="face-down"></a>**From step 3 on the board lies face down,** until the panel goes on. Everything measured with power on, and BOOT and RESET, can be reached from the back: solder no wire on the front for a test. Put the spacers on the front side of the corner holes (H1 to H4) and the M2 one at the small hole near the middle of the top edge (FH2). The tallest part is the CO₂ sensor (U6), 6.8 mm. Lay the board on a clean, insulating surface; nothing may touch the sensors. Press lightly with the probes, the board bends between the spacers. TP32 (`5V`) stands 1.9 mm from TP8 (`BSY`), an input of the processor module that takes 3.6 V at most: set the tip on TP32 before switching on, and never let it touch both. The front is still needed for steps 1 and 2 (no power), for the colours of the LED and for the display's plug.
+ 
+ **Names on the back.** Read the name on the board, not the place. The names follow [one rule](rev-2.0.md#test-pads) since 25 December, and six are new:
+ 
+@@ -50,12 +50,13 @@ Do steps 1 and 2 on **both assemblies** before considering step 3. Keep USB, dis
+ 
+ Five pads are new ([decision](../decisions.md#rev-20-test-pads-for-bring-up-from-the-back-on-25-december-2026)): TP34 `CUR` (the board's current), TP35 `CC` (what the USB source offers), TP36 `BOOT`, TP37 `SEN` (switches the sensors' supply on) and TP38 `PG` (the input switch lets the converter run).
+ 
+-TP33 to ground acts like the RESET button, TP36 to ground like BOOT. TP33 stands on the module's side of the 330 Ω resistor R53, the button and the supervisor (U16) on the other, net `RESET`. TP2 (`3V3`) and TP31 (`D3V`) are the two ends of the display fuse: TP2 stands left of the ribbon socket's back, 2.6 mm from its nearest pad (TP27), and TP31 11 mm away from it.
++TP33 to ground acts like the RESET button, TP36 to ground like BOOT. TP33 stands on the module's side of the 750 Ω resistor R53, the button and the supervisor (U16) on the other, net `RESET`. TP2 (`3V3`) and TP31 (`D3V`) are the two ends of the display fuse: TP2 stands left of the ribbon socket's back, 2.6 mm from its nearest pad (TP27), and TP31 11 mm away from it.
+ 
+ If either board suffers handling damage at any stage, disconnect power and stop both boards for review. Repeat unpowered screening and obtain clearance before reconnecting. With any fitted load, first confirm support, safe meter stimulus, access and expected paths with engineering as in step 10. Keep the original empty-board records.
+ 
+ 1. **Look,** with a magnifier and JLCPCB's X-ray pictures:
+    - pin 1 of U1, U2, U3, U8, U11, U13, U14 and U16 (the placement preview's list in [`ordering.md`](ordering.md)). At D1 check the cathode row against the [physical colour map](ordering.md#revision-20). The triangle indicates the blue cathode, Everlight Rev 8 pin 2.
++   - All five joints of the sensors' regulator (U3), above all the middle one of the three: solder joins lead and land. Otherwise no power.
+    - Look at both ends of the milled slots, also on the bare boards: one ends 0.30 mm from a track.
+    - Check all three joints of the reset supervisor (U16) and both ends of its bypass capacitor (C7). With USB down, pin 1 is upper right. Two leads face the buttons and the single lead faces C7. No reading finds an open joint here. (R53, upright left of U16, is measured in row F5 of the unpowered guide.)
+    - Check R3 and R4 (the buck converter's divider), R22 and R42 at the input switch U15 (board ID and current limit), C49 beside the LED and the two switch pull-downs for missing parts, lifted ends and bridges in the same pass. With USB down, R15 is vertical just left of the 5 V radar switch (U13). R21 is horizontal below processor contact 11, between R8 and C32.
+@@ -78,8 +79,8 @@ If either board suffers handling damage at any stage, disconnect power and stop
+    **A board is cleared for first power only when all of this is recorded for its serial number.** This text defines the clearance. It clears no board.
+ 
+    1. The board is from the order whose files passed the full pre-order review, as named in [current status](current-status.md), and nothing on it was changed or reworked.
+-   2. The supplier's [cold inspection records](ordering.md#cold-inspection-records) for this serial are complete, legible and tied to the board's identification. The feeder or reel records show the approved parts at U2, R3 (383 Ω, C852748), R4 (120 Ω, C852502), R18, R42 and R43. The joint records show everything the request lists: U15 with both rows, pins 5 and 6, the corners, pins 2, 3, 7 and 8 and the named gaps; both joints of R43 and C43; U2 pin 8; both terminations of L2; all 24 J5 tails; the four J1 shell legs; and the sensor X-rays. For the shell legs alone, your own clear view of all four leg fillets from the component side, before a cable is plugged in, counts as well: the fillet must join leg and land on each. A dry or doubtful leg means no plug. Record it in the sheet's J1 row with a photo named in Notes. For U2 pin 8 the record must show the lead on its land with solder and no bridge to pin 7. That such a picture cannot prove electrical contact is the accepted residual. A missing or unreadable picture is not. A missing or unclear record leaves the board uncleared.
+-   3. Steps 1 and 2 are done on **both** assemblies, and no suspect or unresolved item is open on either: an open finding on one board holds both. Every row of this serial's [reading sheet](rev-2.0-unpowered.csv) has a status. A measured row counts with both polarities recorded on the meter and range of the Setup rows. An inspection-only row (the Setup rows, F3) counts with its supporting record named in Notes. P4a counts with its one direction, the diode mode, that mode's test current and the meter recorded; without such a mode, or with a reading from 0.2 to 0.3 V, it counts as an inspection-only row, with the view of D6's stripe and two joints. P4b counts with its one direction; a reading from 0.1 to 0.3 kΩ stays open only for running that unit closed, not for first power. P6c without such a mode counts as an inspection-only row too, with the view of the stripes and joints of D2, D3 and D4, and decides about the panel only. S3 also counts in its form with one face at a time, with the view of contact 6's joint noted. Any other row that the meter or two hands cannot do stays unresolved, and the board uncleared, until the review of item 4 names the evidence that stands in for it. All rows count. For first power the review of item 4 states what each of these shows: P1 and P2 (no shorted rail or inlet capacitor), P3, P3a and P3b (U15 not bridged, its ramp network connected, no bridge to power-good), P4 in both polarities (no short from 5 V to 3.3 V, which is also the cold check for a bridged converter switch, and not the pattern of a turned D6) **with** the Setup row for D6's stripe, which decides that the bypass diode sits the right way round, P4a (that diode is soldered), P4b (it does not leak too much), P5 (no path from 5 V to the sensor rail), P6, P6a and P6b (the display transistor Q1 and its pump capacitor not shorted), F1 and F4 (the divider's links, no bridge from soft start to feedback), F2 (X, Y and Z, each read with red toward 3.3 V, fit 470 Ω and 150 Ω and not 100 Ω at R4, 560 Ω at R3 or swapped parts; the sheet has no pass band, so the review writes its calculation down) and F3 (item 2). These rows find what exists cold. A part that is sound cold and fails at power-up is found by none of them; that case rests on the design review of item 1.
++   2. The supplier's [cold inspection records](ordering.md#cold-inspection-records) for this serial are complete, legible and tied to the board's identification. The feeder or reel records show the approved parts at U2, R3 (383 Ω, C852748), R4 (120 Ω, C852502), R18, R22, R42, R43 and C50. The joint records show everything the request lists: U15 with both rows, pins 5 and 6, the corners, pins 2, 3, 7 and 8 and the named gaps; both joints of R43 and C43; U2 pin 8; both terminations of L2; all 24 J5 tails; the four J1 shell legs; and the sensor X-rays. For the shell legs alone, your own clear view of all four leg fillets from the component side, before a cable is plugged in, counts as well: the fillet must join leg and land on each. A dry or doubtful leg means no plug. Record it in the sheet's J1 row with a photo named in Notes. For U2 pin 8 the record must show the lead on its land with solder and no bridge to pin 7. That such a picture cannot prove electrical contact is the accepted residual. A missing or unreadable picture is not. A missing or unclear record leaves the board uncleared.
++   3. Steps 1 and 2 are done on **both** assemblies, and no suspect or unresolved item is open on either: an open finding on one board holds both. Every row of this serial's [reading sheet](rev-2.0-unpowered.csv) has a status. A measured row counts with both polarities recorded on the meter and range of the Setup rows. An inspection-only row (the Setup rows, F3) counts with its supporting record named in Notes. P4a counts with its one direction, the diode mode, that mode's test current and the meter recorded; without such a mode, or with a reading from 0.2 to 0.3 V, it counts as an inspection-only row, with the view of D6's stripe and two joints. P4b counts with its one direction; a reading from 0.1 to 0.3 kΩ stays open only for running that unit closed, not for first power. P6c without such a mode counts as an inspection-only row too, with the view of the stripes and joints of D2, D3 and D4, and decides about the panel only. S3 also counts in its form with one face at a time, with the view of contact 6's joint noted. Any other row that the meter or two hands cannot do stays unresolved, and the board uncleared, until the review of item 4 names the evidence that stands in for it. All rows count. For first power the review of item 4 states what each of these shows: P1 and P2 (no shorted rail or inlet capacitor), P3, P3a and P3b (U15 not bridged, its ramp network connected, no bridge to power-good), P4 in both polarities (no short from 5 V to 3.3 V, which is also the cold check for a bridged converter switch, and not the pattern of a turned D6) **with** the Setup row for D6's stripe, which decides that the bypass diode sits the right way round, P4a (that diode is soldered), P4b (it does not leak too much), P5 (no path from 5 V to the sensor rail), P6, P6a and P6b (the display transistor Q1 and its pump capacitor not shorted), F1 and F4 (the divider's links, no bridge from soft start to feedback), F2 (X, Y and Z, each read with red toward 3.3 V, fit 383 Ω and 120 Ω and not 100 Ω at R4, 560 Ω at R3 or swapped parts; the sheet has no pass band, so the review writes its calculation down) and F3 (item 2). These rows find what exists cold. A part that is sound cold and fails at power-up is found by none of them; that case rests on the design review of item 1.
+    4. A second, independent reading of the sheet and the supplier records finds nothing open: a read-only hardware review of exactly these records, with its result written into the results table for this serial. The person or session that filled in the sheet does not clear it. The second reader checks transcription and judgement; the second method is the supplier's record set against the meter readings.
+    5. No drop, bend, probe slip or other handling event on either board since its sheet was filled in. After one, both boards stop for review; repeat the unpowered screening the review names, then item 4.
+ 
+@@ -103,7 +104,7 @@ If either board suffers handling damage at any stage, disconnect power and stop
+    | --- | --- |
+    | TP1 | The charger's 5 V: 4.75 to 5.5 V on the bare board (vSafe5V of the USB Type-C specification). Outside it the source is not the intended one: stop. Under load, within the approved input range at the board. |
+    | TP2 | 3.30 to 3.41 V (about 3.35 V at nominal feedback; the band is the converter's reference limits from 0 to 85 °C with the fitted 0.1 % divider, 3.298 to 3.409 V, TI SLUSEA4D §8.5). See the [decision](../decisions.md#rev-20-main-33-v-rail-raised-to-335-v-on-25-december-2026). About 3.31 V in this place means the earlier 470 and 150 Ω: stop and compare the parts. A reading below 3.30 V leaves less than the calculated margin to the reset supervisor (U16): stop and review. A steady reading does not prove transient compliance. |
+-   | TP33, only to find a fault: the board does not show up on USB in step 5, or F5 gave no clear result | The same as TP2 with RESET released. Hold RESET: about 0.1 V, not 0, because R53 (330 Ω) and R6 (10 kΩ) divide the supply. **A second person presses RESET,** while the first holds both probes (TP33 and TP4). Still 3.3 V: R53, the button or its joints are open, or R6 is bridged, and the supervisor (U16) may not reach the module either: stop. Near 0 V with RESET released: C48 or the line is shorted, or R6 is open. About 0.1 V with RESET released: U16 or a stuck button holds the reset, and with TP2 in its band that is a fault. Stop, switch off and measure R53 top to ground: near 0 Ω is a stuck button or a shorted U16, about 11 kΩ points to U16 or its supply pin. |
++   | TP33, only to find a fault: the board does not show up on USB in step 5, or F5 gave no clear result | The same as TP2 with RESET released. Hold RESET: about 0.25 V, not 0, because R53 (750 Ω) and R6 (10 kΩ) divide the supply. **A second person presses RESET,** while the first holds both probes (TP33 and TP4). Still 3.3 V: R53, the button or its joints are open, or R6 is bridged, and the supervisor (U16) may not reach the module either: stop. Near 0 V with RESET released: C48 or the line is shorted, or R6 is open. About 0.25 V with RESET released: U16 or a stuck button holds the reset, and with TP2 in its band that is a fault. Stop, switch off and measure R53 top to ground: near 0 Ω is a stuck button or a shorted U16, about 11 kΩ points to U16 or its supply pin. |
+    | TP3 and J6.8 | Both near 0 V with no firmware |
+    | TP35 (`CC`) | What the source offers, as the firmware sorts it: 0.11 to 0.33 V default USB, 0.34 to 0.62 V 1.5 A, 0.63 to 1.08 V 3 A. Compare with the source and the log. A plausible voltage alone does not grant a current budget. |
+    | TP38 (`PG`), only to find a fault: TP32 has 5 V and TP2 has nothing. Not at first power: there step 3 applies | About 0.41 of TP32, so 2.0 to 2.1 V at 5 V: the input switch (U15) lets the converter (U2) run, and the fault is at U2 or behind it. Near 0 V: U15 holds the converter off, or R40 is open. Stop in both cases. |
+@@ -135,7 +136,7 @@ If either board suffers handling damage at any stage, disconnect power and stop
+ 8. **Wi-Fi, MQTT and update checks.** Use the usual provisioning procedure. Verify publishing and diagnostics. A firmware rollout needs separate authorization.
+    - **Radio and housing.** At the intended wall position compare MQTT delivery, reconnects and diagnostic `rssi_dbm` on the same access point with the enclosure off and on. Repeat with the microphone off and at 16 and 48 kHz. Stop on loss of the bare-board link. A housing-only loss calls for a fit or material change and retest. This checks the operating margin after prior [radio review](rev-2.0-preorder-evidence-2026-12-14.md#disposition-by-root-cause).
+    - **Sensor bus.** Check all five addresses and fresh values, cover and uncover the light sensor, then compare fixed and automatic ranges. Log sensor failures, recovery and restarts during radio and audio activity. Stop on a stuck shared bus or repeated errors. A clean run does not prove edge timing. Compare the pressure of both units side by side. Below about 200 m of altitude compare them with a nearby weather station too: the station's value is given for sea level, so take off about 0.12 hPa for each metre. Units more than 1 hPa apart, or both more than 2 hPa off the station: repeat on another day. If it stays, note it for the next revision, with stressed joints at U8 as one possible cause. Change nothing on the board.
+-   - **Microphone.** After electrical qualification, compare silence and a repeatable sound with and without the case at supported sample rates. Expect a clear response without constant readings, clipping or missing frames. On failure, disable capture and investigate the digital levels, clock and port. A log cannot establish limits on pin voltage.
++   - **Microphone.** After electrical qualification, compare silence and a repeatable sound with and without the case at supported sample rates. Expect a clear response without constant readings, clipping or missing frames: a quiet room reads about 30 to 45 dBA, speech clearly more, both units alike at 16 and at 48 kHz. On failure, disable capture and investigate the digital levels, clock and port. A log cannot establish limits on pin voltage.
+    - **Supply checks.** Once the first-power checks for the present buck have passed, use the source and cable qualified for the actual load and measure the running board with the multimeter. Check TP1 against TP4 for the source voltage, TP2 for the main 3.3 V and TP3 for the sensor 3.3 V. Check the spare radar output at J6.8 against J6.9. Stop on an unexpected rail, a reset loop or a missing sensor. Do not provoke plug interruptions. Qualify recovery at the desk before this test.
+    - **With J6 empty**, record a baseline of CO₂ readings, `scd41_failures_total`, other sensor errors, recovery messages and restarts while Wi-Fi sends data and the panel refreshes (repeat with step 9). Include the fastest supported periodic CO₂ mode and the usual 30 s mode. No new errors, missing readings, repeatable jumps with other loads or unexpected restarts are expected. No separate bench clearance of powered-off signal behaviour comes before this reading: the sensors are already unpowered at every start before admission. It rests on the qualified image of step 6, whose parking of the switched signals is tested on the host, and on the passed steps before it. The reading shows only that both outputs fall near 0 V and return. It cannot show the voltage on a signal pin of an unpowered part. With configuration over MQTT enabled, send `{"sensors":false}` on `<base>/<id>/set/rails`. Use one sender only, with no earlier command or reply pending. Confirm a clean subscription to the reply topic before sending. Use non-retained commands, one at a time. Wait for a fresh reply on `<base>/<id>/rails` with `result=applied` and `sensors=false`. Wait at least one second from that reply, then check TP3 and J6.8 near zero with TP2 still up. This interval cannot prove a full second below the reset threshold. Only then send `{"sensors":true}`, confirm a fresh applied reply with `sensors=true` and allow sensor initialization. Verify both outputs return, all sensors are detected and fresh readings resume. The SHT45 (U5) must answer after each of these cycles: the regulator (U3) is estimated to raise its supply at 24 to 29 V/ms, over Sensirion's 20 V/ms, which can reset the sensor but is not known to damage it. Stop on competing commands, a missing, duplicate, stale, ambiguous or failed reply, reconnect, unexpected voltage or restart. Repeat after a cold start and an ordinary reset. A meter or clean log cannot certify ripple or very short peaks.
+ 9. **Display.** Before the panel is fitted, do T2 to T4 of the [display fuse tests](#display-fuse-tests) below on this board, and T5 with the panel. First put a thin felt-pen mark on the back of the tail (the stiffener's side) 2.1 mm from its end: seated, the mark stands at J5's face, and about 3 to 5 mm of the stiffener stay outside. With power removed, support the glass and slide the stiff end squarely into J5. Check both edges for even seating and confirm the latch closes fully before lowering the panel. Stop if seating cannot be verified, the ribbon pulls or buckles, or the stiffener bends. Let the ribbon curve freely without pressing the bond or forming a crease. After power-up check orientation with asymmetric content, alternate light and dark images and verify clearing and refresh cadence. Look at the first full and partial refreshes for ghosting, uneven contrast or flicker: the VCOM capacitor (C24) went back to the maker's 1 µF on 22 December and has not been tried on this panel. If they show, the earlier 2.2 µF part (CL10A225KB8NNNC) fits the same land; it is not in the order. Stop on a stalled refresh or persistent afterimage. Do not probe the boost outputs. On a fault disconnect power. Retest with the panel disconnected only after engineering clears the fault path and source for that test. Unplugging J5 alone cannot isolate a shorted Q1.
+@@ -174,7 +175,9 @@ If either board suffers handling damage at any stage, disconnect power and stop
+        - b) The unit runs only from a supply whose maker states an output limit of at most 3 A at 5 V, and the heat test was run at 15 W.
+     5. With a panel: the display conditions above, and a decision by Norman on the display overvoltage path. A ribbon contact that opens at the gate supply could drive the display transistor (Q1) beyond its 30 V. That is plausible, not shown.
+     6. Last, one supervised day in the closed case at the place of use: no unexplained restart, `rssi_dbm` better than about -75, the case not clearly warm to the hand. After at least an hour of steady running, with the radar on if one is fitted, read `chip_temperature_c` (in the `/diag` message) and a separate thermometer in the same room, away from the unit. Record both. The chip stays at most 15 °C above the room, in a room of up to 35 °C. If it is hotter, keep the unit supervised and have it reviewed. The reason is the leakage of the bypass diode D6 at a warm restart ([margins](../research/rev-2.0-recovery.md#how-far-a-warm-restart-is-from-the-limit--25-december-2026)). Norman has [accepted](../decisions.md#rev-20-warm-restart-accepted-for-the-supervised-tests-on-25-december-2026) the small risk left for the supervised tests only. For unattended use Norman decides again, with these readings.
+-       - **Its own heat**, on the same day: leave the closed unit off for two hours, then note its temperature and the room thermometer right after switching on and again after two hours, with the radar on if one is fitted. What the unit rose more than the room is its own heat. Above about 0.5 K: correct it in the system that receives the MQTT values and recalculate the humidity there. The unit's own panel keeps showing the uncorrected value; the firmware has no setting for it yet.
++       - **Its own heat**, on the same day: leave the closed unit off for two hours, then note its temperature and the room thermometer right after switching on and again after two hours, with the radar on if one is fitted. What the unit rose more than the room is its own heat. Above about 0.5 K: correct it in the system that receives the MQTT values and recalculate the humidity there: humidity of the room = humidity of the unit × p(T of the unit) / p(T of the unit − own heat), with p(T) = exp(17.62 × T / (243.12 + T)) and T in °C. For more accuracy measure on two days and take the mean. The unit's own panel keeps showing the uncorrected value; the firmware has no setting for it yet.
++
++       - **With the LD2412,** the panel's limit: after two to three hours in the closed case, radar on, the air at the back of the panel is at most 15 °C warmer than the room (the panel takes 50 °C at most). It needs a thin temperature probe. Without one, a chip temperature at most 15 °C above the room passes as well; more than that decides nothing.
+ 
+     MQTT is not encrypted: anyone on the same network can switch the supplies or start a signed update. Consider that for the place of use.
+ 
+@@ -187,7 +190,7 @@ If either board suffers handling damage at any stage, disconnect power and stop
+     Repeat unpowered screening on the affected paths and on row P1 with red on TP1 and black on TP4 (ground), and on row P2: a shorted input capacitor shows only there. Keep the original empty-board checks and the [meter precautions](rev-2.0-unpowered.md#2--set-up-the-meter), including zero volts before each direction. Use the agreed fitted paths and limits. Never apply empty-board limits to a fitted module. For damage, an unexpected link, uncertain contact or any unclear result, keep both boards disconnected for review. The power restrictions and step 11 still apply.
+ 
+     - **LD2410S.** No radar command is needed. At J6.8 against J6.9 expect about 3.3 V within 3.0–3.6 V whenever the sensors are on. Repeat the powered sensor-rail checks from step 8, including the one-second off period, while publishing over Wi-Fi and refreshing the display. Compare with the baseline. When a radar reader is available, check reports for gaps, false detections in an empty room, missed movement and any recurring pattern at the CO₂ or refresh interval. The present firmware cannot verify radar reports.
+-    - **LD2412.** Use `{"radar":true}` and then `{"radar":false}` on the same topic. Check TP28 or J6.7 against J6.6 follows the 5 V switch. IO3 does not control J6.8. Repeat the loaded board checks.
++    - **LD2412.** Use `{"radar":true}` and then `{"radar":false}` on the same topic. Check TP28 or J6.7 against J6.6 follows the 5 V switch. With the radar running, TP32 to TP28 reads about 20 mV; above 100 mV stop: the switch (U13) limits or a joint is bad. IO3 does not control J6.8. Repeat the loaded board checks.
+     - **One hour of simultaneous loads**, supervised, with the module fitted (without one: the same with J6 empty): Wi-Fi, CO₂ in its 5 s mode, display refresh and radar together. Use a 3 A source. `sgp41_sht45_fallback_total` and the SHT45 failures in `/diag` must stay where they were after start-up: a count that grows with the CO₂ measurements means the current steps reset the humidity sensor (U5), which costs readings and needs a firmware retry or more capacitance there. Count dark boards and drops of `uptime_s` in `/diag` that no replug, RESET press, firmware update or full hour without network explains (the firmware restarts itself after that hour; not `/boot` messages: the broker replays the last one and a confirmed update sends a second). The reset supervisor (U16) reports the same restart cause as a replug, so only the count shows its trips. Any dark board or [latched U15](#fault-isolation) means stop. An unexplained restart means stop and review TP2.
+     - If a check fails, disconnect power and stop fitting modules. Compare with the recorded empty-board baseline on that supply first. Do not remove the soldered module for diagnosis. Obtain engineering clearance for the fault and source before a powered comparison with an empty board. The board 2 gate below still applies. Do not bridge the two supplies or add a capacitor by hand.
+ 
+@@ -202,7 +205,7 @@ The board change is described in the [decision](../decisions.md#rev-20-input-cur
+ **By wire, with today's firmware.** This answers the open question of the decision: does the input switch (U15) switch off, and does it stay off? Do it after step 7, when the log has shown revision 2.0, and twice on each unit: cold, and after about an hour of running.
+ 
+ 1. **Cut-off.** With the board running, hold one end of the 330 Ω resistor on TP2 (`3V3`), touch TP34 (`CUR`) with the other for about a second and lift both ends. It does what the firmware will do later by driving IO2 high. The board goes dark at once. Then TP32 (`5V`) is near 0 V and TP1 (`USB`) near 5 V.
+-2. **Does it stay off?** Leave the plug in for ten minutes. Pass: the board stays dark. TI's documents support it, but nobody has published a test with a processor on this pin ([sources](rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026)). If U15 does not switch off at all, stop: 3.9 kΩ for R22 is the fallback, after a review. **If it starts again by itself,** U15 does not latch on this path. Then the cut-off is only a pause, the firmware must find its record at the next start and keep all loads off, and the point under [before unattended use](#before-unattended-use) stays open until a review has judged that.
++2. **Does it stay off?** Leave the plug in for ten minutes. Pass: the board stays dark. TI's documents support it, but nobody has published a test with a processor on this pin ([sources](rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026)). The result holds for the load of that moment only: by calculation U15 may restart instead of staying off once the board draws more than about 1.6 A (0.9 A at worst). If U15 does not switch off at all, stop: 3.9 kΩ for R22 is the fallback, after a review. **If it starts again by itself,** U15 does not latch on this path. Then the cut-off is only a pause, the firmware must find its record at the next start and keep all loads off, and the point under [before unattended use](#before-unattended-use) stays open until a review has judged that.
+ 3. **Return.** Pull the plug for ten seconds and put it back: the board starts normally. Switching the charger off at the wall instead can take much longer, because its own capacitor feeds the board's input for a while.
+ 
+ - Never without the resistor: a slip onto ground would short the 3.3 V supply.
+@@ -211,10 +214,10 @@ The board change is described in the [decision](../decisions.md#rev-20-input-cur
+ 
+ A meter from TP34 to TP4 shows the board's current: 0.30 V per A, with today's firmware about 0.26 V per A, because it leaves a pull-down on this pin. TI gives no accuracy below 0.5 A, so a board at rest shows some tens of millivolts and no exact figure.
+ 
+-**With the firmware for it.** That firmware does not exist yet: reading IO2 after the board ID, a test command and a record of the last cut-off that survives without power.
++**With the firmware for it.** That firmware does not exist yet: reading IO2 after the board ID, a test command and a record of the last cut-off that survives without power. It may drive IO2 high only to cut off, never at start, and has to raise it over about 20 ms, not at once: in the calculation U15 then stays off at a high load too.
+ 
+ 1. **Reading.** With a USB power meter in the cable, compare its current with the reported one, both averaged over a minute: at rest, then with everything the board can run at once. Pass: within 0.1 A both times. Without a meter this step stays open: ask Norman first.
+-2. **Cut-off on command.** Send the test command. The same must happen as by wire, within a second, and the board must stay dark for ten minutes. After the plug was out it starts normally and reports the cut-off.
++2. **Cut-off on command.** Send the test command. The same must happen as by wire, within a second, and the board must stay dark for ten minutes. Do it at rest and again with everything the board can run at once; how a load near 1.7 A is added needs a review first. After the plug was out it starts normally and reports the cut-off.
+ 3. **Limit.** Set the limit in the firmware below the load of step 1 for this test. The cut-off follows by itself. Set it back and check that the one hour of simultaneous loads passes without one.
+ 
+ Never drive IO2 low and never connect TP34 to ground: that raises the limit of the input switch to 2.4 to 3.0 A.
+@@ -227,7 +230,7 @@ The controller's UART0 shares two display lines. With the panel unplugged, TP11
+ 
+ - **Input switch latched (U15).** Not at first power: there step 3 applies, with no TP1 reading and no second try. Later: TP1 near 5 V with TP2 and TP32 (protected 5 V) near 0 V, and the board comes back only after the plug was out: an overcurrent or overheating trip that stays latched. An undervoltage event by itself does not latch; the surge when the voltage returns is not proven to stay below the limit. During step 10's simultaneous loads (radar, Wi-Fi, CO₂ and display refresh on a 3 A source, one hour) and after each normal plugging of the cable, a dark board is checked for this. Note the count. Any latch in normal use: stop, no unattended use, engineering review of the current limit (R42) and the breaker timer (C50, 1 nF, 0.46 to 1.6 ms). Once firmware uses the [cut-off on IO2](#input-current-and-cut-off), a dark board can also be its doing: read its record first. Do not provoke it by wiggling the plug.
+ - Stop on a misoriented U1, suspect converter, missing board ID resistor (R22) or limit resistor (R42), shorted rail or stuck bus. Disconnect power, keep the other units untouched and compare with the drawings and assembly records. Arrange an engineering or supplier disposition. Do not bypass protection, inject power into TP2, cut tracks or bridge components.
+-- **Display fuse (F1).** A display that stopped updating with TP31 well below 3.3 V while the board still runs has a tripped fuse: disconnect power and find the cause before anything else; the fuse resets by itself when it cools and proves nothing by that. Replace F1 by hot air only, with nothing on top of it (Bourns: no hand soldering; excess solder may short the part). To run a board without it for diagnosis, lay a wire from TP2 to TP31 on the back, never solder across the part. Only C210355, marked "II".
++- **Display fuse (F1).** A display that stopped updating with TP31 clearly below TP2 (also near 0 V) while the board still runs has a tripped fuse: disconnect power and find the cause before anything else; the fuse resets by itself when it cools and proves nothing by that. Replace F1 by hot air only, with nothing on top of it (Bourns: no hand soldering; excess solder may short the part). To run a board without it for diagnosis, lay a wire from TP2 to TP31 on the back, never solder across the part. Only C210355, marked "II".
+ - **Display or radar fault.** Disconnect power and stop. Removing the ribbon does not isolate a shorted display switch (Q1). With J5 empty and R18 and Q1 intact, there is no normal boost drive. Expect a timeout before activation. With the display task and runtime active, three consecutive recoverable failures suspend updates. An uncertain shutdown suspends updates immediately until reset. Leave J6 empty as delivered. R15 holds `RADAR_EN` low only with IO3 undriven. The 5 V switch can be commanded on even with no module if power is reserved for radar.
+ - **Rework.** Preserve the approved handling and no-rework terms for the sensors and microphone. Do not assume a failed hidden joint is repairable. Record the fault before any supplier action.
+ 
+diff --git a/docs/hardware/rev-2.0-case.md b/docs/hardware/rev-2.0-case.md
+index 93356ce..2458bae 100644
+--- a/docs/hardware/rev-2.0-case.md
++++ b/docs/hardware/rev-2.0-case.md
+@@ -1,7 +1,5 @@
+ # Case for revision 2.0
+ 
+-**Read first:** a few places on this page still need the [corrections of 25 December](rev-2.0-preorder-check-2026-12-24.md#corrections-to-the-instructions). Where they differ, the corrections count.
+-
+ The [revision 1.0 case](rev-1.0-case.md), printed on 2026-12-04, carried over to the 2.0 board on 2026-12-04: the same shells, sensor chamber, vents, screws, hooks and keyholes, with what its first print taught, and the [case concept](rev-2.0.md#case-concept) for what the 2.0 board adds (the panel, the side-push buttons, the LED in the corner). **Not printed: no 2.0 board exists yet**, so nothing here has been tried against real parts. The panel's frame height is still open (review, finding 4); the case follows `FRAME_HEIGHT` in `gen_pcb.py`, 4.75 mm.
+ 
+ **Stretched for the radar on 2026-12-09** (["Radar"](#radar) below): the board is 127 mm long instead of 103, with the radar module J6 between the panel and the sensor chamber, and the case grows with it. The slot, the island, H3 and H4, the partition and everything of the sensor chamber lie 24 mm further right. **The island's x values in the sections below that describe its history (hood, wedge, microphone, island rests, the reviews) are those of the 103 mm board: add 24 mm for today's board.** `gen_case.py` carries today's.
+@@ -36,7 +34,7 @@ The sensor island of 2.0 is that of 1.0 moved 28 mm to the right (52 mm since th
+ | Lip | A 0.6 mm band under the plate round the window, 0.25 mm above the glass, over foam (0.3 mm, pressed to 0.25) on the three closed sides. Over the ledge on the tail's side, where the driver chip and the tail's bond are, there is no band and no foam: 0.85 mm of room (corrected 2026-12-12: 0.3 mm and 0.55 mm were the figures with the 7.5 mm front). The script sets the band from the panel's height |
+ | Skirt | 0.8 mm walls round the glass with 0.2 mm of room, from 0.3 mm above the panel's back up to the plate, on three sides; on the tail's side only at the corners, clear of the fold. They hold the panel across; the bracket carries it |
+ | Bracket | A 1.2 mm deck under the panel's back (rim 2.5 mm, two ribs across over the middle feet) on seven posts on the `FRAME_FEET` spots, at most 3.6 mm across and 0.3 mm inside each spot; 2.0 mm pins in FH1 and FH2. The room under the deck stays open from the bottom edge to the top edge. Ends 0.2 mm short of the glass's edge on the tail's side |
+-| BOOT / USER | The top tab is 4.0 mm wide between 0.6 mm slits. Both SKRTLBE010 switch tips project 0.15 mm with 0.15 mm nominal wall clearance. On the BOOT tab, 1.40 mm inner relief and a 0.40 mm outer rib below the button retain 1.0 mm wall thickness. The previous 0.29 mm adverse travel estimate becomes 0.29 − 0.07 + 0.56 × 0.40 = 0.444 mm versus 0.40 mm to ON. Check full travel and free return in the actual print, with no preload. Then switch the closed unit off and on ten times and count the dark starts. Do this with a unit that has not been running ([why](rev-2.0-bring-up.md), "Enable states"): on a dark start read TP2 before anything else. About 3.3 V points to download mode, so BOOT is held: trim or reprint the tab. About 0 V is a supply fault: stop, [fault isolation](rev-2.0-bring-up.md#fault-isolation). |
++| BOOT / USER | The top tab is 4.0 mm wide between 0.6 mm slits. Both SKRTLBE010 switch tips project 0.15 mm with 0.15 mm nominal wall clearance. On the BOOT tab, 1.40 mm inner relief and a 0.40 mm outer rib below the button retain 1.0 mm wall thickness. The previous 0.29 mm adverse travel estimate becomes 0.29 − 0.07 + 0.56 × 0.40 = 0.444 mm versus 0.40 mm to ON. Check full travel and free return in the actual print, with no preload. Then switch the closed unit off and on ten times and count the dark starts. Do this with a unit that has not been running ([why](rev-2.0-bring-up.md), "Enable states"): on a dark start check that the plug is fully in and try once more. If it stays dark, unplug the unit, let it cool and take off the back shell; the board stays in the front shell. Read both buttons without power as the [bring-up page](rev-2.0-bring-up.md) says in its second paragraph (TP36 and TP33). A held button: trim the BOOT tab, or take 0.3 mm off the wall at RESET, and read again. If both are free, start the bare board on the bench. If it stays dark, stop: [fault isolation](rev-2.0-bring-up.md#fault-isolation). If it starts, look for what the back shell presses. **One more check:** on a cold closed unit that has run for at least a minute on the 3 A USB-C charger and sends readings, hold BOOT firmly for 5 s. The setup portal opens; that is normal: close it with a short press. If the unit restarts instead, or opens no portal and stops sending, the wall presses RESET as well: take 0.3 mm off it, and do not use BOOT on that unit while it is warm. |
+ | RESET | A 1.6 mm pinhole through the top wall on the button's axis (z 1.7), for a paperclip; as on the 1.0 case, not the concept's 1.2 mm |
+ | LED | Left of the picture at 8.3 / 5.6, where the board's LED is (the script had 9.2 / 5.6, the LED's place of 2026-12-04, until the second pre-order check; there it stood 3.5 mm from the bezel's edge at the front face). As on the 1.0 case, no light pipe: a tube down to 0.45 mm above the LED, 0.4 mm of front to glow through, and a shroud round the LED's pads down to 0.2 mm above the board so its side light stays in the tube. Since 2026-12-08 the shroud has a cap from 0.8 to 1.2 mm: its inner corners lie 1.70 mm from the LED's axis, outside the tube's 1.40 mm, and left four small windows into the case (Norman); `check()` now fails if the shroud is open beside the tube. The tube is 2.8 mm across with a 1.8 mm channel (4.0 and 2.0 on 1.0), merging with the skirt 0.2 mm from the glass |
+ | Back posts | Six 3.0 mm posts behind the bracket's posts, 0.1 mm short of the board, at least 0.5 mm from every test pad, so that the panel's stack does not bend the board between H1 and the island |
+@@ -78,7 +76,7 @@ Then, for each unit. The final closing comes only when this board has passed ste
+ 2. Unplug USB. With the panel held open above the bracket, its tail into J5, lock closed; fold the panel down onto the deck. The fold bends once ([`rev-2.0.md`](rev-2.0.md#panel-tail-and-frame)). Copper tape on the deck, which Good Display asks for behind the panel, is not drawn.
+ 3. Front shell: tilt it, set its right end's hooks into the windows in the back shell's end wall, swing its left end down. The back shell's lip goes into the step inside the front shell's wall.
+ 4. Turn the case over. Two M3 × 8 screws from the back into H1 and H2. Hold the shells together so that the seam is as in the rests check. Turn each screw until its head touches, then at most a quarter turn more. If the seam stayed open in the rests check, stop when the head touches. Never pull a seam shut that stays open under finger pressure.
+-5. On the wall: screw heads 6 to 7 mm wide and at most 2.3 mm thick, shank at most 3.5 mm. The case slides on without pressing. A thicker head pushes the back plate against the sensor end of the board.
++5. On the wall: screw heads 6 to 7 mm wide and at most 2.3 mm thick, flat underneath (no countersunk screws), shank at most 3.5 mm. The underside of the head stands 1.6 to 1.7 mm from the wall. Measure it with the calipers' depth rod: wall to top of the head = thickness of the head plus 1.6 to 1.7 mm. The case slides on without pressing. A thicker head pushes the back plate against the sensor end of the board.
+ 
+ ## Desk easel
+ 
+@@ -159,7 +157,7 @@ The script's tables follow the board of 2026-12-07 (commit `3955173`): FH1 at 15
+ - **Light path to U12:** 4.6 mm (y) by about 4 mm (x), 6.4 mm tall, free of parts and bare copper: room for a light guide up to 3.4 mm across or the placement study's wedge. **The wedge drawn 2026-12-08** ("Light sensor" above).
+ - **Microphone funnel:** the port lies in the bottom wall's vent column at x 88.8 (112.8 since the radar); a corridor 2.0 mm wide free of any copper runs from the port to y 32.7, 4.0 mm free of bare copper to the edge (corrected 2026-12-12: on today's board the corridor is not free of copper, with a ground via at 112.8 / 32.1 and tracks on both layers, the I²S lines on the back at y 32.4 to 33.2; the widest copper-free path on the back is 1.36 mm, which matters only for a flat seal of the channel); the path is about 7 mm (quarter wave about 12 kHz). **Drawn 2026-12-08** ("Microphone" above).
+ - **FH1:** no metal screw head from the back: three of the lines to the island pass 1.4 mm from it under mask.
+-- **Partition fins** 0.6 mm (0.8 leaves no air in the worst case), and the rails' stubs: the order notes ask for the holes on the outline. File flush what stands out; the case leaves 0.3 mm.
++- **Partition fins** 0.6 mm (0.8 leaves no air in the worst case), and the rails' stubs: the PCB remark lets the holes reach at most 0.4 mm into the board. File flush what stands out; the case leaves 0.3 mm.
+ - **SCD41 under the grille:** 6.3 ± 0.5 mm under a 7.0 mm grille leaves 0.15 mm in the worst case; a front 7.8 mm above the board if the real part is tall.
+ - **USB-C:** the shell ends 0.40 ± 0.10 mm past the board edge; the largest USB-C grip fits the 13.0 × 7.2 mm opening with 0.33 mm each side.
+ 
+@@ -179,7 +177,7 @@ The case reviewer of the [third independent review](rev-2.0-preorder-check-2.md#
+ ## Not known until one is printed
+ 
+ - **The BOOT tab's nub.** The button's tip stands 0.12 to 0.32 mm past the board's edge (switch and routed edge together); the tab's inner face is 0.3 mm from the edge, 0.08 mm from the nominal tip. `NUB` in the script adds a nub of 0.1 or 0.2 mm on the tab; since the tab's lower end has 1.3 mm to the board's edge (2026-12-08) it should not be needed, and 0.2 would press the stem about 0.12 mm at rest. Try the tab on a printed piece of the top wall against a real board: the switch must click, and hold for the 3 s press that opens the setup portal.
+-- **For the next print:** the lower edge of the USB opening 0.6 mm lower (its upper edge stays) and the opening 13.4 mm wide, with the vents below it adapted; a recess of 0.3 mm opposite RESET; the grille closed over 8 × 8 mm above the pressure sensor (U8), because Bosch wants no direct light on its lid and about a quarter of the sky above it shows through. With today's files keep sun and lamps off the grille when the pressure matters. Nothing on the lid itself, no tape or glue inside the sensor chamber.
++- **Before the first print** (a change of the case model, a task of its own): the lower edge of the USB opening 0.6 mm lower (its upper edge stays) and the opening 13.4 mm wide, with the vents below it adapted; a recess of 0.45 mm opposite RESET, which clears the worst case of 0.73 mm above too; the gap at the buttons, given as 0.15 mm in one place of this page and as 0.08 mm in others, settled with the model; an opaque hood over the pressure sensor (U8) like the one at the SGP41: closed towards the grille, its walls down close to the board, air through a labyrinth, at least 0.1 mm above the lid. Bosch: the hole in the lid "shall not be exposed to direct light during operation". Closing the two slots above it is not enough, slanting light still comes through the neighbouring slots and the lower vents (pre-order check of 25 December, F512). With today's files keep sun and lamps off the grille when the pressure matters. Nothing on the lid itself, no tape or glue inside the sensor chamber.
+ - How hard the tab presses (estimated 2 to 3 N with the switch) and whether the 0.8 mm hinge lasts.
+ - The display window against a real panel, and whether the lip and skirt hold the glass without rattling.
+ - **The hood:** whether the light that still reaches the SGP41 (none straight since 2026-12-08: the side wall closed below 5.0 mm and the labyrinth wall; only what the walls scatter) is low enough, and whether it still gets enough air: the cold-light test with the end wall lit from the side, and a breath test.
+@@ -187,5 +185,5 @@ The case reviewer of the [third independent review](rev-2.0-preorder-check-2.md#
+ - **The microphone's channel:** its response, from a sweep or pink noise recorded against a reference, with and without the channel (two back shells), with a test firmware that reports band levels; and whether its rim lies on the board all round (a board at 1.44 mm leaves up to 0.16 mm).
+ - **The island's rests:** whether the island lies on the ledges and the hood's wall without force (the paper strips under [putting it together](#putting-it-together); a small gap is allowed), and whether one printed too long presses it down by more than the posts' 0.1 mm. The room over the SCD41 itself: a small ball of modelling clay on the sensor's top, the case closed and opened again, the squashed clay measured. And the SCD41's real height on the 1.0 boards (board to the sensor's top, with calipers), against Sensirion's 6.3 ± 0.5 mm.
+ - **The hooks:** print the right end of both shells first and fit them; with 0.2 mm the seam may stand open by up to that much at the right end if neither face sags.
+-- **The radar through the front** (2026-12-09): the range and the still-person detection of each module through the 0.9 mm plate at about 3 mm, against the module in the open; and against a 1.2 mm plate if the 0.9 mm shows no gain. If either falls short, the raised window of the research note ("The front over the radar") is the next step. And the modules' real heights and pin lengths.
++- **The radar through the front** (2026-12-09): the range and the still-person detection of each module through the 0.9 mm plate at about 3 mm, against the module in the open; and against a 1.2 mm plate if the 0.9 mm shows no gain. If either falls short, the raised window of the research note ("The front over the radar") is the next step: the front 2 to 4 mm further out over the radar. Do not raise the module itself, that shortens the distance the maker wants. And the modules' real heights and pin lengths.
+ - Everything the 1.0 case has not settled yet ([its list](rev-1.0-case.md#not-known-until-one-is-printed)): the M3 thread in the plastic, the hooks, the grille's bars, the LED through 0.4 mm of plastic.
+diff --git a/docs/hardware/rev-2.0-sensor-supply.md b/docs/hardware/rev-2.0-sensor-supply.md
+index 7d312c6..47faec1 100644
+--- a/docs/hardware/rev-2.0-sensor-supply.md
++++ b/docs/hardware/rev-2.0-sensor-supply.md
+@@ -8,6 +8,8 @@ The sensor regulator (U3, SGM2210-3.3) below the display fold keeps its own 3.3
+ 
+ Top view of the relevant area, drawn from the final board. Selected supply tracks on both layers, pads and courtyards are shown. The scale bar is 10 mm. Ground and control tracks are omitted. The two outputs share ground. C4 moved next to U3. The limit resistor pair moved 0.35 mm from the proposed position to make room for the pin 1 mark, and C41 is oriented vertically.
+ 
++**The figures here belong to 14 December.** They use a 3.3 V rail of 3.307 V. Since 25 December it is 3.353 V ([decision](../decisions.md#rev-20-main-33-v-rail-raised-to-335-v-on-25-december-2026), [new limits](../research/rev-2.0-recovery.md#higher-33-v-rail--25-december-2026)).
++
+ ## Decision and exposure
+ 
+ - **Requirement.** Preserve both hand-fitted radar options, the sensor power cycle, default-off operation and the heater interlock. The previous board had no demonstrated failure. Every assembly had too little local nominal capacitance by SG Micro's guidance. The overload risk applied only with the LD2410S fitted.
+diff --git a/docs/hardware/rev-2.0-system.md b/docs/hardware/rev-2.0-system.md
+index 77f4ce6..1a76054 100644
+--- a/docs/hardware/rev-2.0-system.md
++++ b/docs/hardware/rev-2.0-system.md
+@@ -842,7 +842,8 @@ reels, actual joints and safe first energy remain unverified.
+   p.1. R6 normally limits sink current to 0.33 mA at 3.3 V. A bypass leaves
+   no such limit for the open drain (±20 mA absolute) or RESET (50 mA rating).
+   The actual fault current is unknown. Screen with RESET released.
+-  Since 24 December 2026 R53 (330 Ω) limits both to 10.4 mA even with R6 bypassed,
++  Since 24 December 2026 R53 limits both even with R6 bypassed, to 4.6 mA with its
++  750 Ω of 25 December (10.4 mA with the 330 Ω before),
+   but the module can then no longer be reset.
+ - **Enable bridges.** [TPS25947](../../hardware/rev-2.0/build/reference/tps25947.pdf#page=7)
+   pp.7, 10 and 39 and [TPS62932](../../hardware/rev-2.0/build/reference/tps62932.pdf#page=6)
+@@ -3125,7 +3126,7 @@ What changed and why is in the [report](rev-2.0-review-fix-2026-12-24.md) and th
+ | U11 ICS-43434 | DS-000069 v1.2 Fig. 12 | Supply capacitor beside pin 5 and the ground ring | C30 3.1 mm to pin 5 (6.5 before), 1.6 mm to the ring |
+ | U1 TPD2E2U06QDCKRQ1 (C915089) | TI SLLSEJ9E against SLLSEG9C | Pins 1 and 2 the lines, 3 ground; package drawing DCK0003A 4220745/F with the same outline, lands and stencil; 5.5 V working voltage, 1.5 pF typical and 1.9 pF at most, 9.7 V at 1 A, 12.4 V at 5 A, 5.5 A and 75 W, ±25 / ±30 kV: all equal. Differences: moisture level 2 (260 °C, one year) instead of 1, human body model ±10 instead of ±4 kV, charged device ±1 instead of ±1.5 kV, storage to 150 instead of 155 °C | Same copper. JLCPCB draws this number a quarter turn otherwise: the placement file says 90 instead of 180 |
+ | R51, R52, 330 Ω | radar manuals: 3.3 V serial, 115,200 baud | One in each line, 2.2 and 2.3 mm of track from U4's pins 16 and 17 | At most 10 mA into a module without supply. With 100 pF of line and input the edge takes about 0.07 µs, a bit 8.7 µs |
+-| C48, 10 nF (C15195), and R53, 330 Ω (C25104) | TLV803E SLVSES2J pp. 6, 8, 9, 12; ESP32-C6-WROOM-1 v1.4 pp. 16, 26 to 28, 40 and Fig. 9-1, which has both places (capacitor at the button, resistor drawn as 0 Ω) | C48 0.4 mm below U4's pin 3, its ground via 0.8 mm from the land's centre. R53 divides the line: 36.6 mm `EN` to the module, 12.7 mm `RESET` to U16 and SW1 (one net of 49.7 mm before) | Peak 10.4 mA through U16, **above its recommended 5 mA for about 3 µs**, below its 20 mA maximum. EN at most 0.40 V when held low against 0.75 V. In a falling supply the reset takes hold 7 to 9 µs later than without the parts in the cases calculated; 100 nF would have made it 74 to 116 µs ([values](../research/rev-2.0-recovery.md#reset-line--24-december-2026)) |
++| C48, 10 nF (C15195), and R53, 330 Ω (C25104), since 25 December **750 Ω (C25132)** | TLV803E SLVSES2J pp. 6, 8, 9, 12; ESP32-C6-WROOM-1 v1.4 pp. 16, 26 to 28, 40 and Fig. 9-1, which has both places (capacitor at the button, resistor drawn as 0 Ω) | C48 0.4 mm below U4's pin 3, its ground via 0.8 mm from the land's centre. R53 divides the line: 36.6 mm `EN` to the module, 12.7 mm `RESET` to U16 and SW1 (one net of 49.7 mm before) | With 750 Ω: peak 4.6 mA through U16, inside its recommended 5 mA. EN at most 0.52 V when held low against 0.75 V. In a falling supply the reset takes hold 15 to 17 µs later than without the parts in the cases calculated (with 330 Ω 10.4 mA, 0.40 V and 7 to 9 µs) ([values](../research/rev-2.0-recovery.md#reset-line--24-december-2026)) |
+ | Processor's brownout detector | ESP32-C6 manual v1.2 p. 427; ESP-IDF 6.1.1 | Looks at the supply about every 280 µs; level about 2.51 V, an estimate | No substitute for U16 when the supply falls fast |
+ 
+ **Read again by the reviewers of 24 December, nothing changed on the board:**
+@@ -3176,7 +3177,7 @@ The change and its reasons are in the [decision](../decisions.md#rev-20-input-cu
+ | U4, IO2 as an ADC input | ESP32-C6 v1.6; hardware design guidelines, ADC | ADC1 channel 2. Total error ±12 mV with the chip's own calibration at the lowest range that fits. "0.1 µF" between ADC pin and ground asked for | C49. ±12 mV are ±40 mA. Smoothing 0.63 ms, the reading follows a load in about 3 ms |
+ | U4, board ID | Data sheet, DC table; pull-up 45 kΩ typical | Low below 0.25 of the supply | R22 + R42 give 0.12 to 0.13 typical, 0.185 at the worst corner at 0.1 A, 0.218 at 0.5 A. Down to a pull-up of 20 kΩ it stays low |
+ | U15, limit while IO2 acts | calculated | IO2 open 1.80 / 2.03 / 2.20 A; pull-up on during the ID reading 1.49 / 1.73 / 1.91 A, down to about 1.3 A with an assumed 30 kΩ pull-up; IO2 low or shorted 2.43 / 2.74 / 2.97 A | Read the ID before Wi-Fi and radar start, as the firmware does. Transients shorter than C49's smoothing see the last value too, and a fast trip at 5.5 A typical instead of 4.1 A. The fault budget of a shorted IO2 is 2.97 A × 5.5 V = 16.3 W |
+-| C50 Fenghua 0402B102K500NT (C1523) | Fenghua specification via LCSC, SHA-256 `705023d3…`, 30 pages | 1 nF ±10 %, 50 V, X7R, 1.00 × 0.50 × 0.50 mm, each ±0.05. Reflow lands: gap 0.30 to 0.50, length 0.35 to 0.45, width 0.40 to 0.60 (corrected 25 December) | Lands 0.40 × 0.50 mm, gap 0.40, the middle of all three. JLCPCB basic part |
++| C50 Fenghua 0402B102K500NT (C1523) | Fenghua specification via LCSC, SHA-256 `705023d3…`, 30 pages | 1 nF ±10 %, 50 V, X7R, 1.00 × 0.50 × 0.50 mm, each ±0.05. Reflow lands: gap 0.30 to 0.50, length 0.35 to 0.45, width 0.40 to 0.60 (corrected 25 December) | Lands 0.45 × 0.55 mm, gap 0.50, inside all three (the middle of each until the evening of 25 December). JLCPCB basic part |
+ | C49 Samsung CL05B104KO5NNNC (C1525) | as the board's other 100 nF parts | 16 V, X7R | Same line in the parts list, same lands |
+ | Track `BOARD_ID` | board file | 55.9 mm, 0.2 mm wide, four vias, about 0.14 Ω. On the back it cuts the ground area beneath the module's right end and the coil: 2,041 to 2,013 mm² of back copper, one more separate piece on each side | Next to `RADAR_EN`, `EN`, `EPD_CS`, `EPD_DC` and +3V3 only. 2 mm from the antenna's keep-out. Its effect on radio noise is not calculated |
+ | U15, bridge between pins 6 and 10 | reviewer, from Figure 7-3 | +5 V on the timer pin keeps it from running down: an overload up to the fast trip would not be cut. The board works and shows nothing | Now measurable, because C50 brings pin 10 out: [cold check P3a](rev-2.0-unpowered.md) |
+@@ -3257,10 +3258,10 @@ Facts read by the reviewers of the [pre-order check](rev-2.0-preorder-check-2026
+ | SW1, SW2 SKRTLBE010 | Alps product specification, 4 December 2018 | 1.6 ± 0.5 N, travel 0.2 +0.2 / −0.1 mm, 100,000 presses | At most 0.40 mm, as above. Case pins: F292 |
+ | USB plug and case | Type-C R2.5 Figs. 3-3, 3-12, 3-82 | At least 0.05 mm between shell and housing | F291 |
+ | PETG | PolyLite PETG TDS V5.0 | Breaks at 6.8 % in the plane, 1.3 % across the layers | The BOOT tab of a print can break (F292) |
+-| JLCPCB, order form | program of the public order page, 25 December 2026 ([record](../../preorder/2026-12-24/evidence/jlc-order-page/README.md)) | PCB remark **200** characters, assembly remark **500**, three files of 10 MB with the assembly remark, no file with the PCB remark | Two short remarks and a two-page PDF (F289) |
++| JLCPCB, order form | program of the public order page, 25 December 2026 ([record](../../preorder/2026-12-24/evidence/jlc-order-page/README.md)) | PCB remark **200** characters, assembly remark **500**, three files of 10 MB with the assembly remark, no file with the PCB remark | Two short remarks and, since the evening of 25 December, no file with them (F289) |
+ | JLCPCB, panel and marks | mouse-bite guide of 10 November, edge rail help of 9 September, "How to mark on PCB" of 22 May 2026 | A tab at least 5 mm wide, 5 to 8 holes of 0.60 mm, a set every 50 to 60 mm. By default two tooling holes of 1.152 mm on opposite corners of the board. A serial number has three parts: prefix, random unique number (can be removed), running number; more characters print smaller, and the running number is not guaranteed to be without gaps | F318, F319, F322, F325 |
+ | JLCPCB, board | capabilities, 24 December 2026 | 18 µm of copper in holes on average. Vias to 0.15 / 0.25 mm. Covered vias: no figure for their distance from an opening | F227, F309 |
+-| JLCPCB, stencil and assembly | capabilities, help article of 9 September 2026 | Its engineers adapt openings; parts above 0805 are reduced unless told not to. Paste is about half metal. **Gap:** placement accuracy, time above 217 °C, cooling rate, drying temperature | The remark names eight parts and the 0.10 mm stencil (F205, F276) |
++| JLCPCB, stencil and assembly | capabilities, help article of 9 September 2026 | Its engineers adapt openings; parts above 0805 are reduced unless told not to. Paste is about half metal. **Gap:** placement accuracy, time above 217 °C, cooling rate, drying temperature | The remark names all ICs, J1, J5 and D1 and the 0.10 mm stencil (F205, F276, F508) |
+ | Moisture levels | TI addenda | Level 2 at 260 °C: U1, U13, U14, U15, U16. Level 1: U2 | None |
+ 
+ Stock of 24 December is in the [evidence](rev-2.0-preorder-evidence-2026-12-24.md#bill-of-materials).
+@@ -3278,6 +3279,26 @@ Stock of 24 December is in the [evidence](rev-2.0-preorder-evidence-2026-12-24.m
+ 
+ Not found: a BMP581-only handling guide (Bosch's address gives 404; the family guide HS000-00 is used).
+ 
++### Second look at binding sentences · 25 December 2026
++
++The [pre-order check](../../preorder/2026-12-25b/findings/FINDINGS.md) of 25 December looked again at every open point for a sentence of a maker or of JLCPCB that is an instruction or a limit, not advice.
++Read or calculated, nothing measured on a board.
++
++| Part | Source | The sentence | Consequence |
++|---|---|---|---|
++| U16 TLV803EA30 | SLVSES2J §7.3 p. 6, pp. 20, 21 | RESET pin current 0 to ±5 mA recommended, no exception for short pulses. ±20 mA absolute | R53 750 Ω, at most 4.6 mA instead of 10.4 (F471) |
++| U15 TPS259474L | SLVSFC9C §8.3 p. 60 | The supply "must be rated higher than the set current limit". Section 8 is outside TI's specification, and TI's own example sets 6 A at a 6 A source | Met with a 3 A charger only; kept on [Norman's decision](../decisions.md#rev-20-no-fixed-charger-on-25-december-2026) (F517) |
++| C50 | JLCPCB assembly terms 2.1 (8 December 2026); Fenghua's general specification p. 28 | Lands of medium or low density by IPC-7351B, "high density is not supported". Fenghua: gap 0.30 to 0.50, length 0.35 to 0.45, width 0.40 to 0.60. **Gap:** IPC-7351B itself was not read | Lands 0.45 × 0.55 mm, gap 0.50: inside Fenghua's ranges, 0.20 mm beyond the part (F442) |
++| Outline | JLCPCB capabilities, drilling; its blog on outlines | "Rectangular holes and slots without rounded corners are not supported". Smallest cutter 0.8 mm | Inner corners R 0.75 mm in the outline (F465) |
++| Parts at edges | JLCPCB assembly terms 2.3 | Body to board edge at least 2.5 mm | C8 0.75, R13 1.6, D1 1.7, C9 2.0, C6 2.3, U5 2.45 mm at edges without a rail: kept, named in the order (F464) |
++| SW1, SW2 SKRTLBE010 | Alps specification pp. 4, 5 | No through hole under or around the switch, because flux from soldering the back could creep in | The four ground vias stand beside the switches (F518) |
++| Stencil | JLCPCB, opening process standard | Reshapes the opening of every part the order does not name | The remark names all ICs, J1, J5 and D1 (F508) |
++| U6 SCD41 | handling instructions 2.0 p. 3 | No "strong air blasts": they damage the membrane for good | In the remark (F509) |
++| U7 SGP41 | data sheet 1.0 pp. 9, 19 | Conditioning "must not" exceed 10 s. Stand-off 50 to 75 µm; Sensirion's own stencil recipe gives about 48 µm by the same calculation as ours | Met in normal use, a crash in the last second is a firmware task (F459). Paste unchanged, X-ray (F498) |
++| U8 BMP581 | BST-BMP5xy-HS000-00 p. 11 | The hole in the lid "shall not be exposed to direct light during operation" | The case needs a hood over U8 [before the first print](rev-2.0-case.md) (F512) |
++| U5 SHT45 | SHT4x 7.3 p. 9, figure 17 | No copper under the sensor other than its pads. Supply slope at most 20 V/ms, else a reset | None there; `audit_pcb.py` fails on it. The slope at switch-on cannot be shown, a reset there does nothing (F449) |
++| U4 ESP32-C6, USB pins | data sheet 1.6, pin notes; USB Battery Charging 1.2 as cited by [Microchip](https://developerhelp.microchip.com/xwiki/bin/view/applications/usb/power-delivery/battery-charging/) | With the USB function off, IO12 and IO13 are ordinary pins with pulls. A charging-only port joins D+ and D− with at most 200 Ω | Perhaps a way to recognise USB-A chargers without a new part. Not tested (F517) |
++
+ ### Right-hand sensor island
+ 
+ | Sensor and primary source | Limits at the selected operating point |
+diff --git a/docs/hardware/rev-2.0-unpowered.csv b/docs/hardware/rev-2.0-unpowered.csv
+index 971d6a3..4edae12 100644
+--- a/docs/hardware/rev-2.0-unpowered.csv
++++ b/docs/hardware/rev-2.0-unpowered.csv
+@@ -10,7 +10,7 @@ Setup,,,D4 pin 1 right - inspection evidence only,,,,,,,
+ Setup,,,D5 pin 1 bottom - inspection evidence only,,,,,,,
+ Setup,,,D6 pin 1 bottom - inspection evidence only,,,,,,,
+ Setup,,,U15 pin 1 upper left - inspection evidence only,,,,,,,
+-Setup,,,Feeder evidence - U2 R3 R4 R18 R22 R42 R43 C50,,,,,,,
++Setup,,,Feeder evidence - U2 R3 R4 R18 R22 R42 R43 R53 C50,,,,,,,
+ Setup,,,U15 corner and central power joints 5 and 6,,,,,,,
+ Setup,,,C26 L2 R18 both ends and Q1 joints,,,,,,,
+ Setup,,,F1 marking II (MF-FSMF010X) and both joints - inspection evidence only,,,,,,,
+@@ -21,9 +21,9 @@ Setup,,,U15 both rows and inner gaps per guide including 3 to 5 isolation and pi
+ G,C32.L,C1.L,Link - ground reference,,,,,,,
+ G,C49.R,C1.L,Link - ground reference,,,,,,,
+ G,C46.R,C1.L,Link - ground reference,,,,,,,
+-P1,TP1,TP4,Investigate low resistance,,,,,,,
++P1,TP1,TP4,Red on TP1: near 48 kohm; stop below 10 kohm,,,,,,,
+ P1,TP2,TP4,Investigate low resistance,,,,,,,
+-P1,TP3,TP4,Investigate low resistance,,,,,,,
++P1,TP3,TP4,Red on TP3: stop below about 105 ohm,,,,,,,
+ P1,J6.8,TP4,Investigate low resistance,,,,,,,
+ P1,TP28,TP4,Investigate low resistance,,,,,,,
+ P1,TP18,TP4,Investigate low resistance,,,,,,,
+@@ -31,7 +31,7 @@ P1,TP20,TP4,Investigate low resistance,,,,,,,
+ P1,TP27,TP4,Investigate low resistance,,,,,,,
+ P1,TP1,TP2,Investigate low resistance,,,,,,,
+ P1,TP31,TP4,Investigate low resistance,,,,,,,
+-P1,C1.R,C1.L,Protected 5 V to ground - red on C1.R: stop below 0.3 kohm; reversed: stop below 10 ohm,,,,,,,
++P1,C1.R,C1.L,Protected 5 V to ground - fixed range of 40 kohm or more; red on C1.R: 0.6 to 15 kohm; stop below 0.3 kohm; 0.3 to 0.6 kohm = compare the boards; above 15 kohm = look at D6 and do P4a; reversed: stop below 10 ohm,,,,,,,
+ P2,C42.L,C42.R,Investigate low resistance,,,,,,,
+ P2,C46.L,C46.R,Investigate low resistance,,,,,,,
+ P2,C45.L,C45.R,Investigate low resistance,,,,,,,
+@@ -82,7 +82,7 @@ F3,U2.8,R3.R,Independent lead evidence only,,,,,,,
+ F4,C39.R,R3.R,Soft start to feedback - investigate low resistance,,,,,,,
+ F5,R6.bottom,R6.top,RESET released - investigate low resistance,,,,,,,
+ F5,R6.top,C32.L,RESET released - ~10 kOhm. Stop below 1 kOhm (reversed: near-short only) or clearly above 11 kOhm,,,,,,,
+-F5,R53.bottom,R53.top,~330 Ohm both ways. Stop near 0 Ohm or clearly more,,,,,,,
++F5,R53.bottom,R53.top,~750 Ohm both ways. Stop near 0 Ohm - near 330 Ohm (wrong part) - or clearly more,,,,,,,
+ S1,R1.bottom,C32.L,~4.98 kOhm,,,,,,,
+ S1,R2.bottom,C32.L,~4.98 kOhm,,,,,,,
+ S1,C32.R,C32.L,~52.55 kOhm,,,,,,,
+diff --git a/docs/hardware/rev-2.0-unpowered.md b/docs/hardware/rev-2.0-unpowered.md
+index 0b8068b..5ae33ca 100644
+--- a/docs/hardware/rev-2.0-unpowered.md
++++ b/docs/hardware/rev-2.0-unpowered.md
+@@ -1,7 +1,5 @@
+ # Rev 2.0 · Check both assemblies before power
+ 
+-**Read first:** a few places on this page still need the [corrections of 25 December](rev-2.0-preorder-check-2026-12-24.md#corrections-to-the-instructions). Where they differ, the corrections count. The same goes for the reading sheet.
+-
+ **Do not connect power.** This is a cold inspection for the two assembled prototypes.
+ It can find some assembly faults before they damage other parts. A clean sheet
+ does not qualify startup, prove a hidden joint or authorize a powered test.
+@@ -36,7 +34,7 @@ It is one of the conditions of first-power clearance in step 3 of bring-up.
+   **U4** for a bridge between contacts 10 and 11. Check the actual
+   placements for **R3** (383 Ω, C852748) and **R4** (120 Ω, C852502).
+   C25076 is 100 Ω and belongs elsewhere. Check the actual feeder records for
+-  U2, R3, R4, R18, R22, R42, R43 and C50 against the approved BOM. Appearance cannot confirm values.
++  U2, R3, R4, R18, R22, R42, R43, R53 and C50 against the approved BOM. Appearance cannot confirm values.
+ - Review the [joint record](ordering.md#cold-inspection-records) for the
+   input protection switch **U15** above the USB capacitors. Count 1–4 down
+   the left from the top, 5 and 6 in the centre, then 7–10 up the right.
+@@ -111,10 +109,10 @@ No universal good rail resistance is known.
+ 
+ | Sheet | Where to measure | What to look for |
+ |---|---|---|
+-| P1 · Rear | TP1 raw USB, TP2 main, TP3 sensors, J6 pin 8 and TP28 radar, TP18, TP20 and TP27 display, TP31 behind the display fuse (F1), each to ground. Also TP1 to TP2. | Check each separately for shorts. TP1 to ground should settle near 48 kΩ (R44, R34, R35 beside R36, R37). Below 10 kΩ: stop, only the charger would limit a short there. The input switch can be open, so this misses some faults downstream. J6 pin 8 is the bottom hole of the vertical group of five. |
+-| P1 · Front C | Across C1, right end to left end. TP32 to TP4 on the back is the same pair. | This checks protected 5 V to ground even if the input switch is open. With red on C1 right a good board reads from about 0.6 kΩ up to overload, because D6 leaks into the divider of the 3.3 V rail: stop below 0.3 kΩ. With the tips reversed D5 conducts, and the reading is lower and depends on the meter: only below about 10 Ω is a stop. |
++| P1 · Rear | TP1 raw USB, TP2 main, TP3 sensors, J6 pin 8 and TP28 radar, TP18, TP20 and TP27 display, TP31 behind the display fuse (F1), each to ground. Also TP1 to TP2. | Check each separately for shorts. TP1 to ground should settle near 48 kΩ (R44, R34, R35 beside R36, R37). Below 10 kΩ: stop, only the charger would limit a short there. Red on TP3 to ground below about 105 Ω: stop, that is the pattern of a weak short behind the gas sensor's filter resistor (R14), which would heat unnoticed. The input switch can be open, so this misses some faults downstream. J6 pin 8 is the bottom hole of the vertical group of five. |
++| P1 · Front C | Across C1, right end to left end. TP32 to TP4 on the back is the same pair. | This checks protected 5 V to ground even if the input switch is open. Set a fixed range of 40 kΩ or more. With red on C1 right a good board settles between about 0.6 and 15 kΩ, because D6 leaks into the divider of the 3.3 V rail. **Stop below 0.3 kΩ.** From 0.3 to 0.6 kΩ compare with the other board; a clear difference is a stop. Above about 15 kΩ D6 may be open: look at both joints and do P4a. Overload on this range: a tip has no contact; place both again, and stop if it stays. On a smaller or automatic range overload is normal. With the tips reversed D5 conducts, and the reading is lower and depends on the meter: stop only below 10 Ω. |
+ | P2 · Input C | Across each of C42, C46, C45 and C47 separately. Check the two pair midpoints against each other (C42 left to C45 right). Across R45 and R46. | No persistent short across a capacitor or between midpoints. The two 1 Ω resistors share both ends. Expect about 0.5 Ω in parallel, not proof of each joint. Also check R45 right to ground for a short. |
+-| P3 · Breaker C | C42 right to C1 right. These are the front equivalents of TP1 and protected 5 V. | A persistent near-short can bypass the input breaker U15. A good reading cannot show that it trips. |
++| P3 · Breaker C | C42 right to C1 right. TP1 to TP32 on the back is the same pair. | A persistent near-short can bypass the input breaker U15. A good reading cannot show that it trips. |
+ | P3a · Input protection | Across R42, R22, C50, R43 and C43 in turn. R42 and R22 stand upright side by side, C43 below R42, C50 lies left of R42. Check R42 bottom to R22 bottom, C43 top to R42 top, C50 right to R42 top, then R43 left to C43 top. Last C50 left to R40 left (protected 5 V). | R42 sets the current limit (1.65 kΩ nominal). R22 brings the current reading to the processor (4.7 kΩ nominal). R43 sets the ramp with C43 (100 Ω and 10 nF). Investigate a steady low across C50 or C43: a shorted C50 leaves almost no trip delay, so a short USB break could switch the unit off. Require a link on the three pairs after the parts. A short from R43 left to C43 top can ground the slew pin even with R43 reading 100 Ω. A steady low on the last pair is a bridge between U15 pins 6 and 10: the timer could not run down and an overload up to about 4 A would not be cut. Stop. This cannot prove the trip point, its delay or the startup ramp. |
+ | P3b · Ramp and enable | R43 right to C43 bottom, then C42 right to R40 right, then R40 left to right. | Require a link on the first pair. An open can remove the ramp capacitor despite normal resistor readings. Stop for a persistent near-short on either remaining pair. A bridge from raw USB to the power-good output (U15 pins 5 and 3) can bypass its pull-up without shorting the supply to ground on a cold board. A bridge from protected 5 V to power good (U2 pins 3 and 2) can escape the raw check with U15 off. Check across R40 separately (47 kΩ before parallel loading). |
+ | P4 · Main C | C1 right to C2 right, across the protected 5 V and main 3.3 V rails, in both polarities. | D6 lies between these rails. Measure both directions on the same fixed range between 400 Ω and 6 kΩ. Good: about 0.03 to 0.6 kΩ with red on C2 right, and more or overload with red on C1 right. Stop below 10 Ω, or if red on C1 right is clearly the lower one: that is the pattern of a turned D6. Then look at its stripe again under magnification. The stripe toward USB in step 1 decides the direction and is always required. |
+@@ -136,7 +134,7 @@ No universal good rail resistance is known.
+ | F2 · Divider B, C | Across R3, across R4 and across C2. | Record all three, each with red toward 3.3 V first: R3 left, R4 left, C2 right. Compare only these; the other way round D5 and D6 carry current too and a good board can read lower. Across C2 the two resistors in series read 503 Ω, and other parts can only lower that. **Clearly more: R3 or R4 is open. Near 0 Ω across R4: R4 is shorted. Stop either way.** An open R3 or a shorted R4 puts nearly 5 V on the 3.3 V parts at first power; an open R4 gives a low rail. With a hypothetical 503 Ω rail shunt they would read about 237, 106 and 252 Ω. A wrong 100 Ω at R4 gives about 234, 90 and 246 Ω in that model. Parallel paths, leakage and meter ranges can change all three. Do not infer a pass from these examples. |
+ | F3 · Regulator B | Record independent evidence that the actual U2 pin 8 lead connects to the inner divider node. | Inspection only for ordinary probes. The leads are 0.50 mm apart centre to centre. If the joint cannot be verified without pressing it into contact, record unresolved and obtain assembly evidence. Board-pad continuity cannot clear this. |
+ | F4 · Converter | C39 right to R3 right. | A bridge between soft start and feedback (U2 pins 7 and 8) can leave plausible divider readings once C39 charges. Stop on a persistent near-short. |
+-| F5 · Reset | Leave RESET released. Check R6 bottom to top, then R6 top (red) to C32 left (black, verified ground), then across R53, bottom to top. R53 stands upright right of the module's upper right corner, left of the supervisor (U16). | R6 is a 10 kΩ pull-up before parallel loading. **First pair:** stop on a persistent near-short. A bypass keeps the module from being reset, because the supervisor and the button pull through R53. **Second pair,** reset held low: expect about 10 kΩ with red on R6 top and stop below about 1 kΩ. Clearly more than 11 kΩ: R6 is open, stop. Near 0 Ω points to C48 or the line at the module, about 330 Ω to U16 or the RESET button behind R53. With the probes reversed a protective diode conducts and a good board can read well below 1 kΩ: stop only on a near-short. **Third pair:** expect about 330 Ω both ways. Clearly more: R53 is open and neither U16 nor the button can reset the module. Near 0 Ω: R53 is bridged and U16 would carry more than its maximum. Stop either way. **None of this tests U16's own three joints;** only the inspection in step 1 of the bring-up does. On the frozen set of 23 December, without R53 and C48, the third pair does not exist, a held reset reads near 0 Ω, and a bypassed R6 can short the main supply when RESET closes. |
++| F5 · Reset | Leave RESET released. Check R6 bottom to top, then R6 top (red) to C32 left (black, verified ground), then across R53, bottom to top. R53 stands upright right of the module's upper right corner, left of the supervisor (U16). | R6 is a 10 kΩ pull-up before parallel loading. **First pair:** stop on a persistent near-short. A bypass keeps the module from being reset, because the supervisor and the button pull through R53. **Second pair,** reset held low: expect about 10 kΩ with red on R6 top and stop below about 1 kΩ. Clearly more than 11 kΩ: R6 is open, stop. Near 0 Ω points to C48 or the line at the module, about 750 Ω to U16 or the RESET button behind R53. With the probes reversed a protective diode conducts and a good board can read well below 1 kΩ: stop only on a near-short. **Third pair:** expect about 750 Ω both ways. About 330 Ω is the value of the parts lists before the evening of 25 December: the wrong part is fitted, stop. Clearly more: R53 is open and neither U16 nor the button can reset the module. Near 0 Ω: R53 is bridged and U16 would carry more than its maximum. Stop either way. **None of this tests U16's own three joints;** only the inspection in step 1 of the bring-up does. On the frozen set of 23 December, without R53 and C48, the third pair does not exist, a held reset reads near 0 Ω, and a bypassed R6 can short the main supply when RESET closes. |
+ | S1 · USB sensing | [Three sensing points](../images/rev-2.0/usb-sense-probes.svg) to ground. R1 and R2 lower ends, then C32 right. | Nominal ~4.98 kΩ each and ~52.55 kΩ respectively. ~205 kΩ at one termination suggests an open. ~105 kΩ at C32 suggests a missing sensing arm even if both terminations look fine. |
+ | S1a · Raw USB and CC | C42 right to R1 lower, then C42 right to R2 lower. Keep USB disconnected. | Stop on a persistent near-short. A bridge to floating USB power can escape the three S1 resistance checks. Neither check verifies actual plug contact. |
+ | S2 · Processor A | [C32 right to module contact 9](../images/rev-2.0/usb-continuity.svg). C49 left to module contact 27, R22 top to module contact 27, then contact 27 to ground. | Three links, then about 6.35 kΩ once C49 is charged (R22 and R42 in series). The third link is the long track from the input switch. About 4.7 kΩ to ground means a short beside R42: stop. Touch the module metal above the joint. A probe on the PCB land can hide an open. Repeat the identity check after storage erasure before the first application boot. |
+diff --git a/docs/hardware/rev-2.0.md b/docs/hardware/rev-2.0.md
+index 731a20d..dc76e29 100644
+--- a/docs/hardware/rev-2.0.md
++++ b/docs/hardware/rev-2.0.md
+@@ -152,7 +152,7 @@ Not done:
+ | 63.5 – 69 | Display connector J5, opening to the right |
+ | 69 – 76 | Room for the tail's fold; the LD2410S supply switch U14 above it and the sensor regulator U3 below |
+ | 76 – 100 | The radar module J6, fitted by hand: an HLK-LD2412 upright at x 82.5 to 93.5 (pins in two rows at y 3.9 and 30.1) or an HLK-LD2410S (pins in a column at x 96.46); the LD2412's 5 V switch U13 with R28, C34 and R15 left of its bottom end, and C35 at the end of its 5 V right of it (since 2026-12-09); ground pour on the back under both; the lines to the island along the bottom edge on the back (since 2026-12-09) |
+-| 100 – 101.5 | Milled slot to the sensor island, with three bridges (x 76 to 77.5 until 2026-12-09) |
++| 100 – 101.5 | Milled slot to the sensor island, with three bridges (x 76 to 77.5 until 2026-12-09); inner corners R 0.75 mm since 2026-12-25 |
+ | 101.5 – 127 | Sensor island and SHT45 tongue. As on 1.0 except the BMP581's larger lands and, since 2026-12-05, the SCD41 turned a quarter turn clockwise with its two capacitors moved to its new pin sides; since 2026-12-07 the SCD41's lands as Sensirion draws them |
+ 
+ - The panel lies over x 12.5 to 71.7, y 2.0 to 31.2, its back `FRAME_HEIGHT` above the board. It starts 5.6 mm behind the antenna keep-out (x 6.9). Until 2026-12-04 it lay 1.7 mm further left (x 10.8 to 70.0); it moved so that the LED's light in the case keeps more room from the picture, and as far as it goes: the tail's fold then ends over the board where the island's slot starts (x 76.0), 0.35 mm short of the case's sensor partition. J5, the lines into it and the sensor regulator U3 with C3, C4, R5 and TP3 moved with it (R5 is gone since 2026-12-08: `SENS_EN` is on IO10 with R21 as its pull-down since 2026-12-09, and IO8 with R8 is the panel's reset; corrected 2026-12-12, was "`SENS_EN` is on IO8 with R8").
+@@ -247,7 +247,7 @@ Boost and charge pump, as the specification's reference circuit (page 29), with
+ | R21 | 100 kΩ, 0402 | C25741 | `SENS_EN` pull-down below module pin 11 (since 2026-12-09; the panel reset's pull-up before) |
+ | R22 | 4.7 kΩ, 0402 | C25900 | board ID and input current on IO2. Since 2026-12-25 beside R42 at U15, upright (47.05 / 23.35): `BOARD_ID` at its top end, `IN_LIM` (U15's ILM pin) at its bottom end. Until then right of the LED, to ground |
+ | C49 | Samsung CL05B104KO5NNNC, 100 nF, 16 V, 0402 | C1525 | from `BOARD_ID` to ground at the module's pin 27, right of the LED (10.975 / 6.60), in R22's old place, since 2026-12-25: Espressif asks for 0.1 µF at an ADC pin |
+-| C50 | Fenghua 0402B102K500NT, 1 nF, 50 V, X7R, 0402 | C1523 (basic) | U15's timer (ITIMER, pin 10) to ground at 44.25 / 23.67, since 2026-12-25: an overcurrent has to last 0.46 to 1.6 ms before U15 trips. Open until then. Lands 0.40 × 0.50 mm, gap 0.40, the middle of Fenghua's ranges |
++| C50 | Fenghua 0402B102K500NT, 1 nF, 50 V, X7R, 0402 | C1523 (basic) | U15's timer (ITIMER, pin 10) to ground at 44.25 / 23.67, since 2026-12-25: an overcurrent has to last 0.46 to 1.6 ms before U15 trips. Open until then. Lands 0.45 × 0.55 mm, gap 0.50, inside Fenghua's ranges and 0.20 mm out beyond the part at each end |
+ | C17–C24, C27, C28 | Samsung CL10A105KB8NNNC, 1 µF, 50 V, X5R, 0603 | C15849 | keeps about 0.15 µF at 20 V, 0.21 µF at 15 V. C24 (VCOM) was 2.2 µF from 2026-12-08 to 2026-12-22 ([decision](../decisions.md#rev-20-vcom-capacitor-back-to-1-µf-on-22-december-2026)) |
+ | C3 (and C15 until 2026-12-09) | Samsung CL10A106MA8NRNC, 10 µF, 25 V, X5R, 0603 | C96446 | the two linear regulators' inputs on `+5V`, since 2026-12-08 (the 1 µF part above until then, which kept 0.66 µF at 5 V): each keeps about 4.7 µF at 5 V, and in a model of a cable's bounce at plug-in `+5V` peaks at 5.6 to 5.9 V, under the TLV755P's 6.0 V maximum (up to 6.8 V with 1 µF). U10's own soft start keeps the larger capacitance on `+5V` within USB's inrush rule. A basic part at JLCPCB |
+ | C25 | Samsung CL21A475KAQNNNE, 4.7 µF, 25 V, X5R, 0805 | C1779 | at L2's input, on `EPD_3V3F` behind F1 |
+@@ -276,7 +276,7 @@ Boost and charge pump, as the specification's reference circuit (page 29), with
+ | C42, C46 and C45, C47 | TDK C2012X7R1H475KT0A0S, 4.7 µF, 50 V, X7R, 0805 | C49296963 | the two series pairs from raw USB to ground, before the breaker U15. Since 2026-12-24, meant as a part with soft (crack-resistant) terminations, because one bend of the board can crack both capacitors of a pair ([decision](../decisions.md#rev-20-board-changes-after-the-pre-order-check-on-24-december-2026)); C98192, the part of C44, until then. **That this order number is the soft type is not confirmed:** the decision says what is proven |
+ | R51, R52 | UniRoyal 0402WGF3300TCE, 330 Ω, 1 %, 0402 | C25104 | in the radar's two data lines, about 2.5 mm above the module's pins 16 and 17, since 2026-12-24; R9's part. R51: `RADAR_RX_MCU` (IO18) to `RADAR_RX`; R52: `RADAR_TX_MCU` (IO19) to `RADAR_TX`. They limit what a driven line can feed into a module without supply to about 8 mA (3.3 V less a diode drop) |
+ | C48 | Samsung CL05B103KB5NNNC, 10 nF, 50 V, X7R, 0402 | C15195 (basic) | from `EN` to ground beside the module's pin 3 at 10.2 / 27.66, since 2026-12-24, ground land with its own via; the part of C39 and C43. 10 nF so that a falling supply still resets the module in time. (Before 2026-12-24 the number C48 meant a 470 nF gate capacitor that was dropped; older records use it that way) |
+-| R53 | UniRoyal 0402WGF3300TCE, 330 Ω, 1 %, 0402 | C25104 | in the reset line at 28.0 / 7.5, between `EN` (module, R6, C48, TP33) and `RESET` (U16 and the RESET button SW1), since 2026-12-24; R9's part. Keeps U16 and the button from discharging C48 with more than 10.4 mA ([calculation](../research/rev-2.0-recovery.md#reset-line--24-december-2026)) |
++| R53 | UniRoyal 0402WGF7500TCE, 750 Ω, 1 %, 0402 | C25132 | in the reset line at 28.0 / 7.5, between `EN` (module, R6, C48, TP33) and `RESET` (U16 and the RESET button SW1), since 2026-12-24; 330 Ω until 2026-12-25. Keeps U16 and the button from discharging C48 with more than 4.6 mA, inside TI's 5 mA ([calculation](../research/rev-2.0-recovery.md#reset-line--24-december-2026)) |
+ | R3, R4 | Yageo RT0402BRD07383RL 383 Ω and RT0402BRD07120RL 120 Ω, 0.1 %, 0402 | C852748, C852502 | 3.35 V feedback divider ([why not 3.3 V](../decisions.md#rev-20-main-33-v-rail-raised-to-335-v-on-25-december-2026)). Drains leakage during startup and keeps the reset supervisor (U16) clear of the rail. |
+ | D6 | Nexperia PMEG3020EP,115, SOD128 | C513108 | [Shutdown bypass](../research/rev-2.0-recovery.md) from +3V3 to protected +5V around U2. Since 2026-12-24 instead of PMEG3050EP (C50603): it leaks about 2.4 times less when warm ([decision](../decisions.md#rev-20-bypass-diode-pmeg3020ep-on-24-december-2026)) |
+ | U16 | TI TLV803EA30DBZR, SOT-23 | C5218924 | 3.08 V reset supervisor, 200 ms nominal release delay. C7 now bypasses its supply. Its output pulls `EN` low through R53 (net `RESET`) since 2026-12-24. |
+@@ -290,7 +290,7 @@ Boost and charge pump, as the specification's reference circuit (page 29), with
+ - **C27 and C28 (2026-11-25):** a second capacitor on VGH and on VGL, at the diodes (review, finding 11). The first ones stand at J5, 16 and 26 mm from the diodes, where the panel uses the voltages; the reference circuit draws the one on VGH at its diode.
+ - **Not done: 0805 capacitors for the driving voltages** (review, finding 10). They would keep 0.7 µF at 20 V, but the row along the top stands at 1.6 mm pitch and 0.8 mm parts are the widest that fit; it would mean laying out J5's upper pins again. The design equals Good Display's reference as it is.
+ - **C3 and C15 (2026-11-25):** the input capacitors of the two linear regulators are this 0603 part too (review, finding 5).
+-- **Buttons (2026-11-25):** the two lands of each switch's metal frame are on ground (pad SH), so a discharge from a finger or a plunger onto the frame goes to ground (review, finding 9). **Since 2026-12-09 (Norman, after a to-scale picture) the review's full proposal is built:** the signal on the middle terminal, ground on the two outer ones beside the frame. `EN` (`RESET` since 2026-12-24, behind R53) and `BOOT` come up into the middle pad from below on the top layer, drawn by hand; the outer pads join the top pour and get no via of their own (`pour_ground` in `route_board.py`: their via would have to cross the signal's line). SW1's ground via at 36.0 / 4.1 went with it. On 2026-11-25 it was tried and dropped: the signal then left the middle pad on the bottom layer right below the switch, where the lines from the module's lower pin row pass, and one of them stayed open in every seed of three runs. No capacitor on `BOOT`: Espressif's design guidelines warn against a high-value one on GPIO9 (the chip may enter download mode), and their DevKitC-1 (v1.4) leaves its 0.1 µF on GPIO9 not fitted; the firmware debounces the button.
++- **Buttons (2026-11-25):** the two lands of each switch's metal frame are on ground (pad SH), so a discharge from a finger or a plunger onto the frame goes to ground (review, finding 9). Each frame land has a via of its own beside the switch, none under it, since 2026-12-25. **Since 2026-12-09 (Norman, after a to-scale picture) the review's full proposal is built:** the signal on the middle terminal, ground on the two outer ones beside the frame. `EN` (`RESET` since 2026-12-24, behind R53) and `BOOT` come up into the middle pad from below on the top layer, drawn by hand; the outer pads join the top pour and get no via of their own (`pour_ground` in `route_board.py`: their via would have to cross the signal's line). SW1's ground via at 36.0 / 4.1 went with it. On 2026-11-25 it was tried and dropped: the signal then left the middle pad on the bottom layer right below the switch, where the lines from the module's lower pin row pass, and one of them stayed open in every seed of three runs. No capacitor on `BOOT`: Espressif's design guidelines warn against a high-value one on GPIO9 (the chip may enter download mode), and their DevKitC-1 (v1.4) leaves its 0.1 µF on GPIO9 not fitted; the firmware debounces the button.
+ 
+ ### Microphone and light sensor
+ 
+@@ -337,7 +337,7 @@ The 1.2 A USB input budget is a design target. The [routed supply analysis](rev-
+ 
+ | Module pin | GPIO | Net | Use | In reset |
+ | --- | --- | --- | --- | --- |
+-| 3 | EN | `EN`, behind R53 `RESET` | R6 10 kΩ up and C48 10 nF to ground at the pin; behind R53 (330 Ω, both since 2026-12-24) U16's open-drain reset and the RESET button (its middle terminal since 2026-12-09) | |
++| 3 | EN | `EN`, behind R53 `RESET` | R6 10 kΩ up and C48 10 nF to ground at the pin; behind R53 (750 Ω, 330 Ω until 2026-12-25) U16's open-drain reset and the RESET button (its middle terminal since 2026-12-09) | |
+ | 4 | IO4 | `MIC_SCK` | microphone clock (U11 pin 4), through R29 (100 Ω; 33 Ω from 2026-12-09 to 2026-12-12; the pin's side is `MIC_SCK_MCU`) | an input of the microphone |
+ | 5 | IO5 | `MIC_SD` | microphone data through R47 (100 Ω), U11 pin 6 and R25 on `MIC_SD_SRC` | low through R47 and R25 |
+ | 6 | IO6 | `EPD_BUSY` | panel busy, active high | default MTCK pull possible, firmware enables pull-up so an absent panel times out |
+@@ -412,7 +412,7 @@ Six names changed that day: TP3 `S3V` (3VS), TP22 `DRS` (RST), TP24 `D1V` (VDD),
+ | TP18, TP20 | VGH, VGL | VGH, VGL | below their capacitors, lower row |
+ | TP24 | D1V | `EPD_VDD`, the panel's 1.8 V | at 62.2 / 12.2, beside J5's lines (2026-12-24, with C18; at the left end of the lower row, 52.0 / 10.0, until then) |
+ | TP32 | 5V | `+5V`, behind the input breaker U15 | at 42.7 / 19.5 (2026-12-24). TP1 to TP32 spans U15 |
+-| TP33 | RST | `EN`, the module's reset | at 24.0 / 14.5, under the module's right end (2026-12-24). On the module's side of R53: 3.3 V when released, about 0.1 V while U16 or the button holds it low. Never drive it high |
++| TP33 | RST | `EN`, the module's reset | at 24.0 / 14.5, under the module's right end (2026-12-24). On the module's side of R53: 3.3 V when released, about 0.25 V while U16 or the button holds it low. Never drive it high |
+ | TP34 | CUR | `BOARD_ID`, the input current on IO2 | at 36.0 / 10.8 on the line's back track (2026-12-25), 1.7 mm from any other track, via or pad on the back. 0.30 V per A of the whole board, behind R22. Joined to 3.3 V through 330 Ω it makes U15 switch the board off ([test](rev-2.0-bring-up.md#input-current-and-cut-off)). Never to ground: that raises U15's limit |
+ | TP35 | CC | `CC_SENSE`, the USB source's offer on IO1 | at 25.3 / 25.4 on the line's back track (2026-12-25). Half the voltage of the used CC pin |
+ | TP36 | BOOT | `BOOT` (IO9) | at 28.0 / 4.2 on a via in the line between R7 and the button (2026-12-25). To ground it acts like the button |
+diff --git a/docs/research/rev-2.0-hardware-bounds.py b/docs/research/rev-2.0-hardware-bounds.py
+index 2655c2a..6f26723 100644
+--- a/docs/research/rev-2.0-hardware-bounds.py
++++ b/docs/research/rev-2.0-hardware-bounds.py
+@@ -19,7 +19,7 @@ def verify_bom():
+         ("R35", "RT0402BRD07150KL"), ("R36", "0402WGF4302TCE"), ("R37", "0402WGF1002TCE"),
+         ("R28 R32", "0402WGF3303TCE"), ("R33", "0402WGF1004TCE"),
+         ("C3", "CL10A106MA8NRNC"), ("C4", "CL21A475KBQNNNE"),
+-        ("C42 C45 C46 C47", "C2012X7R1H475KT0A0S"), ("D6", "PMEG3020EP,115"), ("R51 R52 R53", "0402WGF3300TCE"), ("C48", "CL05B103KB5NNNC"),
++        ("C42 C45 C46 C47", "C2012X7R1H475KT0A0S"), ("D6", "PMEG3020EP,115"), ("R51 R52", "0402WGF3300TCE"), ("R53", "0402WGF7500TCE"), ("C48", "CL05B103KB5NNNC"),
+         ("R18", "RC0603FR-071ML"), ("R19", "CRCW08052R20FKEAHP"),
+         ("U3", "SGM2210-3.3XN5G/TR"), ("U11", "ICS-43434"),
+         ("U13 U14", "TPS25200DRVR"), ("U15", "TPS259474LRPWR"),
+@@ -71,8 +71,8 @@ def loads():
+     for r in (330, 330*1000/1330):
+         print("Radar switch mA", 97399/(r*1.016)**1.015-30, 96754/(r*.984)**.985+30)
+     # Same provisioning and headroom assumptions as rev-2.0-recovery.py.
+-    for rail in (3.3857, 3.463):
+-        extra = rail/(.62*.9975)+.0012
++    for rail in (3.434, 3.463):
++        extra = rail/(.503*.9975)+.0012
+         for name, limit, low, high in (("bare", 1500, 0, 0),
+                                        ("LD2410S", 1800/1.016, 305, 0),
+                                        ("LD2412", 1800/1.016, 0, 205)):
+diff --git a/docs/research/rev-2.0-recovery.md b/docs/research/rev-2.0-recovery.md
+index 48991a6..4cbfaee 100644
+--- a/docs/research/rev-2.0-recovery.md
++++ b/docs/research/rev-2.0-recovery.md
+@@ -187,38 +187,39 @@ Typical curves, 5.25 V source, 17.9 to 35.4 µF at the output, the rail starting
+ ## Reset line · 24 December 2026
+ 
+ EN had 50 mm of track from the module to the RESET button and no capacitor. C48 (10 nF) now stands at the
+-module's pin, and R53 (330 Ω) between that track and the two parts that pull it low, U16 and SW1
+-([decision](../decisions.md#rev-20-capacitor-and-resistor-in-the-reset-line-on-24-december-2026)).
++module's pin, and R53 between that track and the two parts that pull it low, U16 and SW1
++([decision](../decisions.md#rev-20-capacitor-and-resistor-in-the-reset-line-on-24-december-2026)). R53 is **750 Ω** since the evening of
++25 December, 330 Ω before ([why](../decisions.md#rev-20-larger-reset-resistor-r53-on-25-december-2026)).
+ Run `python docs/research/rev-2.0-reset.py`. Calculated, nothing measured. U16's output counts as 75 Ω (typical, hot,
+ [SLVSES2J Fig. 7-11](https://www.ti.com/lit/ds/symlink/tlv803e.pdf#page=12)), as 150 Ω (0.3 V at 2 mA, guaranteed at 3.3 V, p. 8)
+ and as 600 Ω (0.3 V at 0.5 mA, all that is guaranteed at 1.7 V).
+ 
+ | Question | Result | Limit and source |
+ | --- | --- | --- |
+-| Peak current when U16 or the button discharges C48 | 10.4 mA at 3.386 V and R53 1 % low, less with U16's own resistance | U16: ±20 mA absolute maximum, **±5 mA recommended** (SLVSES2J p. 6). The pulse is above 5 mA for about 3 µs per discharge. Button: 50 mA |
+-| EN while held low | 0.13 V, at most 0.40 V if U16 drops its full 0.3 V | the module reads low up to 0.25 × VDD, 0.75 V at 3.0 V (module data sheet v1.4, p. 27) |
++| Peak current when U16 or the button discharges C48 | 4.6 mA at 3.434 V and R53 1 % low, less with U16's own resistance (10.4 mA with 330 Ω) | U16: ±20 mA absolute maximum, **±5 mA recommended** (SLVSES2J p. 6), with no exception for short pulses. Button: 50 mA |
++| EN while held low | 0.26 V, at most 0.52 V if U16 drops its full 0.3 V | the module reads low up to 0.25 × VDD, 0.75 V at 3.0 V (module data sheet v1.4, p. 27) |
+ | Release | EN reaches 0.75 × VDD 0.10 to 0.18 ms after U16 or the button lets go | no limit given for the rise. The module wants a stable supply for 50 µs before it (p. 16); U16's own 130 to 270 ms see to that after power-up and after a dip |
+-| Reset takes hold later on a steady supply | 6 µs, 9 µs with U16 as 150 Ω | after U16's own 30 to 50 µs |
++| Reset takes hold later on a steady supply | 13 µs, 18 µs with U16 as 150 Ω | after U16's own 30 to 50 µs |
+ 
+ **A falling supply decides the size of C48.** The table takes U16's lowest threshold (3.018 V) and a reaction of 50 µs, U16
+ as 75 Ω, a constant load and no credit for the load falling with the supply. Each cell: time after the threshold until the module
+ reads EN as low / 3.3 V rail at that moment / how long the rail was below 2.7 V, the least the module's flash needs (p. 28).
+ 
+-| Load, output capacitance | Rail falls by | No capacitor | **10 nF, fitted** | 100 nF, first choice |
+-| --- | ---: | ---: | ---: | ---: |
+-| 90 mA, 35.4 µF | 2.5 V/ms | 50 µs / 2.89 V / 0 | **57 µs / 2.87 V / 0** | 124 µs / 2.70 V / 0 |
+-| 90 mA, 17.9 µF | 5.0 V/ms | 50 µs / 2.77 V / 0 | **57 µs / 2.73 V / 0** | 131 µs / 2.36 V / 67 µs |
+-| 205 mA, 35.4 µF | 5.8 V/ms | 50 µs / 2.73 V / 0 | **57 µs / 2.69 V / 2 µs** | 133 µs / 2.25 V / 78 µs |
+-| 355 mA, 35.4 µF | 10.0 V/ms | 50 µs / 2.52 V / 18 µs | **58 µs / 2.44 V / 26 µs** | 152 µs / 1.49 V / 120 µs |
+-| 205 mA, 17.9 µF | 11.5 V/ms | 50 µs / 2.45 V / 22 µs | **58 µs / 2.36 V / 30 µs** | 166 µs / 1.12 V / 138 µs |
++| Load, output capacitance | Rail falls by | No capacitor | **10 nF and 750 Ω, fitted** | 10 nF and 330 Ω, until 25 December | 100 nF and 330 Ω, first choice |
++| --- | ---: | ---: | ---: | ---: | ---: |
++| 90 mA, 35.4 µF | 2.5 V/ms | 50 µs / 2.89 V / 0 | **65 µs / 2.85 V / 0** | 57 µs / 2.87 V / 0 | 124 µs / 2.70 V / 0 |
++| 90 mA, 17.9 µF | 5.0 V/ms | 50 µs / 2.77 V / 0 | **66 µs / 2.69 V / 2 µs** | 57 µs / 2.73 V / 0 | 131 µs / 2.36 V / 67 µs |
++| 205 mA, 35.4 µF | 5.8 V/ms | 50 µs / 2.73 V / 0 | **66 µs / 2.64 V / 11 µs** | 57 µs / 2.69 V / 2 µs | 133 µs / 2.25 V / 78 µs |
++| 355 mA, 35.4 µF | 10.0 V/ms | 50 µs / 2.52 V / 18 µs | **67 µs / 2.35 V / 35 µs** | 58 µs / 2.44 V / 26 µs | 152 µs / 1.49 V / 120 µs |
++| 205 mA, 17.9 µF | 11.5 V/ms | 50 µs / 2.45 V / 22 µs | **67 µs / 2.25 V / 39 µs** | 58 µs / 2.36 V / 30 µs | 166 µs / 1.12 V / 138 µs |
+ 
+ **These are cases to compare, not limits:**
+ 
+ - TI gives the 50 µs for a fall to 10 % below the threshold; a typical part takes 30 µs. On a slow fall it can take longer. Counted only from 2.72 V,
+-  the rail is below 2.7 V for 44 to 49 µs without a capacitor and 51 to 57 µs with 10 nF. All three columns shift alike.
+-- With U16 as 150 Ω the 10 nF column is about 1 µs later, as 600 Ω 10 to 12 µs later and the rail up to 0.14 V lower. With 100 nF the
++  the rail is below 2.7 V for 44 to 49 µs without a capacitor and 59 to 67 µs with 10 nF and 750 Ω. All columns shift alike.
++- With U16 as 150 Ω the fitted column is 1 to 2 µs later, as 600 Ω 12 to 14 µs later and the rail up to 0.17 V lower. With 100 nF the
+   steepest falls then give no low level above 0.7 V at all.
+-- The module's highest Wi-Fi current alone (382 mA, p. 27) on 17.9 µF makes 21 V/ms: 35 µs below 2.7 V without a capacitor, 44 µs with 10 nF, no reset
++- The module's highest Wi-Fi current alone (382 mA, p. 27) on 17.9 µF makes 21 V/ms: 35 µs below 2.7 V without a capacitor, 56 µs with 10 nF, no reset
+   above 0.7 V with 100 nF.
+ 
+ **The processor's own brownout detector is no substitute for U16.** It looks at the supply only about every 280 µs
+@@ -228,8 +229,8 @@ and its level is an estimate of 2.51 V in the firmware's ESP-IDF 6.1.1
+ its next look can come after the supply has gone. Once U16 has tripped it holds EN low for at least 130 ms, C48 is empty long before, and the processor starts only from a recovered supply.
+ 
+ **What 10 nF gives up** is filtering: a disturbance that couples through 1 pF (assumed) moves EN ten times further than with 100 nF, still
+-only 0.1 V per 1,000 V. Espressif's usual 1 µF serves the start-up delay, which U16 provides here. A smaller R53 would gain
+-about 3 µs and raise the peak current.
++only 0.1 V per 1,000 V. Espressif's usual 1 µF serves the start-up delay, which U16 provides here. **What 750 Ω costs** against 330 Ω is
++8 to 9 µs in a steep fall. 4.7 nF for C48 would win them back, for one more line in the parts list and half the filtering.
+ 
+ ## Physical evidence and remaining work
+ 
+diff --git a/docs/research/rev-2.0-recovery.py b/docs/research/rev-2.0-recovery.py
+index ec1e098..7eb164f 100644
+--- a/docs/research/rev-2.0-recovery.py
++++ b/docs/research/rev-2.0-recovery.py
+@@ -126,7 +126,7 @@ def shutdown(dt, shift, celsius=0):
+         ir = np.where(cr > 0, np.clip((i-r)/rr, 0, radar), radar)
+         sensor = np.where(cs > 0, np.clip((i-s)/rs, 0, .216), .216)
+         diode = np.interp(o-i, drop, AMPS)
+-        return ((diode-ir-sensor)/ci, -(load+diode+o*(1/(620*(1+TOL))-1/62000))/co,
++        return ((diode-ir-sensor)/ci, -(load+diode+o*(1/(503*(1+TOL))-1/50300))/co,
+                 (ir-radar)/np.where(cr > 0, cr, 1), (sensor-.216)/np.where(cs > 0, cs, 1))
+ 
+     for _ in range(int(500/dt)):
+diff --git a/docs/research/rev-2.0-reset.py b/docs/research/rev-2.0-reset.py
+index 8fff142..2517230 100644
+--- a/docs/research/rev-2.0-reset.py
++++ b/docs/research/rev-2.0-reset.py
+@@ -7,7 +7,7 @@ guaranteed at 1.7 V.
+ """
+ from math import exp, log
+ 
+-R6, R53, C48 = 10e3, 330., 10e-9        # 1 %, 1 %, 10 % and X7R's 15 % over temperature
++R6, R53, C48 = 10e3, 750., 10e-9        # 1 %, 1 %, 10 % and X7R's 15 % over temperature
+ C_LOW, C_HIGH = .9 * .85, 1.1 * 1.15
+ RAIL, HIGH = 3.353, 3.434               # +3V3, nominal and at most (rev-2.0-recovery.md)
+ TRIP = 3.018                            # U16's lowest falling threshold
+@@ -19,7 +19,7 @@ TYPICAL, WEAK, LEAST = 75., 150., 600.  # U16's output
+ def pulse(c, limit=5e-3):
+     """Highest current through U16 or the button, and the longest time it stays above the limit."""
+     peak = HIGH / (R53 * .99)
+-    return peak * 1e3, R53 * 1.01 * c * C_HIGH * log(peak / limit) * 1e6
++    return peak * 1e3, max(0., R53 * 1.01 * c * C_HIGH * log(peak / limit) * 1e6)
+ 
+ 
+ def held_low(rail, u16_volts):
+diff --git a/docs/research/rev-2.0-system.py b/docs/research/rev-2.0-system.py
+index cf2ba2a..c4c00a4 100644
+--- a/docs/research/rev-2.0-system.py
++++ b/docs/research/rev-2.0-system.py
+@@ -83,7 +83,7 @@ def pin_check(pads):
+ def check_roles(by_ref):
+     # Electrical assumptions used in the register, independent of vendor and package.
+     for ref, value, pair in (
+-        ("R3", "470R", "+3V3 BUCK_FB"), ("R4", "150R", "BUCK_FB GND"),
++        ("R3", "383R", "+3V3 BUCK_FB"), ("R4", "120R", "BUCK_FB GND"),
+         ("R12", "2.2k", "+3V3_SENS I2C_SDA"), ("R13", "2.2k", "+3V3_SENS I2C_SCL"),
+         ("R14", "4.7R", "+3V3_SENS SGP_VDD"), ("C11", "1uF", "SGP_VDD GND"),
+         ("R15", "100k", "RADAR_EN GND"), ("R20", "100k", "+3V3 EPD_CS"),
+@@ -93,7 +93,7 @@ def check_roles(by_ref):
+         ("R29", "100R", "MIC_SCK_MCU MIC_SCK"),
+         ("R30", "100R", "MIC_WS_MCU MIC_WS"), ("R51", "330R", "RADAR_RX_MCU RADAR_RX"),
+         ("R52", "330R", "RADAR_TX_MCU RADAR_TX"), ("R38", "26.1k", "+5V PG_SENSE"),
+-        ("R6", "10k", "+3V3 EN"), ("C48", "10nF/50V", "EN GND"), ("R53", "330R", "EN RESET"),
++        ("R6", "10k", "+3V3 EN"), ("C48", "10nF/50V", "EN GND"), ("R53", "750R", "EN RESET"),
+         ("R39", "10k", "PG_SENSE GND"), ("R40", "47k", "+5V BUCK_EN"),
+         ("R41", "33k", "BUCK_EN GND"), ("R42", "1.65k", "IN_LIM GND"),
+         ("R45", "1R", "VBUS USB_DAMP"), ("R46", "1R", "VBUS USB_DAMP"),
+@@ -113,10 +113,10 @@ def compare_options():
+         limit = 1500 if module == "bare" else power["trips"][1650][0]/1.016
+         for added in (0, 5.4):  # extra mA on main, receiver plus divider sensitivity
+             ceilings = []
+-            for v in (3.3857, 3.463):
++            for v in (3.434, 3.463):
+                 for vin, eff, bias in ((4.25, .82, 0), (3.868, .80, 10)):
+                     demand = power["demand"]("provisioning", module, vin, v, eff)
+-                    overhead = v/(.620*.9975) + .0012 + added
++                    overhead = v/(.503*.9975) + .0012 + added
+                     ceilings.append(500 + (limit-demand-bias)*vin*eff/v - overhead)
+             print(module, "extra mA", added, "worst screened display allowance mA", round(min(ceilings), 2))
+ 
+diff --git a/docs/research/rev-2.0-usb-input.md b/docs/research/rev-2.0-usb-input.md
+index 47d807c..0e5e284 100644
+--- a/docs/research/rev-2.0-usb-input.md
++++ b/docs/research/rev-2.0-usb-input.md
+@@ -198,7 +198,7 @@ approved additions. The final R45/R46 courtyard gap measures 0.26 mm in KiCad,
+   A voltage here cannot establish that the breaker is on or measure current.
+   The auxiliary current output shares the protection setting on U15 pin 9. At
+   182 µA/A typical across 1.65 kΩ it gives 300 mV/A. TI limits capacitance there
+-  to 50 pF. Leave it alone and use a USB meter that passes through data and CC
++  to 50 pF. (Since 25 December 2026 the firmware can read it through R22, and TP34 shows it.) Leave the pin itself alone and use a USB meter that passes through data and CC
+   for average input power. Its extra resistance can change startup behavior.
+ - TI drawing 4225183/A, pages 72–74, sets the switch outline, corner lands,
+   split paste and 0.10 mm stencil. R34, R35, R38, R39 and R44 follow Yageo
+diff --git a/hardware/rev-2.0/fab/climasense-2.0-bom.csv b/hardware/rev-2.0/fab/climasense-2.0-bom.csv
+index c4b5c0d..35f3bf5 100644
+--- a/hardware/rev-2.0/fab/climasense-2.0-bom.csv
++++ b/hardware/rev-2.0/fab/climasense-2.0-bom.csv
+@@ -23,7 +23,7 @@
+ "RT0402BRD07383RL","R3","Resistor_SMD:R_0402_1005Metric","C852748"
+ "RT0402BRD07120RL","R4","Resistor_SMD:R_0402_1005Metric","C852502"
+ "0402WGF1002TCE","R6,R7,R8,R37","Resistor_SMD:R_0402_1005Metric","C25744"
+-"0402WGF3300TCE","R9,R51,R52,R53","Resistor_SMD:R_0402_1005Metric","C25104"
++"0402WGF3300TCE","R9,R51,R52","Resistor_SMD:R_0402_1005Metric","C25104"
+ "0402WGF1000TCE","R10,R11,R29,R30,R43,R47","Resistor_SMD:R_0402_1005Metric","C25076"
+ "0402WGF2201TCE","R12,R13","Resistor_SMD:R_0402_1005Metric","C25879"
+ "0402WGF470KTCE","R14","Resistor_SMD:R_0402_1005Metric","C25121"
+@@ -42,6 +42,7 @@
+ "0402WGF3302TCE","R41","Resistor_SMD:R_0402_1005Metric","C25779"
+ "0402WGF1651TCE","R42","Resistor_SMD:R_0402_1005Metric","C25869"
+ "CRCW08051R00FKEAHP","R45,R46","Resistor_SMD:R_0805_2012Metric","C313850"
++"0402WGF7500TCE","R53","Resistor_SMD:R_0402_1005Metric","C25132"
+ "SKRTLBE010","SW1,SW2","climasense:Alps_SKRTLBE010_SidePush","C127481"
+ "TPD2E2U06QDCKRQ1","U1","Package_TO_SOT_SMD:SOT-323_SC-70","C915089"
+ "TPS62932DRLR","U2","Package_TO_SOT_SMD:SOT-583-8","C3032935"
+diff --git a/hardware/rev-2.0/tools/check_order_remarks.py b/hardware/rev-2.0/tools/check_order_remarks.py
+new file mode 100644
+index 0000000..eade4f0
+--- /dev/null
++++ b/hardware/rev-2.0/tools/check_order_remarks.py
+@@ -0,0 +1,52 @@
++"""Check the two remarks for JLCPCB's order form in docs/hardware/ordering.md.
++
++The form takes 200 characters as PCB remark and 500 as assembly remark (read 2026-12-25). Nothing is attached to the
++order, so both must fit, and the PCB remark must name exactly the stretches of the board's edge that the page's list
++leaves open for tabs.
++
++Run it with the normal Python:  python hardware/rev-2.0/tools/check_order_remarks.py
++"""
++import re
++import sys
++from pathlib import Path
++
++ORDERING = Path(__file__).resolve().parents[3] / "docs" / "hardware" / "ordering.md"
++WIDTH = 127             # of the board, mm
++LIMITS = {"PCB remark": 200, "Assembly remark": 500}
++
++
++def stretches(text):
++    """The no-tab stretches of ordering.md: {"top": [(0, 7), ...], "bottom": [...]}."""
++    m = re.search(r"No tab in any of the \d+ stretches[^:]*: top ([^;]*) mm; bottom ([^.]*) mm\.", text)
++    if not m:
++        sys.exit(f"list of the stretches without a tab: not found in {ORDERING}")
++    return {k: [tuple(int(v) for v in s.split("–")) for s in part.split(", ")]
++            for k, part in zip(("top", "bottom"), m.groups())}
++
++
++def gaps(red):
++    ends = [0] + [v for s in red for v in s] + [WIDTH]
++    return [(a, b) for a, b in zip(ends[::2], ends[1::2]) if b > a]
++
++
++def main():
++    text, remarks = ORDERING.read_text(encoding="utf-8"), {}
++    for name, limit in LIMITS.items():
++        found = re.findall(rf"\*\*{name}\*\*[^\n]*\n\n\s*> ([^\n]+)\n", text)
++        if len(found) != 1:
++            sys.exit(f"{name}: found {len(found)} times in {ORDERING}")
++        remark = remarks[name] = found[0]
++        if len(remark) > limit or not remark.isascii() or not remark.isprintable():
++            sys.exit(f"{name}: {len(remark)} characters, at most {limit}, plain ASCII only")
++        if re.search(r"pdf|attach", remark, re.I):
++            sys.exit(f"{name}: nothing is attached to the order")
++        print(f"{name}: {len(remark)} of {limit} characters")
++    green = {k: ",".join(f"{a}-{b}" for a, b in gaps(v)) for k, v in stretches(text).items()}
++    want, pcb = f"top {green['top']}; bottom {green['bottom']}", remarks["PCB remark"]
++    if want not in pcb or re.search(r"\d+-\d+", pcb.replace(want, "")):
++        sys.exit(f"PCB remark: must name exactly these stretches for tabs: {want}")
++    print("Tab stretches as in the page's list:", want)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/hardware/rev-2.0/tools/gen_pcb.py b/hardware/rev-2.0/tools/gen_pcb.py
+index 0318436..8849c76 100644
+--- a/hardware/rev-2.0/tools/gen_pcb.py
++++ b/hardware/rev-2.0/tools/gen_pcb.py
+@@ -105,6 +105,7 @@ SLOTS_Y = ((3.0, 14.5), (19.5, 31.0))            # bridges remain at 0-3, 14.5-1
+ TONGUE_OUTLINE = ((W, 14.0), (64.5, 14.0), (64.5, 21.5), (66.0, 21.5), (66.0, 15.5), (W, 15.5),
+                   (W, 25.5), (66.0, 25.5), (66.0, 27.0), (W, 27.0))
+ TONGUE_CUTOUTS = ((64.5, 14.0, W + 9, 15.5), (64.5, 14.0, 66.0, 21.5), (66.0, 25.5, W + 9, 27.0))
++CUT_R = 0.75                                     # inner corners of the slots and cuts, all 1.5 mm wide
+ TONGUE_AREA = (63.2, 13.0, W, 28.0)              # only thin tracks in here
+ TONGUE_NECK_X = (64.5, 66.0)
+ # top to bottom in the order the tracks reach the sensor: ground goes round above it,
+@@ -2581,9 +2582,11 @@ LANDS = {
+     # 1.00 x 0.50 x 0.50 mm, each +-0.05, as C1525 and as the 25 V parts before them
+     "C307331": (0.48, 0.465, 0.53, 0.55), "C15195": (0.48, 0.465, 0.53, 0.55),
+     # C50 (2026-12-25), Fenghua 0402B102K500NT, size code CA, 1.00 x 0.50 mm, each +-0.05. Its general MLCC
+-    # specification, "Recommended reflow pad size": gap A 0.30-0.50, land length B 0.35-0.45, width C 0.40-0.60;
+-    # the middle of each: 0.40 x 0.50, gap 0.40.
+-    "C1523": (0.48, 0.40, 0.40, 0.50),
++    # specification, "Recommended reflow pad size": gap A 0.30-0.50, land length B 0.35-0.45, width C 0.40-0.60.
++    # 0.45 x 0.55, gap 0.50, 1.40 over all: inside all three, and 0.20 mm of land beyond the part like the board's
++    # other 0402 parts (Norman, the same day, "this should be fixable"). The middle of the ranges, 0.40 x 0.50 with
++    # gap 0.40, left 0.10 mm; JLCPCB's assembly terms (2.1) want no "high density" lands (IPC-7351B).
++    "C1523": (0.48, 0.475, 0.45, 0.55),
+     "C15849": (0.775, 0.72, 0.76, 0.85), "C913904": (0.775, 0.72, 0.76, 0.85),                # 1608 +-0.10
+     "C96446": (0.775, 0.755, 0.79, 1.00),                                                     # 1608 +-0.20 (C3)
+     "C377773": (0.95, 0.905, 0.95, 1.35),  # Samsung 2012 +-0.15 like C98192
+@@ -3095,13 +3098,20 @@ def input_escape(group):
+ PREROUTED = tuple(g for old in PREROUTED for g in input_escape(old))
+ 
+ 
++# The frames of the two buttons to ground (2026-12-25, Norman: "let's fix it"). The router's four vias stood 0.4 mm
++# below the lands, under the switches' bodies; Alps: "do not design a throughhole under and around the switch" (KRT-701
++# p. 5). Now each frame land has its via outside the courtyard: one left of BOOT, one right of RESET, two between them.
++PREROUTED += tuple(
++    dict(net="GND", pads=(pad,), vias=((via, 1.5),), tracks=((0.4, ((land, 0.9), (land, 1.3), (bend, 1.5), (via, 1.5))),))
++    for pad, land, bend, via in (("SW2.SH", 26.15, 25.95, 24.7), ("SW2.SH", 29.85, 30.05, 31.4),
++                                 ("SW1.SH", 34.15, 33.95, 32.6), ("SW1.SH", 37.85, 38.05, 39.3)))
+ PREROUTED += (
+     dict(net="IN_LIM", pads=("U15.9","R42.1","R22.2"), tracks=(
+         (0.2, ((42.65,24.425),(43.0,24.425),(43.2,24.225),(45.6,24.225),(46.0,23.825),(47.05,23.825))),)),
+     dict(net="IN_TIMER", pads=("U15.10","C50.1"), tracks=(
+-        (0.2, ((42.65,23.95),(42.93,23.95),(43.21,23.67),(43.85,23.67))),)),
++        (0.2, ((42.65,23.95),(42.93,23.95),(43.21,23.67),(43.775,23.67))),)),
+     dict(net="GND", pads=("C50.2","R42.2"), vias=((45.3,22.6),), tracks=(
+-        (0.2, ((44.65,23.67),(44.73,23.67),(45.3,23.1),(45.3,22.6))),
++        (0.2, ((44.725,23.67),(45.3,23.095),(45.3,22.6))),
+         (0.2, ((45.3,22.6),(45.725,22.6),(46.0,22.875))),)),
+     # INPUT_SENSE (2026-12-25): R22 to IO2, 56 mm with four vias. On the bottom between the 5 V parts and the
+     # display's lines, on top under D6 across the display's EPD_DC line on the bottom, on the bottom again
+@@ -3209,6 +3219,32 @@ def edge(board, pts, closed=True):
+         board.Add(s)
+ 
+ 
++def rounded_edge(board, pts, radii, closed=False):
++    """edge() with an arc of the given radius (0: a sharp corner) at every point."""
++    pts, n = list(pts), len(pts)
++    start, end = {}, {}
++    for i, r in enumerate(radii):
++        (px, py), (x, y), (qx, qy) = pts[i - 1], pts[i], pts[(i + 1) % n]
++        if not r or (not closed and i in (0, n - 1)):
++            start[i] = end[i] = (x, y)
++            continue
++        a, b = math.hypot(px - x, py - y), math.hypot(qx - x, qy - y)
++        ux, uy, vx, vy = (px - x) / a, (py - y) / a, (qx - x) / b, (qy - y) / b      # square corners only
++        assert abs(ux * vx + uy * vy) < 1e-9 and min(a, b) >= r
++        k = r * (1 - math.sqrt(0.5))
++        start[i], end[i] = (x + r * ux, y + r * uy), (x + r * vx, y + r * vy)
++        s = pcbnew.PCB_SHAPE(board)
++        s.SetShape(pcbnew.SHAPE_T_ARC)
++        s.SetArcGeometry(P(*start[i]), P(x + k * (ux + vx), y + k * (uy + vy)), P(*end[i]))
++        s.SetLayer(pcbnew.Edge_Cuts)
++        s.SetWidth(FromMM(0.1))
++        board.Add(s)
++    for i in range(n if closed else n - 1):
++        a, b = end[i], start[(i + 1) % n]
++        if math.dist(a, b) > 1e-6:
++            edge(board, [a, b], closed=False)
++
++
+ def notched_left_edge(board):
+     """The left edge from the lower left corner up to the upper left one, round ANTENNA_NOTCH."""
+     x0, y0, x1, y1 = ANTENNA_NOTCH
+@@ -4250,10 +4286,14 @@ def main():
+         net_settings.SetNetclassPatternAssignment(name, "Power")
+ 
+     # --- outline, with the two notches that free the SHT45 tongue and the one under the antenna ---
+-    edge(board, [(0, 0), (W, 0), *TONGUE_OUTLINE, (W, H), (0, H)], closed=False)
++    # The cutter leaves its own radius in an inner corner, and JLCPCB does not take slots without one (2026-12-25,
++    # pre-order check, F465): the inner corners of the cuts are drawn with CUT_R, half their width. TONGUE_OUTLINE's
++    # corners 2 to 4 and 8, 9 are the cuts' own, the others are the tongue's and the board's.
++    rounded_edge(board, [(0, 0), (W, 0), *TONGUE_OUTLINE, (W, H), (0, H)],
++                 [0, 0] + [CUT_R if i in (1, 2, 3, 7, 8) else 0 for i in range(len(TONGUE_OUTLINE))] + [0, 0])
+     notched_left_edge(board)
+     for y1, y2 in SLOTS_Y:
+-        edge(board, [(SLOT_X[0], y1), (SLOT_X[1], y1), (SLOT_X[1], y2), (SLOT_X[0], y2)])
++        rounded_edge(board, [(SLOT_X[0], y1), (SLOT_X[1], y1), (SLOT_X[1], y2), (SLOT_X[0], y2)], [CUT_R] * 4, closed=True)
+     # --- nets --------------------------------------------------------------
+     nets = {}
+     pad_net = {}
+@@ -4832,7 +4872,8 @@ def main():
+             skip=ROUTE_SKIP,
+             # the buttons' outer terminals (ground since 2026-12-09): the top pour joins them; a via of
+             # their own would have to cross the line into the middle terminal
+-            pour_ground=("SW1.1", "SW2.1"),
++            # and the four lands of their frames (2026-12-25): their vias are drawn by hand, beside the switches
++            pour_ground=("SW1.1", "SW2.1", "SW1.SH", "SW2.SH"),
+         )
+         failures = route_board.run(board, ORIGIN, geo)
+         narrow_pressure_exits(board)
+diff --git a/hardware/rev-2.0/tools/gen_schematic.py b/hardware/rev-2.0/tools/gen_schematic.py
+index 625c253..5d4c661 100644
+--- a/hardware/rev-2.0/tools/gen_schematic.py
++++ b/hardware/rev-2.0/tools/gen_schematic.py
+@@ -56,6 +56,7 @@ RES = {  # value -> (LCSC, MPN)
+     "120R": ("C852502", "RT0402BRD07120RL"),
+     "100R": ("C25076", "0402WGF1000TCE"),
+     "330R": ("C25104", "0402WGF3300TCE"),
++    "750R": ("C25132", "0402WGF7500TCE"),
+     "2.2k": ("C25879", "0402WGF2201TCE"),
+     "4.7k": ("C25900", "0402WGF4701TCE"),
+     "5.1k": ("C25905", "0402WGF5101TCE"),
+@@ -1300,21 +1301,21 @@ def build(lib: Library) -> Schematic:
+         sch.label_at(*r.pos(2), net, 0)
+ 
+     # C48 and R53 (2026-12-24, layout review of the review-fix run): 10 nF from EN to ground beside the
+-    # module's pin, because EN is 50 mm of track from there to the reset switch, and 330 ohm between that
++    # module's pin, because EN is 50 mm of track from there to the reset switch, and 750 ohm between that
+     # track and the parts that pull it low, U16 and SW1. Without R53 the capacitor would drive well over
+     # U16's 20 mA (TLV803E, SLVSES2J p. 6, absolute maximum) at every power-down; with it the pulse is at
+-    # most 3.386 V / 327 ohm = 10.4 mA and passes the recommended 5 mA for under 3 us. 10 nF, not the
+-    # 100 nF first chosen (red team, same day): in a steep fall of the rail EN is low 7 to 9 us later than
+-    # without a capacitor, with 100 nF it was 74 to 138 us and the module ran on below its flash's 2.7 V
+-    # (docs/research/rev-2.0-reset.py). EN is low at 0.13 V, 0.40 V with U16's full 0.3 V, against the
+-    # module's limit of 0.25 x VDD, and rises to 0.75 x VDD in 0.11 to 0.15 ms after U16's 130 to 270 ms.
++    # most 3.43 V / 742 ohm = 4.6 mA, inside the 5 mA TI recommends (330 ohm and 10.4 mA until 2026-12-25). 10 nF, not the
++    # 100 nF first chosen (red team, same day): in a steep fall of the rail EN is low 15 to 21 us later than
++    # without a capacitor, with 100 nF and 330 ohm it was 74 to 138 us and the module ran on below its flash's 2.7 V
++    # (docs/research/rev-2.0-reset.py). EN is low at 0.26 V, 0.52 V with U16's full 0.3 V, against the
++    # module's limit of 0.25 x VDD, and rises to 0.75 x VDD in 0.10 to 0.18 ms after U16's 130 to 270 ms.
+     # Espressif's reference circuit has this resistor's place (R2 beside SW1, module data sheet v1.4,
+-    # figure 9-1, drawn as 0 ohm). 330 ohm is R9's part, 10 nF that of C39 and C43.
++    # figure 9-1, drawn as 0 ohm). 10 nF is the part of C39 and C43.
+     reset_cap = cap("10nF/50V", 71.12, 114.30)
+     sch.label_at(*reset_cap.pos(1), "EN", 90)
+     sch.power_at(*reset_cap.pos(2), "GND", (0, 1))
+     assert counters["C"] == 48
+-    r = res("330R", 345.44, 264.16, horizontal=True)
++    r = res("750R", 345.44, 264.16, horizontal=True)
+     sch.label_at(*r.pos(1), "EN", 180)
+     sch.label_at(*r.pos(2), "RESET", 0)
+     assert counters["R"] == 53

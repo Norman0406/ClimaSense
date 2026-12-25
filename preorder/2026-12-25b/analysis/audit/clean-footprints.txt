@@ -1,0 +1,7 @@
+@findings
+| F466 | C | A turned D6 would put about 4.7 V on the 3.3 V rail of both units; its mark is two dashes and JLCPCB may let the silkscreen overrule the placement file | clean-footprints C1 | - | Lead: angle right by three ways; placement picture before release, step 1 and rows P4 and P4a of the unpowered page find it before power |  |
+| F467 | C | Everlight numbers D1's pins differently since revision 6 of its sheet; board and JLCPCB's drawing use the old numbers and fit the part | clean-footprints C2 | - | A turned LED stays dark, nothing else |  |
+| F468 | C | The 12 ground vias under U4 have only 0.075 mm of mask to the next solder opening | clean-footprints C3 | - | Espressif's own pattern has the same places; less solder at most |  |
+| F469 | C | The ground pads of U13 and U14 leave through one 0.5 mm track, TI asks for wide copper | clean-footprints C4 | - | Matters only with a shorted radar supply; bounded by current limit and thermal cutout |  |
+@sources
+F431|clean-footprints C1

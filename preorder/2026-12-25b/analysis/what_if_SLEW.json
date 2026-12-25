@@ -1,0 +1,45 @@
+{
+  "changes": {
+    "R43": {
+      "before": 100.0,
+      "after": 100.0,
+      "before_str": "100R",
+      "after_str": "100",
+      "unit": "ohms"
+    },
+    "C43": {
+      "before": 1e-08,
+      "after": 1e-08,
+      "before_str": "10nF/50V",
+      "after_str": "10n",
+      "unit": "farads"
+    }
+  },
+  "affected_subcircuits": [
+    {
+      "type": "rc_filters",
+      "label": "rc filter R43/C43",
+      "components": [
+        "R43",
+        "C43"
+      ],
+      "delta": [],
+      "before": {},
+      "after": {},
+      "tolerance": [
+        {
+          "field": "cutoff_hz",
+          "nominal": 159154.94,
+          "worst_low": 143253.77,
+          "worst_high": 178625.08,
+          "spread_pct": 22.2
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "components_changed": 2,
+    "subcircuits_affected": 1,
+    "spice_verified": false
+  }
+}

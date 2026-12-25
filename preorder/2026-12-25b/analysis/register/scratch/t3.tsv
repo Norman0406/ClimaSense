@@ -1,0 +1,33 @@
+C_lbo	LDO.{0,40}(peak|chosen)|close to the sensor
+C_temp	−10 (to|and) ?60|-10 to 60|−10 to 60
+C_land	4\.8 ?× ?4\.8|0\.8 ?× ?1\.5|1\.5 ?× ?0\.8
+C_scd40	SCD40|single.shot
+C_height	6\.8 mm|6\.5 mm|0\.8 ?± ?0\.2
+C_glue	glue|irreversib
+C_bag	evacuat|bubble|pink
+C_weekly	weekly|400 ppm
+C_offset	temperature offset
+C_press	70 ?000|120 ?000|70–120 kPa|700.{0,3}1200
+C_sun	sunlight
+C_flux	extra flux|vapou?r phase
+C_mcu	drive SDA
+G_abs	−20 (to|and) ?(\+)?55|-20 to 55|−20 to 55
+G_rc	RC element
+G_supply	same power supply
+G_wash	[Bb]oard wash|washing
+G_mat	PEEK|PMMA|POM 
+G_2cm	2 cm
+G_cur	3\.4 mA|3\.0 mA
+H_cop	no copper under|There shall be no copper
+H_ver	v6\.5|V7\.3|version 7\.3
+H_390	390 ?Ω
+H_heat	heater.{0,40}(10 ?%|75 ?mA)
+H_shield	heat radiation|heated air
+B_int	int_en
+B_10ohm	10 ?Ω in series|below 10 µs
+B_reset	7F7F7F|0x37
+B_range	125 kPa|30 (to|-|–) ?125
+B_ant	Wi-Fi antenna|antennas
+B_rework	rework.{0,30}not recommended|[Rr]ework.{0,20}BMP
+B_vias	vias? or traces|traces under
+B_rev	1\.13

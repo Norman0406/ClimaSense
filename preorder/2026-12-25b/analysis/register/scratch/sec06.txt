@@ -1,0 +1,55 @@
+#### claims-verified-14.md:436-464
+436	## Datasheet and capability findings
+438	| Source | Part / item | Value or bound | Conditions | Page / section | Result |
+439	|---|---|---|---|---|---|
+440	| TPS25947 SLVSFC9C (May 2026) | U15 TPS259474L | ILIM 1.800/2.028/2.200 A at RILM 1.65 kΩ; fast trip 201% ILIM (90 µs); fixed 22.2 A (50 µs); CB > 1.2×ILIM after 400 µs; ILM to GND gives 1.1–2.1 A | 25 °C table / full range | Electrical characteristics; ILM section | Match (limit suits USB 3 A source) |
+441	| TPS25200 SLVSCJ0F | U3/U13 | IOS(min) = 97399/R^1.015 − 30 mA; 330 kΩ ≈240 mA; 150 kΩ 590/647/710 mA | | Current-limit equation and table | Match for sensor loads (SCD41 205 mA max fits below 240 mA min, tightly) |
+442	| TPS62932 SLUSEA4D | U2 | HS 2.8/3.4/4.0 A, LS 2.0/2.5/3.0 A, 2 A output | | Electrical characteristics | Match |
+443	| SCD4x v1.7 (Apr 2025) | U6 SCD41 | Peak supply 175 typ / 205 mA max at 3.3 V; average 15/18 mA; reflow ≤245 °C for ≤30 s; no vapour phase, no extra flux, one reflow, no wash; cover stays on; MSL1 | | Electrical spec; soldering section | Match with order notes; JLC profile at limit |
+444	| ICS-43434 DS-000069 rev 1.2 | U11 | PCB hole ≥0.5 mm and larger than the port; 1:1 land; no paste in hole; no vacuum on the bottom, no air into the port, no blow-off or ultrasonic cleaning, keep water out; nothing on depanelling | | PCB design and handling sections | Hole at minimum (F-B8); handling not in instructions (F-B3) |
+445	| Samsung MLCC Product Manual (in CL31Y226MOK6PN spec) | All MLCCs | Axis parallel to stress; parallel and far from cutting lines best; away from screw holes; support at probes; least-deformation separation | | p21 §4-1-1 to §4-1-3; p28 §4-8, §4-9 | C34/C47 within the zone (F-B2); method missing (F-B3) |
+446	| Sunlord SWPA4026S150MT Rev.04 (proxy for SWPA4030S) | L2 | Land b 1.10, c 3.70, a 1.90 mm; separation by equipment; no ultrasonic cleaning; avoid impact | | p4 | Land matches; no keep-out stated; SWPA4030S sheet not found |
+447	| GDEY0213B74 spec (2021-03-17) | J5 display and boost | L 47 µH 500 mA; MBR0530; Si1308EDL; R 1 MΩ / 2.2 Ω; caps ≥25 V X5R/X7R (C3 4.7 µF, rest 1 µF); VCI abs max −0.5 to +4.0 V; 0–50 °C; VSH1 15 V, VSL −15 V, VGH ≈+20 V, VGL ≈−20 V | | p29 reference circuit; p9 | Match |
+448	| JLCPCB capabilities (fetched 2026-12-25) | Fabrication | Values as in C155 | 2-layer 1 oz | pcb-capabilities | Met; margins noted |
+449	| JLCPCB PCBA capabilities, Terms, help articles | Assembly | 70×70 mm minimum, rails ≥5 mm, fiducials 1 mm, body ≥2.5 mm from edge, 240 ± 5 °C reflow, SPI/AOI, no washing | | pcb-assembly-capabilities; Terms §2.3, §5.5, §5.14; edge-rail articles | Panel change expected (F-B9) |
+450	| JLC help "how-to-mark-on-pcb" | Barcode | Number-only needs a 2 × 10 mm solid square for "Specify Position" | | help article | Match |
+451	| JLC depaneling blog | Depanelling | ≈5 mm stress zone (Knowles); cut tabs, sand stubs, no snapping | | blog | Used in F-B2/F-B3 |
+453	**Rejected options:**
+455	| Option | Reason |
+456	|---|---|
+457	| 2 oz copper | Breaks the 0.15 mm dams (needs 0.20 mm) |
+458	| V-cut | Overhanging J1, SW1 and SW2 collide; needs zero spacing |
+459	| HASL | Worse for 0.5 mm pitch |
+460	| Vapour phase, extra flux or second reflow | Forbidden by SCD4x |
+461	| Washing or ultrasonic cleaning | Forbidden by SCD4x, ICS-43434 and Sunlord |
+462	| Compressed-air cleaning | Forbidden by ICS-43434 |
+463	| Black or white mask | Would still pass (0.13 mm); not needed |
+#### claims-verified-16.md:27-38
+27	## Sources
+29	| Ref | Document | Revision | Used for | URL |
+30	|---|---|---|---|---|
+31	| DS-C6 | ESP32-C6 Series Datasheet | v1.6 | Table 2-1 pin reset states, pp.16–17; Table 5-6 ADC, p.65; Table 5-7 RF current, p.66 | https://www.espressif.com/sites/default/files/documentation/esp32-c6_datasheet_en.pdf |
+32	| TRM-C6 | ESP32-C6 Technical Reference Manual | v1.2 | §8.1 reset scopes, Table 8.1-1, pp.304–306; §7.9 pad hold, p.254 | https://www.espressif.com/sites/default/files/documentation/esp32-c6_technical_reference_manual_en.pdf |
+33	| SGP41 | Sensirion SGP41 datasheet | v1.0, Dec 2021 | §3.1 conditioning, p.9 | https://sensirion.com/media/documents/5FE8673C/61E96F50/Sensirion_Gas_Sensors_Datasheet_SGP41.pdf |
+34	| TLV803E | TI TLV803E | SLVSES2J, May 2021 | VIT− 3.0 V ±2 %, tD 130–270 ms (A), tPD_HL 30–50 µs, open-drain | https://www.ti.com/lit/ds/symlink/tlv803e.pdf |
+35	| TPS25947 | TI TPS25947x (TPS259474L) | SLVSFC9C, May 2026 | ILM/GIMON, UVLO, PGTH, latch-off | https://www.ti.com/lit/ds/symlink/tps25947.pdf |
+36	| TPS25200 | TI TPS25200 | SLVSCJ0F, Jul 2025 | Eq. 1, current limit vs RILIM | https://www.ti.com/lit/ds/symlink/tps25200.pdf |
+37	| IDF | ESP-IDF v6.1.1 source (version from `firmware/dependencies.lock`) | tag v6.1.1 | `gpio_reg.h`, `io_mux_reg.h`, `lp_aon_reg.h`, `gpio_ll.h`, `system_internal.c`, `panic.c`, `brownout.c`, `Kconfig` (power), `reset_reason.c`, `adc_oneshot.c`, `esp_image_format.c`, `esp_ota_ops.c`, bootloader | https://raw.githubusercontent.com/espressif/esp-idf/v6.1.1/… (copies in `scratch/idf/`) |
+#### claims-verified-16.md:615-633
+615	## Datasheet findings (matches, gaps, rejected options)
+617	| Part / doc | Finding | Type |
+618	|---|---|---|
+619	| TLV803EA30 | 3.0 V ±2 % matches the ESP32-C6 3.0 V minimum supply; open-drain with R6 10 kΩ pull-up and R53 330 Ω to /EN is a valid connection; delay 130–270 ms | match |
+620	| TLV803EA30 vs IDF brownout | The supervisor always resets before the 2.51 V brownout, so the firmware Brownout history is unreachable (F4) | gap (logic) |
+621	| TPS259474L | Latch-off variant: after an overcurrent fault the unit stays off until power or EN cycle; ILIM 1.80–2.20 A is under 2 A of the dedicated-charger case at the minimum, but above it at typ/max (2.03/2.20 A) | match / note |
+622	| TPS259474L UVLO/PG | UVLO rising ≈ 4.34 V and falling ≈ 3.94 V; PG ≈ 3.94 V gives margin to the 4.75 V VBUS nominal minimum | match |
+623	| TPS25200 ×2 | Limits 241–350 mA (LD2412) and 331–454 mA (LD2410S); radar currents not obtained | gap |
+624	| ESP32-C6 ADC | ATTEN1 0–1300 mV, ±12 mV; CC node max ≈ 1045 mV fits; band margins 15–41 mV | match (thin) |
+625	| ESP32-C6 pin reset table | IO3/IO10 have no default pull → external 100 kΩ pull-downs define "off"; IO6 (WPU) and IO18/IO19 (WPU) are not enables | match |
+626	| ESP32-C6 TRM reset/hold | CPU and core reset keep the hold; system and chip reset clear it; consistent with the design | match |
+627	| SGP41 | ≤ 10 s conditioning met in the normal path; no repetition limit stated | match / gap |
+628	| USB Type-C vRd | From memory only; not re-read | gap |
+629	| SCD41, LD2412, LD2410S, e-paper | Not downloaded; no current figures | gap |
+630	| Rejected option | Relying on the ESP brownout detector for supply dips: rejected, the supervisor dominates | rejected |
+631	| Rejected option | Assuming `esp_restart` resets the GPIOs: rejected, it is a CPU reset, and the design correctly relies on the hold instead | rejected |
+632	| Rejected option | Assuming the task WDT runs shutdown handlers: rejected, it panics (`sdkconfig.defaults`) | rejected |

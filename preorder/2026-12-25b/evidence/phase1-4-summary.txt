@@ -1,0 +1,30 @@
+commit f9a6a2f, 2026-12-25 19:01
+candidate-4/expected_netlist exit 0 in 5 s
+candidate-4/gen_footprints exit 0 in 1 s
+candidate-4/check_schematic exit 0 in 5 s
+candidate-4/gen_pcb exit 0 in 71 s
+candidate-4/compare_board exit 0 in 1 s
+candidate-4/check_pcb exit 0 in 7 s
+candidate-4/audit_pcb exit 0 in 10 s
+candidate-4/gen_fab exit 0 in 10 s
+candidate-4/gen_order_notes exit 0 in 3 s
+candidate-4/check_fab exit 0 in 3 s
+candidate-4/list_pads exit 0 in 1 s
+candidate-4/compare_gerbers exit 0 in 1 s
+candidate-4/compare_bom exit 0 in 0 s
+candidate-4/compare_cpl exit 0 in 0 s
+repro-4/expected_netlist exit 0 in 5 s
+repro-4/gen_footprints exit 0 in 1 s
+repro-4/check_schematic exit 0 in 7 s
+repro-4/gen_pcb exit 0 in 88 s
+repro-4/compare_board exit 0 in 1 s
+repro-4/check_pcb exit 0 in 6 s
+repro-4/audit_pcb exit 0 in 11 s
+repro-4/gen_fab exit 0 in 8 s
+repro-4/gen_order_notes exit 0 in 4 s
+repro-4/check_fab exit 0 in 2 s
+repro-4/list_pads exit 0 in 1 s
+repro-4/compare_gerbers exit 0 in 0 s
+repro-4/compare_bom exit 0 in 0 s
+repro-4/compare_cpl exit 0 in 0 s
+done

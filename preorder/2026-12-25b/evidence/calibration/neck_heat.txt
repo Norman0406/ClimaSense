@@ -1,0 +1,6 @@
+Rise of the track over the board 1 mm away (local), and over the air for an endless track on a 20 mm strip (upper bound: the real neck is 10.7 mm long on a 127 x 34 mm board)
+0.4 A | IPC-2221 alone    4 K | 0.15 mm between pours: local  0.6 K, endless   2.3 K | 0.15 mm, 0.5 mm to the pour: local  0.9 K, endless   2.6 K | 0.40 mm between pours: local  0.2 K, endless   0.8 K
+1.0 A | IPC-2221 alone   31 K | 0.15 mm between pours: local  3.8 K, endless  15.1 K | 0.15 mm, 0.5 mm to the pour: local  5.8 K, endless  17.0 K | 0.40 mm between pours: local  1.3 K, endless   5.3 K
+1.8 A | IPC-2221 alone  119 K | 0.15 mm between pours: local 14.2 K, endless  56.3 K | 0.15 mm, 0.5 mm to the pour: local 22.1 K, endless  64.6 K | 0.40 mm between pours: local  4.4 K, endless  18.1 K
+2.2 A | IPC-2221 alone  188 K | 0.15 mm between pours: local 23.7 K, endless  94.4 K | 0.15 mm, 0.5 mm to the pour: local 37.7 K, endless 110.3 K | 0.40 mm between pours: local  6.8 K, endless  28.0 K
+neck 10.7 mm: 39 mohm warm, 128 mW at 1.8 A, 190 mW at 2.2 A; whole board 127 x 34 mm, both faces, 8 W/m2K: 2.8 K mean

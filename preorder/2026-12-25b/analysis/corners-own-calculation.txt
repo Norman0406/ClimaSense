@@ -1,0 +1,45 @@
+U2 Vout
+ 0..85C: nom 3.307 | R only 3.302..3.312 | R+chip 3.252..3.361 | +40K drift 3.247..3.367
+ -40..150C: nom 3.307 | R only 3.302..3.312 | R+chip 3.236..3.378 | +40K drift 3.231..3.383
+U15 UVLO
+ rise: nom 4.336 | R only 4.330..4.342 | R+chip 4.229..4.465 | +40K drift 4.223..4.471
+ fall: nom 3.939 | R only 3.933..3.944 | R+chip 3.843..4.078 | +40K drift 3.838..4.083
+U15 OVLO
+ rise: nom 6.360 | R only 6.258..6.464 | R+chip 6.165..6.592 | +40K drift 6.125..6.636
+ fall: nom 5.777 | R only 5.684..5.872 | R+chip 5.607..6.016 | +40K drift 5.571..6.055
+U15 PGTH
+ rise: nom 4.332 | R only 4.326..4.338 | R+chip 4.262..4.429 | +40K drift 4.256..4.436
+ fall: nom 3.935 | R only 3.929..3.941 | R+chip 3.876..4.042 | +40K drift 3.871..4.048
+BUCK_EN volts with PG open
+ +5V=3.9: nom 1.605 | R only 1.586..1.624 | R+chip 1.532..1.641 | +40K drift 1.524..1.649
+ +5V=4.3: nom 1.770 | R only 1.749..1.791 | R+chip 1.695..1.808 | +40K drift 1.687..1.817
+ +5V=5.0: nom 2.059 | R only 2.034..2.083 | R+chip 1.980..2.100 | +40K drift 1.971..2.110
+ +5V=6.6: nom 2.719 | R only 2.687..2.751 | R+chip 2.633..2.768 | +40K drift 2.620..2.781
++5V at which U2 EN crosses
+ rise 1.21/1.28: nom 2.943 | R only 2.909..2.978 | R+chip 2.867..3.282 | +40K drift 2.853..3.298
+ fall 1.10/1.17: nom 2.780 | R only 2.748..2.813 | R+chip 2.538..3.012 | +40K drift 2.526..3.027
+U15 ILM
+ ILIM A: nom 2.028 | R only 2.008..2.048 | R+chip 1.782..2.222 | +40K drift 1.775..2.231
+ reading V/A: nom 0.3003 | R only 0.2973..0.3033 | R+chip 0.2695..0.3333 | +40K drift 0.2684..0.3346
+ forced ILM V, IO2 high, 0 A: nom 0.859 | R only 0.847..0.872 | R+chip 0.828..0.892 | +40K drift 0.823..0.897
+ same at 0.3 A: nom 0.926 | R only 0.913..0.939 | R+chip 0.888..0.965 | +40K drift 0.883..0.971
+   trip voltage typ 0.6090084 independent extremes 0.49005000000000004 0.7260000000000001  fast trip 2.01x typ 1.22409
+ITIMER ms
+ C50: nom 0.84 | R only 0.76..0.92 | R+chip 0.46..1.60 | +40K drift 0.39..1.81
+dVdt
+ V/ms: nom 0.200 | R only 0.182..0.222 | R+chip 0.067..0.384 | +40K drift 0.059..0.461
+SS ms
+ C39: nom 1.45 | R only 1.31..1.60 | R+chip 1.09..1.98 | +40K drift 0.91..2.26
+TPS25200 mA
+  U13 330 [241, 293, 350] R+-1% 238 353 +drift 237 354
+  U14 248.1 [331, 390, 454] R+-1% 328 458 +drift 326 459
+U16
+  fall 3.0184 3.08 3.1416  release 3.0455655999999998 3.11696 3.1887239999999997
+CC
+ Rd ohm, partner CC open: nom 4976 | R only 4926..5026 | R+chip 4926..5026 | +40K drift 4907..5046
+ SENSE/CC: nom 0.5124 | R only 0.5074..0.5174 | R+chip 0.5074..0.5174 | +40K drift 0.5054..0.5194
+EN V button 0.10051747189304164 0.11097522222505596  +VOL 0.3: 0.4098825
+LED mA
+  R9 red [2.2, 3.8, 5.5]
+  R10/R11 [0.0, 0.6, 7.9]
+SGP drop mV 34.31376 I2C rise ns at 150 pF 283.523526

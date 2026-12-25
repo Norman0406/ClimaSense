@@ -1,0 +1,44 @@
+R3 1 +3V3 opening to nearest hole edge 1.369 mm, ring 0.15, via net /USB_DN
+R3 2 /BUCK_FB opening to nearest hole edge 1.550 mm, ring 0.15, via net /VBUS
+R4 1 /BUCK_FB opening to nearest hole edge 1.610 mm, ring 0.15, via net /VBUS
+R4 2 GND opening to nearest hole edge 1.871 mm, ring 0.15, via net GND
+R22 1 /BOARD_ID opening to nearest hole edge 1.300 mm, ring 0.15, via net GND
+R22 2 /IN_LIM opening to nearest hole edge 1.583 mm, ring 0.15, via net GND
+R42 1 /IN_LIM opening to nearest hole edge 0.881 mm, ring 0.15, via net GND
+R42 2 GND opening to nearest hole edge 0.250 mm, ring 0.15, via net GND
+C43 1 /SLEW_CAP opening to nearest hole edge 0.510 mm, ring 0.15, via net GND
+C43 2 GND opening to nearest hole edge 1.319 mm, ring 0.15, via net GND
+C49 1 /BOARD_ID opening to nearest hole edge 1.325 mm, ring 0.15, via net GND
+C49 2 GND opening to nearest hole edge 0.395 mm, ring 0.15, via net GND
+C50 1 /IN_TIMER opening to nearest hole edge 0.686 mm, ring 0.15, via net GND
+C50 2 GND opening to nearest hole edge 0.718 mm, ring 0.15, via net GND
+U15   opening to nearest hole edge 0.890 mm, ring 0.15, via net /BUCK_EN
+U15   opening to nearest hole edge 0.836 mm, ring 0.15, via net /BUCK_EN
+U15   opening to nearest hole edge 0.718 mm, ring 0.15, via net +5V
+U15   opening to nearest hole edge 1.511 mm, ring 0.15, via net /BUCK_EN
+U15   opening to nearest hole edge 0.640 mm, ring 0.15, via net +5V
+U15   opening to nearest hole edge 1.210 mm, ring 0.15, via net GND
+U15   opening to nearest hole edge 0.678 mm, ring 0.15, via net +5V
+U15   opening to nearest hole edge 0.530 mm, ring 0.15, via net GND
+U15 1 /IN_UV opening to nearest hole edge 0.856 mm, ring 0.15, via net /BUCK_EN
+U15 2 /IN_OV opening to nearest hole edge 0.684 mm, ring 0.15, via net /BUCK_EN
+U15 3 /BUCK_EN opening to nearest hole edge 0.675 mm, ring 0.15, via net /BUCK_EN
+U15 4 /PG_SENSE opening to nearest hole edge 0.802 mm, ring 0.15, via net /BUCK_EN
+U15 5 /VBUS opening to nearest hole edge 0.645 mm, ring 0.15, via net +5V
+U15 6 +5V opening to nearest hole edge 0.575 mm, ring 0.15, via net +5V
+U15 7 /IN_SLEW opening to nearest hole edge 0.495 mm, ring 0.15, via net GND
+U15 8 GND opening to nearest hole edge 0.375 mm, ring 0.15, via net GND
+U15 9 /IN_LIM opening to nearest hole edge 0.421 mm, ring 0.15, via net GND
+U15 10 /IN_TIMER opening to nearest hole edge 0.645 mm, ring 0.15, via net +5V
+U2 1 GND opening to nearest hole edge 1.828 mm, ring 0.15, via net GND
+U2 2 /BUCK_EN opening to nearest hole edge 1.328 mm, ring 0.15, via net GND
+U2 3 +5V opening to nearest hole edge 0.830 mm, ring 0.15, via net GND
+U2 4 GND opening to nearest hole edge 0.335 mm, ring 0.15, via net GND
+U2 5 /BUCK_SW opening to nearest hole edge 1.500 mm, ring 0.15, via net GND
+U2 6 /BUCK_BST opening to nearest hole edge 1.610 mm, ring 0.15, via net GND
+U2 7 /BUCK_SS opening to nearest hole edge 1.580 mm, ring 0.15, via net GND
+U2 8 /BUCK_FB opening to nearest hole edge 1.610 mm, ring 0.15, via net GND
+C42 1 /VBUS opening to nearest hole edge 0.315 mm, ring 0.15, via net GND
+C42 2 /IN_PAIR opening to nearest hole edge 0.300 mm, ring 0.15, via net /VBUS
+C46 1 /IN_PAIR opening to nearest hole edge 0.720 mm, ring 0.15, via net GND
+C46 2 GND opening to nearest hole edge 0.270 mm, ring 0.15, via net GND

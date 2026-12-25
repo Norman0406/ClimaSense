@@ -1,0 +1,5 @@
+F455|C, firmware|Confirmed, C: one 4 KB erase can hold the watch for 80 ms, 0.5 s at worst; harmless without radar. The proposed flash setting is rejected, the module's flash does not support it. Longer case: the erase of the 128 KB crash memory after a crash. Later: switch the radar's supply off before both
+F456|C, firmware|Confirmed as misuse, C: the portal carries the warning already; the proposed reading of the data lines is not recommended
+F459|-|Confirmed, B: the heater's supply stays on through the restart as well (the chip resets only its core), 10 to 11 s instead of 9 if the crash falls into the last second. Right remedy: switch it off at the entry of the crash handler. The proposed test at 9 s is unsuitable, test with the gas sensor switched off
+F460|C, firmware|Confirmed, C: a dip of the shared supply is mostly caught through the CO2 sensor; a restart of the BMP581 alone is not. Remedy: refuse the raw value 0x7F7F7F and start this sensor again
+F463|C, firmware|Confirmed as misuse, C: check the file's version before flashing, first flash with J6 empty; an overload is not to be expected

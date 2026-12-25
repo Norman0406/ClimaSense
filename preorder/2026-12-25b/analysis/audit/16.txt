@@ -1,0 +1,23 @@
+@audit
+C189|yes|confirmed|Loads come on one after the other, the radar never at start; Wi-Fi with the sensors' start about 0.45 A, everything together about 0.8 A at 5 V, under 1.5 A|none, own calculation
+C190|yes|confirmed|As described; one unclear reading is enough to switch off (F401), the history lasts until the next power-on (F503)|none counted by the reviewer
+C191|yes|confirmed with a gap|The gates hold and damaged settings fall back to the strict ones; the small radar's supply is outside the radar setting (F407), a save cut by a power loss can mix old and new permission (F505)|netlist and code
+C192|yes|confirmed|U16 always acts first, the lockout is never reached (F473)|data sheets and the framework's code
+C193|yes|confirmed|A restart by software is safe; after a crash the loads stay on until the next start has run (F459)|the chip's manual and the framework's code
+C301|yes|refuted in part|The setting for a USB-A charger can be widened over MQTT or the open setup network with nobody at the board (F408); the likely result is a source that switches off|none
+C302|yes|confirmed with a gap|Signature, version and lower limit are checked, the board type is not (F504)|none
+C303|yes|confirmed|Registers, masks and hold bits right, all 20 pins equal to the netlist|script over netlist and constants
+C311|yes|confirmed with a gap|9.0 s normally, 9.5 s by the timer; a crash can pass 10 s (F459); the maker states no limit for repeats|firmware and the framework's code
+@findings
+| F503 | B, firmware | A withdrawal of the USB grant stays recorded until the next power-on: a second one weeks later locks the unit until RESET, and nothing shows it | claims-16 F3, F12 | F03 of 23 December (confirmed there, B, firmware only) | Lead: known; branch firmware-2.0-prep clears the history after ten quiet minutes and looks again after a restricted start (2d1aa25, not run) |  |
+| F504 | B, firmware | An update is not checked for the board it was built for, only for signature and version | claims-16 F7 | F463, claim C065 | Lead: done on branch firmware-2.0-prep (b582af5: each image names its boards; not run). Today only builds for this board carry 0.20.0 or more |  |
+| F505 | C, firmware | The two power settings are saved one after the other; a power loss between them can leave both permissions on | claims-16 F9 | - | Lead: a gap of milliseconds, both must be changed in opposite directions at once; write the stricter value first, later firmware |  |
+| F506 | C, firmware | Small points: start stops with a crash if the sensor supply is refused; a rails command switches radar and sensors together; repeated sensor starts over MQTT have no limit | claims-16 F10, F13, F14 | F461 | Lead: none reachable or harmful in normal use, later firmware |  |
+@sources
+F401|claims-16 F2 (B there)
+F406|claims-16 F15
+F407|claims-16 F5 (B there)
+F408|claims-16 F6 (B there)
+F455|claims-16 F11
+F459|claims-16 F1, F8
+F473|claims-16 F4

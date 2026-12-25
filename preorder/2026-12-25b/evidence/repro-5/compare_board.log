@@ -1,0 +1,59 @@
+Adding duplicate image handler for 'PNG file'
+Adding duplicate image handler for 'JPEG file'
+Adding duplicate image handler for 'TIFF file'
+Adding duplicate image handler for 'GIF file'
+Adding duplicate image handler for 'PNM file'
+Adding duplicate image handler for 'PCX file'
+Adding duplicate image handler for 'IFF file'
+Adding duplicate image handler for 'Windows icon file'
+Adding duplicate image handler for 'Windows cursor file'
+Adding duplicate image handler for 'Windows animated cursor file'
+Adding duplicate image handler for 'TGA file'
+Adding duplicate image handler for 'XPM file'
+Adding duplicate image handler for 'WebP file'
+Adding duplicate image handler for 'PNG file'
+Adding duplicate image handler for 'JPEG file'
+Adding duplicate image handler for 'TIFF file'
+Adding duplicate image handler for 'GIF file'
+Adding duplicate image handler for 'PNM file'
+Adding duplicate image handler for 'PCX file'
+Adding duplicate image handler for 'IFF file'
+Adding duplicate image handler for 'Windows icon file'
+Adding duplicate image handler for 'Windows cursor file'
+Adding duplicate image handler for 'Windows animated cursor file'
+Adding duplicate image handler for 'TGA file'
+Adding duplicate image handler for 'XPM file'
+Adding duplicate image handler for 'WebP file'
+drawings        125   125  only in first 0, only in second 0
+footprints      163   163  only in first 0, only in second 0
+fp_graphics     939   939  only in first 2, only in second 2
+     < ('L1', 'PCB_SHAPE', 5, 132.925, 70.865, 0.15, 0.9766)
+     < ('L1', 'PCB_SHAPE', 5, 132.925, 72.5584, 0.15, 2.645)
+     > ('L1', 'PCB_SHAPE', 5, 132.925, 70.865, 0.15, 1.0431)
+     > ('L1', 'PCB_SHAPE', 5, 132.925, 72.6919, 0.15, 2.5115)
+pads            484   484  only in first 0, only in second 0
+rule_areas        3     3  only in first 0, only in second 0
+tracks         1121  1126  only in first 33, only in second 38
+     < ('+3V3', ((130.0, 76.4), (132.9, 73.5)), 0.6, 0)
+     < ('+3V3', ((130.6, 69.2), (130.6, 71.2)), 0.4, 0)
+     < ('+3V3', ((130.6, 71.2), (132.9, 73.5)), 0.4, 0)
+     < ('+3V3', ((132.9, 73.5), (133.0, 73.4)), 0.6, 0)
+     > ('GND', ((144.1, 79.4), (144.1, 80.1)), 0.4, 0)
+     > ('GND', ((107.9, 89.55), (107.9, 90.65)), 0.4, 0)
+     > ('GND', ((145.95, 84.8), (146.1, 84.95)), 0.2, 0)
+     > ('GND', ((136.25, 86.15), (136.25, 87.1)), 0.4, 0)
+vias            271   275  only in first 9, only in second 13
+     < ('GND', (128.5, 79.5), 0.6, 0.3)
+     < ('GND', (107.94, 90.65), 0.6, 0.3)
+     < ('GND', (136.2, 85.5), 0.6, 0.3)
+     < ('GND', (147.7, 78.5), 0.6, 0.3)
+     > ('GND', (136.3, 86.1), 0.6, 0.3)
+     > ('GND', (143.1, 64.05), 0.6, 0.3)
+     > ('GND', (130.15, 77.4), 0.6, 0.3)
+     > ('GND', (144.1, 80.1), 0.6, 0.3)
+zone_fill         2     2  only in first 2, only in second 2
+     < ('GND', 'GND top', 0, 1689.495, 34)
+     < ('GND', 'GND bottom', 2, 2000.896, 9)
+     > ('GND', 'GND top', 0, 1680.137, 36)
+     > ('GND', 'GND bottom', 2, 1999.921, 8)
+DIFFERENCES 101

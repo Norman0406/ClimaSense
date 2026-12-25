@@ -1,0 +1,12 @@
+What-If Analysis: R3 470R -> 470, R4 150R -> 150
+
+Affected subcircuits: 3
+
+  design observation #design_observations:
+
+  power regulator U2:
+    estimated_vout tolerance: 3.302V .. 3.312V (±0.1%)
+
+  voltage divider R3/R4:
+    ratio tolerance: 0.2416 .. 0.2423 (±0.1%)
+

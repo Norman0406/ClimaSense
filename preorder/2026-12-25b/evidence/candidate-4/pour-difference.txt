@@ -1,0 +1,29 @@
+F.Cu only before 0.0 mm2 []
+F.Cu only after 0.0 mm2 []
+B.Cu only before 6.9241 mm2 [(31.8, 19.4, 4.89, 2.3)]
+B.Cu only after 0.6251 mm2 [(38.9, 25.67, 1.43, 1.43)]
+lost patch 6.924 [(36.66, 19.42), (36.67, 19.88), (35.29, 21.07), (34.95, 21.4), (34.86, 21.69), (33.45, 21.57), (33.62, 21.34), (33.62, 20.96), (33.46, 20.75), (33.29, 20.67), (32.68, 20.26), (32.54, 20.2), (32.3, 20.13), (32.06, 19.85), (31.9, 19.48)]
+before outlines on the back: [(0, 608.71), (1, 31.83), (2, 16.65), (3, 1239.3), (4, 7.76), (5, 59.01), (6, 12.77), (7, 11.8), (8, 19.38)]
+after outlines on the back: [(0, 608.71), (1, 31.83), (2, 16.65), (3, 1239.92), (4, 7.76), (5, 59.01), (6, 5.85), (7, 11.8), (8, 19.38)]
+via GND 34.0 22.6 touches back pour before/after [True, True]
+via GND 32.5 23.4 touches back pour before/after [True, True]
+via /CC2 35.5 22.5 touches back pour before/after [False, False]
+back track /CC2 [35.5, 22.5, 35.0, 22.0] 0.2
+back track /CC2 [35.0, 22.0, 29.8, 22.0] 0.2
+via /VBUS 35.43 21.55 touches back pour before/after [False, False]
+back track /VBUS [37.0, 19.0, 39.6, 19.0] 0.4
+back track /VBUS [35.43, 21.55, 37.0, 19.98] 0.2
+back track /VBUS [32.6, 19.0, 32.6, 19.4] 0.4
+back track /VBUS [37.0, 19.98, 37.0, 19.0] 0.2
+back track /VBUS [32.6, 19.0, 37.0, 19.0] 0.4
+back track /VBUS [30.1, 19.0, 32.6, 19.0] 0.4
+via /USB_DP 30.8 21.3 touches back pour before/after [False, False]
+via /USB_DP 30.8 22.8 touches back pour before/after [False, False]
+back track /USB_DP [33.0, 24.8, 31.0, 22.8] 0.2
+back track /USB_DP [30.4, 20.9, 30.8, 21.3] 0.2
+back track /USB_DP [31.0, 22.8, 30.8, 22.8] 0.2
+via /USB_DN 33.15 21.15 touches back pour before/after [False, False]
+back track /USB_DN [32.5, 20.5, 33.15, 21.15] 0.2
+back track /USB_DN [26.83, 20.5, 32.5, 20.5] 0.2
+back track /EPD_RST [26.2, 18.8, 32.8, 12.2] 0.2
+back track /EPD_BUSY [27.5, 18.4, 39.8, 18.4] 0.2
