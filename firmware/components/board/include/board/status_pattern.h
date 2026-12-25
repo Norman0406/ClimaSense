@@ -9,9 +9,10 @@
 //   NoWifi         yellow, one short flash every 3 s (not connected to Wi-Fi)
 //   NoBroker       yellow, two short flashes every 3 s (Wi-Fi up, MQTT broker not reached)
 //   SensorFault    red, one short flash every 3 s (a sensor keeps failing)
+//   WeakSupply     white, one short flash every 3 s (runs with fewer loads: the USB-A charger is too weak)
 //   Ok             off; green while a short button press asks for the status
 //
-// On top of Ok, DisplayFault and SensorFault, every state message sent over MQTT shows green until the broker
+// On top of Ok, WeakSupply, DisplayFault and SensorFault, every state message sent over MQTT shows green until the broker
 // has acknowledged it (at least 80 ms, at most 5 s).
 // With the LED switched off in the settings (e.g. in a bedroom), only the setup portal and a
 // button press light it.
@@ -29,7 +30,7 @@ inline constexpr Rgb kMagenta{255, 0, 255};
 }  // namespace colour
 
 // In order of priority, lowest first.
-enum class Status : uint8_t { Ok, SensorFault, NoBroker, NoWifi, DisplayFault, Setup, Updating };
+enum class Status : uint8_t { Ok, WeakSupply, SensorFault, NoBroker, NoWifi, DisplayFault, Setup, Updating };
 
 const char *to_string(Status status);
 
@@ -40,6 +41,7 @@ struct StatusInputs {
     bool broker_configured = false;  // no broker set: nothing to reach, not a fault
     bool broker_connected = false;
     bool sensors_working = true;
+    bool supply_weak = false;        // loads are left out for good (board/load_plan.h)
     bool display_working = true;     // false only after a display fault, not without a panel
 };
 
@@ -63,7 +65,7 @@ constexpr bool send_flash_on(uint32_t elapsed_ms, bool acked)
 }
 constexpr bool shows_send_flash(Status status, bool led_enabled)
 {
-    return led_enabled && (status == Status::Ok || status == Status::DisplayFault || status == Status::SensorFault);
+    return led_enabled && (status == Status::Ok || status == Status::WeakSupply || status == Status::DisplayFault || status == Status::SensorFault);
 }
 
 struct LedStep {

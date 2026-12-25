@@ -103,6 +103,18 @@ TEST(StatusPick, TheMoreImportantStatusWins)
     EXPECT_EQ(pick_status(in), Status::NoBroker);
 }
 
+TEST(StatusPick, AWeakSupplyShowsOnlyWhenNothingIsWrong)
+{
+    StatusInputs in = all_well();
+    in.supply_weak = true;
+    EXPECT_EQ(pick_status(in), Status::WeakSupply);
+    EXPECT_TRUE(same(status_led(Status::WeakSupply, 0, false).colour, board::colour::kWhite));
+    EXPECT_EQ(flashes(Status::WeakSupply, 3000), 1);
+    EXPECT_TRUE(shows_send_flash(Status::WeakSupply, true));
+    in.sensors_working = false;
+    EXPECT_EQ(pick_status(in), Status::SensorFault);
+}
+
 // Without a connection the LED is the only sign that the unit should be unplugged.
 TEST(StatusPick, ADisplayFaultIsNotHiddenByOtherProblems)
 {

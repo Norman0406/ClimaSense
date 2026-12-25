@@ -84,14 +84,20 @@ enum class PowerMode : uint8_t { Restricted, SetupOnly, TypeC, DedicatedUsbA };
 
 std::string_view to_string(PowerMode mode);
 
+// Whether a radar may run on 1.5 A USB-C. Off until the first board with a radar has met the limits in
+// docs/firmware/architecture.md, "A radar on 1.5 A USB-C": so far there is only a calculation (up to
+// 0.96 A as a ten-second mean, peaks of 1.3 to 1.6 A).
+inline constexpr bool kRadarOn1A5 = false;
+
 // The 3.3 V radar shares the sensor enable. A missing declaration must
 // reserve power for it, even before any serial communication is possible.
-constexpr PowerMode power_mode(SourceCurrent current, bool dedicated, bool host_seen, bool recovery, bool no_radar)
+constexpr PowerMode power_mode(SourceCurrent current, bool dedicated, bool host_seen, bool recovery, bool no_radar,
+                               bool radar_on_1a5 = kRadarOn1A5)
 {
     if (recovery) {
         return PowerMode::Restricted;
     }
-    if (current == SourceCurrent::A3_0 || (current == SourceCurrent::A1_5 && no_radar)) {
+    if (current == SourceCurrent::A3_0 || (current == SourceCurrent::A1_5 && (no_radar || radar_on_1a5))) {
         return PowerMode::TypeC;
     }
     if (current == SourceCurrent::A1_5) {

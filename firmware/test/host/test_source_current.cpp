@@ -152,6 +152,11 @@ TEST(SourceCurrent, RadarReservationSurvivesBootAndDowngrade)
         EXPECT_EQ(board::power_mode(A1_5, dedicated, false, true, false), PowerMode::Restricted);
     }
     EXPECT_FALSE(board::still_powered(PowerMode::TypeC, A1_5, false, false));
+    // Prepared for a radar on 1.5 A, off until a board has been measured. It opens nothing else.
+    EXPECT_FALSE(board::kRadarOn1A5);
+    EXPECT_EQ(board::power_mode(A1_5, false, false, false, false, true), PowerMode::TypeC);
+    EXPECT_EQ(board::power_mode(A1_5, false, false, true, false, true), PowerMode::Restricted);
+    EXPECT_EQ(board::power_mode(SourceCurrent::Default, false, false, false, false, true), PowerMode::Restricted);
     EXPECT_TRUE(board::still_powered(PowerMode::TypeC, A1_5, false, true));
     EXPECT_FALSE(board::still_powered(PowerMode::SetupOnly, Default, false, false));
     for (auto source : {A1_5, A3_0}) {

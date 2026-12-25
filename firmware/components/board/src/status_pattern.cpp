@@ -42,6 +42,7 @@ const char *to_string(Status status)
     switch (status) {
     case Status::Ok:          return "ok";
     case Status::DisplayFault: return "display fault";
+    case Status::WeakSupply:  return "weak supply";
     case Status::SensorFault: return "sensor fault";
     case Status::NoBroker:    return "no MQTT broker";
     case Status::NoWifi:      return "no Wi-Fi";
@@ -72,6 +73,9 @@ Status pick_status(const StatusInputs &in)
     if (!in.sensors_working) {
         return Status::SensorFault;
     }
+    if (in.supply_weak) {
+        return Status::WeakSupply;
+    }
     return Status::Ok;
 }
 
@@ -92,6 +96,7 @@ LedStep status_led(Status status, uint32_t elapsed_ms, bool show_ok)
     case Status::NoBroker:    return play(kTwoFlashes, colour::kYellow, elapsed_ms);
     case Status::SensorFault: return play(kOneFlash, colour::kRed, elapsed_ms);
     case Status::DisplayFault: return play(kTwoFlashes, colour::kRed, elapsed_ms);
+    case Status::WeakSupply:  return play(kOneFlash, colour::kWhite, elapsed_ms);
     case Status::Ok:          break;
     }
     return {show_ok ? colour::kGreen : colour::kOff, kSteadyHoldMs};

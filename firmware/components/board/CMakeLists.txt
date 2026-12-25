@@ -9,6 +9,7 @@ idf_component_register(
         "src/source_current.cpp"
         "src/status_pattern.cpp"
         "src/supply_store.cpp"
+        "src/usb_lines.cpp"
     INCLUDE_DIRS "include"
     REQUIRES esp_driver_gpio
     PRIV_REQUIRES nvs_flash esp_driver_usb_serial_jtag esp_adc esp_driver_ledc esp_timer freertos

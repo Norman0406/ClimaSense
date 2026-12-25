@@ -685,6 +685,15 @@ TEST(Payload, DisplayFaultIsReported)
     EXPECT_THAT(telemetry::diag_json(s, meta), HasSubstr(R"("display_fault":"display supply not ready")"));
 }
 
+TEST(Payload, LoadsLeftOutOnAWeakChargerAreReported)
+{
+    const sensors::SensorSnapshot s;
+    telemetry::StateMeta meta{};
+    EXPECT_THAT(telemetry::diag_json(s, meta), Not(HasSubstr("loads_left_out")));
+    meta.loads_left_out = "radar, display";
+    EXPECT_THAT(telemetry::diag_json(s, meta), HasSubstr(R"("loads_left_out":"radar, display")"));
+}
+
 TEST(Payload, WhetherAPanelIsRememberedIsReported)
 {
     const sensors::SensorSnapshot s;
@@ -1043,7 +1052,8 @@ TEST(Discovery, SupplyFaultsAreProblemsSwitchedOnByDefault)
     };
     using Names = std::pair<std::string, std::string>;
     for (const auto &[object, field] : {Names{"display_problem", "display_fault"},
-                                        Names{"sensor_supply_problem", "sensor_supply_latch"}}) {
+                                        Names{"sensor_supply_problem", "sensor_supply_latch"},
+                                        Names{"weak_supply_problem", "loads_left_out"}}) {
         EXPECT_FALSE(find(false, object)) << object;  // revision 1.0
         const auto p = find(true, object);
         ASSERT_TRUE(p) << object;

@@ -397,6 +397,7 @@ std::string render_settings_page(const PageModel &m)
                  "on 1.5 A only this setup page works. Off: no 5 V on the connector.</span>");
         checkbox(out, field::kDedicatedUsbA, m.device != nullptr && m.device->dedicated_usb_a,
                  "Dedicated USB-A charger <span class=\"hint\">(Rev 2.0, verified 5 V / 2 A or higher only). "
+                 "Most are recognised without this; tick it for one that is not. "
                  "Restarts automatically after power loss. Disable before moving to a computer or another "
                  "supply. A sleeping host or charge-only cable may go undetected.</span>");
     }

@@ -51,6 +51,7 @@ add_executable(host_tests
     test_status_pattern.cpp
     test_system_stats.cpp
     test_telemetry.cpp
+    test_usb_charger.cpp
     test_veml6031.cpp
     test_voc_baseline.cpp
     ${FW}/components/ble/src/fhn_frame.cpp

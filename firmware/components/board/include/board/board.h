@@ -10,6 +10,7 @@
 #include "board/revision.h"
 #include "board/cc_diagnostics.h"
 #include "board/input_current.h"
+#include "board/load_plan.h"
 #include "board/radar_wire.h"
 #include "board/sensor_latch.h"
 
@@ -142,6 +143,19 @@ uint32_t start_delay_s();
 // (false: not stored, try again later).
 void start_begins();
 bool start_settled();
+// Looks once per start whether the supply is a USB-A wall charger (board/usb_charger.h). NotYet until the
+// default class has been the same for five seconds; call again. Takes up to six seconds. Only with all
+// loads off, and never after a computer was seen or while a lost grant forbids this kind of supply.
+enum class ChargerSearch : uint8_t { NotYet, No, Found };
+ChargerSearch find_charger();
+// True once find_charger() has found one.
+bool charger_found();
+// What to run on such a charger (board/load_plan.h). Call before the first load goes on; writes the
+// record. On any other supply: everything.
+LoadLevel plan_loads(bool radar);
+LoadLevel load_level();
+// After LoadPlan::kProvenS with the loads on. False: not stored, try again later.
+bool loads_proven();
 // Decides what the source allows. At the start (`late` false) on the class as settled; `late`, for a
 // unit that started restricted, on the class that has been stable for five seconds.
 PowerMode admit_power(bool dedicated, bool no_radar, bool late);

@@ -3,6 +3,7 @@
 #include "board/load_interlock.h"
 #include "board/start_guard.h"
 #include "supply_store.h"
+#include "usb_lines.h"
 
 #include <algorithm>
 #include <atomic>
@@ -505,6 +506,10 @@ esp_err_t read_id(bool pull_up, bool &high)
 constexpr const char *kSensorLatchKey = "sensors";
 constexpr const char *kHeaterLostKey = "gas_heater";
 constexpr const char *kStartsKey = "starts";
+constexpr const char *kLoadPlanKey = "load_plan";
+std::atomic<bool> g_charger_found{false};
+LoadPlan g_load_plan;  // app task only, like the next one; not used without a charger found
+uint8_t g_stored_load_plan = 0;
 StartGuard g_start_guard{0, false};  // set in init()
 uint8_t g_stored_starts = 0;         // app task only
 
@@ -593,6 +598,7 @@ esp_err_t detect(Revision &revision)
 
 esp_err_t init()
 {
+    recover_usb_lines();
     Revision revision = Revision::Unknown;
     ESP_RETURN_ON_ERROR(detect(revision), kTag, "board ID");
     Revision repeated = Revision::Unknown;
@@ -1047,6 +1053,86 @@ void start_begins() { (void)store_starts(g_start_guard.started()); }
 bool start_settled() { return store_starts(0); }
 
 SourceCurrent stable_source() { return g_stable.load(); }
+
+ChargerSearch find_charger()
+{
+    // The same grounds on which admit_power() would refuse a dedicated charger afterwards. Not with the
+    // loads held off after a cut-off: that unit needs its Wi-Fi to find its way back.
+    const auto history = g_recovery.load();
+    if (g_revision != Revision::R2_0 || g_host_seen ||
+        (history != PowerHistory::Clear && history != PowerHistory::LostDedicated)) {
+        return ChargerSearch::No;
+    }
+    if (g_stable.load() != SourceCurrent::Default) {
+        return ChargerSearch::NotYet;
+    }
+    // Unclear answers get two more tries: some chargers take a moment to join their lines.
+    DataLines lines = DataLines::Unclear;
+    for (int attempt = 0; attempt < 3 && lines == DataLines::Unclear; ++attempt) {
+        if (attempt > 0) {
+            vTaskDelay(pdMS_TO_TICKS(1000));
+        }
+        if (g_host_seen) {
+            return ChargerSearch::No;
+        }
+        lines = probe_usb_lines();
+    }
+    ESP_LOGI(kTag, "USB data lines: %s", to_string(lines));
+    if (lines != DataLines::Joined) {
+        return ChargerSearch::No;
+    }
+    // The port has its lines back. Should it be a computer after all, it gets in touch now.
+    vTaskDelay(pdMS_TO_TICKS(3000));
+    if (g_host_seen || g_stable.load() != SourceCurrent::Default) {
+        return ChargerSearch::No;
+    }
+    g_charger_found = true;
+    return ChargerSearch::Found;
+}
+
+bool charger_found() { return g_charger_found; }
+
+namespace {
+
+bool store_load_plan(const LoadPlan &plan)
+{
+    g_load_plan = plan;
+    const uint8_t packed = encode(plan);
+    if (packed == g_stored_load_plan) {
+        return true;
+    }
+    if (const esp_err_t err = supply_store::write(kLoadPlanKey, packed); err != ESP_OK) {
+        ESP_LOGW(kTag, "load plan not stored: %s", esp_err_to_name(err));
+        return false;
+    }
+    g_stored_load_plan = packed;
+    return true;
+}
+
+}  // namespace
+
+LoadLevel plan_loads(bool radar)
+{
+    if (!g_charger_found) {
+        return LoadLevel::All;
+    }
+    (void)supply_store::read(kLoadPlanKey, g_stored_load_plan);
+    const auto reason = esp_reset_reason();
+    const bool power_lost = reason == ESP_RST_POWERON || reason == ESP_RST_BROWNOUT;
+    (void)store_load_plan(next_start(decode_load_plan(g_stored_load_plan), power_lost, radar));
+    const auto without = left_out(g_load_plan.level, radar);
+    if (without.empty()) {
+        ESP_LOGI(kTag, "USB-A charger: trying all loads");
+    } else {
+        ESP_LOGW(kTag, "USB-A charger: too weak for everything, starting without: %.*s",
+                 static_cast<int>(without.size()), without.data());
+    }
+    return g_load_plan.level;
+}
+
+LoadLevel load_level() { return g_charger_found ? g_load_plan.level : LoadLevel::All; }
+
+bool loads_proven() { return !g_charger_found || store_load_plan(proven(g_load_plan)); }
 
 void mark_wifi_start() { g_wifi_started = true; }
 

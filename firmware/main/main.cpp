@@ -137,7 +137,8 @@ diagnostics::SystemStats g_system_stats;  // about 0.7 KB: not on the app task's
 // off (MqttSettings::state_message), and on the diagnostic topic the same values with the heap, the
 // tasks' stacks and the CPU load since the last message, and the connections lost since start. True
 // if the diagnostic message was queued.
-bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display_name, bool state_message)
+bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display_name, bool state_message,
+             bool radar_installed)
 {
     if (!telemetry::connected()) {
         return false;
@@ -158,6 +159,7 @@ bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display
                                     board::take_input_current(),
                                     board::highest_input_current_ma(),
                                     display::fault(),
+                                    board::left_out(board::load_level(), radar_installed),
                                     has_display_lines() ? std::optional<bool>(g_panel_remembered) : std::nullopt,
                                     radar_reading ? &*radar_reading : nullptr};
     if (state_message) {
@@ -224,7 +226,8 @@ std::string boot_report(const std::string &display_name)
     info.reset_reason = diagnostics::reset_reason_name(esp_reset_reason());
     if (board::pins().cc_sense != board::kNoPin) {
         info.usb_source = board::to_string(board::source_current());
-        info.power_mode = board::to_string(board::active_power());
+        // A charger found by its data lines and one ticked in the portal have the same mode.
+        info.power_mode = board::charger_found() ? "usb_a_found" : board::to_string(board::active_power());
         info.previous_cc_withdrawal = board::previous_cc_withdrawal();
         info.failed_starts = board::failed_starts();
         info.sensor_latch = board::to_string(board::sensor_latch());
@@ -671,6 +674,7 @@ void qualify_power(settings::NvsStore &store, bool dedicated, bool no_radar)
     };
     const auto initial = board::admit_power(dedicated, no_radar, false);
     log_power(initial);
+    bool search = !dedicated;  // for a USB-A charger, once per start
     if (initial == board::PowerMode::Restricted) {
         // Keep looking: the first decision may have met a charger that was still sending its offers, or
         // one that raises its offer later. Only a lockout waits for the plug.
@@ -679,9 +683,17 @@ void qualify_power(settings::NvsStore &store, bool dedicated, bool no_radar)
                  retry ? "waiting for a supply that stays the same for 5 s" : "check the supply, then disconnect it");
         for (;;) {
             const auto wait = retry ? pdMS_TO_TICKS(100) : portMAX_DELAY;
-            if (board::button::wait(wait) == board::ButtonEvent::LongPress && dedicated) {
+            if (board::button::wait(wait) == board::ButtonEvent::LongPress && dedicated && !board::charger_found()) {
                 clear_dedicated(store);
                 dedicated = false;
+            }
+            if (retry && search) {
+                const auto found = board::find_charger();
+                search = found == board::ChargerSearch::NotYet;
+                if (found == board::ChargerSearch::Found) {
+                    ESP_LOGI(kTag, "a USB-A wall charger");
+                    dedicated = true;
+                }
             }
             if (retry) {
                 const auto restored = board::admit_power(dedicated, no_radar, true);
@@ -782,10 +794,15 @@ extern "C" void app_main()
     if (!board::loads_held()) {
         board::start_begins();
     }
+    // Without a radar in the plan the 3.3 V module still runs with the sensors: it cannot be switched alone.
+    const auto load_level =
+        board::loads_held() ? board::LoadLevel::All : board::plan_loads(has_radar_switch && device.value.radar_installed);
     // The e-paper display, on a board that has one: the start screen until the first values.
     bool has_display = false;
     if (board::loads_held()) {
         ESP_LOGW(kTag, "the unit switched itself off before: display, sensors and tag scan stay off");
+    } else if (load_level == board::LoadLevel::NoDisplay) {
+        ESP_LOGW(kTag, "display not started: the supply is too weak");
     } else if (const esp_err_t err = display::start(display::Settings{device.value.display_refresh_s, g_panel_remembered}); err == ESP_OK) {
         has_display = true;
         display::show(display::start_screen(settings::display_name(device.value, net::device_id()),
@@ -831,9 +848,12 @@ extern "C" void app_main()
     // Only with "Radar installed", so that an empty connector never gets 5 V, and not with a supply held
     // off after a fault: then the radar's 5 V stays off as well.
     const bool radar_expected = has_radar_switch && device.value.radar_installed;
-    if (radar_expected && board::radar_power_allowed() && board::sensor_latch() == board::SensorLatch::None) {
+    if (radar_expected && load_level == board::LoadLevel::All && board::radar_power_allowed() && board::sensor_latch() == board::SensorLatch::None) {
         if (const esp_err_t err = radar::start(); err != ESP_OK) {
             ESP_LOGE(kTag, "radar reader not started: %s", esp_err_to_name(err));
+        }
+        if (board::charger_found()) {
+            vTaskDelay(pdMS_TO_TICKS(3000));  // of unknown strength: not together with the radio's start
         }
     }
     const settings::AllSettings all_settings{network.value, device.value, mqtt.value, sensor_settings.value};
@@ -931,6 +951,8 @@ extern "C" void app_main()
     int64_t settled_at = esp_timer_get_time() + board::StartGuard::kSettledS * 1'000'000LL;
     bool settled = false;
     int64_t next_panel_note = 0;
+    int64_t loads_proven_at = esp_timer_get_time() + board::LoadPlan::kProvenS * 1'000'000LL;
+    bool loads_proven = board::loads_held();
     int64_t config_restart_at = 0;  // set once a configuration command has stored new settings
     StatusLed status_led;
     settings::LedMode led_mode = settings::LedMode::Status;
@@ -1027,6 +1049,10 @@ extern "C" void app_main()
                 settled = board::start_settled();
                 settled_at = now + 600'000'000;  // the next try, if it could not be stored
             }
+            if (!loads_proven && now >= loads_proven_at) {
+                loads_proven = board::loads_proven();
+                loads_proven_at = now + 600'000'000;
+            }
             const auto uptime_s = static_cast<uint32_t>(now / 1'000'000);
             const bool healthy = ota::trial_healthy(telemetry::mqtt_configured(mqtt.value), telemetry::connected(),
                                                     net::wifi_configured(network.value), net::connected());
@@ -1073,7 +1099,7 @@ extern "C" void app_main()
                 display_values = display::to_values(snapshot, display_values);
                 display_has_values = true;
             }
-            if (publish(snapshot, display_name, mqtt.value.state_message) &&
+            if (publish(snapshot, display_name, mqtt.value.state_message, radar_expected) &&
                 board::shows_send_flash(shown, device.value.status_led)) {
                 send_started = now;
                 send_flash = true;
@@ -1089,6 +1115,8 @@ extern "C" void app_main()
         status.broker_configured = telemetry::mqtt_configured(mqtt.value);
         status.broker_connected = telemetry::connected();
         status.sensors_working = board_known && sensors::working();  // unknown board: no sensors
+        // Not while it is still trying: a start that fails is soon followed by the next one.
+        status.supply_weak = loads_proven && !board::left_out(board::load_level(), radar_expected).empty();
         status.display_working = display::startup() != display::Startup::PowerUnknown;
         const bool asked = now < show_status_until;
         shown = board::shown_status(status, device.value.status_led, asked);
