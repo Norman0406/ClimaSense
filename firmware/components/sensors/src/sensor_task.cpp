@@ -526,6 +526,7 @@ bool rtc_memory_survived()
 #endif
 esp_timer_handle_t g_cutoff = nullptr;
 HeaterShutdown g_heater_shutdown;
+bool g_heater_lost = false;  // the gas sensor did not take "heater off" (sensor task only)
 
 void trip_heater_cutoff()
 {
@@ -559,6 +560,7 @@ bool step_sgp41(Sgp41 &sgp, GasIndexTracker &indices, Health &health, Conditioni
                 esp_timer_stop(g_cutoff);
             } else {
                 // Try immediately. Keep the interrupt armed as a backstop.
+                g_heater_lost = true;
                 trip_heater_cutoff();
             }
         }
@@ -914,6 +916,46 @@ void init_sensors(Bus &b)
     }
 }
 
+// The ESP32-C6's own temperature sensor: how warm the main heat source on the board runs, next to
+// the SCD41's and BMP58x's own temperatures. Range -10..80 C, the one Espressif gives the smallest
+// error for (under 1 C). A failure only costs this value; it is logged once.
+class ChipTemperature {
+public:
+    void start()
+    {
+        const temperature_sensor_config_t config = TEMPERATURE_SENSOR_CONFIG_DEFAULT(-10, 80);
+        esp_err_t err = temperature_sensor_install(&config, &handle_);
+        if (err == ESP_OK) {
+            err = temperature_sensor_enable(handle_);
+        }
+        if (err != ESP_OK) {
+            ESP_LOGW(kTag, "chip temperature sensor not started: %s", esp_err_to_name(err));
+            handle_ = nullptr;
+        }
+    }
+
+    std::optional<int32_t> read()
+    {
+        if (handle_ == nullptr) {
+            return std::nullopt;
+        }
+        float celsius = 0;
+        if (const esp_err_t err = temperature_sensor_get_celsius(handle_, &celsius); err != ESP_OK) {
+            if (!read_failure_logged_) {
+                ESP_LOGW(kTag, "chip temperature not read: %s", esp_err_to_name(err));
+                read_failure_logged_ = true;
+            }
+            return std::nullopt;
+        }
+        return static_cast<int32_t>(celsius * 1000.0f + (celsius >= 0 ? 0.5f : -0.5f));
+    }
+
+private:
+    temperature_sensor_handle_t handle_ = nullptr;
+    bool read_failure_logged_ = false;
+};
+
+ChipTemperature g_chip_temperature;
 GasWatch g_gas_watch;  // fed on revision 2.0 only, so never silent() elsewhere
 
 // Every sensor of the board "failed", for the status LED and the messages.
@@ -931,15 +973,52 @@ void report_all_failed()
     g_status = pack(failed);
 }
 
+// The sensor supply is off for good: report it, keep the chip's own temperature and answer rail
+// commands with "off". The app and with it MQTT, the portal and updates run on.
+[[noreturn]] void stay_off(board::SensorLatch why, bool stored)
+{
+    constexpr uint32_t kStoreAgainTicks = 600;
+    for (uint32_t tick = 1;; ++tick) {
+        report_all_failed();
+        g_rail.request(false);
+        g_rail.complete(false);
+        esp_task_wdt_reset();
+        vTaskDelay(kTick);
+        if (const auto chip_mc = g_chip_temperature.read()) {
+            std::lock_guard<std::mutex> lock(g_snapshot_lock);
+            g_snapshot.add_chip_temperature(*chip_mc);
+        }
+        if (!stored && tick % kStoreAgainTicks == 0) {
+            stored = board::latch_sensor_rail(why) == ESP_OK;
+        }
+    }
+}
+
+// The supply is off already; keep it so.
+[[noreturn]] void latch_off(board::SensorLatch why)
+{
+    const esp_err_t err = board::latch_sensor_rail(why);
+    ESP_LOGE(kTag, "sensor supply switched off (%s) and kept off%s. Check the board, then release it in the setup portal",
+             board::to_string(why).data(), err == ESP_OK ? "" : " until the next start only, storage failed");
+    stay_off(why, err == ESP_OK);
+}
+
 // Leave the actual rail state alone if a transition failed. Do not retry it blindly. Only next to a
-// silent gas sensor, whose supply may be shorted, the rail must not stay on.
+// silent gas sensor, whose supply may be shorted, the rail must not stay on. Then the cut-off is
+// also recorded, unless the silence was still short; a restart in progress is never recorded.
 [[noreturn]] void stop_sensing(const char *reason)
 {
+    g_rail_fault = true;
+    report_all_failed();
+    const bool fault = !board::restarting() && !g_heater_shutdown.requested() &&
+                       board::revision() == board::Revision::R2_0;
     if (g_gas_watch.silent()) {
         trip_heater_cutoff();
     }
-    g_rail_fault = true;
-    report_all_failed();
+    if (fault && (g_gas_watch.overdue() || (g_heater_lost && board::gas_heater_lost_again()))) {
+        ESP_LOGE(kTag, "%s, gas sensor silent", reason);
+        latch_off(board::SensorLatch::GasSilent);
+    }
     ESP_LOGE(kTag, "%s, sensing suspended until reset", reason);
     for (;;) {
         esp_task_wdt_reset();
@@ -1017,45 +1096,6 @@ bool recover(Bus &b, const RailRecovery &recovery)
     return cycle_rail(b);
 }
 
-// The ESP32-C6's own temperature sensor: how warm the main heat source on the board runs, next to
-// the SCD41's and BMP58x's own temperatures. Range -10..80 C, the one Espressif gives the smallest
-// error for (under 1 C). A failure only costs this value; it is logged once.
-class ChipTemperature {
-public:
-    void start()
-    {
-        const temperature_sensor_config_t config = TEMPERATURE_SENSOR_CONFIG_DEFAULT(-10, 80);
-        esp_err_t err = temperature_sensor_install(&config, &handle_);
-        if (err == ESP_OK) {
-            err = temperature_sensor_enable(handle_);
-        }
-        if (err != ESP_OK) {
-            ESP_LOGW(kTag, "chip temperature sensor not started: %s", esp_err_to_name(err));
-            handle_ = nullptr;
-        }
-    }
-
-    std::optional<int32_t> read()
-    {
-        if (handle_ == nullptr) {
-            return std::nullopt;
-        }
-        float celsius = 0;
-        if (const esp_err_t err = temperature_sensor_get_celsius(handle_, &celsius); err != ESP_OK) {
-            if (!read_failure_logged_) {
-                ESP_LOGW(kTag, "chip temperature not read: %s", esp_err_to_name(err));
-                read_failure_logged_ = true;
-            }
-            return std::nullopt;
-        }
-        return static_cast<int32_t>(celsius * 1000.0f + (celsius >= 0 ? 0.5f : -0.5f));
-    }
-
-private:
-    temperature_sensor_handle_t handle_ = nullptr;
-    bool read_failure_logged_ = false;
-};
-
 // One tick of the light sensor: read the measurement triggered in an earlier tick, then trigger the
 // next one when its interval is up, or at once when the range changed. Each measurement takes at most
 // 480 ms (sensors/veml6031.h); it is read a tick (1 s) after its trigger.
@@ -1112,7 +1152,6 @@ void step_veml6031(Bus &b, uint32_t tick, esp_log_level_t level)
 Bus g_bus;
 GasIndexTracker g_gas_indices;
 RailRecovery g_recovery;
-ChipTemperature g_chip_temperature;
 
 // Once a never-seen sensor has had its one rail recovery, probe it in
 // place. A missing part must not interrupt audio or cycle healthy sensors.
@@ -1153,42 +1192,6 @@ bool gas_sensor_answers(Bus &b)
         return true;
     }
     return b.bus.probe(kSgp41.address).has_value();
-}
-
-// The sensor supply is off for good: report it, keep the chip's own temperature and answer rail
-// commands with "off". The app and with it MQTT, the portal and updates run on.
-[[noreturn]] void stay_off(board::SensorLatch why, bool stored)
-{
-    constexpr uint32_t kStoreAgainTicks = 600;
-    for (uint32_t tick = 1;; ++tick) {
-        report_all_failed();
-        g_rail.request(false);
-        g_rail.complete(false);
-        esp_task_wdt_reset();
-        vTaskDelay(kTick);
-        if (const auto chip_mc = g_chip_temperature.read()) {
-            std::lock_guard<std::mutex> lock(g_snapshot_lock);
-            g_snapshot.add_chip_temperature(*chip_mc);
-        }
-        if (!stored && tick % kStoreAgainTicks == 0) {
-            stored = board::latch_sensor_rail(why) == ESP_OK;
-        }
-    }
-}
-
-// Supply off first, then the record: a write takes milliseconds, and it may fail.
-[[noreturn]] void latch_off(Bus &b, board::SensorLatch why)
-{
-    const bool clean = mic::before_rail_off() && b.bus.close() == ESP_OK && board::set_sensor_rail(false) == ESP_OK;
-    if (!clean) {
-        trip_heater_cutoff();  // straight through the registers; takes the radar with it
-    } else if (g_cutoff) {
-        esp_timer_stop(g_cutoff);
-    }
-    const esp_err_t err = board::latch_sensor_rail(why);
-    ESP_LOGE(kTag, "sensor supply switched off (%s) and kept off%s. Check the board, then release it in the setup portal",
-             board::to_string(why).data(), err == ESP_OK ? "" : " until the next start only, storage failed");
-    stay_off(why, err == ESP_OK);
 }
 
 // One tick's measurements. True if the gas sensor returned a checked measurement.
@@ -1326,6 +1329,7 @@ void task(void *)
 
     TickType_t last_wake = xTaskGetTickCount();
     bool rail_on = true;
+    bool heater_confirmed = false;
     for (uint32_t tick = 1;; ++tick) {
         // Keep the first transition timing. For recurring commands allow
         // one tick of rounding per wait so it does not accumulate as drift.
@@ -1390,21 +1394,30 @@ void task(void *)
             g_status = pack(g_bus.all_off());
             continue;
         }
+        if (!heater_confirmed && g_bus.conditioning.measuring) {
+            heater_confirmed = true;
+            board::gas_heater_confirmed();
+        }
         const bool stuck = g_bus.any_stuck();
         g_working = !stuck && !g_bus.any_missing();
         g_status = pack(g_bus.status());
         if (board::revision() == board::Revision::R2_0) {
             const auto action = g_gas_watch.feed(gas_sensor_answers(g_bus), uptime_s());
+            if (action != GasWatch::Action::None && board::sensor_cutoff_requested()) {
+                continue;  // a restart, or the heater deadline: handled at the top of the loop
+            }
             if (action == GasWatch::Action::Latch) {
                 // Without any sensor it is not the gas sensor's own fault. The test speaks for the gas
                 // sensor alone.
                 const bool others = g_gas_silent_test || (g_bus.bus.is_open() &&
                                                           known_device_responds(g_bus.bus, expected_devices()));
-                latch_off(g_bus, others ? board::SensorLatch::GasSilent : board::SensorLatch::AllSilent);
+                switch_rail_off(g_bus);  // records and stays off by itself if a step fails
+                latch_off(others ? board::SensorLatch::GasSilent : board::SensorLatch::AllSilent);
             }
             if (action == GasWatch::Action::Cycle) {
                 ESP_LOGW(kTag, "gas sensor silent for %" PRIu32 " s; switching the sensor rail off and on once",
                          GasWatch::kSilentReadings);
+                g_recovery.cycled(uptime_s());
                 rail_on = cycle_rail(g_bus);
                 g_gas_watch.cycled();
                 last_wake = xTaskGetTickCount();

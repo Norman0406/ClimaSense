@@ -52,6 +52,13 @@ SensorLatch sensor_latch();
 esp_err_t latch_sensor_rail(SensorLatch why);
 // The way back, for the setup portal only. Takes effect at the next start.
 esp_err_t clear_sensor_latch();
+// The gas sensor did not take the command that ends its conditioning, so the rail was cut until the
+// next start. True if that happened at the start before this one too (revision 2.0 only).
+bool gas_heater_lost_again();
+// The gas sensor's conditioning has ended as it should.
+void gas_heater_confirmed();
+// Set from the moment a restart begins: supplies go off then for no fault of theirs.
+bool restarting();
 // When the sensor rail was last switched on, in esp_timer microseconds since boot: the sensors'
 // start-up time counts from there. Revision 2.0's rail is off until the app switches it on (R21);
 // on 1.0 R5 starts it high, then init() cycles it to clear interrupted conditioning.
@@ -88,9 +95,10 @@ bool locked_out();
 uint8_t failed_starts();
 // How long to wait before the loads go on:
 uint32_t start_delay_s();
-// Call right before the first load goes on, and once the loads have run for StartGuard::kSettledS.
+// Call right before the first load goes on, and once the loads have run for StartGuard::kSettledS
+// (false: not stored, try again later).
 void start_begins();
-void start_settled();
+bool start_settled();
 // Decides what the source allows. At the start (`late` false) on the class as settled; `late`, for a
 // unit that started restricted, on the class that has been stable for five seconds.
 PowerMode admit_power(bool dedicated, bool no_radar, bool late);

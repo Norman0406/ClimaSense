@@ -4,6 +4,7 @@
 #include "board/sensor_latch.h"
 #include "board/start_guard.h"
 #include "sensors/gas_watch.h"
+#include "sensors/recovery.h"
 
 using board::decode_sensor_latch;
 using board::SensorLatch;
@@ -55,10 +56,41 @@ TEST(GasWatch, ADeadSensorCostsOneCycleThenTheSupply)
     EXPECT_EQ(first.action, Action::Cycle);
     EXPECT_EQ(first.seconds, 10u);
     EXPECT_TRUE(watch.silent());
+    EXPECT_TRUE(watch.overdue());
     watch.cycled();
+    EXPECT_TRUE(watch.silent());  // not heard since the cycle
+    EXPECT_FALSE(watch.overdue());
     const auto second = run(watch, now, false, 60);
     EXPECT_EQ(second.action, Action::Latch);
     EXPECT_EQ(second.seconds, 5u);
+}
+
+TEST(GasWatch, TheOrdinaryRecoveryAddsNoSecondCycle)
+{
+    GasWatch watch;
+    sensors::RailRecovery recovery;
+    sensors::SensorHealth health(sensors::RailRecovery::kStuckReadings);
+    health.ok();
+    uint32_t cycles = 0;
+    // The order of the sensor task: the watch first, then the recovery.
+    for (uint32_t now = 0; now < 60; ++now) {
+        health.failed();
+        const auto action = watch.feed(false, now);
+        if (action == Action::Latch) {
+            EXPECT_EQ(cycles, 1u);
+            EXPECT_EQ(now, 14u);
+            return;
+        }
+        if (action == Action::Cycle) {
+            recovery.cycled(now);
+        } else if (!recovery.due(now, health.stuck(), false)) {
+            continue;
+        }
+        ++cycles;
+        watch.cycled();
+        health.rail_cycled();
+    }
+    FAIL() << "never latched";
 }
 
 TEST(GasWatch, NeverSeenSinceStartIsTheSame)

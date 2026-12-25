@@ -547,9 +547,20 @@ void setup_only(const portal::Context &context)
     }
 }
 
+// Forgets the dedicated USB-A charger and restarts. Returns only if that could not be stored.
+void clear_dedicated(settings::NvsStore &store)
+{
+    if (store.set(settings::key::kDedicatedUsbA, "0") && store.commit()) {
+        ESP_LOGW(kTag, "dedicated USB-A charger mode cleared");
+        esp_restart();
+    }
+    ESP_LOGE(kTag, "could not clear charger mode, keep this device on a rated supply");
+}
+
 // After several starts in a row that did not last a minute, wait with everything off before the
-// next one (board/start_guard.h). Any press of BOOT starts at once.
-void wait_after_failed_starts()
+// next one (board/start_guard.h), with three short yellow flashes every 3 s if the status LED is on.
+// A press of BOOT starts at once; a long one also clears the dedicated charger, as in qualify_power.
+void wait_after_failed_starts(settings::NvsStore &store, bool dedicated, bool led)
 {
     const uint32_t delay_s = board::start_delay_s();
     if (delay_s == 0) {
@@ -558,8 +569,16 @@ void wait_after_failed_starts()
     ESP_LOGW(kTag, "%u starts in a row did not last a minute: waiting %" PRIu32
                    " s before the loads go on. Check the supply; a press of BOOT starts at once",
              static_cast<unsigned>(board::failed_starts()), delay_s);
-    if (board::button::wait(pdMS_TO_TICKS(delay_s * 1000))) {
-        ESP_LOGI(kTag, "button pressed: starting now");
+    const int64_t end = esp_timer_get_time() + static_cast<int64_t>(delay_s) * 1'000'000;
+    std::optional<board::ButtonEvent> pressed;
+    for (unsigned step = 0; !pressed && esp_timer_get_time() < end; ++step) {
+        const bool flash = led && step % 20 < 6 && step % 2 == 0;  // steps of 150 ms
+        board::led::set(flash ? board::colour::kYellow : board::colour::kOff, kBrightness);
+        pressed = board::button::wait(pdMS_TO_TICKS(150));
+    }
+    board::led::off();
+    if (pressed == board::ButtonEvent::LongPress && dedicated) {
+        clear_dedicated(store);
     }
 }
 
@@ -568,18 +587,11 @@ void wait_after_failed_starts()
 // A quiet port cannot prove that a charger is attached.
 void qualify_power(settings::NvsStore &store, bool dedicated, bool no_radar)
 {
-    const auto cancel = [&] {
-        if (store.set(settings::key::kDedicatedUsbA, "0") && store.commit()) {
-            ESP_LOGW(kTag, "dedicated USB-A charger mode cleared");
-            esp_restart();
-        }
-        ESP_LOGE(kTag, "could not clear charger mode, keep this device on a rated supply");
-    };
     if (dedicated) {
         const int64_t end = esp_timer_get_time() + 5000000;
         while (esp_timer_get_time() < end) {
             if (board::button::wait(pdMS_TO_TICKS(50)) == board::ButtonEvent::LongPress) {
-                cancel();
+                clear_dedicated(store);
                 dedicated = false;
                 break;
             }
@@ -606,7 +618,7 @@ void qualify_power(settings::NvsStore &store, bool dedicated, bool no_radar)
         for (;;) {
             const auto wait = retry ? pdMS_TO_TICKS(100) : portMAX_DELAY;
             if (board::button::wait(wait) == board::ButtonEvent::LongPress && dedicated) {
-                cancel();
+                clear_dedicated(store);
                 dedicated = false;
             }
             if (retry) {
@@ -652,7 +664,6 @@ extern "C" void app_main()
     log_loaded("device", device);
     if (board::pins().cc_sense != board::kNoPin) {
         const bool valid = !device.store_failed && !device.rejected;
-        wait_after_failed_starts();
         qualify_power(store, valid && device.value.dedicated_usb_a, valid && device.value.no_radar);
     }
     ESP_LOGI(kTag, "device %s, name \"%.*s\"", net::device_id(),
@@ -685,6 +696,10 @@ extern "C" void app_main()
         portal_context.setup_only = true;
         setup_only(portal_context);
         return;
+    }
+    if (board::pins().cc_sense != board::kNoPin) {
+        // Only now: a unit that switches nothing on (restricted, setup only) has nothing to wait for.
+        wait_after_failed_starts(store, device.value.dedicated_usb_a, device.value.status_led);
     }
     board::start_begins();
     // The e-paper display, on a board that has one: the start screen until the first values.
@@ -815,7 +830,7 @@ extern "C" void app_main()
     int64_t send_started = 0;
     bool send_flash = false;
     board::Status shown = board::Status::Ok;
-    const int64_t settled_at = esp_timer_get_time() + board::StartGuard::kSettledS * 1'000'000LL;
+    int64_t settled_at = esp_timer_get_time() + board::StartGuard::kSettledS * 1'000'000LL;
     bool settled = false;
     int64_t config_restart_at = 0;  // set once a configuration command has stored new settings
     StatusLed status_led;
@@ -894,8 +909,8 @@ extern "C" void app_main()
                 led_mode_shown = false;  // the new mode is set below
             }
             if (!settled && now >= settled_at) {
-                settled = true;
-                board::start_settled();
+                settled = board::start_settled();
+                settled_at = now + 600'000'000;  // the next try, if it could not be stored
             }
             const auto uptime_s = static_cast<uint32_t>(now / 1'000'000);
             const bool healthy = ota::trial_healthy(telemetry::mqtt_configured(mqtt.value), telemetry::connected(),

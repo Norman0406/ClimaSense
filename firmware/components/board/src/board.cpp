@@ -47,6 +47,7 @@ std::atomic<SensorLatch> g_sensor_latch{SensorLatch::None};
 // protect against work already in flight when the interrupt arrives.
 uint32_t g_heater_trip = 0;
 bool heater_tripped() { return __atomic_load_n(&g_heater_trip, __ATOMIC_ACQUIRE) != 0; }
+std::atomic<bool> g_restarting{false};
 bool enables_blocked() { return heater_tripped(); }
 portMUX_TYPE g_enable_lock = portMUX_INITIALIZER_UNLOCKED;
 int64_t g_sensor_rail_on_since_us = 0;
@@ -173,6 +174,7 @@ esp_err_t set_radar_supply_locked(bool on);
 // isolation as the heater deadline, even when gas sensing is disabled.
 void stop_loads_on_restart()
 {
+    g_restarting = true;
     portENTER_CRITICAL(&g_enable_lock);
     heater_cutoff_isr(nullptr);
     portEXIT_CRITICAL(&g_enable_lock);
@@ -294,6 +296,7 @@ esp_err_t read_id(bool pull_up, bool &high)
 }
 
 constexpr const char *kSensorLatchKey = "sensors";
+constexpr const char *kHeaterLostKey = "gas_heater";
 constexpr const char *kStartsKey = "starts";
 StartGuard g_start_guard{0, false};  // set in init()
 uint8_t g_stored_starts = 0;         // app task only
@@ -518,11 +521,20 @@ void IRAM_ATTR heater_cutoff_isr(void *)
 // which then writes the core dump for some seconds. The gas sensor's heater must not stay on that
 // long, and the timer that would cut it no longer runs. The linker sends the call here
 // (--wrap in this component's CMakeLists.txt). Interrupts are off and the flash may be unusable:
-// only the register path above. The pads stay latched through the reset until init().
+// only registers. On revision 2.0 the pads stay latched through the reset until init(). Not on 1.0:
+// the release before this one, to which a crash on trial returns, does not release latched pads, and
+// its sensors would stay off until somebody cuts the power.
+#if CONFIG_BT_LE_CONTROLLER_LOG_WRAP_PANIC_HANDLER_ENABLE
+#error "The Bluetooth controller's log would wrap esp_panic_handler as well"
+#endif
 extern "C" void __real_esp_panic_handler(void *info);
 extern "C" void IRAM_ATTR __wrap_esp_panic_handler(void *info)
 {
-    heater_cutoff_isr(nullptr);
+    if (g_revision == Revision::R1_0) {
+        REG_WRITE(GPIO_OUT_W1TC_REG, BIT(kPinsRev1_0.sens_en));
+    } else {
+        heater_cutoff_isr(nullptr);
+    }
     __real_esp_panic_handler(info);
 }
 
@@ -584,6 +596,29 @@ esp_err_t clear_sensor_latch()
     return g_revision == Revision::R2_0 ? store_sensor_latch(SensorLatch::None) : ESP_ERR_NOT_SUPPORTED;
 }
 
+bool gas_heater_lost_again()
+{
+    if (g_revision != Revision::R2_0) {
+        return false;
+    }
+    uint8_t before = 0;
+    (void)supply_store::read(kHeaterLostKey, before);
+    if (before == 0) {
+        (void)supply_store::write(kHeaterLostKey, 1);
+    }
+    return before != 0;
+}
+
+void gas_heater_confirmed()
+{
+    uint8_t before = 0;
+    if (g_revision == Revision::R2_0 && supply_store::read(kHeaterLostKey, before) == ESP_OK && before != 0) {
+        (void)supply_store::write(kHeaterLostKey, 0);
+    }
+}
+
+bool restarting() { return g_restarting; }
+
 int64_t sensor_rail_on_since_us() { return g_sensor_rail_on_since_us; }
 
 esp_err_t set_qwiic_rail(bool on)
@@ -628,23 +663,24 @@ uint32_t start_delay_s() { return g_start_guard.delay_s(); }
 
 namespace {
 
-void store_starts(uint8_t count)
+bool store_starts(uint8_t count)
 {
     if (count == g_stored_starts) {
-        return;
+        return true;
     }
     if (const esp_err_t err = supply_store::write(kStartsKey, count); err != ESP_OK) {
         ESP_LOGW(kTag, "count of failed starts not stored: %s", esp_err_to_name(err));
-        return;
+        return false;
     }
     g_stored_starts = count;
+    return true;
 }
 
 }  // namespace
 
-void start_begins() { store_starts(g_start_guard.started()); }
+void start_begins() { (void)store_starts(g_start_guard.started()); }
 
-void start_settled() { store_starts(0); }
+bool start_settled() { return store_starts(0); }
 
 SourceCurrent stable_source() { return g_stable.load(); }
 

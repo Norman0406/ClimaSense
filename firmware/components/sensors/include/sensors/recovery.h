@@ -164,10 +164,17 @@ public:
         if (!stuck || (count_ > 0 && static_cast<int32_t>(now_s - next_allowed_s_) < 0)) {
             return false;
         }
+        cycled(now_s);
+        return true;
+    }
+
+    // Counts a power cycle made for another reason than due(), so that a sensor that still counts as
+    // stuck right after it does not ask for the next one at once.
+    void cycled(uint32_t now_s)
+    {
         ++count_;
         next_allowed_s_ = now_s + pause_s_;
         pause_s_ = std::min(pause_s_ * 2, kMaxPauseS);
-        return true;
     }
 
     // Recoveries since start.

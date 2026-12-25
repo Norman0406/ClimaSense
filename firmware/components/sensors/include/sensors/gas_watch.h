@@ -39,11 +39,10 @@ public:
             return Action::None;
         }
         answering_ = false;
-        const uint32_t limit = fresh_ ? kSilentAfterCycle : kSilentReadings;
-        if (silent_ < limit) {
+        if (silent_ < limit()) {
             ++silent_;
         }
-        if (silent_ < limit) {
+        if (silent_ < limit()) {
             return Action::None;
         }
         return cycled_ ? Action::Latch : Action::Cycle;
@@ -60,10 +59,14 @@ public:
         }
     }
 
-    // Silent at the last look.
-    bool silent() const { return silent_ > 0; }
+    // Silent at the last look, or not heard since the last power cycle.
+    bool silent() const { return silent_ > 0 || fresh_; }
+    // Silent for long enough to act on.
+    bool overdue() const { return silent_ >= limit(); }
 
 private:
+    uint32_t limit() const { return fresh_ ? kSilentAfterCycle : kSilentReadings; }
+
     uint32_t silent_ = 0;
     bool answering_ = false;
     uint32_t answering_since_s_ = 0;
