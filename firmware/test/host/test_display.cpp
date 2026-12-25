@@ -633,6 +633,7 @@ public:
     int late_once = -1;
     int busy_after = -1;    // BUSY never falls after this many waits
     int missing_high = -1;  // 0 = activation, 1 = supply detection, 2 = sleep
+    int missing_count = 1;  // this many in a row from there on
     std::optional<uint8_t> status = 0x01;  // what the status read gives: chip ID 01, supply ready
     int assertions = 0;
 
@@ -671,7 +672,8 @@ public:
     bool wait_busy(uint32_t timeout_ms) override
     {
         log.push_back("busy " + std::to_string(timeout_ms));
-        return assertions++ != missing_high;
+        const int index = assertions++;
+        return missing_high < 0 || index < missing_high || index >= missing_high + missing_count;
     }
 
     bool wait_idle(uint32_t timeout_ms) override
@@ -849,13 +851,17 @@ TEST(DisplaySsd1680, ASupplyCheckThatDoesNotRunIsAFault)
     {
         RecordingBus bus;
         bus.missing_high = 1;
+        bus.missing_count = 3;
         Ssd1680 panel(bus);
         Canvas picture;
         ASSERT_FALSE(panel.show_full(picture.frame()));
         EXPECT_STREQ(panel.failed_step(), "supply check: detection not run");
+        EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "14 45"), 3);
+        EXPECT_EQ(bus.log.back(), "10 01");  // the supply is off, so the controller can sleep
     }
+    // A hang: no further command, one reset pulse to take the voltages off.
     // The waits: two at the start, the refresh, supply on, detection, supply off.
-    const char *const steps[] = {"supply check: analog supply not switched on", "supply check: detection not run",
+    const char *const steps[] = {"supply check: analog supply not switched on", "supply check: detection not finished",
                                  "supply check: analog supply not switched off"};
     for (int i = 0; i < 3; ++i) {
         RecordingBus bus;
@@ -864,7 +870,23 @@ TEST(DisplaySsd1680, ASupplyCheckThatDoesNotRunIsAFault)
         Canvas picture;
         ASSERT_FALSE(panel.show_full(picture.frame()));
         EXPECT_STREQ(panel.failed_step(), steps[i]);
-        EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "22 03"), 1);
+        EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "22 03"), i == 2 ? 1 : 0);
+        EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "10 01"), 0);
+        EXPECT_EQ(bus.log.back(), "reset");
+    }
+}
+
+TEST(DisplaySsd1680, AMissedDetectionPulseIsLookedForAgain)
+{
+    // An erase of the flash during an update can hide the 50 ms pulse once or twice.
+    for (const int missed : {1, 2}) {
+        RecordingBus bus;
+        bus.missing_high = 1;
+        bus.missing_count = missed;
+        Ssd1680 panel(bus);
+        Canvas picture;
+        EXPECT_TRUE(panel.show_full(picture.frame()));
+        EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "14 45"), missed + 1);
     }
 }
 

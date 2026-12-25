@@ -77,7 +77,7 @@ private:
     PanelResult start(uint8_t border);
     PanelResult write_ram(uint8_t command, const Frame &picture);
     PanelResult update(uint8_t sequence, uint32_t timeout_ms);
-    const char *check_supply();
+    const char *check_supply(bool &off);
     PanelResult send(uint8_t command, std::initializer_list<uint8_t> data = {});
 
     PanelBus &bus_;

@@ -130,19 +130,24 @@ PanelResult Ssd1680::update(uint8_t sequence, uint32_t timeout_ms)
     // kAssertTimeoutMs is a firmware deadline, not a guaranteed controller response time.
     // Allow one extra reset-timeout window for a late BUSY release within
     // the 20 s startup budget. Never repeat activation or sleep blindly.
+    bool off = false;
     if (!send(kMasterActivation)) {
         failed_step_ = "activation command not sent";
     } else if (!bus_.wait_busy(kAssertTimeoutMs)) {
         failed_step_ = "BUSY not high after activation";
     } else if (!bus_.wait_idle(timeout_ms) && !bus_.wait_idle(kResetTimeoutMs)) {
         failed_step_ = "BUSY not released after the refresh";
-        // The controller hangs with its high voltages on, perhaps driving the panel. One reset pulse
-        // ends that; a sleep command would not be taken. Nothing follows until the next start.
+        // The controller hangs with its high voltages on, perhaps driving the panel. It takes no
+        // command while BUSY is high, so one reset pulse has to end that: it puts every register
+        // back to its start value. Nothing follows until the next start.
         bus_.reset();
-    } else if (const char *problem = check_supply(); problem != nullptr) {
+    } else if (const char *problem = check_supply(off); problem != nullptr) {
         failed_step_ = problem;
-        // As far as the controller still listens. Its supply is off already where that was possible.
-        (void)send(kDeepSleepMode, {0x01});
+        if (off) {
+            (void)send(kDeepSleepMode, {0x01});
+        } else {
+            bus_.reset();  // the voltages may still be on, as above
+        }
     } else if (!send(kDeepSleepMode, {0x01})) {
         failed_step_ = "sleep command not sent";
     } else if (!bus_.wait_busy(kAssertTimeoutMs)) {
@@ -153,18 +158,34 @@ PanelResult Ssd1680::update(uint8_t sequence, uint32_t timeout_ms)
     return std::unexpected(PanelError::PowerUnknown);
 }
 
-// Whether the controller's high voltages come up: nullptr, or what is wrong. Leaves them switched off,
-// if the controller still takes commands.
-const char *Ssd1680::check_supply()
+// Whether the controller's high voltages come up: nullptr, or what is wrong. `off`: they are switched
+// off again. False if the controller hangs; no further command is sent then.
+const char *Ssd1680::check_supply(bool &off)
 {
+    off = false;
     const auto sequence = [this](uint8_t steps) {
         return send(kDisplayUpdateControl2, {steps}) && send(kMasterActivation) && bus_.wait_idle(kSupplyTimeoutMs);
     };
-    const char *problem = nullptr;
     if (!sequence(kSequenceSupplyOn)) {
-        problem = "supply check: analog supply not switched on";
-    } else if (!send(kSupplyDetection, {kDetectFiveTimes50Ms}) || !bus_.wait_busy(kAssertTimeoutMs) ||
-               !bus_.wait_idle(kSupplyTimeoutMs)) {
+        return "supply check: analog supply not switched on";
+    }
+    // Good voltages end the detection at its first look, and BUSY is high for only 50 ms. Erasing
+    // flash during an update can stop this task for longer than that: then look again.
+    bool detected = false;
+    for (int tries = 0; tries < 3 && !detected; ++tries) {
+        if (!send(kSupplyDetection, {kDetectFiveTimes50Ms})) {
+            break;
+        }
+        if (!bus_.wait_busy(kAssertTimeoutMs)) {
+            continue;
+        }
+        if (!bus_.wait_idle(kSupplyTimeoutMs)) {
+            return "supply check: detection not finished";
+        }
+        detected = true;
+    }
+    const char *problem = nullptr;
+    if (!detected) {
         problem = "supply check: detection not run";
     } else if (const auto status = bus_.read(kReadStatus);
                !status || (*status & kStatusChipIdMask) != kStatusChipId) {
@@ -172,7 +193,8 @@ const char *Ssd1680::check_supply()
     } else if ((*status & kStatusNotReady) != 0) {
         problem = "display supply not ready (fuse F1 tripped, or a fault behind it)";
     }
-    if (!sequence(kSequenceSupplyOff) && problem == nullptr) {
+    off = sequence(kSequenceSupplyOff);
+    if (!off && problem == nullptr) {
         problem = "supply check: analog supply not switched off";
     }
     return problem;
