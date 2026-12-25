@@ -1262,6 +1262,9 @@ bool measure(Bus &b, uint32_t tick)
                                 Milli(bmp->pressure_milli_pa / 100).text, Milli(bmp->temperature_mc).text);
         } else {
             b.bmp58x_health.failed(bmp.error());
+            if (bmp.error() == SensorError::Restarted) {
+                b.bmp58x_ready = false;  // set up again above, without touching the other sensors
+            }
         }
     }
 

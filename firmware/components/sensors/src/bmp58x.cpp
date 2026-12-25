@@ -109,6 +109,12 @@ SensorResult<Bmp58xReading> Bmp58x::read_measurement()
     if (auto r = check(bus_.write_read(kAddress, tx, rx)); !r) {
         return std::unexpected(r.error());
     }
+    // What the data registers hold after a reset: without its settings the sensor measures no pressure.
+    // Taken as a value it would be 1305.6 hPa (finding F460).
+    constexpr uint32_t kNoPressureYet = 0x7F7F7F;
+    if (le24(&rx[3]) == kNoPressureYet) {
+        return std::unexpected(SensorError::Restarted);
+    }
     return Bmp58xReading{temperature_mc(le24(&rx[0])), pressure_milli_pa(le24(&rx[3]))};
 }
 

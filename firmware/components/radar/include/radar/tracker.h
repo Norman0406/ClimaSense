@@ -63,6 +63,13 @@ public:
 
     enum class Step : uint8_t { None, SupplyOn, SupplyOff };
     Step tick(int64_t now_ms, bool sensor_rail_on, Module found);
+    // Instead of tick() while the 5 V are paused (board::pause_radar_supply): the step starts anew afterwards.
+    void wait(int64_t now_ms)
+    {
+        if (since_ms_) {
+            since_ms_ = now_ms;
+        }
+    }
     // The 5 V could not be switched on: nothing more to try.
     void give_up() { phase_ = Phase::Done; }
     bool searching() const { return phase_ != Phase::Done; }

@@ -1,5 +1,6 @@
 #include "board/board.h"
 #include "board/adc_frame.h"
+#include "board/cut_ramp.h"
 #include "board/load_interlock.h"
 #include "board/start_guard.h"
 #include "board/supply_sag.h"
@@ -13,6 +14,7 @@
 #include <cstdio>
 #include <ctime>
 #include <type_traits>
+#include <utility>
 #include <mutex>
 #include <optional>
 
@@ -23,7 +25,9 @@
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_adc/adc_continuous.h"
+#include "esp_attr.h"
 #include "esp_check.h"
+#include "esp_cpu.h"
 #include "esp_log.h"
 #include "esp_rom_gpio.h"
 #include "esp_rom_sys.h"
@@ -63,6 +67,8 @@ int64_t g_sensor_rail_on_since_us = 0;
 bool g_qwiic_rail_on = false;
 std::atomic<bool> g_radar_supply_on{false};
 std::mutex g_radar_mutex;  // serialize changes to the switched radar output and the radar's lines
+std::atomic<uint8_t> g_radar_pause{0};  // RadarPause bits; changed under g_radar_mutex
+bool g_radar_resume = false;            // under g_radar_mutex: on again after the pause
 struct RadarListening {
     bool on = false;
     bool pull_up = false;
@@ -83,8 +89,10 @@ struct RetainedPower {
     uint32_t run_s;
     uint32_t run_check;
     uint32_t power_lost;  // kPowerLost: plan_loads() has not counted the last loss of power yet
+    uint32_t cutting;     // kCutting: written right before a cut-off
 };
 constexpr uint32_t kPowerLost = 0x504c4f53;
+constexpr uint32_t kCutting = 0x43555421;
 static_assert(std::is_trivially_default_constructible_v<RetainedPower> &&
               std::is_trivially_copyable_v<RetainedPower> && std::is_standard_layout_v<RetainedPower>);
 static_assert(offsetof(RetainedPower, history) == 0 && offsetof(RetainedPower, withdrawal) == 4);
@@ -308,10 +316,35 @@ void stop_loads_on_restart()
     esp_restart();
 }
 
+// Raises IO2 as board/cut_ramp.h describes and leaves it high. From RAM and without interrupts, because a
+// pulse that lasts some microseconds longer would be a jump. The level is latched high already; only the
+// output is switched.
+void IRAM_ATTR raise_board_id_pin(uint32_t cycles_per_us)
+{
+    constexpr uint32_t kPin = 1U << kBoardIdPin;
+    const uint32_t whole = whole_period(cycles_per_us);
+    const uint32_t period = whole >> 8U;
+    portENTER_CRITICAL(&g_enable_lock);
+    uint32_t start = esp_cpu_get_cycle_count();
+    for (uint32_t width = first_pulse(cycles_per_us); width < whole; width = next_pulse(width)) {
+        REG_WRITE(GPIO_ENABLE_W1TS_REG, kPin);
+        const uint32_t on = esp_cpu_get_cycle_count();
+        while (esp_cpu_get_cycle_count() - on < (width >> 8U)) {
+        }
+        REG_WRITE(GPIO_ENABLE_W1TC_REG, kPin);
+        while (esp_cpu_get_cycle_count() - start < period) {
+        }
+        start += period;
+    }
+    REG_WRITE(GPIO_ENABLE_W1TS_REG, kPin);
+    portEXIT_CRITICAL(&g_enable_lock);
+}
+
 // Switches the unit off through U15: IO2 high lifts its current signal above the trip point at any
-// load. The loads go off and the record is written first, because nothing runs afterwards. IO2 is
-// never driven low: that would raise U15's own limit to 2.4 to 3.0 A. With `switch_off` false U15 is
-// known not to stay off, and the unit only restarts with its loads held off.
+// load, slowly, so that U15 stays off. The loads go off and the record is written first, because nothing
+// runs afterwards. IO2 is never driven low: that would raise U15's own limit to 2.4 to 3.0 A. Nothing else
+// drives IO2; the board ID is read with the chip's pulls alone (finding F402). With `switch_off` false U15
+// is known not to stay off, and the unit only restarts with its loads held off.
 [[noreturn]] void cut_off_now(CutReason reason, uint32_t mean_ma, bool switch_off)
 {
     stop_loads_on_restart();
@@ -321,22 +354,30 @@ void stop_loads_on_restart()
         std::lock_guard lock(g_cut_mutex);
         record = cut_off(g_cut_off, reason, mean_ma, g_input_limit_ma.load(),
                          g_clock_set ? static_cast<int64_t>(time(nullptr)) : 0);
-        record.failed = switch_off ? 0 : 1;
+        record.failed = switch_off ? 0 : CutOffRecord::kStillRunning;
         stored = store_cut_off(record);
     }
     ESP_LOGE(kTag, "input current: %s, mean %" PRIu32 " mA, limit %u mA: %s", to_string(reason).data(), mean_ma,
              static_cast<unsigned>(record.limit_ma),
              switch_off ? "switching the unit off" : "restarting with the loads off");
     if (switch_off) {
-        // The level is latched before the output is enabled, so the pin goes from its input state
-        // straight to high.
-        const esp_err_t driven = config_output(kBoardIdPin, true);
+        g_retained_power.cutting = kCutting;
+        // An input until the first pulse, with the level already high behind it.
+        esp_err_t driven = release_pins(kBoardIdPin, kBoardIdPin);
+        if (driven == ESP_OK) {
+            driven = gpio_set_level(gpio(kBoardIdPin), 1);
+        }
+        if (driven == ESP_OK) {
+            (void)gpio_set_drive_capability(gpio(kBoardIdPin), GPIO_DRIVE_CAP_0);
+            raise_board_id_pin(esp_rom_get_cpu_ticks_per_us());
+        }
         vTaskDelay(pdMS_TO_TICKS(2000));
         // Still here: U15 did not switch off. Let go of the pin and start again with the loads off.
         (void)release_pins(kBoardIdPin, kBoardIdPin);
         ESP_LOGE(kTag, "the input switch did not switch off (%s); restarting with the loads off",
                  esp_err_to_name(driven));
-        record.failed = 1;
+        record.failed = CutOffRecord::kStillRunning;
+        g_retained_power.cutting = 0;
     }
     if (!switch_off && stored == ESP_OK) {
         esp_restart();
@@ -606,6 +647,10 @@ esp_err_t store_sensor_latch(SensorLatch latch)
 // What the last cut-off left behind. A power-on after the unit had settled is a replug.
 void load_cut_off()
 {
+    // The chip's memory keeps this through a loss of power only if that was very short: then U15 came back
+    // by itself.
+    const bool came_back = g_retained_power.cutting == kCutting;
+    g_retained_power.cutting = 0;
     CutOffRecord record;
     const esp_err_t err = supply_store::read_record(kCutOffKey, &record, sizeof(record));
     if (err != ESP_OK || !record.valid()) {
@@ -616,6 +661,10 @@ void load_cut_off()
     }
     std::lock_guard lock(g_cut_mutex);
     g_cut_off = record;
+    if (came_back && came_back_at_start(record)) {
+        ESP_LOGE(kTag, "the input switch did not stay off");
+        (void)store_cut_off(record);
+    }
     // If that cannot be stored, the loads stay off and the next replug tries again.
     if (release_at_start(record, esp_reset_reason() == ESP_RST_POWERON)) {
         (void)store_cut_off(record);
@@ -1301,6 +1350,9 @@ esp_err_t set_radar_supply(bool on)
         return ESP_ERR_NOT_SUPPORTED;
     }
     std::lock_guard lock(g_radar_mutex);
+    if (!on) {
+        g_radar_resume = false;
+    }
     if (on && !radar_power_allowed()) {
         ESP_LOGW(kTag, "radar 5 V denied by USB power policy");
         return ESP_ERR_INVALID_STATE;
@@ -1309,8 +1361,40 @@ esp_err_t set_radar_supply(bool on)
         ESP_LOGW(kTag, "radar 5 V denied: the sensor supply is held off after a fault");
         return ESP_ERR_INVALID_STATE;
     }
+    if (on && g_radar_pause != 0) {
+        g_radar_resume = true;
+        return ESP_OK;
+    }
     return set_radar_supply_locked(on);
 }
+
+void pause_radar_supply(RadarPause why, bool pause)
+{
+    if (g_pins->radar_en == kNoPin) {
+        return;
+    }
+    bool resume = false;
+    {
+        std::lock_guard lock(g_radar_mutex);
+        const uint8_t before = g_radar_pause;
+        const auto mask = static_cast<uint8_t>(why);
+        const auto after = static_cast<uint8_t>(pause ? before | mask : before & ~mask);
+        g_radar_pause = after;
+        if (before == 0 && after != 0 && g_radar_supply_on) {
+            g_radar_resume = true;
+            if (const esp_err_t err = set_radar_supply_locked(false); err != ESP_OK) {
+                ESP_LOGE(kTag, "radar 5 V not switched off: %s", esp_err_to_name(err));
+            }
+        } else if (before != 0 && after == 0) {
+            resume = std::exchange(g_radar_resume, false);
+        }
+    }
+    if (resume) {
+        (void)set_radar_supply(true);  // if it is still allowed
+    }
+}
+
+bool radar_supply_paused() { return g_radar_pause != 0; }
 
 namespace {
 

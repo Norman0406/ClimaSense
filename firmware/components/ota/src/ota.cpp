@@ -22,6 +22,8 @@
 #include "nvs.h"
 #include "sdkconfig.h"
 
+#include "board/board.h"
+
 namespace ota {
 
 namespace {
@@ -88,6 +90,13 @@ void report(std::string_view state, std::optional<int> progress = std::nullopt, 
     }
 }
 
+// Ends an update that does not lead to a restart.
+void idle()
+{
+    board::pause_radar_supply(board::RadarPause::Update, false);
+    g_busy = false;
+}
+
 const char *running_version() { return esp_app_get_description()->version; }
 const char *running_project() { return esp_app_get_description()->project_name; }
 
@@ -144,7 +153,7 @@ void update_task(void *)
     if (err != ESP_OK) {
         ESP_LOGE(kTag, "update not started: %s", describe(err).c_str());
         report("failed", std::nullopt, "download: " + describe(err));
-        g_busy = false;
+        idle();
         vTaskDelete(nullptr);
         return;
     }
@@ -153,7 +162,7 @@ void update_task(void *)
     if (esp_https_ota_get_img_desc(handle, &desc) != ESP_OK) {
         esp_https_ota_abort(handle);
         report("failed", std::nullopt, "not a firmware image");
-        g_busy = false;
+        idle();
         vTaskDelete(nullptr);
         return;
     }
@@ -164,7 +173,7 @@ void update_task(void *)
         esp_https_ota_abort(handle);
         ESP_LOGW(kTag, "update refused: %s", fit_reason(Fit::OtherProject).data());
         report("refused", std::nullopt, fit_reason(Fit::OtherProject));
-        g_busy = false;
+        idle();
         vTaskDelete(nullptr);
         return;
     }
@@ -182,7 +191,7 @@ void update_task(void *)
             ESP_LOGW(kTag, "update refused: %s", detail.c_str());
             report("refused", std::nullopt, detail);
         }
-        g_busy = false;
+        idle();
         vTaskDelete(nullptr);
         return;
     }
@@ -190,6 +199,7 @@ void update_task(void *)
              g_command.force ? " (forced)" : "");
     report("downloading", 0, desc.version);
 
+    board::pause_radar_supply(board::RadarPause::Update, true);  // from here on the flash is erased
     int last_reported = 0;
     bool fit_checked = false;
     do {
@@ -205,7 +215,7 @@ void update_task(void *)
                 const std::string_view why = fit ? fit_reason(*fit) : "the image's start could not be read back";
                 ESP_LOGW(kTag, "update refused: %.*s", static_cast<int>(why.size()), why.data());
                 report(fit ? "refused" : "failed", std::nullopt, why);
-                g_busy = false;
+                idle();
                 vTaskDelete(nullptr);
                 return;
             }
@@ -228,7 +238,7 @@ void update_task(void *)
         esp_https_ota_abort(handle);
         ESP_LOGE(kTag, "download failed: %s", describe(err).c_str());
         report("failed", std::nullopt, "download: " + describe(err));
-        g_busy = false;
+        idle();
         vTaskDelete(nullptr);
         return;
     }
@@ -236,7 +246,7 @@ void update_task(void *)
     if (err != ESP_OK) {
         ESP_LOGE(kTag, "image not installed: %s", describe(err).c_str());
         report("failed", std::nullopt, describe(err));
-        g_busy = false;
+        idle();
         vTaskDelete(nullptr);
         return;
     }
@@ -271,7 +281,7 @@ esp_err_t start_from_url(const UpdateCommand &command, StatusFn status)
     g_command = command;
     g_status = status;
     if (xTaskCreate(update_task, "ota", 8192, nullptr, 3, nullptr) != pdPASS) {
-        g_busy = false;
+        idle();
         return ESP_ERR_NO_MEM;
     }
     return ESP_OK;
@@ -373,13 +383,14 @@ esp_err_t Upload::begin(bool force)
     }
     const esp_partition_t *partition = esp_ota_get_next_update_partition(nullptr);
     if (partition == nullptr) {
-        g_busy = false;
+        idle();
         error_ = "no update slot";
         return ESP_ERR_NOT_FOUND;
     }
+    board::pause_radar_supply(board::RadarPause::Update, true);
     esp_ota_handle_t handle = 0;
     if (const esp_err_t err = esp_ota_begin(partition, OTA_WITH_SEQUENTIAL_WRITES, &handle); err != ESP_OK) {
-        g_busy = false;
+        idle();
         error_ = esp_err_to_name(err);
         return err;
     }
@@ -446,13 +457,13 @@ esp_err_t Upload::finish()
     }
     open_ = false;
     if (const esp_err_t err = esp_ota_end(handle_); err != ESP_OK) {  // checks image and signature
-        g_busy = false;
+        idle();
         error_ = describe(err);
         return err;
     }
     const auto *partition = static_cast<const esp_partition_t *>(partition_);
     if (const esp_err_t err = esp_ota_set_boot_partition(partition); err != ESP_OK) {
-        g_busy = false;
+        idle();
         error_ = esp_err_to_name(err);
         return err;
     }
@@ -467,7 +478,7 @@ void Upload::abort()
         esp_ota_abort(handle_);
         open_ = false;
     }
-    g_busy = false;
+    idle();
 }
 
 // --- Trial ---------------------------------------------------------------------------------------

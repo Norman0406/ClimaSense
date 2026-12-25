@@ -166,6 +166,17 @@ TEST_F(Bmp58xTest, ReadMeasurementReadsBothValuesOnceBackInStandby)
     EXPECT_EQ(r->pressure_milli_pa, 101'325'000);
 }
 
+TEST_F(Bmp58xTest, AfterARestartOfItsOwnThereIsNoReading)
+{
+    InSequence order;
+    expect_reg(0x37, 0xF0);
+    EXPECT_CALL(bus, write_read(0x47, Bytes({0x1D}), SizeIs(6)))
+        .WillOnce(respond({0x00, 0x00, 0x19, 0x7F, 0x7F, 0x7F}));
+    const auto r = bmp.read_measurement();
+    ASSERT_FALSE(r);
+    EXPECT_EQ(r.error(), SensorError::Restarted);
+}
+
 TEST_F(Bmp58xTest, ReadMeasurementWhileStillForcedIsNotReady)
 {
     expect_reg(0x37, 0xF2);  // still in forced mode; the data must not be read (StrictMock)

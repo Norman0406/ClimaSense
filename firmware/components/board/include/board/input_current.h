@@ -1,7 +1,7 @@
 // The current of the whole board and its cut-off (revision 2.0). Pure, tested on the PC.
 //
 // The input switch (U15) gives a voltage of 0.30 V per ampere on IO2, the board ID pin. If the mean
-// over ten seconds stays above a limit, the firmware drives IO2 high, which trips U15 at any load:
+// over ten seconds stays above a limit, the firmware raises IO2 (board/cut_ramp.h), which trips U15 at any load:
 // a partial short that draws less than U15's own 2 A must not heat an unattended unit
 // (docs/decisions.md, "Rev 2.0 input current reading and cut-off on 25 December 2026"). U15 should
 // then stay off until the plug has been pulled. That is not proven, so the firmware writes a record
@@ -23,8 +23,7 @@ constexpr uint32_t input_ma(int mv) { return mv <= 0 ? 0U : static_cast<uint32_t
 
 // The limit for the ten-second mean, in mA as read. Normal use needs at most 0.81 A in such a mean
 // (0.96 A if every refresh really took the display's assumed 0.5 A), read as at most 1.10 A. A
-// reading of 1.1 A is a true 0.96 to 1.26 A. From about 1.3 A on U15 may answer the trip with its
-// fast comparator, which does not latch. So the default is the highest value as well
+// reading of 1.1 A is a true 0.96 to 1.26 A. No reason to allow more: the default is the highest value as well
 // (docs/firmware/architecture.md, "Input current and cut-off").
 inline constexpr uint16_t kMinInputLimitMa = 500;
 inline constexpr uint16_t kMaxInputLimitMa = 1100;
@@ -156,7 +155,9 @@ struct CutOffRecord {
     CutReason reason = CutReason::Limit;
     uint8_t tries = 0;     // cut-offs by the limit without a ten-minute normal run between them
     uint8_t held = 0;      // 1: the unit was found to have been without power for a while after it
-    uint8_t failed = 0;    // 1: the unit was still running two seconds after it, or did not try
+    uint8_t failed = 0;    // 0, or one of these two
+    static constexpr uint8_t kStillRunning = 1;  // two seconds after it, or did not try
+    static constexpr uint8_t kCameBack = 2;      // U15 opened but did not stay off
     uint16_t mean_ma = 0;  // the ten-second mean that led to it, or at the command
     uint16_t limit_ma = 0;
     uint16_t reserved = 0;
@@ -216,6 +217,16 @@ constexpr bool release_at_start(CutOffRecord &r, bool power_on)
     return true;
 }
 
+// At a start that followed the cut-off within a moment: U15 did not stay off. True if the record changed.
+constexpr bool came_back_at_start(CutOffRecord &r)
+{
+    if (r.state != CutState::Cut || r.failed != 0) {
+        return false;
+    }
+    r.failed = CutOffRecord::kCameBack;
+    return true;
+}
+
 // Once a second while the loads are held off. `now_s`: Unix time if the clock is set. `power_on`: this
 // start was a power-on. True if the record changed: store it, and restart if it no longer holds.
 //
@@ -226,8 +237,10 @@ constexpr bool step_hold(CutOffRecord &r, uint32_t uptime_s, std::optional<int64
     if (r.state != CutState::Cut) {
         return false;
     }
-    if (power_on && r.failed == 0 && r.time_s > 0 && now_s &&
-        *now_s - static_cast<int64_t>(uptime_s) - r.time_s >= CutOffRecord::kReplugS) {
+    if (power_on && r.failed == 0 && r.time_s > 0 && now_s) {
+        if (*now_s - static_cast<int64_t>(uptime_s) - r.time_s < CutOffRecord::kReplugS) {
+            return came_back_at_start(r);
+        }
         r.held = 1;
         r.state = r.tries < CutOffRecord::kMaxTries ? CutState::Released : CutState::Settled;
         return true;

@@ -616,7 +616,10 @@ std::string boot_json(const BootInfo &info)
         }
         // Whether U15 opened and stayed open, as far as the firmware can tell.
         out += ",\"input_switch\":\"";
-        out += cut.failed != 0 ? "did_not_open" : cut.held != 0 ? "stayed_off" : "unknown";
+        out += cut.failed == board::CutOffRecord::kCameBack ? "came_back"
+               : cut.failed != 0                            ? "did_not_open"
+               : cut.held != 0                              ? "stayed_off"
+                                                            : "unknown";
         out += "\",\"loads\":\"";
         out += cut.holds_loads() ? "held_off" : "released";
         out += "\"}";

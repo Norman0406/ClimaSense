@@ -1,10 +1,13 @@
 // What switches supplies off for good on revision 2.0, and what brings them back.
 #include <gtest/gtest.h>
 
+#include <cmath>
+#include <cstdint>
 #include <cstring>
 #include <optional>
 #include <utility>
 
+#include "board/cut_ramp.h"
 #include "board/input_current.h"
 #include "board/sensor_latch.h"
 #include "board/start_guard.h"
@@ -380,7 +383,10 @@ TEST(CutOff, StaysOffAndIsPluggedInAgainLater)
 TEST(CutOff, AUnitThatComesBackByItselfKeepsItsLoadsOff)
 {
     CutOffRecord r = board::cut_off({}, CutReason::Limit, 1300, 1100, 1'000'000);
-    for (uint32_t s = 1; s < CutOffRecord::kSettledS; ++s) {
+    EXPECT_TRUE(board::step_hold(r, 1, 1'000'002, true));  // network time: it was gone for a second
+    EXPECT_EQ(r.failed, CutOffRecord::kCameBack);
+    EXPECT_TRUE(r.holds_loads());
+    for (uint32_t s = 2; s < CutOffRecord::kSettledS; ++s) {
         EXPECT_FALSE(board::step_hold(r, s, 1'000'001 + s, true)) << s;
     }
     EXPECT_TRUE(board::step_hold(r, 60, 1'000'061, true));
@@ -390,6 +396,117 @@ TEST(CutOff, AUnitThatComesBackByItselfKeepsItsLoadsOff)
     EXPECT_FALSE(board::release_at_start(r, false));  // a restart by the firmware or a crash
     EXPECT_TRUE(board::release_at_start(r, true));    // the plug
     EXPECT_FALSE(r.holds_loads());
+}
+
+TEST(CutOff, AStartWithinAMomentShowsThatTheInputSwitchDidNotHold)
+{
+    CutOffRecord r = board::cut_off({}, CutReason::Limit, 1700, 1100, 0);
+    EXPECT_TRUE(board::came_back_at_start(r));
+    EXPECT_EQ(r.failed, CutOffRecord::kCameBack);
+    EXPECT_TRUE(r.holds_loads());
+    EXPECT_FALSE(board::came_back_at_start(r));
+    r.failed = CutOffRecord::kStillRunning;
+    EXPECT_FALSE(board::came_back_at_start(r));
+    CutOffRecord history;
+    EXPECT_FALSE(board::came_back_at_start(history));
+}
+
+namespace {
+
+enum class Trip { None, Latched, Fast };
+
+struct Corner {
+    double load_a;
+    double gain_ua;    // U15's current signal per ampere
+    double driver_ohm;
+    double c49_f;
+    double threshold_v;  // the second one is twice as high
+    double timer_us;
+};
+
+// IO2 with C49, R22 to U15's ILM pin and R42 from there to ground. `on_us`: the pulse of each 20 us.
+class InputSwitchModel {
+public:
+    explicit InputSwitchModel(const Corner &c) : c_(c), v_(c.load_a * c.gain_ua * 1e-6 * kR42) {}
+
+    Trip period(double on_us)
+    {
+        const double idle = c_.load_a * c_.gain_ua * 1e-6 * kR42;
+        const double pin = 1 / c_.driver_ohm;
+        const double rest = 1 / (kR22 + kR42);
+        const Trip high = run((3.35 * pin + idle * rest) / (pin + rest), c_.c49_f / (pin + rest) * 1e6, on_us);
+        return high != Trip::None ? high : run(idle, c_.c49_f / rest * 1e6, board::kRampPeriodUs - on_us);
+    }
+
+private:
+    static constexpr double kR22 = 4700;
+    static constexpr double kR42 = 1650;
+
+    Trip run(double target, double tau_us, double us)
+    {
+        constexpr int kSteps = 8;
+        for (int i = 0; i < kSteps; ++i) {
+            v_ = target + (v_ - target) * std::exp(-us / kSteps / tau_us);
+            const double ilm = (v_ * kR42 + c_.load_a * c_.gain_ua * 1e-6 * kR42 * kR22) / (kR22 + kR42);
+            above_us_ = ilm >= c_.threshold_v ? above_us_ + us / kSteps : 0;
+            if (ilm >= 2 * c_.threshold_v) {
+                return Trip::Fast;
+            }
+            if (above_us_ >= c_.timer_us) {
+                return Trip::Latched;
+            }
+        }
+        return Trip::None;
+    }
+
+    Corner c_;
+    double v_;
+    double above_us_ = 0;
+};
+
+Trip slowly(const Corner &corner)
+{
+    constexpr uint32_t kCyclesPerUs = 160;
+    InputSwitchModel model(corner);
+    for (uint32_t w = board::first_pulse(kCyclesPerUs); w < board::whole_period(kCyclesPerUs); w = board::next_pulse(w)) {
+        if (const Trip trip = model.period(w / 256.0 / kCyclesPerUs); trip != Trip::None) {
+            return trip;
+        }
+    }
+    for (int i = 0; i < 1000; ++i) {
+        if (const Trip trip = model.period(board::kRampPeriodUs); trip != Trip::None) {
+            return trip;
+        }
+    }
+    return Trip::None;
+}
+
+}  // namespace
+
+TEST(CutOff, RaisedSlowlyTheInputSwitchLatchesAtAnyLoad)
+{
+    for (const double load : {0.0, 0.1, 0.5, 0.9, 1.1, 1.3, 1.5, 1.7, 1.9}) {
+        for (const double gain : {165.0, 182.0, 200.0}) {
+            for (const double driver : {40.0, 130.0, 400.0}) {
+                for (const double c49 : {70e-9, 120e-9}) {
+                    for (const double timer : {500.0, 1500.0}) {
+                        EXPECT_EQ(slowly({load, gain, driver, c49, 0.61, timer}), Trip::Latched)
+                            << load << " A " << gain << " " << driver << " " << c49 << " " << timer;
+                    }
+                }
+            }
+        }
+    }
+}
+
+TEST(CutOff, RaisedAtOnceItWouldNotLatchAtHighLoad)  // finding F446
+{
+    InputSwitchModel model({1.7, 182, 40, 100e-9, 0.61, 1500});
+    Trip trip = Trip::None;
+    while (trip == Trip::None) {
+        trip = model.period(board::kRampPeriodUs);
+    }
+    EXPECT_EQ(trip, Trip::Fast);
 }
 
 TEST(CutOff, WithoutAClockOnlyTheSecondReplugReleases)

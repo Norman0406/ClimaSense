@@ -15,6 +15,7 @@ enum class SensorError : uint8_t {
     Crc,      // the response arrived but its checksum is wrong
     NotReady,      // the sensor answered, but has no result yet or is not ready after a reset
     UnexpectedId,  // the chip ID is not the expected part
+    Restarted,     // the sensor has lost its settings and has to be set up again
 };
 
 constexpr const char *to_string(SensorError error)
@@ -26,6 +27,7 @@ constexpr const char *to_string(SensorError error)
     case SensorError::Crc:     return "CRC mismatch";
     case SensorError::NotReady:     return "not ready";
     case SensorError::UnexpectedId: return "unexpected chip ID";
+    case SensorError::Restarted:    return "restarted by itself";
     }
     return "?";
 }

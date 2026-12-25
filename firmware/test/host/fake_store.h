@@ -7,6 +7,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "settings/kv_store.h"
 
@@ -40,6 +41,7 @@ public:
             return std::unexpected(KvError::Failed);
         }
         pending[k] = std::string(value);
+        order.push_back(k);
         ++writes;
         return {};
     }
@@ -55,6 +57,7 @@ public:
 
     std::map<std::string, std::string> committed;
     std::map<std::string, std::string> pending;
+    std::vector<std::string> order;  // the keys as they were written
     int writes = 0;
     bool fail_reads = false;
     bool fail_writes = false;

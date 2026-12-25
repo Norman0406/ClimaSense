@@ -452,6 +452,38 @@ TEST(SensorSettings, Co2AgeFollowsTheMode)
     EXPECT_EQ(sensors::co2_max_age_s(s), 70u);
 }
 
+TEST(DeviceSettings, ALossOfPowerWhileSavingNeverAddsPermissions)
+{
+    // NVS has each field in flash at once: replay the writes one by one from every old to every new setting.
+    const auto permissions = [](const std::map<std::string, std::string> &stored) {
+        return std::pair{stored.at(settings::key::kDedicatedUsbA) == "1", stored.at(settings::key::kRadarInstalled) == "0"};
+    };
+    for (int from = 0; from < 4; ++from) {
+        for (int to = 0; to < 4; ++to) {
+            FakeStore store;
+            settings::DeviceSettings d;
+            d.dedicated_usb_a = (from & 1) != 0;
+            d.radar_installed = (from & 2) != 0;
+            ASSERT_FALSE(settings::save_device(store, d));
+            auto flash = store.committed;
+            const auto before = permissions(flash);
+            store.order.clear();
+            d.dedicated_usb_a = (to & 1) != 0;
+            d.radar_installed = (to & 2) != 0;
+            ASSERT_FALSE(settings::save_device(store, d));
+            const auto after = permissions(store.committed);
+            for (const std::string &k : store.order) {
+                flash[k] = store.committed.at(k);
+                const auto now = permissions(flash);
+                const bool within_old = now.first <= before.first && now.second <= before.second;
+                const bool within_new = now.first <= after.first && now.second <= after.second;
+                EXPECT_TRUE(within_old || within_new) << from << " to " << to << " at " << k;
+            }
+            EXPECT_EQ(permissions(flash), after);
+        }
+    }
+}
+
 TEST(SensorSettings, AWeakChargerSlowsTheCo2SensorThenSwitchesItOff)
 {
     using sensors::Scd41Mode;

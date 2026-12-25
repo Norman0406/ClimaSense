@@ -123,7 +123,11 @@ void task(void *)
     for (;;) {
         pump(100);
         const Module found = g_tracker.module();
-        switch (search.tick(now_ms(), board::sensor_rail_on(), found)) {
+        const bool paused = board::radar_supply_paused();
+        if (paused) {
+            search.wait(now_ms());
+        }
+        switch (paused ? Search::Step::None : search.tick(now_ms(), board::sensor_rail_on(), found)) {
         case Search::Step::SupplyOn:
             ESP_LOGI(kTag, "no LD2410S; looking for an LD2412 with its 5 V on");
             if (board::set_radar_supply(true) != ESP_OK) {

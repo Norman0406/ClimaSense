@@ -314,14 +314,23 @@ std::optional<SaveError> save_device(KvStore &store, const DeviceSettings &setti
     snprintf(refresh, sizeof(refresh), "%u", static_cast<unsigned>(settings.display_refresh_s));
     char limit[8];
     snprintf(limit, sizeof(limit), "%u", static_cast<unsigned>(settings.input_limit_ma));
-    const bool ok = save_field(store, key::kDeviceName, settings.name) &&
+    // Each field is in flash at once. Two of them decide what the unit may draw: without a radar it may run on
+    // 1.5 A, with the USB-A charger ticked on one that offers nothing. What is withdrawn goes first and what is
+    // granted last, so a loss of power in between never leaves a mixture that allows more than the old or the
+    // new settings (finding F505).
+    const auto save_power = [&](bool grants) {
+        return (settings.radar_installed == grants ||
+                store.set(key::kRadarInstalled, settings.radar_installed ? "1" : "0").has_value()) &&
+               (settings.dedicated_usb_a != grants ||
+                store.set(key::kDedicatedUsbA, settings.dedicated_usb_a ? "1" : "0").has_value());
+    };
+    const bool ok = save_power(false) && save_field(store, key::kDeviceName, settings.name) &&
                     store.set(key::kInputLimit, limit).has_value() &&
                     store.set(key::kStatusLed, settings.status_led ? "1" : "0").has_value() &&
                     store.set(key::kTagScan, settings.tag_scan ? "1" : "0").has_value() &&
                     store.set(key::kMqttConfig, settings.mqtt_config ? "1" : "0").has_value() &&
-                    store.set(key::kRadarInstalled, settings.radar_installed ? "1" : "0").has_value() &&
-                    store.set(key::kDedicatedUsbA, settings.dedicated_usb_a ? "1" : "0").has_value() &&
-                    store.set(key::kDisplayRefresh, refresh).has_value() && store.commit().has_value();
+                    store.set(key::kDisplayRefresh, refresh).has_value() && save_power(true) &&
+                    store.commit().has_value();
     return ok ? std::nullopt : std::optional<SaveError>{SaveError::StoreFailed};
 }
 

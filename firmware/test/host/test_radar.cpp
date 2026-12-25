@@ -313,6 +313,17 @@ TEST(RadarSearch, FiveVoltsOffAgainWithoutAnLd2412)
     EXPECT_EQ(refused.tick(1'000'000, true, Module::None), Search::Step::None);
 }
 
+TEST(RadarSearch, APauseOfTheFiveVoltsDoesNotUseUpTheTime)
+{
+    Search s;
+    s.wait(0);  // nothing has begun yet
+    (void)s.tick(0, true, Module::None);
+    ASSERT_EQ(s.tick(Search::kSensorSupplyMs, true, Module::None), Search::Step::SupplyOn);
+    s.wait(100'000);
+    EXPECT_EQ(s.tick(100'000 + Search::kFiveVoltMs - 1, true, Module::None), Search::Step::None);
+    EXPECT_EQ(s.tick(100'000 + Search::kFiveVoltMs, true, Module::None), Search::Step::SupplyOff);
+}
+
 TEST(RadarSearch, WaitsForTheSensorSupply)
 {
     Search s;

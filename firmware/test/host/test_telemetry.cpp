@@ -733,6 +733,10 @@ TEST(Payload, InputCurrentAndTheLastCutOff)
     EXPECT_THAT(telemetry::boot_json(info),
                 HasSubstr(R"("cut_off":{"reason":"limit","current_ma":1234,"limit_ma":1100,"in_a_row":1,)"
                           R"("time":1800000000,"input_switch":"unknown","loads":"held_off"})"));
+    info.cut_off.failed = board::CutOffRecord::kCameBack;
+    EXPECT_THAT(telemetry::boot_json(info), HasSubstr(R"("input_switch":"came_back","loads":"held_off"})"));
+    info.cut_off.failed = board::CutOffRecord::kStillRunning;
+    EXPECT_THAT(telemetry::boot_json(info), HasSubstr(R"("input_switch":"did_not_open")"));
     info.cut_off = board::cut_off({}, board::CutReason::Command, 200, 1100, 0);
     info.cut_off.state = board::CutState::Released;
     info.cut_off.held = 1;

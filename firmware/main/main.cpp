@@ -1034,7 +1034,10 @@ extern "C" void app_main()
             }
             // The core dump stays in flash until the boot report that carries it is delivered.
             if (!dump_erased && telemetry::boot_report_delivered() && diagnostics::has_crash_dump()) {
-                if (diagnostics::erase_crash_dump() == ESP_OK) {
+                board::pause_radar_supply(board::RadarPause::CrashDump, true);
+                const esp_err_t erased = diagnostics::erase_crash_dump();
+                board::pause_radar_supply(board::RadarPause::CrashDump, false);
+                if (erased == ESP_OK) {
                     ESP_LOGI(kTag, "core dump reported over MQTT and erased");
                 }
                 dump_erased = true;

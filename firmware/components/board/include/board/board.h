@@ -103,6 +103,12 @@ bool qwiic_rail_on();
 // (radar/radar.h) and the measuring command switch it. ESP_ERR_NOT_SUPPORTED on a board without it.
 esp_err_t set_radar_supply(bool on);
 bool radar_supply_on();
+// Off during long erases of the flash: one block can hold the processor up for 0.5 s, and a USB-C source
+// that gets weaker must be noticed within 60 ms (finding F455). On again after the last pause if it was on,
+// or was asked for meanwhile, and is still allowed. Thread-safe; does nothing without the switch.
+enum class RadarPause : uint8_t { Update = 1, CrashDump = 2 };
+void pause_radar_supply(RadarPause why, bool pause);
+bool radar_supply_paused();
 // "Radar installed" is off, as admit_power() got it: J6 counts as empty.
 bool no_radar();
 // The radar's receive line on UART1, an input. While the module on J6 certainly has its supply it gets
