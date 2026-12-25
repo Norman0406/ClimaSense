@@ -61,6 +61,10 @@
 namespace {
 
 constexpr const char *kTag = "climasense";
+// Says in the image which boards it is built for. The section puts it right behind the app description,
+// where the firmware on a board looks before it installs an update (ota/logic.h, image_fit).
+[[gnu::section(".rodata_custom_desc"), gnu::used]] constexpr ota::BoardMarker kBoardMarker =
+    ota::board_marker(board::kSupportedBoards);
 constexpr int64_t kHeartbeatPeriodUs = 5'000'000;
 constexpr uint8_t kBrightness = 128;
 constexpr int64_t kLogCheckPeriodUs = 1'000'000;
@@ -674,6 +678,7 @@ extern "C" void app_main()
     const bool board_known = board::revision() != board::Revision::Unknown;
     // No update older than the first firmware that knows this board, not even a forced one.
     ota::set_version_floor(board::min_firmware(board::revision()));
+    ota::set_board(board::revision_bit(board::revision()), kBoardMarker);
     ESP_ERROR_CHECK(board::led::init());
     ESP_ERROR_CHECK(board::button::init());
     // A version that failed its trial is remembered, before the first update command can arrive.

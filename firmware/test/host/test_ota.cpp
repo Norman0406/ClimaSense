@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <cstring>
@@ -6,6 +7,7 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include "board/revision.h"
 #include "ota/logic.h"
 
 using ota::TrialGuard;
@@ -23,8 +25,19 @@ std::array<uint8_t, ota::kImageHeadBytes> image_head(const char *version)
     const uint32_t magic = 0xABCD5432u;
     std::memcpy(head.data() + 32, &magic, 4);  // little-endian on the PC as on the chip
     std::memcpy(head.data() + ota::kImageVersionOffset, version, std::min<std::size_t>(std::strlen(version), 32));
+    std::memcpy(head.data() + ota::kImageProjectOffset, "climasense", 10);
     return head;
 }
+
+std::array<uint8_t, ota::kImageHeadBytes> marked_head(const ota::BoardMarker &marker)
+{
+    auto head = image_head("0.20.0+1a2b3c4");
+    std::memcpy(head.data() + ota::kImageMarkerOffset, &marker, sizeof(marker));
+    return head;
+}
+
+constexpr uint32_t kRev1 = board::revision_bit(board::Revision::R1_0);
+constexpr uint32_t kRev2 = board::revision_bit(board::Revision::R2_0);
 
 }  // namespace
 
@@ -241,6 +254,58 @@ TEST(OtaImage, RejectsWhatIsNotAnEspImage)
     EXPECT_FALSE(ota::image_version(head));
     const auto full = image_head("0.2.0");
     EXPECT_FALSE(ota::image_version(std::span<const uint8_t>(full.data(), full.size() - 1)));  // too short
+}
+
+TEST(OtaFit, ThisFirmwareFitsBothRevisions)
+{
+    const auto head = marked_head(ota::board_marker(board::kSupportedBoards));
+    EXPECT_EQ(ota::image_fit(head, "climasense", kRev1), ota::Fit::Fits);
+    EXPECT_EQ(ota::image_fit(head, "climasense", kRev2), ota::Fit::Fits);
+}
+
+TEST(OtaFit, RefusesAnImageForAnotherBoard)
+{
+    const auto rev2_only = marked_head(ota::board_marker(kRev2));
+    EXPECT_EQ(ota::image_fit(rev2_only, "climasense", kRev1), ota::Fit::OtherBoard);
+    EXPECT_EQ(ota::image_fit(rev2_only, "climasense", kRev2), ota::Fit::Fits);
+    const auto later = marked_head(ota::board_marker(1U << 3));
+    EXPECT_EQ(ota::image_fit(later, "climasense", kRev1), ota::Fit::OtherBoard);
+    EXPECT_EQ(ota::image_fit(later, "climasense", kRev2), ota::Fit::OtherBoard);
+    // A board this firmware does not know cannot be compared; the version floor still holds.
+    EXPECT_EQ(ota::image_fit(later, "climasense", 0), ota::Fit::Fits);
+}
+
+TEST(OtaFit, AnImageWithoutAMarkerFollowsTheVersionRules)
+{
+    EXPECT_EQ(ota::image_fit(image_head("0.19.1+1a2b3c4"), "climasense", kRev1), ota::Fit::Fits);
+    auto other_data = image_head("0.19.1+1a2b3c4");
+    std::fill(other_data.begin() + ota::kImageMarkerOffset, other_data.end(), uint8_t{0x5A});
+    EXPECT_EQ(ota::image_fit(other_data, "climasense", kRev1), ota::Fit::Fits);
+}
+
+TEST(OtaFit, RefusesADamagedMarker)
+{
+    auto marker = ota::board_marker(kRev1);
+    marker.inverse ^= 1;
+    EXPECT_EQ(ota::image_fit(marked_head(marker), "climasense", kRev1), ota::Fit::OtherBoard);
+}
+
+TEST(OtaFit, RefusesAnotherProject)
+{
+    auto head = marked_head(ota::board_marker(kRev1));
+    EXPECT_EQ(ota::image_fit(head, "climasens", kRev1), ota::Fit::OtherProject);
+    std::memcpy(head.data() + ota::kImageProjectOffset, "blink\0\0\0\0\0", 10);
+    EXPECT_EQ(ota::image_fit(head, "climasense", kRev1), ota::Fit::OtherProject);
+    EXPECT_EQ(ota::image_fit(head, "climasense", 0), ota::Fit::OtherProject);
+    head[0] = 0x7F;
+    EXPECT_FALSE(ota::image_fit(head, "climasense", kRev1));
+}
+
+TEST(OtaFit, SaysWhy)
+{
+    EXPECT_EQ(ota::fit_reason(ota::Fit::Fits), "");
+    EXPECT_THAT(std::string(ota::fit_reason(ota::Fit::OtherBoard)), HasSubstr("not built for this board"));
+    EXPECT_THAT(std::string(ota::fit_reason(ota::Fit::OtherProject)), HasSubstr("another project"));
 }
 
 TEST(OtaTrial, AcceptsOnceHealthyAfterThreeMinutes)

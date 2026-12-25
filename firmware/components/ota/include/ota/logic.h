@@ -116,11 +116,42 @@ inline std::string failed_after_confirm() { return {}; }
 
 // The start of an image holds its version (after the 24-byte image header and the first 8-byte
 // segment header comes the app description: magic word 0xABCD5432, then at offset 16 the version).
+// At offset 48 follows the project's name. Right behind the 256-byte description comes the board
+// marker (BoardMarker), which the linker script of ESP-IDF places there (.rodata_custom_desc).
 inline constexpr std::size_t kImageVersionOffset = 24 + 8 + 16;
-inline constexpr std::size_t kImageHeadBytes = kImageVersionOffset + 32;
+inline constexpr std::size_t kImageProjectOffset = kImageVersionOffset + 32;
+inline constexpr std::size_t kImageMarkerOffset = 24 + 8 + 256;
+inline constexpr std::size_t kImageHeadBytes = kImageMarkerOffset + 16;
 
 // The version from the first kImageHeadBytes of an image, or nothing if it is not an ESP image.
 std::optional<std::string> image_version(std::span<const uint8_t> head);
+
+// Which board revisions an image supports: one bit per revision (board::revision_bit). Every image
+// carries it since this check exists; older ones have other data in its place.
+struct BoardMarker {
+    std::array<char, 8> magic{};
+    uint32_t boards = 0;
+    uint32_t inverse = 0;  // ~boards
+};
+static_assert(sizeof(BoardMarker) == 16);
+
+inline constexpr std::array<char, 8> kMarkerMagic{'C', 'S', '-', 'B', 'O', 'A', 'R', 'D'};
+
+constexpr BoardMarker board_marker(uint32_t boards) { return {kMarkerMagic, boards, ~boards}; }
+
+enum class Fit : uint8_t {
+    Fits,          // or not known: an image without a marker follows the version rules alone
+    OtherProject,  // another project's firmware: its name is not the running one's
+    OtherBoard,    // the marker does not name this board, or is damaged
+};
+
+// Whether an image is for this board, from its first kImageHeadBytes. `project`: the running
+// firmware's project name. `board`: this board's bit, 0 if the board is not known (then the marker
+// is not judged). Nothing if it is not an ESP image. A refusal holds even when forced.
+std::optional<Fit> image_fit(std::span<const uint8_t> head, std::string_view project, uint32_t board);
+
+// Why an image that does not fit is refused, for the status message and the portal.
+std::string_view fit_reason(Fit fit);
 
 // --- The trial after an update -----------------------------------------------------------------
 

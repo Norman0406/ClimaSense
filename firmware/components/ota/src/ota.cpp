@@ -1,7 +1,9 @@
 #include "ota/ota.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
+#include <cstring>
 #include <mutex>
 
 #include "esp_app_desc.h"
@@ -11,6 +13,7 @@
 #include "esp_https_ota.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
+#include "esp_partition.h"
 #include "esp_secure_boot.h"
 #include "esp_system.h"
 #include "esp_timer.h"
@@ -35,7 +38,8 @@ std::atomic<bool> g_busy{false};
 std::atomic<bool> g_unsigned{false};
 UpdateCommand g_command;
 StatusFn g_status = nullptr;
-std::string g_floor;  // set once at start, before any update can begin
+std::string g_floor;     // set once at start, before any update can begin
+uint32_t g_board = 0;    // the same; 0: not known
 
 std::mutex g_failed_lock;
 std::string g_failed;  // the version that failed its trial on this board (logic.h), under g_failed_lock
@@ -85,6 +89,19 @@ void report(std::string_view state, std::optional<int> progress = std::nullopt, 
 }
 
 const char *running_version() { return esp_app_get_description()->version; }
+const char *running_project() { return esp_app_get_description()->project_name; }
+
+// The start of the image being downloaded, read back from the free slot: esp_https_ota shows only
+// the app description, which ends before the board marker.
+std::optional<Fit> downloaded_fit()
+{
+    std::array<uint8_t, kImageHeadBytes> head{};
+    const esp_partition_t *partition = esp_ota_get_next_update_partition(nullptr);
+    if (partition == nullptr || esp_partition_read(partition, 0, head.data(), head.size()) != ESP_OK) {
+        return std::nullopt;
+    }
+    return image_fit(head, running_project(), g_board);
+}
 
 std::string describe(esp_err_t err)
 {
@@ -142,6 +159,15 @@ void update_task(void *)
     }
     // Decided on the image's header alone: nothing has been written to flash yet, and the abort
     // closes the download.
+    if (std::string_view(desc.project_name, strnlen(desc.project_name, sizeof(desc.project_name))) !=
+        running_project()) {
+        esp_https_ota_abort(handle);
+        ESP_LOGW(kTag, "update refused: %s", fit_reason(Fit::OtherProject).data());
+        report("refused", std::nullopt, fit_reason(Fit::OtherProject));
+        g_busy = false;
+        vTaskDelete(nullptr);
+        return;
+    }
     const Decision decision = decide(running_version(), desc.version, g_command.force, g_floor, failed_version());
     if (decision != Decision::Install) {
         esp_https_ota_abort(handle);
@@ -165,8 +191,25 @@ void update_task(void *)
     report("downloading", 0, desc.version);
 
     int last_reported = 0;
+    bool fit_checked = false;
     do {
         err = esp_https_ota_perform(handle);
+        // The first pass writes the image's first 1024 bytes: enough to see which boards it is for,
+        // before the rest is downloaded. Nothing boots from the slot until the update is finished.
+        if (!fit_checked && err == ESP_ERR_HTTPS_OTA_IN_PROGRESS &&
+            esp_https_ota_get_image_len_read(handle) >= static_cast<int>(kImageHeadBytes)) {
+            fit_checked = true;
+            const auto fit = downloaded_fit();
+            if (fit != Fit::Fits) {
+                esp_https_ota_abort(handle);
+                const std::string_view why = fit ? fit_reason(*fit) : "the image's start could not be read back";
+                ESP_LOGW(kTag, "update refused: %.*s", static_cast<int>(why.size()), why.data());
+                report(fit ? "refused" : "failed", std::nullopt, why);
+                g_busy = false;
+                vTaskDelete(nullptr);
+                return;
+            }
+        }
         const int size = esp_https_ota_get_image_size(handle);
         const int read = esp_https_ota_get_image_len_read(handle);
         if (size > 0) {
@@ -178,7 +221,7 @@ void update_task(void *)
         }
     } while (err == ESP_ERR_HTTPS_OTA_IN_PROGRESS);
 
-    if (err == ESP_OK && !esp_https_ota_is_complete_data_received(handle)) {
+    if (err == ESP_OK && (!fit_checked || !esp_https_ota_is_complete_data_received(handle))) {
         err = ESP_ERR_INVALID_SIZE;
     }
     if (err != ESP_OK) {
@@ -243,6 +286,15 @@ void set_version_floor(std::string_view floor)
     g_floor = std::string(floor);
     if (!g_floor.empty()) {
         ESP_LOGI(kTag, "this board takes no firmware older than %s", g_floor.c_str());
+    }
+}
+
+void set_board(uint32_t board, const BoardMarker &marker)
+{
+    g_board = board;
+    const auto expected = reinterpret_cast<uintptr_t>(esp_app_get_description()) + sizeof(esp_app_desc_t);
+    if (reinterpret_cast<uintptr_t>(&marker) != expected) {
+        ESP_LOGE(kTag, "the board marker is not behind the app description: other boards cannot see which this is for");
     }
 }
 
@@ -360,6 +412,9 @@ esp_err_t Upload::write(std::span<const uint8_t> data)
         const auto version = image_version(head_);
         if (!version) {
             return fail(ESP_ERR_INVALID_ARG, "this is not a ClimaSense firmware image (.bin)");
+        }
+        if (const auto fit = image_fit(head_, running_project(), g_board); fit && *fit != Fit::Fits) {
+            return fail(ESP_ERR_INVALID_ARG, std::string(fit_reason(*fit)));
         }
         const Decision decision = decide(running_version(), *version, force_, g_floor, failed_version());
         if (decision == Decision::Current) {

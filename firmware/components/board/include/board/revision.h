@@ -51,6 +51,17 @@ constexpr BoardParts parts(Revision revision)
     return BoardParts{};
 }
 
+// One bit per revision, for the marker in the image that says which boards it is built for
+// (ota::BoardMarker). 0 for an unknown board. Never give a bit a new meaning.
+constexpr uint32_t revision_bit(Revision revision)
+{
+    return revision == Revision::Unknown ? 0 : uint32_t{1} << static_cast<uint8_t>(revision);
+}
+
+// The boards this firmware supports. Extend it together with Revision; remove a revision once a
+// firmware can no longer run on it.
+inline constexpr uint32_t kSupportedBoards = revision_bit(Revision::R1_0) | revision_bit(Revision::R2_0);
+
 // "1.0", "2.0" or "unknown".
 std::string_view to_string(Revision revision);
 

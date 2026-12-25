@@ -25,6 +25,11 @@ using StatusFn = bool (*)(const std::string &json);
 // Call once at start, before an update can begin; empty (the default) holds nothing back.
 void set_version_floor(std::string_view floor);
 
+// This board's bit (board::revision_bit; 0: not known) and the running image's own marker, for the
+// check that an update is built for this board (ota/logic.h, image_fit). Call once at start, before
+// an update can begin. Logs an error if the marker is not where the next update looks for it.
+void set_board(uint32_t board, const BoardMarker &marker);
+
 // Call once at start, after NVS is initialised and before an update can begin: finds out whether
 // the running firmware is signed (unsigned_build), reads the version that failed its trial on this
 // board from NVS, and remembers the one the board has just returned from, if it has

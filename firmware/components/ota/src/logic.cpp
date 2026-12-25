@@ -35,6 +35,25 @@ std::string escape(std::string_view text)
     return out;
 }
 
+uint32_t word_at(std::span<const uint8_t> data, std::size_t at)
+{
+    return static_cast<uint32_t>(data[at]) | (static_cast<uint32_t>(data[at + 1]) << 8) |
+           (static_cast<uint32_t>(data[at + 2]) << 16) | (static_cast<uint32_t>(data[at + 3]) << 24);
+}
+
+// 0xE9: the ESP image header's magic byte. The second word opens the app description.
+bool is_image(std::span<const uint8_t> head)
+{
+    return head.size() >= kImageHeadBytes && head[0] == 0xE9 && word_at(head, kImageVersionOffset - 16) == 0xABCD5432u;
+}
+
+// A text field of the app description: 32 bytes, ended by a NUL if shorter.
+std::string_view text_at(std::span<const uint8_t> head, std::size_t at)
+{
+    const std::string_view field(reinterpret_cast<const char *>(head.data() + at), 32);
+    return field.substr(0, field.find('\0'));
+}
+
 }  // namespace
 
 std::optional<Version> parse_version(std::string_view text)
@@ -210,21 +229,42 @@ std::string failed_after_install(std::string_view remembered, std::string_view i
 
 std::optional<std::string> image_version(std::span<const uint8_t> head)
 {
-    if (head.size() < kImageHeadBytes || head[0] != 0xE9) {
-        return std::nullopt;  // 0xE9: the ESP image header's magic byte
-    }
-    const std::size_t m = kImageVersionOffset - 16;
-    const uint32_t magic = static_cast<uint32_t>(head[m]) | (static_cast<uint32_t>(head[m + 1]) << 8) |
-                           (static_cast<uint32_t>(head[m + 2]) << 16) | (static_cast<uint32_t>(head[m + 3]) << 24);
-    if (magic != 0xABCD5432u) {
+    if (!is_image(head)) {
         return std::nullopt;
     }
-    const auto *text = reinterpret_cast<const char *>(head.data() + kImageVersionOffset);
-    std::size_t length = 0;
-    while (length < 32 && text[length] != '\0') {
-        ++length;
+    return std::string(text_at(head, kImageVersionOffset));
+}
+
+std::optional<Fit> image_fit(std::span<const uint8_t> head, std::string_view project, uint32_t board)
+{
+    if (!is_image(head)) {
+        return std::nullopt;
     }
-    return std::string(text, length);
+    if (text_at(head, kImageProjectOffset) != project) {
+        return Fit::OtherProject;
+    }
+    const auto marker = head.subspan(kImageMarkerOffset);
+    const bool marked = std::equal(kMarkerMagic.begin(), kMarkerMagic.end(), marker.begin(),
+                                   [](char a, uint8_t b) { return static_cast<uint8_t>(a) == b; });
+    if (!marked || board == 0) {
+        return Fit::Fits;
+    }
+    const uint32_t boards = word_at(marker, 8);
+    const bool intact = word_at(marker, 12) == ~boards;
+    return intact && (boards & board) != 0 ? Fit::Fits : Fit::OtherBoard;
+}
+
+std::string_view fit_reason(Fit fit)
+{
+    switch (fit) {
+    case Fit::Fits:
+        break;
+    case Fit::OtherProject:
+        return "this is another project's firmware; not installed, not even when forced";
+    case Fit::OtherBoard:
+        return "this firmware is not built for this board revision; not installed, not even when forced";
+    }
+    return {};
 }
 
 std::string status_json(std::string_view state, std::optional<int> progress, std::string_view detail)
