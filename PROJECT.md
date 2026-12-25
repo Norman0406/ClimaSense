@@ -65,7 +65,7 @@ Use this format only when Norman needs to choose. Keep each decision to one scre
 ## Hardware ground rules
 
 - EDA tool: **KiCad** (all design files live in `hardware/`, versioned as text).
-- **One folder per revision** (decided 2026-11-22), each with its own copy of the scripts in `tools/`. A revision whose boards have been ordered is frozen: never change its files. Revision 1.0 is frozen (ordered 2026-11-20). Revision 2.0 (e-paper display, radar, microphone, light sensor) is designed and in pre-order checking, **not ordered**: the order is Norman's. Commands below use `hardware/rev-<N>/` for the revision being worked on.
+- **One folder per revision** (decided 2026-11-22), each with its own copy of the scripts in `tools/`. A revision whose boards have been ordered is frozen: never change its files. Revision 1.0 is frozen (ordered 2026-11-20). Revision 2.0 (e-paper display, radar, microphone, light sensor) is designed and cleared for the order of two prototypes (26 December 2026), **not ordered**: the order is Norman's. Commands below use `hardware/rev-<N>/` for the revision being worked on.
 - The board is **fully manufactured and assembled by a fab** (PCBA, e.g. JLCPCB / PCBWay). The user does not hand-solder (one exception on revision 2.0: the radar module, bought separately and hand-soldered by Norman).
   - Prefer parts stocked by the assembler's parts library (LCSC for JLCPCB). Record the LCSC / manufacturer part number for every BOM line.
   - SMD only where possible; avoid parts that need manual or through-hole assembly unless the fab offers it.

@@ -1,13 +1,30 @@
 # ClimaSense hardware status
 
-**Rev 2.0 · Changed after the check · Not cleared · Not ordered**
+**Rev 2.0 · Checked and ready to prepare the order · Not ordered**
+
+**26 December, night - Pre-order check finished: ready to prepare the order.** For five PCBs, two assembled, as supervised prototypes.
+[Report](rev-2.0-preorder-check-2026-12-25b.md) · [evidence](rev-2.0-preorder-evidence-2026-12-25b.md) · [order steps](ordering.md#revision-20) · [table for the order](rev-2.0-preorder-check-2026-12-25b.md#for-norman-at-the-order)
+
+- **Frozen set:** commit `6eee0c509c468ae471bff742d7fd545022b02847`, files in `preorder/2026-12-25b/order/` of this repository. `remarks.txt` holds both remarks and the message for the chat; no PDF:
+
+  | File | SHA-256 |
+  |---|---|
+  | `climasense-2.0-gerbers.zip` | `bf54aaa613d2bc933b8654402b09ebb10a8636337318f41bf71bab01dbf701a5` |
+  | `climasense-2.0-bom.csv` | `9f706202171c5bdefa7b278bb9358076c4c65e88a27e655deb5bc3d66108a4f7` |
+  | `climasense-2.0-cpl.csv` | `07e3fab212d174983737c3b9b31ca0617f9b61046955b1d3a48b8a5201401022` |
+  | `remarks.txt` | `5b3fe8ad91a3cb48a7c0855a6499527587eea27651918a63c9a3dd8ffb41290e` |
+
+- **Not included:** ordering, payment, power on any board, unattended use.
+- **On order day:** stock first. On 25 December 186 of the CO₂ sensor (U6) and 192 of the push buttons (SW1, SW2) were left. After ordering, send the message and approve nothing before JLCPCB's clear answer to every point.
+- **Before the first charger test:** the new firmware, which judges a charger by three readings in a row. It is written on the branch `firmware-2.0-prep`, not yet built or run.
+- **Before the first print of the case:** the [list in the case page](rev-2.0-case.md).
+- **Before unattended use:** the [list in the bring-up page](rev-2.0-bring-up.md#before-unattended-use). The heat test may well fail; then unattended use needs a new revision.
 
 **25 December, evening - Last corrections of the pre-order check.** Small changes on the board, the order without a PDF, and the pages for bring-up and cold checks brought in line.
 Decisions: [layout](../decisions.md#rev-20-small-layout-corrections-on-25-december-2026) · [reset resistor](../decisions.md#rev-20-larger-reset-resistor-r53-on-25-december-2026) ·
 [order remarks](../decisions.md#rev-20-order-remarks-without-a-pdf-on-25-december-2026) · [chargers](../decisions.md#rev-20-no-fixed-charger-on-25-december-2026) ·
 [picture](../images/rev-2.0/preorder-2026-12-25b/last-corrections.png)
 
-- **Do not order yet.** The full pre-order check goes on with this board. No verdict yet.
 - **Changed on the board:** one resistor in the reset line (R53, 750 Ω instead of 330), the solder lands of one small capacitor (C50), four ground holes that now stand beside the two buttons, round
   corners in the milled slots. 58 part types, 117 parts, 271 vias. No part moved. The project's own checks pass, also for a board routed from scratch.
 - **Changed for the order:** both remarks say everything in JLCPCB's own fields. No PDF.
@@ -17,7 +34,6 @@ Decisions: [layout](../decisions.md#rev-20-small-layout-corrections-on-25-decemb
 place could short the charger's 5 V to a leg of the socket. [Decision](../decisions.md#rev-20-usb-test-pad-away-from-the-sockets-legs-on-25-december-2026) ·
 [picture](../images/rev-2.0/tp1-move.png)
 
-- **Do not order yet.** The full pre-order check goes on with this board. No verdict yet.
 - **Changed:** the place of one test pad (TP1) on the back, its name and 0.4 mm of track. Parts, vias, parts list and placement file are as before.
   The project's own checks pass, also for a board routed from scratch.
 - **Open:** the case program has not run with the new place. By calculation its nearest support post stays 5 mm clear.
@@ -26,7 +42,6 @@ place could short the charger's 5 V to a leg of the socket. [Decision](../decisi
 beside C42 and C46, and one back track 0.8 mm higher. [Decision](../decisions.md#rev-20-ground-return-of-the-input-capacitors-on-25-december-2026) ·
 [picture](../images/rev-2.0/input-ground-return.png)
 
-- **Do not order yet.** The full pre-order check goes on with this board. No verdict yet.
 - **Changed:** copper only, and the place of the name `USB` on the back. 272 vias instead of 271. Parts, pads, parts list and placement file are as before.
   The project's own checks pass, also for a board routed from scratch.
 
@@ -34,7 +49,6 @@ beside C42 and C46, and one back track 0.8 mm higher. [Decision](../decisions.md
 383 and 120 Ω instead of 470 and 150 Ω, so that the reset chip (U16) stands further from the supply it watches.
 [Decision](../decisions.md#rev-20-main-33-v-rail-raised-to-335-v-on-25-december-2026) · [numbers](../research/rev-2.0-recovery.md#higher-33-v-rail--25-december-2026)
 
-- **Do not order yet.** The full pre-order check started on 25 December goes on with this board. No verdict yet.
 - **Changed:** the two parts and their four solder lands (0.05 mm shorter). Every other part, all tracks and vias and the placement file are as before.
   The project's own checks pass.
 - **Bring-up:** the back pad `3V3` (TP2) now reads 3.30 to 3.41 V.
@@ -43,7 +57,6 @@ beside C42 and C46, and one back track 0.8 mm higher. [Decision](../decisions.md
 down, without wires on the front. [Decision](../decisions.md#rev-20-test-pads-for-bring-up-from-the-back-on-25-december-2026) ·
 [picture](../images/rev-2.0/board-bottom.png) · [all pads](rev-2.0.md#test-pads)
 
-- **Do not order yet.** A new full pre-order check of the board on `main` is needed, for this change and the two below.
 - **Changed:** 37 test pads instead of 32, six new names, one via and 2.2 mm of track. No part moved; the parts list and the placement file are as before.
   The project's own checks pass.
 - **Open:** the case program has not run with the notch and the new pad table.
@@ -61,8 +74,7 @@ processor module, as Espressif recommends. [Decision](../decisions.md#rev-20-boa
 pre-order check of 24 December had finished. [Decision](../decisions.md#rev-20-input-current-reading-and-cut-off-on-25-december-2026) ·
 [picture](../images/rev-2.0/input-sense.png) · [facts](rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026)
 
-- **Do not order yet.** The frozen set below is the board without this change, the notch and the new pads. The board on `main` needs a new
-  pre-order check first. The independent review of this change found no fault.
+- The independent review of this change found no fault.
 - **Changed:** the resistor R22 now stands at the input switch (U15), two capacitors are new (C49, C50), R42 and C43 moved, one new
   track. 57 part types, 117 parts. The project's own checks pass.
 - **Open for the first board:** whether U15 stays off after such a cut-off ([test](rev-2.0-bring-up.md#input-current-and-cut-off)).
@@ -73,7 +85,7 @@ supervised prototypes. [Report](rev-2.0-preorder-check-2026-12-24.md) ·
 [evidence](rev-2.0-preorder-evidence-2026-12-24.md) ·
 [order steps](ordering.md#revision-20)
 
-- **Frozen set, without the change above:** commit `5cc073ee5f694cf27195cc1f164b2fde08414c78`, files in
+- **Its frozen set is replaced: do not order from it.** Commit `5cc073ee5f694cf27195cc1f164b2fde08414c78`, files in
   `preorder/2026-12-24/order/` of this repository, with both remarks as text files:
 
   | File | SHA-256 |
@@ -105,7 +117,7 @@ the check's list, board only. [Report](rev-2.0-review-fix-2026-12-24.md) ·
 [decisions](../decisions.md#rev-20-board-changes-after-the-pre-order-check-on-24-december-2026). D6 leaks less when warm, U1 has a new
 number, four input capacitors are of TDK's crack-resistant type as far as search results show, three small resistors, one capacitor
 and two test pads were added, and 15 parts moved. R54, a resistor against D6's leakage, was built and taken out again the same evening
-([decision](../decisions.md#rev-20-load-r54-built-and-taken-out-again-on-24-december-2026)). This is the board of the frozen set above.
+([decision](../decisions.md#rev-20-load-r54-built-and-taken-out-again-on-24-december-2026)). This is the board of the set of 24 December.
 
 **24 December, morning - Earlier frozen set, superseded: do not order from it.** Commit
 `366d497f97480d55f29e5cefa8420926b5e57ec7`, files in `preorder/2026-12-23/order/`, hashes in the

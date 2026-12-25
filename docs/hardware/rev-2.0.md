@@ -1,6 +1,6 @@
 # Revision 2.0 — e-paper display
 
-Revision 1.0 plus a 2.13" e-paper panel, ambient light and sound sensing, and provision for one of two radar modules. **This page describes the board of 25 December 2026, not ordered and not cleared: the [input current reading](../decisions.md#rev-20-input-current-reading-and-cut-off-on-25-december-2026) the notch under the antenna and five test pads came after the [pre-order check of 24 December](rev-2.0-preorder-check-2026-12-24.md).** See the [current status](current-status.md).
+Revision 1.0 plus a 2.13" e-paper panel, ambient light and sound sensing, and provision for one of two radar modules. **This page describes the board of 25 December 2026, cleared for order by the [pre-order check](rev-2.0-preorder-check-2026-12-25b.md) of that day and not ordered.** The [input current reading](../decisions.md#rev-20-input-current-reading-and-cut-off-on-25-december-2026), the notch under the antenna and five test pads came after the [check of 24 December](rev-2.0-preorder-check-2026-12-24.md). See the [current status](current-status.md).
 
 Revision 1.0's documents ([`schematic.md`](schematic.md), [`layout.md`](layout.md), [`footprints.md`](footprints.md), [`ordering.md`](ordering.md)) still hold for what neither this page nor the [system register](rev-2.0-system.md) describes. Not for the supply, the USB input, the reset circuit, the converter's enable or the sensor bus: those changed (corrected 2026-12-22).
 
