@@ -105,6 +105,7 @@ SLOTS_Y = ((3.0, 14.5), (19.5, 31.0))            # bridges remain at 0-3, 14.5-1
 TONGUE_OUTLINE = ((W, 14.0), (64.5, 14.0), (64.5, 21.5), (66.0, 21.5), (66.0, 15.5), (W, 15.5),
                   (W, 25.5), (66.0, 25.5), (66.0, 27.0), (W, 27.0))
 TONGUE_CUTOUTS = ((64.5, 14.0, W + 9, 15.5), (64.5, 14.0, 66.0, 21.5), (66.0, 25.5, W + 9, 27.0))
+CUT_R = 0.75                                     # inner corners of the slots and cuts, all 1.5 mm wide
 TONGUE_AREA = (63.2, 13.0, W, 28.0)              # only thin tracks in here
 TONGUE_NECK_X = (64.5, 66.0)
 # top to bottom in the order the tracks reach the sensor: ground goes round above it,
@@ -3218,6 +3219,32 @@ def edge(board, pts, closed=True):
         board.Add(s)
 
 
+def rounded_edge(board, pts, radii, closed=False):
+    """edge() with an arc of the given radius (0: a sharp corner) at every point."""
+    pts, n = list(pts), len(pts)
+    start, end = {}, {}
+    for i, r in enumerate(radii):
+        (px, py), (x, y), (qx, qy) = pts[i - 1], pts[i], pts[(i + 1) % n]
+        if not r or (not closed and i in (0, n - 1)):
+            start[i] = end[i] = (x, y)
+            continue
+        a, b = math.hypot(px - x, py - y), math.hypot(qx - x, qy - y)
+        ux, uy, vx, vy = (px - x) / a, (py - y) / a, (qx - x) / b, (qy - y) / b      # square corners only
+        assert abs(ux * vx + uy * vy) < 1e-9 and min(a, b) >= r
+        k = r * (1 - math.sqrt(0.5))
+        start[i], end[i] = (x + r * ux, y + r * uy), (x + r * vx, y + r * vy)
+        s = pcbnew.PCB_SHAPE(board)
+        s.SetShape(pcbnew.SHAPE_T_ARC)
+        s.SetArcGeometry(P(*start[i]), P(x + k * (ux + vx), y + k * (uy + vy)), P(*end[i]))
+        s.SetLayer(pcbnew.Edge_Cuts)
+        s.SetWidth(FromMM(0.1))
+        board.Add(s)
+    for i in range(n if closed else n - 1):
+        a, b = end[i], start[(i + 1) % n]
+        if math.dist(a, b) > 1e-6:
+            edge(board, [a, b], closed=False)
+
+
 def notched_left_edge(board):
     """The left edge from the lower left corner up to the upper left one, round ANTENNA_NOTCH."""
     x0, y0, x1, y1 = ANTENNA_NOTCH
@@ -4259,10 +4286,14 @@ def main():
         net_settings.SetNetclassPatternAssignment(name, "Power")
 
     # --- outline, with the two notches that free the SHT45 tongue and the one under the antenna ---
-    edge(board, [(0, 0), (W, 0), *TONGUE_OUTLINE, (W, H), (0, H)], closed=False)
+    # The cutter leaves its own radius in an inner corner, and JLCPCB does not take slots without one (2026-12-25,
+    # pre-order check, F465): the inner corners of the cuts are drawn with CUT_R, half their width. TONGUE_OUTLINE's
+    # corners 2 to 4 and 8, 9 are the cuts' own, the others are the tongue's and the board's.
+    rounded_edge(board, [(0, 0), (W, 0), *TONGUE_OUTLINE, (W, H), (0, H)],
+                 [0, 0] + [CUT_R if i in (1, 2, 3, 7, 8) else 0 for i in range(len(TONGUE_OUTLINE))] + [0, 0])
     notched_left_edge(board)
     for y1, y2 in SLOTS_Y:
-        edge(board, [(SLOT_X[0], y1), (SLOT_X[1], y1), (SLOT_X[1], y2), (SLOT_X[0], y2)])
+        rounded_edge(board, [(SLOT_X[0], y1), (SLOT_X[1], y1), (SLOT_X[1], y2), (SLOT_X[0], y2)], [CUT_R] * 4, closed=True)
     # --- nets --------------------------------------------------------------
     nets = {}
     pad_net = {}

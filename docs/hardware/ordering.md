@@ -471,7 +471,7 @@ Historical comparison only. The 15 December closing run checked 86 placements ag
 
 ### In the Gerber viewer
 
-- The outline with two closed slots, the cut round the SHT45 tongue and the notch under the antenna: 6.3 × 20 mm in the short edge at U4's end, 7 to 27 mm from the top edge, inner corners round.
+- The outline with two closed slots with round ends, the cut round the SHT45 tongue with round inner corners, and the notch under the antenna: 6.3 × 20 mm in the short edge at U4's end, 7 to 27 mm from the top edge, inner corners round.
 - Exactly 37 round test pads open on the back (TP1–TP22 and TP24–TP38, with TP23 removed; 32 on the frozen set of 24 December, without TP34 to TP38; 30 on the set of 23 December, without TP32 and TP33 too), plus holes; no via open on the front; no paste on the test pads.
 - On the back silkscreen, top right of the back view: the solid 2 × 10 mm field for the serial number. "Up" and the board's name stand at the other end, on the sensor island.
 - Paste layer: one opening at each of J1's four shell legs, 1.00 × 3.00 mm at the rear pair and 1.525 × 1.85 mm at the front pair.

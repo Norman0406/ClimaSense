@@ -15,6 +15,22 @@ Norman: "we are not going to submit a PDF. Our order remarks need to fit in the 
 - **Risk left:** heating rates, nozzle forces and the unplated hole under the microphone now stand only in the message (point 7), which JLCPCB reads after the order. Nothing is approved before it has answered. Single mask openings show in the production file.
 - **Revisit if:** the form's limits change, or JLCPCB refuses a point.
 
+## Rev 2.0 small layout corrections on 25 December 2026
+
+Three points of the pre-order check where the board broke the wording of a maker or of JLCPCB. No fault was shown in any of them. Norman on the first: "this should be fixable", on the
+second: "let's fix it", then "yes, start the last correction round". [Picture](images/rev-2.0/preorder-2026-12-25b/last-corrections.png).
+
+- **C50, the timer capacitor at the input switch:** its solder lands are 0.45 × 0.55 mm with a gap of 0.50 mm instead of 0.40 × 0.50 with 0.40. They now reach 0.20 mm out beyond the part, like
+  those of the board's small resistors, and stay inside Fenghua's ranges. JLCPCB does not support "high density" lands.
+- **The two buttons (SW1, SW2):** the four ground holes of their metal frames stand beside the switches, not under them. Alps asks for that so that flux from soldering the back cannot creep into a
+  switch. This order solders the front only.
+- **The milled slots and the cut round the humidity sensor (U5):** their inner corners are drawn round, 0.75 mm, as the cutter leaves them anyway. JLCPCB takes no slots with sharp corners, and the
+  remark has no room for a sentence on it.
+- **Price:** 271 vias instead of 272. No part moves. Parts list and placement file are not touched by these three.
+- **Left alone:** the solder amount under the gas sensor (U7). It equals Sensirion's own recipe, and more would bring bridges
+  ([facts](hardware/rev-2.0-system.md#second-look-at-binding-sentences--25-december-2026)).
+- **Revisit if:** the slots, the buttons or the setting parts of the input switch (U15) move, or the back is ever soldered by wave.
+
 ## Rev 2.0 USB test pad away from the socket's legs on 25 December 2026
 
 Norman: "Could we move the test pad further away?" and, after a [to-scale picture](images/rev-2.0/tp1-move.png), "yes, put the test pad move on the real board".
