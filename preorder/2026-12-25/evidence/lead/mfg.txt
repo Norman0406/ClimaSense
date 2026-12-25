@@ -1,0 +1,87 @@
+== paste apertures: 403 stencil 0.1
+lowest area ratios (AR >= 0.66) and aspect ratios (>= 1.5)
+  AR 0.780 aspect 3.00  U8.1  0.325 x 0.300  Bosch_LGA-10_2x2mm_P0.5mm_BMP581
+  AR 0.780 aspect 3.00  U8.10  0.300 x 0.325  Bosch_LGA-10_2x2mm_P0.5mm_BMP581
+  AR 0.780 aspect 3.00  U8.2  0.325 x 0.300  Bosch_LGA-10_2x2mm_P0.5mm_BMP581
+  AR 0.780 aspect 3.00  U8.3  0.300 x 0.325  Bosch_LGA-10_2x2mm_P0.5mm_BMP581
+  AR 0.780 aspect 3.00  U8.4  0.300 x 0.325  Bosch_LGA-10_2x2mm_P0.5mm_BMP581
+  AR 0.780 aspect 3.00  U8.5  0.300 x 0.325  Bosch_LGA-10_2x2mm_P0.5mm_BMP581
+  AR 0.780 aspect 3.00  U8.6  0.325 x 0.300  Bosch_LGA-10_2x2mm_P0.5mm_BMP581
+  AR 0.780 aspect 3.00  U8.7  0.325 x 0.300  Bosch_LGA-10_2x2mm_P0.5mm_BMP581
+  AR 0.780 aspect 3.00  U8.8  0.300 x 0.325  Bosch_LGA-10_2x2mm_P0.5mm_BMP581
+  AR 0.780 aspect 3.00  U8.9  0.300 x 0.325  Bosch_LGA-10_2x2mm_P0.5mm_BMP581
+  AR 0.916 aspect 2.50  U15.2  0.600 x 0.250  TI_RPW0010A
+  AR 0.916 aspect 2.50  U15.3  0.600 x 0.250  TI_RPW0010A
+  AR 0.916 aspect 2.50  U15.8  0.600 x 0.250  TI_RPW0010A
+  AR 0.916 aspect 2.50  U15.9  0.600 x 0.250  TI_RPW0010A
+  AR 0.921 aspect 6.23  U11.  0.623 x 0.623  TDK_InvenSense_LGA-6_3.5x2.65mm_ICS-43434
+  AR 0.921 aspect 6.23  U11.  0.623 x 0.623  TDK_InvenSense_LGA-6_3.5x2.65mm_ICS-43434
+  AR 0.921 aspect 6.23  U11.  0.623 x 0.623  TDK_InvenSense_LGA-6_3.5x2.65mm_ICS-43434
+  AR 0.921 aspect 6.23  U11.  0.623 x 0.623  TDK_InvenSense_LGA-6_3.5x2.65mm_ICS-43434
+  AR 0.938 aspect 3.00  U5.1  0.500 x 0.300  Sensirion_DFN-4_1.5x1.5mm_P0.8mm_SHT4x_NoCentralPad
+  AR 0.938 aspect 3.00  U5.2  0.500 x 0.300  Sensirion_DFN-4_1.5x1.5mm_P0.8mm_SHT4x_NoCentralPad
+  AR 0.938 aspect 3.00  U5.3  0.500 x 0.300  Sensirion_DFN-4_1.5x1.5mm_P0.8mm_SHT4x_NoCentralPad
+  AR 0.938 aspect 3.00  U5.4  0.500 x 0.300  Sensirion_DFN-4_1.5x1.5mm_P0.8mm_SHT4x_NoCentralPad
+  AR 0.939 aspect 3.00  U13.1  0.300 x 0.450  TI_WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm_DRV
+  AR 0.939 aspect 3.00  U13.2  0.300 x 0.450  TI_WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm_DRV
+AR < 0.66: [] aspect < 1.5: []
+== paste to copper per pad where unlike 100 %
+  U15.1 copper 0.264 mm2, paste on it 0.246 mm2, 93.1 %
+  U15.4 copper 0.264 mm2, paste on it 0.246 mm2, 93.1 %
+  U15.5 copper 0.718 mm2, paste on it 0.589 mm2, 82.1 %
+  U15.6 copper 0.718 mm2, paste on it 0.589 mm2, 82.1 %
+  U15.7 copper 0.264 mm2, paste on it 0.246 mm2, 93.1 %
+  U15.10 copper 0.264 mm2, paste on it 0.246 mm2, 93.1 %
+  J1. copper 0.559 mm2, paste on it 0.000 mm2, 0.0 %
+  J1: paste beside copper 4.697 mm2 of 16.950
+  U14.7 copper 1.598 mm2, paste on it 1.395 mm2, 87.3 %
+  U7.7 copper 2.080 mm2, paste on it 1.932 mm2, 92.9 %
+  U6.10 copper 1.200 mm2, paste on it 0.688 mm2, 57.3 %
+  U6.11 copper 1.200 mm2, paste on it 0.688 mm2, 57.3 %
+  U6.21 copper 23.040 mm2, paste on it 12.756 mm2, 55.4 %
+  U13.7 copper 1.598 mm2, paste on it 1.395 mm2, 87.3 %
+  U11. copper 0.191 mm2, paste on it 0.000 mm2, 0.0 %
+  U11.1 copper 0.313 mm2, paste on it 0.158 mm2, 50.5 %
+  U11.2 copper 0.313 mm2, paste on it 0.158 mm2, 50.5 %
+  U11.3 copper 1.231 mm2, paste on it 0.725 mm2, 58.9 %
+  U11.4 copper 0.313 mm2, paste on it 0.158 mm2, 50.5 %
+  U11.5 copper 0.313 mm2, paste on it 0.158 mm2, 50.5 %
+  U11.6 copper 0.313 mm2, paste on it 0.158 mm2, 50.5 %
+  U11: paste beside copper 0.005 mm2 of 1.522
+== mask expansion per side (x, y): count
+   (0.0, 0.0) 443 ['C1', 'C10', 'C11', 'C12', 'C13', 'C14', 'C17', 'C18', 'C19', 'C2', 'C20', 'C21', 'C22', 'C23', 'C24', 'C25', 'C26', 'C27', 'C28', 'C3', 'C30', 'C31', 'C32', 'C34', 'C35', 'C37']
+== copper to board edge
+  edge box [-0.05, -0.05, 127.05, 34.05]
+   ('pad', 'bottom') [(0.904, 'TP12.1', 'B.Cu'), (1.224, 'J1.SH', 'B.Cu'), (1.224, 'J1.SH', 'F.Cu'), (1.704, 'TP14.1', 'B.Cu')]
+   ('pad', 'left') [(7.34, 'U4.1', 'F.Cu'), (7.34, 'U4.28', 'F.Cu'), (7.375, 'D1.3', 'F.Cu'), (7.375, 'D1.6', 'F.Cu')]
+   ('pad', 'right') [(0.725, 'C8.1', 'F.Cu'), (0.725, 'C8.2', 'F.Cu'), (2.25, 'U5.3', 'F.Cu'), (2.25, 'U5.4', 'F.Cu')]
+   ('pad', 'top') [(0.4, 'SW1.SH', 'F.Cu'), (0.4, 'SW2.SH', 'F.Cu'), (1.02, 'U12.4', 'F.Cu'), (1.425, 'U12.3', 'F.Cu')]
+   ('pour', 'bottom') [(1.0, 'GND', 'B.Cu'), (1.0, 'GND', 'F.Cu'), (1.101, 'GND', 'B.Cu'), (1.901, 'GND', 'B.Cu')]
+   ('pour', 'left') [(7.1, 'GND', 'B.Cu'), (7.1, 'GND', 'F.Cu'), (7.667, 'GND', 'F.Cu'), (10.2, 'GND', 'F.Cu')]
+   ('pour', 'right') [(36.25, 'GND', 'B.Cu'), (36.25, 'GND', 'F.Cu'), (55.101, 'GND', 'F.Cu'), (61.55, 'GND', 'F.Cu')]
+   ('pour', 'top') [(1.0, 'GND', 'B.Cu'), (1.0, 'GND', 'F.Cu'), (1.7, 'GND', 'B.Cu'), (3.5, 'GND', 'F.Cu')]
+   ('track', 'bottom') [(0.7, '/MIC_SCK', 'B.Cu'), (1.1, '/MIC_SCK', 'B.Cu'), (1.1, '/MIC_SD', 'B.Cu'), (1.2, '+3V3_SENS', 'F.Cu')]
+   ('track', 'left') [(7.0, '+3V3', 'F.Cu'), (7.35, 'GND', 'F.Cu'), (7.5, '+3V3', 'F.Cu'), (7.5, 'Net-(D1-GK)', 'F.Cu')]
+   ('track', 'right') [(0.9, '+3V3_SENS', 'F.Cu'), (0.9, 'GND', 'F.Cu'), (1.7, 'GND', 'F.Cu'), (1.8, 'GND', 'F.Cu')]
+   ('track', 'top') [(0.7, 'GND', 'F.Cu'), (0.9, '/I2C_SCL', 'B.Cu'), (0.9, '/I2C_SCL', 'F.Cu'), (0.9, '/RADAR_RX', 'F.Cu')]
+   ('via', 'bottom') [(1.3, 'GND', 'F.Cu'), (1.6, 'GND', 'F.Cu'), (2.0, 'GND', 'F.Cu'), (2.2, 'GND', 'F.Cu')]
+   ('via', 'left') [(7.2, 'GND', 'F.Cu'), (7.4, 'GND', 'F.Cu'), (7.5, 'GND', 'F.Cu'), (7.64, 'GND', 'F.Cu')]
+   ('via', 'right') [(4.0, '+3V3_SENS', 'F.Cu'), (4.4, '+3V3_SENS', 'F.Cu'), (5.25, '/I2C_SCL', 'F.Cu'), (5.85, '/I2C_SDA', 'F.Cu')]
+   ('via', 'top') [(0.7, '/I2C_SCL', 'F.Cu'), (1.4, 'GND', 'F.Cu'), (1.7, 'GND', 'F.Cu'), (2.2, 'GND', 'F.Cu')]
+== ceramic capacitors by distance to the long edges, connectors, screws
+  C25  C_0805_2012Metric  at 51.10/21.40 parallel, courtyard to long edge 11.58, screw FH2 23.2
+  C44  C_0805_2012Metric  at 43.65/27.20 parallel, courtyard to long edge 5.78, screw FH1 28.4
+  C46  C_0805_2012Metric  at 40.15/29.70 parallel, courtyard to long edge 3.28, screw FH1 24.7
+  C1   C_0805_2012Metric  at 39.50/18.70 parallel, courtyard to long edge 14.28, screw FH1 27.1
+  C12  C_0402_1005Metric  at 123.90/7.90 parallel, courtyard to long edge 7.39, screw H3 4.4
+  C9   C_0805_2012Metric  at 104.10/15.19 PERPENDICULAR to long edge, courtyard to long edge 13.45, screw H3 22.7
+  C31  C_0402_1005Metric  at 115.94/3.05 parallel, courtyard to long edge 2.54, screw H3 7.6
+  C5   C_0805_2012Metric  at 8.84/29.55 parallel, courtyard to long edge 3.42, screw H2 5.4
+  C26  C_0805_2012Metric  at 54.90/27.00 PERPENDICULAR to long edge, courtyard to long edge 5.26, screw FH2 25.8
+  C4   C_0805_2012Metric  at 73.20/29.40 parallel, courtyard to long edge 3.58, screw FH2 26.3
+  C45  C_0805_2012Metric  at 48.20/31.50 parallel, courtyard to long edge 1.48, screw FH1 32.7
+  C35  C_0805_2012Metric  at 95.75/28.50 parallel, courtyard to long edge 4.48, screw H4 27.8
+  C42  C_0805_2012Metric  at 40.15/27.50 parallel, courtyard to long edge 5.48, screw FH1 24.9
+  C47  C_0805_2012Metric  at 51.80/31.50 parallel, courtyard to long edge 1.48, screw FH2 31.2
+  C34  C_0402_1005Metric  at 80.33/31.40 parallel, courtyard to long edge 2.09, screw FH2 30.7
+  C2   C_0805_2012Metric  at 34.35/9.00 parallel, courtyard to long edge 7.97, screw FH1 29.2
