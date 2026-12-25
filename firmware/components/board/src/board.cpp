@@ -97,6 +97,7 @@ struct InputTotals {
 InputTotals g_input;  // under g_cc_lock
 std::atomic<uint16_t> g_input_limit_ma{kDefaultInputLimitMa};
 std::atomic<bool> g_input_test_limit{false};
+std::atomic<bool> g_input_window_restart{false};  // a test limit counts ten new seconds
 std::atomic<bool> g_cut_off_requested{false};
 std::atomic<bool> g_clock_set{false};
 CutOffRecord g_cut_off;   // the copy of the record in flash
@@ -299,6 +300,9 @@ void watch_input_once(int64_t now_us)
         }
         return;
     }
+    if (g_input_window_restart.exchange(false)) {
+        g_input_watch = InputWatch{};
+    }
     const auto mv = read_input_mv();
     const auto mean = g_input_watch.feed(mv, now_us);
     if (mean) {
@@ -316,7 +320,7 @@ void watch_input_once(int64_t now_us)
     if (g_cut_off_requested) {
         cut_off_now(CutReason::Command, g_input_mean_ma, true);
     }
-    if (!mean || *mean <= g_input_limit_ma.load() || g_restarting) {
+    if (!mean || *mean <= g_input_limit_ma.load() || g_restarting || g_input_window_restart) {
         return;
     }
     if (g_input_test_limit) {
@@ -819,7 +823,10 @@ void set_input_limit(uint16_t ma) { g_input_limit_ma = ma; }
 
 void test_input_limit(uint16_t ma)
 {
-    g_input_test_limit = true;  // first, so that a cut-off under the new limit is recorded as a test
+    // Both before the limit: a cut-off under it is recorded as a test, and never comes from seconds
+    // before the command, so that the command's answer still gets out.
+    g_input_test_limit = true;
+    g_input_window_restart = true;
     g_input_limit_ma = ma;
     ESP_LOGW(kTag, "test: input current limit %u mA until the next restart", static_cast<unsigned>(ma));
 }

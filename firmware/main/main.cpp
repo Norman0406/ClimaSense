@@ -451,6 +451,13 @@ void handle_rails_request(const telemetry::RailsRequest &request, bool board_kno
         telemetry::publish_rails(settings::config_result_json("refused", {}, {}, "sensor rail fault, check board"));
         return;
     }
+    // A restart during a trial returns the board to the previous firmware, and one during an update
+    // loses the download: neither may be the price of a test.
+    if ((command->cut_off || command->input_limit_ma) && (ota::busy() || ota::on_trial())) {
+        telemetry::publish_rails(settings::config_result_json(
+            "refused", {}, {}, "an update is running or on trial; test the cut-off once it is confirmed"));
+        return;
+    }
     if (command->cut_off) {
         // The answer first: nothing runs afterwards.
         ESP_LOGW(kTag, "test: the unit switches itself off");
@@ -1045,8 +1052,13 @@ extern "C" void app_main()
                 portal::close();
                 break;
             }
-            if (board::loads_held() && !ota::busy()) {
-                board::release_loads();
+            if (board::loads_held()) {
+                // The restart would end an update or the trial of a new firmware.
+                if (ota::busy() || on_trial) {
+                    ESP_LOGW(kTag, "the loads stay off until the update is confirmed; press BOOT again then");
+                } else {
+                    board::release_loads();
+                }
             }
             ESP_LOGI(kTag, "short press: showing the status");
             show_status_until = esp_timer_get_time() + kShowStatusUs;
