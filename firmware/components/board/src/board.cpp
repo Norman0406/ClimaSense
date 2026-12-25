@@ -190,8 +190,8 @@ esp_err_t setup_adc()
         g_input_cali = nullptr;
         ESP_LOGE(kTag, "input current reading unavailable");
     }
-    // Room for four frames, whole ones only, so that a frame is never split. If the task falls behind,
-    // the older ones go.
+    // Room for four frames, whole ones only, so that a frame is never split. If the task falls behind
+    // and they are all full, they are dropped for the next one.
     adc_continuous_handle_cfg_t handle_cfg{};
     handle_cfg.max_store_buf_size = 4 * kAdcFrameBytes;
     handle_cfg.conv_frame_size = kAdcFrameBytes;
@@ -209,8 +209,7 @@ esp_err_t setup_adc()
     cfg.adc_pattern = pattern.data();
     cfg.sample_freq_hz = kAdcRateHz;
     cfg.conv_mode = ADC_CONV_SINGLE_UNIT_1;
-    ESP_RETURN_ON_ERROR(adc_continuous_config(g_adc, &cfg), kTag, "ADC pattern");
-    return adc_continuous_start(g_adc);
+    return adc_continuous_config(g_adc, &cfg);
 }
 
 // The next ten milliseconds of readings. nullopt if none came for some 25 ms, or the driver failed.
@@ -408,6 +407,11 @@ void watch_source_once(const CcPoll &poll)
 // real readings 10 ms apart, so each counts.
 void source_task(void *)
 {
+    // Started here and not in setup_adc(): the driver holds a mutex from start to stop, which only the task
+    // that took it may give back.
+    if (const esp_err_t err = adc_continuous_start(g_adc); err != ESP_OK) {
+        ESP_LOGE(kTag, "ADC not started: %s", esp_err_to_name(err));
+    }
     (void)read_adc();  // the first frame after the start may hold conversions from before it had settled
     for (;;) {
         const auto frame = read_adc();
