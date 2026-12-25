@@ -214,7 +214,24 @@ On the desk, the C6's USB port is also a JTAG debugger: `idf.py openocd` and `id
 
 ### Rev 2.0 power fault handling, 15 December
 
-Read the [voltage screen](../research/rev-2.0-hardware-followup.md#source-detection) before changing CC classification. Each 10 ms poll requires four matching classes. Contradictory, invalid or out-of-band samples withdraw permission. Averaging can hide an invalid class. A single-node divider still lacks an independent measurement of each pin.
+Read the [voltage screen](../research/rev-2.0-hardware-followup.md#source-detection) before changing CC classification. Each 10 ms poll requires four matching classes. Contradictory, invalid or out-of-band samples count against the settled class. Averaging can hide an invalid class. A single-node divider still lacks an independent measurement of each pin.
+
+**Three readings before a withdrawal** (2026-12-25, finding F201 of the pre-order check). A charger with USB Power Delivery sends its offers up to 50 times, 100 to 200 ms apart, as messages on the CC line. A burst pulls the filtered node below the 3 A band for at most 8.9 ms, so single polls look like a weaker source. Until then one such poll restarted the unit or left it restricted. Now `SourceTracker` (`board/source_current.h`) gives up the settled class only at the third poll in a row that does not support it, and everything uses this one settled class: admission, the five-second recovery window and the withdrawal. The polls need not agree with each other, since a real change passes through the classes in between. A failed conversion counts like a lower class.
+
+USB Type-C R2.0 gives a sink 60 ms to reduce its current after the source lowers its offer (tSinkAdj, table 4-29), and says that a new value counts only once it has been there for 10 to 20 ms (tRpValueChange, table 4-31). The calculation:
+
+| Step | Worst case |
+| --- | --- |
+| The node leaves the old class (53.1 kΩ and 126.5 nF, both at their largest, ADC error 12 mV) | 22.4 ms |
+| Until the next poll | 10 ms |
+| Two more polls | 20 ms |
+| **Loads off** | **52.4 ms of 60 ms** |
+
+With nominal parts (5.25 ms instead of 6.72 ms) it is 47 ms at most. There a poll that comes one tick (10 ms) late still fits; with every part at its limit it does not. The task has the second-highest priority, so a late tick is rare outside flash writes. A change from 3 A to the default can stay in the 1.5 A band for three polls. Then two more polls are enough, not three, so this path takes 49 ms and not 59 ms. `ARealWithdrawalIsAnsweredWithinTheSpecifiedTime` (`test_source_current.cpp`) runs this through the tracker for downward changes at the corners of these tolerances and all poll phases.
+
+**Flash writes** (F202) are the exception. While a flash sector is erased the processor stands still, 70 ms typically and at most 500 ms by the data sheet, so a source that lowers its offer in exactly that moment is answered too late. Accepted: the input switch limits the current meanwhile, both events are rare, and the module's flash does not support suspending an erase. After such a gap the polls go on one per tick, without a burst of late ones. `cc_longest_gap_ms` on `diag` shows the longest gap.
+
+**A restricted start is not final.** `qualify_power` asks again ten times a second and admits the unit once the class has been the same for five seconds, under the same rules as at the start (a host seen since reset still rules out the dedicated charger). Only a lockout waits for the plug. In setup-only mode, 3 A for five seconds restarts the unit, unless the portal is open. **The history clears** after ten minutes with loads granted and no withdrawal (`QuietTimer`), in RTC memory too. Until then a first brownout stays on record through software restarts, so a restart between two brownouts does not hide them.
 
 Before activation, a failed attempt leaves sensing free to start. Retry no earlier than 60 seconds after both the failure and entry into the application loop. Changed screens replace the pending picture and manual requests remain queued. Neither shortens the wait. Three consecutive failures park the display until reset.
 

@@ -70,9 +70,13 @@ SourceCurrent source_current();
 void mark_wifi_start();
 CcDiagnostics cc_diagnostics();
 std::string_view previous_cc_withdrawal();
-// Retry only while restricted after withdrawal of an earlier grant.
-bool awaiting_restoration();
-PowerMode admit_power(bool dedicated, bool no_radar);
+// The class that has been the same for five seconds (RecoveryWindow), Unknown until then.
+SourceCurrent stable_source();
+// Restricted until the supply has been disconnected (PowerHistory::Lockout).
+bool locked_out();
+// Decides what the source allows. At the start (`late` false) on the class as settled; `late`, for a
+// unit that started restricted, on the class that has been stable for five seconds.
+PowerMode admit_power(bool dedicated, bool no_radar, bool late);
 PowerMode active_power();
 bool load_power_allowed();
 bool radar_power_allowed();

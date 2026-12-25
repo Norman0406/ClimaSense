@@ -41,6 +41,9 @@ struct CcRange {
 struct CcDiagnostics {
     CcRange startup;
     CcRange wifi;
+    // The longest time between two polls since start: 10 ms, and more while a flash write stops
+    // the processor (it cannot answer a weaker source meanwhile).
+    uint32_t longest_gap_ms = 0;
 };
 
 // Trivial RTC storage, never consulted by admission or recovery.

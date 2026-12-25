@@ -498,9 +498,22 @@ void handle_led_request(const telemetry::LedRequest &request, bool board_known, 
 void setup_only(const portal::Context &context)
 {
     ESP_LOGW(kTag, "1.5 A USB-C: setup only. Confirm empty J6 in the portal or use a stronger supply");
+    // Loads are never switched on in this mode, but the supply is still judged: once it has offered
+    // 3 A for five seconds, a restart gives the unit a normal start. Not while someone uses the portal.
+    const auto wait_button = [] {
+        for (;;) {
+            if (const auto event = board::button::wait(pdMS_TO_TICKS(1000))) {
+                return *event;
+            }
+            if (!portal::is_open() && board::stable_source() == board::SourceCurrent::A3_0) {
+                ESP_LOGW(kTag, "the supply offers 3 A now; restarting");
+                esp_restart();
+            }
+        }
+    };
     if (net::wifi_configured(context.net)) {
         // Never reopen a configured device's portal without a physical request.
-        while (board::button::wait(portMAX_DELAY) != board::ButtonEvent::LongPress) {
+        while (wait_button() != board::ButtonEvent::LongPress) {
         }
     }
     auto wifi = context.net;
@@ -513,7 +526,7 @@ void setup_only(const portal::Context &context)
             ESP_LOGE(kTag, "setup portal not opened: %s", esp_err_to_name(err));
         }
         for (;;) {
-            const auto event = board::button::wait(portMAX_DELAY);
+            const auto event = wait_button();
             if (event == board::ButtonEvent::LongPress) {
                 break;
             }
@@ -556,11 +569,14 @@ void qualify_power(settings::NvsStore &store, bool dedicated, bool no_radar)
         ESP_LOGI(kTag, "USB class %.*s, mode %.*s", static_cast<int>(source.size()), source.data(),
                  static_cast<int>(policy.size()), policy.data());
     };
-    const auto initial = board::admit_power(dedicated, no_radar);
+    const auto initial = board::admit_power(dedicated, no_radar, false);
     log_power(initial);
     if (initial == board::PowerMode::Restricted) {
-        const bool retry = board::awaiting_restoration();
-        ESP_LOGW(kTag, "USB programming only: %s", retry ? "waiting for stable source" : "check source and reset");
+        // Keep looking: the first decision may have met a charger that was still sending its offers, or
+        // one that raises its offer later. Only a lockout waits for the plug.
+        const bool retry = !board::locked_out();
+        ESP_LOGW(kTag, "USB programming only: %s",
+                 retry ? "waiting for a supply that stays the same for 5 s" : "check the supply, then disconnect it");
         for (;;) {
             const auto wait = retry ? pdMS_TO_TICKS(100) : portMAX_DELAY;
             if (board::button::wait(wait) == board::ButtonEvent::LongPress && dedicated) {
@@ -568,7 +584,7 @@ void qualify_power(settings::NvsStore &store, bool dedicated, bool no_radar)
                 dedicated = false;
             }
             if (retry) {
-                const auto restored = board::admit_power(dedicated, no_radar);
+                const auto restored = board::admit_power(dedicated, no_radar, true);
                 if (restored != board::PowerMode::Restricted) {
                     log_power(restored);
                     return;

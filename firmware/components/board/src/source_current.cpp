@@ -1,5 +1,7 @@
 #include "board/source_current.h"
 
+#include <algorithm>
+
 namespace board {
 
 namespace {
@@ -72,32 +74,23 @@ std::string_view to_string(PowerMode mode)
 
 SourceCurrent SourceTracker::feed(SourceCurrent reading)
 {
-    if (reading == SourceCurrent::Unknown) {
-        // A failed conversion revokes the grant immediately, even with the charger override.
-        *this = SourceTracker{};
-        return settled_;
-    }
-    if (reading == settled_) {
-        count_ = 0;
-        candidate_ = SourceCurrent::Unknown;
-        return settled_;
-    }
-    // Two consecutive weak readings must revoke a high grant even when the
-    // voltage alternates between "default" and "none" during unplugging.
-    if (rank(settled_) > 1 && rank(reading) == 1 && rank(candidate_) == 1) {
-        candidate_ = reading;
-    }
-    if (reading == candidate_) {
-        ++count_;
-    } else {
-        candidate_ = reading;
-        count_ = 1;
-    }
+    equal_ = reading == last_ ? static_cast<uint8_t>(std::min<int>(equal_ + 1, kReadingsToRaise)) : 1;
+    last_ = reading;
+    // More current than the settled 1.5 A supports it. Anything above "default" does not support
+    // "default": the dedicated charger mode is granted for that class alone.
+    const bool supports = reading == settled_ ||
+                          (settled_ == SourceCurrent::A1_5 && reading == SourceCurrent::A3_0);
+    against_ = supports ? 0 : static_cast<uint8_t>(std::min<int>(against_ + 1, kReadingsToLower));
     const bool raises = rank(reading) > 1 && rank(reading) > rank(settled_);
-    if (count_ >= (raises ? kReadingsToRaise : kReadingsToLower)) {
+    if (raises && equal_ >= kReadingsToRaise) {
         settled_ = reading;
-        candidate_ = SourceCurrent::Unknown;
-        count_ = 0;
+        against_ = 0;
+    } else if (against_ >= kReadingsToLower) {
+        // The class of the last two if they agree. Otherwise, and for a higher class that has not
+        // been seen five times yet, nothing is settled.
+        settled_ = equal_ >= 2 && !raises ? reading : SourceCurrent::Unknown;
+        // The supply may still be falling: count on, so that the next step needs two more readings.
+        against_ = settled_ == SourceCurrent::A1_5 ? 1 : 0;
     }
     return settled_;
 }

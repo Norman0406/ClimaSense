@@ -1,5 +1,8 @@
 // What the USB-C source offers, from the CC node's voltage (board/source_current.h).
 #include <gtest/gtest.h>
+#include <algorithm>
+#include <array>
+#include <cmath>
 #include <initializer_list>
 
 #include "board/cc_diagnostics.h"
@@ -86,7 +89,10 @@ TEST(SourceCurrent, MixedConversionsCannotCreateOrRetainPermission)
     SourceTracker tracker;
     for (int i = 0; i < board::kReadingsToRaise; ++i) tracker.feed(A3_0);
     EXPECT_EQ(tracker.settled(), A3_0);
-    EXPECT_EQ(tracker.feed(board::classify_cc_poll({800, 800, 621, 800})), Unknown);
+    const auto mixed = board::classify_cc_poll({800, 800, 621, 800});
+    EXPECT_EQ(tracker.feed(mixed), A3_0);
+    EXPECT_EQ(tracker.feed(mixed), A3_0);
+    EXPECT_EQ(tracker.feed(mixed), Unknown);
     EXPECT_EQ(board::power_mode(tracker.settled(), true, false, false, true), board::PowerMode::Restricted);
 }
 
@@ -145,9 +151,8 @@ TEST(SourceCurrent, RadarReservationSurvivesBootAndDowngrade)
         EXPECT_EQ(board::power_mode(A3_0, dedicated, false, false, false), PowerMode::TypeC);
         EXPECT_EQ(board::power_mode(A1_5, dedicated, false, true, false), PowerMode::Restricted);
     }
-    const auto drop = board::qualified_source(A3_0, A1_5);
-    EXPECT_FALSE(board::still_powered(PowerMode::TypeC, drop, false, false));
-    EXPECT_TRUE(board::still_powered(PowerMode::TypeC, drop, false, true));
+    EXPECT_FALSE(board::still_powered(PowerMode::TypeC, A1_5, false, false));
+    EXPECT_TRUE(board::still_powered(PowerMode::TypeC, A1_5, false, true));
     EXPECT_FALSE(board::still_powered(PowerMode::SetupOnly, Default, false, false));
     for (auto source : {A1_5, A3_0}) {
         EXPECT_TRUE(board::still_powered(PowerMode::SetupOnly, source, false, false));
@@ -162,64 +167,152 @@ TEST(SourceCurrent, RadarReservationSurvivesBootAndDowngrade)
     EXPECT_FALSE(board::permits_loads(PowerMode::DedicatedUsbA, Default, true, false, true));
 }
 
-TEST(SourceTracker, AdmissionCannotOutliveAnUnsafeSample)
+TEST(SourceTracker, AGrantOutlivesTwoStrangeReadingsButNotThree)
 {
     using enum board::SourceCurrent;
-    EXPECT_EQ(board::qualified_source(A3_0, A1_5), A1_5);
-    EXPECT_EQ(board::qualified_source(A1_5, A3_0), A1_5);
-    EXPECT_EQ(board::qualified_source(A1_5, Default), Unknown);
-    EXPECT_EQ(board::qualified_source(Default, None), Unknown);
-    EXPECT_EQ(board::qualified_source(Default, A1_5), Unknown);
-    EXPECT_EQ(board::qualified_source(A3_0, Unknown), Unknown);
-    EXPECT_EQ(board::qualified_source(Unknown, A3_0), Unknown);
-    EXPECT_EQ(board::qualified_source(Default, Default), Default);
-}
-
-TEST(SourceTracker, FirstHighClassNeedsFiveEqualReadings)
-{
-    SourceTracker t;
-    for (int i = 1; i < 5; ++i) {
-        EXPECT_EQ(t.feed(SourceCurrent::A3_0), SourceCurrent::Unknown);
+    struct Case { SourceCurrent settled; std::array<SourceCurrent, 3> readings; SourceCurrent after; };
+    for (const Case &c : {
+             Case{A3_0, {A1_5, A1_5, A1_5}, A1_5},           // a weaker supply
+             Case{A3_0, {A1_5, Default, Default}, Default},  // on the way through the classes between
+             Case{A3_0, {Unknown, A1_5, A1_5}, A1_5},        // the first reading straddled the change
+             Case{A3_0, {A1_5, A1_5, Default}, Unknown},     // still falling: not 1.5 A
+             Case{A3_0, {Unknown, Unknown, Unknown}, Unknown},  // no measurement
+             Case{A1_5, {Default, None, Default}, Unknown},  // a plug being pulled
+             Case{Default, {None, None, None}, None},
+             Case{Default, {A1_5, A3_0, A1_5}, Unknown},     // no dedicated charger looks like this
+             Case{Default, {A3_0, A3_0, A3_0}, Unknown}}) {  // a higher class needs five
+        SourceTracker t;
+        for (int i = 0; i < board::kReadingsToRaise; ++i) t.feed(c.settled);
+        ASSERT_EQ(t.settled(), c.settled);
+        EXPECT_EQ(t.feed(c.readings[0]), c.settled);
+        EXPECT_EQ(t.feed(c.readings[1]), c.settled);
+        EXPECT_EQ(t.feed(c.readings[2]), c.after);
     }
-    EXPECT_EQ(t.feed(SourceCurrent::A3_0), SourceCurrent::A3_0);
 }
 
-TEST(SourceTracker, AMomentsReadingChangesNothing)
+TEST(SourceTracker, SingleAndDoubleDipsNeverAddUp)
 {
+    using enum board::SourceCurrent;
     SourceTracker t;
-    t.feed(SourceCurrent::Default);
-    t.feed(SourceCurrent::Default);
-    t.feed(SourceCurrent::A1_5);
-    EXPECT_EQ(t.feed(SourceCurrent::Default), SourceCurrent::Default);
-    t.feed(SourceCurrent::None);
-    EXPECT_EQ(t.feed(SourceCurrent::A1_5), SourceCurrent::Default);  // the count starts again
-}
-
-TEST(SourceTracker, LowerAfterTwoReadingsHigherAfterFive)
-{
-    SourceTracker t;
-    for (int i = 0; i < 5; ++i) {
-        t.feed(SourceCurrent::A3_0);
+    board::RecoveryWindow window;
+    int64_t now = 0;
+    SourceCurrent stable = Unknown;
+    // Six seconds of a 3 A charger that sends its offers every 100 ms.
+    for (int poll = 0; poll < 600; ++poll, now += 10'000) {
+        const int phase = poll % 10;
+        const auto reading = phase == 8 ? (poll % 20 == 8 ? A1_5 : Unknown) : phase == 9 ? A1_5 : A3_0;
+        const auto settled = t.feed(reading);
+        if (poll >= 5) {
+            ASSERT_EQ(settled, A3_0) << poll;
+        }
+        stable = window.feed(settled, now);
     }
-    ASSERT_EQ(t.settled(), SourceCurrent::A3_0);
-    EXPECT_EQ(t.feed(SourceCurrent::Default), SourceCurrent::A3_0);
-    EXPECT_EQ(t.feed(SourceCurrent::Default), SourceCurrent::Default);  // 20 ms: within tSinkAdj
-    for (int i = 0; i < 4; ++i) {
-        EXPECT_EQ(t.feed(SourceCurrent::A1_5), SourceCurrent::Default) << i;
-    }
-    EXPECT_EQ(t.feed(SourceCurrent::A1_5), SourceCurrent::A1_5);
+    EXPECT_EQ(stable, A3_0);  // the five-second look is not disturbed either
 }
 
-TEST(SourceTracker, NoPullUpAndDefaultAreTheSameLimit)
+TEST(SourceTracker, MoreCurrentThanSettledIsNoWithdrawal)
+{
+    using enum board::SourceCurrent;
+    SourceTracker t;
+    for (int i = 0; i < 5; ++i) t.feed(A1_5);
+    for (int i = 0; i < 4; ++i) EXPECT_EQ(t.feed(A3_0), A1_5);
+    EXPECT_EQ(t.feed(A3_0), A3_0);
+    // Two weak readings, one strong, two weak: the run starts again.
+    SourceTracker u;
+    for (int i = 0; i < 5; ++i) u.feed(A1_5);
+    for (auto r : {Default, Default, A3_0, Default, Default}) EXPECT_EQ(u.feed(r), A1_5);
+    EXPECT_EQ(u.feed(Default), Default);
+}
+
+// The node behind its filter after the source changed its resistor at t = 0, polled every 10 ms.
+// Returns when a unit running normally has to switch its loads off.
+double shed_after_ms(double from_mv, double to_mv, double tau_ms, double first_poll_ms, double adc_error_mv,
+                     SourceCurrent granted, bool no_radar)
 {
     SourceTracker t;
-    t.feed(SourceCurrent::Default);
-    t.feed(SourceCurrent::Default);
-    t.feed(SourceCurrent::None);
-    EXPECT_EQ(t.feed(SourceCurrent::None), SourceCurrent::None);  // not a raise: two readings
+    for (int i = 0; i < 5; ++i) t.feed(granted);
+    for (double ms = first_poll_ms; ms < 1000; ms += 10) {
+        const double node = to_mv + (from_mv - to_mv) * std::exp(-ms / tau_ms) + adc_error_mv;
+        const int mv = static_cast<int>(std::lround(node));
+        const auto settled = t.feed(board::classify_cc_poll({mv, mv, mv, mv}));
+        if (!board::still_powered(board::PowerMode::TypeC, settled, false, no_radar)) {
+            return ms;
+        }
+    }
+    return 1e9;
 }
 
-TEST(SourceTracker, ReadFailureRevokesAndRequiresFreshQualification)
+TEST(SourceTracker, ARealWithdrawalIsAnsweredWithinTheSpecifiedTime)
+{
+    // USB Type-C R2.0: tSinkAdj 60 ms (table 4-29), CC voltages of table 4-36 (the edges as in
+    // EachSourceReadsInsideItsClass), times the node's 0.507 to 0.517. The filter from its smallest to
+    // its largest time constant (docs/research/rev-2.0-usb-input.md: 53.1 kOhm, 126.5 nF).
+    using enum board::SourceCurrent;
+    struct Change { double from_max, to_min, to_max; SourceCurrent granted; bool no_radar; };
+    double worst = 0;
+    for (const Change &c : {Change{2040, 700, 1160, A3_0, false}, Change{2040, 250, 610, A3_0, false},
+                            Change{2040, 250, 610, A3_0, true}, Change{1160, 250, 610, A1_5, true},
+                            Change{2040, 0, 0, A3_0, true}, Change{1160, 0, 0, A1_5, true}}) {
+        for (double tau : {4.5, 5.25, 6.0, 6.72}) {
+            for (double to : {c.to_min, c.to_max}) {
+                for (double error : {-12.0, 0.0, 12.0}) {
+                    for (double phase = 0; phase <= 10; phase += 0.25) {
+                        worst = std::max(worst, shed_after_ms(c.from_max * 0.517, to * 0.517, tau, phase, error,
+                                                              c.granted, c.no_radar));
+                    }
+                }
+            }
+        }
+    }
+    EXPECT_LE(worst, 52.5);
+    EXPECT_GE(worst, 45.0);  // the corner was reached
+}
+
+TEST(SourceTracker, AfterAStepDownTwoMoreReadingsAreEnoughButNotOne)
+{
+    using enum board::SourceCurrent;
+    SourceTracker t;
+    for (int i = 0; i < 5; ++i) t.feed(A3_0);
+    t.feed(A1_5);
+    t.feed(A1_5);
+    ASSERT_EQ(t.feed(A1_5), A1_5);
+    EXPECT_EQ(t.feed(Default), A1_5);  // one spoiled reading is still ignored
+    EXPECT_EQ(t.feed(A1_5), A1_5);
+    EXPECT_EQ(t.feed(Default), A1_5);  // and after that the full three count again
+    EXPECT_EQ(t.feed(Default), A1_5);
+    EXPECT_EQ(t.feed(Default), Default);
+}
+
+TEST(PowerRecovery, ARestartBetweenTwoBrownoutsDoesNotHideThem)
+{
+    using enum board::PowerHistory;
+    auto rtc = board::retain_history(Clear, board::recovery_state(Clear, true, false), true, false);
+    ASSERT_EQ(rtc, Brownout);
+    const auto restarted = board::recovery_state(rtc, false, true);
+    EXPECT_EQ(restarted, Clear);  // the first brownout restricts nothing
+    rtc = board::retain_history(rtc, restarted, false, true);
+    EXPECT_EQ(board::recovery_state(rtc, true, false), Lockout);
+    // Without power the record is gone.
+    EXPECT_EQ(board::retain_history(Brownout, board::recovery_state(Brownout, false, false), false, false), Clear);
+}
+
+TEST(SourceTracker, FirstDefaultNeedsThreeReadingsAndHigherClassesFive)
+{
+    using enum board::SourceCurrent;
+    SourceTracker t;
+    EXPECT_EQ(t.feed(Default), Unknown);
+    EXPECT_EQ(t.feed(Default), Unknown);
+    EXPECT_EQ(t.feed(Default), Default);
+    t.feed(A1_5);
+    EXPECT_EQ(t.feed(Default), Default);
+    t.feed(None);
+    t.feed(A1_5);
+    EXPECT_EQ(t.feed(Default), Default);  // the run starts again
+    for (int i = 0; i < 4; ++i) EXPECT_NE(t.feed(A1_5), A1_5) << i;
+    EXPECT_EQ(t.feed(A1_5), A1_5);
+}
+
+TEST(SourceTracker, FailedReadingsRevokeAndRequireFreshQualification)
 {
     SourceTracker t;
     for (int pass = 0; pass < 2; ++pass) {
@@ -227,19 +320,45 @@ TEST(SourceTracker, ReadFailureRevokesAndRequiresFreshQualification)
             EXPECT_EQ(t.feed(SourceCurrent::A1_5), SourceCurrent::Unknown);
         }
         EXPECT_EQ(t.feed(SourceCurrent::A1_5), SourceCurrent::A1_5);
+        t.feed(SourceCurrent::Unknown);
+        t.feed(SourceCurrent::Unknown);
         EXPECT_EQ(t.feed(SourceCurrent::Unknown), SourceCurrent::Unknown);
-        EXPECT_FALSE(board::still_powered(board::PowerMode::DedicatedUsbA, t.settled(), false, true));
+        EXPECT_FALSE(board::still_powered(board::PowerMode::TypeC, t.settled(), false, true));
     }
 }
 
-TEST(SourceTracker, TwoWeakReadingsRevokeEvenAcrossThreshold)
+TEST(SourceCurrent, ARestrictedStartIsLookedAtAgain)
 {
-    SourceTracker t;
-    for (int i = 0; i < 5; ++i) {
-        t.feed(SourceCurrent::A1_5);
-    }
-    EXPECT_EQ(t.feed(SourceCurrent::Default), SourceCurrent::A1_5);
-    EXPECT_EQ(t.feed(SourceCurrent::None), SourceCurrent::None);
+    using enum board::PowerHistory;
+    using enum board::SourceCurrent;
+    using enum board::PowerMode;
+    EXPECT_EQ(board::late_mode(Clear, A3_0, false, false, false), TypeC);
+    EXPECT_EQ(board::late_mode(Clear, A1_5, false, false, false), SetupOnly);
+    EXPECT_EQ(board::late_mode(Clear, Unknown, true, false, true), Restricted);  // not stable yet
+    EXPECT_EQ(board::late_mode(Clear, Default, false, false, true), Restricted);  // a computer's port
+    EXPECT_EQ(board::late_mode(Clear, Default, true, false, true), DedicatedUsbA);
+    EXPECT_EQ(board::late_mode(Clear, Default, true, true, true), Restricted);  // a host was seen
+    EXPECT_EQ(board::late_mode(LostGrant, Default, true, false, true), Restricted);
+    EXPECT_EQ(board::late_mode(LostGrant, A3_0, false, false, false), TypeC);
+    EXPECT_EQ(board::late_mode(Lockout, A3_0, true, false, true), Restricted);
+}
+
+TEST(SourceCurrent, HistoryClearsAfterTenQuietMinutesWithLoads)
+{
+    using board::PowerMode;
+    board::QuietTimer quiet;
+    constexpr int64_t kMinute = 60'000'000;
+    EXPECT_FALSE(quiet.feed(PowerMode::Restricted, 0));
+    EXPECT_FALSE(quiet.feed(PowerMode::Restricted, 20 * kMinute));  // a restricted unit proves nothing
+    EXPECT_FALSE(quiet.feed(PowerMode::SetupOnly, 40 * kMinute));   // nor one without loads
+    EXPECT_FALSE(quiet.feed(PowerMode::TypeC, 41 * kMinute));
+    EXPECT_FALSE(quiet.feed(PowerMode::TypeC, 51 * kMinute - 1));
+    EXPECT_TRUE(quiet.feed(PowerMode::TypeC, 51 * kMinute));
+    EXPECT_FALSE(quiet.feed(PowerMode::TypeC, 51 * kMinute + 10'000));
+    EXPECT_FALSE(quiet.feed(PowerMode::Restricted, 52 * kMinute));  // starts again
+    EXPECT_FALSE(quiet.feed(PowerMode::DedicatedUsbA, 53 * kMinute));
+    EXPECT_FALSE(quiet.feed(PowerMode::DedicatedUsbA, 62 * kMinute));
+    EXPECT_TRUE(quiet.feed(PowerMode::DedicatedUsbA, 63 * kMinute));
 }
 
 TEST(SourceCurrent, RecoveryOnlyTrustsMatchingRetainedResetHistory)
@@ -299,10 +418,10 @@ TEST(PowerRecovery, RollbackDoesNotRenewTheRetryOrPermitChargerFallback)
         for (int boot = 0; boot < 3; ++boot) {
             const auto state = board::recovery_state(rtc, false, true);
             EXPECT_EQ(state, tag);
-            rtc = board::retain_history(state, false);
+            rtc = board::retain_history(rtc, state, false, true);
         }
     }
-    EXPECT_EQ(board::retain_history(board::recovery_state(Brownout, true, false), true), Lockout);
+    EXPECT_EQ(board::retain_history(Brownout, board::recovery_state(Brownout, true, false), true, false), Lockout);
     EXPECT_EQ(board::recovery_state(Lockout, true, false), Lockout);
 }
 
@@ -323,10 +442,10 @@ TEST(PowerRecovery, BrownoutCannotRenewAWithdrawalRetry)
         const auto stable = window.feed(sample, 5'000'000);
         ASSERT_EQ(board::restored_mode(retry, stable, true, false, false), mode);
 
-        const auto failed = board::recovery_state(board::retain_history(retry, false), true, false);
+        const auto failed = board::recovery_state(board::retain_history(lost, retry, false, true), true, false);
         EXPECT_EQ(failed, Lockout);
         EXPECT_EQ(board::restored_mode(failed, stable, true, false, false), Restricted);
-        const auto retained = board::retain_history(failed, true);
+        const auto retained = board::retain_history(retry, failed, true, false);
         EXPECT_EQ(board::recovery_state(retained, false, true), Lockout);
         EXPECT_EQ(board::recovery_state(retained, true, false), Lockout);
         EXPECT_EQ(board::recovery_state(retained, false, false), Clear);
@@ -340,7 +459,7 @@ TEST(PowerRecovery, WithdrawalWriteCannotHideASecondBrownout)
     for (auto prior : {Clear, board::PowerHistory{0x11223344}}) {
         const auto first = board::recovery_state(prior, true, false);
         ASSERT_EQ(first, Clear);
-        EXPECT_EQ(board::recovery_state(board::retain_history(first, true), true, false), Lockout);
+        EXPECT_EQ(board::recovery_state(board::retain_history(prior, first, true, false), true, false), Lockout);
         for (auto mode : {TypeC, SetupOnly, DedicatedUsbA}) {
             const auto pending = board::on_withdrawal(first, mode, false);
             EXPECT_EQ(board::recovery_state(pending, true, false), Lockout);

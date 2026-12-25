@@ -1,6 +1,7 @@
 #include "board/board.h"
 #include "board/load_interlock.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cstddef>
 #include <cstdio>
@@ -68,8 +69,10 @@ char g_previous_cc[160]{};
 std::atomic<bool> g_wifi_started{false};
 portMUX_TYPE g_cc_lock = portMUX_INITIALIZER_UNLOCKED;
 CcDiagnostics g_cc;
-PowerHistory g_recovery = PowerHistory::Clear;
-RecoveryWindow g_window;  // owned by the source task
+std::atomic<PowerHistory> g_recovery{PowerHistory::Clear};
+RecoveryWindow g_window;  // owned by the source task, like the two below
+QuietTimer g_quiet;
+int64_t g_last_poll_us = 0;
 std::atomic<SourceCurrent> g_stable{SourceCurrent::Unknown};
 adc_oneshot_unit_handle_t g_adc = nullptr;
 adc_cali_handle_t g_adc_cali = nullptr;
@@ -176,7 +179,7 @@ void stop_loads_on_restart()
 {
     const auto previous = g_mode.exchange(PowerMode::Restricted);
     // Only one retry per power cycle. Never transfer a USB-C grant to a default port.
-    g_retained_power.history = on_withdrawal(g_recovery, previous, g_host_seen.load());
+    g_retained_power.history = on_withdrawal(g_recovery.load(), previous, g_host_seen.load());
     stop_loads_on_restart();
     // Save only after both rails have been commanded off. Format on the next boot.
     g_retained_power.withdrawal = {CcWithdrawal::kTag, poll, wifi, g_host_seen.load(), previous};
@@ -192,16 +195,25 @@ void watch_source_once()
     const bool wifi = g_wifi_started.load();
     const auto poll = read_cc();
     const auto reading = poll.reading();
-    const auto now = qualified_source(g_tracker.feed(reading), reading);
-    g_stable = g_window.feed(now == reading ? now : SourceCurrent::Unknown, esp_timer_get_time());
+    // Admission, the recovery window and withdrawal all use the settled class (source_current.h):
+    // a charger's messages can spoil single readings.
+    const auto now = g_tracker.feed(reading);
+    const int64_t now_us = esp_timer_get_time();
+    g_stable = g_window.feed(now, now_us);
     g_source = now;
     const auto mode = g_mode.load();
-    // Qualification is debounced. Withdrawal acts on the first unsafe poll.
     if (mode != PowerMode::Restricted && !still_powered(mode, now, g_host_seen.load(), g_no_radar.load())) {
         shed_and_restart(poll, wifi);
     }
+    if (g_quiet.feed(mode, now_us)) {
+        g_recovery = PowerHistory::Clear;
+        g_retained_power.history = PowerHistory::Clear;
+    }
+    const auto gap_ms = g_last_poll_us == 0 ? 0U : static_cast<uint32_t>((now_us - g_last_poll_us) / 1000);
+    g_last_poll_us = now_us;
     portENTER_CRITICAL(&g_cc_lock);
     (wifi ? g_cc.wifi : g_cc.startup).record(poll, reading);
+    g_cc.longest_gap_ms = std::max(g_cc.longest_gap_ms, gap_ms);
     portEXIT_CRITICAL(&g_cc_lock);
 }
 
@@ -218,8 +230,10 @@ void source_task(void *)
 void start_source_watch()
 {
     const auto reason = esp_reset_reason();
-    g_recovery = recovery_state(g_retained_power.history, reason == ESP_RST_BROWNOUT, reason == ESP_RST_SW);
-    g_retained_power.history = retain_history(g_recovery, reason == ESP_RST_BROWNOUT);
+    const auto before = g_retained_power.history;
+    g_recovery = recovery_state(before, reason == ESP_RST_BROWNOUT, reason == ESP_RST_SW);
+    g_retained_power.history =
+        retain_history(before, g_recovery.load(), reason == ESP_RST_BROWNOUT, reason == ESP_RST_SW);
     const auto saved = g_retained_power.withdrawal;
     g_retained_power.withdrawal.tag = 0;
     if (saved.valid(reason == ESP_RST_SW)) {
@@ -490,12 +504,13 @@ bool qwiic_rail_on() { return g_qwiic_rail_on; }
 
 SourceCurrent source_current() { return g_source.load(); }
 
-PowerMode admit_power(bool dedicated, bool no_radar)
+PowerMode admit_power(bool dedicated, bool no_radar, bool late)
 {
     g_no_radar = no_radar;
-    const auto mode = g_recovery == PowerHistory::Clear
+    const auto history = g_recovery.load();
+    const auto mode = history == PowerHistory::Clear && !late
                           ? power_mode(g_source.load(), dedicated, g_host_seen.load(), false, no_radar)
-                          : restored_mode(g_recovery, g_stable.load(), dedicated, g_host_seen.load(), no_radar);
+                          : late_mode(history, g_stable.load(), dedicated, g_host_seen.load(), no_radar);
     g_mode = mode;
     // A poll may have withdrawn the source between the initial read and publication.
     if (!still_powered(mode, g_source.load(), g_host_seen.load(), no_radar)) {
@@ -505,10 +520,9 @@ PowerMode admit_power(bool dedicated, bool no_radar)
     return mode;
 }
 
-bool awaiting_restoration()
-{
-    return g_recovery == PowerHistory::LostGrant || g_recovery == PowerHistory::LostDedicated;
-}
+bool locked_out() { return g_recovery.load() == PowerHistory::Lockout; }
+
+SourceCurrent stable_source() { return g_stable.load(); }
 
 void mark_wifi_start() { g_wifi_started = true; }
 

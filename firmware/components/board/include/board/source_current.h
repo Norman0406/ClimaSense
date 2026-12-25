@@ -47,10 +47,13 @@ constexpr PowerHistory recovery_state(PowerHistory previous, bool brownout, bool
     return PowerHistory::Clear;
 }
 
-// Keep a pending restriction through rollback and subsequent software resets.
-constexpr PowerHistory retain_history(PowerHistory recovery, bool brownout)
+// Keep a pending restriction through rollback and subsequent software resets. A first brownout does
+// not restrict anything, but stays on record through software resets too, so that a restart between
+// two brownouts does not hide that there were two (QuietTimer clears it).
+constexpr PowerHistory retain_history(PowerHistory previous, PowerHistory recovery, bool brownout, bool software_reset)
 {
-    return recovery == PowerHistory::Clear && brownout ? PowerHistory::Brownout : recovery;
+    const bool pending = brownout || (software_reset && previous == PowerHistory::Brownout);
+    return recovery == PowerHistory::Clear && pending ? PowerHistory::Brownout : recovery;
 }
 
 // Require five uninterrupted seconds of the same observed class (the existing
@@ -120,6 +123,17 @@ constexpr PowerMode restored_mode(PowerHistory history, SourceCurrent stable, bo
     return PowerMode::Restricted;
 }
 
+// A unit that started restricted keeps looking: the first decision comes 200 ms after the start, when
+// a charger may still be sending its offers. `stable` has been the same for five seconds
+// (RecoveryWindow), as long as the first look for a dedicated charger takes. Nothing has been switched
+// on by then, so a grant is the same as one at the start. A lockout ends only without power.
+constexpr PowerMode late_mode(PowerHistory history, SourceCurrent stable, bool dedicated, bool host_seen,
+                              bool no_radar)
+{
+    return history == PowerHistory::Clear ? power_mode(stable, dedicated, host_seen, false, no_radar)
+                                          : restored_mode(history, stable, dedicated, host_seen, no_radar);
+}
+
 constexpr bool still_powered(PowerMode mode, SourceCurrent current, bool host_seen, bool no_radar)
 {
     // An upgrade never starts loads mid-session. A downgrade cannot fall back to USB-A.
@@ -136,27 +150,57 @@ constexpr bool permits_loads(PowerMode mode, SourceCurrent current, bool host_se
            still_powered(mode, current, host_seen, no_radar);
 }
 
-// Do not publish stale permission between a raw drop and tracker settlement.
-// Never turn an unconfirmed change into permission for the USB-A override.
-constexpr SourceCurrent qualified_source(SourceCurrent settled, SourceCurrent reading)
-{
-    if (settled == reading) {
-        return settled;
-    }
-    if (settled == SourceCurrent::A1_5 && reading == SourceCurrent::A3_0) {
-        return settled;
-    }
-    if (settled == SourceCurrent::A3_0 && reading == SourceCurrent::A1_5) {
-        return reading;
-    }
-    return SourceCurrent::Unknown;
-}
+// Ten minutes with loads granted and no withdrawal show that the source carries the unit. An older
+// withdrawal or brownout then no longer counts, so two harmless events days apart cannot lock it out.
+// A lockout does not end this way: it never grants anything.
+class QuietTimer {
+public:
+    static constexpr int64_t kQuietUs = 10LL * 60 * 1'000'000;
 
-// One reading every 10 ms or so. A lower class (or first default) is taken after two equal readings:
-// the source waits tRpValueChange (10 to 20 ms) before the new value counts, and the sink must be
-// within it 60 ms after the change (USB Type-C R2.0, tables 4-29 and 4-31, section 4.5.2.3). A higher
-// class needs five equal readings even on startup. A failed sample immediately revokes the grant.
-inline constexpr uint8_t kReadingsToLower = 2;
+    // Once per poll; true once the ten minutes are complete, and again after every further ten.
+    bool feed(PowerMode mode, int64_t now_us)
+    {
+        if (mode != PowerMode::TypeC && mode != PowerMode::DedicatedUsbA) {
+            running_ = false;
+            return false;
+        }
+        if (!running_) {
+            running_ = true;
+            since_us_ = now_us;
+        }
+        if (now_us - since_us_ < kQuietUs) {
+            return false;
+        }
+        since_us_ = now_us;
+        return true;
+    }
+
+private:
+    bool running_ = false;
+    int64_t since_us_ = 0;
+};
+
+// One reading every 10 ms. The settled class is the only one the firmware acts on.
+//
+// A charger with USB Power Delivery sends messages on the CC line (its offers up to 50 times, 100 to
+// 200 ms apart). A burst pulls the filtered node down for at most 8.9 ms, so it can spoil one reading,
+// or two next to each other if the second falls on the recovering edge, never three. A sink may not
+// judge the line during messages anyway: a new value must have been there for tRpValueChange, 10 to
+// 20 ms (USB Type-C R2.0, table 4-31, section 4.5.2.3). So a lower class, no class or a failed reading
+// revokes the settled one only as the third reading in a row that does not support it. They need not
+// be equal to each other: during a real change the node passes through the classes in between.
+//
+// A real change has to be answered within tSinkAdj, 60 ms (table 4-29). With the largest resistance and
+// capacitance (53.1 kOhm, 126.5 nF: 6.72 ms) the node has left the old class at most 22.4 ms after the
+// change, the first reading follows within 10 ms and the third 20 ms later: 52.4 ms. On the way from
+// 3 A to less than 1.5 A the node can stay in the 1.5 A band for three readings. So that this does not
+// start a second full count, two more readings are enough directly after a step down to 1.5 A. One
+// reading that comes a tick late fits with nominal parts (47 ms), not with all of them at their limit.
+// A flash erase does not fit: it stops this for 70 ms, at worst 500 ms
+// (docs/firmware/architecture.md, "Rev 2.0 power fault handling").
+//
+// A higher class needs five equal readings, also at startup.
+inline constexpr uint8_t kReadingsToLower = 3;
 inline constexpr uint8_t kReadingsToRaise = 5;
 
 class SourceTracker {
@@ -167,8 +211,9 @@ public:
 
 private:
     SourceCurrent settled_ = SourceCurrent::Unknown;
-    SourceCurrent candidate_ = SourceCurrent::Unknown;
-    uint8_t count_ = 0;
+    SourceCurrent last_ = SourceCurrent::Unknown;
+    uint8_t equal_ = 0;    // readings in a row of the class `last_`
+    uint8_t against_ = 0;  // readings in a row that do not support `settled_`
 };
 
 }  // namespace board

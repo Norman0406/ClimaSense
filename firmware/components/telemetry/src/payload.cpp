@@ -430,6 +430,9 @@ std::string diag_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     };
     add_cc("cc_startup", meta.cc.startup);
     add_cc("cc_wifi", meta.cc.wifi);
+    if (meta.cc.longest_gap_ms > 0) {
+        add_number(out, "cc_longest_gap_ms", std::to_string(meta.cc.longest_gap_ms));
+    }
     if (meta.system != nullptr) {
         const diagnostics::SystemStats &sys = *meta.system;
         add_number(out, "heap_free_bytes", std::to_string(sys.heap_free_bytes));

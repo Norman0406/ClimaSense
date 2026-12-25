@@ -652,6 +652,9 @@ TEST(Payload, UsbDiagnosticsOmitAbsentPhasesAndInvalidVoltages)
     EXPECT_THAT(json, HasSubstr(R"("cc_startup_min_mv":475,"cc_startup_max_mv":496)"));
     EXPECT_THAT(json, HasSubstr(R"("cc_wifi_polls":0,"cc_wifi_errors":2)"));
     EXPECT_THAT(json, Not(HasSubstr("cc_wifi_min_mv")));
+    EXPECT_THAT(json, Not(HasSubstr("cc_longest_gap_ms")));
+    meta.cc.longest_gap_ms = 71;
+    EXPECT_THAT(telemetry::diag_json(s, meta), HasSubstr(R"("cc_longest_gap_ms":71)"));
     EXPECT_THAT(telemetry::state_json(s, meta), Not(HasSubstr("cc_startup")));
 }
 
