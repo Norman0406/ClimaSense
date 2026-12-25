@@ -56,6 +56,7 @@ RES = {  # value -> (LCSC, MPN)
     "120R": ("C852502", "RT0402BRD07120RL"),
     "100R": ("C25076", "0402WGF1000TCE"),
     "330R": ("C25104", "0402WGF3300TCE"),
+    "750R": ("C25132", "0402WGF7500TCE"),
     "2.2k": ("C25879", "0402WGF2201TCE"),
     "4.7k": ("C25900", "0402WGF4701TCE"),
     "5.1k": ("C25905", "0402WGF5101TCE"),
@@ -1300,21 +1301,21 @@ def build(lib: Library) -> Schematic:
         sch.label_at(*r.pos(2), net, 0)
 
     # C48 and R53 (2026-12-24, layout review of the review-fix run): 10 nF from EN to ground beside the
-    # module's pin, because EN is 50 mm of track from there to the reset switch, and 330 ohm between that
+    # module's pin, because EN is 50 mm of track from there to the reset switch, and 750 ohm between that
     # track and the parts that pull it low, U16 and SW1. Without R53 the capacitor would drive well over
     # U16's 20 mA (TLV803E, SLVSES2J p. 6, absolute maximum) at every power-down; with it the pulse is at
-    # most 3.386 V / 327 ohm = 10.4 mA and passes the recommended 5 mA for under 3 us. 10 nF, not the
-    # 100 nF first chosen (red team, same day): in a steep fall of the rail EN is low 7 to 9 us later than
-    # without a capacitor, with 100 nF it was 74 to 138 us and the module ran on below its flash's 2.7 V
-    # (docs/research/rev-2.0-reset.py). EN is low at 0.13 V, 0.40 V with U16's full 0.3 V, against the
-    # module's limit of 0.25 x VDD, and rises to 0.75 x VDD in 0.11 to 0.15 ms after U16's 130 to 270 ms.
+    # most 3.43 V / 742 ohm = 4.6 mA, inside the 5 mA TI recommends (330 ohm and 10.4 mA until 2026-12-25). 10 nF, not the
+    # 100 nF first chosen (red team, same day): in a steep fall of the rail EN is low 15 to 21 us later than
+    # without a capacitor, with 100 nF and 330 ohm it was 74 to 138 us and the module ran on below its flash's 2.7 V
+    # (docs/research/rev-2.0-reset.py). EN is low at 0.26 V, 0.52 V with U16's full 0.3 V, against the
+    # module's limit of 0.25 x VDD, and rises to 0.75 x VDD in 0.10 to 0.18 ms after U16's 130 to 270 ms.
     # Espressif's reference circuit has this resistor's place (R2 beside SW1, module data sheet v1.4,
-    # figure 9-1, drawn as 0 ohm). 330 ohm is R9's part, 10 nF that of C39 and C43.
+    # figure 9-1, drawn as 0 ohm). 10 nF is the part of C39 and C43.
     reset_cap = cap("10nF/50V", 71.12, 114.30)
     sch.label_at(*reset_cap.pos(1), "EN", 90)
     sch.power_at(*reset_cap.pos(2), "GND", (0, 1))
     assert counters["C"] == 48
-    r = res("330R", 345.44, 264.16, horizontal=True)
+    r = res("750R", 345.44, 264.16, horizontal=True)
     sch.label_at(*r.pos(1), "EN", 180)
     sch.label_at(*r.pos(2), "RESET", 0)
     assert counters["R"] == 53

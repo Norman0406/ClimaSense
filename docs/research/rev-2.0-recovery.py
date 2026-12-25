@@ -126,7 +126,7 @@ def shutdown(dt, shift, celsius=0):
         ir = np.where(cr > 0, np.clip((i-r)/rr, 0, radar), radar)
         sensor = np.where(cs > 0, np.clip((i-s)/rs, 0, .216), .216)
         diode = np.interp(o-i, drop, AMPS)
-        return ((diode-ir-sensor)/ci, -(load+diode+o*(1/(620*(1+TOL))-1/62000))/co,
+        return ((diode-ir-sensor)/ci, -(load+diode+o*(1/(503*(1+TOL))-1/50300))/co,
                 (ir-radar)/np.where(cr > 0, cr, 1), (sensor-.216)/np.where(cs > 0, cs, 1))
 
     for _ in range(int(500/dt)):

@@ -7,7 +7,7 @@ guaranteed at 1.7 V.
 """
 from math import exp, log
 
-R6, R53, C48 = 10e3, 330., 10e-9        # 1 %, 1 %, 10 % and X7R's 15 % over temperature
+R6, R53, C48 = 10e3, 750., 10e-9        # 1 %, 1 %, 10 % and X7R's 15 % over temperature
 C_LOW, C_HIGH = .9 * .85, 1.1 * 1.15
 RAIL, HIGH = 3.353, 3.434               # +3V3, nominal and at most (rev-2.0-recovery.md)
 TRIP = 3.018                            # U16's lowest falling threshold
@@ -19,7 +19,7 @@ TYPICAL, WEAK, LEAST = 75., 150., 600.  # U16's output
 def pulse(c, limit=5e-3):
     """Highest current through U16 or the button, and the longest time it stays above the limit."""
     peak = HIGH / (R53 * .99)
-    return peak * 1e3, R53 * 1.01 * c * C_HIGH * log(peak / limit) * 1e6
+    return peak * 1e3, max(0., R53 * 1.01 * c * C_HIGH * log(peak / limit) * 1e6)
 
 
 def held_low(rail, u16_volts):

@@ -19,7 +19,7 @@ def verify_bom():
         ("R35", "RT0402BRD07150KL"), ("R36", "0402WGF4302TCE"), ("R37", "0402WGF1002TCE"),
         ("R28 R32", "0402WGF3303TCE"), ("R33", "0402WGF1004TCE"),
         ("C3", "CL10A106MA8NRNC"), ("C4", "CL21A475KBQNNNE"),
-        ("C42 C45 C46 C47", "C2012X7R1H475KT0A0S"), ("D6", "PMEG3020EP,115"), ("R51 R52 R53", "0402WGF3300TCE"), ("C48", "CL05B103KB5NNNC"),
+        ("C42 C45 C46 C47", "C2012X7R1H475KT0A0S"), ("D6", "PMEG3020EP,115"), ("R51 R52", "0402WGF3300TCE"), ("R53", "0402WGF7500TCE"), ("C48", "CL05B103KB5NNNC"),
         ("R18", "RC0603FR-071ML"), ("R19", "CRCW08052R20FKEAHP"),
         ("U3", "SGM2210-3.3XN5G/TR"), ("U11", "ICS-43434"),
         ("U13 U14", "TPS25200DRVR"), ("U15", "TPS259474LRPWR"),
@@ -71,8 +71,8 @@ def loads():
     for r in (330, 330*1000/1330):
         print("Radar switch mA", 97399/(r*1.016)**1.015-30, 96754/(r*.984)**.985+30)
     # Same provisioning and headroom assumptions as rev-2.0-recovery.py.
-    for rail in (3.3857, 3.463):
-        extra = rail/(.62*.9975)+.0012
+    for rail in (3.434, 3.463):
+        extra = rail/(.503*.9975)+.0012
         for name, limit, low, high in (("bare", 1500, 0, 0),
                                        ("LD2410S", 1800/1.016, 305, 0),
                                        ("LD2412", 1800/1.016, 0, 205)):

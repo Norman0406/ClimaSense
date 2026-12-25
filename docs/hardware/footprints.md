@@ -402,7 +402,7 @@ Coilcraft shows no prohibition on copper under this inductor. The earlier restri
 | C42, C45, C46, C47, TDK C2012X7R1H475KT0A0S (C49296963) | 0.88 × 1.20 mm, gap 0.98 mm | TDK's reflow pattern for C2012: gap 0.9–1.2, length 0.7–0.9, width 0.9–1.2 | within 0.2 mm |
 | C34, C37 (C307331) and C39, C43, C48 (C15195), Samsung, 0402 | 0.53 × 0.55 mm, gap 0.40 mm: unchanged | Samsung's product pages: 1.00 × 0.50 × 0.50 mm, each ±0.05, the land row of C1525 | within 0.2 mm |
 | U1, TI TPD2E2U06QDCKRQ1 (C915089) | unchanged, see [its row](#the-usb-input-like-espressifs-devkit-2026-12-13) above | TI SLLSEJ9E, the same drawing DCK0003A 4220745/F as before | JLCPCB draws the rows 1.90 mm apart, TI's lands are 2.20: each pad 0.15 mm off, the part centred. The drawing is turned a quarter against the one of C1855726, so the angle in `CORRECTIONS` changed from 270 to 180 |
-| R51, R52, R53, UniRoyal (C25104) | the board's 0402 resistor land | as R9 | within 0.2 mm |
+| R51, R52 (C25104) and R53 (C25132, 750 Ω; C25104 until 2026-12-25), UniRoyal | the board's 0402 resistor land | as R9 | within 0.2 mm |
 | C49, Samsung CL05B104KO5NNNC (C1525), since 2026-12-25 | 0.53 × 0.55 mm, gap 0.40 mm | as the board's other C1525 parts | within 0.2 mm |
 | C50, Fenghua 0402B102K500NT (C1523), since 2026-12-25 | 0.45 × 0.55 mm, gap 0.50 mm, 1.40 over all (0.40 × 0.50, gap 0.40 for some hours) | Fenghua's reflow lands: gap 0.30–0.50, length 0.35–0.45, width 0.40–0.60. 0.20 mm beyond the part at each end, as the board's 0402 resistors: JLCPCB's assembly terms (2.1) want no "high density" lands | within 0.2 mm |
 

@@ -31,6 +31,20 @@ second: "let's fix it", then "yes, start the last correction round". [Picture](i
   ([facts](hardware/rev-2.0-system.md#second-look-at-binding-sentences--25-december-2026)).
 - **Revisit if:** the slots, the buttons or the setting parts of the input switch (U15) move, or the back is ever soldered by wave.
 
+## Rev 2.0 larger reset resistor R53 on 25 December 2026
+
+Norman: "fix?", answered with a proposal, then "yes, start the last correction round". Changes one value of the
+[reset line](#rev-20-capacitor-and-resistor-in-the-reset-line-on-24-december-2026).
+
+- **Decision:** R53 is 750 Ω (UniRoyal, C25132) instead of 330 Ω, on the same lands.
+- **Reason:** at every switch-off the reset chip (U16) empties the capacitor C48 through R53. That was a pulse of up to 10.4 mA. TI recommends at most 5 mA and makes no exception for short pulses
+  (SLVSES2J, section 7.3); 20 mA is its absolute limit. Now it is at most 4.6 mA.
+- **Price:** one more line in the parts list, 58 in all, for an extended part. When the 3.3 V supply collapses steeply, the processor is stopped 8 to 9 µs later than with 330 Ω: after up to 39 µs
+  below the 2.7 V its flash needs instead of 30, in the five cases calculated ([values](research/rev-2.0-recovery.md#reset-line--24-december-2026)).
+- **Unchanged:** the RESET button, the release delay, the filtering. `RST` (TP33) reads about 0.25 V instead of 0.1 V while the reset is held; the module takes up to 0.75 V as low.
+- **Alternatives:** 680 Ω (5.04 mA in the worst corner); 4.7 nF for C48 as well, which would win the 8 to 9 µs back for another line in the parts list and half the filtering.
+- **Revisit if:** a unit restarts for no known reason, TP33 does not fall below 0.5 V with RESET held, or U16 is replaced.
+
 ## Rev 2.0 USB test pad away from the socket's legs on 25 December 2026
 
 Norman: "Could we move the test pad further away?" and, after a [to-scale picture](images/rev-2.0/tp1-move.png), "yes, put the test pad move on the real board".
@@ -179,6 +193,8 @@ decided on the same day to take it out. Nothing replaces it. The board is again 
 
 Norman approved both parts on 24 December 2026, first with 100 nF. After the red team's finding Norman was shown 100 nF and 10 nF
 and left the choice to the requesting agent, which chose 10 nF.
+
+**R53 is 750 Ω since the evening of 25 December** ([decision](#rev-20-larger-reset-resistor-r53-on-25-december-2026)). The figures below belong to 330 Ω.
 
 - **Decision:** C48, 10 nF (C15195, the part of C39 and C43), from EN to ground at the processor module's pin, and R53, 330 Ω
   (C25104), between that line and the two parts that pull it low: the supervisor U16 and the RESET button. The line behind R53

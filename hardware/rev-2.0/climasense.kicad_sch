@@ -31911,7 +31911,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "330R"
+		(property "Value" "750R"
 			(at 347.98 261.62 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -31955,7 +31955,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C25104"
+		(property "LCSC" "C25132"
 			(at 345.44 264.16 0)
 			(hide yes)
 			(show_name no)
@@ -31966,7 +31966,7 @@
 				)
 			)
 		)
-		(property "MPN" "0402WGF3300TCE"
+		(property "MPN" "0402WGF7500TCE"
 			(at 345.44 264.16 0)
 			(hide yes)
 			(show_name no)

@@ -187,38 +187,39 @@ Typical curves, 5.25 V source, 17.9 to 35.4 µF at the output, the rail starting
 ## Reset line · 24 December 2026
 
 EN had 50 mm of track from the module to the RESET button and no capacitor. C48 (10 nF) now stands at the
-module's pin, and R53 (330 Ω) between that track and the two parts that pull it low, U16 and SW1
-([decision](../decisions.md#rev-20-capacitor-and-resistor-in-the-reset-line-on-24-december-2026)).
+module's pin, and R53 between that track and the two parts that pull it low, U16 and SW1
+([decision](../decisions.md#rev-20-capacitor-and-resistor-in-the-reset-line-on-24-december-2026)). R53 is **750 Ω** since the evening of
+25 December, 330 Ω before ([why](../decisions.md#rev-20-larger-reset-resistor-r53-on-25-december-2026)).
 Run `python docs/research/rev-2.0-reset.py`. Calculated, nothing measured. U16's output counts as 75 Ω (typical, hot,
 [SLVSES2J Fig. 7-11](https://www.ti.com/lit/ds/symlink/tlv803e.pdf#page=12)), as 150 Ω (0.3 V at 2 mA, guaranteed at 3.3 V, p. 8)
 and as 600 Ω (0.3 V at 0.5 mA, all that is guaranteed at 1.7 V).
 
 | Question | Result | Limit and source |
 | --- | --- | --- |
-| Peak current when U16 or the button discharges C48 | 10.4 mA at 3.386 V and R53 1 % low, less with U16's own resistance | U16: ±20 mA absolute maximum, **±5 mA recommended** (SLVSES2J p. 6). The pulse is above 5 mA for about 3 µs per discharge. Button: 50 mA |
-| EN while held low | 0.13 V, at most 0.40 V if U16 drops its full 0.3 V | the module reads low up to 0.25 × VDD, 0.75 V at 3.0 V (module data sheet v1.4, p. 27) |
+| Peak current when U16 or the button discharges C48 | 4.6 mA at 3.434 V and R53 1 % low, less with U16's own resistance (10.4 mA with 330 Ω) | U16: ±20 mA absolute maximum, **±5 mA recommended** (SLVSES2J p. 6), with no exception for short pulses. Button: 50 mA |
+| EN while held low | 0.26 V, at most 0.52 V if U16 drops its full 0.3 V | the module reads low up to 0.25 × VDD, 0.75 V at 3.0 V (module data sheet v1.4, p. 27) |
 | Release | EN reaches 0.75 × VDD 0.10 to 0.18 ms after U16 or the button lets go | no limit given for the rise. The module wants a stable supply for 50 µs before it (p. 16); U16's own 130 to 270 ms see to that after power-up and after a dip |
-| Reset takes hold later on a steady supply | 6 µs, 9 µs with U16 as 150 Ω | after U16's own 30 to 50 µs |
+| Reset takes hold later on a steady supply | 13 µs, 18 µs with U16 as 150 Ω | after U16's own 30 to 50 µs |
 
 **A falling supply decides the size of C48.** The table takes U16's lowest threshold (3.018 V) and a reaction of 50 µs, U16
 as 75 Ω, a constant load and no credit for the load falling with the supply. Each cell: time after the threshold until the module
 reads EN as low / 3.3 V rail at that moment / how long the rail was below 2.7 V, the least the module's flash needs (p. 28).
 
-| Load, output capacitance | Rail falls by | No capacitor | **10 nF, fitted** | 100 nF, first choice |
-| --- | ---: | ---: | ---: | ---: |
-| 90 mA, 35.4 µF | 2.5 V/ms | 50 µs / 2.89 V / 0 | **57 µs / 2.87 V / 0** | 124 µs / 2.70 V / 0 |
-| 90 mA, 17.9 µF | 5.0 V/ms | 50 µs / 2.77 V / 0 | **57 µs / 2.73 V / 0** | 131 µs / 2.36 V / 67 µs |
-| 205 mA, 35.4 µF | 5.8 V/ms | 50 µs / 2.73 V / 0 | **57 µs / 2.69 V / 2 µs** | 133 µs / 2.25 V / 78 µs |
-| 355 mA, 35.4 µF | 10.0 V/ms | 50 µs / 2.52 V / 18 µs | **58 µs / 2.44 V / 26 µs** | 152 µs / 1.49 V / 120 µs |
-| 205 mA, 17.9 µF | 11.5 V/ms | 50 µs / 2.45 V / 22 µs | **58 µs / 2.36 V / 30 µs** | 166 µs / 1.12 V / 138 µs |
+| Load, output capacitance | Rail falls by | No capacitor | **10 nF and 750 Ω, fitted** | 10 nF and 330 Ω, until 25 December | 100 nF and 330 Ω, first choice |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 90 mA, 35.4 µF | 2.5 V/ms | 50 µs / 2.89 V / 0 | **65 µs / 2.85 V / 0** | 57 µs / 2.87 V / 0 | 124 µs / 2.70 V / 0 |
+| 90 mA, 17.9 µF | 5.0 V/ms | 50 µs / 2.77 V / 0 | **66 µs / 2.69 V / 2 µs** | 57 µs / 2.73 V / 0 | 131 µs / 2.36 V / 67 µs |
+| 205 mA, 35.4 µF | 5.8 V/ms | 50 µs / 2.73 V / 0 | **66 µs / 2.64 V / 11 µs** | 57 µs / 2.69 V / 2 µs | 133 µs / 2.25 V / 78 µs |
+| 355 mA, 35.4 µF | 10.0 V/ms | 50 µs / 2.52 V / 18 µs | **67 µs / 2.35 V / 35 µs** | 58 µs / 2.44 V / 26 µs | 152 µs / 1.49 V / 120 µs |
+| 205 mA, 17.9 µF | 11.5 V/ms | 50 µs / 2.45 V / 22 µs | **67 µs / 2.25 V / 39 µs** | 58 µs / 2.36 V / 30 µs | 166 µs / 1.12 V / 138 µs |
 
 **These are cases to compare, not limits:**
 
 - TI gives the 50 µs for a fall to 10 % below the threshold; a typical part takes 30 µs. On a slow fall it can take longer. Counted only from 2.72 V,
-  the rail is below 2.7 V for 44 to 49 µs without a capacitor and 51 to 57 µs with 10 nF. All three columns shift alike.
-- With U16 as 150 Ω the 10 nF column is about 1 µs later, as 600 Ω 10 to 12 µs later and the rail up to 0.14 V lower. With 100 nF the
+  the rail is below 2.7 V for 44 to 49 µs without a capacitor and 59 to 67 µs with 10 nF and 750 Ω. All columns shift alike.
+- With U16 as 150 Ω the fitted column is 1 to 2 µs later, as 600 Ω 12 to 14 µs later and the rail up to 0.17 V lower. With 100 nF the
   steepest falls then give no low level above 0.7 V at all.
-- The module's highest Wi-Fi current alone (382 mA, p. 27) on 17.9 µF makes 21 V/ms: 35 µs below 2.7 V without a capacitor, 44 µs with 10 nF, no reset
+- The module's highest Wi-Fi current alone (382 mA, p. 27) on 17.9 µF makes 21 V/ms: 35 µs below 2.7 V without a capacitor, 56 µs with 10 nF, no reset
   above 0.7 V with 100 nF.
 
 **The processor's own brownout detector is no substitute for U16.** It looks at the supply only about every 280 µs
@@ -228,8 +229,8 @@ and its level is an estimate of 2.51 V in the firmware's ESP-IDF 6.1.1
 its next look can come after the supply has gone. Once U16 has tripped it holds EN low for at least 130 ms, C48 is empty long before, and the processor starts only from a recovered supply.
 
 **What 10 nF gives up** is filtering: a disturbance that couples through 1 pF (assumed) moves EN ten times further than with 100 nF, still
-only 0.1 V per 1,000 V. Espressif's usual 1 µF serves the start-up delay, which U16 provides here. A smaller R53 would gain
-about 3 µs and raise the peak current.
+only 0.1 V per 1,000 V. Espressif's usual 1 µF serves the start-up delay, which U16 provides here. **What 750 Ω costs** against 330 Ω is
+8 to 9 µs in a steep fall. 4.7 nF for C48 would win them back, for one more line in the parts list and half the filtering.
 
 ## Physical evidence and remaining work
 
