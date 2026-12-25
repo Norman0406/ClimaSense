@@ -2,7 +2,16 @@
 
 **Rev 2.0 · Changed after the check · Not cleared · Not ordered**
 
-**25 December, last change - Shorter ground path for the USB input capacitors.** Norman's decision during the running pre-order check: one more ground via
+**25 December, last change - The test pad `USB` stands away from the USB socket.** Norman's decision during the running pre-order check: a probe that slips at the old
+place could short the charger's 5 V to a leg of the socket. [Decision](../decisions.md#rev-20-usb-test-pad-away-from-the-sockets-legs-on-25-december-2026) ·
+[picture](../images/rev-2.0/tp1-move.png)
+
+- **Do not order yet.** The full pre-order check goes on with this board. No verdict yet.
+- **Changed:** the place of one test pad (TP1) on the back, its name and 0.4 mm of track. Parts, vias, parts list and placement file are as before.
+  The project's own checks pass, also for a board routed from scratch.
+- **Open:** the case program has not run with the new place. By calculation its nearest support post stays 5 mm clear.
+
+**25 December, before that - Shorter ground path for the USB input capacitors.** Norman's decision during the running pre-order check: one more ground via
 beside C42 and C46, and one back track 0.8 mm higher. [Decision](../decisions.md#rev-20-ground-return-of-the-input-capacitors-on-25-december-2026) ·
 [picture](../images/rev-2.0/input-ground-return.png)
 
@@ -10,7 +19,7 @@ beside C42 and C46, and one back track 0.8 mm higher. [Decision](../decisions.md
 - **Changed:** copper only, and the place of the name `USB` on the back. 272 vias instead of 271. Parts, pads, parts list and placement file are as before.
   The project's own checks pass, also for a board routed from scratch.
 
-**25 December, before that - The 3.3 V supply is now 3.35 V.** Norman's decision during the running pre-order check: two resistors (R3, R4) are
+**25 December, earlier - The 3.3 V supply is now 3.35 V.** Norman's decision during the running pre-order check: two resistors (R3, R4) are
 383 and 120 Ω instead of 470 and 150 Ω, so that the reset chip (U16) stands further from the supply it watches.
 [Decision](../decisions.md#rev-20-main-33-v-rail-raised-to-335-v-on-25-december-2026) · [numbers](../research/rev-2.0-recovery.md#higher-33-v-rail--25-december-2026)
 

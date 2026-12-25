@@ -51,7 +51,7 @@ USB_X = 33.05                # the Qwiic connector J2 at x 43.5 is gone (2026-12
 # (TP25 at 44.9 / 10.4, the Qwiic supply's, went with the Qwiic port on 2026-12-09)
 BACK_PADS = ((49.6, 22.6), (72.3, 30.6), (44.6, 24.2), (47.6, 15.5), (50.2, 13.3), (45.4, 16.5),
              (45.6, 19.6), (49.8, 17.5), (60.0, 2.4), (53.6, 8.4), (55.2, 10.0), (56.8, 8.4), (58.4, 10.0), (60.0, 8.4),
-             (52.5, 18.9), (39.6, 26.4),
+             (52.5, 18.9), (32.6, 19.4),              # TP1 USB, at 39.6 / 26.4 until 2026-12-25
              # 2026-12-07: TP12, TP14, TP15 (the microphone's lines) back, with TP9 and TP10 (I2C) in a diagonal
              # row right of the USB connector; TP8 and TP23 moved, the serial pads and the old TP9/TP10/TP12 gone
              (41.6, 32.6), (45.0, 31.8), (48.4, 31.0), (51.8, 30.2), (55.2, 29.4),

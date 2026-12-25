@@ -2917,7 +2917,8 @@ PLACEMENT.update({
     "C37": (37.9, 16.635, 90),      # 100 nF at VIN: lands at y 17.1 (+5V) and 16.17 (ground)
     "C1": (39.495, 18.7, 180),      # 22 uF at VIN: lands at x 40.4 (+5V) and 38.59 (ground)
     "C2": (34.355, 9.0, 180),       # output: its +3V3 land (35.26) under L1's +3V3 land
-    "TP1": (39.6, 26.4, 0),         # on the via where VBUS came up for TP23
+    "TP1": (32.6, 19.4, 0),         # at the 5 V track on the back, 7.6 mm from any other bare metal; until 2026-12-25 on the
+                                    # via at 39.6 / 26.4, 1.3 mm from a grounded leg of J1, where a slipping probe shorts the source
 })
 # +3V3 from L1 to the branch that runs up to the display's supply (2026-12-13, Norman: the router fed that
 # 0.4 mm branch through a 0.2 mm track under the coil, from the middle of L1's land, and ended the branch
@@ -2930,7 +2931,7 @@ L1_FEED = (dict(net="+3V3", tracks=((0.4, ((35.26, 12.015), (37.715, 12.015), (3
                                      (0.4, ((38.6, 12.9), (38.6, 14.1), (38.8, 14.3))),
                                      (0.2, ((38.8, 14.3), (39.05, 14.55), (39.05, 15.0))))),)
 del TP_LABELS["TP23"]
-TP_LABELS["TP1"] = ("USB", "right")          # beside the pad since C46's upper ground via stands below it (2026-12-25)
+TP_LABELS["TP1"] = ("USB", "right")
 TP_LABELS["TP12"] = ("BCK", "above", (-1.95, 0.0))  # clear C46's return via
 TP_LABELS["TP4"] = ("GND", "right")
 # One rule for all names (2026-12-25, Norman), three letters at most but for BOOT. BOOT and RST (was EN) are the words beside the two buttons. A supply is its voltage and an enable is EN, with the block's letter in front if it is not
@@ -2968,6 +2969,7 @@ PREROUTED = PREROUTED + (
          vias=((30.1,19.0),(39.6,26.4)), tracks=(
         (0.4, ((30.65,27.13),(30.65,24.75),(30.1,24.2),(30.1,19.0))),
         (0.4, ((30.1,19.0),(39.6,19.0),(40.9,20.3),(40.9,25.1),(39.6,26.4)), "bottom"),
+        (0.4, ((32.6,19.0),(32.6,19.4)), "bottom"),             # TP1 beside it
         (0.6, ((35.45,27.13),(35.45,24.95),(35.8,24.6),(37.8,24.6),(39.6,26.4))),
         # Tap the direct pair beside the breaker.
         (0.7, ((39.6,26.4),(41.08,26.4),(41.3,26.4))),

@@ -10,6 +10,9 @@ baseline in the drawing predates this change.
 
 ![Equal-scale comparison](../images/rev-2.0/usb-input-proposal.svg)
 
+**Since 25 December 2026** TP1 stands at (32.6, 19.4) mm, away from this via and from the USB socket's legs
+([decision](../decisions.md#rev-20-usb-test-pad-away-from-the-sockets-legs-on-25-december-2026)). The study below keeps the place of its time.
+
 The actual left view includes both copper layers. Right-hand outlines reserve space,
 including a 3 mm square for the 2 mm switch package. Dashed lines indicate connectivity.
 The rear USB test point (TP1) stays on the incoming via at (39.6, 26.4) mm and should

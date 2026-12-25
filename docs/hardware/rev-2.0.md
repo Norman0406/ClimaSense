@@ -399,7 +399,7 @@ Six names changed that day: TP3 `S3V` (3VS), TP22 `DRS` (RST), TP24 `D1V` (VDD),
 
 | Pad | Name | Net | Where |
 | --- | --- | --- | --- |
-| TP1 | USB | VBUS | Raw USB at 39.6 / 26.4, upstream of the breaker (U15). Use a ground pad as reference. |
+| TP1 | USB | VBUS | Raw USB at 32.6 / 19.4, upstream of the breaker (U15), 7.6 mm from any other bare metal (since 2026-12-25; at 39.6 / 26.4, 1.3 mm from a grounded leg of the USB socket, until then). Use a ground pad as reference. |
 | TP2 | 3V3 | +3V3 | at 61.0 / 17.0 on a 0.6 mm stub of the +3V3 feed's bottom drop to the display fuse, before F1, name right of it (since 2026-12-19; at the boost circuit's input until then). 2.64 mm from TP27, its nearest pad, and 0.70 mm from VGH's line. For a few hours it stood on the feed's via at 60.0 / 20.9, 1.04 mm from TP27 and 1.11 mm from TP30, where a probe bridges two pads: [`tp2-before-after.png`](../images/rev-2.0/review-2026-12-18/tp2-before-after.png) |
 | TP31 | D3V | `EPD_3V3F` | behind the display fuse F1, on the via of C25 and L2 at 49.6 / 22.6, where TP2 stood until 2026-12-19. TP2 to TP31 reads the fuse |
 | TP3 | S3V | +3V3_SENS | at U3. For the LD2410S measure J6.8 against J6.9 |
@@ -418,7 +418,7 @@ Six names changed that day: TP3 `S3V` (3VS), TP22 `DRS` (RST), TP24 `D1V` (VDD),
 | TP36 | BOOT | `BOOT` (IO9) | at 28.0 / 4.2 on a via in the line between R7 and the button (2026-12-25). To ground it acts like the button |
 | TP37 | SEN | `SENS_EN` (IO10), the enable of U3 and U14 | at 58.7 / 28.6 on the line's back track (2026-12-25) |
 | TP38 | PG | `BUCK_EN`, U15's power-good and the converter's enable | at 39.6 / 14.2, at the end of a 2.2 mm branch on the back (2026-12-25). About 0.41 of `+5V` (2.1 V) when U15 lets the converter U2 run, 0 V when not. Never drive it |
-| ~~TP23~~ | USB | – | gone on 2026-12-13: TP1 now stands on the VBUS via |
+| ~~TP23~~ | USB | – | gone on 2026-12-13, when TP1 took its via |
 | TP16, TP25 | RTX, RRX | `RADAR_TX`, `RADAR_RX` | on the two lines' drops beside the LD2410S's pins, under the LD2412's body: RTX at 92.5 / 11.4 with its name left, RRX at 94.1 / 8.6 with its name above (2026-12-10, Norman; [`../images/rev-2.0/radar-test-pads.png`](../images/rev-2.0/radar-test-pads.png)). Reach them with the module off the board, or from the back past a fitted LD2410S; with a fitted LD2412 the module's own pins 1 and 2 are the same lines |
 | TP26 | REN | `RADAR_EN`, the enable of the LD2412's 5 V switch U13 | on the line's via at 71.6 / 20.9, under the panel's right end (2026-12-10) |
 | TP29, TP30 | DSN, GND | `EPD_RESE`, GND | [Display switch current](#display-switch-current-probe) beside R19, 2.54 mm apart |

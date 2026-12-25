@@ -283,7 +283,7 @@
 <g data-pad="TP17.1"><title>TP17.1 · EPD_VSH1</title>
 <rect x="683.19" y="983.465" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
 <g data-pad="TP1.1"><title>TP1.1 · VBUS</title>
-<rect x="807.09" y="1142.765" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
+<rect x="869.04" y="1080.815" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
 <g data-pad="TP24.1"><title>TP24.1 · EPD_VDD</title>
 <rect x="607.08" y="1017.10" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
 <g data-pad="TP19.1"><title>TP19.1 · EPD_VSL</title>
@@ -352,10 +352,10 @@
 <rect x="638.055" y="1162.235" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
 <g data-pad="TP38.1"><title>TP38.1 · BUCK_EN</title>
 <rect x="807.090" y="1034.795" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
-<path d="M784.08 1086.12 L872.08 1088.12" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
-<text x="878.08" y="1094.12" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">TP32</text>
-<path d="M811.515 1147.19 L879.515 1166.19" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
-<text x="885.515" y="1182.19" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">TP1</text>
+<path d="M784.08 1086.12 L808.08 1090.12" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="812.08" y="1096.12" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">TP32</text>
+<path d="M873.465 1085.24 L899.465 1104.24" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
+<text x="903.465" y="1112.24" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">TP1</text>
 <path d="M622.125 1064.0 L604.975 1030.515" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
 <text x="598.975" y="1025.515" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">TP2</text>
 <path d="M723.015 1113.56 L692 1130" fill="none" stroke="#ffd16f" stroke-width="1.5"/>

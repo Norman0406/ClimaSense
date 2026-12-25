@@ -2,6 +2,17 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 USB test pad away from the socket's legs on 25 December 2026
+
+Norman: "Could we move the test pad further away?" and, after a [to-scale picture](images/rev-2.0/tp1-move.png), "yes, put the test pad move on the real board".
+
+- **Decision:** the test pad `USB` (TP1, the charger's raw 5 V) stands at 32.6 / 19.4 on the back instead of 39.6 / 26.4, beside the track that already carries this voltage.
+- **Reason:** the old place was 1.3 mm from a grounded leg of the USB socket (J1). A probe that slips there bridges the charger's 5 V to ground, ahead of the input switch (U15), so only the charger
+  limits the current. The alternative was tape over the socket's legs at every bring-up.
+- **Benefit:** 7.6 mm to the next bare metal of any other net. The pad is also easier to reach with the board face down.
+- **Price:** a 0.4 mm stub of track and 6 mm² of back ground (0.3 %). No part, via, paste opening, parts list or placement line changes. The case's support posts stay 5 mm clear of the pad.
+- **Revisit if:** the VBUS track on the back moves.
+
 ## Rev 2.0 ground return of the input capacitors on 25 December 2026
 
 Norman: "yes, put the via and moved track in", after a [to-scale picture](images/rev-2.0/input-ground-return.png).
