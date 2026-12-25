@@ -33,8 +33,8 @@ inline constexpr uint16_t kDefaultInputLimitMa = 1100;
 inline constexpr uint16_t kMinTestInputLimitMa = 10;
 
 // The lowest, mean and highest reading since the last message. R22 and C49 smooth IO2 with 0.64 ms, so
-// the readings come every millisecond: a spike of 3 ms or more then shows at least 95 % of its height,
-// one of 1 ms at least 44 %, a much shorter one hardly at all (docs/firmware/architecture.md).
+// the ADC reads it four times, 0.1 ms apart, in every 0.8 ms (board/adc_frame.h): a spike of 3 ms or more
+// then shows at least 98 % of its height, one of 1 ms at least 63 %, a much shorter one hardly at all.
 struct InputInterval {
     uint32_t min_ma = 0;
     uint32_t avg_ma = 0;
@@ -43,11 +43,12 @@ struct InputInterval {
 
 class InputStats {
 public:
-    void add(uint32_t ma)
+    // The readings of one frame.
+    void add(const InputInterval &frame)
     {
-        min_ = count_ == 0 ? ma : std::min(min_, ma);
-        max_ = count_ == 0 ? ma : std::max(max_, ma);
-        sum_ += ma;
+        min_ = count_ == 0 ? frame.min_ma : std::min(min_, frame.min_ma);
+        max_ = count_ == 0 ? frame.max_ma : std::max(max_, frame.max_ma);
+        sum_ += frame.avg_ma;
         ++count_;
     }
     // nullopt without a reading. Starts the next interval.
@@ -68,12 +69,12 @@ private:
     uint32_t max_ = 0;
 };
 
-// The mean of the last ten whole seconds, each second itself a mean of its readings (about 1000).
+// The mean of the last ten whole seconds, each second itself a mean of its frames (about 100).
 class InputWatch {
 public:
     static constexpr std::size_t kSeconds = 10;
 
-    // Call with every reading (nullopt: it failed). Returns the mean once a second, when ten
+    // Call with the mean of every frame (nullopt: it failed). Returns the mean once a second, when ten
     // seconds in a row have had readings.
     std::optional<uint32_t> feed(std::optional<int> mv, int64_t now_us)
     {

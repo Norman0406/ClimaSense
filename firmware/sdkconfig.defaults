@@ -47,6 +47,10 @@ CONFIG_ESP_TASK_WDT_TIMEOUT_S=20
 CONFIG_ESP_TIMER_SUPPORTS_ISR_DISPATCH_METHOD=y
 CONFIG_ESP_TIMER_IN_IRAM=y
 
+# Revision 2.0 reads its supply through the ADC's DMA. The interrupt must run during a flash erase (up to
+# 500 ms) too: DMA stops for good once its 50 ms of buffers are full.
+CONFIG_ADC_CONTINUOUS_ISR_IRAM_SAFE=y
+
 # The main task runs app_main, which is the app task: 8 KB instead of the default 3.5 KB (from
 # 0.11.1). app_main's own frame is about 1.4 KB, and ota::init() at the start reads the running
 # firmware's signature block (1216 bytes, in a 1.6 KB frame in ESP-IDF) and, after a failed trial,

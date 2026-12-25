@@ -1,6 +1,6 @@
 // What the USB-C source offers, read on its CC lines (revision 2.0 since 2026-12-08: CC1 and CC2 each
 // through 100 kOhm to one node with 100 nF, read by IO1, CC_SENSE; docs/hardware/rev-2.0.md,
-// "Firmware"). Pure, tested on the PC; the ADC and the 10 ms polling are in board.cpp.
+// "Firmware"). Pure, tested on the PC; the ADC frames of 10 ms are in adc_frame.h.
 //
 // The nominal ratio is 0.512 with an open unused contact. Cable termination
 // and resistor spread also matter. See docs/research/rev-2.0-hardware-bounds.py.
@@ -194,10 +194,11 @@ private:
 //
 // A real change has to be answered within tSinkAdj, 60 ms (table 4-29). With the largest resistance and
 // capacitance (53.1 kOhm, 126.5 nF: 6.72 ms) the node has left the old class at most 22.4 ms after the
-// change, the first reading follows within 10 ms and the third 20 ms later: 52.4 ms. On the way from
+// change. The ADC takes a reading every 10 ms by itself, up to 0.4 ms early or late, and the task sees it
+// up to 0.4 ms later: 53.2 ms at the third. On the way from
 // 3 A to less than 1.5 A the node can stay in the 1.5 A band for three readings. So that this does not
 // start a second full count, two more readings are enough directly after a step down to 1.5 A. One
-// reading that comes a tick late fits with nominal parts (47 ms), not with all of them at their limit.
+// reading lost on the way still fits with nominal parts (48 ms without), not with all at their limit.
 // A flash erase does not fit: it stops this for 70 ms, at worst 500 ms
 // (docs/firmware/architecture.md, "Rev 2.0 power fault handling").
 //

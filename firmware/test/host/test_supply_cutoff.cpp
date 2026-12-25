@@ -225,26 +225,26 @@ TEST(InputStats, LowestMeanAndHighestOfAnInterval)
     board::InputStats stats;
     EXPECT_FALSE(stats.take());  // no reading is not 0 mA
     for (int i = 0; i < 999; ++i) {
-        stats.add(200);
+        stats.add({200, 200, 200});
     }
-    stats.add(1200);  // one spike among a thousand readings
+    stats.add({190, 1200, 1300});  // one frame with a spike
     const auto first = stats.take();
     ASSERT_TRUE(first);
-    EXPECT_EQ(first->min_ma, 200u);
+    EXPECT_EQ(first->min_ma, 190u);
     EXPECT_EQ(first->avg_ma, 201u);
-    EXPECT_EQ(first->max_ma, 1200u);
+    EXPECT_EQ(first->max_ma, 1300u);
 
     // The next interval knows nothing of it.
-    stats.add(300);
-    stats.add(100);
+    stats.add({280, 300, 310});
+    stats.add({90, 100, 120});
     const auto second = stats.take();
     ASSERT_TRUE(second);
-    EXPECT_EQ(second->min_ma, 100u);
+    EXPECT_EQ(second->min_ma, 90u);
     EXPECT_EQ(second->avg_ma, 200u);
-    EXPECT_EQ(second->max_ma, 300u);
+    EXPECT_EQ(second->max_ma, 310u);
     EXPECT_FALSE(stats.take());
 
-    stats.add(0);
+    stats.add({0, 0, 0});
     const auto zero = stats.take();
     ASSERT_TRUE(zero);
     EXPECT_EQ(zero->max_ma, 0u);

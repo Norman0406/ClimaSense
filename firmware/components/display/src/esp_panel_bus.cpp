@@ -1,5 +1,7 @@
 #include "esp_panel_bus.h"
 
+#include <algorithm>
+#include <cstddef>
 #include <cstring>
 #include <initializer_list>
 
@@ -8,8 +10,7 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-
-#include "display/canvas.h"
+#include "soc/soc_caps.h"
 
 namespace display {
 
@@ -64,8 +65,9 @@ esp_err_t EspPanelBus::open(const board::PinMap &pins)
     }
     bus.mosi_io_num = pins.epd_mosi;
     bus.sclk_io_num = pins.epd_sck;
-    bus.max_transfer_sz = static_cast<int>(kFrameBytes);  // a whole picture in one transfer
-    ESP_RETURN_ON_ERROR(spi_bus_initialize(kHost, &bus, SPI_DMA_CH_AUTO), kTag, "SPI bus");
+    // Without DMA: the chip has three receive channels, and the ADC (board.cpp), the microphone and the
+    // encryption need them. The transfers are polled anyway, so DMA would save nothing.
+    ESP_RETURN_ON_ERROR(spi_bus_initialize(kHost, &bus, SPI_DMA_DISABLED), kTag, "SPI bus");
 
     spi_device_interface_config_t device{};
     device.mode = 0;
@@ -108,7 +110,8 @@ bool EspPanelBus::transmit(std::span<const uint8_t> bytes, uint32_t flags)
     return err == ESP_OK;
 }
 
-// Chip select goes high between the command and its data; the controller keeps the command.
+// Chip select goes high between the command and its data, and between the pieces of the data; the
+// controller keeps the command until the next one.
 bool EspPanelBus::command(uint8_t command, std::span<const uint8_t> data)
 {
     gpio_set_level(gpio(dc_), 0);
@@ -119,7 +122,14 @@ bool EspPanelBus::command(uint8_t command, std::span<const uint8_t> data)
         return true;
     }
     gpio_set_level(gpio(dc_), 1);
-    return transmit(data);
+    while (!data.empty()) {
+        const auto piece = data.first(std::min<std::size_t>(data.size(), SOC_SPI_MAXIMUM_BUFFER_SIZE));
+        if (!transmit(piece)) {
+            return false;
+        }
+        data = data.subspan(piece.size());
+    }
+    return true;
 }
 
 // SSD1680 Rev 1.4, figure 6-2: chip select stays low from the command to the end of the byte read.

@@ -1,4 +1,5 @@
 #include "board/board.h"
+#include "board/adc_frame.h"
 #include "board/load_interlock.h"
 #include "board/start_guard.h"
 #include "supply_store.h"
@@ -19,7 +20,7 @@
 #include "esp_system.h"
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
-#include "esp_adc/adc_oneshot.h"
+#include "esp_adc/adc_continuous.h"
 #include "esp_check.h"
 #include "esp_log.h"
 #include "esp_rom_gpio.h"
@@ -31,6 +32,7 @@
 #include "soc/gpio_sig_map.h"
 #include "soc/io_mux_reg.h"
 #include "soc/lp_aon_reg.h"
+#include "soc/soc_caps.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -89,7 +91,7 @@ RecoveryWindow g_window;  // owned by the source task, like the two below
 QuietTimer g_quiet;
 int64_t g_last_poll_us = 0;
 std::atomic<SourceCurrent> g_stable{SourceCurrent::Unknown};
-adc_oneshot_unit_handle_t g_adc = nullptr;
+adc_continuous_handle_t g_adc = nullptr;
 adc_cali_handle_t g_adc_cali = nullptr;
 adc_channel_t g_cc_channel{};
 // The input current on IO2 (board/input_current.h). Without a calibration handle there is no reading.
@@ -162,51 +164,84 @@ esp_err_t release_pins(int sda, int scl)
 // through the chip's curve-fitting calibration.
 constexpr adc_atten_t kCcAtten = ADC_ATTEN_DB_2_5;
 
-esp_err_t setup_cc_adc()
+esp_err_t calibrate(adc_unit_t unit, adc_channel_t channel, adc_cali_handle_t &handle)
 {
-    adc_unit_t unit{};
-    ESP_RETURN_ON_ERROR(adc_oneshot_io_to_channel(g_pins->cc_sense, &unit, &g_cc_channel), kTag, "CC_SENSE channel");
-    adc_oneshot_unit_init_cfg_t unit_cfg{};
-    unit_cfg.unit_id = unit;
-    ESP_RETURN_ON_ERROR(adc_oneshot_new_unit(&unit_cfg, &g_adc), kTag, "ADC unit");
-    adc_oneshot_chan_cfg_t chan_cfg{};
-    chan_cfg.atten = kCcAtten;
-    chan_cfg.bitwidth = ADC_BITWIDTH_DEFAULT;
-    ESP_RETURN_ON_ERROR(adc_oneshot_config_channel(g_adc, g_cc_channel, &chan_cfg), kTag, "ADC channel");
-    adc_cali_curve_fitting_config_t cali_cfg{};
-    cali_cfg.unit_id = unit;
-    cali_cfg.chan = g_cc_channel;
-    cali_cfg.atten = kCcAtten;
-    cali_cfg.bitwidth = ADC_BITWIDTH_DEFAULT;
-    return adc_cali_create_scheme_curve_fitting(&cali_cfg, &g_adc_cali);
+    adc_cali_curve_fitting_config_t cfg{};
+    cfg.unit_id = unit;
+    cfg.chan = channel;
+    cfg.atten = kCcAtten;
+    cfg.bitwidth = ADC_BITWIDTH_DEFAULT;
+    return adc_cali_create_scheme_curve_fitting(&cfg, &handle);
 }
 
-// Same range as CC_SENSE: 2.2 A at the highest gain are 0.73 V.
-esp_err_t setup_input_adc()
+// Both channels in one pattern (board/adc_frame.h): the ADC has a single converter. IO2 has the same
+// range as CC_SENSE: 2.2 A at the highest gain are 0.73 V.
+static_assert(sizeof(adc_digi_output_data_t) == sizeof(uint32_t) && SOC_ADC_DIGI_RESULT_BYTES == sizeof(uint32_t));
+constexpr uint32_t kAdcFrameBytes = kAdcFrame * sizeof(uint32_t);
+
+esp_err_t setup_adc()
 {
     adc_unit_t unit{};
-    ESP_RETURN_ON_ERROR(adc_oneshot_io_to_channel(kBoardIdPin, &unit, &g_input_channel), kTag, "input current channel");
-    adc_oneshot_chan_cfg_t chan_cfg{};
-    chan_cfg.atten = kCcAtten;
-    chan_cfg.bitwidth = ADC_BITWIDTH_DEFAULT;
-    ESP_RETURN_ON_ERROR(adc_oneshot_config_channel(g_adc, g_input_channel, &chan_cfg), kTag, "input current channel");
-    adc_cali_curve_fitting_config_t cali_cfg{};
-    cali_cfg.unit_id = unit;
-    cali_cfg.chan = g_input_channel;
-    cali_cfg.atten = kCcAtten;
-    cali_cfg.bitwidth = ADC_BITWIDTH_DEFAULT;
-    return adc_cali_create_scheme_curve_fitting(&cali_cfg, &g_input_cali);
+    ESP_RETURN_ON_ERROR(adc_continuous_io_to_channel(kBoardIdPin, &unit, &g_input_channel), kTag, "input current channel");
+    ESP_RETURN_ON_ERROR(adc_continuous_io_to_channel(g_pins->cc_sense, &unit, &g_cc_channel), kTag, "CC_SENSE channel");
+    ESP_RETURN_ON_ERROR(calibrate(unit, g_cc_channel, g_adc_cali), kTag, "CC_SENSE calibration");
+    if (calibrate(unit, g_input_channel, g_input_cali) != ESP_OK) {
+        // The unit still runs: U15's own 2 A limit does not need the processor.
+        g_input_cali = nullptr;
+        ESP_LOGE(kTag, "input current reading unavailable");
+    }
+    // Room for four frames, whole ones only, so that a frame is never split. If the task falls behind,
+    // the older ones go.
+    adc_continuous_handle_cfg_t handle_cfg{};
+    handle_cfg.max_store_buf_size = 4 * kAdcFrameBytes;
+    handle_cfg.conv_frame_size = kAdcFrameBytes;
+    handle_cfg.flags.flush_pool = 1;
+    ESP_RETURN_ON_ERROR(adc_continuous_new_handle(&handle_cfg, &g_adc), kTag, "ADC");
+    std::array<adc_digi_pattern_config_t, 2 * kAdcPatternEach> pattern{};
+    for (std::size_t i = 0; i < pattern.size(); ++i) {
+        pattern[i].atten = kCcAtten;
+        pattern[i].channel = static_cast<uint8_t>(i < kAdcPatternEach ? g_input_channel : g_cc_channel);
+        pattern[i].unit = static_cast<uint8_t>(unit);
+        pattern[i].bit_width = SOC_ADC_DIGI_MAX_BITWIDTH;
+    }
+    adc_continuous_config_t cfg{};
+    cfg.pattern_num = pattern.size();
+    cfg.adc_pattern = pattern.data();
+    cfg.sample_freq_hz = kAdcRateHz;
+    cfg.conv_mode = ADC_CONV_SINGLE_UNIT_1;
+    ESP_RETURN_ON_ERROR(adc_continuous_config(g_adc, &cfg), kTag, "ADC pattern");
+    return adc_continuous_start(g_adc);
 }
 
-std::optional<int> read_input_mv()
+// The next ten milliseconds of readings. nullopt if none came for some 25 ms, or the driver failed.
+std::optional<AdcFrame> read_adc()
 {
-    int raw = 0;
-    int mv = 0;
-    if (adc_oneshot_read(g_adc, g_input_channel, &raw) != ESP_OK ||
-        adc_cali_raw_to_voltage(g_input_cali, raw, &mv) != ESP_OK) {
+    static std::array<uint32_t, kAdcFrame> words;  // source task only
+    uint32_t bytes = 0;
+    if (adc_continuous_read(g_adc, reinterpret_cast<uint8_t *>(words.data()), kAdcFrameBytes, &bytes, 30) != ESP_OK) {
         return std::nullopt;
     }
-    return mv;
+    return parse_adc_frame(std::span(words).first(bytes / sizeof(uint32_t)), g_cc_channel, g_input_channel);
+}
+
+struct InputReading {
+    int mean_mv = 0;
+    InputInterval range;
+};
+
+std::optional<InputReading> input_reading(const AdcFrame &frame)
+{
+    int low = 0;
+    int high = 0;
+    InputReading r;
+    if (g_input_cali == nullptr || frame.input_count == 0 ||
+        adc_cali_raw_to_voltage(g_input_cali, frame.input_min, &low) != ESP_OK ||
+        adc_cali_raw_to_voltage(g_input_cali, frame.input_mean(), &r.mean_mv) != ESP_OK ||
+        adc_cali_raw_to_voltage(g_input_cali, frame.input_max, &high) != ESP_OK) {
+        return std::nullopt;
+    }
+    r.range = {input_ma(low), input_ma(r.mean_mv), input_ma(high)};
+    return r;
 }
 
 // With g_cut_mutex held.
@@ -222,13 +257,11 @@ esp_err_t store_cut_off(const CutOffRecord &record)
 }
 
 // Never average different classes into an apparently valid advertisement.
-CcPoll read_cc()
+CcPoll cc_poll(const AdcFrame &frame)
 {
     CcPoll poll{};
-    for (int &mv : poll.mv) {
-        int raw = 0;
-        if (adc_oneshot_read(g_adc, g_cc_channel, &raw) != ESP_OK ||
-            adc_cali_raw_to_voltage(g_adc_cali, raw, &mv) != ESP_OK) {
+    for (unsigned i = 0; i < frame.cc_count; ++i) {
+        if (adc_cali_raw_to_voltage(g_adc_cali, frame.cc[i], &poll.mv[i]) != ESP_OK) {
             break;
         }
         ++poll.count;
@@ -237,13 +270,6 @@ CcPoll read_cc()
 }
 
 SourceTracker g_tracker;  // owned by the watch task
-constexpr TickType_t kSourcePeriod = pdMS_TO_TICKS(10) > 0 ? pdMS_TO_TICKS(10) : 1;
-// CC every tenth wake, with half a wake of tolerance for jitter. Longer than a charger's longest
-// message (8.9 ms), so that one message still spoils at most one poll.
-constexpr int64_t kSourcePollUs = 9'500;
-constexpr int64_t kSourcePollByTickUs = 8'900;  // without the timer, when a skipped wake costs a whole tick
-constexpr uint64_t kInputPeriodUs = 1'000;  // for InputStats
-std::atomic<bool> g_input_timer_on{false};
 
 esp_err_t set_radar_supply_locked(bool on);
 
@@ -306,7 +332,7 @@ void stop_loads_on_restart()
     esp_restart();
 }
 
-void watch_input_once(int64_t now_us)
+void watch_input_once(const std::optional<InputReading> &reading, int64_t now_us)
 {
     if (g_input_cali == nullptr) {
         if (g_cut_off_requested) {
@@ -317,14 +343,13 @@ void watch_input_once(int64_t now_us)
     if (g_input_window_restart.exchange(false)) {
         g_input_watch = InputWatch{};
     }
-    const auto mv = read_input_mv();
-    const auto mean = g_input_watch.feed(mv, now_us);
+    const auto mean = g_input_watch.feed(reading ? std::optional<int>(reading->mean_mv) : std::nullopt, now_us);
     if (mean) {
         g_input_mean_ma = *mean;
     }
     portENTER_CRITICAL(&g_cc_lock);
-    if (mv) {
-        g_input.interval.add(input_ma(*mv));
+    if (reading) {
+        g_input.interval.add(reading->range);
     }
     if (mean) {
         g_input.highest_mean_ma = std::max(g_input.highest_mean_ma.value_or(0), *mean);
@@ -350,13 +375,12 @@ void watch_input_once(int64_t now_us)
 }
 
 // A suspended host can stop sending frames. Remember any host seen since reset.
-void watch_source_once()
+void watch_source_once(const CcPoll &poll)
 {
     if (usb_serial_jtag_is_connected()) {
         g_host_seen = true;
     }
     const bool wifi = g_wifi_started.load();
-    const auto poll = read_cc();
     const auto reading = poll.reading();
     // Admission, the recovery window and withdrawal all use the settled class (source_current.h):
     // a charger's messages can spoil single readings.
@@ -380,46 +404,24 @@ void watch_source_once()
     portEXIT_CRITICAL(&g_cc_lock);
 }
 
+// Woken by the ADC once per frame, every 10 ms. Frames that queued up while the processor stood still are
+// real readings 10 ms apart, so each counts.
 void source_task(void *)
 {
+    (void)read_adc();  // the first frame after the start may hold conversions from before it had settled
     for (;;) {
-        // Woken every millisecond by input_timer(), or without it every tick. One task reads both
-        // channels: the ADC driver refuses a reading while another is running, and a refused CC reading
-        // would count against the supply.
-        (void)ulTaskNotifyTake(pdTRUE, kSourcePeriod);
-        // Do not count a burst of catch-up polls as independent samples after a stall.
-        if (esp_timer_get_time() - g_last_poll_us >= (g_input_timer_on ? kSourcePollUs : kSourcePollByTickUs)) {
-            watch_source_once();
+        const auto frame = read_adc();
+        // Without readings the supply is unknown, and the third time in a row revokes the grant.
+        watch_source_once(frame ? cc_poll(*frame) : CcPoll{});
+        watch_input_once(frame ? input_reading(*frame) : std::nullopt, esp_timer_get_time());
+        if (!frame) {
+            // DMA stops for good if its buffers were ever all full. The delay lets other tasks run even if
+            // the ADC does not start again.
+            (void)adc_continuous_stop(g_adc);
+            (void)adc_continuous_start(g_adc);
+            vTaskDelay(1);
         }
-        watch_input_once(esp_timer_get_time());
     }
-}
-
-// From the timer interrupt, so that no busy task can delay the wakes that the CC polls depend on. It also
-// runs while the flash is being written: only code in internal RAM.
-void IRAM_ATTR input_timer(void *source_task_handle)
-{
-    BaseType_t yield = pdFALSE;
-    vTaskNotifyGiveFromISR(static_cast<TaskHandle_t>(source_task_handle), &yield);
-    if (yield != pdFALSE) {
-        esp_timer_isr_dispatch_need_yield();
-    }
-}
-
-// Without it the current is still read with every CC poll, which is enough for the cut-off.
-esp_err_t start_input_timer(TaskHandle_t source_task_handle)
-{
-    esp_timer_create_args_t args{};
-    args.callback = input_timer;
-    args.arg = source_task_handle;
-    args.dispatch_method = ESP_TIMER_ISR;
-    args.name = "input_current";
-    args.skip_unhandled_events = true;
-    esp_timer_handle_t timer = nullptr;
-    ESP_RETURN_ON_ERROR(esp_timer_create(&args, &timer), kTag, "input current timer");
-    ESP_RETURN_ON_ERROR(esp_timer_start_periodic(timer, kInputPeriodUs), kTag, "input current timer");
-    g_input_timer_on = true;
-    return ESP_OK;
 }
 
 // Resets of the processor alone. A crash says nothing about the supply: treated as a new power-on, it
@@ -468,21 +470,16 @@ void start_source_watch()
     // Off with the pull-down from the board ID: through R22 it would lower the current reading and
     // raise U15's own limit.
     const bool id_released = release_pins(kBoardIdPin, kBoardIdPin) == ESP_OK;
-    const bool cc_ready = setup_cc_adc() == ESP_OK;
-    if (!id_released || !cc_ready || setup_input_adc() != ESP_OK) {
-        // The unit still runs: U15's own 2 A limit does not need the processor.
+    const bool adc_ready = setup_adc() == ESP_OK;
+    if (!id_released) {
         g_input_cali = nullptr;
         ESP_LOGE(kTag, "input current reading unavailable");
     }
     // The stack covers the flash write and the log lines of a cut-off.
-    TaskHandle_t source = nullptr;
-    if (!cc_ready ||
-        xTaskCreate(source_task, "usb_source", 5120, nullptr, configMAX_PRIORITIES - 2, &source) != pdPASS) {
+    if (!adc_ready ||
+        xTaskCreate(source_task, "usb_source", 5120, nullptr, configMAX_PRIORITIES - 2, nullptr) != pdPASS) {
         ESP_LOGE(kTag, "USB source monitor unavailable, staying in programming mode");
         return;
-    }
-    if (g_input_cali != nullptr && start_input_timer(source) != ESP_OK) {
-        ESP_LOGE(kTag, "input current read every 10 ms only: short spikes are missed");
     }
 }
 
