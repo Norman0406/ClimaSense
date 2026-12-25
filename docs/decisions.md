@@ -2,6 +2,19 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 order remarks without a PDF on 25 December 2026
+
+Norman: "we are not going to submit a PDF. Our order remarks need to fit in the field". Replaces the
+[decision of the same day](#rev-20-order-remarks-shortened-instructions-in-a-pdf-on-25-december-2026).
+
+- **Decision:** the order is the three order files, a PCB remark of at most 200 characters and an assembly remark of at most 500. No other file.
+- **Where the rest went:** into the message for the order chat, and into the list Norman goes through on the production file and the placement picture.
+  [What the remarks no longer say](hardware/ordering.md#assembly-options).
+- **New in the remarks:** stencil openings of all U parts, both connectors, the LED (D1) and the diode D6 exactly as drawn, no air on the CO₂ sensor (U6) and the microphone (U11), the notch stays open, parts near edges are intended.
+- **Check:** `hardware/rev-2.0/tools/check_order_remarks.py` stops if a remark is too long or the PCB remark names other tab stretches than the page. The generator of the PDF is gone.
+- **Risk left:** heating rates, nozzle forces and the unplated hole under the microphone now stand only in the message (point 7), which JLCPCB reads after the order. Nothing is approved before it has answered. Single mask openings show in the production file.
+- **Revisit if:** the form's limits change, or JLCPCB refuses a point.
+
 ## Rev 2.0 USB test pad away from the socket's legs on 25 December 2026
 
 Norman: "Could we move the test pad further away?" and, after a [to-scale picture](images/rev-2.0/tp1-move.png), "yes, put the test pad move on the real board".
@@ -117,6 +130,8 @@ Answers the question of the [pre-order check](hardware/rev-2.0-preorder-check-20
 - **Revisit if:** the chip runs more than 15 °C above the room, P4b reads below 0.3 kΩ, a unit does not come back after a warm restart or restarts for no known reason, or D6 is replaced.
 
 ## Rev 2.0 order remarks shortened, instructions in a PDF, on 25 December 2026
+
+**Replaced on the same evening:** [no PDF goes with the order](#rev-20-order-remarks-without-a-pdf-on-25-december-2026).
 
 Engineering decision of the [pre-order check](hardware/rev-2.0-preorder-check-2026-12-24.md) (F289, F290, F311). Replaces the long remarks of 12 to 24 December.
 
