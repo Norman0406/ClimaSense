@@ -2,6 +2,17 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 order remarks shortened, instructions in a PDF, on 25 December 2026
+
+Engineering decision of the [pre-order check](hardware/rev-2.0-preorder-check-2026-12-24.md) (F289, F290, F311). Replaces the long remarks of 12 to 24 December.
+
+- **Decision:** JLCPCB gets two short remarks that fit its form, and a two-page PDF with every instruction, attached to the assembly remark. The PCB remark itself names the stretches in which a tab may stand. `hardware/rev-2.0/tools/gen_order_notes.py` writes the PDF from the board, the placement file and the
+  list of tab stretches in [`ordering.md`](hardware/ordering.md#revision-20), and stops if a remark is too long or names other stretches.
+- **Reason and evidence:** the program of JLCPCB's order page takes 200 characters as PCB remark and 500 as assembly remark ([record](../preorder/2026-12-24/evidence/jlc-order-page/README.md)). Ours had 2,399 and 4,229.
+  Drawing the rails into the Gerber files instead would have changed the reviewed files.
+- **Risk left:** JLCPCB has not promised to follow a PDF. Its answer in the order chat, the production file and the placement preview show it before anything is made; without a clear answer nothing is approved.
+- **Revisit if:** the form takes no PDF, JLCPCB refuses a point, or the form's limits change.
+
 ## Rev 2.0 load R54, built and taken out again on 24 December 2026
 
 One resistor from +3V3 to ground against the leakage of a hot [bypass diode D6](#rev-20-bypass-diode-pmeg3020ep-on-24-december-2026). Norman approved it, saw it built, and
@@ -93,7 +104,7 @@ The frozen order files of 23 December still carry PMEG3050EP, with the rules of 
 
 - **Decision:** D6 becomes Nexperia PMEG3020EP (C513108), same land, same direction. A closed warm unit still cools down
   before a restart until it has passed the heat check and Norman has accepted the risk left
-  (item 6 of the [list](hardware/rev-2.0-bring-up.md#before-unattended-use)). **Not an accepted risk yet:** the next pre-order check asks Norman.
+  (item 6 of the [list](hardware/rev-2.0-bring-up.md#before-unattended-use)). **Not an accepted risk yet:** the [check of 24 December](hardware/rev-2.0-preorder-check-2026-12-24.md) asks Norman; no answer yet.
 - **Reason and evidence:** by its typical curves it leaks about two fifths of the old part when warm. In a hot start the
   3.3 V rail passes 3.6 V at about 67 °C at D6 instead of 54 °C with three times the typical leakage, and at 49 instead of
   37 °C with ten times. The price is 26 mV more output above input at switch-off: 286 mV at 0 °C, 326 mV with 40 mV added,

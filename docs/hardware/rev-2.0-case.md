@@ -1,5 +1,7 @@
 # Case for revision 2.0
 
+**Read first:** a few places on this page still need the [corrections of 25 December](rev-2.0-preorder-check-2026-12-24.md#corrections-to-the-instructions). Where they differ, the corrections count.
+
 The [revision 1.0 case](rev-1.0-case.md), printed on 2026-12-04, carried over to the 2.0 board on 2026-12-04: the same shells, sensor chamber, vents, screws, hooks and keyholes, with what its first print taught, and the [case concept](rev-2.0.md#case-concept) for what the 2.0 board adds (the panel, the side-push buttons, the LED in the corner). **Not printed: no 2.0 board exists yet**, so nothing here has been tried against real parts. The panel's frame height is still open (review, finding 4); the case follows `FRAME_HEIGHT` in `gen_pcb.py`, 4.75 mm.
 
 **Stretched for the radar on 2026-12-09** (["Radar"](#radar) below): the board is 127 mm long instead of 103, with the radar module J6 between the panel and the sensor chamber, and the case grows with it. The slot, the island, H3 and H4, the partition and everything of the sensor chamber lie 24 mm further right. **The island's x values in the sections below that describe its history (hood, wedge, microphone, island rests, the reviews) are those of the 103 mm board: add 24 mm for today's board.** `gen_case.py` carries today's.

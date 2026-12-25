@@ -1,62 +1,51 @@
 # ClimaSense hardware status
 
-**Rev 2.0 · Board changed since its clearance · Not cleared for order · Not ordered**
+**Rev 2.0 · Ready to prepare order · Not ordered**
 
-**24 December, evening - Optional improvements on the board.** Norman asked for everything
-simple, cheap or cosmetic from the check's list, board only.
-[Report](rev-2.0-review-fix-2026-12-24.md) ·
-[decisions](../decisions.md#rev-20-board-changes-after-the-pre-order-check-on-24-december-2026)
-
-- **The board and `hardware/rev-2.0/fab/` on `main` are not cleared.** They need a new
-  pre-order check before anything is ordered from them. Until then the frozen set below, from
-  before these changes, is the last cleared one.
-- **The frozen set may not be orderable as it stands.** It names C1855726 for U1. JLCPCB showed 0 in
-  stock at 16:59 and 255 at 17:46, which is 3,613 fewer than it had promised to advance orders.
-- **What changed:** D6 leaks less when warm, U1 has a new number, four input capacitors are of TDK's crack-resistant
-  type as far as search results show, three small resistors, one capacitor and two test pads were added, and 15 parts
-  moved, most of them closer to the pins they serve. 148 parts and 56 parts list lines instead of 142 and 55.
-- **Not on the board:** R54, a resistor against D6's leakage in a hot start. It was built and taken out again the same evening on Norman's decision,
-  because it would have warmed the humidity sensor all the time ([decision](../decisions.md#rev-20-load-r54-built-and-taken-out-again-on-24-december-2026)).
-  A warm closed unit still has to cool down before it is plugged in.
-- **On order day look at these first:** U6 (191 in stock), SW1 and SW2 (210) and U5 (3,575). JLCPCB's page showed
-  nothing left of them after advance orders ([list](ordering.md#revision-20)).
-- **Recommended next:** a full new pre-order check of the board on `main`, then the order. That check asks Norman
-  [one question](rev-2.0-review-fix-2026-12-24.md#questions-for-the-next-pre-order-check): the risk D6 still leaves. The two sentences for the assembly remark were
-  approved and added the same evening.
-- The case program did not run on the new board, and its list of low parts is out of date. By separate
-  calculation every moved part clears the committed case.
-
-**24 December, morning - Pre-order check finished: the last cleared set.** Its status then was "Ready to prepare
-order", for commit `366d497` only. Five PCBs, two assembled, as supervised prototypes. [Report](rev-2.0-preorder-check-2026-12-23.md) ·
-[evidence](rev-2.0-preorder-evidence-2026-12-23.md) ·
+**25 December - Pre-order check finished.** For commit `5cc073e` only: five PCBs, two assembled, as
+supervised prototypes. [Report](rev-2.0-preorder-check-2026-12-24.md) ·
+[evidence](rev-2.0-preorder-evidence-2026-12-24.md) ·
 [order steps](ordering.md#revision-20)
 
-- **Frozen set:** commit `366d497f97480d55f29e5cefa8420926b5e57ec7`, files in
-  `preorder/2026-12-23/order/` of this repository:
+- **Frozen set:** commit `5cc073ee5f694cf27195cc1f164b2fde08414c78`, files in
+  `preorder/2026-12-24/order/` of this repository, with both remarks as text files:
 
   | File | SHA-256 |
   |---|---|
-  | `climasense-2.0-gerbers.zip` | `3d76385446b8e71fc44fc69b669073b2be7679a2afd9380157ef2ebe842dad47` |
-  | `climasense-2.0-bom.csv` | `e453c2535804b05ff09c7a13af9b53353badb6da366d30c793e242a7ef3ae78b` |
-  | `climasense-2.0-cpl.csv` | `02ffc2b36b7e9c30f31d21c29b57b8c4bfcc143239330a883a79dff8bd1d82e5` |
+  | `climasense-2.0-gerbers.zip` | `d6970437f93cfc039c0336feb242804086c7da5ee3bd46e647f39e80914833bd` |
+  | `climasense-2.0-bom.csv` | `373ac6c1fd517dd4af8b2f76e47940c161dde623cd3d6e53d45b9b4ed0353d69` |
+  | `climasense-2.0-cpl.csv` | `492ce8cb245ba2e84cc25066220be1b61bf4aade456ce5811cfad6c35b179ba6` |
+  | `climasense-2.0-order-notes.pdf` | `77831aed872e366028506aeda9b1f6c737ac9e427ffc9f93b375bf26c81a51e4` |
 
 - **Not included:** ordering, payment, power on any board, unattended use.
-- **No decision is needed before the order.** Norman's decisions of 22 December
-  still hold: R14 stays at the reference value, units run
-  [supervised until tested](../decisions.md#rev-20-heat-from-supply-faults-on-22-december-2026),
-  C24 is 1 µF.
-- **Know before paying for this set:** its bypass diode (D6, PMEG3050EP) can cost the processor module of one or
-  both units if a warm closed unit restarts. A closed unit cools down before it is
-  plugged in again. Swapping D6 later is hand work on both boards
-  ([decision](../decisions.md#rev-20-bypass-diode-kept-for-the-prototypes-on-24-december-2026)).
-- **On order day:** the [table for the order](rev-2.0-preorder-check-2026-12-23.md#for-norman-at-the-order).
-  All 55 lines were in stock on 23 December, U1 lowest with 27. A day later U1 was not, see above.
-- **Before unattended use:** the [list in the bring-up page](rev-2.0-bring-up.md#before-unattended-use),
-  with Norman's decision on D6. The heat test may well fail; then
-  unattended use needs a new revision.
-- **Firmware next**, each its own task: source detection by three readings, gas
-  sensor cutoff, display supply check. Without the first one many 3 A USB-C
-  chargers may not work.
+- **New since 23 December:** the board changes of 24 December are now checked. The two order remarks were far too
+  long for JLCPCB's form; they are short now, and a two-page PDF carries the instructions
+  ([decision](../decisions.md#rev-20-order-remarks-shortened-instructions-in-a-pdf-on-25-december-2026)).
+- **One open question for Norman, not due at the order:** does Norman accept, for the supervised tests, that a
+  short power cut can cost a closed unit its module ([report](rev-2.0-preorder-check-2026-12-24.md))? Until the answer a closed unit
+  runs only from a socket that stays off after a power cut, or stays open on the bench.
+- **Before the boards arrive:** the [corrections to the instructions](rev-2.0-preorder-check-2026-12-24.md#corrections-to-the-instructions)
+  have to be put into the pages.
+- **On order day:** the [table for the order](rev-2.0-preorder-check-2026-12-24.md#for-norman-at-the-order). Look at U6, SW1,
+  SW2 and U5 first: on 24 December advance orders of others claimed all of JLCPCB's stock.
+- **Before unattended use:** the [list in the bring-up page](rev-2.0-bring-up.md#before-unattended-use). The heat test may
+  well fail; then unattended use needs a new revision.
+- **Firmware next**, each its own task, in the [order the report gives](rev-2.0-preorder-check-2026-12-24.md#firmware-work): source
+  detection by three readings before the first charger test, weakest drive on the sensor bus before the first flash.
+- The case program could not run. The case was checked against the board by the reviewers instead.
+
+**24 December, evening - Optional improvements on the board.** Norman asked for everything simple, cheap or cosmetic from
+the check's list, board only. [Report](rev-2.0-review-fix-2026-12-24.md) ·
+[decisions](../decisions.md#rev-20-board-changes-after-the-pre-order-check-on-24-december-2026). D6 leaks less when warm, U1 has a new
+number, four input capacitors are of TDK's crack-resistant type as far as search results show, three small resistors, one capacitor
+and two test pads were added, and 15 parts moved. R54, a resistor against D6's leakage, was built and taken out again the same evening
+([decision](../decisions.md#rev-20-load-r54-built-and-taken-out-again-on-24-december-2026)). This is the board cleared above.
+
+**24 December, morning - Earlier frozen set, superseded: do not order from it.** Commit
+`366d497f97480d55f29e5cefa8420926b5e57ec7`, files in `preorder/2026-12-23/order/`, hashes in the
+[report of that check](rev-2.0-preorder-check-2026-12-23.md#technical-evidence)
+([evidence](rev-2.0-preorder-evidence-2026-12-23.md)). It names a U1 (C1855726) that JLCPCB can hardly supply and the diode with
+the larger leakage.
 
 Everything below is history. Its holds and open points were settled or carried
 over by this report.
@@ -65,7 +54,7 @@ over by this report.
 get solder from our own paste layer; the hand-soldering step is dropped
 ([decision](../decisions.md#rev-20-usb-socket-stencil-openings-on-23-december-2026),
 [results](rev-2.0-system.md#blind-land-recheck--23-december-2026)). Copper, holes,
-mask, silkscreen and placement did not change. These are the files frozen above.
+mask, silkscreen and placement did not change. These are the files frozen on 23 December, since replaced.
 
 **22 December - Earlier frozen set, superseded: do not order from it.** Commit
 `50e761d298354ce2cb11dad841ca9596e3de9cae`, files in

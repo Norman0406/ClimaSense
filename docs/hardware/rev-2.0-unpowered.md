@@ -1,5 +1,7 @@
 # Rev 2.0 · Check both assemblies before power
 
+**Read first:** a few places on this page still need the [corrections of 25 December](rev-2.0-preorder-check-2026-12-24.md#corrections-to-the-instructions). Where they differ, the corrections count. The same goes for the reading sheet.
+
 **Do not connect power.** This is a cold inspection for the two assembled prototypes.
 It can find some assembly faults before they damage other parts. A clean sheet
 does not qualify startup, prove a hidden joint or authorize a powered test.

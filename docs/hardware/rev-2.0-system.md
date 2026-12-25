@@ -1,7 +1,10 @@
 # Rev 2.0 system limits and digital interface audit
 
-**Ready to prepare order · 22 December 2026.** The [current pre-order check](rev-2.0-preorder-check-2026-12-19.md)
-and its [evidence](rev-2.0-preorder-evidence-2026-12-19.md) cover `50e761d`. Its new results that no table below has yet:
+**Ready to prepare order · 25 December 2026.** The [current pre-order check](rev-2.0-preorder-check-2026-12-24.md)
+and its [evidence](rev-2.0-preorder-evidence-2026-12-24.md) cover `5cc073e`. Its new facts are in
+[a section of their own](#pre-order-check--24-december-2026).
+
+Results of the [check of 19 December](rev-2.0-preorder-check-2026-12-19.md) (`50e761d`) that no table below has yet:
 
 - Power Delivery messages of a 3 A charger can pull the sense node (C32) to 488 to 746 mV over the calculated corners, against the 630 mV limit of the 3 A window. The firmware acts on one 10 ms reading ([charger test](rev-2.0-bring-up.md#board-1-step-by-step)).
 - The supply of the humidity sensor (U5) can change at 16 to 24 V/ms under the CO₂ sensor's pulses and 24 to 29 V/ms at turn-on, typical estimates, against Sensirion's 20 V/ms.
@@ -3136,6 +3139,96 @@ What changed and why is in the [report](rev-2.0-review-fix-2026-12-24.md) and th
 | U11, paste ring | ST AN4211 rev. 4 pp. 3, 8, 9 | Ring gaps of 0.25 and 0.30 mm in ST's own examples | Our 0.34 mm gaps are usual. The paste stays; its volume equals the maker's pattern printed 0.075 mm thick (InvenSense AN-1068, seen as a search extract only) |
 
 **Gaps after the move, in mm.** To the bottom edge: C42 5.9, C46 3.7, C45 and C47 1.9, R45 3.8, R46 1.8. To the socket's shell lands: C42 0.91, C46 1.25. Between C42 and C46 1.00. Each pair still has parallel axes, so one bend can load both of a pair; the [no-tab stretch](ordering.md) stays.
+
+### Pre-order check · 24 December 2026
+
+Facts read by the reviewers of the [pre-order check](rev-2.0-preorder-check-2026-12-24.md) that are new here, differ from an entry above, or were found missing. The other values they read agree with the entries above (about 190). `F2..` and `F3..` are its [findings](../../preorder/2026-12-24/findings/FINDINGS.md). "Gap" means that the maker states nothing. Values are at 25 °C where no range is given. Read or calculated, nothing measured on a board. No board change.
+
+**Power**
+
+| Part | Source | Fact | Consequence |
+|---|---|---|---|
+| U15 TPS259474L, ratings | SLVSFC9C, ratings and recommended conditions | IN 2.7 to 23 V recommended; minimum the higher of −15 V and OUT − 21 V. PG and PGTH at most 5 V recommended. ILIM resistor 549 to 6,650 Ω. Moisture level 2, 260 °C | None broken |
+| U15, protection | §6.5, §6.6 | Supply lockout 2.44 to 2.64 V rising, 2.35 to 2.55 V falling. Quiescent current 428 µA typical, 610 µA at most. 28.2 mΩ typical. Fast trip at about twice the limit, 500 ns typical. The A variant retries after 110 ms. ITIMER 1.2 / 1.8 / 2.5 µA and 1.286 / 1.51 / 1.741 V | Spread of the open-timer delay (F248) |
+| U15, gaps | same | The current limit is guaranteed at 12 V only, 5 V is a typical curve. No capacitance of the open ITIMER pin. No bound for the peak in a hard short before the breaker acts | F248, F272, F274: judged by calculation |
+| U2 TPS62932, limits | SLUSEA4D §8.1, §8.5 | VIN 32 V absolute; EN 6 V absolute, 5.5 V recommended. Lockout 3.4 to 3.8 V rising, 3.1 to 3.5 V falling. Switch limits 2.8 / 3.4 / 4.0 A high side, 2.0 / 2.5 / 3.0 A low side. Shortest pulse 70 ns. FB at most 0.15 µA | Fault current on +3V3 (F271) |
+| U2, light load | same | The low side turns off at zero current, so U2 cannot pull its output down | D6's leakage must go into the load and the divider (F212) |
+| U2, gaps | same; Table 10-2 | Smallest coil peak 0.53 A typical, no limits. Output capacitance at least 10 µF effective, no maximum | Ripple at light load has no bound (F280) |
+| L1 XAL4020-222 | Coilcraft Doc 806 | 35.2 mΩ typical. Moisture level 1, three passes at 260 °C | None |
+| L2 SWPA4030S470MT | Sunlord p. 8 | Own resonance at 8.4 MHz or more. Saturation 1.00 A, heating 0.80 A typical | None |
+| U3 SGM2210 | REV. B.2 pp. 2 to 6 | Input 2.5 to 20 V. Drop at 300 mA 240 typical, 280 at most, 380 mV over temperature. Switches off at 155 °C, but its highest rated junction is 150 °C. **Gap:** the start-up ramp exists as one typical plot only (13 to 22 V/ms by estimate) | A short that lasts can age it (F306). U5's 20 V/ms cannot be shown to be met (F250) |
+| U13, U14 TPS25200 | SLVSCJ0F §5 | IN −0.3 to 20 V absolute, 2.5 to 6.5 V recommended; OUT and EN 7 V. Lockout 2.35 to 2.45 V. Output clamp 5.25 to 5.55 V, own cut-off 6.8 to 8.45 V. 90 mΩ at most to 85 °C, 99 mΩ to 125 °C. Output discharge 480 to 625 Ω. Thermal limit from 135 °C, 66.5 °C/W | U15 may pass 6.59 V, 0.09 V above U13's recommendation, for a faulty source only |
+| U16 TLV803EA30 | SLVSES2J pp. 8, 9 | Trips at 3.018 to 3.142 V, releases at 3.189 V at most (−40 to 125 °C). **Gap:** the shortest dip it ignores is typical only (10 µs). TLV803EA29 would trip at 2.871 to 2.989 V, below the module's 3.0 V | About 50 mV to the lowest output (F208). The 2.9 V part is no way out |
+| D6 PMEG3020EP | Nexperia, 1 January 2023, Table 7, Fig. 5 | Forward 250 mV typical and 280 at most at 0.5 A, 310 and 360 mV at 2 A. Reverse at 1.4 to 1.7 V, read from the figure: about 0.1 mA at 25 °C, 5.5 mA at 85 °C, 45 mA at 125 °C, typical. 200 K/W at most. The mask opening is drawn, not printed (0.10 mm a side by measuring) | F212 |
+| D2 to D5 MBR0530 | onsemi Rev. 9 p. 2 | 0.5 A average, 5.5 A surge, 130 µA at most at 30 V, junction 125 °C. **Gap:** no forward voltage at tens of ampere for nanoseconds | The clamp at U15's output during a hard short is not proven (F272) |
+| R45, R46 CRCW0805-HP | Vishay 20043, 17 March 2026, pp. 1, 5 | 1.5 W only with the terminals at 105 °C or less, 0.5 W otherwise. One pulse about 300 to 450 W for 1 µs, 0.6 W for 1 s (chart) | A shorted capacitor pair overloads them; both capacitors of a pair must fail first (F269) |
+| R19 CRCW08052R20 | same | One pulse about 7 W for 10 ms, 2.5 W for 0.1 s, 0.9 W for 1 s (chart) | Time limit if Q1 ever stays on (F254) |
+| F1 MF-FSMF010X | Bourns rev. K | Holds 0.13 A at −40 °C and 0.11 A at 0 °C. Reflow peak 260 °C for 20 to 40 s. **Gap:** surface temperature when tripped | None |
+| Ceramic capacitors | Samsung part pages, typical, 1 kHz | Loss under direct voltage: CL21A226 33 % at 3.3 V, 51 % at 5 V. CL10A106 35 and 53 %. CL21A475KA 17 and 32 %. CL05A105 28 % at 3.3 V. CL05B104 4 and 10 %. CL10A105 5 / 18 / 34 / 79 / 85 % at 1.8 / 3.3 / 5 / 15 / 20 V. CL21A475KB 84 % at 20 V | Used in the budgets (F249, F300) |
+| C42, C45 to C47 C2012X7R1H475KT0A0S | TDK catalogue, May 2025, p. 35 | 1.25 ± 0.2 mm thick. **Gap:** no curve under direct voltage, and this suffix is in no maker's list | F219 |
+
+**Sensors, sound and light**
+
+| Part | Source | Fact | Consequence |
+|---|---|---|---|
+| U5 SHT45, soldering | Sensirion SHTxx handling V9 | Moisture level 1, three passes, 260 °C, at most 150 s above 220 °C, 6 °C/s down. Reads 1 to 2 % low after soldering; 100 to 105 °C restores it | Looser than U6. Judge humidity after some days (F301) |
+| U5 to U8, pins without supply | SHT4x V7.3 Table 6, SCD4x v1.7, SGP41 v1.0 Table 4, DS004-13 §4.2, Vishay 80007 | Latch-up 100 mA (U5, U7). U6 SDA and SCL −280 to 100 mA, at most VDD + 0.3 V. U8: a pin held high without VDDIO "can permanently damage". **Gap:** no limit for U12's bus pins, none for U8 below −0.3 V | The bus pull-ups sit on the switched sensor supply, so nothing holds the lines high (F267). Undershoot: F302 |
+| U5, U7, U11 | sheets and handling guides | **Gap:** no stencil thickness | Paste judged by area ratio and volume |
+| U6 SCD41 | SCD4x v1.7 §3.11.5 | One-shot intervals under 5 min shorten the self-calibration's life | The firmware keeps it off below 300 s |
+| U6, storage and soldering | same, pp. 4, 26, 29 | Stored at 10 to 50 °C, short-term −40 to 70 °C. Moisture level 1 only since v1.7; older copies say level 3 with a baking table. Full accuracy at the latest five days after soldering | No drying above 70 °C (F332); CO₂ judged after the wait (F301) |
+| U6, supply | same, Table 4 | **Gap:** no edge time of the current pulse, no value for the supply capacitor | F250, F251 stay estimates |
+| U7 SGP41 | v1.0 §2.6, Tables 4, 5; SGPxx handling v1.2 | 3.6 V absolute, −10 to 50 °C recommended. No bright light. Listed housing materials: PTFE, PC, ABS, FR-4, Viton; PETG is not among them. **Gap:** no pause between two conditioning runs, no total limit | F266, F268. Nothing known against PETG, but it is not confirmed |
+| U8 BMP581 | DS004-13 Tables 1, 6, §5.1; BST-BMP5xy-HS000-00 pp. 11 to 15 | VDD 4.3 V absolute. ±30 Pa absolute, ±6 Pa relative, typical. Lid at least 0.1 mm clear. Away from board edges, anchors and push buttons. An I3C broadcast to 0x7E switches I²C off. The offset from soldering goes back in about 24 h | A bus scan must leave 0x7E out. F308, F310 |
+| U11 ICS-43434 | DS-000069 v1.2 Tables 2, 3, 5, 6, pp. 12, 16 to 18 | **Differs:** inputs at most VDD + 0.3 V **or 3.63 V**, whichever is lower. Clock at most 3.3 MHz, edges at most 25 ns. 490 µA typical, 550 at most. Noise −90 dBFS (A). Peak 260 +0 / −5 °C for 20 to 30 s, 3 °C/s down. **Gap:** clocks without supply "not recommended", no time or current; no moisture level, no front volume | F295: an open supply joint is seen on the X-ray |
+| U12 VEML6031X00 | Vishay 80007 rev. 1.4 pp. 2, 6, 14; 80201 p. 2 | 260 °C for 30 s. Drying on the reel 192 h at 40 °C. 100 nF close to VDD. The application note's text says pin 4 for VDD, its figure and the sheet pin 6 | F214. Pin 6 is right |
+| D1 19-337 | Everlight DSE-0002657 rev. 6 pp. 2 to 8; rev. 2 | Red 1.7 to 2.4 V, green and blue 2.7 to 3.8 V at 20 mA, reverse 5 V. Two passes, 10 s at 260 °C, one year out of the bag. Green and blue 150 V HBM (rev. 2). **Differs:** rev. 6 numbers the cathodes 2, 4, 6, rev. 2 and our footprint 1, 2, 3; the places are the same. **Gap:** no typical forward voltage | Green or blue can stay dim (F232). Numbering: F239 |
+
+**Display, radar, module**
+
+| Part | Source | Fact | Consequence |
+|---|---|---|---|
+| Panel GDEY0213B74 | specification 2021-03-17 pp. 7 to 15, 37 | Fast refresh 1.5 s (full 3 s, partial 0.42 s). Never interrupt while BUSY is high. SDA works both ways. Tail 14.30 ± 0.30 mm long, 0.30 ± 0.03 mm thick. **Gap:** no shortest refresh interval, no longest time with high voltage on, no bend radius | F277, F281, F296. J5 allows 0.30 ± 0.02 mm (F222) |
+| Controller SSD1680 | rev. 0.14 (older than the indexed 1.4) pp. 9 to 41, Table 13-1; rev. 1.4 pp. 5 to 7, 41 | Source ±14.8 to 15.2 V, VCOM −2.2 to −1.8 V. Q1 at most 1.3 V threshold and 2.1 Ω at 2.5 V. Commands 0xF7 and 0xFF end with the high voltage off. Write clock at most 20 MHz. Rev. 0.14 asks for X7R with 0.25 µF left at 18 V at VCOM, rev. 1.4 for 0.47 or 1 µF, X5R or X7R. **Gap:** no maximum for VGH, VGL and the gate output, nothing on a missing feedback or on RES# during a boost | The panel's own circuit is followed. An open D2 cannot be calculated: two diode readings before the panel is connected (F254) |
+| Q1 SI1308EDL | Vishay 63399 rev. C | 0.144 Ω at 4.5 V, 1.4 nC, 1.5 A | None |
+| J5 | Kinghelm 8.01A0-C rev. L | 12.50 ± 0.05 mm wide, 0.15 ± 0.03 mm contacts, −40 to 85 °C. **Gap:** no soldering limit, no stencil thickness | F222, F294 |
+| LD2412 | Hi-Link V1.01 pp. 9, 15 to 17 | −40 to 85 °C. Cover half a wavelength thick or thinner than an eighth: 0.98 mm at a permittivity of 2.5, 0.89 mm at 3.0. **Gap:** supply tolerance, input levels, PETG | Our 0.9 mm is at that limit (F283) |
+| LD2410S | Hi-Link V1.2 pp. 3, 4, 26, 27 | **Differs:** a peak is stated after all. The current meter in the picture on page 4 shows **118.5 mA** at most at 3.34 V, 45 to 446 µA average. "No obvious spectral peak within 100 kHz" on the supply, no amplitude. ESD protection left to the user | U14 gives at least 325 mA. U2's light-load pulses lie at 70 to 155 kHz (F280) |
+| U4 module | v1.4 pp. 16, 26 to 29, 40, 46 | Supply able to give 0.5 A. EN low for at least 50 µs, straps held 3 ms after it. Modem sleep 14 to 38 mA. Erasing a sector takes 70 ms, 500 at most; its flash does not suspend. Too much paste at the centre pad can lift the module. 1 to 5 °C/s down | F202, F206. Vias in Espressif's DXF are 0.25 mm, ours 0.30 (F227) |
+| ESP32-C6 chip | v1.6 pp. 16, 17, 64 to 69; hardware design guidelines | Inputs at most VDD + 0.3 V, 2 pF, pulls 45 kΩ typical only. At most 3.3 V while eFuses are written. IO3 and IO10 have no pull at reset. Antenna feed edge at most 2 mm from the base board's edge. Supply track 25 mil (0.64 mm). **Gap:** edge times per drive strength, I2S set-up and hold | This board's 3.3 V is 3.307 V nominal: write no eFuses on it (F287). F237, F247, F302 |
+
+**USB, case and supplier**
+
+| Subject | Source | Fact | Consequence |
+|---|---|---|---|
+| J1 TYPE-C-31-M-12 | HRO rev. A, notes and side view | Plug in with 0.5 to 2.0 kgf, out with 0.8 to 2.0 kgf. −30 to 80 °C. Legs 0.80 mm wide in front, 1.10 mm at the back. **Gap:** no paste, solder fill or sideways force for the legs | About 50 N calculated against 20 N (F276) |
+| USB-C sensing | Type-C R2.0 Table 4-36; R2.5 pp. 225, 245 | Windows at the sink 0.25 to 0.61, 0.70 to 1.16 and 1.31 to 2.04 V. The 5.1 kΩ may be 10 % off and still tell the currents apart. Sleep current applies to default sources | F258, F262 |
+| USB PD | R3.3 pp. 250, 253 | Supply offers repeat after 100 to 200 ms, up to 50 times | F201 |
+| USB cable and source | Type-C R2.0 pp. 140, 226 | 4.75 to 5.5 V without load, 4.0 to 5.5 V at 3 A at the plug; 500 mV lost in VBUS and 250 mV in GND | U15 starts at 4.47 V at the latest: a weak source with a long cable can fail (F213) |
+| CC lines | IEC 61000-4-2:2008 8.3.2 | Contacts inside a metal shell get no contact discharge | No clamp needed for that test (F270) |
+| U1 TPD2E2U06-Q1 | SLLSEJ9E | Breaks down at 6.5 to 8.5 V, leaks at most 10 nA | None |
+| SW1, SW2 SKRTLBE010 | Alps product specification, 4 December 2018 | 1.6 ± 0.5 N, travel 0.2 +0.2 / −0.1 mm, 100,000 presses | At most 0.40 mm, as above. Case pins: F292 |
+| USB plug and case | Type-C R2.5 Figs. 3-3, 3-12, 3-82 | At least 0.05 mm between shell and housing | F291 |
+| PETG | PolyLite PETG TDS V5.0 | Breaks at 6.8 % in the plane, 1.3 % across the layers | The BOOT tab of a print can break (F292) |
+| JLCPCB, order form | program of the public order page, 25 December 2026 ([record](../../preorder/2026-12-24/evidence/jlc-order-page/README.md)) | PCB remark **200** characters, assembly remark **500**, three files of 10 MB with the assembly remark, no file with the PCB remark | Two short remarks and a two-page PDF (F289) |
+| JLCPCB, panel and marks | mouse-bite guide of 10 November, edge rail help of 9 September, "How to mark on PCB" of 22 May 2026 | A tab at least 5 mm wide, 5 to 8 holes of 0.60 mm, a set every 50 to 60 mm. By default two tooling holes of 1.152 mm on opposite corners of the board. A serial number has three parts: prefix, random unique number (can be removed), running number; more characters print smaller, and the running number is not guaranteed to be without gaps | F318, F319, F322, F325 |
+| JLCPCB, board | capabilities, 24 December 2026 | 18 µm of copper in holes on average. Vias to 0.15 / 0.25 mm. Covered vias: no figure for their distance from an opening | F227, F309 |
+| JLCPCB, stencil and assembly | capabilities, help article of 9 September 2026 | Its engineers adapt openings; parts above 0805 are reduced unless told not to. Paste is about half metal. **Gap:** placement accuracy, time above 217 °C, cooling rate, drying temperature | The remark names eight parts and the 0.10 mm stencil (F205, F276) |
+| Moisture levels | TI addenda | Level 2 at 260 °C: U1, U13, U14, U15, U16. Level 1: U2 | None |
+
+Stock of 24 December is in the [evidence](rev-2.0-preorder-evidence-2026-12-24.md#bill-of-materials).
+
+**Documents read that the index below does not have, or has in another edition**
+
+| Part | Document | Address |
+|---|---|---|
+| SSD1680 | rev. 0.14, June 2019 (older than the indexed 1.4) | [Adafruit copy](https://cdn-learn.adafruit.com/assets/assets/000/097/631/original/SSD1680_Datasheet.pdf) |
+| D1 | rev. 6, 25 November 2016 | [copy](https://static.chipdip.ru/lib/601/DOC012601422.pdf) |
+| D1 | rev. 2, 7 May 2010 | [copy](https://static.mercateo.com/11/6996b3ad28464d939bc17e037ed63c99/pdf/19-337-R6GHBHC-A01-2T_eng_tds.pdf) |
+| LD2410S | V1.2, 31 October 2023 (English) | [copy](https://www.elemon.com.ar/images/industry_news/11-HLK-LD2410S-User-manual-V1.2.pdf) |
+| D6 | LCSC's file for C513108 is another maker's SS12F in some copies. Use Nexperia's own sheet of 1 January 2023, stored by the register's script | - |
+| USB Power Delivery | R3.3 | USB-IF, not stored |
+
+Not found: a BMP581-only handling guide (Bosch's address gives 404; the family guide HS000-00 is used).
 
 ### Right-hand sensor island
 
