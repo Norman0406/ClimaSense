@@ -66,6 +66,8 @@ std::optional<uint32_t> highest_input_current_ma();
 // The limit from the settings; without a call the default. A test limit goes until the next restart.
 void set_input_limit(uint16_t ma);
 void test_input_limit(uint16_t ma);
+// Back to the setting, if a test limit is active: a test must not switch the unit off in an update.
+void end_input_limit_test();
 // Switches the whole unit off at the input switch, within a fraction of a second. Revision 2.0 only.
 void request_cut_off();
 // The last cut-off (state None: there was none).

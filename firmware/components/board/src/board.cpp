@@ -96,6 +96,7 @@ struct InputTotals {
 };
 InputTotals g_input;  // under g_cc_lock
 std::atomic<uint16_t> g_input_limit_ma{kDefaultInputLimitMa};
+std::atomic<uint16_t> g_input_set_limit_ma{kDefaultInputLimitMa};  // the setting, while a test limit is active
 std::atomic<bool> g_input_test_limit{false};
 std::atomic<bool> g_input_window_restart{false};  // a test limit counts ten new seconds
 std::atomic<bool> g_cut_off_requested{false};
@@ -827,7 +828,11 @@ std::optional<uint32_t> highest_input_current_ma()
     return highest;
 }
 
-void set_input_limit(uint16_t ma) { g_input_limit_ma = ma; }
+void set_input_limit(uint16_t ma)
+{
+    g_input_set_limit_ma = ma;
+    g_input_limit_ma = ma;
+}
 
 void test_input_limit(uint16_t ma)
 {
@@ -837,6 +842,15 @@ void test_input_limit(uint16_t ma)
     g_input_window_restart = true;
     g_input_limit_ma = ma;
     ESP_LOGW(kTag, "test: input current limit %u mA until the next restart", static_cast<unsigned>(ma));
+}
+
+void end_input_limit_test()
+{
+    if (g_input_test_limit) {
+        g_input_limit_ma = g_input_set_limit_ma.load();
+        g_input_test_limit = false;
+        ESP_LOGW(kTag, "test limit of the input current ended");
+    }
 }
 
 void request_cut_off()

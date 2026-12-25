@@ -129,7 +129,7 @@ PanelResult Ssd1680::update(uint8_t sequence, uint32_t timeout_ms)
     // sleep holds it high until reset. A stuck-low line must not look like success.
     // kAssertTimeoutMs is a firmware deadline, not a guaranteed controller response time.
     // Allow one extra reset-timeout window for a late BUSY release within
-    // the 20 s startup budget. Never repeat activation or sleep blindly.
+    // the 21 s startup budget. Never repeat activation or sleep blindly.
     bool off = false;
     if (!send(kMasterActivation)) {
         failed_step_ = "activation command not sent";

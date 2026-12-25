@@ -748,7 +748,7 @@ extern "C" void app_main()
                                             esp_app_get_description()->version));
         // The panel driver bounds each attempt. Do not overlap the first boost
         // cycle with charging the sensor and radar rails or starting the radio.
-        // Reset, activation, refresh, late release, supply check and sleep waits allow 20 s in total.
+        // Reset, activation, refresh, late release, supply check and sleep waits allow 21 s in total.
         // This task is not yet under the task watchdog, so 5 s more than its interval as the outer
         // bound for a stalled bus.
         // A display that fails here is given up by its own task; the board starts without it.
@@ -950,6 +950,9 @@ extern "C" void app_main()
             if (const auto request = telemetry::take_led_request()) {
                 handle_led_request(*request, board_known, led_mode);
                 led_mode_shown = false;  // the new mode is set below
+            }
+            if (ota::busy()) {
+                board::end_input_limit_test();
             }
             board::tend_cut_off(net::time_synced(), !portal::is_open() && !ota::busy() && !on_trial);
             if (!settled && !board::loads_held() && now >= settled_at) {
