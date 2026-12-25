@@ -318,8 +318,8 @@ void stop_loads_on_restart()
 
 // Raises IO2 as board/cut_ramp.h describes and leaves it high. From RAM and without interrupts, because a
 // pulse that lasts some microseconds longer would be a jump. The level is latched high already; only the
-// output is switched.
-void IRAM_ATTR raise_board_id_pin(uint32_t cycles_per_us)
+// output is switched. Not inlined: it would follow its caller into flash.
+void NOINLINE_ATTR IRAM_ATTR raise_board_id_pin(uint32_t cycles_per_us)
 {
     constexpr uint32_t kPin = 1U << kBoardIdPin;
     const uint32_t whole = whole_period(cycles_per_us);
@@ -1344,28 +1344,39 @@ bool radar_power_allowed()
            permits_loads(g_mode.load(), g_source.load(), g_host_seen.load(), g_no_radar.load(), true);
 }
 
+namespace {
+
+// With g_radar_mutex held.
+esp_err_t radar_on_locked()
+{
+    if (!radar_power_allowed()) {
+        ESP_LOGW(kTag, "radar 5 V denied by USB power policy");
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (g_sensor_latch.load() != SensorLatch::None) {
+        ESP_LOGW(kTag, "radar 5 V denied: the sensor supply is held off after a fault");
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (g_radar_pause != 0) {
+        g_radar_resume = true;
+        return ESP_OK;
+    }
+    return set_radar_supply_locked(true);
+}
+
+}  // namespace
+
 esp_err_t set_radar_supply(bool on)
 {
     if (g_pins->radar_en == kNoPin) {
         return ESP_ERR_NOT_SUPPORTED;
     }
     std::lock_guard lock(g_radar_mutex);
-    if (!on) {
-        g_radar_resume = false;
+    if (on) {
+        return radar_on_locked();
     }
-    if (on && !radar_power_allowed()) {
-        ESP_LOGW(kTag, "radar 5 V denied by USB power policy");
-        return ESP_ERR_INVALID_STATE;
-    }
-    if (on && g_sensor_latch.load() != SensorLatch::None) {
-        ESP_LOGW(kTag, "radar 5 V denied: the sensor supply is held off after a fault");
-        return ESP_ERR_INVALID_STATE;
-    }
-    if (on && g_radar_pause != 0) {
-        g_radar_resume = true;
-        return ESP_OK;
-    }
-    return set_radar_supply_locked(on);
+    g_radar_resume = false;
+    return set_radar_supply_locked(false);
 }
 
 void pause_radar_supply(RadarPause why, bool pause)
@@ -1373,24 +1384,18 @@ void pause_radar_supply(RadarPause why, bool pause)
     if (g_pins->radar_en == kNoPin) {
         return;
     }
-    bool resume = false;
-    {
-        std::lock_guard lock(g_radar_mutex);
-        const uint8_t before = g_radar_pause;
-        const auto mask = static_cast<uint8_t>(why);
-        const auto after = static_cast<uint8_t>(pause ? before | mask : before & ~mask);
-        g_radar_pause = after;
-        if (before == 0 && after != 0 && g_radar_supply_on) {
-            g_radar_resume = true;
-            if (const esp_err_t err = set_radar_supply_locked(false); err != ESP_OK) {
-                ESP_LOGE(kTag, "radar 5 V not switched off: %s", esp_err_to_name(err));
-            }
-        } else if (before != 0 && after == 0) {
-            resume = std::exchange(g_radar_resume, false);
+    std::lock_guard lock(g_radar_mutex);
+    const uint8_t before = g_radar_pause;
+    const auto mask = static_cast<uint8_t>(why);
+    const auto after = static_cast<uint8_t>(pause ? before | mask : before & ~mask);
+    g_radar_pause = after;
+    if (before == 0 && after != 0 && g_radar_supply_on) {
+        g_radar_resume = true;
+        if (const esp_err_t err = set_radar_supply_locked(false); err != ESP_OK) {
+            ESP_LOGE(kTag, "radar 5 V not switched off: %s", esp_err_to_name(err));
         }
-    }
-    if (resume) {
-        (void)set_radar_supply(true);  // if it is still allowed
+    } else if (before != 0 && after == 0 && std::exchange(g_radar_resume, false)) {
+        (void)radar_on_locked();  // if it is still allowed
     }
 }
 

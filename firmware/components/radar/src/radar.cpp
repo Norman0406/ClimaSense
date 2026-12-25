@@ -120,6 +120,8 @@ void task(void *)
 {
     Search search;
     std::optional<bool> bluetooth_off;
+    int64_t bluetooth_at = 0;  // the next attempt
+    int bluetooth_failures = 0;
     for (;;) {
         pump(100);
         const Module found = g_tracker.module();
@@ -155,12 +157,15 @@ void task(void *)
                                   found == Module::Ld2410s  ? board::RadarFeed::SensorSupply
                                   : found == Module::Ld2412 ? board::RadarFeed::FiveVolts
                                                             : board::RadarFeed::Unknown);
-        if (found == Module::Ld2412 && !bluetooth_off) {
+        if (found == Module::Ld2412 && !bluetooth_off && supplied && now_ms() >= bluetooth_at) {
             ESP_LOGI(kTag, "LD2412 found");
-            bluetooth_off = switch_bluetooth_off();
-            if (*bluetooth_off) {
+            if (switch_bluetooth_off()) {
+                bluetooth_off = true;
                 ESP_LOGI(kTag, "LD2412: Bluetooth switched off, module restarting");
+            } else if (++bluetooth_failures < 2) {
+                bluetooth_at = now_ms() + 10'000;  // its 5 V may just have been paused
             } else {
+                bluetooth_off = false;
                 ESP_LOGW(kTag, "LD2412: Bluetooth not switched off, no answer to the commands");
             }
         }

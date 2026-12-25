@@ -202,6 +202,9 @@ void update_task(void *)
     board::pause_radar_supply(board::RadarPause::Update, true);  // from here on the flash is erased
     int last_reported = 0;
     bool fit_checked = false;
+    constexpr int64_t kNoProgressUs = 60'000'000;
+    int last_read = 0;
+    int64_t progress_at = esp_timer_get_time();
     do {
         err = esp_https_ota_perform(handle);
         // The first pass writes the image's first 1024 bytes: enough to see which boards it is for,
@@ -222,6 +225,13 @@ void update_task(void *)
         }
         const int size = esp_https_ota_get_image_size(handle);
         const int read = esp_https_ota_get_image_len_read(handle);
+        // A server that stays connected and sends nothing counts as "in progress" for ever.
+        if (read != last_read) {
+            last_read = read;
+            progress_at = esp_timer_get_time();
+        } else if (err == ESP_ERR_HTTPS_OTA_IN_PROGRESS && esp_timer_get_time() - progress_at > kNoProgressUs) {
+            err = ESP_ERR_TIMEOUT;
+        }
         if (size > 0) {
             const int percent = static_cast<int>(static_cast<int64_t>(read) * 100 / size);
             if (percent >= last_reported + 10) {

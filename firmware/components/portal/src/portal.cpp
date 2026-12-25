@@ -312,16 +312,20 @@ esp_err_t handle_update(httpd_req_t *req)
         return httpd_resp_sendstr(req, ("Not started: " + upload.error()).c_str());
     }
     std::array<uint8_t, 4096> chunk{};
+    constexpr int kUploadTimeouts = 12;  // in a row, 5 s each (HTTPD_DEFAULT_CONFIG)
+    int timeouts = 0;
     std::size_t remaining = req->content_len;
     while (remaining > 0) {
         const int n = httpd_req_recv(req, reinterpret_cast<char *>(chunk.data()), std::min(remaining, chunk.size()));
-        if (n == HTTPD_SOCK_ERR_TIMEOUT) {
+        // A phone that leaves the Wi-Fi closes nothing: without a limit the update would never end.
+        if (n == HTTPD_SOCK_ERR_TIMEOUT && ++timeouts < kUploadTimeouts) {
             continue;
         }
         if (n <= 0) {
             upload.abort();
             return ESP_FAIL;  // connection gone
         }
+        timeouts = 0;
         if (upload.write(std::span<const uint8_t>(chunk.data(), static_cast<std::size_t>(n))) != ESP_OK) {
             // Read nothing more; the browser gets the reason and the connection is closed.
             httpd_resp_set_status(req, "400 Bad Request");

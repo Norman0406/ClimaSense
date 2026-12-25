@@ -1,6 +1,7 @@
 // What switches supplies off for good on revision 2.0, and what brings them back.
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -422,6 +423,7 @@ struct Corner {
     double c49_f;
     double threshold_v;  // the second one is twice as high
     double timer_us;
+    double extra_us;  // what the instructions add to every pulse
 };
 
 // IO2 with C49, R22 to U15's ILM pin and R42 from there to ground. `on_us`: the pulse of each 20 us.
@@ -469,7 +471,7 @@ Trip slowly(const Corner &corner)
     constexpr uint32_t kCyclesPerUs = 160;
     InputSwitchModel model(corner);
     for (uint32_t w = board::first_pulse(kCyclesPerUs); w < board::whole_period(kCyclesPerUs); w = board::next_pulse(w)) {
-        if (const Trip trip = model.period(w / 256.0 / kCyclesPerUs); trip != Trip::None) {
+        if (const Trip trip = model.period(std::min<double>(board::kRampPeriodUs, w / 256.0 / kCyclesPerUs + corner.extra_us)); trip != Trip::None) {
             return trip;
         }
     }
@@ -490,8 +492,10 @@ TEST(CutOff, RaisedSlowlyTheInputSwitchLatchesAtAnyLoad)
             for (const double driver : {40.0, 130.0, 400.0}) {
                 for (const double c49 : {70e-9, 120e-9}) {
                     for (const double timer : {500.0, 1500.0}) {
-                        EXPECT_EQ(slowly({load, gain, driver, c49, 0.61, timer}), Trip::Latched)
-                            << load << " A " << gain << " " << driver << " " << c49 << " " << timer;
+                        for (const double extra : {0.0, 0.2}) {
+                            EXPECT_EQ(slowly({load, gain, driver, c49, 0.61, timer, extra}), Trip::Latched)
+                                << load << " A " << gain << " " << driver << " " << c49 << " " << timer << " " << extra;
+                        }
                     }
                 }
             }
@@ -501,7 +505,7 @@ TEST(CutOff, RaisedSlowlyTheInputSwitchLatchesAtAnyLoad)
 
 TEST(CutOff, RaisedAtOnceItWouldNotLatchAtHighLoad)  // finding F446
 {
-    InputSwitchModel model({1.7, 182, 40, 100e-9, 0.61, 1500});
+    InputSwitchModel model({1.7, 182, 40, 100e-9, 0.61, 1500, 0});
     Trip trip = Trip::None;
     while (trip == Trip::None) {
         trip = model.period(board::kRampPeriodUs);
