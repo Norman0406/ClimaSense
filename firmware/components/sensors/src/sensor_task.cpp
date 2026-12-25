@@ -856,6 +856,7 @@ bool open_bus(EspI2cBus &bus)
         .sda = static_cast<gpio_num_t>(board::pins().i2c_sens_sda),
         .scl = static_cast<gpio_num_t>(board::pins().i2c_sens_scl),
         .frequency_hz = frequency_hz,
+        .weakest_drive = !low_power,  // revision 1.0 has no microphone line and stays as proven
     });
     if (err != ESP_OK) {
         ESP_LOGE(kTag, "cannot open the sensor bus: %s", esp_err_to_name(err));

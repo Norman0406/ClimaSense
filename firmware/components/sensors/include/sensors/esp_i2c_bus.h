@@ -19,6 +19,8 @@ public:
         gpio_num_t sda;
         gpio_num_t scl;
         uint32_t frequency_hz;
+        // SDA and SCL with the pins' weakest drive strength (revision 2.0, see open()).
+        bool weakest_drive = false;
     };
 
     EspI2cBus() = default;

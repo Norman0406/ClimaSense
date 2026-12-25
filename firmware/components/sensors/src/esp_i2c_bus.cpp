@@ -49,6 +49,23 @@ esp_err_t EspI2cBus::open(const Config &config)
     cfg.flags.enable_internal_pullup = 0;  // external pulls follow the switched supply
 
     ESP_RETURN_ON_ERROR(i2c_new_master_bus(&cfg, &bus_), kTag, "new bus on port %d", config.port);
+    // Revision 2.0's SDA is 213 mm long, without a series resistor, and runs next to the microphone's
+    // word select for 63 mm. With the default strength (estimated 35 ohm) a fast falling edge can ring
+    // the sensors' pins below their rating of -0.3 V (finding F302, by calculation). The weakest
+    // setting, estimated 140 ohm, does not undershoot in that calculation; the next stronger one still
+    // can. Only falling edges are driven: the pull-ups make the rising ones. Set at every opening.
+    // Low level: 2.2 kOhm draw 1.5 mA, 0.21 V, against 0.4 V allowed. Fall time from 70 to
+    // 30 %: 0.85 x 140 ohm x 65 pF = 8 ns, against 300 ns allowed; it delays both lines alike.
+    if (config.weakest_drive) {
+        for (const gpio_num_t pin : {config.sda, config.scl}) {
+            if (const esp_err_t err = gpio_set_drive_capability(pin, GPIO_DRIVE_CAP_0); err != ESP_OK) {
+                i2c_del_master_bus(bus_);
+                bus_ = nullptr;
+                ESP_LOGE(kTag, "drive strength of IO%d: %s", static_cast<int>(pin), esp_err_to_name(err));
+                return err;
+            }
+        }
+    }
     config_ = config;
     device_count_ = 0;
     return ESP_OK;
