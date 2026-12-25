@@ -83,6 +83,14 @@ std::string_view previous_cc_withdrawal();
 SourceCurrent stable_source();
 // Restricted until the supply has been disconnected (PowerHistory::Lockout).
 bool locked_out();
+// The brake on repeated failed starts (board/start_guard.h; revision 2.0, elsewhere never a delay).
+// Starts in a row before this one that did not run for a minute:
+uint8_t failed_starts();
+// How long to wait before the loads go on:
+uint32_t start_delay_s();
+// Call right before the first load goes on, and once the loads have run for StartGuard::kSettledS.
+void start_begins();
+void start_settled();
 // Decides what the source allows. At the start (`late` false) on the class as settled; `late`, for a
 // unit that started restricted, on the class that has been stable for five seconds.
 PowerMode admit_power(bool dedicated, bool no_radar, bool late);

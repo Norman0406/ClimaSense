@@ -667,6 +667,9 @@ TEST(Payload, SensorSupplyHeldOffIsReported)
     EXPECT_THAT(telemetry::diag_json(s, meta), HasSubstr(R"("sensor_supply_latch":"gas_silent")"));
     telemetry::BootInfo info;
     EXPECT_THAT(telemetry::boot_json(info), Not(HasSubstr("sensor_supply_latch")));
+    EXPECT_THAT(telemetry::boot_json(info), Not(HasSubstr("failed_starts")));
+    info.failed_starts = 4;
+    EXPECT_THAT(telemetry::boot_json(info), HasSubstr(R"("failed_starts":4)"));
     info.sensor_latch = "gas_silent";
     EXPECT_THAT(telemetry::boot_json(info), HasSubstr(R"("sensor_supply_latch":"gas_silent")"));
 }

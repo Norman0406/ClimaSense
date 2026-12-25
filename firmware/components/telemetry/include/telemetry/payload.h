@@ -170,6 +170,7 @@ struct BootInfo {
     std::string_view usb_source{};
     std::string_view power_mode{};
     std::string_view previous_cc_withdrawal{};
+    uint32_t failed_starts = 0;  // starts in a row before this one that did not last a minute; left out if 0
     std::string_view sensor_latch{};  // why the sensor supply is held off (board/sensor_latch.h); left out if empty
 };
 

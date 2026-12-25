@@ -39,6 +39,7 @@
 #include "board/board.h"
 #include "board/button.h"
 #include "board/led.h"
+#include "board/start_guard.h"
 #include "board/status_pattern.h"
 #include "ble/scanner.h"
 #include "diagnostics/diagnostics.h"
@@ -188,6 +189,7 @@ std::string boot_report(const std::string &display_name)
         info.usb_source = board::to_string(board::source_current());
         info.power_mode = board::to_string(board::active_power());
         info.previous_cc_withdrawal = board::previous_cc_withdrawal();
+        info.failed_starts = board::failed_starts();
         info.sensor_latch = board::to_string(board::sensor_latch());
     }
     info.previous_log = diagnostics::previous_log();
@@ -545,6 +547,22 @@ void setup_only(const portal::Context &context)
     }
 }
 
+// After several starts in a row that did not last a minute, wait with everything off before the
+// next one (board/start_guard.h). Any press of BOOT starts at once.
+void wait_after_failed_starts()
+{
+    const uint32_t delay_s = board::start_delay_s();
+    if (delay_s == 0) {
+        return;
+    }
+    ESP_LOGW(kTag, "%u starts in a row did not last a minute: waiting %" PRIu32
+                   " s before the loads go on. Check the supply; a press of BOOT starts at once",
+             static_cast<unsigned>(board::failed_starts()), delay_s);
+    if (board::button::wait(pdMS_TO_TICKS(delay_s * 1000))) {
+        ESP_LOGI(kTag, "button pressed: starting now");
+    }
+}
+
 // Give the USB monitor time to see a host. Five seconds when the override is saved
 // also leaves time for a three-second BOOT press after reset (not during strapping).
 // A quiet port cannot prove that a charger is attached.
@@ -634,6 +652,7 @@ extern "C" void app_main()
     log_loaded("device", device);
     if (board::pins().cc_sense != board::kNoPin) {
         const bool valid = !device.store_failed && !device.rejected;
+        wait_after_failed_starts();
         qualify_power(store, valid && device.value.dedicated_usb_a, valid && device.value.no_radar);
     }
     ESP_LOGI(kTag, "device %s, name \"%.*s\"", net::device_id(),
@@ -667,6 +686,7 @@ extern "C" void app_main()
         setup_only(portal_context);
         return;
     }
+    board::start_begins();
     // The e-paper display, on a board that has one: the start screen until the first values.
     bool has_display = false;
     if (const esp_err_t err = display::start(display::Settings{device.value.display_refresh_s}); err == ESP_OK) {
@@ -795,6 +815,8 @@ extern "C" void app_main()
     int64_t send_started = 0;
     bool send_flash = false;
     board::Status shown = board::Status::Ok;
+    const int64_t settled_at = esp_timer_get_time() + board::StartGuard::kSettledS * 1'000'000LL;
+    bool settled = false;
     int64_t config_restart_at = 0;  // set once a configuration command has stored new settings
     StatusLed status_led;
     settings::LedMode led_mode = settings::LedMode::Status;
@@ -870,6 +892,10 @@ extern "C" void app_main()
             if (const auto request = telemetry::take_led_request()) {
                 handle_led_request(*request, board_known, led_mode);
                 led_mode_shown = false;  // the new mode is set below
+            }
+            if (!settled && now >= settled_at) {
+                settled = true;
+                board::start_settled();
             }
             const auto uptime_s = static_cast<uint32_t>(now / 1'000'000);
             const bool healthy = ota::trial_healthy(telemetry::mqtt_configured(mqtt.value), telemetry::connected(),

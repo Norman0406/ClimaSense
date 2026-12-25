@@ -2,10 +2,12 @@
 #include <gtest/gtest.h>
 
 #include "board/sensor_latch.h"
+#include "board/start_guard.h"
 #include "sensors/gas_watch.h"
 
 using board::decode_sensor_latch;
 using board::SensorLatch;
+using board::StartGuard;
 using sensors::GasWatch;
 using Action = GasWatch::Action;
 
@@ -127,4 +129,54 @@ TEST(GasWatch, KeepsAskingWhileNobodyActs)
     run(watch, now, false, 10);
     EXPECT_EQ(watch.feed(false, now), Action::Cycle);
     EXPECT_EQ(watch.feed(false, now), Action::Cycle);
+}
+
+TEST(StartGuard, AWeakSupplyIsTriedEverMoreRarelyAndForever)
+{
+    uint8_t stored = 0;
+    unsigned writes = 0;
+    uint32_t waited = 0;
+    const uint32_t expected[] = {0, 0, 0, 30, 120, 600, 600, 600};
+    for (const uint32_t delay : expected) {
+        const StartGuard guard(stored, true);
+        EXPECT_EQ(guard.delay_s(), delay);
+        waited += guard.delay_s();
+        writes += guard.started() != stored;
+        stored = guard.started();  // and then the supply collapses
+    }
+    EXPECT_EQ(waited, 1950u);
+    for (int i = 0; i < 1000; ++i) {
+        const StartGuard guard(stored, true);
+        EXPECT_EQ(guard.delay_s(), 600u);  // never locked for good
+        writes += guard.started() != stored;
+        stored = guard.started();
+    }
+    EXPECT_EQ(writes, StartGuard::kMaxCount);  // flash is not worn by the loop
+}
+
+TEST(StartGuard, ThreeShortMainsInterruptionsStartAtOnce)
+{
+    uint8_t stored = 0;
+    for (int i = 0; i < 3; ++i) {
+        const StartGuard guard(stored, true);
+        EXPECT_EQ(guard.delay_s(), 0u);
+        stored = guard.started();
+    }
+}
+
+TEST(StartGuard, ADeliberateRestartNeitherCountsNorWaits)
+{
+    for (uint8_t stored = 0; stored <= StartGuard::kMaxCount; ++stored) {
+        const StartGuard guard(stored, false);
+        EXPECT_EQ(guard.delay_s(), 0u);
+        EXPECT_EQ(guard.started(), stored);  // the count stays until a start has worked
+        EXPECT_EQ(guard.before(), stored);
+    }
+}
+
+TEST(StartGuard, ADamagedCountIsTakenAsTheLongestWait)
+{
+    const StartGuard guard(200, true);
+    EXPECT_EQ(guard.delay_s(), 600u);
+    EXPECT_EQ(guard.started(), StartGuard::kMaxCount);
 }

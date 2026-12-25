@@ -1,5 +1,7 @@
 #include "board/board.h"
 #include "board/load_interlock.h"
+#include "board/start_guard.h"
+#include "supply_store.h"
 
 #include <algorithm>
 #include <atomic>
@@ -291,19 +293,39 @@ esp_err_t read_id(bool pull_up, bool &high)
     return ESP_OK;
 }
 
-// What the firmware remembers about its supplies across power cuts, apart from the settings.
-constexpr const char *kSupplyNamespace = "supply";
 constexpr const char *kSensorLatchKey = "sensors";
+constexpr const char *kStartsKey = "starts";
+StartGuard g_start_guard{0, false};  // set in init()
+uint8_t g_stored_starts = 0;         // app task only
+
+// A loss of power or a crash. Deliberate restarts and the USB port's resets (flashing) do not count.
+bool counts_as_failed_start(esp_reset_reason_t reason)
+{
+    switch (reason) {
+    case ESP_RST_SW:
+    case ESP_RST_USB:
+    case ESP_RST_JTAG:
+    case ESP_RST_DEEPSLEEP:
+        return false;
+    default:
+        return true;
+    }
+}
+
+void load_start_guard()
+{
+    uint8_t stored = 0;
+    if (const esp_err_t err = supply_store::read(kStartsKey, stored); err != ESP_OK && err != ESP_ERR_NVS_NOT_FOUND) {
+        ESP_LOGW(kTag, "count of failed starts not read: %s", esp_err_to_name(err));
+    }
+    g_stored_starts = stored;
+    g_start_guard = StartGuard(stored, counts_as_failed_start(esp_reset_reason()));
+}
 
 void load_sensor_latch()
 {
-    nvs_handle_t handle{};
     uint8_t stored = 0;
-    esp_err_t err = nvs_open(kSupplyNamespace, NVS_READWRITE, &handle);
-    if (err == ESP_OK) {
-        err = nvs_get_u8(handle, kSensorLatchKey, &stored);
-        nvs_close(handle);
-    }
+    const esp_err_t err = supply_store::read(kSensorLatchKey, stored);
     g_sensor_latch = decode_sensor_latch(err == ESP_OK || err == ESP_ERR_NVS_NOT_FOUND, stored);
     if (const auto latch = g_sensor_latch.load(); latch != SensorLatch::None) {
         ESP_LOGE(kTag, "sensor supply kept off: %s. Check the board, then release it in the setup portal",
@@ -313,14 +335,7 @@ void load_sensor_latch()
 
 esp_err_t store_sensor_latch(SensorLatch latch)
 {
-    nvs_handle_t handle{};
-    ESP_RETURN_ON_ERROR(nvs_open(kSupplyNamespace, NVS_READWRITE, &handle), kTag, "supply record");
-    esp_err_t err = nvs_set_u8(handle, kSensorLatchKey, static_cast<uint8_t>(latch));
-    if (err == ESP_OK) {
-        err = nvs_commit(handle);
-    }
-    nvs_close(handle);
-    return err;
+    return supply_store::write(kSensorLatchKey, static_cast<uint8_t>(latch));
 }
 
 // Reads the board ID (board/revision.h). The pin is left with the pull-down: no current through
@@ -388,6 +403,7 @@ esp_err_t init()
         ESP_LOGI(kTag, "microphone: SCK IO%d and WS IO%d held low, SD IO%d an input", g_pins->mic_sck,
                  g_pins->mic_ws, g_pins->mic_sd);
         load_sensor_latch();
+        load_start_guard();
         start_source_watch();
         return ESP_OK;
     }
@@ -605,6 +621,30 @@ PowerMode admit_power(bool dedicated, bool no_radar, bool late)
 }
 
 bool locked_out() { return g_recovery.load() == PowerHistory::Lockout; }
+
+uint8_t failed_starts() { return g_start_guard.before(); }
+
+uint32_t start_delay_s() { return g_start_guard.delay_s(); }
+
+namespace {
+
+void store_starts(uint8_t count)
+{
+    if (count == g_stored_starts) {
+        return;
+    }
+    if (const esp_err_t err = supply_store::write(kStartsKey, count); err != ESP_OK) {
+        ESP_LOGW(kTag, "count of failed starts not stored: %s", esp_err_to_name(err));
+        return;
+    }
+    g_stored_starts = count;
+}
+
+}  // namespace
+
+void start_begins() { store_starts(g_start_guard.started()); }
+
+void start_settled() { store_starts(0); }
 
 SourceCurrent stable_source() { return g_stable.load(); }
 

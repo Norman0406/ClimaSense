@@ -541,6 +541,9 @@ std::string boot_json(const BootInfo &info)
             add_string(out, "previous_cc_withdrawal", info.previous_cc_withdrawal);
         }
     }
+    if (info.failed_starts > 0) {
+        add_number(out, "failed_starts", std::to_string(info.failed_starts));
+    }
     if (!info.sensor_latch.empty()) {
         add_string(out, "sensor_supply_latch", info.sensor_latch);
     }
