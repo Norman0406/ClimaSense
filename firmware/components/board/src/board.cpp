@@ -241,7 +241,9 @@ constexpr TickType_t kSourcePeriod = pdMS_TO_TICKS(10) > 0 ? pdMS_TO_TICKS(10) :
 // CC every tenth wake, with half a wake of tolerance for jitter. Longer than a charger's longest
 // message (8.9 ms), so that one message still spoils at most one poll.
 constexpr int64_t kSourcePollUs = 9'500;
+constexpr int64_t kSourcePollByTickUs = 8'900;  // without the timer, when a skipped wake costs a whole tick
 constexpr uint64_t kInputPeriodUs = 1'000;  // for InputStats
+std::atomic<bool> g_input_timer_on{false};
 
 esp_err_t set_radar_supply_locked(bool on);
 
@@ -386,14 +388,23 @@ void source_task(void *)
         // would count against the supply.
         (void)ulTaskNotifyTake(pdTRUE, kSourcePeriod);
         // Do not count a burst of catch-up polls as independent samples after a stall.
-        if (esp_timer_get_time() - g_last_poll_us >= kSourcePollUs) {
+        if (esp_timer_get_time() - g_last_poll_us >= (g_input_timer_on ? kSourcePollUs : kSourcePollByTickUs)) {
             watch_source_once();
         }
         watch_input_once(esp_timer_get_time());
     }
 }
 
-void input_timer(void *source_task_handle) { xTaskNotifyGive(static_cast<TaskHandle_t>(source_task_handle)); }
+// From the timer interrupt, so that no busy task can delay the wakes that the CC polls depend on. It also
+// runs while the flash is being written: only code in internal RAM.
+void IRAM_ATTR input_timer(void *source_task_handle)
+{
+    BaseType_t yield = pdFALSE;
+    vTaskNotifyGiveFromISR(static_cast<TaskHandle_t>(source_task_handle), &yield);
+    if (yield != pdFALSE) {
+        esp_timer_isr_dispatch_need_yield();
+    }
+}
 
 // Without it the current is still read with every CC poll, which is enough for the cut-off.
 esp_err_t start_input_timer(TaskHandle_t source_task_handle)
@@ -401,12 +412,14 @@ esp_err_t start_input_timer(TaskHandle_t source_task_handle)
     esp_timer_create_args_t args{};
     args.callback = input_timer;
     args.arg = source_task_handle;
-    args.dispatch_method = ESP_TIMER_TASK;
+    args.dispatch_method = ESP_TIMER_ISR;
     args.name = "input_current";
     args.skip_unhandled_events = true;
     esp_timer_handle_t timer = nullptr;
     ESP_RETURN_ON_ERROR(esp_timer_create(&args, &timer), kTag, "input current timer");
-    return esp_timer_start_periodic(timer, kInputPeriodUs);
+    ESP_RETURN_ON_ERROR(esp_timer_start_periodic(timer, kInputPeriodUs), kTag, "input current timer");
+    g_input_timer_on = true;
+    return ESP_OK;
 }
 
 // Resets of the processor alone. A crash says nothing about the supply: treated as a new power-on, it

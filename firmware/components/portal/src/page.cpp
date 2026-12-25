@@ -394,7 +394,7 @@ std::string render_settings_page(const PageModel &m)
         checkbox(out, field::kRadarInstalled, m.device != nullptr && m.device->radar_installed,
                  "Radar installed <span class=\"hint\">(LD2412 or LD2410S on J6; the unit finds out which). "
                  "Tick and save before fitting it. Needs 3 A USB-C or a dedicated 5 V / 2 A USB-A charger: "
-                 "with less, only this setup page works. Off: no 5 V on the connector.</span>");
+                 "on 1.5 A only this setup page works. Off: no 5 V on the connector.</span>");
         checkbox(out, field::kDedicatedUsbA, m.device != nullptr && m.device->dedicated_usb_a,
                  "Dedicated USB-A charger <span class=\"hint\">(Rev 2.0, verified 5 V / 2 A or higher only). "
                  "Restarts automatically after power loss. Disable before moving to a computer or another "

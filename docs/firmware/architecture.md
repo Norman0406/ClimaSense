@@ -244,7 +244,7 @@ USB Type-C R2.0 gives a sink 60 ms to reduce its current after the source lowers
 | Two more polls | 20 ms |
 | **Loads off** | **52.4 ms of 60 ms** |
 
-Since the input current is read every millisecond, a poll is due at the first of those wakes 9.5 ms or more after the last one. Jitter can stretch each of the three waits by about half a millisecond, to some 54 ms in all.
+Since the input current is read every millisecond, a poll is due at the first of those wakes 9.5 ms or more after the last one. The timer interrupt gives them, so a busy task of lower priority cannot hold them up. Jitter can stretch each of the three waits by about half a millisecond, to some 54 ms in all. A task or interrupt that keeps the processor from this task for longer adds its time.
 
 With nominal parts (5.25 ms instead of 6.72 ms) it is 47 ms at most. There a poll that comes one tick (10 ms) late still fits; with every part at its limit it does not. The task has the second-highest priority, so a late tick is rare outside flash writes. A change from 3 A to the default can stay in the 1.5 A band for three polls. Then two more polls are enough, not three, so this path takes 49 ms and not 59 ms. `ARealWithdrawalIsAnsweredWithinTheSpecifiedTime` (`test_source_current.cpp`) runs this through the tracker for downward changes at the corners of these tolerances and all poll phases.
 

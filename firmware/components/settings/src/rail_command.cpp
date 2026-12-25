@@ -62,7 +62,7 @@ std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::str
             if (!features.radar) {
                 errors.push_back({m.key, "this board has no radar connector"});
             } else if (const auto on = boolean(m); on && *on && !features.no_radar) {
-                errors.push_back({m.key, "drives the radar connector, which must be empty: set radar_installed to false first"});
+                errors.push_back({m.key, "drives the radar connector, which must be empty: untick Radar installed in the portal and save"});
             } else if (on) {
                 command.radar_wire_test = *on;
             }
