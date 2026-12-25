@@ -12,6 +12,7 @@ Norman: "we are not going to submit a PDF. Our order remarks need to fit in the 
   [What the remarks no longer say](hardware/ordering.md#assembly-options).
 - **New in the remarks:** stencil openings of all U parts, both connectors, the LED (D1) and the diode D6 exactly as drawn, no air on the CO₂ sensor (U6) and the microphone (U11), the notch stays open, parts near edges are intended.
 - **Check:** `hardware/rev-2.0/tools/check_order_remarks.py` stops if a remark is too long or the PCB remark names other tab stretches than the page. The generator of the PDF is gone.
+- **Reworded the same evening** after the last blind reviews (Norman: "yes, do the extra text round"), text only: the tabs are counted from the notch, because U4's name stands in no Gerber file; the sentence on the holes cannot be read as a hole size; the message also names U4 and U6 among the parts near an edge, the direction of the diodes, one reflow window for all parts, and asks for the pictures and reel labels that the check before first power needs. The assembly remark also asks for an X-ray of the input switch (U15): solder between its two long pads would bypass the protection without any other sign.
 - **Risk left:** heating rates, nozzle forces and the unplated hole under the microphone now stand only in the message (point 7), which JLCPCB reads after the order. Nothing is approved before it has answered. Single mask openings show in the production file.
 - **Revisit if:** the form's limits change, or JLCPCB refuses a point.
 
