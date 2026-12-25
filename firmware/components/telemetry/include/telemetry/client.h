@@ -27,6 +27,8 @@ struct Identity {
     std::string board_revision;    // "1.0", "2.0", ...: Home Assistant's hw_version
     bool light_sensor = false;     // board::parts(): announce the light sensor's values
     bool microphone = false;       // board::parts(): announce the sound levels
+    bool radar_connector = false;  // announce the radar's presence, or remove it again
+    bool radar_expected = false;   // "No radar installed" is not set
 };
 
 // Starts the client and returns; it connects, and reconnects, in the background once the network
@@ -59,6 +61,9 @@ bool state_delivered();
 // Queues a message with the Bluetooth tags heard (telemetry::ble_json; QoS 0, not retained);
 // false if not connected. A lost message costs little: the next one follows within a minute.
 bool publish_ble(const std::string &json);
+
+// Queues a presence message (telemetry::presence_json; QoS 1, not retained); false if not connected.
+bool publish_presence(const std::string &json);
 
 // The boot report (telemetry::boot_json). Call before start(): it is published (QoS 1, retained)
 // on the first connection, and again on later ones until the broker has acknowledged it.

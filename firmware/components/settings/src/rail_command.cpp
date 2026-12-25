@@ -58,6 +58,14 @@ std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::str
             } else {
                 command.input_limit_ma = static_cast<uint16_t>(m.value.integer);
             }
+        } else if (m.key == "radar_wire_test") {
+            if (!features.radar) {
+                errors.push_back({m.key, "this board has no radar connector"});
+            } else if (const auto on = boolean(m); on && *on && !features.no_radar) {
+                errors.push_back({m.key, "drives the radar connector, which must be empty: set no_radar first"});
+            } else if (on) {
+                command.radar_wire_test = *on;
+            }
         } else if (m.key == "display_refresh") {
             if (!features.display) {
                 errors.push_back({m.key, "this board has no display"});
@@ -65,7 +73,8 @@ std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::str
                 command.display_refresh = *on;
             }
         } else {
-            errors.push_back({m.key, "is not a rail command (sensors, qwiic, radar, gas_silent, cut_off, input_limit_ma, display_refresh)"});
+            errors.push_back({m.key, "is not a rail command (sensors, qwiic, radar, radar_wire_test, gas_silent, cut_off, "
+                                     "input_limit_ma, display_refresh)"});
         }
     }
     if (!errors.empty()) {
@@ -75,7 +84,8 @@ std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::str
 }
 
 std::string rails_json(bool sensors_on, std::optional<bool> qwiic_on, std::optional<bool> radar_on,
-                       bool display_refresh, std::string_view source, std::string_view sensor_latch)
+                       bool display_refresh, std::string_view source, std::string_view sensor_latch,
+                       std::string_view radar_wire)
 {
     std::string out = "{\"result\":\"applied\",\"sensors\":";
     out += sensors_on ? "true" : "false";
@@ -95,6 +105,11 @@ std::string rails_json(bool sensors_on, std::optional<bool> qwiic_on, std::optio
     if (!sensor_latch.empty()) {
         out += ",\"sensor_supply_latch\":\"";
         out += sensor_latch;
+        out += "\"";
+    }
+    if (!radar_wire.empty()) {
+        out += ",\"radar_wire_test\":\"";
+        out += radar_wire;
         out += "\"";
     }
     if (display_refresh) {

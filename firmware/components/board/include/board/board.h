@@ -10,6 +10,7 @@
 #include "board/revision.h"
 #include "board/cc_diagnostics.h"
 #include "board/input_current.h"
+#include "board/radar_wire.h"
 #include "board/sensor_latch.h"
 
 namespace board {
@@ -94,12 +95,23 @@ int64_t sensor_rail_on_since_us();
 esp_err_t set_qwiic_rail(bool on);
 bool qwiic_rail_on();
 
-// The LD2412's switched 5 V (revision 2.0, RADAR_EN), off by default. Switching it off makes the
-// radar's serial lines plain inputs first, so that they cannot feed the unpowered module. Nothing
-// talks to the radar yet: only the measuring command switches it, from the app task.
-// ESP_ERR_NOT_SUPPORTED on a board without it.
+// The LD2412's switched 5 V (revision 2.0, RADAR_EN), off by default. Switching it off releases the
+// serial line to the radar first, so that it cannot feed the unpowered module. The radar task
+// (radar/radar.h) and the measuring command switch it. ESP_ERR_NOT_SUPPORTED on a board without it.
 esp_err_t set_radar_supply(bool on);
 bool radar_supply_on();
+// The setting "No radar installed", as admit_power() got it: J6 is confirmed empty.
+bool no_radar();
+// The radar's receive line on UART1. It becomes an input with the chip's pull-down: it feeds nothing,
+// whether the module has its supply or not. Without a powered module it therefore reads low, which the
+// serial port takes for a break: with `on` false the port gets a constant idle level instead.
+esp_err_t listen_radar(bool on);
+// The transmit line drives only while the LD2412's 5 V is on, or with J6 confirmed empty (the wire
+// test); ESP_ERR_INVALID_STATE otherwise. Never for the LD2410S, which needs no commands.
+esp_err_t drive_radar_tx(bool on);
+// The levels of the wire test (board/radar_wire.h). Only with J6 confirmed empty. Leaves both lines
+// plain inputs.
+esp_err_t probe_radar_wire(RadarWireLevels &levels);
 
 // What the USB-C source offers (board/source_current.h), on a board with CC_SENSE (revision 2.0);
 // Unknown elsewhere or if measurement fails. Sampled every nominal 10 ms.

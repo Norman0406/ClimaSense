@@ -120,6 +120,30 @@ TEST(RailCommand, NoRailsOnABoardThisFirmwareDoesNotKnow)
     EXPECT_EQ(c.error()[1].field, "qwiic");
 }
 
+TEST(RailCommand, WireTestNeedsAnEmptyRadarConnector)
+{
+    constexpr std::string_view kTest = R"({"radar_wire_test":true})";
+    const auto old = parse_rail_command(kTest, kRev1);
+    ASSERT_FALSE(old);
+    EXPECT_EQ(old.error()[0].message, "this board has no radar connector");
+    const auto fitted = parse_rail_command(kTest, kRev2);
+    ASSERT_FALSE(fitted);
+    EXPECT_EQ(fitted.error()[0].field, "radar_wire_test");
+
+    RailFeatures empty = kRev2;
+    empty.no_radar = true;
+    const auto test = parse_rail_command(kTest, empty);
+    ASSERT_TRUE(test);
+    EXPECT_TRUE(test->radar_wire_test);
+    EXPECT_FALSE(test->radar);
+    EXPECT_FALSE(parse_rail_command(R"({"radar_wire_test":1})", empty));
+    const auto off = parse_rail_command(R"({"radar_wire_test":false})", kRev2);
+    ASSERT_TRUE(off);
+    EXPECT_FALSE(off->radar_wire_test);
+    EXPECT_EQ(settings::rails_json(true, std::nullopt, false, false, "3.0A", {}, "open"),
+              R"({"result":"applied","sensors":true,"radar":false,"source":"3.0A","radar_wire_test":"open"})");
+}
+
 TEST(RailCommand, Answer)
 {
     EXPECT_EQ(settings::rails_json(false, true, std::nullopt, false),

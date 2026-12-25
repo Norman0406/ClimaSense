@@ -35,6 +35,7 @@ add_executable(host_tests
     test_net.cpp
     test_ota.cpp
     test_portal.cpp
+    test_radar.cpp
     test_rail_command.cpp
     test_recovery.cpp
     test_remote_config.cpp
@@ -71,6 +72,8 @@ add_executable(host_tests
     ${FW}/components/portal/src/dns_answer.cpp
     ${FW}/components/portal/src/form.cpp
     ${FW}/components/portal/src/page.cpp
+    ${FW}/components/radar/src/protocol.cpp
+    ${FW}/components/radar/src/tracker.cpp
     ${FW}/components/sensors/src/a_weighting.cpp
     ${FW}/components/sensors/src/bmp58x.cpp
     ${FW}/components/sensors/src/sound_level.cpp
@@ -97,6 +100,7 @@ target_include_directories(host_tests PRIVATE
     ${FW}/components/net/include
     ${FW}/components/ota/include
     ${FW}/components/portal/include
+    ${FW}/components/radar/include
     ${FW}/components/sensors/include
     ${FW}/components/sensors/vendor/gas_index_algorithm
     ${FW}/components/settings/include

@@ -55,6 +55,7 @@
 #include "board/input_current.h"
 #include "diagnostics/log_line.h"
 #include "diagnostics/system_stats.h"
+#include "radar/tracker.h"
 #include "sensors/snapshot.h"
 
 namespace telemetry {
@@ -114,6 +115,7 @@ struct StateMeta {
     std::optional<uint32_t> input_current_ma{};
     std::optional<uint32_t> input_current_highest_ma{};
     std::string_view display_fault{};  // why the display was given up (display::fault()); left out if empty
+    const radar::Reading *radar_reading = nullptr;  // the radar's fields; left out without (radar::reading())
 };
 
 // The fields of the state message besides id, name and time, in its order: the room's values.
@@ -128,6 +130,16 @@ std::string state_json(const sensors::SensorSnapshot &snapshot, const StateMeta 
 // The diagnostic message: each sensor's readings under its own name, the states and counters, the
 // connection and the firmware's numbers (the header comment above). No field of the state message.
 std::string diag_json(const sensors::SensorSnapshot &snapshot, const StateMeta &meta);
+
+// --- Radar ---------------------------------------------------------------------------------------
+
+std::string presence_topic(std::string_view base_topic, std::string_view device_id);  // <base>/<id>/presence
+
+// Whether somebody is there, sent at once when it changes and with every interval:
+// {"id":...,"time":...,"state":"ok","presence":1,"moving":1,"still":0,"distance_cm":123}. `state` is
+// radar::State's name; without a current report the fields after it are left out. `moving` and
+// `still` come from the LD2412 only.
+std::string presence_json(const radar::Reading &reading, std::string_view device_id, std::string_view time);
 
 // --- Bluetooth tags ------------------------------------------------------------------------------
 
@@ -213,6 +225,10 @@ struct DiscoveryInfo {
     // board that has them.
     bool light_sensor = false;
     bool microphone = false;
+    // A board with the radar connector: the occupancy sensor, or with "No radar installed"
+    // (radar_expected false) its removal.
+    bool radar_connector = false;
+    bool radar_expected = false;
 };
 
 struct Message {
@@ -223,7 +239,8 @@ struct Message {
 // One retained message per value, to <prefix>/sensor/<id>/<field>/config, then one per sensor
 // state (<field> sht45_state ...) as an enum sensor, to the same kind of topic. A value of the
 // state message (kStateFields) is read from the state topic, every other from the diagnostic topic. The light sensor's
-// and the microphone's only with `light_sensor` and `microphone`. Last, an empty retained message to
+// and the microphone's only with `light_sensor` and `microphone`. With `radar_connector`
+// one binary sensor, <prefix>/binary_sensor/<id>/presence/config, read from the presence topic. Last, an empty retained message to
 // each topic of a field that was renamed (bmp580_* until 2026-12-08), which removes its old entity.
 std::vector<Message> discovery_messages(const DiscoveryInfo &info);
 

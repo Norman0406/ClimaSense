@@ -445,6 +445,20 @@ std::string diag_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     if (!meta.display_fault.empty()) {
         add_string(out, "display_fault", meta.display_fault);
     }
+    if (meta.radar_reading != nullptr) {
+        const radar::Reading &reading = *meta.radar_reading;
+        const radar::Report &r = reading.report;
+        add_string(out, "radar_module", radar::to_string(reading.module));
+        add_string(out, "radar_state", radar::to_string(reading.state));
+        if (r.presence) add_number(out, "radar_presence", *r.presence ? "1" : "0");
+        if (r.moving) add_number(out, "radar_moving", *r.moving ? "1" : "0");
+        if (r.still) add_number(out, "radar_still", *r.still ? "1" : "0");
+        if (r.distance_cm) add_number(out, "radar_distance_cm", std::to_string(*r.distance_cm));
+        if (r.moving_energy) add_number(out, "radar_moving_energy", std::to_string(*r.moving_energy));
+        if (r.still_energy) add_number(out, "radar_still_energy", std::to_string(*r.still_energy));
+        add_number(out, "radar_reports_total", std::to_string(reading.reports));
+        if (reading.bluetooth_off) add_number(out, "radar_bluetooth_off", *reading.bluetooth_off ? "1" : "0");
+    }
     if (meta.system != nullptr) {
         const diagnostics::SystemStats &sys = *meta.system;
         add_number(out, "heap_free_bytes", std::to_string(sys.heap_free_bytes));
@@ -460,6 +474,28 @@ std::string diag_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
             add_number(out, key.c_str(), std::to_string(sys.tasks[i].free_bytes));
         }
     }
+    out += '}';
+    return out;
+}
+
+std::string presence_topic(std::string_view base_topic, std::string_view device_id)
+{
+    return std::string(base_topic) + "/" + std::string(device_id) + "/presence";
+}
+
+std::string presence_json(const radar::Reading &reading, std::string_view device_id, std::string_view time)
+{
+    std::string out = "{";
+    add_string(out, "id", device_id, true);
+    if (!time.empty()) {
+        add_string(out, "time", time);
+    }
+    add_string(out, "state", radar::to_string(reading.state));
+    const radar::Report &r = reading.report;
+    if (r.presence) add_number(out, "presence", *r.presence ? "1" : "0");
+    if (r.moving) add_number(out, "moving", *r.moving ? "1" : "0");
+    if (r.still) add_number(out, "still", *r.still ? "1" : "0");
+    if (r.distance_cm) add_number(out, "distance_cm", std::to_string(*r.distance_cm));
     out += '}';
     return out;
 }
@@ -683,6 +719,21 @@ std::vector<Message> discovery_messages(const DiscoveryInfo &info)
         p += ",\"payload_available\":\"online\",\"payload_not_available\":\"offline\"";
         p += "," + device + "}";
         messages.push_back({std::string(info.prefix) + "/sensor/" + id + "/" + c.field + "/config", std::move(p)});
+    }
+    if (info.radar_connector) {
+        std::string p;
+        if (info.radar_expected) {
+            // "None" is Home Assistant's payload for an unknown state: no current report.
+            p = "{\"name\":\"Presence\",\"unique_id\":\"" + json_escape(id) + "_presence\"";
+            p += ",\"state_topic\":\"" + json_escape(presence_topic(info.base_topic, info.device_id)) + "\"";
+            p += ",\"value_template\":\"{% if value_json.presence is defined %}"
+                 "{{ 'ON' if value_json.presence == 1 else 'OFF' }}{% else %}None{% endif %}\"";
+            p += ",\"device_class\":\"occupancy\"";
+            p += ",\"availability_topic\":\"" + json_escape(status) + "\"";
+            p += ",\"payload_available\":\"online\",\"payload_not_available\":\"offline\"";
+            p += "," + device + "}";
+        }
+        messages.push_back({std::string(info.prefix) + "/binary_sensor/" + id + "/presence/config", std::move(p)});
     }
     for (const char *field : kRenamedFields) {
         messages.push_back({std::string(info.prefix) + "/sensor/" + id + "/" + field + "/config", std::string()});

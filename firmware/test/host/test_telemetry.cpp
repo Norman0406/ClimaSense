@@ -954,6 +954,66 @@ TEST(Discovery, LightSensorAndMicrophoneOnlyOnABoardWithThem)
     EXPECT_THAT(topics(light_only), HasSubstr("/illuminance_lx/"));
     EXPECT_THAT(topics(light_only), Not(HasSubstr("/sound_leq_dba/")));
 }
+
+// --- Radar ---------------------------------------------------------------------------------------
+
+TEST(Radar, PresenceMessage)
+{
+    EXPECT_EQ(telemetry::presence_topic("climasense", "id"), "climasense/id/presence");
+    radar::Reading r;
+    r.module = radar::Module::Ld2412;
+    r.state = radar::State::Ok;
+    r.report = {radar::Module::Ld2412, true, true, false, uint8_t{60}, uint8_t{0}, uint16_t{123}};
+    EXPECT_EQ(telemetry::presence_json(r, "id", "2026-12-25T10:00:00+01:00"),
+              R"({"id":"id","time":"2026-12-25T10:00:00+01:00","state":"ok","presence":1,"moving":1,"still":0,"distance_cm":123})");
+    // Without a current report there is no presence, rather than "nobody".
+    radar::Reading silent;
+    silent.module = radar::Module::Ld2410s;
+    silent.state = radar::State::Silent;
+    EXPECT_EQ(telemetry::presence_json(silent, "id", ""), R"({"id":"id","state":"silent"})");
+}
+
+TEST(Radar, DiagnosticFieldsOnlyWithTheReader)
+{
+    sensors::SensorSnapshot snapshot;
+    telemetry::StateMeta meta{};
+    EXPECT_THAT(telemetry::diag_json(snapshot, meta), Not(HasSubstr("radar_")));
+    radar::Reading r;
+    meta.radar_reading = &r;
+    EXPECT_THAT(telemetry::diag_json(snapshot, meta),
+                HasSubstr(R"("radar_module":"none","radar_state":"searching","radar_reports_total":0)"));
+    r.module = radar::Module::Ld2412;
+    r.state = radar::State::Ok;
+    r.report = {radar::Module::Ld2412, true, false, true, uint8_t{0}, uint8_t{59}, uint16_t{81}};
+    r.reports = 12;
+    r.bluetooth_off = true;
+    EXPECT_THAT(telemetry::diag_json(snapshot, meta),
+                HasSubstr(R"("radar_module":"ld2412","radar_state":"ok","radar_presence":1,"radar_moving":0,"radar_still":1,)"
+                          R"("radar_distance_cm":81,"radar_moving_energy":0,"radar_still_energy":59,)"
+                          R"("radar_reports_total":12,"radar_bluetooth_off":1)"));
+}
+
+TEST(Radar, DiscoveryOnlyOnABoardWithTheConnector)
+{
+    const auto presence = [](bool connector, bool expected) -> std::optional<std::string> {
+        const auto messages = telemetry::discovery_messages(
+            {"homeassistant", "climasense", "id", "n", "v", "2.0", true, true, connector, expected});
+        for (const auto &m : messages) {
+            if (m.topic == "homeassistant/binary_sensor/id/presence/config") {
+                return m.payload;
+            }
+        }
+        return std::nullopt;
+    };
+    EXPECT_FALSE(presence(false, false));
+    EXPECT_EQ(presence(true, false), "");  // "No radar installed": the entity goes
+    const auto announced = presence(true, true);
+    ASSERT_TRUE(announced);
+    EXPECT_THAT(*announced, HasSubstr("\"device_class\":\"occupancy\""));
+    EXPECT_THAT(*announced, HasSubstr("\"state_topic\":\"climasense/id/presence\""));
+    EXPECT_THAT(*announced, HasSubstr("{% else %}None{% endif %}"));
+}
+
 // --- Portal: MQTT fields -------------------------------------------------------------------------
 
 TEST(PortalMqtt, BrokerFieldsAreApplied)

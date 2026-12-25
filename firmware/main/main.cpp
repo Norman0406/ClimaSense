@@ -48,6 +48,7 @@
 #include "net/wifi.h"
 #include "ota/ota.h"
 #include "portal/portal.h"
+#include "radar/radar.h"
 #include "telemetry/client.h"
 #include "telemetry/payload.h"
 #include "telemetry/rate_limit.h"
@@ -136,6 +137,7 @@ bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display
     }
     const std::string time = local_time();
     diagnostics::sample_system(g_system_stats);
+    const auto radar_reading = radar::reading();
     const telemetry::StateMeta meta{net::device_id(),
                                     display_name,
                                     time,
@@ -148,7 +150,8 @@ bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display
                                     board::to_string(board::sensor_latch()),
                                     board::take_input_current_ma(),
                                     board::highest_input_current_ma(),
-                                    display::fault()};
+                                    display::fault(),
+                                    radar_reading ? &*radar_reading : nullptr};
     if (state_message) {
         const std::string json = telemetry::state_json(snapshot, meta);
         if (telemetry::publish_state(json)) {
@@ -161,6 +164,21 @@ bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display
     }
     ESP_LOGD(kTag, "published: %s", json.c_str());
     return true;
+}
+
+// The radar's presence, on a board with a radar module: with `always` once per interval, otherwise
+// only if it has changed since the last message.
+void publish_presence(bool always)
+{
+    static std::optional<radar::Reading> sent;
+    const auto now = radar::reading();
+    if (!now || now->module == radar::Module::None) {
+        return;
+    }
+    const bool changed = !sent || sent->state != now->state || sent->report.presence != now->report.presence;
+    if ((always || changed) && telemetry::publish_presence(telemetry::presence_json(*now, net::device_id(), local_time()))) {
+        sent = now;
+    }
 }
 
 // Publishes the Bluetooth tags heard since the last message, which starts the next window. An
@@ -399,6 +417,7 @@ board::Rgb mode_colour(settings::LedMode mode)
 // App task only. Leave subsequent requests queued until this one completes.
 bool g_rail_reply_pending = false;
 bool g_pending_refresh = false;
+std::string_view g_pending_wire;  // the wire test's result, empty without one
 
 void publish_rail_result()
 {
@@ -419,7 +438,7 @@ void publish_rail_result()
     const std::string_view source =
         board::pins().cc_sense != board::kNoPin ? board::to_string(board::source_current()) : std::string_view{};
     telemetry::publish_rails(settings::rails_json(sensors_on, qwiic_on, radar_on, g_pending_refresh, source,
-                                                  board::to_string(board::sensor_latch())));
+                                                  board::to_string(board::sensor_latch()), g_pending_wire));
 }
 
 void handle_rails_request(const telemetry::RailsRequest &request, bool board_known)
@@ -443,7 +462,8 @@ void handle_rails_request(const telemetry::RailsRequest &request, bool board_kno
                                .gas_latch = board::revision() == board::Revision::R2_0,
                                .input_current = board::revision() == board::Revision::R2_0,
                                .loads_held = board::loads_held(),
-                               .sensor_latch = board::to_string(board::sensor_latch())});
+                               .sensor_latch = board::to_string(board::sensor_latch()),
+                               .no_radar = board::no_radar()});
     if (!command) {
         const settings::ConfigError &first = command.error().front();
         ESP_LOGW(kTag, "rail command over MQTT refused: %s %s", first.field.c_str(), first.message.c_str());
@@ -501,6 +521,7 @@ void handle_rails_request(const telemetry::RailsRequest &request, bool board_kno
     // The sensor task owns the actual transition. Acknowledge it only
     // after the command reaches the GPIO, without blocking OTA supervision.
     g_pending_refresh = command->display_refresh;
+    g_pending_wire = command->radar_wire_test ? board::to_string(radar::wire_test()) : std::string_view{};
     g_rail_reply_pending = true;
     publish_rail_result();
 }
@@ -784,6 +805,13 @@ extern "C" void app_main()
     if (board_known) {
         ESP_ERROR_CHECK(sensors::start_task(sensor_settings.value));
     }
+    // Not with "No radar installed", and not with a supply held off after a fault: then the radar's
+    // 5 V stays off as well.
+    if (has_radar_switch && board::radar_power_allowed() && board::sensor_latch() == board::SensorLatch::None) {
+        if (const esp_err_t err = radar::start(); err != ESP_OK) {
+            ESP_LOGE(kTag, "radar reader not started: %s", esp_err_to_name(err));
+        }
+    }
     const settings::AllSettings all_settings{network.value, device.value, mqtt.value, sensor_settings.value};
 
     board::mark_wifi_start();
@@ -815,7 +843,7 @@ extern "C" void app_main()
     }
     const telemetry::Identity identity{net::device_id(), display_name, esp_app_get_description()->version,
                                        std::string(board::to_string(board::revision())), parts.light_sensor,
-                                       parts.microphone};
+                                       parts.microphone, has_radar_switch, !device.value.no_radar};
     const auto start_mqtt = [&] {
         if (const esp_err_t err = telemetry::start(mqtt.value, identity, device.value.mqtt_config); err != ESP_OK) {
             ESP_LOGE(kTag, "MQTT not started: %s", esp_err_to_name(err));
@@ -951,6 +979,7 @@ extern "C" void app_main()
                 handle_led_request(*request, board_known, led_mode);
                 led_mode_shown = false;  // the new mode is set below
             }
+            publish_presence(false);
             if (ota::busy()) {
                 board::end_input_limit_test();
             }
@@ -1010,6 +1039,7 @@ extern "C" void app_main()
                 send_started = now;
                 send_flash = true;
             }
+            publish_presence(true);
             next_publish += publish_interval_us;
         }
 

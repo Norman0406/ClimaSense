@@ -18,6 +18,8 @@
 // The supply it switches off stays off (board/sensor_latch.h); no command brings it back. And two
 // tests of the input switch's cut-off (board/input_current.h): {"cut_off":true} switches the whole
 // unit off, {"input_limit_ma":50} sets the limit of its input current until the next restart.
+// {"radar_wire_test":true} tests the radar connector's serial lines with a wire instead of a module
+// (board/radar_wire.h).
 #pragma once
 
 #include <expected>
@@ -37,6 +39,7 @@ struct RailCommand {
     std::optional<bool> gas_silent;  // the gas sensor counts as silent (revision 2.0)
     std::optional<uint16_t> input_limit_ma;  // the input current's limit until a restart (revision 2.0)
     bool cut_off = false;          // switch the whole unit off now (revision 2.0)
+    bool radar_wire_test = false;  // test J6's serial lines (revision 2.0)
     bool display_refresh = false;  // a full refresh of the panel, 180 s after the last one at the earliest
 };
 
@@ -59,6 +62,8 @@ struct RailFeatures {
     // Why the sensor rail is held off (board::to_string(SensorLatch)), empty if it is not:
     // "sensors":true is refused then.
     std::string_view sensor_latch = {};
+    // "No radar installed" is set: J6 is confirmed empty, which the wire test needs.
+    bool no_radar = false;
 };
 
 // The command, or why it is refused: one error per wrong field, as in a configuration command's result.
@@ -70,8 +75,10 @@ std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::str
 // "none", "default", "1.5A", "3.0A" or "unknown"; left out when empty). {"result":"applied","sensors":false,"qwiic":true} or
 // {"result":"applied","sensors":true,"radar":false,"source":"default","display_refresh":true}. A refused command is
 // answered with config_result_json("refused", {}, errors). `sensor_latch` adds
-// "sensor_supply_latch":"gas_silent" while the sensor rail is held off.
+// "sensor_supply_latch":"gas_silent" while the sensor rail is held off, `radar_wire` the wire test's
+// result ("radar_wire_test":"wired", board::to_string(RadarWire)).
 std::string rails_json(bool sensors_on, std::optional<bool> qwiic_on, std::optional<bool> radar_on,
-                       bool display_refresh, std::string_view source = {}, std::string_view sensor_latch = {});
+                       bool display_refresh, std::string_view source = {}, std::string_view sensor_latch = {},
+                       std::string_view radar_wire = {});
 
 }  // namespace settings

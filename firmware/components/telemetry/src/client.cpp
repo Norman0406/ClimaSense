@@ -35,6 +35,7 @@ std::atomic<uint32_t> g_connection_losses{0};  // since start, for the state mes
 std::string g_boot_topic;
 std::string g_log_topic;
 std::string g_ble_topic;
+std::string g_presence_topic;
 std::string g_log_level_topic;
 std::mutex g_boot_lock;
 std::string g_boot_report;  // under g_boot_lock
@@ -83,7 +84,8 @@ void publish_discovery()
     const auto messages = discovery_messages({g_settings.ha_prefix.view(), g_settings.base_topic.view(),
                                               g_identity.device_id, g_identity.name, g_identity.firmware_version,
                                               g_identity.board_revision, g_identity.light_sensor,
-                                              g_identity.microphone});
+                                              g_identity.microphone, g_identity.radar_connector,
+                                              g_identity.radar_expected});
     for (const auto &m : messages) {
         esp_mqtt_client_enqueue(g_client, m.topic.c_str(), m.payload.data(), static_cast<int>(m.payload.size()), 1,
                                 1, true);
@@ -238,6 +240,7 @@ esp_err_t start(const MqttSettings &settings, const Identity &identity, bool sub
     g_boot_topic = boot_topic(g_settings.base_topic.view(), g_identity.device_id);
     g_log_topic = log_topic(g_settings.base_topic.view(), g_identity.device_id);
     g_ble_topic = ble_topic(g_settings.base_topic.view(), g_identity.device_id);
+    g_presence_topic = presence_topic(g_settings.base_topic.view(), g_identity.device_id);
     g_log_level_topic = log_level_topic(g_settings.base_topic.view(), g_identity.device_id);
     g_update_topic = update_topic(g_settings.base_topic.view(), g_identity.device_id);
     g_update_status_topic = update_status_topic(g_settings.base_topic.view(), g_identity.device_id);
@@ -324,6 +327,15 @@ bool publish_ble(const std::string &json)
     }
     return esp_mqtt_client_enqueue(g_client, g_ble_topic.c_str(), json.data(), static_cast<int>(json.size()), 0, 0,
                                    true) >= 0;
+}
+
+bool publish_presence(const std::string &json)
+{
+    if (!g_connected || g_client == nullptr) {
+        return false;
+    }
+    return esp_mqtt_client_enqueue(g_client, g_presence_topic.c_str(), json.data(), static_cast<int>(json.size()), 1,
+                                   0, true) >= 0;
 }
 
 std::optional<UpdateRequest> take_update_request()

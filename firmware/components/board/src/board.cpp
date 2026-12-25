@@ -22,9 +22,11 @@
 #include "esp_adc/adc_oneshot.h"
 #include "esp_check.h"
 #include "esp_log.h"
+#include "esp_rom_gpio.h"
 #include "esp_rom_sys.h"
 #include "esp_timer.h"
 #include "nvs.h"
+#include "soc/gpio_pins.h"
 #include "soc/gpio_reg.h"
 #include "soc/gpio_sig_map.h"
 #include "soc/io_mux_reg.h"
@@ -1024,7 +1026,8 @@ namespace {
 esp_err_t set_radar_supply_locked(bool on)
 {
     if (!on) {
-        ESP_RETURN_ON_ERROR(release_pins(g_pins->radar_tx, g_pins->radar_rx), kTag, "release radar serial");
+        // Our only line that could feed the module. The receive line is an input, pulled down at most.
+        ESP_RETURN_ON_ERROR(release_pins(g_pins->radar_tx, g_pins->radar_tx), kTag, "release radar serial");
     }
     ESP_RETURN_ON_ERROR(drive_enable(g_pins->radar_en, on, g_radar_supply_on), kTag, "RADAR_EN");
     ESP_LOGI(kTag, "radar 5 V %s", on ? "on" : "off");
@@ -1034,5 +1037,84 @@ esp_err_t set_radar_supply_locked(bool on)
 }  // namespace
 
 bool radar_supply_on() { return !heater_tripped() && g_radar_supply_on; }
+
+bool no_radar() { return g_no_radar; }
+
+esp_err_t listen_radar(bool on)
+{
+    if (g_pins->radar_rx == kNoPin) {
+        return ESP_ERR_NOT_SUPPORTED;
+    }
+    std::lock_guard lock(g_radar_mutex);
+    if (enables_blocked()) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    ESP_RETURN_ON_ERROR(release_pins(g_pins->radar_rx, g_pins->radar_rx), kTag, "radar receive line");
+    ESP_RETURN_ON_ERROR(gpio_set_pull_mode(gpio(g_pins->radar_rx), GPIO_PULLDOWN_ONLY), kTag, "radar pull-down");
+    esp_rom_gpio_connect_in_signal(on ? static_cast<uint32_t>(g_pins->radar_rx) : GPIO_MATRIX_CONST_ONE_INPUT,
+                                   U1RXD_IN_IDX, false);
+    return ESP_OK;
+}
+
+esp_err_t drive_radar_tx(bool on)
+{
+    if (g_pins->radar_tx == kNoPin) {
+        return ESP_ERR_NOT_SUPPORTED;
+    }
+    std::lock_guard lock(g_radar_mutex);
+    if (!on) {
+        return release_pins(g_pins->radar_tx, g_pins->radar_tx);
+    }
+    // If the heater cut-off strikes after this check, its pad hold keeps the line as it left it.
+    if (enables_blocked() || (!g_radar_supply_on && !g_no_radar)) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    // High before the output is enabled: the serial line's idle level.
+    ESP_RETURN_ON_ERROR(gpio_set_level(gpio(g_pins->radar_tx), 1), kTag, "radar transmit level");
+    ESP_RETURN_ON_ERROR(gpio_output_enable(gpio(g_pins->radar_tx)), kTag, "radar transmit line");
+    esp_rom_gpio_connect_out_signal(static_cast<uint32_t>(g_pins->radar_tx), U1TXD_OUT_IDX, false, false);
+    return ESP_OK;
+}
+
+esp_err_t probe_radar_wire(RadarWireLevels &levels)
+{
+    if (g_pins->radar_tx == kNoPin) {
+        return ESP_ERR_NOT_SUPPORTED;
+    }
+    std::lock_guard lock(g_radar_mutex);
+    if (enables_blocked() || g_radar_supply_on || !g_no_radar) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    const gpio_num_t tx = gpio(g_pins->radar_tx);
+    const gpio_num_t rx = gpio(g_pins->radar_rx);
+    // The chip's pulls are about 45 kOhm: 100 us settle a wire of some hundred picofarads.
+    const auto settle = [] { esp_rom_delay_us(100); };
+    const auto measure = [&]() -> esp_err_t {
+        ESP_RETURN_ON_ERROR(release_pins(g_pins->radar_tx, g_pins->radar_rx), kTag, "radar lines");
+        for (const bool up : {true, false}) {
+            const auto pull = up ? GPIO_PULLUP_ONLY : GPIO_PULLDOWN_ONLY;
+            ESP_RETURN_ON_ERROR(gpio_set_pull_mode(tx, pull), kTag, "radar pulls");
+            ESP_RETURN_ON_ERROR(gpio_set_pull_mode(rx, pull), kTag, "radar pulls");
+            settle();
+            (up ? levels.tx_pulled_up : levels.tx_pulled_down) = gpio_get_level(tx) != 0;
+            (up ? levels.rx_pulled_up : levels.rx_pulled_down) = gpio_get_level(rx) != 0;
+        }
+        if (stuck(levels)) {
+            return ESP_OK;  // never drive against a short
+        }
+        ESP_RETURN_ON_ERROR(gpio_set_pull_mode(tx, GPIO_FLOATING), kTag, "radar pulls");
+        for (const bool high : {false, true}) {
+            ESP_RETURN_ON_ERROR(gpio_set_pull_mode(rx, high ? GPIO_PULLDOWN_ONLY : GPIO_PULLUP_ONLY), kTag, "radar pulls");
+            ESP_RETURN_ON_ERROR(gpio_set_level(tx, high ? 1 : 0), kTag, "radar transmit level");
+            ESP_RETURN_ON_ERROR(gpio_output_enable(tx), kTag, "radar transmit line");
+            settle();
+            (high ? levels.rx_at_tx_high : levels.rx_at_tx_low) = gpio_get_level(rx) != 0;
+        }
+        return ESP_OK;
+    };
+    const esp_err_t err = measure();
+    const esp_err_t released = release_pins(g_pins->radar_tx, g_pins->radar_rx);
+    return err != ESP_OK ? err : released;
+}
 
 }  // namespace board
