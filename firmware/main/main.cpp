@@ -695,7 +695,13 @@ extern "C" void app_main()
     }
     // Held off after a fault: the sensor task then only reports it (board/sensor_latch.h).
     if (board::pins().cc_sense != board::kNoPin && board::sensor_latch() == board::SensorLatch::None) {
-        ESP_ERROR_CHECK(board::set_sensor_rail(true));
+        if (const esp_err_t err = board::set_sensor_rail(true); err != ESP_OK) {
+            // The supply was withdrawn in this moment. A plain restart decides again: an abort here
+            // would write a crash dump for it.
+            ESP_LOGE(kTag, "sensor supply not switched on: %s; restarting", esp_err_to_name(err));
+            vTaskDelay(pdMS_TO_TICKS(1000));
+            esp_restart();
+        }
         vTaskDelay(pdMS_TO_TICKS(1000));  // SCD41 power-up before Wi-Fi startup
     }
     // The sensor task also checks time since rail enable on later restarts.

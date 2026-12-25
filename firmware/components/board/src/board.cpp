@@ -227,14 +227,32 @@ void source_task(void *)
     }
 }
 
+// Resets of the processor alone. A crash says nothing about the supply: treated as a new power-on, it
+// would clear a lockout or give a second retry (finding F261).
+bool processor_reset(esp_reset_reason_t reason)
+{
+    switch (reason) {
+    case ESP_RST_SW:
+    case ESP_RST_PANIC:
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT:
+    case ESP_RST_CPU_LOCKUP:
+        return true;
+    default:
+        return false;
+    }
+}
+
 // Never publish a grant if the monitor could not be started.
 void start_source_watch()
 {
     const auto reason = esp_reset_reason();
     const auto before = g_retained_power.history;
-    g_recovery = recovery_state(before, reason == ESP_RST_BROWNOUT, reason == ESP_RST_SW);
+    const bool processor_only = processor_reset(reason);
+    g_recovery = recovery_state(before, reason == ESP_RST_BROWNOUT, processor_only);
     g_retained_power.history =
-        retain_history(before, g_recovery.load(), reason == ESP_RST_BROWNOUT, reason == ESP_RST_SW);
+        retain_history(before, g_recovery.load(), reason == ESP_RST_BROWNOUT, processor_only);
     const auto saved = g_retained_power.withdrawal;
     g_retained_power.withdrawal.tag = 0;
     if (saved.valid(reason == ESP_RST_SW)) {

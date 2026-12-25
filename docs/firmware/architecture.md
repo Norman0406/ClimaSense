@@ -245,6 +245,8 @@ Before activation, a failed attempt leaves sensing free to start. Retry no earli
 
 **Crashes** (finding F266). The timer that cuts the gas heater does not run in the panic handler, and writing the dump takes seconds. The linker routes ESP-IDF's `esp_panic_handler` through `__wrap_esp_panic_handler` (`board.cpp`), which first cuts the switched supplies through the registers. Pad holds keep them off until `board::init()`. This holds for exceptions, aborts and both watchdogs, on revision 1.0 too, where every start already keeps the rail off for a second. A crash before `board::init()` has read the revision leaves the pins alone.
 
+A crash or watchdog reset also **keeps the power history** (finding F261): it stops only the processor, so a lockout or a used retry must not look like a fresh plug. `processor_reset()` in `board.cpp` names the reset reasons that count. The CC readings of a withdrawal are still only taken over after the restart that wrote them.
+
 Until 18 December an uncertain panel shutdown also blocked the optional enables, kept the other loads off at startup and shed the sensor and radar rails during operation. That was removed with the return to the maker's display circuit: a display fault now stops the display only (see "Uncertain panel shutdown" under "Display").
 
 The gas heater deadline latches a forced cutoff before GPIO isolation. The sensor bus rejects new transfers, the sensor task reports failure and parks, and the microphone task discards an interrupted read, disables I²S and cannot restart. A sleeping microphone already has its clocks off and checks the latch before retrying. No task acknowledgement delays the cutoff. A normal rail cycle still uses the reversible stop handshake.

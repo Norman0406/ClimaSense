@@ -34,6 +34,8 @@ enum class PowerHistory : uint32_t {
     LostDedicated = 0x44454449, Lockout = 0x4c4f434b,
 };
 
+// `software_reset`: any reset of the processor alone, after which RTC memory still holds what this
+// firmware wrote and the supply was not interrupted: a restart, but also a crash or a watchdog.
 constexpr PowerHistory recovery_state(PowerHistory previous, bool brownout, bool software_reset)
 {
     if (brownout && previous == PowerHistory::Brownout) {
