@@ -1125,6 +1125,9 @@ extern "C" void app_main()
                         next_tags = now + static_cast<int64_t>(telemetry::kTagReportIntervalS) * 1'000'000;
                     }
                 }
+                if (scan_wanted && !scan_paused && !ble::scanning() && uptime_s % 10 == 0) {
+                    ble::set_scanning(true);  // the last attempt failed
+                }
                 if (scan_wanted && ble::take_new_tag()) {
                     next_tags = std::min(next_tags, now + kNewTagDelayUs);
                 }
@@ -1132,7 +1135,7 @@ extern "C" void app_main()
             next_log_check = now + kLogCheckPeriodUs;
         }
 
-        if (scan_wanted && now >= next_tags) {
+        if (scan_wanted && !scan_paused && now >= next_tags) {
             publish_tags();
             next_tags = now + static_cast<int64_t>(telemetry::kTagReportIntervalS) * 1'000'000;
         }
@@ -1190,8 +1193,7 @@ extern "C" void app_main()
             const bool go = display::refresh_waiting() && (quiet || status.setup_open || status.updating);
             if (const bool pause = go || display::refreshing(); scan_wanted && pause != scan_paused) {
                 scan_paused = pause;
-                ble::set_scanning(!pause);
-                board::load_active(board::load::kScan, !pause);
+                ble::set_scanning(!pause);  // still counts as a load that is on: it is the next to go in a sag
             }
             display::allow_refresh(go);
             // Every pass: the display takes a screen that is the one it has as "nothing new".
@@ -1202,7 +1204,7 @@ extern "C" void app_main()
         if (show_status_until > now) {
             until = std::min(until, show_status_until);
         }
-        if (scan_wanted) {
+        if (scan_wanted && !scan_paused) {
             until = std::min(until, next_tags);
         }
         if (display::refresh_waiting() || display::refreshing()) {

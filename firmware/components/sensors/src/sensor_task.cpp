@@ -720,6 +720,7 @@ struct Bus {
     Health scd41_health{"SCD41", RailRecovery::kStuckShots};
     SingleShotSchedule scd41_schedule;
     PeriodicWatch scd41_watch;
+    unsigned scd41_stop_failures = 0;  // in a row, in follow_load_plan()
 
     Sgp41 sgp41{bus};
     Health sgp41_health{"SGP41", RailRecovery::kStuckReadings};
@@ -1295,13 +1296,13 @@ bool measure(Bus &b, uint32_t tick)
 void follow_load_plan(Bus &b, uint32_t tick, bool measuring)
 {
     if (const Scd41Mode mode = co2_mode(g_configured, board::loads_off()); mode != g_settings.scd41) {
-        g_settings.scd41 = mode;
-        if (measuring) {
-            if (auto r = b.scd41.stop_periodic_measurement(); !r) {
-                ESP_LOGW(kTag, "SCD41: stop command failed: %s", to_string(r.error()));
-            }
+        // Refused while a single shot runs: again in the next tick, but not for ever with a dead sensor.
+        constexpr unsigned kStopTries = 10;
+        if (measuring && !b.scd41.stop_periodic_measurement() && ++b.scd41_stop_failures < kStopTries) {
+            return;
         }
-        b.scd41_health = Health{"SCD41", RailRecovery::kStuckShots};
+        b.scd41_stop_failures = 0;
+        g_settings.scd41 = mode;
         b.scd41_watch = PeriodicWatch(PeriodicWatch::kLowPowerGiveUpTicks);
         b.scd41_watch.start_failed(tick);
         {

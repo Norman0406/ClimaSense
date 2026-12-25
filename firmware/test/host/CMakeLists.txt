@@ -123,6 +123,7 @@ add_executable(screen_preview
     ${FW}/components/display/src/screen.cpp
 )
 target_include_directories(screen_preview PRIVATE
+    ${FW}/components/board/include
     ${FW}/components/display/include
     ${FW}/components/sensors/include
 )

@@ -1,7 +1,7 @@
 // Draws the display's screens on the PC, as the panel would show them: one 1-bit BMP file per
 // sample screen. For looking at a layout change without a board.
 //
-//   g++ -std=c++23 -I components/display/include -I components/sensors/include
+//   g++ -std=c++23 -I components/board/include -I components/display/include -I components/sensors/include
 //       tools/screen_preview.cpp components/display/src/{canvas,font,fonts,screen}.cpp
 //       -o /tmp/screen_preview
 //   /tmp/screen_preview <folder> [scale]

@@ -156,7 +156,7 @@ One image runs on every board revision (`docs/decisions.md`, "Board revisions").
     - **Not recognised:** chargers that put fixed voltages on the data lines (Apple's and some others), some that switch between several signals, and cables without data wires. The unit then stays in programming mode as before, and **Dedicated USB-A charger** in the portal is the way out. To open the portal, start the unit on a USB-C charger first.
     - **Wrongly recognised:** a charge-only cable that joins the data lines inside its plug makes a computer look like a charger: use a cable with data wires. A computer port that charges while the computer sleeps really is a charger at that moment, and the unit runs on it. When the computer wakes up, the unit restarts or switches its loads off.
     - **Strength.** Such a charger does not say how strong it is, so the unit switches its loads on one after the other and watches the voltage. If it sags by 12 % (from 5.0 to 4.4 V; less for a charger that starts low), one load after the other goes off while the unit keeps running: the radar's 5 V, the Bluetooth tag scan, CO2 more often than every 30 s, CO2. **The display stays** and says so in its bottom line, for example "Weak charger: no radar/tags". All other sensors, Wi-Fi and the interval of the messages stay as they are.
-    - **Chargers that cut out at once** cannot be caught that way. After five losses of power without a full day of running in between, the next start leaves out radar, tag scan and fast CO2 together, after three more CO2, and only after another three the display. If the power is lost three times in a row during the first display refresh of a start, when nothing else is on yet, only the display goes. Pulling the plug and pressing RESET count as well, because the unit cannot tell the difference. A display that is left out keeps its last picture: **its values are then old**, and the white flash of the LED is the sign.
+    - **Chargers that cut out at once** cannot be caught that way. After five losses of power without a full day of running in between, the next start leaves out radar, tag scan and fast CO2 together, after three more CO2, and only after another three the display. If the power is lost three times in a row during the first display refresh of a start, when nothing else is on yet, only the display goes. Pulling the plug and pressing RESET count as well, because the unit cannot tell the difference. A display that is left out keeps its last picture: **its values are then old**, and the white flash of the LED is the sign, unless the status LED is switched off in the settings: then a short press on BOOT shows it.
     - **How you see it:** the display's bottom line, a white flash of the LED, `loads_left_out` on `diag` (from `radar`, `tag scan`, `fast CO2`, `CO2` and `display`, or `none` if the voltage sags and nothing had to go), "Charger too weak" in Home Assistant with that text as its `reason`, and a section of the same name in the portal. `supply_sag_pct` on `diag` is the deepest sag since the start. With a charger that is ticked in the portal the sag is reported in the same places, but nothing goes off. `power_mode` in the boot report is `usb_a_found`.
     - **Trying again:** after a sag, unplug the unit and plug it in again, for example into a stronger charger. After losses of power, tick **Try everything again** in the portal or send `{"retry_loads":true}` to `<base>/<id>/set/config`; the unit restarts. After a full day of running, the next power-on does the same by itself. A USB-C charger with 3 A always gets everything.
     - The 3.3 V radar (LD2410S) runs with the sensors: it keeps working, and leaving out "radar" saves nothing with it.
@@ -313,7 +313,7 @@ After the colour check at start, the LED shows the most important of these:
 | yellow, two short flashes every 3 s | Wi-Fi works, but the MQTT broker is not reached |
 | yellow, three short flashes every 3 s | waiting before the next start, because several starts in a row did not last a minute (revision 2.0, see [Board revisions](#board-revisions)) |
 | red, one short flash every 3 s | a sensor keeps failing (recovery runs, see the log) |
-| white, one short flash every 3 s | the USB-A charger is too weak for everything ([what the unit then leaves out](#usb-a-charger)) |
+| white, one short flash every 3 s | the USB-A charger is too weak for everything ([what the unit then leaves out](#usb-a-charger)). If even the display had to go off, shown before a missing connection or a sensor fault |
 | red, two short flashes every 3 s | display fault: **unplug the unit and find the cause** ([why](#display-fault)). Shown before a missing connection or a sensor fault |
 | off | all well; a short press on BOOT shows green for 5 s to confirm |
 
@@ -357,7 +357,7 @@ python firmware/tools/gen_fonts.py
 To see the result without a board, build the preview with the PC's compiler (the host tests' build makes it too, as `firmware/build/host/screen_preview`), let it write one picture per sample screen, and put them on the sheet above:
 
 ```powershell
-wsl -d Ubuntu -- bash -c "cd firmware && g++ -std=c++23 -I components/display/include -I components/sensors/include tools/screen_preview.cpp components/display/src/canvas.cpp components/display/src/font.cpp components/display/src/fonts.cpp components/display/src/screen.cpp -o /tmp/screen_preview && mkdir -p build/screens && /tmp/screen_preview build/screens"
+wsl -d Ubuntu -- bash -c "cd firmware && g++ -std=c++23 -I components/board/include -I components/display/include -I components/sensors/include tools/screen_preview.cpp components/display/src/canvas.cpp components/display/src/font.cpp components/display/src/fonts.cpp components/display/src/screen.cpp -o /tmp/screen_preview && mkdir -p build/screens && /tmp/screen_preview build/screens"
 ```
 
 ```powershell
@@ -585,7 +585,7 @@ It is on by default (since 2026-11-30) and needs a broker; switch it off or on p
 - **When:** every 60 s, also with an empty list (the board listened and heard no tag), and 2 s after a tag is heard that was not in range for the last 2 minutes, so an arrival is reported within seconds.
 - **What:** per tag its current identifier (`eid`, changes about every 17 minutes), the frame type (64, or 65 while the tag is away from its owner's phone), the tag's flags byte if it sends one, the strongest signal in the window, how many frames were heard and how long ago the last one. `window_s` is the time the list covers.
 - **Whose tags:** all Find Hub tags in range, the neighbours' included. The board cannot tell them apart: only a service that holds a tag's key can. No other Bluetooth device is reported.
-- **Not while** the setup portal is open or an update runs; then nothing is published on this topic.
+- **Not while** the setup portal is open or an update runs; then nothing is published on this topic. The scan also pauses for the few seconds of a display refresh; a message that falls due then comes right after it.
 - At most 24 tags per message; frames of further ones are counted in `dropped`.
 
 ## Wi-Fi settings at build time

@@ -25,7 +25,8 @@ inline constexpr uint16_t kScanWindowMs = 300;  // 30 % (decided 2026-11-23; it 
 // and the host is ready. Call once, after NVS is initialised.
 esp_err_t start();
 
-// Whether to scan; may be called at any time after start(), from any task.
+// Whether to scan; may be called at any time after start(), from any task, and again if scanning() shows
+// that it did not start.
 void set_scanning(bool wanted);
 
 // True while the controller is scanning.

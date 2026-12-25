@@ -122,10 +122,11 @@ esp_err_t start()
 
 void set_scanning(bool wanted)
 {
-    if (!g_started || g_wanted.exchange(wanted) == wanted) {
+    if (!g_started) {
         return;
     }
-    apply();
+    g_wanted = wanted;
+    apply();  // does nothing if the scan already is as wanted
 }
 
 bool scanning() { return g_started && g_synced && ble_gap_disc_active() != 0; }
