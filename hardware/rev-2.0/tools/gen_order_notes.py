@@ -164,6 +164,7 @@ please keep them.</li>
 has a fault, please tell us first.</li>
 <li><b>Packing:</b> metallised shielding ESD bags. No pink or blue polyethylene bags, no bubble foil or foam on the boards, no adhesive tape
 inside, no vacuum.</li>
+<li><b>Drying:</b> do not bake U6 and U7 (both MSL 1), not even at low temperature. U12 (MSL 2a) on its tape: at most 45 °C.</li>
 </ol>
 <div class="row">
 {inset(art, 32.5, 21.2, "<b>U1</b> (C915089, SC-70-3): its <b>single pin</b> (3) points to USB socket J1 at the <b>bottom</b> edge, pin 1 is at the top right.",
@@ -180,8 +181,8 @@ The slots may be partly filled, but solder must wet the leg and the pad on <b>al
 <tr><td><b>J5</b> display socket</td><td>Do not open or move its flip lock. Leave it as delivered.</td></tr>
 <tr><td><b>J6</b></td><td>Stays empty (12 plated holes and an outline). We fit this module ourselves.</td></tr>
 <tr><td><b>U6</b> SCD41</td><td>Pick it at the centre of the white membrane with a plastic-faced nozzle, outer diameter below 4.4 mm, at most 5 N, no mark on the membrane.
-Stencil: the two openings at pins 10 and 11 (1.10 × 0.625 mm) sit 0.05 mm further out on purpose. The round 0.60 mm area in the middle pad
-stays free of solder and flux.</td></tr>
+Stencil: the two openings at pins 10 and 11 (1.10 × 0.625 mm) sit 0.05 mm further out on purpose. The round 0.60 mm area
+beside them, at the corner between pins 10 and 11 (lower left in the top view), stays free of solder and flux. The middle pad gets paste as drawn.</td></tr>
 <tr><td><b>U7</b> SGP41</td><td>Nozzle opening over 2 mm, nothing may touch the middle 1.5 mm of its top, at most 4 N.</td></tr>
 <tr><td><b>U8</b> BMP581</td><td>Stencil openings as large as its pads (0.30 × 0.325 mm). After reflow: solder at least 25 µm high, body at least 50 µm above the board.
 Small nozzle with a rubber collet, at most 5 N, on the closed middle of the lid, not on the two small holes 0.47 and 0.64 mm from the centre. <b>Low acceleration at
