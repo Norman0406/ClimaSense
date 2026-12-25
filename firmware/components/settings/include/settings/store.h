@@ -33,6 +33,7 @@ inline constexpr const char *kTagScan = "tag_scan";
 inline constexpr const char *kMqttConfig = "mqtt_config";
 inline constexpr const char *kDisplayRefresh = "disp_refresh";
 inline constexpr const char *kNoRadar = "no_radar";
+inline constexpr const char *kInputLimit = "input_limit";
 inline constexpr const char *kDedicatedUsbA = "dedicated_usb_a";
 inline constexpr const char *kMqttHost = "mqtt_host";
 inline constexpr const char *kMqttPort = "mqtt_port";

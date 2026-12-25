@@ -436,6 +436,12 @@ std::string diag_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     if (!meta.sensor_latch.empty()) {
         add_string(out, "sensor_supply_latch", meta.sensor_latch);
     }
+    if (meta.input_current_ma) {
+        add_number(out, "input_current_ma", std::to_string(*meta.input_current_ma));
+    }
+    if (meta.input_current_highest_ma) {
+        add_number(out, "input_current_highest_ma", std::to_string(*meta.input_current_highest_ma));
+    }
     if (meta.system != nullptr) {
         const diagnostics::SystemStats &sys = *meta.system;
         add_number(out, "heap_free_bytes", std::to_string(sys.heap_free_bytes));
@@ -546,6 +552,24 @@ std::string boot_json(const BootInfo &info)
     }
     if (!info.sensor_latch.empty()) {
         add_string(out, "sensor_supply_latch", info.sensor_latch);
+    }
+    if (info.cut_off.state != board::CutState::None) {
+        const board::CutOffRecord &cut = info.cut_off;
+        out += ",\"cut_off\":{\"reason\":\"";
+        out += board::to_string(cut.reason);
+        out += "\"";
+        add_number(out, "current_ma", std::to_string(cut.mean_ma));
+        add_number(out, "limit_ma", std::to_string(cut.limit_ma));
+        add_number(out, "in_a_row", std::to_string(cut.tries));
+        if (cut.time_s > 0) {
+            add_number(out, "time", std::to_string(cut.time_s));
+        }
+        // Whether U15 opened and stayed open, as far as the firmware can tell.
+        out += ",\"input_switch\":\"";
+        out += cut.failed != 0 ? "did_not_open" : cut.held != 0 ? "stayed_off" : "unknown";
+        out += "\",\"loads\":\"";
+        out += cut.holds_loads() ? "held_off" : "released";
+        out += "\"}";
     }
     if (info.on_trial) {
         out += ",\"on_trial\":true";

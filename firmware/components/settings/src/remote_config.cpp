@@ -320,6 +320,16 @@ public:
                     s.device.display_refresh_s = static_cast<uint16_t>(*n);
                 }
             }
+        } else if (k == "input_limit_ma") {
+            if (!features_.input_current) {
+                error(k, "this board does not read its input current");
+            } else if (const auto n = integer(m)) {
+                if (*n < board::kMinInputLimitMa || *n > board::kMaxInputLimitMa) {
+                    error(k, to_string(DeviceProblem::InputLimit));
+                } else {
+                    s.device.input_limit_ma = static_cast<uint16_t>(*n);
+                }
+            }
         } else if (k == "interval_s") {
             if (const auto n = integer(m)) {
                 if (*n < telemetry::kMinPublishIntervalS || *n > telemetry::kMaxPublishIntervalS) {
@@ -607,7 +617,9 @@ ConfigChange apply_config(std::string_view json, const AllSettings &current, std
             r.errors.push_back({std::string(mqtt_key(*problem)), telemetry::to_string(*problem)});
         }
         if (const auto problem = validate(r.value.device)) {
-            r.errors.push_back({*problem == DeviceProblem::DisplayRefresh ? "display_refresh_s" : "name",
+            r.errors.push_back({*problem == DeviceProblem::DisplayRefresh ? "display_refresh_s"
+                                : *problem == DeviceProblem::InputLimit   ? "input_limit_ma"
+                                                                          : "name",
                                 to_string(*problem)});
         }
         if (radio_conflict(r.value.device, r.value.net)) {
@@ -634,6 +646,7 @@ ConfigChange apply_config(std::string_view json, const AllSettings &current, std
     note(a.device.display_refresh_s != b.device.display_refresh_s, "display_refresh_s", r.device_changed);
     note(a.device.no_radar != b.device.no_radar, "no_radar", r.device_changed);
     note(a.device.dedicated_usb_a != b.device.dedicated_usb_a, "dedicated_usb_a", r.device_changed);
+    note(a.device.input_limit_ma != b.device.input_limit_ma, "input_limit_ma", r.device_changed);
     note(a.mqtt.publish_interval_s != b.mqtt.publish_interval_s, "interval_s", r.mqtt_changed);
     note(a.mqtt.state_message != b.mqtt.state_message, "state_message", r.mqtt_changed);
     note(a.mqtt.ha_discovery != b.mqtt.ha_discovery, "ha_discovery", r.mqtt_changed);
@@ -674,6 +687,9 @@ std::string config_json(const AllSettings &s, std::string_view device_id, BoardF
     if (features.radar) {
         add_bool(out, "no_radar", s.device.no_radar);
         add_bool(out, "dedicated_usb_a", s.device.dedicated_usb_a);
+    }
+    if (features.input_current) {
+        add_number(out, "input_limit_ma", s.device.input_limit_ma);
     }
     add_number(out, "interval_s", s.mqtt.publish_interval_s);
     add_bool(out, "state_message", s.mqtt.state_message);

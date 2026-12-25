@@ -168,6 +168,14 @@ FormResult apply_form(std::string_view body, const net::NetSettings &current_net
         r.device.no_radar = empty.status == FieldStatus::Present && empty.value == "1";
         r.device.dedicated_usb_a = form_value(body, field::kDedicatedUsbA).status == FieldStatus::Present;
     }
+    if (const FormValue limit = form_value(body, field::kInputLimit); limit.status != FieldStatus::Missing) {
+        const auto parsed = limit.status == FieldStatus::Present ? settings::parse_port(limit.value) : std::nullopt;
+        if (parsed && *parsed >= board::kMinInputLimitMa && *parsed <= board::kMaxInputLimitMa) {
+            r.device.input_limit_ma = *parsed;
+        } else {
+            r.errors.push_back({field::kInputLimit, settings::to_string(settings::DeviceProblem::InputLimit)});
+        }
+    }
     r.release_sensors = form_value(body, field::kReleaseSensors).value == "1";
     FormValue refresh = form_value(body, field::kDisplayRefresh);
     if (refresh.status == FieldStatus::Malformed) {
@@ -372,7 +380,9 @@ FormResult apply_form(std::string_view body, const net::NetSettings &current_net
             r.errors.push_back({net_field(*problem), net::to_string(*problem)});
         }
         if (const auto problem = settings::validate(r.device)) {
-            r.errors.push_back({*problem == settings::DeviceProblem::DisplayRefresh ? field::kDisplayRefresh : field::kName,
+            r.errors.push_back({*problem == settings::DeviceProblem::DisplayRefresh ? field::kDisplayRefresh
+                                : *problem == settings::DeviceProblem::InputLimit   ? field::kInputLimit
+                                                                                    : field::kName,
                                 settings::to_string(*problem)});
         }
         if (settings::radio_conflict(r.device, r.net)) {

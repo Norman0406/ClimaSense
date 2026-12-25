@@ -2,6 +2,8 @@
 
 #include <utility>
 
+#include "board/input_current.h"
+
 namespace settings {
 
 std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::string_view json, RailFeatures features)
@@ -28,6 +30,8 @@ std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::str
                 errors.push_back({m.key, "this board has no Qwiic rail"});
             } else if (m.key == "radar" && !features.radar) {
                 errors.push_back({m.key, "this board has no radar supply"});
+            } else if (features.loads_held && m.value.type == JsonValue::Type::Bool && m.value.boolean) {
+                errors.push_back({m.key, "the unit switched itself off before; unplug it for ten seconds or press BOOT"});
             } else if (const auto on = boolean(m); on && m.key == "radar" && *on && !features.radar_power) {
                 errors.push_back({m.key, "the USB-C source offers " + std::string(features.source) +
                                              "; radar requires no_radar off and 3 A USB-C or a dedicated USB-A charger"});
@@ -43,6 +47,17 @@ std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::str
             } else {
                 command.gas_silent = boolean(m);
             }
+        } else if (m.key == "cut_off" || m.key == "input_limit_ma") {
+            if (!features.input_current) {
+                errors.push_back({m.key, "this board does not read its input current"});
+            } else if (m.key == "cut_off") {
+                command.cut_off = boolean(m).value_or(false);
+            } else if (m.value.type != JsonValue::Type::Integer || m.value.integer < board::kMinTestInputLimitMa ||
+                       m.value.integer > board::kMaxInputLimitMa) {
+                errors.push_back({m.key, "must be a whole number of mA between 10 and 1100"});
+            } else {
+                command.input_limit_ma = static_cast<uint16_t>(m.value.integer);
+            }
         } else if (m.key == "display_refresh") {
             if (!features.display) {
                 errors.push_back({m.key, "this board has no display"});
@@ -50,7 +65,7 @@ std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::str
                 command.display_refresh = *on;
             }
         } else {
-            errors.push_back({m.key, "is not a rail command (sensors, qwiic, radar, gas_silent, display_refresh)"});
+            errors.push_back({m.key, "is not a rail command (sensors, qwiic, radar, gas_silent, cut_off, input_limit_ma, display_refresh)"});
         }
     }
     if (!errors.empty()) {

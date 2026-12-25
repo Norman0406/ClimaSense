@@ -2,12 +2,14 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 
 #include "esp_err.h"
 
 #include "board/pins.h"
 #include "board/revision.h"
 #include "board/cc_diagnostics.h"
+#include "board/input_current.h"
 #include "board/sensor_latch.h"
 
 namespace board {
@@ -57,6 +59,25 @@ esp_err_t clear_sensor_latch();
 bool gas_heater_lost_again();
 // The gas sensor's conditioning has ended as it should.
 void gas_heater_confirmed();
+// The current of the whole board (board/input_current.h; revision 2.0 only, nullopt elsewhere): the
+// mean since the last call, and the highest ten-second mean since start.
+std::optional<uint32_t> take_input_current_ma();
+std::optional<uint32_t> highest_input_current_ma();
+// The limit from the settings; without a call the default. A test limit goes until the next restart.
+void set_input_limit(uint16_t ma);
+void test_input_limit(uint16_t ma);
+// Switches the whole unit off at the input switch, within a fraction of a second. Revision 2.0 only.
+void request_cut_off();
+// The last cut-off (state None: there was none).
+CutOffRecord last_cut_off();
+// True after a cut-off until it is known that the plug has been out: the loads are refused.
+bool loads_held();
+// Call once a second. `clock_set`: time() is right. `may_restart`: nothing is running that a restart
+// would break. While the loads are held it decides when they may come back, and restarts the unit
+// then; otherwise it notes a normal run of ten minutes.
+void tend_cut_off(bool clock_set, bool may_restart);
+// Somebody at the unit wants the loads back: restarts. Returns only if that could not be stored.
+void release_loads();
 // Set from the moment a restart begins: supplies go off then for no fault of theirs.
 bool restarting();
 // When the sensor rail was last switched on, in esp_timer microseconds since boot: the sensors'

@@ -34,6 +34,7 @@ struct Context {
     bool microphone = false;             // board::parts(): show the microphone's section
     bool setup_only = false;             // 1.5 A without confirmation that J6 is empty
     bool radar = false;                  // a switched radar supply (revision 2.0): show its checkbox
+    bool input_current = false;          // the input current reading (revision 2.0): show its limit
     const char *pressure_sensor = "BMP58x";  // board::parts(): the name in the pressure section's heading
 };
 

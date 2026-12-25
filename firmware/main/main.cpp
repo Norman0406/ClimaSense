@@ -141,7 +141,9 @@ bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display
                                     net::connection_losses(),
                                     telemetry::connection_losses(),
                                     board::cc_diagnostics(),
-                                    board::to_string(board::sensor_latch())};
+                                    board::to_string(board::sensor_latch()),
+                                    board::take_input_current_ma(),
+                                    board::highest_input_current_ma()};
     if (state_message) {
         const std::string json = telemetry::state_json(snapshot, meta);
         if (telemetry::publish_state(json)) {
@@ -191,6 +193,7 @@ std::string boot_report(const std::string &display_name)
         info.previous_cc_withdrawal = board::previous_cc_withdrawal();
         info.failed_starts = board::failed_starts();
         info.sensor_latch = board::to_string(board::sensor_latch());
+        info.cut_off = board::last_cut_off();
     }
     info.previous_log = diagnostics::previous_log();
     info.on_trial = ota::on_trial();
@@ -433,6 +436,8 @@ void handle_rails_request(const telemetry::RailsRequest &request, bool board_kno
                                .radar_power = board::radar_power_allowed(),
                                .source = board::to_string(board::source_current()),
                                .gas_latch = board::revision() == board::Revision::R2_0,
+                               .input_current = board::revision() == board::Revision::R2_0,
+                               .loads_held = board::loads_held(),
                                .sensor_latch = board::to_string(board::sensor_latch())});
     if (!command) {
         const settings::ConfigError &first = command.error().front();
@@ -444,6 +449,17 @@ void handle_rails_request(const telemetry::RailsRequest &request, bool board_kno
                                   command->radar.value_or(false) || command->display_refresh)) {
         telemetry::publish_rails(settings::config_result_json("refused", {}, {}, "sensor rail fault, check board"));
         return;
+    }
+    if (command->cut_off) {
+        // The answer first: nothing runs afterwards.
+        ESP_LOGW(kTag, "test: the unit switches itself off");
+        telemetry::publish_rails("{\"result\":\"applied\",\"cut_off\":true}");
+        vTaskDelay(pdMS_TO_TICKS(300));
+        board::request_cut_off();
+        return;
+    }
+    if (command->input_limit_ma) {
+        board::test_input_limit(*command->input_limit_ma);
     }
     if (command->qwiic) {
         if (const esp_err_t err = board::set_qwiic_rail(*command->qwiic); err != ESP_OK) {
@@ -663,6 +679,7 @@ extern "C" void app_main()
     const auto device = settings::load_device(store, settings::DeviceSettings{});
     log_loaded("device", device);
     if (board::pins().cc_sense != board::kNoPin) {
+        board::set_input_limit(device.value.input_limit_ma);
         const bool valid = !device.store_failed && !device.rejected;
         qualify_power(store, valid && device.value.dedicated_usb_a, valid && device.value.no_radar);
     }
@@ -691,6 +708,7 @@ extern "C" void app_main()
     portal_context.light_sensor = parts.light_sensor;
     portal_context.microphone = parts.microphone;
     portal_context.radar = has_radar_switch;
+    portal_context.input_current = board::revision() == board::Revision::R2_0;
     portal_context.pressure_sensor = parts.pressure_sensor.data();  // a string literal
     if (board::active_power() == board::PowerMode::SetupOnly) {
         portal_context.setup_only = true;
@@ -699,12 +717,19 @@ extern "C" void app_main()
     }
     if (board::pins().cc_sense != board::kNoPin) {
         // Only now: a unit that switches nothing on (restricted, setup only) has nothing to wait for.
-        wait_after_failed_starts(store, device.value.dedicated_usb_a, device.value.status_led);
+        // Nor does one whose loads are held off after it switched itself off (board/input_current.h).
+        if (!board::loads_held()) {
+            wait_after_failed_starts(store, device.value.dedicated_usb_a, device.value.status_led);
+        }
     }
-    board::start_begins();
+    if (!board::loads_held()) {
+        board::start_begins();
+    }
     // The e-paper display, on a board that has one: the start screen until the first values.
     bool has_display = false;
-    if (const esp_err_t err = display::start(display::Settings{device.value.display_refresh_s}); err == ESP_OK) {
+    if (board::loads_held()) {
+        ESP_LOGW(kTag, "the unit switched itself off before: display, sensors and tag scan stay off");
+    } else if (const esp_err_t err = display::start(display::Settings{device.value.display_refresh_s}); err == ESP_OK) {
         has_display = true;
         display::show(display::start_screen(settings::display_name(device.value, net::device_id()),
                                             esp_app_get_description()->version));
@@ -729,7 +754,8 @@ extern "C" void app_main()
         ESP_LOGE(kTag, "display not started: %s", esp_err_to_name(err));
     }
     // Held off after a fault: the sensor task then only reports it (board/sensor_latch.h).
-    if (board::pins().cc_sense != board::kNoPin && board::sensor_latch() == board::SensorLatch::None) {
+    if (board::pins().cc_sense != board::kNoPin && board::sensor_latch() == board::SensorLatch::None &&
+        !board::loads_held()) {
         if (const esp_err_t err = board::set_sensor_rail(true); err != ESP_OK) {
             // The supply was withdrawn in this moment. A plain restart decides again: an abort here
             // would write a crash dump for it.
@@ -761,7 +787,9 @@ extern "C" void app_main()
     // parts answer: a broken part can still be switched off (board::parts()).
     const auto features = [parts, has_radar_switch](bool display) {
         return settings::BoardFeatures{.display = display, .light_sensor = parts.light_sensor,
-                                       .microphone = parts.microphone, .radar = has_radar_switch};
+                                       .microphone = parts.microphone,
+                                       .input_current = board::revision() == board::Revision::R2_0,
+                                       .radar = has_radar_switch};
     };
     telemetry::set_config_report(settings::config_json(all_settings, net::device_id(), features(has_display)));
     bool dump_erased = false;
@@ -791,7 +819,7 @@ extern "C" void app_main()
     // The Bluetooth tag scan, if switched on in the portal and there is a broker to tell.
     bool tag_scan = false;
     // Not with Wi-Fi power save off (settings::radio_conflict; the portal and MQTT refuse that).
-    if (board_known && device.value.tag_scan && wifi == ESP_OK && telemetry::mqtt_configured(mqtt.value) &&
+    if (board_known && !board::loads_held() && device.value.tag_scan && wifi == ESP_OK && telemetry::mqtt_configured(mqtt.value) &&
         !settings::radio_conflict(device.value, network.value)) {
         if (const esp_err_t err = ble::start(); err != ESP_OK) {
             ESP_LOGE(kTag, "Bluetooth tag scan not started: %s", esp_err_to_name(err));
@@ -908,7 +936,8 @@ extern "C" void app_main()
                 handle_led_request(*request, board_known, led_mode);
                 led_mode_shown = false;  // the new mode is set below
             }
-            if (!settled && now >= settled_at) {
+            board::tend_cut_off(net::time_synced(), !portal::is_open() && !ota::busy() && !on_trial);
+            if (!settled && !board::loads_held() && now >= settled_at) {
                 settled = board::start_settled();
                 settled_at = now + 600'000'000;  // the next try, if it could not be stored
             }
@@ -1012,6 +1041,9 @@ extern "C" void app_main()
                 ESP_LOGI(kTag, "short press: closing the setup portal");
                 portal::close();
                 break;
+            }
+            if (board::loads_held() && !ota::busy()) {
+                board::release_loads();
             }
             ESP_LOGI(kTag, "short press: showing the status");
             show_status_until = esp_timer_get_time() + kShowStatusUs;

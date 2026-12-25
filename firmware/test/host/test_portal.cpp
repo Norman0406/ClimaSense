@@ -905,6 +905,25 @@ TEST(SettingsPage, EmptyRadarConnectorRequiresExplicitConfirmation)
     EXPECT_FALSE(portal::apply_form("charger_form=1&no_radar=0", current_net(), device).device.no_radar);
 }
 
+TEST(SettingsPage, InputLimitOnlyOnABoardThatReadsItsCurrent)
+{
+    portal::PageModel m;
+    EXPECT_THAT(portal::render_settings_page(m), Not(HasSubstr("input_limit")));
+    m.input_current = true;
+    settings::DeviceSettings device;
+    device.input_limit_ma = 900;
+    m.device = &device;
+    const std::string page = portal::render_settings_page(m);
+    EXPECT_THAT(page, HasSubstr("name=\"input_limit\""));
+    EXPECT_THAT(page, HasSubstr("value=\"900\""));
+
+    EXPECT_EQ(portal::apply_form("input_limit=500", current_net(), device).device.input_limit_ma, 500);
+    EXPECT_EQ(portal::apply_form("device_form=1", current_net(), device).device.input_limit_ma, 900);
+    for (const char *body : {"input_limit=499", "input_limit=1101", "input_limit=", "input_limit=1A", "input_limit=%"}) {
+        EXPECT_FALSE(portal::apply_form(body, current_net(), device).ok()) << body;
+    }
+}
+
 TEST(SettingsPage, SensorSupplyIsReleasedOnlyByItsOwnTick)
 {
     portal::PageModel m;

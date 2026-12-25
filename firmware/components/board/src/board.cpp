@@ -5,10 +5,13 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cinttypes>
 #include <cstddef>
 #include <cstdio>
+#include <ctime>
 #include <type_traits>
 #include <mutex>
+#include <optional>
 
 #include "driver/gpio.h"
 #include "driver/usb_serial_jtag.h"
@@ -81,6 +84,25 @@ std::atomic<SourceCurrent> g_stable{SourceCurrent::Unknown};
 adc_oneshot_unit_handle_t g_adc = nullptr;
 adc_cali_handle_t g_adc_cali = nullptr;
 adc_channel_t g_cc_channel{};
+// The input current on IO2 (board/input_current.h). Without a calibration handle there is no reading.
+adc_cali_handle_t g_input_cali = nullptr;
+adc_channel_t g_input_channel{};
+InputWatch g_input_watch;  // source task only, like the next one
+uint32_t g_input_mean_ma = 0;
+struct InputTotals {
+    uint64_t sum_ma = 0;
+    uint32_t count = 0;
+    std::optional<uint32_t> highest_mean_ma;
+};
+InputTotals g_input;  // under g_cc_lock
+std::atomic<uint16_t> g_input_limit_ma{kDefaultInputLimitMa};
+std::atomic<bool> g_input_test_limit{false};
+std::atomic<bool> g_cut_off_requested{false};
+std::atomic<bool> g_clock_set{false};
+CutOffRecord g_cut_off;   // the copy of the record in flash
+std::mutex g_cut_mutex;   // held from reading g_cut_off to storing its successor
+std::atomic<bool> g_loads_held{false};
+constexpr const char *kCutOffKey = "cut_off";
 
 constexpr gpio_num_t gpio(int pin) { return static_cast<gpio_num_t>(pin); }
 constexpr uint64_t bit(int pin) { return 1ULL << pin; }
@@ -150,6 +172,46 @@ esp_err_t setup_cc_adc()
     return adc_cali_create_scheme_curve_fitting(&cali_cfg, &g_adc_cali);
 }
 
+// Same range as CC_SENSE: 2.2 A at the highest gain are 0.73 V.
+esp_err_t setup_input_adc()
+{
+    adc_unit_t unit{};
+    ESP_RETURN_ON_ERROR(adc_oneshot_io_to_channel(kBoardIdPin, &unit, &g_input_channel), kTag, "input current channel");
+    adc_oneshot_chan_cfg_t chan_cfg{};
+    chan_cfg.atten = kCcAtten;
+    chan_cfg.bitwidth = ADC_BITWIDTH_DEFAULT;
+    ESP_RETURN_ON_ERROR(adc_oneshot_config_channel(g_adc, g_input_channel, &chan_cfg), kTag, "input current channel");
+    adc_cali_curve_fitting_config_t cali_cfg{};
+    cali_cfg.unit_id = unit;
+    cali_cfg.chan = g_input_channel;
+    cali_cfg.atten = kCcAtten;
+    cali_cfg.bitwidth = ADC_BITWIDTH_DEFAULT;
+    return adc_cali_create_scheme_curve_fitting(&cali_cfg, &g_input_cali);
+}
+
+std::optional<int> read_input_mv()
+{
+    int raw = 0;
+    int mv = 0;
+    if (adc_oneshot_read(g_adc, g_input_channel, &raw) != ESP_OK ||
+        adc_cali_raw_to_voltage(g_input_cali, raw, &mv) != ESP_OK) {
+        return std::nullopt;
+    }
+    return mv;
+}
+
+// With g_cut_mutex held.
+esp_err_t store_cut_off(const CutOffRecord &record)
+{
+    const esp_err_t err = supply_store::write_record(kCutOffKey, &record, sizeof(record));
+    if (err == ESP_OK) {
+        g_cut_off = record;
+    } else {
+        ESP_LOGE(kTag, "record of the cut-off not stored: %s", esp_err_to_name(err));
+    }
+    return err;
+}
+
 // Never average different classes into an apparently valid advertisement.
 CcPoll read_cc()
 {
@@ -191,6 +253,85 @@ void stop_loads_on_restart()
     esp_restart();
 }
 
+// Switches the unit off through U15: IO2 high lifts its current signal above the trip point at any
+// load. The loads go off and the record is written first, because nothing runs afterwards. IO2 is
+// never driven low: that would raise U15's own limit to 2.4 to 3.0 A. With `switch_off` false U15 is
+// known not to stay off, and the unit only restarts with its loads held off.
+[[noreturn]] void cut_off_now(CutReason reason, uint32_t mean_ma, bool switch_off)
+{
+    stop_loads_on_restart();
+    CutOffRecord record;
+    esp_err_t stored = ESP_OK;
+    {
+        std::lock_guard lock(g_cut_mutex);
+        record = cut_off(g_cut_off, reason, mean_ma, g_input_limit_ma.load(),
+                         g_clock_set ? static_cast<int64_t>(time(nullptr)) : 0);
+        record.failed = switch_off ? 0 : 1;
+        stored = store_cut_off(record);
+    }
+    ESP_LOGE(kTag, "input current: %s, mean %" PRIu32 " mA, limit %u mA: %s", to_string(reason).data(), mean_ma,
+             static_cast<unsigned>(record.limit_ma),
+             switch_off ? "switching the unit off" : "restarting with the loads off");
+    if (switch_off) {
+        // The level is latched before the output is enabled, so the pin goes from its input state
+        // straight to high.
+        const esp_err_t driven = config_output(kBoardIdPin, true);
+        vTaskDelay(pdMS_TO_TICKS(2000));
+        // Still here: U15 did not switch off. Let go of the pin and start again with the loads off.
+        (void)release_pins(kBoardIdPin, kBoardIdPin);
+        ESP_LOGE(kTag, "the input switch did not switch off (%s); restarting with the loads off",
+                 esp_err_to_name(driven));
+        record.failed = 1;
+    }
+    if (!switch_off && stored == ESP_OK) {
+        esp_restart();
+    }
+    std::lock_guard lock(g_cut_mutex);
+    (void)store_cut_off(record);
+    esp_restart();
+}
+
+void watch_input_once(int64_t now_us)
+{
+    if (g_input_cali == nullptr) {
+        if (g_cut_off_requested) {
+            cut_off_now(CutReason::Command, 0, true);
+        }
+        return;
+    }
+    const auto mv = read_input_mv();
+    const auto mean = g_input_watch.feed(mv, now_us);
+    if (mean) {
+        g_input_mean_ma = *mean;
+    }
+    portENTER_CRITICAL(&g_cc_lock);
+    if (mv) {
+        g_input.sum_ma += input_ma(*mv);
+        ++g_input.count;
+    }
+    if (mean) {
+        g_input.highest_mean_ma = std::max(g_input.highest_mean_ma.value_or(0), *mean);
+    }
+    portEXIT_CRITICAL(&g_cc_lock);
+    if (g_cut_off_requested) {
+        cut_off_now(CutReason::Command, g_input_mean_ma, true);
+    }
+    if (!mean || *mean <= g_input_limit_ma.load() || g_restarting) {
+        return;
+    }
+    if (g_input_test_limit) {
+        cut_off_now(CutReason::TestLimit, *mean, true);
+    }
+    OverLimit action = OverLimit::Nothing;
+    {
+        std::lock_guard lock(g_cut_mutex);
+        action = over_limit(g_cut_off);
+    }
+    if (action != OverLimit::Nothing) {
+        cut_off_now(CutReason::Limit, *mean, action == OverLimit::CutOff);
+    }
+}
+
 // A suspended host can stop sending frames. Remember any host seen since reset.
 void watch_source_once()
 {
@@ -228,6 +369,7 @@ void source_task(void *)
         // Do not count a burst of catch-up polls as independent samples after a stall.
         vTaskDelay(kSourcePeriod);
         watch_source_once();
+        watch_input_once(esp_timer_get_time());
     }
 }
 
@@ -274,8 +416,18 @@ void start_source_watch()
                  saved.poll.count, values);
         ESP_LOGW(kTag, "Previous USB withdrawal: %s", g_previous_cc);
     }
-    if (setup_cc_adc() != ESP_OK ||
-        xTaskCreate(source_task, "usb_source", 3072, nullptr, configMAX_PRIORITIES - 2, nullptr) != pdPASS) {
+    // Off with the pull-down from the board ID: through R22 it would lower the current reading and
+    // raise U15's own limit.
+    const bool id_released = release_pins(kBoardIdPin, kBoardIdPin) == ESP_OK;
+    const bool cc_ready = setup_cc_adc() == ESP_OK;
+    if (!id_released || !cc_ready || setup_input_adc() != ESP_OK) {
+        // The unit still runs: U15's own 2 A limit does not need the processor.
+        g_input_cali = nullptr;
+        ESP_LOGE(kTag, "input current reading unavailable");
+    }
+    // The stack covers the flash write and the log lines of a cut-off.
+    if (!cc_ready ||
+        xTaskCreate(source_task, "usb_source", 5120, nullptr, configMAX_PRIORITIES - 2, nullptr) != pdPASS) {
         ESP_LOGE(kTag, "USB source monitor unavailable, staying in programming mode");
     }
 }
@@ -341,8 +493,34 @@ esp_err_t store_sensor_latch(SensorLatch latch)
     return supply_store::write(kSensorLatchKey, static_cast<uint8_t>(latch));
 }
 
-// Reads the board ID (board/revision.h). The pin is left with the pull-down: no current through
-// R22 on revision 2.0, a defined level on revision 1.0, where nothing else is on IO2.
+// What the last cut-off left behind. A power-on after the unit had settled is a replug.
+void load_cut_off()
+{
+    CutOffRecord record;
+    const esp_err_t err = supply_store::read_record(kCutOffKey, &record, sizeof(record));
+    if (err != ESP_OK || !record.valid()) {
+        if (err != ESP_ERR_NVS_NOT_FOUND) {
+            ESP_LOGE(kTag, "record of the last cut-off not usable (%s), starting without it", esp_err_to_name(err));
+        }
+        return;
+    }
+    std::lock_guard lock(g_cut_mutex);
+    g_cut_off = record;
+    // If that cannot be stored, the loads stay off and the next replug tries again.
+    if (release_at_start(record, esp_reset_reason() == ESP_RST_POWERON)) {
+        (void)store_cut_off(record);
+    }
+    g_loads_held = g_cut_off.holds_loads();
+    if (g_loads_held) {
+        ESP_LOGE(kTag, "the unit switched itself off (%s, %u mA, limit %u mA): loads stay off",
+                 to_string(record.reason).data(), static_cast<unsigned>(record.mean_ma),
+                 static_cast<unsigned>(record.limit_ma));
+    }
+}
+
+// Reads the board ID (board/revision.h). The pin is left with the pull-down: a defined level on
+// revision 1.0, where nothing else is on IO2. Revision 2.0 lets go of it for the current reading
+// (start_source_watch).
 esp_err_t detect(Revision &revision)
 {
     bool up = false;
@@ -407,6 +585,7 @@ esp_err_t init()
                  g_pins->mic_ws, g_pins->mic_sd);
         load_sensor_latch();
         load_start_guard();
+        load_cut_off();
         start_source_watch();
         return ESP_OK;
     }
@@ -563,7 +742,7 @@ esp_err_t set_sensor_rail(bool on)
     if (g_pins->sens_en == kNoPin) {
         return ESP_ERR_NOT_SUPPORTED;
     }
-    if (on && g_sensor_latch.load() != SensorLatch::None) {
+    if (on && (g_loads_held || g_sensor_latch.load() != SensorLatch::None)) {
         return ESP_ERR_INVALID_STATE;
     }
     if (on && g_pins->cc_sense != kNoPin && !load_power_allowed()) {
@@ -614,6 +793,95 @@ void gas_heater_confirmed()
     uint8_t before = 0;
     if (g_revision == Revision::R2_0 && supply_store::read(kHeaterLostKey, before) == ESP_OK && before != 0) {
         (void)supply_store::write(kHeaterLostKey, 0);
+    }
+}
+
+std::optional<uint32_t> take_input_current_ma()
+{
+    portENTER_CRITICAL(&g_cc_lock);
+    const uint64_t sum = g_input.sum_ma;
+    const uint32_t count = g_input.count;
+    g_input.sum_ma = 0;
+    g_input.count = 0;
+    portEXIT_CRITICAL(&g_cc_lock);
+    return count > 0 ? std::optional<uint32_t>(static_cast<uint32_t>(sum / count)) : std::nullopt;
+}
+
+std::optional<uint32_t> highest_input_current_ma()
+{
+    portENTER_CRITICAL(&g_cc_lock);
+    const auto highest = g_input.highest_mean_ma;
+    portEXIT_CRITICAL(&g_cc_lock);
+    return highest;
+}
+
+void set_input_limit(uint16_t ma) { g_input_limit_ma = ma; }
+
+void test_input_limit(uint16_t ma)
+{
+    g_input_test_limit = true;  // first, so that a cut-off under the new limit is recorded as a test
+    g_input_limit_ma = ma;
+    ESP_LOGW(kTag, "test: input current limit %u mA until the next restart", static_cast<unsigned>(ma));
+}
+
+void request_cut_off()
+{
+    if (g_revision == Revision::R2_0) {
+        g_cut_off_requested = true;
+    }
+}
+
+CutOffRecord last_cut_off()
+{
+    std::lock_guard lock(g_cut_mutex);
+    return g_cut_off;
+}
+
+bool loads_held() { return g_loads_held; }
+
+void tend_cut_off(bool clock_set, bool may_restart)
+{
+    if (g_revision != Revision::R2_0) {
+        return;
+    }
+    g_clock_set = clock_set;
+    const auto uptime_s = static_cast<uint32_t>(esp_timer_get_time() / 1'000'000);
+    std::lock_guard lock(g_cut_mutex);
+    if (g_restarting) {
+        return;  // a cut-off has just written its own record
+    }
+    CutOffRecord record = g_cut_off;
+    if (!g_loads_held) {
+        if (record.tries > 0 && uptime_s >= CutOffRecord::kNormalRunS) {
+            record.tries = 0;
+            (void)store_cut_off(record);
+        }
+        return;
+    }
+    const auto now_s = clock_set ? std::optional<int64_t>(time(nullptr)) : std::nullopt;
+    if (!step_hold(record, uptime_s, now_s, esp_reset_reason() == ESP_RST_POWERON) ||
+        (!record.holds_loads() && !may_restart) || store_cut_off(record) != ESP_OK) {
+        return;
+    }
+    if (!record.holds_loads()) {
+        ESP_LOGW(kTag, "the unit has been without power since it switched itself off; starting normally");
+        vTaskDelay(pdMS_TO_TICKS(500));  // for the log line
+        esp_restart();
+    }
+    ESP_LOGW(kTag, "loads stay off until the next replug or a short press of BOOT");
+}
+
+void release_loads()
+{
+    std::lock_guard lock(g_cut_mutex);
+    if (g_restarting) {
+        return;
+    }
+    CutOffRecord record = g_cut_off;
+    record.state = CutState::Released;
+    if (store_cut_off(record) == ESP_OK) {
+        ESP_LOGW(kTag, "loads released at the button; restarting");
+        esp_restart();
     }
 }
 
@@ -705,7 +973,7 @@ bool load_power_allowed()
 
 bool radar_power_allowed()
 {
-    return !enables_blocked() &&
+    return !enables_blocked() && !g_loads_held &&
            permits_loads(g_mode.load(), g_source.load(), g_host_seen.load(), g_no_radar.load(), true);
 }
 

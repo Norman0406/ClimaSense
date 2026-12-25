@@ -1,6 +1,11 @@
 // What switches supplies off for good on revision 2.0, and what brings them back.
 #include <gtest/gtest.h>
 
+#include <cstring>
+#include <optional>
+#include <utility>
+
+#include "board/input_current.h"
 #include "board/sensor_latch.h"
 #include "board/start_guard.h"
 #include "sensors/gas_watch.h"
@@ -211,4 +216,203 @@ TEST(StartGuard, ADamagedCountIsTakenAsTheLongestWait)
     const StartGuard guard(200, true);
     EXPECT_EQ(guard.delay_s(), 600u);
     EXPECT_EQ(guard.started(), StartGuard::kMaxCount);
+}
+
+// --- The input current and its cut-off (board/input_current.h) ---
+
+namespace {
+
+using board::CutOffRecord;
+using board::CutReason;
+using board::CutState;
+using board::InputWatch;
+using board::OverLimit;
+
+// Feeds a constant voltage every 10 ms for `seconds`; returns the last mean and how many there were.
+struct Means {
+    std::optional<uint32_t> last;
+    int count = 0;
+};
+
+Means feed(InputWatch &watch, int64_t &now_us, std::optional<int> mv, int seconds)
+{
+    Means means;
+    for (int i = 0; i < seconds * 100; ++i) {
+        now_us += 10'000;
+        if (const auto mean = watch.feed(mv, now_us)) {
+            means.last = mean;
+            ++means.count;
+        }
+    }
+    return means;
+}
+
+}  // namespace
+
+TEST(InputCurrent, ThreeTenthsOfAVoltPerAmpere)
+{
+    EXPECT_EQ(board::input_ma(300), 1000u);
+    EXPECT_EQ(board::input_ma(330), 1100u);
+    EXPECT_EQ(board::input_ma(0), 0u);
+    EXPECT_EQ(board::input_ma(-4), 0u);
+}
+
+TEST(InputCurrent, NoMeanBeforeTenSeconds)
+{
+    InputWatch watch;
+    int64_t now = 0;
+    EXPECT_EQ(feed(watch, now, 400, 9).count, 0);
+    const Means after = feed(watch, now, 400, 2);
+    EXPECT_GE(after.count, 1);
+    EXPECT_EQ(after.last, 1333u);
+}
+
+TEST(InputCurrent, ADisplayRefreshOnTopOfFullLoadStaysBelowTheLimit)
+{
+    // 811 mA all the time and 500 mA more for three of ten seconds, read with the highest gain and offset.
+    InputWatch watch;
+    int64_t now = 0;
+    const auto mv = [](double amps) { return static_cast<int>(amps * 330.0 + 12.0); };
+    for (int round = 0; round < 5; ++round) {
+        for (const auto &[volts, seconds] : {std::pair{mv(0.811), 7}, std::pair{mv(1.311), 3}}) {
+            const Means m = feed(watch, now, volts, seconds);
+            if (m.last) {
+                EXPECT_LE(*m.last, board::kDefaultInputLimitMa);
+            }
+        }
+    }
+}
+
+TEST(InputCurrent, ALastingOverloadExceedsTheLimitWithinTenSeconds)
+{
+    InputWatch watch;
+    int64_t now = 0;
+    feed(watch, now, 90, 30);
+    const Means m = feed(watch, now, 400, 11);
+    ASSERT_TRUE(m.last);
+    EXPECT_GT(*m.last, board::kDefaultInputLimitMa);
+}
+
+TEST(InputCurrent, FailedReadingsNeverMakeAMean)
+{
+    InputWatch watch;
+    int64_t now = 0;
+    EXPECT_EQ(feed(watch, now, std::nullopt, 30).count, 0);
+    EXPECT_GE(feed(watch, now, 100, 12).count, 1);
+    // Two seconds without a reading: ten new ones are needed.
+    feed(watch, now, std::nullopt, 2);
+    EXPECT_EQ(feed(watch, now, 100, 8).count, 0);
+    EXPECT_GE(feed(watch, now, 100, 4).count, 1);
+}
+
+TEST(InputCurrent, AGapBreaksTheRow)
+{
+    InputWatch watch;
+    int64_t now = 0;
+    EXPECT_GE(feed(watch, now, 100, 12).count, 1);
+    now += 5'000'000;
+    EXPECT_EQ(feed(watch, now, 100, 8).count, 0);
+}
+
+TEST(CutOff, TheRecordSurvivesAsBytesAndRejectsOthers)
+{
+    const CutOffRecord cut = board::cut_off({}, CutReason::Limit, 1234, 1100, 1'800'000'000);
+    CutOffRecord back;
+    std::memcpy(&back, &cut, sizeof(back));
+    EXPECT_TRUE(back.valid());
+    EXPECT_TRUE(back.holds_loads());
+    EXPECT_EQ(back.mean_ma, 1234);
+    EXPECT_EQ(back.limit_ma, 1100);
+    EXPECT_EQ(back.tries, 1);
+    EXPECT_EQ(back.time_s, 1'800'000'000);
+    back.version = 2;
+    EXPECT_FALSE(back.valid());
+    back.version = CutOffRecord::kVersion;
+    back.state = static_cast<CutState>(9);
+    EXPECT_FALSE(back.valid());
+    EXPECT_FALSE(CutOffRecord{}.holds_loads());
+}
+
+TEST(CutOff, StaysOffAndIsPluggedInAgainLater)
+{
+    CutOffRecord r = board::cut_off({}, CutReason::Command, 250, 1100, 1'000'000);
+    EXPECT_FALSE(board::release_at_start(r, true));  // not yet: U15 may have let go by itself
+    EXPECT_FALSE(board::step_hold(r, 4, std::nullopt, true));
+    EXPECT_TRUE(r.holds_loads());
+    // Network time after 8 s: started at 1'000'612, 612 s after the cut-off.
+    EXPECT_TRUE(board::step_hold(r, 8, 1'000'620, true));
+    EXPECT_EQ(r.state, CutState::Released);
+    EXPECT_EQ(r.held, 1);
+}
+
+TEST(CutOff, AUnitThatComesBackByItselfKeepsItsLoadsOff)
+{
+    CutOffRecord r = board::cut_off({}, CutReason::Limit, 1300, 1100, 1'000'000);
+    for (uint32_t s = 1; s < CutOffRecord::kSettledS; ++s) {
+        EXPECT_FALSE(board::step_hold(r, s, 1'000'001 + s, true)) << s;
+    }
+    EXPECT_TRUE(board::step_hold(r, 60, 1'000'061, true));
+    EXPECT_EQ(r.state, CutState::Settled);
+    EXPECT_EQ(r.held, 0);
+    EXPECT_FALSE(board::step_hold(r, 5000, 1'005'001, true));
+    EXPECT_FALSE(board::release_at_start(r, false));  // a restart by the firmware or a crash
+    EXPECT_TRUE(board::release_at_start(r, true));    // the plug
+    EXPECT_FALSE(r.holds_loads());
+}
+
+TEST(CutOff, WithoutAClockOnlyTheSecondReplugReleases)
+{
+    CutOffRecord r = board::cut_off({}, CutReason::Limit, 1300, 1100, 0);
+    EXPECT_FALSE(board::step_hold(r, 30, 1'000'000, true));  // time of the cut-off unknown
+    EXPECT_TRUE(board::step_hold(r, 60, std::nullopt, true));
+    EXPECT_EQ(r.state, CutState::Settled);
+    EXPECT_TRUE(board::release_at_start(r, true));
+}
+
+TEST(CutOff, ARestartByTheFirmwareProvesNothing)
+{
+    // U15 did not open: the unit restarted itself after two seconds. Or it crashed later.
+    CutOffRecord r = board::cut_off({}, CutReason::Limit, 1300, 1100, 1'000'000);
+    EXPECT_FALSE(board::step_hold(r, 10, 1'000'500, false));
+    r.failed = 1;
+    EXPECT_FALSE(board::step_hold(r, 10, 1'000'500, true));
+}
+
+TEST(CutOff, NeverAnEndlessLoop)
+{
+    // U15 lets go at once every time and the overload is there with the loads off as well.
+    CutOffRecord r;
+    int cuts = 0;
+    while (board::over_limit(r) == OverLimit::CutOff) {
+        r = board::cut_off(r, CutReason::Limit, 1300, 1100, 0);
+        ASSERT_LE(++cuts, 10);
+    }
+    EXPECT_EQ(cuts, CutOffRecord::kMaxTries);
+    EXPECT_EQ(board::over_limit(r), OverLimit::Nothing);  // loads are off, no more restarts either
+    // Released by a replug, with the overload still there: loads off again, without U15.
+    r.state = CutState::Released;
+    EXPECT_EQ(board::over_limit(r), OverLimit::HoldOnly);
+}
+
+TEST(CutOff, AnInputSwitchThatHoldsMayBeUsedAgainAndAgain)
+{
+    CutOffRecord r;
+    for (int i = 0; i < 6; ++i) {
+        ASSERT_EQ(board::over_limit(r), OverLimit::CutOff) << i;
+        r = board::cut_off(r, CutReason::Limit, 1300, 1100, 1'000'000);
+        ASSERT_TRUE(board::step_hold(r, 8, 1'000'100, true));
+        EXPECT_EQ(r.held, 1);
+        // From the third time on somebody has to replug it once more.
+        EXPECT_EQ(r.holds_loads(), i >= 2) << i;
+    }
+}
+
+TEST(CutOff, TestsDoNotCount)
+{
+    CutOffRecord r;
+    for (const auto reason : {CutReason::Command, CutReason::TestLimit}) {
+        r = board::cut_off(r, reason, 200, 50, 0);
+        EXPECT_EQ(r.tries, 0);
+    }
+    EXPECT_EQ(board::over_limit(r), OverLimit::CutOff);
 }

@@ -246,6 +246,25 @@ Before activation, a failed attempt leaves sensing free to start. Retry no earli
 - If the gas sensor does not take the command that ends its conditioning, the heater cut-off acts first. That cut lasts until the next restart. The second one in a row is recorded like silence (`supply/gas_heater` keeps the first), so a fault that shows only while heating cannot repeat at every start.
 - The watch's power cycle also counts for `RailRecovery`, whose pause then holds back a second one.
 
+<a id="input-current-and-cut-off"></a>**Input current and cut-off** (2026-12-25, revision 2.0 only; decision "Rev 2.0 input current reading and cut-off on 25 December 2026"). U15 gives 0.30 V per ampere on IO2, the board ID pin. Once the ID is read, IO2 loses its pull resistors and the source task reads it once per 10 ms poll (`board/input_current.h`). The firmware only ever drives it high, never low, and not at all on another board.
+
+The limit, from the power budget at the worst corner (4.25 V at the board, 82 % converter efficiency):
+
+| Load | Mean of the worst ten seconds |
+| --- | --- |
+| Wi-Fi sending without a pause, CO₂ pulse, panel, LD2412 fitted | 811 mA |
+| The assumed, never measured 0.5 A of a display refresh for 3 of the 10 s | + 150 mA |
+| **Total** | **961 mA** |
+| Read with the highest gain (0.330 V/A) and 12 mV of ADC error | **1095 mA** |
+
+So 1100 mA as read never trips in normal use, whose real mean should be 0.2 to 0.3 A. It corresponds to a true 0.96 to 1.26 A. It must not go higher: from about 1.3 A on, IO2 high can reach U15's fast comparator, which does not latch. The default is therefore the top of the range. The time is ten seconds because that covers a whole refresh; a lasting overload of 1.3 A puts at most 6.5 W into the board for that long. Above 2 A U15 acts by itself.
+
+- **Sequence:** loads off through the registers, record to NVS (`supply/cut_off`), IO2 high. If the processor still runs two seconds later, U15 did not open: IO2 is released, the record says so, and the unit restarts.
+- **The next start** finds the record in state `Cut` and keeps the loads off: no display, sensor supply, radar or tag scan. If network time shows five seconds or more without power, U15 held and somebody replugged the unit; it restarts normally. A U15 that lets go by itself is back within a fraction of a second. After a minute without that proof the state is `Settled`, and the next power-on (a replug, or RESET) releases the loads. A short press of BOOT does so at any time. A restart by the firmware or a crash never does.
+- **No loop:** three cut-offs by the limit in a row, without a normal run of ten minutes between them, are the most without proof that U15 holds. After that the limit only restarts the unit with its loads off, and does nothing if they are off already. Tests do not count.
+- **Together with the others:** the cut-off marks a restart in progress, so the sensor task records no silent gas sensor for it. A start with held loads neither waits for failed starts nor counts as one. The sensor supply's own latch is independent and outlives the release.
+- **Not covered:** flash that cannot be written. Then there is no record, and if U15 does not hold either, the unit starts normally again. An overload above U15's fast-trip threshold is U15's own business.
+
 **Crashes** (finding F266). The timer that cuts the gas heater does not run in the panic handler, and writing the dump takes seconds. The linker routes ESP-IDF's `esp_panic_handler` through `__wrap_esp_panic_handler` (`board.cpp`), which first cuts the switched supplies through the registers. This holds for exceptions, aborts and both watchdogs. On revision 2.0 pad holds keep the supplies off until `board::init()`. Revision 1.0 only drives `SENS_EN` low, without a hold: up to 0.19.1 no release lets go of a held pad, so a crash on trial followed by the rollback would leave its sensors dead until a power cut. A crash before `board::init()` has read the revision leaves the pins alone.
 
 A crash or watchdog reset also **keeps the power history** (finding F261): it stops only the processor, so a lockout or a used retry must not look like a fresh plug. `processor_reset()` in `board.cpp` names the reset reasons that count. The CC readings of a withdrawal are still only taken over after the restart that wrote them.

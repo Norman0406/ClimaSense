@@ -1291,7 +1291,7 @@ void task(void *)
 {
     // Watched by the task watchdog: a tick that hangs for 20 s restarts the device (core dump).
     ESP_ERROR_CHECK(esp_task_wdt_add(nullptr));
-    if (const auto latch = board::sensor_latch(); latch != board::SensorLatch::None) {
+    if (const auto latch = board::sensor_latch(); latch != board::SensorLatch::None || board::loads_held()) {
         g_chip_temperature.start();
         stay_off(latch, true);
     }

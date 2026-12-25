@@ -674,6 +674,30 @@ TEST(Payload, SensorSupplyHeldOffIsReported)
     EXPECT_THAT(telemetry::boot_json(info), HasSubstr(R"("sensor_supply_latch":"gas_silent")"));
 }
 
+TEST(Payload, InputCurrentAndTheLastCutOff)
+{
+    const sensors::SensorSnapshot s;
+    telemetry::StateMeta meta{};
+    EXPECT_THAT(telemetry::diag_json(s, meta), Not(HasSubstr("input_current")));
+    meta.input_current_ma = 212;
+    meta.input_current_highest_ma = 640;
+    EXPECT_THAT(telemetry::diag_json(s, meta),
+                HasSubstr(R"("input_current_ma":212,"input_current_highest_ma":640)"));
+    EXPECT_THAT(telemetry::state_json(s, meta), Not(HasSubstr("input_current")));
+
+    telemetry::BootInfo info;
+    EXPECT_THAT(telemetry::boot_json(info), Not(HasSubstr("cut_off")));
+    info.cut_off = board::cut_off({}, board::CutReason::Limit, 1234, 1100, 1800000000);
+    EXPECT_THAT(telemetry::boot_json(info),
+                HasSubstr(R"("cut_off":{"reason":"limit","current_ma":1234,"limit_ma":1100,"in_a_row":1,)"
+                          R"("time":1800000000,"input_switch":"unknown","loads":"held_off"})"));
+    info.cut_off = board::cut_off({}, board::CutReason::Command, 200, 1100, 0);
+    info.cut_off.state = board::CutState::Released;
+    info.cut_off.held = 1;
+    EXPECT_THAT(telemetry::boot_json(info),
+                HasSubstr(R"("in_a_row":0,"input_switch":"stayed_off","loads":"released"})"));
+}
+
 TEST(Payload, SystemStatsWithoutLoadOrTasks)
 {
     diagnostics::SystemStats sys;  // the first sample after start, or more tasks than the table holds

@@ -38,6 +38,8 @@ inline constexpr std::string_view kDisplayRefresh = "disp_refresh";
 inline constexpr std::string_view kNoRadar = "no_radar";
 inline constexpr std::string_view kDedicatedUsbA = "dedicated_usb_a";   // checkbox
 inline constexpr std::string_view kChargerSection = "charger_form";
+// The limit of the input current in mA; only on the page of a board that reads it.
+inline constexpr std::string_view kInputLimit = "input_limit";
 // Only on the page while the sensor supply is held off (board/sensor_latch.h): "1" releases it.
 inline constexpr std::string_view kReleaseSensors = "sens_release";
 inline constexpr std::string_view kCountry = "country";

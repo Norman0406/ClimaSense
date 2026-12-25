@@ -125,6 +125,7 @@ PageModel base_model()
     m.light_sensor = g_context.light_sensor;
     m.microphone = g_context.microphone;
     m.radar = g_context.radar;
+    m.input_current = g_context.input_current;
     m.setup_only = g_context.setup_only;
     if (m.setup_only) {
         m.notice = "Setup only on 1.5 A USB-C. If the radar connector is empty, select No radar installed "

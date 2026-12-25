@@ -7,5 +7,5 @@ idf_component_register(
         "src/remote_config.cpp"
         "src/store.cpp"
     INCLUDE_DIRS "include"
-    REQUIRES net nvs_flash sensors telemetry
+    REQUIRES board net nvs_flash sensors telemetry
 )

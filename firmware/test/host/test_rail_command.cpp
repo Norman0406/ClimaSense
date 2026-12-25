@@ -150,6 +150,37 @@ TEST(RailCommand, GasSilentTestOnlyWhereTheCutOffExists)
     EXPECT_EQ(rev1.error()[0].message, "this board has no supply cut-off for the gas sensor");
 }
 
+TEST(RailCommand, CutOffTestsOnlyWithTheInputCurrentReading)
+{
+    RailFeatures board = kRev2;
+    board.input_current = true;
+    const auto cut = parse_rail_command(R"({"cut_off":true})", board);
+    ASSERT_TRUE(cut);
+    EXPECT_TRUE(cut->cut_off);
+    EXPECT_FALSE(parse_rail_command(R"({"cut_off":false})", board)->cut_off);
+    EXPECT_FALSE(parse_rail_command("{}", board)->cut_off);
+    const auto limit = parse_rail_command(R"({"input_limit_ma":50})", board);
+    ASSERT_TRUE(limit);
+    EXPECT_EQ(limit->input_limit_ma, 50);
+    for (const char *json : {R"({"input_limit_ma":9})", R"({"input_limit_ma":1101})", R"({"input_limit_ma":-50})",
+                             R"({"input_limit_ma":65586})", R"({"input_limit_ma":"50"})",
+                             R"({"input_limit_ma":50.5})", R"({"cut_off":1})"}) {
+        EXPECT_FALSE(parse_rail_command(json, board)) << json;
+    }
+    EXPECT_FALSE(parse_rail_command(R"({"cut_off":true})", kRev1));
+    EXPECT_FALSE(parse_rail_command(R"({"input_limit_ma":50})", kRev1));
+}
+
+TEST(RailCommand, NoSupplyGoesOnAfterACutOff)
+{
+    RailFeatures board = kRev2;
+    board.loads_held = true;
+    for (const char *json : {R"({"sensors":true})", R"({"radar":true})"}) {
+        EXPECT_FALSE(parse_rail_command(json, board)) << json;
+    }
+    EXPECT_TRUE(parse_rail_command(R"({"sensors":false,"radar":false})", board));
+}
+
 TEST(RailCommand, NoCommandBringsBackASupplyThatIsHeldOff)
 {
     RailFeatures board = kRev2;

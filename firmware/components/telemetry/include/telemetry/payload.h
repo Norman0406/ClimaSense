@@ -52,6 +52,7 @@
 
 #include "ble/sightings.h"
 #include "board/cc_diagnostics.h"
+#include "board/input_current.h"
 #include "diagnostics/log_line.h"
 #include "diagnostics/system_stats.h"
 #include "sensors/snapshot.h"
@@ -108,6 +109,10 @@ struct StateMeta {
     uint32_t mqtt_disconnects = 0;
     board::CcDiagnostics cc{};
     std::string_view sensor_latch{};  // why the sensor supply is held off (board/sensor_latch.h); left out if empty
+    // The board's input current (board/input_current.h): the mean since the last message and the
+    // highest ten-second mean since start; left out without a reading.
+    std::optional<uint32_t> input_current_ma{};
+    std::optional<uint32_t> input_current_highest_ma{};
 };
 
 // The fields of the state message besides id, name and time, in its order: the room's values.
@@ -172,6 +177,9 @@ struct BootInfo {
     std::string_view previous_cc_withdrawal{};
     uint32_t failed_starts = 0;  // starts in a row before this one that did not last a minute; left out if 0
     std::string_view sensor_latch{};  // why the sensor supply is held off (board/sensor_latch.h); left out if empty
+    // The last time the unit switched itself off (board/input_current.h), in every report since then;
+    // left out if it never did.
+    board::CutOffRecord cut_off{};
 };
 
 // The boot report: published once per start (QoS 1, retained), on <base>/<id>/boot. Register

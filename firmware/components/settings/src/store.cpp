@@ -104,6 +104,13 @@ Loaded<DeviceSettings> load_device(KvStore &store, const DeviceSettings &default
             bad = true;
         }
     }
+    if (const auto limit = load_raw(store, key::kInputLimit, result.stored_fields, bad, result.store_failed)) {
+        if (const auto parsed = parse_port(*limit)) {  // a whole number; the range is checked below
+            result.value.input_limit_ma = *parsed;
+        } else {
+            bad = true;
+        }
+    }
     if (bad || validate(result.value)) {
         result.value = defaults;
         result.rejected = true;
@@ -304,7 +311,10 @@ std::optional<SaveError> save_device(KvStore &store, const DeviceSettings &setti
     }
     char refresh[8];
     snprintf(refresh, sizeof(refresh), "%u", static_cast<unsigned>(settings.display_refresh_s));
+    char limit[8];
+    snprintf(limit, sizeof(limit), "%u", static_cast<unsigned>(settings.input_limit_ma));
     const bool ok = save_field(store, key::kDeviceName, settings.name) &&
+                    store.set(key::kInputLimit, limit).has_value() &&
                     store.set(key::kStatusLed, settings.status_led ? "1" : "0").has_value() &&
                     store.set(key::kTagScan, settings.tag_scan ? "1" : "0").has_value() &&
                     store.set(key::kMqttConfig, settings.mqtt_config ? "1" : "0").has_value() &&

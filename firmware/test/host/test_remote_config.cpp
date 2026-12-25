@@ -325,6 +325,23 @@ TEST(ConfigReport, DedicatedUsbAOnlyOnABoardWithTheRadarSwitch)
     EXPECT_TRUE(settings::apply_config(with, current(), kId, kRev2).changed.empty());
 }
 
+TEST(ApplyConfig, InputLimitOnlyOnABoardThatReadsItsCurrent)
+{
+    const settings::BoardFeatures reads{.input_current = true};
+    const auto c = settings::apply_config(R"({"input_limit_ma":800})", current(), kId, reads);
+    ASSERT_TRUE(c.ok());
+    EXPECT_EQ(c.value.device.input_limit_ma, 800);
+    EXPECT_THAT(c.changed, ElementsAre("input_limit_ma"));
+    EXPECT_TRUE(c.device_changed);
+    for (const char *json : {R"({"input_limit_ma":499})", R"({"input_limit_ma":1101})", R"({"input_limit_ma":"800"})",
+                             R"({"input_limit_ma":66136})"}) {
+        EXPECT_TRUE(has_error(settings::apply_config(json, current(), kId, reads), "input_limit_ma")) << json;
+    }
+    EXPECT_TRUE(has_error(settings::apply_config(R"({"input_limit_ma":800})", current(), kId), "input_limit_ma"));
+    EXPECT_THAT(settings::config_json(current(), kId, reads), HasSubstr(R"("input_limit_ma":1100)"));
+    EXPECT_THAT(settings::config_json(current(), kId), Not(HasSubstr("input_limit_ma")));
+}
+
 TEST(ConfigReport, DisplayRefreshOnlyOnABoardWithADisplay)
 {
     EXPECT_THAT(settings::config_json(current(), kId), Not(HasSubstr("display_refresh_s")));

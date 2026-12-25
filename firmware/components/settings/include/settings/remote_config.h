@@ -13,7 +13,8 @@
 // on a board with a display; the light sensor's settings (veml6031...) only on a board with the light
 // sensor, the microphone's (ics43434...) only on a board with the microphone (BoardFeatures, from
 // board::parts(): the parts the board was built with, not whether they answer, so that a broken part
-// can still be switched off), no_radar and dedicated_usb_a only on a board with the radar's switch. Elsewhere a
+// can still be switched off), no_radar and dedicated_usb_a only on a board with the radar's switch, input_limit_ma
+// only on one that reads its input current. Elsewhere a
 // command that carries them is refused.
 #pragma once
 
@@ -88,6 +89,7 @@ struct BoardFeatures {
     bool display = false;       // takes display_refresh_s (a display driver started)
     bool light_sensor = false;  // takes veml6031, veml6031_interval_s, veml6031_gain, veml6031_integration
     bool microphone = false;    // takes ics43434, ics43434_rate_hz, ics43434_offset_db
+    bool input_current = false; // takes input_limit_ma (revision 2.0's input current reading)
     bool radar = false;         // Rev 2.0 has both the radar switch and the USB power monitor
 };
 
@@ -101,7 +103,7 @@ ConfigChange apply_config(std::string_view json, const AllSettings &current, std
 // can, without the passwords (only whether one is set).
 // {"id":...,"name":...,"status_led":true,"tag_scan":true,"mqtt_config":true,
 //  "display_refresh_s":60 (only with a display),"no_radar":false,"dedicated_usb_a":false (only with the radar's
-//  switch),"interval_s":15,"state_message":true,
+//  switch),"input_limit_ma":1100 (only with the input current reading),"interval_s":15,"state_message":true,
 //  "ha_discovery":false,"ha_prefix":"homeassistant","sntp_server":...,"timezone":...,
 //  "wifi_power_save":"min","sht45":true,"scd41":"low_power","scd41_interval_s":15,"sgp41":true,"bmp58x":true,
 //  "veml6031":true,"veml6031_interval_s":5,"veml6031_gain":"auto","veml6031_integration":"auto" (only with

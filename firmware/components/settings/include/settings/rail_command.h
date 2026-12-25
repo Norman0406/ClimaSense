@@ -15,7 +15,9 @@
 //
 // Revision 2.0 also takes {"gas_silent":true}, the test of the gas sensor's supply cut-off
 // (sensors/gas_watch.h): the gas sensor counts as silent until {"gas_silent":false} or a restart.
-// The supply it switches off stays off (board/sensor_latch.h); no command brings it back.
+// The supply it switches off stays off (board/sensor_latch.h); no command brings it back. And two
+// tests of the input switch's cut-off (board/input_current.h): {"cut_off":true} switches the whole
+// unit off, {"input_limit_ma":50} sets the limit of its input current until the next restart.
 #pragma once
 
 #include <expected>
@@ -33,6 +35,8 @@ struct RailCommand {
     std::optional<bool> qwiic;     // the Qwiic rail +3V3_QWIIC (QWIIC_EN, revision 1.0)
     std::optional<bool> radar;     // the LD2412's 5 V (RADAR_EN, revision 2.0)
     std::optional<bool> gas_silent;  // the gas sensor counts as silent (revision 2.0)
+    std::optional<uint16_t> input_limit_ma;  // the input current's limit until a restart (revision 2.0)
+    bool cut_off = false;          // switch the whole unit off now (revision 2.0)
     bool display_refresh = false;  // a full refresh of the panel now
 };
 
@@ -49,6 +53,9 @@ struct RailFeatures {
     bool radar_power = true;
     std::string_view source = {};
     bool gas_latch = false;  // the gas sensor's supply cut-off (revision 2.0)
+    bool input_current = false;  // the input current reading and cut-off (revision 2.0)
+    // After a cut-off, until the plug has been out: no supply may go on (board::loads_held()).
+    bool loads_held = false;
     // Why the sensor rail is held off (board::to_string(SensorLatch)), empty if it is not:
     // "sensors":true is refused then.
     std::string_view sensor_latch = {};

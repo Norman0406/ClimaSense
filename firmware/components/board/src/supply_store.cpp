@@ -37,4 +37,24 @@ esp_err_t write(const char *key, uint8_t value)
     });
 }
 
+esp_err_t read_record(const char *key, void *record, std::size_t size)
+{
+    return with_store(NVS_READONLY, [&](nvs_handle_t handle) {
+        std::size_t stored = 0;
+        esp_err_t err = nvs_get_blob(handle, key, nullptr, &stored);
+        if (err == ESP_OK && stored != size) {
+            err = ESP_ERR_INVALID_SIZE;
+        }
+        return err == ESP_OK ? nvs_get_blob(handle, key, record, &stored) : err;
+    });
+}
+
+esp_err_t write_record(const char *key, const void *record, std::size_t size)
+{
+    return with_store(NVS_READWRITE, [&](nvs_handle_t handle) {
+        const esp_err_t err = nvs_set_blob(handle, key, record, size);
+        return err == ESP_OK ? nvs_commit(handle) : err;
+    });
+}
+
 }  // namespace board::supply_store

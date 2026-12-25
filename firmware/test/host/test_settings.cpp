@@ -574,6 +574,21 @@ TEST(DeviceSettings, DedicatedUsbAIsOffByDefaultAndRoundTrips)
     EXPECT_FALSE(settings::load_device(store, DeviceSettings{}).value.dedicated_usb_a);
 }
 
+TEST(DeviceSettings, InputLimitRoundTripsAndIsChecked)
+{
+    FakeStore store;
+    EXPECT_EQ(settings::load_device(store, DeviceSettings{}).value.input_limit_ma, 1100);
+    DeviceSettings d;
+    d.input_limit_ma = 700;
+    EXPECT_FALSE(settings::save_device(store, d));
+    EXPECT_EQ(store.committed[key::kInputLimit], "700");
+    EXPECT_EQ(settings::load_device(store, DeviceSettings{}).value.input_limit_ma, 700);
+    d.input_limit_ma = 1200;
+    EXPECT_TRUE(settings::save_device(store, d));
+    store.committed[key::kInputLimit] = "2000";
+    EXPECT_TRUE(settings::load_device(store, DeviceSettings{}).rejected);
+}
+
 TEST(DeviceSettings, ABadStoredDedicatedUsbARejectsTheRecord)
 {
     FakeStore store;

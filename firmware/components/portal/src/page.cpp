@@ -400,6 +400,14 @@ std::string render_settings_page(const PageModel &m)
                  "Restarts automatically after power loss. Disable before moving to a computer or another "
                  "supply. A sleeping host or charge-only cable may go undetected.</span>");
     }
+    if (m.input_current) {
+        label(out, "input_limit", "Switch the unit off above",
+              "(mA, 500 to 1100: the whole unit's current over ten seconds. It then stays off until it is unplugged)");
+        input(out, m.errors, "text", field::kInputLimit,
+              std::to_string(m.device != nullptr ? m.device->input_limit_ma : board::kDefaultInputLimitMa),
+              " maxlength=\"4\" inputmode=\"numeric\"");
+        field_error(out, m.errors, field::kInputLimit);
+    }
     out += "</section>";
 
     // --- Sensor supply: only while it is held off (board/sensor_latch.h) ---

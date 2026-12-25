@@ -64,6 +64,9 @@ std::optional<DeviceProblem> validate(const DeviceSettings &settings)
     if (settings.display_refresh_s < kMinDisplayRefreshS || settings.display_refresh_s > kMaxDisplayRefreshS) {
         return DeviceProblem::DisplayRefresh;
     }
+    if (settings.input_limit_ma < board::kMinInputLimitMa || settings.input_limit_ma > board::kMaxInputLimitMa) {
+        return DeviceProblem::InputLimit;
+    }
     return std::nullopt;
 }
 

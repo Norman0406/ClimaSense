@@ -12,6 +12,7 @@
 #include <optional>
 #include <string_view>
 
+#include "board/input_current.h"
 #include "net/settings.h"
 
 namespace settings {
@@ -42,6 +43,9 @@ struct DeviceSettings {
     // Opt in only for an installed 5 V / 2 A USB-A charger. Never migrate
     // the old radar-only permission to a whole-device power grant.
     bool dedicated_usb_a = false;
+    // Revision 2.0: above this mean input current over ten seconds, in mA as read, the unit switches
+    // itself off (board/input_current.h). Stored on every board, used and offered only there.
+    uint16_t input_limit_ma = board::kDefaultInputLimitMa;
     // Explicit confirmation that J6 is empty. Erased settings reserve radar power.
     bool no_radar = false;
 };
@@ -50,6 +54,7 @@ enum class DeviceProblem : uint8_t {
     NameNotUtf8,
     NameControlCharacters,
     DisplayRefresh,
+    InputLimit,
 };
 
 constexpr const char *to_string(DeviceProblem problem)
@@ -58,6 +63,7 @@ constexpr const char *to_string(DeviceProblem problem)
     case DeviceProblem::NameNotUtf8:           return "the name is not valid UTF-8 text";
     case DeviceProblem::NameControlCharacters: return "the name may not contain control characters";
     case DeviceProblem::DisplayRefresh:        return "must be a number of seconds between 10 and 3600";
+    case DeviceProblem::InputLimit:            return "must be a number of mA between 500 and 1100";
     }
     return "?";
 }
