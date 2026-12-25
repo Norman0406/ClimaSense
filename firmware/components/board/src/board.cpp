@@ -79,7 +79,12 @@ std::atomic<bool> g_host_seen{false};
 struct RetainedPower {
     PowerHistory history;
     CcWithdrawal withdrawal;
+    // How long the unit has run on its load plan since it last lost its power, and the inverse as a check.
+    uint32_t run_s;
+    uint32_t run_check;
+    uint32_t power_lost;  // kPowerLost: plan_loads() has not counted the last loss of power yet
 };
+constexpr uint32_t kPowerLost = 0x504c4f53;
 static_assert(std::is_trivially_default_constructible_v<RetainedPower> &&
               std::is_trivially_copyable_v<RetainedPower> && std::is_standard_layout_v<RetainedPower>);
 static_assert(offsetof(RetainedPower, history) == 0 && offsetof(RetainedPower, withdrawal) == 4);
@@ -274,7 +279,9 @@ SourceTracker g_tracker;  // owned by the watch task
 
 SagWatch g_sag;  // source task only
 std::atomic<bool> g_charger_found{false};
-std::atomic<LoadLevel> g_load_level{LoadLevel::All};
+std::atomic<LoadMask> g_loads_off{0};
+std::atomic<LoadMask> g_loads_active{0};  // without the radar
+std::atomic<bool> g_charger_weak{false};
 std::atomic<bool> g_sag_loaded{false};  // the loads may be on, on a supply whose sag can be read
 std::atomic<int> g_sag_worst{-1};       // in tenths of a per cent; -1: no reading
 
@@ -381,7 +388,7 @@ void watch_input_once(const std::optional<InputReading> &reading, int64_t now_us
     }
 }
 
-// A charger that sags too far loses the next load here, before the input switch opens. Nothing is written:
+// A supply that sags too far loses the next load here, before the input switch opens. Nothing is written:
 // that would stop the processor in the worst moment. tend_load_plan() does it.
 void watch_sag_once(const CcPoll &poll, int64_t now_us)
 {
@@ -391,14 +398,19 @@ void watch_sag_once(const CcPoll &poll, int64_t now_us)
     }
     const bool weak = g_sag.feed(sum, g_sag_loaded.load(), now_us);
     g_sag_worst = g_sag.worst_permille().value_or(-1);
-    const auto level = g_load_level.load();
-    // With the charger ticked in the portal, somebody has vouched for it: only reported.
-    if (!weak || !g_charger_found || level == LoadLevel::NoDisplay || g_restarting) {
+    if (!weak || g_restarting) {
         return;
     }
-    g_load_level = after_sag(level, g_radar_supply_on.load());
-    if (level == LoadLevel::All) {
-        (void)set_radar_supply(false);  // after the level, which keeps anybody from switching it on again
+    g_charger_weak = true;
+    // With the charger ticked in the portal, somebody has vouched for it: only reported.
+    if (!g_charger_found) {
+        return;
+    }
+    const LoadMask active = g_loads_active.load() | (g_radar_supply_on ? load::kRadar : LoadMask{0});
+    const LoadMask next = after_sag(g_loads_off.load(), active);
+    g_loads_off |= next;
+    if (next == load::kRadar) {
+        (void)set_radar_supply(false);  // after the mask, which keeps anybody from switching it on again
     }
 }
 
@@ -482,6 +494,9 @@ void start_source_watch()
     const auto reason = esp_reset_reason();
     const auto before = g_retained_power.history;
     const bool processor_only = processor_reset(reason);
+    if (reason == ESP_RST_POWERON || reason == ESP_RST_BROWNOUT) {
+        g_retained_power.power_lost = kPowerLost;
+    }
     g_recovery = recovery_state(before, reason == ESP_RST_BROWNOUT, processor_only);
     g_retained_power.history =
         retain_history(before, g_recovery.load(), reason == ESP_RST_BROWNOUT, processor_only);
@@ -537,19 +552,14 @@ constexpr const char *kSensorLatchKey = "sensors";
 constexpr const char *kHeaterLostKey = "gas_heater";
 constexpr const char *kStartsKey = "starts";
 constexpr const char *kLoadPlanKey = "load_plan";
-std::mutex g_plan_mutex;  // protects the next six
+std::mutex g_plan_mutex;  // protects the next seven
 LoadPlan g_load_plan;     // not used without a charger found
-uint8_t g_stored_load_plan = encode(kNoPlanYet);
+uint32_t g_stored_load_plan = encode(kNoPlanYet);
 bool g_plan_retry = false;  // retry_loads() was called: the record stays as it is until the restart
 uint32_t g_plan_write_after_s = 0;  // after a failed write
 uint32_t g_run_before_s = 0;
-uint32_t g_level_since_s = 0;
-// How long the unit has run at its level since it last lost its power. After that the memory holds anything.
-struct RetainedRun {
-    uint32_t seconds;
-    uint32_t inverted;
-};
-RTC_NOINIT_ATTR RetainedRun g_retained_run;
+uint32_t g_plan_since_s = 0;
+std::atomic<bool> g_first_refresh_done{false};
 StartGuard g_start_guard{0, false};  // set in init()
 uint8_t g_stored_starts = 0;         // app task only
 
@@ -1145,11 +1155,11 @@ namespace {
 bool store_load_plan(const LoadPlan &plan)
 {
     g_load_plan = plan;
-    const uint8_t packed = encode(plan);
+    const uint32_t packed = encode(plan);
     if (packed == g_stored_load_plan) {
         return true;
     }
-    if (const esp_err_t err = supply_store::write(kLoadPlanKey, packed); err != ESP_OK) {
+    if (const esp_err_t err = supply_store::write_record(kLoadPlanKey, &packed, sizeof(packed)); err != ESP_OK) {
         ESP_LOGW(kTag, "load plan not stored: %s", esp_err_to_name(err));
         return false;
     }
@@ -1159,7 +1169,7 @@ bool store_load_plan(const LoadPlan &plan)
 
 }  // namespace
 
-LoadLevel plan_loads(bool radar)
+LoadMask plan_loads(LoadMask fitted)
 {
     // Every start on the default class got here through a charger, found or ticked.
     if (g_source.load() == SourceCurrent::Default) {
@@ -1167,29 +1177,48 @@ LoadLevel plan_loads(bool radar)
         g_sag_loaded = true;
     }
     if (!g_charger_found) {
-        return LoadLevel::All;
+        return 0;
     }
     std::lock_guard lock(g_plan_mutex);
-    (void)supply_store::read(kLoadPlanKey, g_stored_load_plan);
-    const auto reason = esp_reset_reason();
-    const bool power_lost = reason == ESP_RST_POWERON || reason == ESP_RST_BROWNOUT;
-    (void)store_load_plan(next_start(decode_load_plan(g_stored_load_plan), power_lost, radar));
-    g_load_level = g_load_plan.level;
-    g_run_before_s = !power_lost && g_retained_run.inverted == ~g_retained_run.seconds &&
-                             g_retained_run.seconds <= LoadPlan::kLastedS
-                         ? g_retained_run.seconds
+    uint32_t stored = 0;
+    if (supply_store::read_record(kLoadPlanKey, &stored, sizeof(stored)) == ESP_OK) {
+        g_stored_load_plan = stored;
+    }
+    // Not the reason of this reset: a start with the loads held off, or one that waited for a supply, may
+    // have ended in a restart since.
+    const bool power_lost = g_retained_power.power_lost == kPowerLost;
+    (void)store_load_plan(next_start(decode_load_plan(g_stored_load_plan), power_lost, fitted));
+    g_retained_power.power_lost = 0;
+    g_loads_off = g_load_plan.off();
+    g_run_before_s = !power_lost && g_retained_power.run_check == ~g_retained_power.run_s &&
+                             g_retained_power.run_s <= LoadPlan::kLastedS
+                         ? g_retained_power.run_s
                          : 0;
-    const auto without = left_out(g_load_plan.level, radar);
+    const auto without = left_out_text(g_load_plan.off(), false);
     if (without.empty()) {
         ESP_LOGI(kTag, "USB-A charger: trying all loads");
     } else {
-        ESP_LOGW(kTag, "USB-A charger: too weak for everything, starting without: %.*s",
-                 static_cast<int>(without.size()), without.data());
+        ESP_LOGW(kTag, "USB-A charger: too weak for everything, starting without: %s", without.c_str());
     }
-    return g_load_plan.level;
+    return g_load_plan.off();
 }
 
-LoadLevel load_level() { return g_load_level; }
+LoadMask loads_off() { return g_loads_off; }
+
+void load_active(LoadMask loads, bool on)
+{
+    if (on) {
+        g_loads_active |= loads;
+    } else {
+        g_loads_active &= static_cast<LoadMask>(~loads);
+    }
+}
+
+void first_refresh_done() { g_first_refresh_done = true; }
+
+bool charger_weak() { return g_charger_weak || g_loads_off != 0; }
+
+std::string loads_left_out() { return left_out_text(g_loads_off, charger_weak()); }
 
 void tend_load_plan(uint32_t uptime_s)
 {
@@ -1201,16 +1230,19 @@ void tend_load_plan(uint32_t uptime_s)
         return;
     }
     LoadPlan plan = g_load_plan;
-    if (const auto level = g_load_level.load(); level != plan.level) {
-        plan = sagged(plan, level);
+    if (const LoadMask off = g_loads_off; off != plan.off()) {
+        plan = sagged(plan, off);
         g_run_before_s = 0;
-        g_level_since_s = uptime_s;
-        ESP_LOGW(kTag, "USB-A charger too weak: its voltage sagged by %d %%; %s", g_sag_worst.load() / 10,
-                 level == LoadLevel::NoRadar ? "radar 5 V switched off" : "radar 5 V off, no more display refreshes");
+        g_plan_since_s = uptime_s;
+        ESP_LOGW(kTag, "USB-A charger too weak: its voltage sagged by %d %%; now without: %s", g_sag_worst.load() / 10,
+                 left_out_text(off, false).c_str());
     }
-    const uint32_t run = std::min(g_run_before_s + (uptime_s - g_level_since_s), LoadPlan::kLastedS);
-    g_retained_run.seconds = run;
-    g_retained_run.inverted = ~run;
+    if (g_first_refresh_done && plan.first_refresh) {
+        plan = refreshed(plan);
+    }
+    const uint32_t run = std::min(g_run_before_s + (uptime_s - g_plan_since_s), LoadPlan::kLastedS);
+    g_retained_power.run_s = run;
+    g_retained_power.run_check = ~run;
     if (run >= LoadPlan::kLastedS) {
         plan = lasted(plan);
     }
@@ -1223,8 +1255,12 @@ void tend_load_plan(uint32_t uptime_s)
 esp_err_t retry_loads()
 {
     std::lock_guard lock(g_plan_mutex);
-    const esp_err_t err = supply_store::write(kLoadPlanKey, encode(LoadPlan{}));
-    g_plan_retry = err == ESP_OK;
+    const uint32_t packed = encode(LoadPlan{});
+    const esp_err_t err = supply_store::write_record(kLoadPlanKey, &packed, sizeof(packed));
+    if (err == ESP_OK) {
+        g_plan_retry = true;
+        g_retained_power.run_check = g_retained_power.run_s;  // the day starts anew
+    }
     return err;
 }
 
@@ -1255,7 +1291,7 @@ bool load_power_allowed()
 
 bool radar_power_allowed()
 {
-    return !enables_blocked() && !g_loads_held && load_level() == LoadLevel::All &&
+    return !enables_blocked() && !g_loads_held && (g_loads_off & load::kRadar) == 0 &&
            permits_loads(g_mode.load(), g_source.load(), g_host_seen.load(), g_no_radar.load(), true);
 }
 

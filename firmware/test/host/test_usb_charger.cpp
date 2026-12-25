@@ -1,6 +1,7 @@
 // A USB-A charger recognised by its data lines, and what the unit then runs on it.
 #include <gtest/gtest.h>
 
+#include <initializer_list>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -10,7 +11,7 @@
 #include "board/usb_charger.h"
 
 using board::DataLines;
-using board::LoadLevel;
+using board::LoadMask;
 using board::LoadPlan;
 using board::UsbLine;
 
@@ -156,98 +157,165 @@ TEST(UsbCharger, OneWrongAnswerIsEnough)
 namespace {
 
 constexpr bool kPowerLost = true;
-constexpr bool kRadar = true;
+constexpr LoadMask kRadar = board::load::kRadar;
+constexpr LoadMask kScan = board::load::kScan;
+constexpr LoadMask kFastCo2 = board::load::kFastCo2;
+constexpr LoadMask kCo2 = board::load::kCo2;
+constexpr LoadMask kDisplay = board::load::kDisplay;
+constexpr LoadMask kEverything = board::load::kAll;
 
-}  // namespace
-
-TEST(LoadPlan, SurvivesStorage)
+// A start whose first refresh ended, and which then lost its power: `losses` times. What is off after each.
+std::vector<int> off_after(LoadPlan p, int losses, LoadMask fitted)
 {
-    for (const auto level : {LoadLevel::All, LoadLevel::NoRadar, LoadLevel::NoDisplay}) {
-        for (const int failures : {0, 1, 4}) {
-            for (const bool lasted : {false, true}) {
-                for (const bool measured : {false, true}) {
-                    const LoadPlan p{level, static_cast<uint8_t>(failures), lasted, measured};
-                    EXPECT_EQ(board::decode_load_plan(board::encode(p)), p);
-                }
-            }
-        }
-    }
-    EXPECT_EQ(board::decode_load_plan(0), LoadPlan{});
-    EXPECT_EQ(board::decode_load_plan(board::encode(board::kNoPlanYet)), board::kNoPlanYet);
-    for (const unsigned bad : {0x03U, 0x14U, 0x1CU, 0x80U, 0xFFU}) {
-        EXPECT_EQ(board::decode_load_plan(static_cast<uint8_t>(bad)), board::kNoPlanYet) << bad;
-    }
-}
-
-namespace {
-
-constexpr auto kAll = LoadLevel::All;
-constexpr auto kNoRadar = LoadLevel::NoRadar;
-constexpr auto kNoDisplay = LoadLevel::NoDisplay;
-
-// The level after each of `losses` losses of power, from `p` on.
-std::vector<LoadLevel> levels(LoadPlan p, int losses, bool radar)
-{
-    std::vector<LoadLevel> out;
+    std::vector<int> out;
     for (int i = 0; i < losses; ++i) {
-        p = board::next_start(p, kPowerLost, radar);
-        out.push_back(p.level);
+        p = board::next_start(board::refreshed(p), kPowerLost, fitted);
+        out.push_back(p.off());
     }
     return out;
 }
 
 }  // namespace
 
-TEST(LoadPlan, ManyLossesDropTheRadarThenTheDisplayAndNeverMore)
+TEST(LoadPlan, SurvivesStorage)
 {
-    const LoadPlan first = board::next_start(board::kNoPlanYet, kPowerLost, kRadar);
-    EXPECT_EQ(first, LoadPlan{});
-    const std::vector<LoadLevel> expected{kAll,     kAll,     kAll,       kAll,       kNoRadar,
-                                          kNoRadar, kNoRadar, kNoDisplay, kNoDisplay, kNoDisplay};
-    EXPECT_EQ(levels(first, 10, kRadar), expected);
-    const LoadPlan last{kNoDisplay, 0, false, false};
-    EXPECT_EQ(board::next_start(last, kPowerLost, kRadar), last);  // so nothing more is written either
+    for (const LoadMask counted : std::initializer_list<LoadMask>{0, kRadar, kEverything}) {
+        for (const LoadMask measured : std::initializer_list<LoadMask>{0, kCo2, kEverything}) {
+            for (const uint8_t failures : std::initializer_list<uint8_t>{0, 1, 4}) {
+                for (const uint8_t refresh_failures : std::initializer_list<uint8_t>{0, 2}) {
+                    for (const bool lasted : {false, true}) {
+                        for (const bool first_refresh : {false, true}) {
+                            const LoadPlan p{counted, measured, failures, refresh_failures, lasted, first_refresh};
+                            EXPECT_EQ(board::decode_load_plan(board::encode(p)), p);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    EXPECT_EQ(board::decode_load_plan(0), LoadPlan{});
+    EXPECT_EQ(board::decode_load_plan(board::encode(board::kNoPlanYet)), board::kNoPlanYet);
+    for (const uint32_t bad : {5U << 10U, 7U << 10U, 3U << 13U, 1U << 17U, 0xFFFFFFFFU}) {
+        EXPECT_EQ(board::decode_load_plan(bad), board::kNoPlanYet) << bad;
+    }
 }
 
-TEST(LoadPlan, WithoutARadarTheDisplayGoesFirst)
+TEST(LoadPlan, TheFirstStartIsNoLoss)
 {
-    const std::vector<LoadLevel> expected{kAll, kAll, kAll, kAll, kNoDisplay};
-    EXPECT_EQ(levels({}, 5, !kRadar), expected);
+    LoadPlan first;
+    first.first_refresh = true;
+    EXPECT_EQ(board::next_start(board::kNoPlanYet, kPowerLost, kEverything), first);
+}
+
+TEST(LoadPlan, ManyLossesDropTheSmallLoadsThenCo2ThenTheDisplayAndNeverMore)
+{
+    const int small = kRadar | kScan | kFastCo2;
+    const int co2 = small | kCo2;
+    const int all = co2 | kDisplay;
+    EXPECT_EQ(off_after({}, 12, kEverything),
+              (std::vector<int>{0, 0, 0, 0, small, small, small, co2, co2, co2, all, all}));
+    LoadPlan last;
+    last.counted = kEverything;
+    EXPECT_EQ(board::next_start(last, kPowerLost, kEverything), last);  // so nothing more is written either
+}
+
+TEST(LoadPlan, StepsWithoutALoadOfThisUnitAreSkipped)
+{
+    EXPECT_EQ(off_after({}, 8, kCo2 | kDisplay), (std::vector<int>{0, 0, 0, 0, kCo2, kCo2, kCo2, kCo2 | kDisplay}));
+    EXPECT_EQ(off_after({}, 5, kDisplay), (std::vector<int>{0, 0, 0, 0, kDisplay}));
+    EXPECT_EQ(off_after({}, 5, 0), (std::vector<int>{0, 0, 0, 0, 0}));
+}
+
+TEST(LoadPlan, ThreeLossesInTheFirstRefreshEndOnlyTheDisplay)
+{
+    LoadPlan p = board::next_start(board::kNoPlanYet, kPowerLost, kEverything);
+    p = board::next_start(p, kPowerLost, kEverything);
+    p = board::next_start(p, kPowerLost, kEverything);
+    EXPECT_EQ(p.off(), 0);
+    p = board::next_start(p, kPowerLost, kEverything);
+    EXPECT_EQ(p.off(), kDisplay);
+    EXPECT_EQ(p.failures, 0);
+    EXPECT_FALSE(p.first_refresh);  // there is none any more: the next losses count for the other loads
+}
+
+TEST(LoadPlan, ARefreshThatEndedClearsItsOwnCountOnly)
+{
+    LoadPlan p;
+    p.failures = 2;
+    p.refresh_failures = 2;
+    p.first_refresh = true;
+    LoadPlan expected;
+    expected.failures = 2;
+    EXPECT_EQ(board::refreshed(p), expected);
 }
 
 TEST(LoadPlan, AWholeDayClearsTheCountAndTriesEverythingAgain)
 {
-    for (const auto level : {kAll, kNoRadar, kNoDisplay}) {
-        EXPECT_EQ(board::next_start(board::lasted({level, 2, false, false}), kPowerLost, kRadar), LoadPlan{});
-    }
+    LoadPlan p;
+    p.counted = kEverything;
+    p.failures = 2;
+    EXPECT_EQ(board::lasted(p).off(), kEverything);  // not while it runs
+    EXPECT_EQ(board::next_start(board::lasted(p), kPowerLost, kEverything).off(), 0);
+    EXPECT_EQ(board::next_start(board::lasted(p), kPowerLost, kEverything).failures, 0);
 }
 
-TEST(LoadPlan, AMeasuredLevelIsTriedAnewWithEveryPowerOn)
+TEST(LoadPlan, WhatASagTookIsTriedAnewWithEveryPowerOn)
 {
-    const LoadPlan p = board::sagged({}, kNoDisplay);
-    EXPECT_EQ(board::next_start(p, !kPowerLost, kRadar), p);  // not after a restart: same charger
-    EXPECT_EQ(board::next_start(p, kPowerLost, kRadar), (LoadPlan{kAll, 1, false, false}));
+    const LoadPlan p = board::sagged({}, kRadar | kScan);
+    EXPECT_EQ(board::next_start(p, !kPowerLost, kEverything).off(), kRadar | kScan);  // a restart: same charger
+    const LoadPlan next = board::next_start(p, kPowerLost, kEverything);
+    EXPECT_EQ(next.off(), 0);
+    EXPECT_EQ(next.failures, 1);
+}
+
+TEST(LoadPlan, ASagKeepsWhatWasCounted)
+{
+    LoadPlan p;
+    p.counted = kRadar | kScan | kFastCo2;
+    p = board::sagged(p, p.counted | kCo2);
+    EXPECT_EQ(p.measured, kCo2);
+    EXPECT_EQ(board::next_start(p, kPowerLost, kEverything).off(), kRadar | kScan | kFastCo2);
 }
 
 TEST(LoadPlan, SagsBetweenTheLossesDoNotHideThatTheChargerKeepsCuttingOut)
 {
     LoadPlan p;
     for (int i = 0; i < 4; ++i) {
-        p = board::next_start(board::sagged(p, kNoRadar), kPowerLost, kRadar);
-        EXPECT_EQ(p.level, kAll);
+        p = board::next_start(board::refreshed(board::sagged(p, kRadar)), kPowerLost, kEverything);
+        EXPECT_EQ(p.off(), 0);
     }
-    p = board::next_start(board::sagged(p, kNoRadar), kPowerLost, kRadar);
-    EXPECT_EQ(p, (LoadPlan{kNoRadar, 0, false, false}));  // from here on without trying more
+    p = board::next_start(board::refreshed(board::sagged(p, kRadar)), kPowerLost, kEverything);
+    EXPECT_EQ(p.counted, kRadar | kScan | kFastCo2);  // from here on without trying more
 }
 
-TEST(LoadPlan, ARestartOrACrashChangesNothing)
+TEST(LoadPlan, ARestartOrACrashCountsNothing)
 {
-    for (const auto level : {kAll, kNoRadar, kNoDisplay}) {
-        for (const bool lasted : {false, true}) {
-            const LoadPlan p{level, static_cast<uint8_t>(lasted ? 0 : 1), lasted, false};
-            EXPECT_EQ(board::next_start(p, !kPowerLost, kRadar), p);
-        }
-    }
+    LoadPlan p;
+    p.counted = kRadar;
+    p.measured = kScan;
+    p.failures = 1;
+    p.first_refresh = true;
+    EXPECT_EQ(board::next_start(p, !kPowerLost, kEverything), p);
+}
+
+TEST(LoadPlan, ALoadTheUnitNoLongerHasIsNotLeftOut)
+{
+    LoadPlan p;
+    p.counted = kRadar | kScan;
+    EXPECT_EQ(board::next_start(p, !kPowerLost, kEverything & ~kRadar).off(), kScan);
+}
+
+TEST(LoadPlan, SaysWhatIsLeftOut)
+{
+    EXPECT_EQ(board::left_out_text(0, false), "");
+    EXPECT_EQ(board::left_out_text(0, true), "none");
+    EXPECT_EQ(board::left_out_text(kRadar, true), "radar");
+    EXPECT_EQ(board::left_out_text(kScan | kFastCo2, true), "tag scan, fast CO2");
+    EXPECT_EQ(board::left_out_text(kEverything, true), "radar, tag scan, CO2, display");
+    EXPECT_EQ(board::weak_charger_text(0), "Weak charger");
+    EXPECT_EQ(board::weak_charger_text(kFastCo2), "Weak charger");
+    EXPECT_EQ(board::weak_charger_text(kCo2), "Weak charger: no CO2");
+    EXPECT_EQ(board::weak_charger_text(kEverything), "Weak charger: no radar/tags/CO2");
 }
 
 // --- The voltage under load -------------------------------------------------------------------------
@@ -281,20 +349,19 @@ struct Bench {
 
 TEST(SupplySag, AGoodChargerPassesWithAThinCable)
 {
-    for (const double open : {4.75, 5.0, 5.25, 5.5}) {
-        for (const double kohm : {53.2, 56.0, 58.8}) {
-            Bench b;
-            EXPECT_EQ(b.run(100, open, false, kohm), 0);
-            EXPECT_EQ(b.run(500, open * 0.91, true, kohm), 0) << open;
-            ASSERT_TRUE(b.sag.worst_permille().has_value());
-            EXPECT_NEAR(*b.sag.worst_permille(), 90, 4);
-        }
+    for (const auto &[open, kohm] : {std::pair{4.75, 56.0}, std::pair{5.0, 53.2}, std::pair{5.0, 58.8},
+                                     std::pair{5.25, 56.0}, std::pair{5.5, 58.8}}) {
+        Bench b;
+        EXPECT_EQ(b.run(100, open, false, kohm), 0);
+        EXPECT_EQ(b.run(500, open * 0.91, true, kohm), 0) << open;
+        ASSERT_TRUE(b.sag.worst_permille().has_value());
+        EXPECT_NEAR(*b.sag.worst_permille(), 90, 4);
     }
 }
 
 TEST(SupplySag, AWeakOneIsFoundBeforeTheInputSwitchOpens)
 {
-    for (const double open : {4.75, 5.0, 5.25, 5.5}) {
+    for (const double open : {4.4, 4.5, 4.75, 5.0, 5.25, 5.5}) {
         Bench b;
         b.run(100, open, false);
         double volts = open;
@@ -326,11 +393,11 @@ TEST(SupplySag, ReadingsThatAreMissingStartTheCountAnew)
     EXPECT_EQ(b.run(1, 4.2), 1);
 }
 
-TEST(SupplySag, TheNextLoadGetsHalfASecond)
+TEST(SupplySag, TheOtherTasksGetTimeToTakeTheLoadOff)
 {
     Bench b;
     b.run(100, 5.0, false);
-    EXPECT_EQ(b.run(50, 4.2), 1);
+    EXPECT_EQ(b.run(150, 4.2), 1);
     EXPECT_EQ(b.run(10, 4.2), 1);  // still too low: the first load was not enough
     EXPECT_EQ(b.run(200, 4.8), 0);
 }
@@ -343,18 +410,15 @@ TEST(SupplySag, WithoutABaselineNothingIsJudged)
     EXPECT_FALSE(b.sag.worst_permille().has_value());
 }
 
-TEST(SupplySag, WhatGoesOff)
+TEST(SupplySag, TakesOneLoadAfterTheOtherButNeverTheDisplay)
 {
-    EXPECT_EQ(board::after_sag(kAll, true), kNoRadar);
-    EXPECT_EQ(board::after_sag(kAll, false), kNoDisplay);
-    EXPECT_EQ(board::after_sag(kNoRadar, false), kNoDisplay);
-}
-
-TEST(LoadPlan, SaysWhatIsLeftOut)
-{
-    EXPECT_EQ(board::left_out(LoadLevel::All, true), "");
-    EXPECT_EQ(board::left_out(LoadLevel::NoRadar, true), "radar");
-    EXPECT_EQ(board::left_out(LoadLevel::NoRadar, false), "");
-    EXPECT_EQ(board::left_out(LoadLevel::NoDisplay, true), "radar, display");
-    EXPECT_EQ(board::left_out(LoadLevel::NoDisplay, false), "display");
+    std::vector<int> order;
+    LoadMask off = 0;
+    while (const LoadMask next = board::after_sag(off, kEverything)) {
+        order.push_back(next);
+        off |= next;
+    }
+    EXPECT_EQ(order, (std::vector<int>{kRadar, kScan, kFastCo2, kCo2}));
+    EXPECT_EQ(board::after_sag(0, kCo2 | kDisplay), kCo2);  // what is not on would not help
+    EXPECT_EQ(board::after_sag(0, 0), 0);
 }

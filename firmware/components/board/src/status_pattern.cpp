@@ -64,6 +64,9 @@ Status pick_status(const StatusInputs &in)
     if (!in.display_working) {
         return Status::DisplayFault;
     }
+    if (in.display_left_out) {
+        return Status::WeakSupply;
+    }
     if (!in.wifi_connected) {
         return Status::NoWifi;
     }

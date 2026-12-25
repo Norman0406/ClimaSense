@@ -118,6 +118,7 @@ int main(int argc, char **argv)
         {"values-widest", values_screen("A name as long as a name may be!", widest, Notice::SensorFault)},
         {"values-starting", values_screen("Küche", partly, Notice::NoWifi)},
         {"values-none", values_screen("climasense-a1b2c3", Values{}, Notice::NoBroker)},
+        {"values-weak-charger", values_screen("Wohnzimmer", usual, Notice::WeakCharger, "Weak charger: no radar/tags/CO2")},
         {"setup", setup_screen("ClimaSense-a1b2c3")},
         {"update", update_screen()},
     };

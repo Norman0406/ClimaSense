@@ -136,7 +136,7 @@ PageModel base_model()
     }
     m.pressure_sensor = g_context.pressure_sensor;
     m.sensor_latch = board::explain(board::sensor_latch());
-    m.loads_left_out = board::left_out(board::load_level(), g_context.device.radar_installed);
+    m.loads_left_out = board::loads_left_out();
     m.mqtt_password_stored = !g_context.mqtt.password.empty();
     m.password_stored = !g_context.net.password.empty();
     m.networks = g_networks;

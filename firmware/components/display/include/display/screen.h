@@ -3,7 +3,7 @@
 //
 //   Start    the board's name and firmware, from power-up until the first values
 //   Values   temperature, humidity and CO2 large, VOC index, NOx index and pressure below them,
-//            the name and a notice (no Wi-Fi, no broker, sensor fault) at the bottom
+//            the name and a notice (no Wi-Fi, no broker, sensor fault, weak charger) at the bottom
 //   Setup    while the setup portal is open: the name of its Wi-Fi network
 //   Update   while a firmware update is installed
 //
@@ -76,12 +76,13 @@ enum class ScreenKind : uint8_t { Start, Values, Setup, Update };
 
 // The one line of trouble on the values screen, the most important first (as the status LED,
 // board/status_pattern.h).
-enum class Notice : uint8_t { None, SensorFault, NoBroker, NoWifi };
+enum class Notice : uint8_t { None, WeakCharger, SensorFault, NoBroker, NoWifi };
 
 struct Screen {
     ScreenKind kind = ScreenKind::Start;
     FixedText<32> name;    // Start, Values: the device's name (or its ID)
-    FixedText<32> detail;  // Start: the firmware version; Setup: the portal's Wi-Fi network
+    FixedText<40> detail;  // Start: the firmware version; Setup: the portal's Wi-Fi network; Values with
+                           // Notice::WeakCharger: its text (board::weak_charger_text)
     Values values;         // Values
     Notice notice = Notice::None;  // Values
     bool operator==(const Screen &) const = default;
@@ -90,7 +91,7 @@ struct Screen {
 // The four screens, with the fields a kind does not draw left empty, so that equal pictures are
 // equal Screens.
 Screen start_screen(std::string_view name, std::string_view firmware_version);
-Screen values_screen(std::string_view name, const Values &values, Notice notice);
+Screen values_screen(std::string_view name, const Values &values, Notice notice, std::string_view detail = {});
 Screen setup_screen(std::string_view network_name);
 Screen update_screen();
 

@@ -89,8 +89,10 @@ static_assert(unpack(pack(SensorStatus{SensorState::Ok, SensorState::Retrying, S
               SensorStatus{SensorState::Ok, SensorState::Retrying, SensorState::Failed, SensorState::Off,
                            SensorState::Ok, std::nullopt});
 
-// Which sensors run and how the SCD41 measures (sensors/settings.h); set once by start_task().
+// Which sensors run and how the SCD41 measures (sensors/settings.h); set by start_task(). Only the SCD41's
+// mode can change later, in follow_load_plan().
 SensorSettings g_settings;
+SensorSettings g_configured;  // without what a weak charger leaves out
 // What the board carries beyond revision 1.0's sensors (board::parts()); set once by start_task().
 board::BoardParts g_parts;
 
@@ -1287,6 +1289,32 @@ bool measure(Bus &b, uint32_t tick)
     return sampled;
 }
 
+// A weak charger takes the CO2 sensor's current peaks away (board/load_plan.h). Without the long wait after
+// the stop command: the gas sensor's heater may be in its timed phase. The next start comes ten ticks later.
+// The self-calibration's settings stay as they are until the next start of the unit.
+void follow_load_plan(Bus &b, uint32_t tick, bool measuring)
+{
+    if (const Scd41Mode mode = co2_mode(g_configured, board::loads_off()); mode != g_settings.scd41) {
+        g_settings.scd41 = mode;
+        if (measuring) {
+            if (auto r = b.scd41.stop_periodic_measurement(); !r) {
+                ESP_LOGW(kTag, "SCD41: stop command failed: %s", to_string(r.error()));
+            }
+        }
+        b.scd41_health = Health{"SCD41", RailRecovery::kStuckShots};
+        b.scd41_watch = PeriodicWatch(PeriodicWatch::kLowPowerGiveUpTicks);
+        b.scd41_watch.start_failed(tick);
+        {
+            std::lock_guard<std::mutex> lock(g_snapshot_lock);
+            g_snapshot.set_co2_max_age(mode == Scd41Mode::Off ? 0 : co2_max_age_s(g_settings));
+        }
+        ESP_LOGW(kTag, "SCD41: %s, the charger is too weak", mode == Scd41Mode::Off ? "off" : "only every 30 s");
+    }
+    const board::LoadMask on = measuring ? co2_loads(g_settings) : board::LoadMask{0};
+    board::load_active(on, true);
+    board::load_active(static_cast<board::LoadMask>((board::load::kCo2 | board::load::kFastCo2) & ~on), false);
+}
+
 void task(void *)
 {
     // Watched by the task watchdog: a tick that hangs for 20 s restarts the device (core dump).
@@ -1368,6 +1396,7 @@ void task(void *)
             stop_sensing("emergency sensor cutoff during rail transition");
         }
         g_rail.complete(rail_on);
+        follow_load_plan(g_bus, tick, rail_on && g_bus.bus.is_open());
         const bool sampled = rail_on && g_bus.bus.is_open() && measure(g_bus, tick);
         if (board::sensor_cutoff_requested()) {
             stop_sensing("emergency sensor cutoff during measurement");
@@ -1466,7 +1495,9 @@ SensorSnapshot take_snapshot()
 
 esp_err_t start_task(const SensorSettings &settings)
 {
+    g_configured = settings;
     g_settings = settings;
+    g_settings.scd41 = co2_mode(settings, board::loads_off());
     g_parts = board::parts(board::revision());
     g_bus.veml6031_range = Veml6031Range(range_setting(settings));
     g_bus.veml6031_schedule = LightSchedule(settings.veml6031_interval_s);

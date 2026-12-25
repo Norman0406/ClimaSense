@@ -43,9 +43,16 @@ void show(const Screen &screen);
 // rails"). Does nothing before start() or without a working display. Thread-safe.
 void refresh_full();
 
+// The app decides when a refresh may start (quiet_for_refresh() in display/refresh_policy.h). Until the
+// first call every refresh may. One that has waited for 20 s starts anyway. Thread-safe.
+void allow_refresh(bool now);
+bool refresh_waiting();  // a refresh is due and waits for allow_refresh(true)
+bool refreshing();       // it is running
+
 // True on a board with a display whose panel has not been given up (a refresh that did not end, or three setup attempts failed in a
 // row): false before start(), on a board without display lines, and from then on with no panel
-// plugged in, which is known about two minutes after the start. Settings that only make sense
+// plugged in, which is known about two minutes after the start, and on a charger that cannot carry the
+// display (board/load_plan.h). Settings that only make sense
 // with a display are offered while this is true. Thread-safe.
 bool working();
 

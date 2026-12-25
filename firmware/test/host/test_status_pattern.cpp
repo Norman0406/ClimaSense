@@ -113,6 +113,12 @@ TEST(StatusPick, AWeakSupplyShowsOnlyWhenNothingIsWrong)
     EXPECT_TRUE(shows_send_flash(Status::WeakSupply, true));
     in.sensors_working = false;
     EXPECT_EQ(pick_status(in), Status::SensorFault);
+    // The display had to go too: nothing else can say it.
+    in.wifi_connected = false;
+    in.display_left_out = true;
+    EXPECT_EQ(pick_status(in), Status::WeakSupply);
+    in.display_working = false;
+    EXPECT_EQ(pick_status(in), Status::DisplayFault);
 }
 
 // Without a connection the LED is the only sign that the unit should be unplugged.

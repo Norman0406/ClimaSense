@@ -373,6 +373,27 @@ TEST(DisplayScreen, EqualScreensAreEqualPictures)
     EXPECT_NE(start_screen("Bad", "0.13.0"), start_screen("Bad", "0.13.1"));
 }
 
+constexpr std::string_view kLongestWeakText = "Weak charger: no radar/tags/CO2";  // board::weak_charger_text()
+
+TEST(DisplayScreen, TheWholeWeakChargerTextFits)
+{
+    EXPECT_LE(text_width(font::kSmall, kLongestWeakText), kWidth - 8);
+    const Screen s = values_screen("a", usual_values(), Notice::WeakCharger, kLongestWeakText);
+    EXPECT_EQ(s.detail.view(), kLongestWeakText);
+    EXPECT_NE(s, values_screen("a", usual_values(), Notice::WeakCharger, "Weak charger"));
+}
+
+TEST(DisplayRefresh, StartsBetweenTwoMessages)
+{
+    using display::quiet_for_refresh;
+    EXPECT_FALSE(quiet_for_refresh(0, 15'000));
+    EXPECT_TRUE(quiet_for_refresh(500, 15'000));
+    EXPECT_TRUE(quiet_for_refresh(10'500, 15'000));
+    EXPECT_FALSE(quiet_for_refresh(10'501, 15'000));
+    EXPECT_TRUE(quiet_for_refresh(2'000, 5'000));  // a short interval still leaves a window
+    EXPECT_FALSE(quiet_for_refresh(3'000, 5'000));
+}
+
 TEST(DisplayScreen, EveryScreenDrawsSomethingAndLeavesTheEdgesFree)
 {
     Values widest;
@@ -387,6 +408,7 @@ TEST(DisplayScreen, EveryScreenDrawsSomethingAndLeavesTheEdgesFree)
         values_screen("Wohnzimmer", usual_values(), Notice::None),
         values_screen("A name as long as a name may be!", widest, Notice::SensorFault),
         values_screen("", Values{}, Notice::NoBroker),
+        values_screen("Wohnzimmer", widest, Notice::WeakCharger, kLongestWeakText),
         setup_screen("ClimaSense-a1b2c3"),
         update_screen(),
     };

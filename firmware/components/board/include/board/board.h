@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 
 #include "esp_err.h"
 
@@ -153,13 +154,23 @@ enum class ChargerSearch : uint8_t { NotYet, No, Found };
 ChargerSearch find_charger();
 // True once find_charger() has found one.
 bool charger_found();
-// What to run on such a charger (board/load_plan.h). Call before the first load goes on; writes the
-// record. On any other supply: everything. From here on the voltage is watched (board/supply_sag.h), and
-// load_level() can fall at any time: the radar's 5 V go off at once, the display is not refreshed again.
-LoadLevel plan_loads(bool radar);
-LoadLevel load_level();
+// What to leave out on such a charger (board/load_plan.h), of the loads this unit has. Call before the
+// first load goes on; writes the record. On any other supply: nothing. From here on the voltage is watched
+// (board/supply_sag.h), and loads_off() can grow at any time. The radar's 5 V then go off at once; whoever
+// runs another load looks at least once a second.
+LoadMask plan_loads(LoadMask fitted);
+LoadMask loads_off();
+// What is on at the moment, from whoever runs it: tag scan and CO2. The radar's 5 V are known here, and the
+// display is never dropped while the unit runs.
+void load_active(LoadMask loads, bool on);
+// The first refresh of the display since the start has ended, or there is none.
+void first_refresh_done();
+// The supply has sagged too far since the start, or something is left out because of it.
+bool charger_weak();
+// What is left out (left_out_text()); empty with a supply that is strong enough.
+std::string loads_left_out();
 // Call about once a second with the time since the start, while the loads are on, from the app task:
-// records a level that has fallen, and a run of LoadPlan::kLastedS, which goes on through software
+// records what a sag has taken off, and a run of LoadPlan::kLastedS, which goes on through software
 // restarts and crashes.
 void tend_load_plan(uint32_t uptime_s);
 // Forgets that the charger was too weak: after a restart everything is tried again.
@@ -172,6 +183,6 @@ std::optional<int> supply_sag_permille();
 PowerMode admit_power(bool dedicated, bool no_radar, bool late);
 PowerMode active_power();
 bool load_power_allowed();
-bool radar_power_allowed();  // false too while the load plan leaves the radar out
+bool radar_power_allowed();  // false too while loads_off() has it
 
 }  // namespace board

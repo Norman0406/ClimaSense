@@ -44,6 +44,10 @@ std::atomic<bool> g_panel_worked{false};
 std::atomic<Startup> g_startup{Startup::Pending};
 std::atomic<const char *> g_fault{""};  // a string literal
 std::atomic<bool> g_full_requested{false};  // refresh_full()
+std::atomic<bool> g_allowed{true};          // allow_refresh()
+std::atomic<bool> g_waiting{false};
+std::atomic<bool> g_refreshing{false};
+constexpr int64_t kLongestWaitUs = 20'000'000;
 
 // The panel was never driven, but nobody would notice from outside that the display is missing.
 void not_started()
@@ -70,6 +74,7 @@ void task(void *)
     RefreshPolicy policy(g_settings.refresh_interval_s);
     RetryGate retry;
     TickType_t wait = portMAX_DELAY;
+    int64_t waiting_since_us = 0;
     PanelHealth health(g_settings.panel_expected);
     for (;;) {
         ulTaskNotifyTake(pdTRUE, wait);
@@ -95,6 +100,7 @@ void task(void *)
         }
         const RefreshPolicy::Decision decision = policy.decide(wanted, uptime_s());
         if (decision.refresh == Refresh::None) {
+            g_waiting = false;
             if (decision.retry_in_s > 0) {
                 // Bound the millisecond-to-tick multiplication on 32-bit targets.
                 const uint32_t seconds = decision.retry_in_s > 3600 ? 3600 : decision.retry_in_s;
@@ -103,20 +109,25 @@ void task(void *)
             continue;
         }
 
-        if (board::load_level() == board::LoadLevel::NoDisplay) {
-            // The panel sleeps with its last picture. Until the next start, like a panel that is not there.
-            ESP_LOGW(kTag, "no more refreshes: the supply is too weak");
-            g_working = false;
-            g_startup = Startup::Ready;
-            for (;;) {
-                ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        if (!g_allowed) {
+            const int64_t now_us = esp_timer_get_time();
+            if (!g_waiting) {
+                g_waiting = true;
+                waiting_since_us = now_us;
+            }
+            if (now_us - waiting_since_us < kLongestWaitUs) {
+                wait = pdMS_TO_TICKS(100);
+                continue;
             }
         }
+        g_refreshing = true;  // before g_waiting ends: the app keeps the tag scan off
+        g_waiting = false;
         render(wanted, g_canvas);
         const bool full = decision.refresh == Refresh::Full;
         const int64_t started = esp_timer_get_time();
         const PanelResult result =
             full ? g_panel.show_full(g_canvas.frame()) : g_panel.show_partial(g_canvas.frame(), g_shown_frame);
+        g_refreshing = false;
         // All update sources, including manual refresh and retries, converge here.
         // Only the display is given up: the rest of the board carries on (docs/decisions.md,
         // "Rev 2.0 display circuit by the maker's reference").
@@ -235,6 +246,10 @@ void refresh_full()
     g_full_requested = true;
     xTaskNotifyGive(g_task);
 }
+
+void allow_refresh(bool now) { g_allowed = now; }
+bool refresh_waiting() { return g_waiting; }
+bool refreshing() { return g_refreshing; }
 
 bool working() { return g_working; }
 bool panel_worked() { return g_panel_worked; }

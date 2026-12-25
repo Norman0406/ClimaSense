@@ -9,7 +9,8 @@
 //   NoWifi         yellow, one short flash every 3 s (not connected to Wi-Fi)
 //   NoBroker       yellow, two short flashes every 3 s (Wi-Fi up, MQTT broker not reached)
 //   SensorFault    red, one short flash every 3 s (a sensor keeps failing)
-//   WeakSupply     white, one short flash every 3 s (runs with fewer loads: the USB-A charger is too weak)
+//   WeakSupply     white, one short flash every 3 s (the USB-A charger is too weak for everything; if the
+//                  display had to go too, this comes right after DisplayFault)
 //   Ok             off; green while a short button press asks for the status
 //
 // On top of Ok, WeakSupply, DisplayFault and SensorFault, every state message sent over MQTT shows green until the broker
@@ -41,7 +42,8 @@ struct StatusInputs {
     bool broker_configured = false;  // no broker set: nothing to reach, not a fault
     bool broker_connected = false;
     bool sensors_working = true;
-    bool supply_weak = false;        // loads are left out for good (board/load_plan.h)
+    bool supply_weak = false;        // board::charger_weak()
+    bool display_left_out = false;   // the supply cannot even carry the display: only the LED can tell
     bool display_working = true;     // false only after a display fault, not without a panel
 };
 

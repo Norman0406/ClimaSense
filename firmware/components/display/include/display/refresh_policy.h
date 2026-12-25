@@ -15,6 +15,16 @@ namespace display {
 
 enum class Refresh : uint8_t { None, Partial, Full };
 
+// Whether a refresh may start now: after a message has gone out, and early enough to end before the next
+// one (a full refresh takes some 3.5 s with the supply check). With short intervals in their first half.
+constexpr bool quiet_for_refresh(uint32_t since_message_ms, uint32_t interval_ms)
+{
+    constexpr uint32_t kAfterMs = 500;
+    constexpr uint32_t kRefreshMs = 4500;
+    return since_message_ms >= kAfterMs &&
+           since_message_ms + std::min(kRefreshMs, interval_ms / 2) <= interval_ms;
+}
+
 class RefreshPolicy {
 public:
     static constexpr uint32_t kFullIntervalS = 3600;

@@ -881,7 +881,7 @@ TEST(SettingsPage, AWeakChargerIsNamedAndCanBeTriedAgain)
     m.loads_left_out = "radar";
     const std::string page = portal::render_settings_page(m);
     EXPECT_THAT(page, HasSubstr("<h2>Charger too weak</h2>"));
-    EXPECT_THAT(page, HasSubstr("Off: radar."));
+    EXPECT_THAT(page, HasSubstr("Left out because of it: radar."));
     EXPECT_THAT(page, HasSubstr("name=\"loads_retry\" value=\"1\">"));  // not ticked
     EXPECT_FALSE(portal::apply_form("device_form=1", current_net(), {}).retry_loads);
     EXPECT_TRUE(portal::apply_form("loads_retry=1", current_net(), {}).retry_loads);

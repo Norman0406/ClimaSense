@@ -14,6 +14,6 @@ idf_component_register(
         "src/voc_baseline.cpp"
         "vendor/gas_index_algorithm/sensirion_gas_index_algorithm.c"
     INCLUDE_DIRS "include" "vendor/gas_index_algorithm"
-    REQUIRES esp_driver_i2c
-    PRIV_REQUIRES board esp_driver_gpio esp_driver_i2s esp_driver_tsens esp_timer
+    REQUIRES board esp_driver_i2c
+    PRIV_REQUIRES esp_driver_gpio esp_driver_i2s esp_driver_tsens esp_timer
 )

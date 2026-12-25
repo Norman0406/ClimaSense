@@ -452,6 +452,26 @@ TEST(SensorSettings, Co2AgeFollowsTheMode)
     EXPECT_EQ(sensors::co2_max_age_s(s), 70u);
 }
 
+TEST(SensorSettings, AWeakChargerSlowsTheCo2SensorThenSwitchesItOff)
+{
+    using sensors::Scd41Mode;
+    using namespace board::load;
+    sensors::SensorSettings s;
+    EXPECT_EQ(sensors::co2_loads(s), kCo2);  // every 30 s already
+    EXPECT_EQ(sensors::co2_mode(s, kRadar | kScan | kFastCo2), Scd41Mode::LowPower);
+    EXPECT_EQ(sensors::co2_mode(s, kCo2), Scd41Mode::Off);
+    s.scd41 = Scd41Mode::Periodic;
+    EXPECT_EQ(sensors::co2_loads(s), kCo2 | kFastCo2);
+    EXPECT_EQ(sensors::co2_mode(s, 0), Scd41Mode::Periodic);
+    EXPECT_EQ(sensors::co2_mode(s, kFastCo2), Scd41Mode::LowPower);
+    s.scd41 = Scd41Mode::SingleShot;
+    s.scd41_interval_s = 300;
+    EXPECT_EQ(sensors::co2_mode(s, kFastCo2), Scd41Mode::SingleShot);  // rarer than every 30 s
+    s.scd41 = Scd41Mode::Off;
+    EXPECT_EQ(sensors::co2_loads(s), 0);
+    EXPECT_EQ(sensors::co2_mode(s, kFastCo2), Scd41Mode::Off);
+}
+
 TEST(SensorSettings, SelfCalibrationPeriodsFollowTheShotInterval)
 {
     using sensors::Scd41AscPeriods;

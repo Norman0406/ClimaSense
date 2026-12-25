@@ -64,6 +64,7 @@ const char *to_text(Notice notice)
 {
     switch (notice) {
     case Notice::None:        return "";
+    case Notice::WeakCharger: return "Weak charger";
     case Notice::SensorFault: return "Sensor fault";
     case Notice::NoBroker:    return "No broker";
     case Notice::NoWifi:      return "No Wi-Fi";
@@ -113,10 +114,13 @@ void render_values(const Screen &screen, Canvas &canvas)
     rule(canvas, kLowerRule);
 
     // The notice on the right; the name gets what is left of the line.
-    const std::string_view notice = to_text(screen.notice);
+    const std::string_view notice = screen.detail.view().empty() ? std::string_view(to_text(screen.notice))
+                                                                 : fit_text(small, screen.detail.view(), kRight - kMargin);
     const int notice_x = canvas.draw_text_right(kRight, kStatusBaseline, small, notice);
     const int name_room = (notice.empty() ? kRight : notice_x - 2 * kGap) - kMargin;
-    canvas.draw_text(kMargin, kStatusBaseline, small, fit_text(small, screen.name.view(), name_room));
+    if (name_room > 0) {
+        canvas.draw_text(kMargin, kStatusBaseline, small, fit_text(small, screen.name.view(), name_room));
+    }
 }
 
 void render_start(const Screen &screen, Canvas &canvas)
@@ -183,13 +187,14 @@ Screen start_screen(std::string_view name, std::string_view firmware_version)
     return s;
 }
 
-Screen values_screen(std::string_view name, const Values &values, Notice notice)
+Screen values_screen(std::string_view name, const Values &values, Notice notice, std::string_view detail)
 {
     Screen s;
     s.kind = ScreenKind::Values;
     s.name.set(name);
     s.values = values;
     s.notice = notice;
+    s.detail.set(detail);
     return s;
 }
 

@@ -115,7 +115,7 @@ struct StateMeta {
     std::optional<board::InputInterval> input_current{};
     std::optional<uint32_t> input_current_highest_ma{};
     std::string_view display_fault{};  // why the display was given up (display::fault()); left out if empty
-    std::string_view loads_left_out{};  // what a weak USB-A charger does not run (board::left_out); left out if empty
+    std::string_view loads_left_out{};  // on a weak USB-A charger (board::loads_left_out()); left out if empty
     std::optional<int> supply_sag_permille{};  // board::supply_sag_permille(); left out without a reading
     std::optional<bool> panel_remembered{};  // a display panel has worked on this unit; left out without display lines
     const radar::Reading *radar_reading = nullptr;  // the radar's fields; left out without (radar::reading())

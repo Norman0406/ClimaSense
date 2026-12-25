@@ -12,6 +12,8 @@
 #include <optional>
 #include <string_view>
 
+#include "board/load_plan.h"
+
 namespace sensors {
 
 //
@@ -234,6 +236,24 @@ inline constexpr uint32_t scd41_period_s(const SensorSettings &settings)
     case Scd41Mode::Periodic:   return 5;
     }
     return settings.scd41_interval_s;
+}
+
+// What the SCD41 may cost on a weak charger (board/load_plan.h): its loads with these settings, and its mode
+// once some of them are left out.
+inline constexpr board::LoadMask co2_loads(const SensorSettings &settings)
+{
+    if (settings.scd41 == Scd41Mode::Off) {
+        return 0;
+    }
+    return scd41_period_s(settings) < 30 ? board::load::kCo2 | board::load::kFastCo2 : board::load::kCo2;
+}
+
+inline constexpr Scd41Mode co2_mode(const SensorSettings &settings, board::LoadMask loads_off)
+{
+    if ((loads_off & board::load::kCo2) != 0) {
+        return Scd41Mode::Off;
+    }
+    return (loads_off & co2_loads(settings) & board::load::kFastCo2) != 0 ? Scd41Mode::LowPower : settings.scd41;
 }
 
 // How long the latest CO2 value is repeated in the state messages: two values missed in a row,

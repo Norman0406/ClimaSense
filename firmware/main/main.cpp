@@ -137,8 +137,7 @@ diagnostics::SystemStats g_system_stats;  // about 0.7 KB: not on the app task's
 // off (MqttSettings::state_message), and on the diagnostic topic the same values with the heap, the
 // tasks' stacks and the CPU load since the last message, and the connections lost since start. True
 // if the diagnostic message was queued.
-bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display_name, bool state_message,
-             bool radar_installed)
+bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display_name, bool state_message)
 {
     if (!telemetry::connected()) {
         return false;
@@ -146,6 +145,7 @@ bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display
     const std::string time = local_time();
     diagnostics::sample_system(g_system_stats);
     const auto radar_reading = radar::reading();
+    const std::string left_out = board::loads_left_out();
     const telemetry::StateMeta meta{net::device_id(),
                                     display_name,
                                     time,
@@ -159,7 +159,7 @@ bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display
                                     board::take_input_current(),
                                     board::highest_input_current_ma(),
                                     display::fault(),
-                                    board::left_out(board::load_level(), radar_installed),
+                                    left_out,
                                     board::supply_sag_permille(),
                                     has_display_lines() ? std::optional<bool>(g_panel_remembered) : std::nullopt,
                                     radar_reading ? &*radar_reading : nullptr};
@@ -272,6 +272,23 @@ void forward_log_lines()
     }
 }
 
+// The loads of this unit that board/load_plan.h may leave out.
+board::LoadMask loads_in_use(const settings::DeviceSettings &device, const sensors::SensorSettings &sensor_settings,
+                             bool radar_switch)
+{
+    board::LoadMask loads = sensors::co2_loads(sensor_settings);
+    if (radar_switch && device.radar_installed) {
+        loads |= board::load::kRadar;
+    }
+    if (device.tag_scan) {
+        loads |= board::load::kScan;
+    }
+    if (has_display_lines()) {
+        loads |= board::load::kDisplay;
+    }
+    return loads;
+}
+
 // What the display shows (display/screen.h): an update and the setup portal take the whole screen;
 // otherwise the values, with the most important trouble in a line at the bottom, picked as the
 // status LED picks it but whatever the LED's setting. Before the first values (one publish interval
@@ -296,6 +313,9 @@ display::Screen display_screen(const board::StatusInputs &status, const std::str
         notice = display::Notice::NoBroker;
     } else if (picked == board::Status::SensorFault) {
         notice = display::Notice::SensorFault;
+    } else if (picked == board::Status::WeakSupply) {
+        return display::values_screen(display_name, *values, display::Notice::WeakCharger,
+                                      board::weak_charger_text(board::loads_off()));
     }
     return display::values_screen(display_name, *values, notice);
 }
@@ -489,7 +509,7 @@ void handle_rails_request(const telemetry::RailsRequest &request, bool board_kno
                                .radar = board::pins().radar_en != board::kNoPin,
                                .display = display::working(),
                                .radar_power = board::radar_power_allowed(),
-                               .radar_left_out = board::load_level() != board::LoadLevel::All,
+                               .radar_left_out = (board::loads_off() & board::load::kRadar) != 0,
                                .source = board::to_string(board::source_current()),
                                .gas_latch = board::revision() == board::Revision::R2_0,
                                .input_current = board::revision() == board::Revision::R2_0,
@@ -811,14 +831,14 @@ extern "C" void app_main()
     if (!board::loads_held()) {
         board::start_begins();
     }
-    // Without a radar in the plan the 3.3 V module still runs with the sensors: it cannot be switched alone.
-    const auto load_level =
-        board::loads_held() ? board::LoadLevel::All : board::plan_loads(has_radar_switch && device.value.radar_installed);
+    const board::LoadMask loads_off =
+        board::loads_held() ? board::LoadMask{0}
+                            : board::plan_loads(loads_in_use(device.value, sensor_settings.value, has_radar_switch));
     // The e-paper display, on a board that has one: the start screen until the first values.
     bool has_display = false;
     if (board::loads_held()) {
         ESP_LOGW(kTag, "the unit switched itself off before: display, sensors and tag scan stay off");
-    } else if (load_level == board::LoadLevel::NoDisplay) {
+    } else if ((loads_off & board::load::kDisplay) != 0) {
         ESP_LOGW(kTag, "display not started: the supply is too weak");
     } else if (const esp_err_t err = display::start(display::Settings{device.value.display_refresh_s, g_panel_remembered}); err == ESP_OK) {
         has_display = true;
@@ -840,7 +860,8 @@ extern "C" void app_main()
             }
             vTaskDelay(pdMS_TO_TICKS(20));
         }
-        // The first refresh is the first test of a charger of unknown strength.
+        // The first refresh is the first test of a charger of unknown strength, with everything else off.
+        board::first_refresh_done();
         board::tend_load_plan(static_cast<uint32_t>(esp_timer_get_time() / 1'000'000));
         if (display::startup() == display::Startup::PowerUnknown) {
             ESP_LOGE(kTag, "display fault, starting without the display");
@@ -848,6 +869,7 @@ extern "C" void app_main()
     } else if (err != ESP_ERR_NOT_SUPPORTED) {
         ESP_LOGE(kTag, "display not started: %s", esp_err_to_name(err));
     }
+    board::first_refresh_done();  // or there was none
     // Held off after a fault: the sensor task then only reports it (board/sensor_latch.h).
     if (board::pins().cc_sense != board::kNoPin && board::sensor_latch() == board::SensorLatch::None &&
         !board::loads_held()) {
@@ -867,9 +889,9 @@ extern "C" void app_main()
     // Only with "Radar installed", so that an empty connector never gets 5 V, and not with a supply held
     // off after a fault: then the radar's 5 V stays off as well.
     const bool radar_expected = has_radar_switch && device.value.radar_installed;
-    // Also where a weak charger leaves the 5 V out: the 3.3 V module runs with the sensors anyway, and
+    // Also where a weak charger leaves the 5 V out: the 3.3 V module cannot be switched alone, and
     // the 5 V are refused in board::set_radar_supply().
-    if (radar_expected && (board::radar_power_allowed() || board::load_level() != board::LoadLevel::All) &&
+    if (radar_expected && (board::radar_power_allowed() || (board::loads_off() & board::load::kRadar) != 0) &&
         board::sensor_latch() == board::SensorLatch::None) {
         if (const esp_err_t err = radar::start(); err != ESP_OK) {
             ESP_LOGE(kTag, "radar reader not started: %s", esp_err_to_name(err));
@@ -902,7 +924,7 @@ extern "C" void app_main()
                                        .panel = has_display_lines(),
                                        .panel_remembered = g_panel_remembered,
                                        .radar = has_radar_switch,
-                                       .loads_left_out = board::load_level() != board::LoadLevel::All};
+                                       .loads_left_out = board::loads_off() != 0};
     };
     telemetry::set_config_report(settings::config_json(all_settings, net::device_id(), features(has_display)));
     bool dump_erased = false;
@@ -968,6 +990,7 @@ extern "C" void app_main()
     display::Values display_values;
     bool display_has_values = false;
     bool scan_wanted = false;
+    bool scan_paused = false;  // for a refresh of the display
     int64_t show_status_until = 0;
     int64_t send_started = 0;
     bool send_flash = false;
@@ -975,7 +998,6 @@ extern "C" void app_main()
     int64_t settled_at = esp_timer_get_time() + board::StartGuard::kSettledS * 1'000'000LL;
     bool settled = false;
     int64_t next_panel_note = 0;
-    const int64_t weak_supply_at = esp_timer_get_time() + board::LoadPlan::kReportS * 1'000'000LL;
     int64_t config_restart_at = 0;  // set once a configuration command has stored new settings
     StatusLed status_led;
     settings::LedMode led_mode = settings::LedMode::Status;
@@ -1090,11 +1112,14 @@ extern "C" void app_main()
                     ota::status_json("confirmed", std::nullopt, esp_app_get_description()->version));
             }
             if (tag_scan) {
-                // Not next to the setup portal's access point, and not during an update.
-                const bool wanted = !portal::is_open() && !ota::busy();
+                // Not next to the setup portal's access point, not during an update, and not on a
+                // charger that is too weak for it.
+                const bool wanted = !portal::is_open() && !ota::busy() && (board::loads_off() & board::load::kScan) == 0;
                 if (wanted != scan_wanted) {
                     scan_wanted = wanted;
+                    scan_paused = false;
                     ble::set_scanning(wanted);
+                    board::load_active(board::load::kScan, wanted);
                     if (wanted) {
                         ble::take_report(uptime_s, g_tag_report);  // the window starts with the scan
                         next_tags = now + static_cast<int64_t>(telemetry::kTagReportIntervalS) * 1'000'000;
@@ -1121,7 +1146,7 @@ extern "C" void app_main()
                 display_values = display::to_values(snapshot, display_values);
                 display_has_values = true;
             }
-            if (publish(snapshot, display_name, mqtt.value.state_message, radar_expected) &&
+            if (publish(snapshot, display_name, mqtt.value.state_message) &&
                 board::shows_send_flash(shown, device.value.status_led)) {
                 send_started = now;
                 send_flash = true;
@@ -1137,8 +1162,8 @@ extern "C" void app_main()
         status.broker_configured = telemetry::mqtt_configured(mqtt.value);
         status.broker_connected = telemetry::connected();
         status.sensors_working = board_known && sensors::working();  // unknown board: no sensors
-        // Not while it is still trying: a start that fails is soon followed by the next one.
-        status.supply_weak = now >= weak_supply_at && !board::left_out(board::load_level(), radar_expected).empty();
+        status.supply_weak = board::charger_weak();
+        status.display_left_out = (board::loads_off() & board::load::kDisplay) != 0;
         status.display_working = display::startup() != display::Startup::PowerUnknown;
         const bool asked = now < show_status_until;
         shown = board::shown_status(status, device.value.status_led, asked);
@@ -1156,6 +1181,19 @@ extern "C" void app_main()
             status_led.redraw();  // for the return to mode "status"
         }
         if (has_display) {
+            // The refresh is one of the two largest loads: between two messages, without the tag scan. The
+            // messages keep their time; the refresh is the one that waits.
+            const int64_t last_publish = next_publish - publish_interval_us;
+            const bool quiet = display::quiet_for_refresh(static_cast<uint32_t>((now - last_publish) / 1000),
+                                                          static_cast<uint32_t>(publish_interval_us / 1000));
+            // Somebody is waiting for the setup and update screens.
+            const bool go = display::refresh_waiting() && (quiet || status.setup_open || status.updating);
+            if (const bool pause = go || display::refreshing(); scan_wanted && pause != scan_paused) {
+                scan_paused = pause;
+                ble::set_scanning(!pause);
+                board::load_active(board::load::kScan, !pause);
+            }
+            display::allow_refresh(go);
             // Every pass: the display takes a screen that is the one it has as "nothing new".
             display::show(display_screen(status, display_name, display_has_values ? &display_values : nullptr));
         }
@@ -1166,6 +1204,9 @@ extern "C" void app_main()
         }
         if (scan_wanted) {
             until = std::min(until, next_tags);
+        }
+        if (display::refresh_waiting() || display::refreshing()) {
+            until = std::min(until, now + 100'000);
         }
         const TickType_t wait = pdMS_TO_TICKS(std::max<int64_t>(until - now, 0) / 1000) + 1;
         const auto event = board::button::wait(wait);
