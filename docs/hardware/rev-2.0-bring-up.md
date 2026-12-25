@@ -1,8 +1,8 @@
 # Bringing up revision 2.0
 
-**For the board on `main` since 25 December 2026**, with the [input current reading](../decisions.md#rev-20-input-current-reading-and-cut-off-on-25-december-2026). It is not cleared for order yet ([status](current-status.md)). The [cleared board of 24 December](rev-2.0-preorder-check-2026-12-24.md) differs at R22, R42, C43, C49 and C50 only: for a board built from its files use this page as of `git show 734f843:docs/hardware/rev-2.0-bring-up.md`. **Read first:** a few places on this page still need the [corrections of 25 December](rev-2.0-preorder-check-2026-12-24.md#corrections-to-the-instructions). Where they differ, the corrections count. For a board built from the replaced order files of 23 December use this page and the checklist of that state (`git show 90dc279:docs/hardware/rev-2.0-bring-up.md`): that board has another bypass diode (D6), with stricter heat rules. No board has been built or tested, and no review clears a board for power. Start with the [unpowered checklist](rev-2.0-unpowered.md) for both assembled prototypes. Then [step 3](#board-1-step-by-step) clears one board at a time. Units run [supervised only](#before-unattended-use) until its list is met. See also the [bounded prototype tests](rev-2.0-preorder-evidence-2026-12-15.md#bounded-checks-after-design-clearance). The first-power conditions must match the hardware and firmware actually cleared. A multimeter and diagnostic logs cannot exclude transients or prove damage limits.
+**For the board on `main` since 25 December 2026**, with the [input current reading](../decisions.md#rev-20-input-current-reading-and-cut-off-on-25-december-2026). It is not cleared for order yet ([status](current-status.md)). The [cleared board of 24 December](rev-2.0-preorder-check-2026-12-24.md) has no notch under the antenna, no TP34 to TP38 and six older pad names, and differs at R22, R42, C43, C49 and C50: for a board built from its files use this page as of `git show 734f843:docs/hardware/rev-2.0-bring-up.md`. **Read first:** a few places on this page still need the [corrections of 25 December](rev-2.0-preorder-check-2026-12-24.md#corrections-to-the-instructions). Where they differ, the corrections count. For a board built from the replaced order files of 23 December use this page and the checklist of that state (`git show 90dc279:docs/hardware/rev-2.0-bring-up.md`): that board has another bypass diode (D6), with stricter heat rules. No board has been built or tested, and no review clears a board for power. Start with the [unpowered checklist](rev-2.0-unpowered.md) for both assembled prototypes. Then [step 3](#board-1-step-by-step) clears one board at a time. Units run [supervised only](#before-unattended-use) until its list is met. See also the [bounded prototype tests](rev-2.0-preorder-evidence-2026-12-15.md#bounded-checks-after-design-clearance). The first-power conditions must match the hardware and firmware actually cleared. A multimeter and diagnostic logs cannot exclude transients or prove damage limits.
 
-Before fitting the display, check the [contact limits](rev-2.0-system.md#display-cable-fit) and [ribbon fit](rev-2.0-system.md#display-ribbon-mechanics--17-december-7b669a5). A cable that slides in does not establish reliable contact. Use only the [accepted pair](../decisions.md#rev-20-display-cable-acceptance-on-15-december-2026). Stop on binding or damage. Never close the lock empty. Check that both side buttons return freely when closing the case. Verify both with power disconnected and the board in the front shell, before the back shell covers the test pads, while a second person presses the button: BOOT by continuity, RESET in ohms from TP33 (red probe) to TP4: about 330 Ω pressed, about 10 kΩ released (R53 stands in the line; a continuity beeper stays silent; on a board of the frozen set of 23 December, which has neither TP33 nor R53, by continuity). Stop on preload or a missed press.
+Before fitting the display, check the [contact limits](rev-2.0-system.md#display-cable-fit) and [ribbon fit](rev-2.0-system.md#display-ribbon-mechanics--17-december-7b669a5). A cable that slides in does not establish reliable contact. Use only the [accepted pair](../decisions.md#rev-20-display-cable-acceptance-on-15-december-2026). Stop on binding or damage. Never close the lock empty. Check that both side buttons return freely when closing the case. Verify both with power disconnected and the board in the front shell, before the back shell covers the test pads, while a second person presses the button: both in ohms with the red probe on the pad and the black on TP4. BOOT at TP36: near 0 Ω pressed, about 10 kΩ released. RESET at TP33: about 330 Ω pressed, about 10 kΩ released (R53 stands in the line; a continuity beeper stays silent). Stop on preload or a missed press.
 
 After separate first-power clearance only, record the USB classification in each plug orientation. Power down the approved source before reversing the plug. Check for inconsistent readings and power faults. If shutdown of the display is uncertain, disconnect power. Software cannot remove the display supply. Do not deliberately interrupt a live connector, apply reversed power, inject a short or connect the radar for an incorrect-configuration trial. The one defined exception is the trip test of the display fuse (F1) in the [fuse tests](#display-fuse-tests), exactly as written there.
 
@@ -21,6 +21,7 @@ What is different from revision 1.0:
 - Record the qualified source commit, build configuration, release and SHA-256 of the signed image for the exact hardware and supported load options. Retain the Rev 1.0 compatibility check with Norman’s separate authorization for any release or rollout.
 - Arrange spares through the assembly plan. Keep suspect hidden joints for supplier disposition. Only fitting the selected radar at J6 is a home soldering step.
 - Have ready: a magnifier, calipers, a room thermometer, a fixed 5 V USB-C charger rated 3 A and a switched socket strip.
+- For the [work on the back](#face-down): four round nylon spacers, M3, 10 mm long and at most 5 mm wide, with screws; one M2 spacer of the same length, at most 5 mm wide; one resistor of 330 Ω with wire leads (100 to 470 Ω) for the [cut-off test](#input-current-and-cut-off).
 - Use a multimeter and the device logs. Confirm availability and suitability before relying on any other instrument or adapter.
 
 ## When they arrive
@@ -34,7 +35,22 @@ What is different from revision 1.0:
 
 Do steps 1 and 2 on **both assemblies** before considering step 3. Keep USB, display, radar and all power disconnected. All test pads are on the back. Use TP4 or TP13 for ground.
 
-**TP2 moved.** Since the display fuse, TP2 ("3V3") stands 11 mm further right, left of the ribbon socket's back, 2.6 mm from its nearest pad (TP27). The pad at its old place is TP31 ("3VF"), behind the fuse. Two pads are new since 24 December: TP32 ("5V", the protected 5 V behind the input switch) and TP33 ("EN", the module's reset line: grounding it acts like the RESET button). TP33 stands on the module's side of the 330 Ω resistor R53, the button and the supervisor (U16) on the other, net `RESET`. TP24 ("VDD") moved 10 mm toward the panel socket. Read the names on the board, not the place.
+<a id="face-down"></a>**From step 3 on the board lies face down,** until the panel goes on. Everything measured with power on, and BOOT and RESET, can be reached from the back: solder no wire on the front for a test. Put the spacers on the front side of the corner holes (H1 to H4) and the M2 one at the small hole near the middle of the top edge (FH2). The tallest part is the CO₂ sensor (U6), 6.8 mm. Lay the board on a clean, insulating surface; nothing may touch the sensors. Press lightly with the probes, the board bends between the spacers. The front is still needed for steps 1 and 2 (no power), for the colours of the LED and for the display's plug.
+
+**Names on the back.** Read the name on the board, not the place. The names follow [one rule](rev-2.0.md#test-pads) since 25 December, and six are new:
+
+| Pad | Name now | Before | What it is |
+| --- | --- | --- | --- |
+| TP3 | `S3V` | 3VS | The sensors' 3.3 V |
+| TP31 | `D3V` | 3VF | The display's 3.3 V, behind its fuse (F1) |
+| TP24 | `D1V` | VDD | The panel's own 1.8 V |
+| TP22 | `DRS` | RST | The display's reset |
+| TP29 | `DSN` | SNS | The display switch's current |
+| TP33 | `RST` | EN | The processor's reset. **`RST` was the display's until then** |
+
+Five pads are new ([decision](../decisions.md#rev-20-test-pads-for-bring-up-from-the-back-on-25-december-2026)): TP34 `CUR` (the board's current), TP35 `CC` (what the USB source offers), TP36 `BOOT`, TP37 `SEN` (switches the sensors' supply on) and TP38 `PG` (the input switch lets the converter run).
+
+TP33 to ground acts like the RESET button, TP36 to ground like BOOT. TP33 stands on the module's side of the 330 Ω resistor R53, the button and the supervisor (U16) on the other, net `RESET`. TP2 (`3V3`) and TP31 (`D3V`) are the two ends of the display fuse: TP2 stands left of the ribbon socket's back, 2.6 mm from its nearest pad (TP27), and TP31 11 mm away from it.
 
 If either board suffers handling damage at any stage, disconnect power and stop both boards for review. Repeat unpowered screening and obtain clearance before reconnecting. With any fitted load, first confirm support, safe meter stimulus, access and expected paths with engineering as in step 10. Keep the original empty-board records.
 
@@ -73,9 +89,9 @@ If either board suffers handling damage at any stage, disconnect power and stop 
    - Bare board: no panel, no radar module, nothing in J6, no adapter on any pad.
    - Source: a dedicated fixed-output 5 V USB-C charger and cable within the USB operating limits above. Not a computer port, not a multiport charger, not a bench supply set below 5 V, no feed into a downstream rail.
    - Put the charger on a switched socket strip, switched off. The switch must be workable without letting go of a probe: by foot, or by a second person. Without one of the two, do not start.
-   - Plug the cable into the board with the strip off. Meter on DC volts, on a fixed range that covers 5 V, not autorange. Note the meter's stated DC accuracy with the readings. It does not widen any band: the review weighs it. The pads are flat and take no clip: hold the red probe on TP2 and the black on TP4, one in each hand, the board supported as in the unpowered guide.
+   - Plug the cable into the board with the strip off. Meter on DC volts, on a fixed range that covers 5 V, not autorange. Note the meter's stated DC accuracy with the readings. It does not widen any band: the review weighs it. The pads are flat and take no clip: hold the red probe on TP2 and the black on TP4, one in each hand, the board [face down on its spacers](#face-down).
    - Switch on and watch TP2. Expected within about two seconds: 3.25 to 3.37 V, and it stays there to the last digit or two for ten seconds (the band of the table in step 4; the two and ten seconds only give "at once" and "steady" a measure). **Outside that band, still moving after ten seconds, or any smell: switch off at once and do not try again.**
-   - In band and steady: switch off, lift the probes, and feel the parts side for warmth. Anything warm: stop. Only then switch on again for TP1, TP3 and J6.8 as in step 4, one point at a time, and switch off.
+   - In band and steady: switch off, lift the probes, turn the board over and feel the parts side for warmth. Anything warm: stop. Only then switch on again for TP1, TP3 and J6.8 as in step 4, one point at a time, and switch off.
    - TP2 below the band, including 0 V: switch off like any other reading outside the band. Do not leave the board on to read TP1 and do not cycle the power to see whether it starts. The review decides whether and how TP1 is read.
    - What this cannot do: a reading above 3.6 V at TP2 means the processor module was already exposed. Switching off limits the time, not the event. That board is not powered again, board 2 stays unpowered, and both stop for review. Only a hidden joint defect at the feedback (U2 pin 8, R3, R4) is accepted, and for one module. A wrong reel, D6, a bridge at U2 or any other cause is not, and the reading does not tell them apart. Powering board 2 after such a reading needs the cause found and a new decision by Norman.
 
@@ -89,9 +105,11 @@ If either board suffers handling damage at any stage, disconnect power and stop 
    | TP2 | 3.25 to 3.37 V (about 3.31 V at nominal feedback; the band is the converter's reference limits from 0 to 85 °C with the fitted 0.1 % divider, 3.252 to 3.361 V, TI SLUSEA4D §8.5). See the [tolerance calculation](rev-2.0-preorder-evidence-2026-12-14.md#from-plug-to-load). A reading below 3.25 V leaves less than the calculated margin to the reset supervisor (U16): stop and review. A steady reading does not prove transient compliance. |
    | TP33, only to find a fault: the board does not show up on USB in step 5, or F5 gave no clear result | The same as TP2 with RESET released. Hold RESET: about 0.1 V, not 0, because R53 (330 Ω) and R6 (10 kΩ) divide the supply. **A second person presses RESET,** while the first holds both probes (TP33 and TP4). Still 3.3 V: R53, the button or its joints are open, or R6 is bridged, and the supervisor (U16) may not reach the module either: stop. Near 0 V with RESET released: C48 or the line is shorted, or R6 is open. About 0.1 V with RESET released: U16 or a stuck button holds the reset, and with TP2 in its band that is a fault. Stop, switch off and measure R53 top to ground: near 0 Ω is a stuck button or a shorted U16, about 11 kΩ points to U16 or its supply pin. |
    | TP3 and J6.8 | Both near 0 V with no firmware |
-   | C32 at the USB current sense input | Compare with the source advertisement and the log. A plausible voltage alone does not grant a current budget. |
+   | TP35 (`CC`) | What the source offers, as the firmware sorts it: 0.11 to 0.33 V default USB, 0.34 to 0.62 V 1.5 A, 0.63 to 1.08 V 3 A. Compare with the source and the log. A plausible voltage alone does not grant a current budget. |
+   | TP38 (`PG`), only to find a fault: TP32 has 5 V and TP2 has nothing. Not at first power: there step 3 applies | About 0.41 of TP32, so 2.0 to 2.1 V at 5 V: the input switch (U15) lets the converter (U2) run, and the fault is at U2 or behind it. Near 0 V: U15 holds the converter off, or R40 is open. Stop in both cases. |
+   | TP37 (`SEN`), only to find a fault at TP3 | Near 0 V with no firmware (R21). Near 3.3 V once the log says `sensor rail on`. TP3 dead with TP37 at 3.3 V: the regulator (U3) or a short behind it. |
 
-5. **USB.** With a qualified programming source and cable, look for the USB serial/JTAG device and use `python -m esptool --chip esp32c6 -p COMx flash-id` to check for 8 MB and a MAC address. If absent, try another verified cable, then hold BOOT, press and release RESET and release BOOT. See [recovery](#if-usb-does-not-work) if necessary.
+5. **USB.** With a qualified programming source and cable, look for the USB serial/JTAG device and use `python -m esptool --chip esp32c6 -p COMx flash-id` to check for 8 MB and a MAC address. If absent, try another verified cable, then hold BOOT, press and release RESET and release BOOT. From the back: hold TP36 on ground (TP4), touch TP33 to ground briefly, release TP36. See [recovery](#if-usb-does-not-work) if necessary.
 6. **Flash only the qualified release.** Verify the commit, configuration and signed image hash recorded above before flashing. Confirm the expected mode on restart. After an update over the network keep the unit on a qualified supply with MQTT connected for three minutes, or it goes back to the old version at the next restart. A programming port need not start the sensors. Stop at a mismatch.
 7. **Check the operating mode.** Read the log during active USB programming. On a default computer port expect programming only, both switched supplies off and no sensor startup. Disconnect before sleep. For normal operation use the qualified dedicated supply with J6 empty. A 1.5 A advertisement with the radar allowance reserved starts setup only. Verify J6 before confirming an empty header.
    - Before fitting radar, leave the USB-A override off and keep the radar allowance reserved. For each qualified source, repeat with the board-end plug reversed, powering down before changing orientation. Compare the known advertisement in both orientations with the active programming log for default power (restricted), the explicit 1.5 A setup-only notice for 1.5 A, or provisioned MQTT source and mode reports for 3 A (normal USB-C). The setup page has no general class readout. A charger label alone does not prove its advertisement. Stop on any mismatch. Leave unobservable classes unqualified.
@@ -127,7 +145,7 @@ If either board suffers handling damage at any stage, disconnect power and stop 
    | Test | When | How | Pass | Stop |
    | --- | --- | --- | --- | --- |
    | T2 | Each board, unpowered ([P6](rev-2.0-unpowered.md)) | Read the marking of F1. Short the probes and note that reading; then TP2 to TP31 in ohms, less the shorted reading | Marked "II"; 0.9 to 6.0 Ω | Marked "I", unmarked, below 0.7 Ω, above 6.5 Ω or open |
-   | T3 | Each board after first-power clearance, ribbon unplugged, on the qualified charger | Meter on its 10 A range as the link: red on TP31 ("3VF", not TP2), black on TP29, held for one minute. This loads the fused feed through R19, as a shorted Q1 would. The fuse trips within a fraction of a second, so the first reading is usually the tripped current already. The board may restart once at the moment of contact | Above zero, at or below 0.30 A within 10 s, and not rising afterwards | Above 1.2 A at any moment: wrong pad, lift at once. Above 0.30 A after 10 s: lift |
+   | T3 | Each board after first-power clearance, ribbon unplugged, on the qualified charger | Meter on its 10 A range as the link: red on TP31 (`D3V`, not TP2), black on TP29 (`DSN`), held for one minute. This loads the fused feed through R19, as a shorted Q1 would. The fuse trips within a fraction of a second, so the first reading is usually the tripped current already. The board may restart once at the moment of contact | Above zero, at or below 0.30 A within 10 s, and not rising afterwards | Above 1.2 A at any moment: wrong pad, lift at once. Above 0.30 A after 10 s: lift |
    | T4 | The same board, an hour or more later, unpowered | As T2 | 6.0 Ω or less | Above: replace F1 by hot air and repeat T2 to T4 |
    | T5 | Each board with its panel, in step 9 | TP2 to TP31 in millivolts, idle and during ten refreshes, the first after power-up among them. Divide each reading by this board's T4 resistance to get the current | Idle below 0.2 mA or below the meter's last digit; 0.5 to 35 mA during a refresh, not climbing from refresh to refresh; every image correct | More than 35 mA after the first second of a refresh, a rising trend, or a faulty image: disconnect power |
    | T6 | One board, once | Unpowered: solder a thin insulated wire from TP31 to TP29 and one sense wire each to TP29 and TP30, led out beside the USB socket. Panel in its place with the ribbon unplugged, case closed, two hours on the charger, watched. Read the sense wires at the start and after two hours. Then remove the wires and repeat T4 on this board | Above 0.1 V and at or below 0.66 V both times (about 0.38 V at Bourns' typical 0.5 W; the maker gives no limits); no marks, no smell; T4 passes afterwards | Smell, or more than 0.66 V (0.30 A): unplug |
@@ -179,19 +197,31 @@ If either board suffers handling damage at any stage, disconnect power and stop 
 
 ## Input current and cut-off
 
-Needs firmware that does not exist yet: reading IO2 after the board ID, a test command and a record of the last cut-off that survives without power. No earlier step depends on this. Never on revision 1.0. The board change is described in the [decision](../decisions.md#rev-20-input-current-reading-and-cut-off-on-25-december-2026), the numbers in the [register](rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026). Supervised, on each unit, before any radar is fitted:
+The board change is described in the [decision](../decisions.md#rev-20-input-current-reading-and-cut-off-on-25-december-2026), the numbers in the [register](rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026). Never on revision 1.0. Supervised, on each unit, before any radar or panel is fitted, with the board [face down](#face-down). No other step depends on it, except the point under [before unattended use](#before-unattended-use).
+
+**By wire, with today's firmware.** This answers the open question of the decision: does the input switch (U15) switch off, and does it stay off? Do it after step 7, when the log has shown revision 2.0, and twice on each unit: cold, and after about an hour of running.
+
+1. **Cut-off.** With the board running, hold one end of the 330 Ω resistor on TP2 (`3V3`), touch TP34 (`CUR`) with the other for about a second and lift both ends. It does what the firmware will do later by driving IO2 high. The board goes dark at once. Then TP32 (`5V`) is near 0 V and TP1 (`USB`) near 5 V.
+2. **Does it stay off?** Leave the plug in for ten minutes. Pass: the board stays dark. TI's documents support it, but nobody has published a test with a processor on this pin ([sources](rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026)). If U15 does not switch off at all, stop: 3.9 kΩ for R22 is the fallback, after a review. **If it starts again by itself,** U15 does not latch on this path. Then the cut-off is only a pause, the firmware must find its record at the next start and keep all loads off, and the point under [before unattended use](#before-unattended-use) stays open until a review has judged that.
+3. **Return.** Pull the plug for ten seconds and put it back: the board starts normally. Switching the charger off at the wall instead can take much longer, because its own capacitor feeds the board's input for a while.
+
+- Never without the resistor: a slip onto ground would short the 3.3 V supply.
+- Never with the wire on while the board starts: the processor reads its board ID on this pin then.
+- Never once a firmware is on the board that drives IO2.
+
+A meter from TP34 to TP4 shows the board's current: 0.30 V per A, with today's firmware about 0.26 V per A, because it leaves a pull-down on this pin. TI gives no accuracy below 0.5 A, so a board at rest shows some tens of millivolts and no exact figure.
+
+**With the firmware for it.** That firmware does not exist yet: reading IO2 after the board ID, a test command and a record of the last cut-off that survives without power.
 
 1. **Reading.** With a USB power meter in the cable, compare its current with the reported one, both averaged over a minute: at rest, then with everything the board can run at once. Pass: within 0.1 A both times. Without a meter this step stays open: ask Norman first.
-2. **Cut-off.** Send the test command. The firmware drives IO2 high. Within a second the LED goes out, TP32 falls to near 0 V and TP1 stays near 5 V.
-3. **Does it stay off?** Leave the plug in for ten minutes. Pass: the board stays dark. TI's documents support it, but nobody has published a test with a processor on this pin ([sources](rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026)). Do steps 2 and 3 twice on each unit: cold, and after about an hour of running. If U15 does not switch off at all, stop: 3.9 kΩ for R22 is the fallback, after a review. **If it starts again by itself,** U15 does not latch on this path. Then the cut-off is only a pause, the firmware must find its record at the next start and keep all loads off, and the point under [before unattended use](#before-unattended-use) stays open until a review has judged that.
-4. **Return.** Pull the plug for ten seconds and put it back: the board starts normally and reports the cut-off. Switching the charger off at the wall instead can take much longer, because its own capacitor feeds the board's input for a while.
-5. **Limit.** Set the limit in the firmware below the load of step 1 for this test. The cut-off follows by itself. Set it back and check that the one hour of simultaneous loads passes without one.
+2. **Cut-off on command.** Send the test command. The same must happen as by wire, within a second, and the board must stay dark for ten minutes. After the plug was out it starts normally and reports the cut-off.
+3. **Limit.** Set the limit in the firmware below the load of step 1 for this test. The cut-off follows by itself. Set it back and check that the one hour of simultaneous loads passes without one.
 
-Never drive IO2 low: that raises the limit of the input switch to 2.4 to 3.0 A.
+Never drive IO2 low and never connect TP34 to ground: that raises the limit of the input switch to 2.4 to 3.0 A.
 
 ## If USB does not work
 
-The controller's UART0 shares two display lines. With the panel unplugged, TP11 (`EPD_DC`, IO16) is TXD0 and TP7 (`EPD_CS`, IO17) is RXD0. If a suitable 3.3 V logic adapter is available and the board has passed the power checks, use a common ground at TP4. Connect adapter RX to TP11. Never power the board through the adapter or drive an unpowered pin. For ROM download use adapter TX to TP7 only while the chip is in the correct mode. Hold BOOT and press RESET. Check ROM output at 115200 baud. Disconnect adapter TX before starting firmware that drives the display. Application logs use USB and MQTT. A successful recovery does not clear a USB failure.
+The controller's UART0 shares two display lines. With the panel unplugged, TP11 (`EPD_DC`, IO16) is TXD0 and TP7 (`EPD_CS`, IO17) is RXD0. If a suitable 3.3 V logic adapter is available and the board has passed the power checks, use a common ground at TP4. Connect adapter RX to TP11. Never power the board through the adapter or drive an unpowered pin. For ROM download use adapter TX to TP7 only while the chip is in the correct mode. Hold BOOT and press RESET, or do the same [from the back](#face-down) with TP36 and TP33 to ground. Check ROM output at 115200 baud. Disconnect adapter TX before starting firmware that drives the display. Application logs use USB and MQTT. A successful recovery does not clear a USB failure.
 
 ## Fault isolation
 
@@ -203,9 +233,9 @@ The controller's UART0 shares two display lines. With the panel unplugged, TP11 
 
 ## What cannot be measured on the board
 
-- **Rail currents.** Rail commands and telemetry identify activity. A reading on the shared input alone cannot separate consumers or establish the peak of an individual rail.
+- **Rail currents.** Rail commands and telemetry identify activity. The whole board's current shows at TP34 (`CUR`), roughly and as a mean. It cannot separate consumers or establish the peak of an individual rail.
 - **Radar switch faults.** Neither FAULT output is connected. Compare TP28 with TP1 for the LD2412, J6.8 with TP2 for the LD2410S. A low output does not identify the cause.
-- Reachable on the top side with the panel off, without a test pad: BOOT (SW2, R7), `SENS_EN` (R21, U3 pin 3), the board ID and current reading (C49, left end), the input switch's current pin (R42, lower end), CC1 and CC2 (R1, R2), `CC_SENSE` (C32), USB D+ and D− (U1's lands).
+- Reachable on the top side only, with the panel off: the input switch's current pin (R42, lower end; a pad there would disturb it, and TP34 shows the same voltage), CC1 and CC2 (R1, R2; TP35 shows half of the used one), USB D+ and D− (U1's lands; no room for pads).
 
 ## Results
 
@@ -216,7 +246,7 @@ The controller's UART0 shares two display lines. With the panel unplugged, TP11 
 | 3 Clearance: supplier records, sheet, second reading (who, date) |  |  |
 | 3 First power: source, cable, time, TP2, TP1, TP3, J6.8 |  |  |
 | 3 Reset line, only if measured: TP33 released, TP33 with RESET held |  |  |
-| 4 From USB: TP1, TP2, C32 |  |  |
+| 4 From USB: TP1, TP2, TP35 |  |  |
 | 5 COM port, `flash-id` |  |  |
 | 6, 7 Release, log |  |  |
 | 8 Wi-Fi, MQTT, update |  |  |
@@ -232,8 +262,9 @@ The controller's UART0 shares two display lines. With the panel unplugged, TP11 
 | 7 Charger test: charger, starts passed of ten, lowest mV |  |  |
 | First closed run: chip and room after an hour (°C) |  |  |
 | Before unattended use: gas sensor cutoff tested on the unit (TP3 after RESET and replug) |  |  |
-| Input current: reading against the meter at rest and under load (A) |  |  |
-| Input current: cut-off, dark for ten minutes, start after the plug was out, limit |  |  |
+| Cut-off by wire, cold and warm: dark at once, dark for ten minutes, start after the plug was out |  |  |
+| Input current, with firmware: reading against the meter at rest and under load (A) |  |  |
+| Input current, with firmware: cut-off on command, return and report, limit |  |  |
 | Before unattended use: heat test (material, temperatures, limits), USB input answer, display overvoltage decision |  |  |
 | Before unattended use: supervised day at the place of use |  |  |
 

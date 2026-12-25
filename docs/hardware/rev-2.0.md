@@ -1,6 +1,6 @@
 # Revision 2.0 — e-paper display
 
-Revision 1.0 plus a 2.13" e-paper panel, ambient light and sound sensing, and provision for one of two radar modules. **This page describes the board of 25 December 2026, not ordered and not cleared: the [input current reading](../decisions.md#rev-20-input-current-reading-and-cut-off-on-25-december-2026) came after the [pre-order check of 24 December](rev-2.0-preorder-check-2026-12-24.md).** See the [current status](current-status.md).
+Revision 1.0 plus a 2.13" e-paper panel, ambient light and sound sensing, and provision for one of two radar modules. **This page describes the board of 25 December 2026, not ordered and not cleared: the [input current reading](../decisions.md#rev-20-input-current-reading-and-cut-off-on-25-december-2026) the notch under the antenna and five test pads came after the [pre-order check of 24 December](rev-2.0-preorder-check-2026-12-24.md).** See the [current status](current-status.md).
 
 Revision 1.0's documents ([`schematic.md`](schematic.md), [`layout.md`](layout.md), [`footprints.md`](footprints.md), [`ordering.md`](ordering.md)) still hold for what neither this page nor the [system register](rev-2.0-system.md) describes. Not for the supply, the USB input, the reset circuit, the converter's enable or the sensor bus: those changed (corrected 2026-12-22).
 
@@ -109,7 +109,7 @@ Not done:
 | Status LED | The LED of 1.0, left of the panel at 8.3 / 5.6, turned by 180°, its light carried up through the case's front beside the picture. Until 2026-12-03 it sat 1.4 mm from the top edge at x 17.95, where the pipe would have passed 0.05 to 0.5 mm from the glass; until 2026-12-04 in the top left corner (8.9 / 2.0) | 2026-12-03 |
 | 32 kHz crystal | Dropped (no battery variant of this board): IO0 and IO1 are free for signals | 2026-11-22 |
 | Sensor header J4, serial header J3 | Gone; test pads take over | 2026-11-22 |
-| Test pads | All on the back, bare 1.0 mm pads with their names on the back silkscreen | 2026-11-24 |
+| Test pads | All on the back, bare 1.0 mm pads with their names on the back silkscreen. Everything the bring-up needs can be reached there, with the board face down (since 2026-12-25) | 2026-11-24 |
 | Assembly | **By JLCPCB**, as revision 1.0 (Norman, 2026-11-25). The earlier plan to assemble test revisions at home on a hot plate is dropped | 2026-11-25 |
 | Case | Flat front, display behind a shallow bezel, the sensor chamber split off along the milled slot. [Case concept](#case-concept) (2026-12-03); printable parts, not printed: [`rev-2.0-case.md`](rev-2.0-case.md) (2026-12-04); first ideas in [`next-revision.md`](next-revision.md), section 7 | 2026-12-03 |
 | Board ID | IO2 pulled to ground by R22 (4.7 kΩ), so that one firmware image tells 2.0 from 1.0, where IO2 is open ([`../decisions.md`](../decisions.md), "Board revisions") | 2026-12-01 |
@@ -343,13 +343,13 @@ The 1.2 A USB input budget is a design target. The [routed supply analysis](rev-
 | 6 | IO6 | `EPD_BUSY` | panel busy, active high | default MTCK pull possible, firmware enables pull-up so an absent panel times out |
 | 7 | IO7 | `I2C_SCL` | sensors, 2.2 kΩ to +3V3_SENS | |
 | 8 | IO0 | `MIC_WS` | microphone word select (U11 pin 1), through R30 (100 Ω; 33 Ω from 2026-12-09 to 2026-12-12; the pin's side is `MIC_WS_MCU`) | an input of the microphone |
-| 9 | IO1 | `CC_SENSE` | the USB-C source's current advertisement: CC1 and CC2 through R26 and R27 (100 kΩ each), C32 (100 nF) to ground; ADC1 channel 1 (since 2026-12-08; `SENS_EN` until then) | about 0 V without a source |
+| 9 | IO1 | `CC_SENSE` | the USB-C source's current advertisement: CC1 and CC2 through R26 and R27 (100 kΩ each), C32 (100 nF) to ground; ADC1 channel 1 (since 2026-12-08; `SENS_EN` until then); test pad TP35 | about 0 V without a source |
 | 10 | IO8 | `EPD_RST` | panel reset, active low, and a strapping pin (high for download mode); R8 10 kΩ up (since 2026-12-09; `SENS_EN` 2026-12-08 to 09) | high by R8 |
-| 11 | IO10 | `SENS_EN` | sensor regulator U3 and LD2410S switch U14 enable; R21 100 kΩ down (since 2026-12-09; the panel's reset until then, R5's `SENS_EN` on IO1 until 2026-12-08) | low by R21: sensors and LD2410S off |
+| 11 | IO10 | `SENS_EN` | sensor regulator U3 and LD2410S switch U14 enable; R21 100 kΩ down (since 2026-12-09; the panel's reset until then, R5's `SENS_EN` on IO1 until 2026-12-08); test pad TP37 | low by R21: sensors and LD2410S off |
 | 12 | IO11 | `I2C_SDA` | sensor data, 2.2 kΩ to +3V3_SENS | no reset pull, standard I²C controller, 275 kHz requested |
 | 13 | IO12 | `USB_DN` | USB D− | |
 | 14 | IO13 | `USB_DP` | USB D+ | |
-| 15 | IO9 | `BOOT` | R7 10 kΩ up, BOOT/USER button (its middle terminal since 2026-12-09); no capacitor (Espressif: none of high value on GPIO9) | high |
+| 15 | IO9 | `BOOT` | R7 10 kΩ up, BOOT/USER button (its middle terminal since 2026-12-09); no capacitor (Espressif: none of high value on GPIO9); test pad TP36 | high |
 | 16 | IO18 | `RADAR_RX_MCU`, behind R51 `RADAR_RX` | the radar's serial line into the module's RX pin (J6 pins 2 and 11; the C6 transmits), 330 Ω in series since 2026-12-24, test pad TP25 on the radar's side; `QWIIC_SCL` until 2026-12-09 | pulled up by the chip: feeds an unpowered module's pin about 66 µA at most |
 | 17 | IO19 | `RADAR_TX_MCU`, behind R52 `RADAR_TX` | the radar's serial line from the module's TX pin (J6 pins 1 and 10; the C6 receives), 330 Ω in series since 2026-12-24, test pad TP16 on the radar's side; `QWIIC_SDA` until 2026-12-09 | pulled up by the chip, as IO18 |
 | 18 | IO20 | `EPD_MOSI` | panel data | pulled up by the chip |
@@ -360,7 +360,7 @@ The 1.2 A USB input budget is a design target. The [routed supply analysis](rev-
 | 24 | IO17 | `EPD_CS` | panel chip select, active low | high by R20 |
 | 25 | IO16 | `EPD_DC` | panel data/command; UART0's TX | the ROM's boot messages toggle it while CS is high, which the panel ignores |
 | 26 | IO3 | `RADAR_EN` | enable of U13, the LD2412's 5 V switch (on above 1.9 V), test pad TP26; `QWIIC_EN` until 2026-12-09 | low by R15: the radar's 5 V off |
-| 27 | IO2 | `BOARD_ID` | board ID: R22 4.7 kΩ and R42 1.65 kΩ to ground (open on 1.0); then the input current as an ADC input (ADC1 channel 2, 0.30 V per A); driven high it trips U15 | low by R22 and R42 |
+| 27 | IO2 | `BOARD_ID` | board ID: R22 4.7 kΩ and R42 1.65 kΩ to ground (open on 1.0); then the input current as an ADC input (ADC1 channel 2, 0.30 V per A); driven high it trips U15; test pad TP34 | low by R22 and R42 |
 | 22 | NC | — | | |
 
 [Since the reset correction](../images/rev-2.0/sensor-reset.svg), IO11 carries sensor data and IO6 reads the display. The routing history below predates that swap.
@@ -385,44 +385,59 @@ For the firmware:
 
 ### Test pads
 
-All 32 on the back, named on the back silkscreen (TP32 and TP33 came on 2026-12-24; TP31 with the display fuse on 2026-12-19; 25 until 2026-12-06, when TP12 went with `BMP_INT` and TP14 to TP16 with the serial port; TP12, TP14 and TP15 came back on 2026-12-07 for the microphone's lines; TP25, the Qwiic supply's, went with the port on 2026-12-09; TP16, TP25 and TP26 are the radar's lines since 2026-12-10; TP27 and TP28, VSH2 and the radar's 5 V, came on 2026-12-09, Norman, after a to-scale picture: [`../images/rev-2.0/testpads-vsh2-radar5v-proposal.png`](../images/rev-2.0/testpads-vsh2-radar5v-proposal.png)). Every name has the same letters (1.0 mm, 0.15 mm stroke, mirrored to read from the back) and the same gap to its pad's ring, centred on the pad across that direction (`pad_label_position` in `gen_pcb.py`). The numbers stay as they were. No via and no pad lies in a name, and names stand 0.4 mm or more apart (`audit_pcb.py` fails otherwise).
+All 37 on the back, named on the back silkscreen (TP34 to TP38 came on 2026-12-25; TP32 and TP33 on 2026-12-24; TP31 with the display fuse on 2026-12-19; 25 until 2026-12-06, when TP12 went with `BMP_INT` and TP14 to TP16 with the serial port; TP12, TP14 and TP15 came back on 2026-12-07 for the microphone's lines; TP25, the Qwiic supply's, went with the port on 2026-12-09; TP16, TP25 and TP26 are the radar's lines since 2026-12-10; TP27 and TP28, VSH2 and the radar's 5 V, came on 2026-12-09, Norman, after a to-scale picture: [`../images/rev-2.0/testpads-vsh2-radar5v-proposal.png`](../images/rev-2.0/testpads-vsh2-radar5v-proposal.png)). Every name has the same letters (1.0 mm, 0.15 mm stroke, mirrored to read from the back) and the same gap to its pad's ring, centred on the pad across that direction (`pad_label_position` in `gen_pcb.py`). The numbers stay as they were. No via and no pad lies in a name, and names stand 0.4 mm or more apart (`audit_pcb.py` fails otherwise).
+
+**How the names are made** (2026-12-25, Norman; [decision](../decisions.md#rev-20-test-pads-for-bring-up-from-the-back-on-25-december-2026)). Three letters at most, but for `BOOT`.
+
+- A supply is its voltage: `3V3`, `5V`. An enable is `EN`.
+- S, D or R in front means that it belongs to the sensors, the display or the radar only: `S3V`, `D3V`, `D1V`, `R5V`, `SEN`, `REN`. The last digit then falls away.
+- `USB` is the one supply named by its place: 5 V from the socket, before the input switch U15.
+- `BOOT` and `RST` do what the buttons BOOT and RESET do.
+- Every other line has the name of its pin in the part's data sheet, with the letter in front where it could be taken for another part's: `DRS`, `DSN`.
+
+Six names changed that day: TP3 `S3V` (3VS), TP22 `DRS` (RST), TP24 `D1V` (VDD), TP29 `DSN` (SNS), TP31 `D3V` (3VF), TP33 `RST` (EN). **`RST` was the display's reset until then and is the processor's now.**
 
 | Pad | Name | Net | Where |
 | --- | --- | --- | --- |
 | TP1 | USB | VBUS | Raw USB at 39.6 / 26.4, upstream of the breaker (U15). Use a ground pad as reference. |
 | TP2 | 3V3 | +3V3 | at 61.0 / 17.0 on a 0.6 mm stub of the +3V3 feed's bottom drop to the display fuse, before F1, name right of it (since 2026-12-19; at the boost circuit's input until then). 2.64 mm from TP27, its nearest pad, and 0.70 mm from VGH's line. For a few hours it stood on the feed's via at 60.0 / 20.9, 1.04 mm from TP27 and 1.11 mm from TP30, where a probe bridges two pads: [`tp2-before-after.png`](../images/rev-2.0/review-2026-12-18/tp2-before-after.png) |
-| TP31 | 3VF | `EPD_3V3F` | behind the display fuse F1, on the via of C25 and L2 at 49.6 / 22.6, where TP2 stood until 2026-12-19. TP2 to TP31 reads the fuse |
-| TP3 | 3VS | +3V3_SENS | at U3. For the LD2410S measure J6.8 against J6.9 |
+| TP31 | D3V | `EPD_3V3F` | behind the display fuse F1, on the via of C25 and L2 at 49.6 / 22.6, where TP2 stood until 2026-12-19. TP2 to TP31 reads the fuse |
+| TP3 | S3V | +3V3_SENS | at U3. For the LD2410S measure J6.8 against J6.9 |
 | TP4, TP13 | GND | ground | middle of the board; by the display supply |
 | TP5, TP6, TP7 | SCK, SDI, CS | display SPI | on their lines |
 | TP8, TP11 | BSY, DC | `EPD_BUSY`, `EPD_DC` | on their lines |
-| TP22 | RST | `EPD_RST` | on a via of its line, below the display lines at 52.5 / 18.9 (2026-11-25) |
+| TP22 | DRS | `EPD_RST` | on a via of its line, below the display lines at 52.5 / 18.9 (2026-11-25) |
 | TP12, TP14, TP15, TP9, TP10 | BCK, SD, WS, SDA, SCL | `MIC_SCK`, `MIC_SD`, `MIC_WS`, sensor bus | in a diagonal row right of the USB connector, x 41.6 to 55.2, each on its own lane of the bundle to the island, which spreads to 0.8 mm round the pads; names above them (2026-12-07, late, Norman). The microphone's clock is named BCK because SCK is the display's. (SDA and SCL stood in the island on the BMP581's vias for an afternoon, at the start of the bus before.) |
 | TP17, TP19, TP21 | SH1, VSL, COM | VSH1, VSL, VCOM | below their capacitors, upper row (2026-11-25; 2.5 mm further in with the capacitors since 2026-12-05) |
 | TP18, TP20 | VGH, VGL | VGH, VGL | below their capacitors, lower row |
-| TP24 | VDD | `EPD_VDD`, the panel's 1.8 V | at 62.2 / 12.2, beside J5's lines (2026-12-24, with C18; at the left end of the lower row, 52.0 / 10.0, until then) |
+| TP24 | D1V | `EPD_VDD`, the panel's 1.8 V | at 62.2 / 12.2, beside J5's lines (2026-12-24, with C18; at the left end of the lower row, 52.0 / 10.0, until then) |
 | TP32 | 5V | `+5V`, behind the input breaker U15 | at 42.7 / 19.5 (2026-12-24). TP1 to TP32 spans U15 |
-| TP33 | EN | `EN`, the module's reset | at 24.0 / 14.5, under the module's right end (2026-12-24). On the module's side of R53: 3.3 V when released, about 0.1 V while U16 or the button holds it low. Never drive it high |
+| TP33 | RST | `EN`, the module's reset | at 24.0 / 14.5, under the module's right end (2026-12-24). On the module's side of R53: 3.3 V when released, about 0.1 V while U16 or the button holds it low. Never drive it high |
+| TP34 | CUR | `BOARD_ID`, the input current on IO2 | at 36.0 / 10.8 on the line's back track (2026-12-25), 1.7 mm from any other track, via or pad on the back. 0.30 V per A of the whole board, behind R22. Joined to 3.3 V through 330 Ω it makes U15 switch the board off ([test](rev-2.0-bring-up.md#input-current-and-cut-off)). Never to ground: that raises U15's limit |
+| TP35 | CC | `CC_SENSE`, the USB source's offer on IO1 | at 25.3 / 25.4 on the line's back track (2026-12-25). Half the voltage of the used CC pin |
+| TP36 | BOOT | `BOOT` (IO9) | at 28.0 / 4.2 on a via in the line between R7 and the button (2026-12-25). To ground it acts like the button |
+| TP37 | SEN | `SENS_EN` (IO10), the enable of U3 and U14 | at 58.7 / 28.6 on the line's back track (2026-12-25) |
+| TP38 | PG | `BUCK_EN`, U15's power-good and the converter's enable | at 39.6 / 14.2, at the end of a 2.2 mm branch on the back (2026-12-25). About 0.41 of `+5V` (2.1 V) when U15 lets the converter U2 run, 0 V when not. Never drive it |
 | ~~TP23~~ | USB | – | gone on 2026-12-13: TP1 now stands on the VBUS via |
 | TP16, TP25 | RTX, RRX | `RADAR_TX`, `RADAR_RX` | on the two lines' drops beside the LD2410S's pins, under the LD2412's body: RTX at 92.5 / 11.4 with its name left, RRX at 94.1 / 8.6 with its name above (2026-12-10, Norman; [`../images/rev-2.0/radar-test-pads.png`](../images/rev-2.0/radar-test-pads.png)). Reach them with the module off the board, or from the back past a fitted LD2410S; with a fitted LD2412 the module's own pins 1 and 2 are the same lines |
 | TP26 | REN | `RADAR_EN`, the enable of the LD2412's 5 V switch U13 | on the line's via at 71.6 / 20.9, under the panel's right end (2026-12-10) |
-| TP29, TP30 | SNS, GND | `EPD_RESE`, GND | [Display switch current](#display-switch-current-probe) beside R19, 2.54 mm apart |
+| TP29, TP30 | DSN, GND | `EPD_RESE`, GND | [Display switch current](#display-switch-current-probe) beside R19, 2.54 mm apart |
 | TP27 | SH2 | `EPD_VSH2`, the panel's VSH2 (5 V) | on a via of its line from C20 to J5 pin 5 at 62.0 / 20.5, 1.9 mm left of the pin, name right of it (2026-12-09). Not below its capacitor as the other driving voltages' pads: the back under C20 carries +3V3, VGH and VGL |
 | TP28 | R5V | `RADAR_5V`, the output of U13, the LD2412's 5 V switch | on a via of its run from J6 pin 7 into C35 at 92.4 / 28.5, name above it (2026-12-09). Comparing with TP1 includes both U15 and U13; J6 pin 7 is the same net |
 | (none) | | ground at the radar | the module's own ground pins, plated through and reachable from the back: J6 pins 3 and 6 for the LD2412, pin 9 for the LD2410S (corrected 2026-12-12, was "pins 3 (or 6)"); TP25 was the Qwiic supply's pad (3VQ, 2026-12-05) until the port went on 2026-12-09, and its number is `RADAR_RX`'s since 2026-12-10 |
 
 **VGH and VGL carry about ±20 V**, and their pads stand 2.3 mm from their neighbours: use a fine probe. VSH2 (5 V) has a pad since 2026-12-09 (TP27). No rail can be isolated on the board; the firmware's measuring command switches the sensor rail and the radar's 5 V off and on (the Qwiic rail until 2026-12-09), and the display refreshes on command, so that each shows as a difference on a USB meter in the cable ([`firmware/README.md`](../../firmware/README.md#measuring-the-rails), "Measuring the rails"; 2026-12-08, review finding 17; written, not run on a board).
 
-**The board's current** can be read by the processor on IO2 since 2026-12-25 (firmware not written yet). With a meter it shows only roughly since 2026-12-06: between the USB pad and `+5V` lies the input breaker U15, at most 45 mΩ, so 100 mA are at most about 5 mV between TP1 and TP32 (`+5V`, since 2026-12-24). For a real figure, measure in the cable. The USB pad is bare VBUS, before the switch: a probe that slips from it onto ground shorts the supply with nothing of the board in between. **If `+5V` (TP32) is missing while USB has 5 V (TP1)**, U15 is off: more than about 6.3 V or less than about 4.3 V at the input, an overload it has latched on (it stays off until the plug is out, see [fault isolation](rev-2.0-bring-up.md#fault-isolation)), or a fault at its enable divider (R44, R34, R35).
+**The board's current** can be read by the processor on IO2 since 2026-12-25 (firmware not written yet), and with a meter at TP34 (`CUR`): 0.30 V per A, or about 0.26 V per A with today's firmware, which leaves a pull-down on that pin. TI gives no accuracy below 0.5 A. Across the breaker it shows only roughly: between the USB pad and `+5V` lies the input breaker U15, at most 45 mΩ, so 100 mA are at most about 5 mV between TP1 and TP32 (`+5V`, since 2026-12-24). For a real figure, measure in the cable. The USB pad is bare VBUS, before the switch: a probe that slips from it onto ground shorts the supply with nothing of the board in between. **If `+5V` (TP32) is missing while USB has 5 V (TP1)**, U15 is off: more than about 6.3 V or less than about 4.3 V at the input, an overload it has latched on (it stays off until the plug is out, see [fault isolation](rev-2.0-bring-up.md#fault-isolation)), or a fault at its enable divider (R44, R34, R35).
 
 #### Display switch current probe
 
-On the [back](../images/rev-2.0/board-bottom.png), use SNS (TP29) with its adjacent
+On the [back](../images/rev-2.0/board-bottom.png), use DSN (TP29) with its adjacent
 GND (TP30) as the reference. Both are 1 mm exposed pads without solder paste.
 The sense tap is on the existing transistor source trace before the 2.2 Ω
 resistor (R19). A nominal 1.10 V corresponds to about 0.50 A through R19.
 Trace and ground drops, switching noise and probe loading affect this estimate.
-Use a high-impedance voltage input only. Shorting SNS to ground bypasses the
+Use a high-impedance voltage input only. Shorting DSN to ground bypasses the
 display controller’s current feedback. The pair cannot measure the whole
 booster input or interrupt a fault. The booster's whole input current shows
 as the voltage across the display fuse, TP2 to TP31 (0.9 to 6.0 Ω, so only

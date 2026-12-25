@@ -2,11 +2,20 @@
 
 **Rev 2.0 · Changed after the check · Not cleared · Not ordered**
 
-**25 December, last change - The board is cut away under the antenna.** Norman's decision: a notch of 6.3 × 20 mm at the end with the
+**25 December, last change - Five more test pads and clearer names on the back.** Norman's decision: the bring-up is done with the board face
+down, without wires on the front. [Decision](../decisions.md#rev-20-test-pads-for-bring-up-from-the-back-on-25-december-2026) ·
+[picture](../images/rev-2.0/board-bottom.png) · [all pads](rev-2.0.md#test-pads)
+
+- **Do not order yet.** A new full pre-order check of the board on `main` is needed, for this change and the two below.
+- **Changed:** 37 test pads instead of 32, six new names, one via and 2.2 mm of track. No part moved; the parts list and the placement file are as before.
+  The project's own checks pass.
+- **Open:** the case program has not run with the notch and the new pad table.
+
+**25 December, before that - The board is cut away under the antenna.** Norman's decision: a notch of 6.3 × 20 mm at the end with the
 processor module, as Espressif recommends. [Decision](../decisions.md#rev-20-board-cut-away-under-the-antenna-on-25-december-2026) ·
 [picture](../images/rev-2.0/antenna-notch.png)
 
-- **Do not order yet.** A new full pre-order check of the board on `main` is needed. The one that ran on 25 December was stopped for this change.
+- The pre-order check that ran on 25 December was stopped for this change.
 - **Changed:** the outline, and the board's name, now on the back of the sensor island. Every part, track, via, pour, the parts list and the
   placement file are as before. The project's own checks pass, also for a board routed from scratch.
 - **Open for the first board:** the Wi-Fi signal in the case at its place, as before.
@@ -15,12 +24,12 @@ processor module, as Espressif recommends. [Decision](../decisions.md#rev-20-boa
 pre-order check of 24 December had finished. [Decision](../decisions.md#rev-20-input-current-reading-and-cut-off-on-25-december-2026) ·
 [picture](../images/rev-2.0/input-sense.png) · [facts](rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026)
 
-- **Do not order yet.** The frozen set below is the board without this change and without the notch. The board on `main` needs a new
+- **Do not order yet.** The frozen set below is the board without this change, the notch and the new pads. The board on `main` needs a new
   pre-order check first. The independent review of this change found no fault.
 - **Changed:** the resistor R22 now stands at the input switch (U15), two capacitors are new (C49, C50), R42 and C43 moved, one new
   track. 57 part types, 117 parts. The project's own checks pass.
 - **Open for the first board:** whether U15 stays off after such a cut-off ([test](rev-2.0-bring-up.md#input-current-and-cut-off)).
-  The firmware for reading and cut-off does not exist yet.
+  It can be tested by wire without new firmware. The firmware for reading and cut-off does not exist yet.
 
 **25 December - Pre-order check of the board before this change.** For commit `5cc073e` only: five PCBs, two assembled, as
 supervised prototypes. [Report](rev-2.0-preorder-check-2026-12-24.md) ·

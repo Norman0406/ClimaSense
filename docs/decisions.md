@@ -2,6 +2,23 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 test pads for bring-up from the back on 25 December 2026
+
+Norman: "Yes, put them on the real board", after a picture of the pads and their names. The need: "While bring up, the board will be upside down. We don't want to have to solder wires on the
+upper side just for testing". On the names: "Shall we stick to three letters max?" and "Why not D1V? Boot is okay. How about en?" [Picture](images/rev-2.0/board-bottom.png), [all pads](hardware/rev-2.0.md#test-pads).
+
+- **Decision:** five more pads on the back: `CUR` (TP34, the board's current), `CC` (TP35, what the USB source offers), `BOOT` (TP36), `SEN` (TP37, the sensor supply's enable) and `PG` (TP38, the input switch's
+  release of the converter). 37 pads in all. One rule for the names, three letters at most but for `BOOT`. Six older names change: `S3V`, `D3V`, `D1V`, `DRS`, `DSN`, `RST`.
+- **Reason:** these five lines could only be reached at small parts on the front. With them every powered reading, programming, BOOT and RESET work with the board face down.
+- **Gain:** the open question of the [cut-off](#rev-20-input-current-reading-and-cut-off-on-25-december-2026), whether U15 stays off, can be [tested](hardware/rev-2.0-bring-up.md#input-current-and-cut-off) on the
+  first board with one resistor and no new firmware.
+- **On the board:** no part moves. One new via, 2.2 mm of new track, a short piece of `SENS_EN` drawn anew, two ground vias fewer and 6 mm² less ground on the back. Parts list and placement file are unchanged. No extra cost.
+- **Left out on purpose:** U15's current pin itself (TI allows less than 50 pF there; `CUR` shows the same voltage), USB D+ and D− (no room; the serial port is the way in if USB fails), CC1 and CC2, the radar's 3.3 V (its header hole is open to the back).
+- **Risk left:** a probe that slips from `CUR` to ground raises U15's limit for that moment, one that slips to 3.3 V switches the board off. `CUR` stands 1.7 mm from everything else on the back.
+  `RST` meant the display's reset on earlier plans and means the processor's now.
+- **Still on the front:** the unpowered checks, the LED's colours and the display's plug.
+- **Revisit if:** a powered step of the bring-up turns out to need a point on the front.
+
 ## Rev 2.0 board cut away under the antenna on 25 December 2026
 
 Norman: "Add the cut out. It shouldn't cost much", after the question "Could we cut out the PCB where the antenna is?" and a comparison that recommended waiting for the first

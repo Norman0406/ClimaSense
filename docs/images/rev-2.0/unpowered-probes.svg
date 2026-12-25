@@ -342,6 +342,16 @@
 <rect x="779.65" y="1081.70" width="8.85" height="8.85" rx="4.425" fill="#ffd16f"/></g>
 <g data-pad="TP33.1"><title>TP33.1 · EN</title>
 <rect x="945.15" y="1037.45" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<g data-pad="TP34.1"><title>TP34.1 · BOARD_ID</title>
+<rect x="838.950" y="1004.705" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<g data-pad="TP35.1"><title>TP35.1 · CC_SENSE</title>
+<rect x="933.645" y="1133.915" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<g data-pad="TP36.1"><title>TP36.1 · BOOT</title>
+<rect x="909.750" y="946.295" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<g data-pad="TP37.1"><title>TP37.1 · SENS_EN</title>
+<rect x="638.055" y="1162.235" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
+<g data-pad="TP38.1"><title>TP38.1 · BUCK_EN</title>
+<rect x="807.090" y="1034.795" width="8.85" height="8.85" rx="4.425" fill="#517482"/></g>
 <path d="M784.08 1086.12 L872.08 1088.12" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
 <text x="878.08" y="1094.12" text-anchor="start" font-size="16" font-weight="700" fill="#ffd16f">TP32</text>
 <path d="M811.515 1147.19 L879.515 1166.19" fill="none" stroke="#ffd16f" stroke-width="1.5"/>

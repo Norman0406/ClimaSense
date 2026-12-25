@@ -49,9 +49,9 @@ USB_X = 33.05                # the Qwiic connector J2 at x 43.5 is gone (2026-12
 # test pads on the back (1.0 mm bare copper): the back shell's posts keep off them
 # (TP3 and TP8 stood at 70.6 and 62.9 here until 2026-12-04: they had moved 1.7 mm right with the panel)
 # (TP25 at 44.9 / 10.4, the Qwiic supply's, went with the Qwiic port on 2026-12-09)
-BACK_PADS = ((40.0, 19.6), (49.6, 22.6), (72.3, 30.6), (44.6, 24.2), (47.6, 15.5), (50.2, 13.3), (45.4, 16.5),
+BACK_PADS = ((49.6, 22.6), (72.3, 30.6), (44.6, 24.2), (47.6, 15.5), (50.2, 13.3), (45.4, 16.5),
              (45.6, 19.6), (49.8, 17.5), (60.0, 2.4), (53.6, 8.4), (55.2, 10.0), (56.8, 8.4), (58.4, 10.0), (60.0, 8.4),
-             (52.5, 18.9), (39.6, 26.4), (52.0, 10.0),
+             (52.5, 18.9), (39.6, 26.4),
              # 2026-12-07: TP12, TP14, TP15 (the microphone's lines) back, with TP9 and TP10 (I2C) in a diagonal
              # row right of the USB connector; TP8 and TP23 moved, the serial pads and the old TP9/TP10/TP12 gone
              (41.6, 32.6), (45.0, 31.8), (48.4, 31.0), (51.8, 30.2), (55.2, 29.4),
@@ -59,7 +59,11 @@ BACK_PADS = ((40.0, 19.6), (49.6, 22.6), (72.3, 30.6), (44.6, 24.2), (47.6, 15.5
              (92.5, 11.4), (94.1, 8.6), (71.6, 20.9), (62.0, 20.5), (92.4, 28.5),
              (60.7, 25.34), (60.9, 22.807886),  # TP29 and TP30, display switch sense and local ground
              # 2026-12-19: TP2 beside the +3V3 drop before the display fuse; TP31 took its old place (49.6, 22.6) above
-             (61.0, 17.0))
+             (61.0, 17.0),
+             # 2026-12-24: TP24 beside the panel socket (52.0 / 10.0 before), TP32 5V, TP33 RST
+             (62.2, 12.2), (42.7, 19.5), (24.0, 14.5),
+             # 2026-12-25: TP34 CUR, TP35 CC, TP36 BOOT, TP37 SEN, TP38 PG
+             (36.0, 10.8), (25.3, 25.4), (28.0, 4.2), (58.7, 28.6), (39.6, 14.2))
 
 # panel (GDEY0213B74): glass x0, y0, x1, y1, its back FRAME_HEIGHT above the board (gen_pcb.py;
 # not settled, open point 4 of the review). The visible area is from the specification's drawing.

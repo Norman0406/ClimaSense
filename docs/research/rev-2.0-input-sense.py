@@ -42,6 +42,9 @@ def spread(f):
 print("Reading: %.3f / %.3f / %.3f V per A; +-12 mV of the ADC are +-%.0f mA" % (*(g * R42 for g in GAIN), 12e3 / (GAIN[1] * R42 * 1e3)))
 print("  smoothing: %.2f ms" % ((R42 + R22) * C49 * 1e3))
 
+print("  with the internal pull-down on, as today's firmware leaves it: %.2f / %.2f / %.2f of that" %
+      tuple(p / (R42 + R22 + p) for p in (30e3, 45e3, 60e3)))
+
 print("Board ID, pull-up on, IO2 as a share of VDD (low below 0.25):")
 for amps in (0.0, 0.1, 0.5):
     typ = nodes(amps, GAIN[1], R42, R22, 3.307, 45e3)[1] / 3.307
@@ -65,6 +68,11 @@ low = min(nodes(0, GAIN[0], R42 * a, R22 * b, v)[0]
 print("  ILM without load %.3f V typical, %.3f V lowest; breaker %.3f / %.3f / %.3f V" % (nodes(0, GAIN[1], R42, R22, 3.307)[0], low, *VTH))
 for g, v, k in ((GAIN[1], 3.307, 1.0), (GAIN[2], 3.367, 0.97)):
     print("  below the fast trip (2.01 x) up to %.2f A" % trip(2.01 * VTH[1] * k, g, R42, R22, v))
+
+print("Test by wire, +3V3 through 330 ohm +-5 %% to TP34: ILM %.3f V typical, %.3f V lowest; below the fast trip up to %.2f A; %.0f mA into a short" %
+      (nodes(0, GAIN[1], R42, R22, 3.307, 330)[0],
+       min(nodes(0, GAIN[0], R42 * a, R22 * b, v, 330 * 1.05)[0] for a, b, v in product(TOL, TOL, VDD)),
+       trip(2.01 * VTH[1] * 0.97, GAIN[2], R42, R22, 3.367, 330), 3307 / 330))
 
 print("Overcurrent has to last (TI equation 6, C50 +-10 %%): %.2f / %.2f / %.2f ms" %
       (1.286 * 0.9 / 2.5, 1.51 / 1.8, 1.741 * 1.1 / 1.2))

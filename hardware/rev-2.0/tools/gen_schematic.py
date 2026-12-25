@@ -1361,6 +1361,15 @@ def build(lib: Library) -> Schematic:
     tp = sch.add("Connector:TestPoint", "TP33", "EN", 505.46, 119.38,
                  footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
     sch.label(tp, "1", "EN")
+    # Bring-up from the back alone (2026-12-25, Norman: the board lies on its face then, no wires on the front): the
+    # board's current (0.30 V per A behind R22), the USB source's advertisement, BOOT, the enable of the sensor
+    # supply and the converter's enable, which U15's power-good releases. Until then they were reached on small parts' lands
+    # on the front (C49, C32, R7, R21, R41), C49 only with the panel off. No pad on U15's ILM pin itself: TI allows less than 50 pF there, and CUR shows the same voltage.
+    for i, (ref, net) in enumerate((("TP34", "BOARD_ID"), ("TP35", "CC_SENSE"), ("TP36", "BOOT"), ("TP37", "SENS_EN"),
+                                   ("TP38", "BUCK_EN"))):
+        tp = sch.add("Connector:TestPoint", ref, net, 505.46 + (i % 2) * 15.24, 132.08 + (i // 2) * 12.7,
+                     footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
+        sch.label(tp, "1", net)
     return sch
 
 
