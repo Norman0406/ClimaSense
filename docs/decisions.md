@@ -45,6 +45,22 @@ Norman: "fix?", answered with a proposal, then "yes, start the last correction r
 - **Alternatives:** 680 Ω (5.04 mA in the worst corner); 4.7 nF for C48 as well, which would win the 8 to 9 µs back for another line in the parts list and half the filtering.
 - **Revisit if:** a unit restarts for no known reason, TP33 does not fall below 0.5 V with RESET held, or U16 is replaced.
 
+## Rev 2.0 no fixed charger on 25 December 2026
+
+Asked which charger the units will run on, Norman: "I don't know. We should have a system that automatically adapts to different chargers." Then "yes, start the last correction round and
+instruct the firmware thread" to the following.
+
+- **Decision:** no particular charger is prescribed. The limit of the input switch (U15) stays at 2 A (R42 1.65 kΩ, R22 4.7 kΩ). The firmware adapts the load to the charger; the board already has
+  what that needs.
+- **How:** `CC` (IO1) shows what a USB-C source offers, 0.5, 1.5 or 3 A. IO2 reads the board's own current. A USB-A charger shows nothing special on `CC`; it can perhaps be told from a computer by its
+  joined data lines, which go straight to the processor (IO12, IO13). That part is an idea from data sheets, not tested.
+- **Departs from:** TI's advice that a supply be rated above U15's limit (SLVSFC9C, section 8.3, a part TI excludes from its specification). Only a 3 A charger meets it.
+- **What that means:** on a 1.5 or 2 A charger an overload can pull the charger down before U15 trips. The unit then restarts again and again instead of staying off. It does not get hotter for that:
+  a fault behind U15 never gets more than the weaker of charger and U15 lets through.
+- **Alternatives:** 1.87 kΩ with 5.36 kΩ covers 2 A chargers, 2.61 kΩ with 7.5 kΩ also 1.5 A sources. The second leaves too little room for normal use and for reading the board ID.
+- **Not covered:** a short ahead of U15, at the USB socket. Only the charger limits it ([before unattended use](hardware/rev-2.0-bring-up.md#before-unattended-use), point 4).
+- **Revisit if:** a unit restarts in a loop, or USB-A chargers cannot be told from computers.
+
 ## Rev 2.0 USB test pad away from the socket's legs on 25 December 2026
 
 Norman: "Could we move the test pad further away?" and, after a [to-scale picture](images/rev-2.0/tp1-move.png), "yes, put the test pad move on the real board".
@@ -132,7 +148,8 @@ short that draws less than the input switch's 2 A must not heat an unattended un
   leaving an unattended unit dark; a hard short does not wait for it.
 - **R22 stays at 4.7 kΩ** (Norman, 25 December: "ok, keep 4.7k", after a comparison with 3.9 and 3.3 kΩ). A smaller value drives U15 harder but brings it nearer to its fast trip, which does not
   latch. 3.9 kΩ on the same lands is the fallback if the first board does not switch off at all ([figures](hardware/rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026)). This does not accept an untested cut-off.
-- **The 2 A limit stays,** set by R42 alone. It works without the processor and is what a hard short needs. Firmware covers the range below it.
+- **The 2 A limit stays,** set by R42 alone. It works without the processor and is what a hard short needs. Firmware covers the range below it, also for
+  [weaker chargers](#rev-20-no-fixed-charger-on-25-december-2026).
 - **Later revisions need another ID.** IO2 is taken as "low" with a current on it. A later board gets a fixed divider level near the top of IO2's range, about 2.5 to 3.3 V, one step per revision. Today's firmware
   reads that as unknown hardware and runs only the safe basics. Such a board reads its current on another ADC pin. A board with the same pins as 2.0 may stay "low" and add a small fixed offset.
 - **Not proven:** that U15 stays off until it is replugged after such a trip. TI's documents support it for this variant ([sources](hardware/rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026)), but no test with a processor on this pin is published. To be [tested on the first board](hardware/rev-2.0-bring-up.md#input-current-and-cut-off), cold and warm, before unattended use.
