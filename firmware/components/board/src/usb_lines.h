@@ -9,7 +9,4 @@ namespace board {
 // console and flashing over USB do not work. Only while no computer is connected.
 DataLines probe_usb_lines();
 
-// Gives the lines back to the USB port if a reset came in the middle of a probe. First thing at a start.
-void recover_usb_lines();
-
 }  // namespace board

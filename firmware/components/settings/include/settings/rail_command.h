@@ -54,6 +54,7 @@ struct RailFeatures {
     // what it offers, for the refusal's message (board::to_string(SourceCurrent)). "radar":true is
     // refused below it; "radar":false always passes.
     bool radar_power = true;
+    bool radar_left_out = false;  // the USB-A charger is too weak for it (board/load_plan.h)
     std::string_view source = {};
     bool gas_latch = false;  // the gas sensor's supply cut-off (revision 2.0)
     bool input_current = false;  // the input current reading and cut-off (revision 2.0)

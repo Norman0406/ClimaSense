@@ -509,7 +509,7 @@ constexpr const char *kStartsKey = "starts";
 constexpr const char *kLoadPlanKey = "load_plan";
 std::atomic<bool> g_charger_found{false};
 LoadPlan g_load_plan;  // app task only, like the next one; not used without a charger found
-uint8_t g_stored_load_plan = 0;
+uint8_t g_stored_load_plan = encode(kNoPlanYet);
 StartGuard g_start_guard{0, false};  // set in init()
 uint8_t g_stored_starts = 0;         // app task only
 
@@ -598,7 +598,6 @@ esp_err_t detect(Revision &revision)
 
 esp_err_t init()
 {
-    recover_usb_lines();
     Revision revision = Revision::Unknown;
     ESP_RETURN_ON_ERROR(detect(revision), kTag, "board ID");
     Revision repeated = Revision::Unknown;
@@ -642,6 +641,14 @@ esp_err_t init()
             if (const esp_err_t err = hold_low_unreserved(pin); err != ESP_OK) {
                 ESP_LOGE(kTag, "display line IO%d not held low: %s", pin, esp_err_to_name(err));
             }
+        }
+        // The panel's controller may not have noticed a short loss of power, and may still have its high
+        // voltages on if that came in a refresh. Not every start has a display to end that.
+        if (hold_low_unreserved(g_pins->epd_rst) == ESP_OK) {
+            vTaskDelay(pdMS_TO_TICKS(10) + 1);
+        }
+        if (const esp_err_t err = release_pins(g_pins->epd_rst, g_pins->epd_rst); err != ESP_OK) {
+            ESP_LOGE(kTag, "display reset not released: %s", esp_err_to_name(err));
         }
         const auto registered = esp_register_shutdown_handler(stop_loads_on_restart);
         if (registered != ESP_OK) {
@@ -1056,8 +1063,8 @@ SourceCurrent stable_source() { return g_stable.load(); }
 
 ChargerSearch find_charger()
 {
-    // The same grounds on which admit_power() would refuse a dedicated charger afterwards. Not with the
-    // loads held off after a cut-off: that unit needs its Wi-Fi to find its way back.
+    // The same grounds on which admit_power() would refuse a dedicated charger afterwards. A unit
+    // with its loads held off after a cut-off is searched too: it needs its Wi-Fi to find its way back.
     const auto history = g_recovery.load();
     if (g_revision != Revision::R2_0 || g_host_seen ||
         (history != PowerHistory::Clear && history != PowerHistory::LostDedicated)) {
@@ -1132,7 +1139,7 @@ LoadLevel plan_loads(bool radar)
 
 LoadLevel load_level() { return g_charger_found ? g_load_plan.level : LoadLevel::All; }
 
-bool loads_proven() { return !g_charger_found || store_load_plan(proven(g_load_plan)); }
+bool loads_lasted() { return !g_charger_found || store_load_plan(lasted(g_load_plan)); }
 
 void mark_wifi_start() { g_wifi_started = true; }
 
@@ -1155,7 +1162,7 @@ bool load_power_allowed()
 
 bool radar_power_allowed()
 {
-    return !enables_blocked() && !g_loads_held &&
+    return !enables_blocked() && !g_loads_held && load_level() == LoadLevel::All &&
            permits_loads(g_mode.load(), g_source.load(), g_host_seen.load(), g_no_radar.load(), true);
 }
 

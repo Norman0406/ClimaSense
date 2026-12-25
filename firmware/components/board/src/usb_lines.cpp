@@ -1,5 +1,7 @@
 #include "usb_lines.h"
 
+#include "board/board.h"
+
 #include "esp_rom_sys.h"
 #include "soc/gpio_reg.h"
 #include "soc/gpio_sig_map.h"

@@ -32,6 +32,8 @@ std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::str
                 errors.push_back({m.key, "this board has no radar supply"});
             } else if (features.loads_held && m.value.type == JsonValue::Type::Bool && m.value.boolean) {
                 errors.push_back({m.key, "the unit switched itself off before; unplug it for ten seconds or press BOOT"});
+            } else if (m.key == "radar" && features.radar_left_out && m.value.type == JsonValue::Type::Bool && m.value.boolean) {
+                errors.push_back({m.key, "left out: the USB-A charger is too weak for the radar"});
             } else if (const auto on = boolean(m); on && m.key == "radar" && *on && !features.radar_power) {
                 errors.push_back({m.key, "the USB-C source offers " + std::string(features.source) +
                                              "; radar requires radar_installed on and 3 A USB-C or a dedicated USB-A charger"});

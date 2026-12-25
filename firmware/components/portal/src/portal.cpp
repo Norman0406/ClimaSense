@@ -462,7 +462,10 @@ esp_err_t open(const Context &context)
         return ESP_OK;
     }
     ESP_RETURN_ON_FALSE(context.store != nullptr, ESP_ERR_INVALID_ARG, kTag, "no settings store");
-    g_context = context;
+    // Only once: saving updates this copy, and the caller's settings are those of the last start.
+    if (g_context.store == nullptr) {
+        g_context = context;
+    }
 
     g_networks = net::scan();  // before the access point: the list is ready for the first page
 

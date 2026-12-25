@@ -474,6 +474,7 @@ void handle_rails_request(const telemetry::RailsRequest &request, bool board_kno
                                .radar = board::pins().radar_en != board::kNoPin,
                                .display = display::working(),
                                .radar_power = board::radar_power_allowed(),
+                               .radar_left_out = board::load_level() != board::LoadLevel::All,
                                .source = board::to_string(board::source_current()),
                                .gas_latch = board::revision() == board::Revision::R2_0,
                                .input_current = board::revision() == board::Revision::R2_0,
@@ -710,6 +711,7 @@ void qualify_power(settings::NvsStore &store, bool dedicated, bool no_radar)
 
 extern "C" void app_main()
 {
+    board::recover_usb_lines();
     ESP_ERROR_CHECK(ota::supervise_trial());
     diagnostics::init();
     log_banner();
@@ -848,7 +850,7 @@ extern "C" void app_main()
     // Only with "Radar installed", so that an empty connector never gets 5 V, and not with a supply held
     // off after a fault: then the radar's 5 V stays off as well.
     const bool radar_expected = has_radar_switch && device.value.radar_installed;
-    if (radar_expected && load_level == board::LoadLevel::All && board::radar_power_allowed() && board::sensor_latch() == board::SensorLatch::None) {
+    if (radar_expected && board::radar_power_allowed() && board::sensor_latch() == board::SensorLatch::None) {
         if (const esp_err_t err = radar::start(); err != ESP_OK) {
             ESP_LOGE(kTag, "radar reader not started: %s", esp_err_to_name(err));
         }
@@ -951,8 +953,9 @@ extern "C" void app_main()
     int64_t settled_at = esp_timer_get_time() + board::StartGuard::kSettledS * 1'000'000LL;
     bool settled = false;
     int64_t next_panel_note = 0;
-    int64_t loads_proven_at = esp_timer_get_time() + board::LoadPlan::kProvenS * 1'000'000LL;
-    bool loads_proven = board::loads_held();
+    const int64_t weak_supply_at = esp_timer_get_time() + board::LoadPlan::kReportS * 1'000'000LL;
+    int64_t loads_lasted_at = esp_timer_get_time() + board::LoadPlan::kLastedS * 1'000'000LL;
+    bool loads_lasted = board::loads_held();
     int64_t config_restart_at = 0;  // set once a configuration command has stored new settings
     StatusLed status_led;
     settings::LedMode led_mode = settings::LedMode::Status;
@@ -1049,9 +1052,9 @@ extern "C" void app_main()
                 settled = board::start_settled();
                 settled_at = now + 600'000'000;  // the next try, if it could not be stored
             }
-            if (!loads_proven && now >= loads_proven_at) {
-                loads_proven = board::loads_proven();
-                loads_proven_at = now + 600'000'000;
+            if (!loads_lasted && now >= loads_lasted_at) {
+                loads_lasted = board::loads_lasted();
+                loads_lasted_at = now + 600'000'000;
             }
             const auto uptime_s = static_cast<uint32_t>(now / 1'000'000);
             const bool healthy = ota::trial_healthy(telemetry::mqtt_configured(mqtt.value), telemetry::connected(),
@@ -1116,7 +1119,7 @@ extern "C" void app_main()
         status.broker_connected = telemetry::connected();
         status.sensors_working = board_known && sensors::working();  // unknown board: no sensors
         // Not while it is still trying: a start that fails is soon followed by the next one.
-        status.supply_weak = loads_proven && !board::left_out(board::load_level(), radar_expected).empty();
+        status.supply_weak = now >= weak_supply_at && !board::left_out(board::load_level(), radar_expected).empty();
         status.display_working = display::startup() != display::Startup::PowerUnknown;
         const bool asked = now < show_status_until;
         shown = board::shown_status(status, device.value.status_led, asked);

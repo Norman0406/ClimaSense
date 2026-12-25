@@ -143,6 +143,9 @@ uint32_t start_delay_s();
 // (false: not stored, try again later).
 void start_begins();
 bool start_settled();
+// Gives D+ and D- back to the USB port if a reset came in the middle of find_charger(). The very first thing
+// at a start: without it, flashing over USB could be gone until the next RESET.
+void recover_usb_lines();
 // Looks once per start whether the supply is a USB-A wall charger (board/usb_charger.h). NotYet until the
 // default class has been the same for five seconds; call again. Takes up to six seconds. Only with all
 // loads off, and never after a computer was seen or while a lost grant forbids this kind of supply.
@@ -154,13 +157,13 @@ bool charger_found();
 // record. On any other supply: everything.
 LoadLevel plan_loads(bool radar);
 LoadLevel load_level();
-// After LoadPlan::kProvenS with the loads on. False: not stored, try again later.
-bool loads_proven();
+// After LoadPlan::kLastedS with the loads on. False: not stored, try again later.
+bool loads_lasted();
 // Decides what the source allows. At the start (`late` false) on the class as settled; `late`, for a
 // unit that started restricted, on the class that has been stable for five seconds.
 PowerMode admit_power(bool dedicated, bool no_radar, bool late);
 PowerMode active_power();
 bool load_power_allowed();
-bool radar_power_allowed();
+bool radar_power_allowed();  // false too while the load plan leaves the radar out
 
 }  // namespace board

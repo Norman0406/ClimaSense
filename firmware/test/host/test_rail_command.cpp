@@ -234,6 +234,17 @@ TEST(RailCommand, RadarOnlyWhenTheSourceOffersEnough)  // board/source_current.h
     EXPECT_TRUE(parse_rail_command(R"({"sensors":true})", weak).has_value());
 }
 
+TEST(RailCommand, RadarLeftOutOnAWeakCharger)  // board/load_plan.h
+{
+    RailFeatures weak = kRev2;
+    weak.radar_power = false;
+    weak.radar_left_out = true;
+    const auto on = parse_rail_command(R"({"radar":true})", weak);
+    ASSERT_FALSE(on.has_value());
+    EXPECT_EQ(on.error().front().message, "left out: the USB-A charger is too weak for the radar");
+    EXPECT_TRUE(parse_rail_command(R"({"radar":false})", weak).has_value());
+}
+
 TEST(RailCommand, AnswerWithTheSource)
 {
     EXPECT_EQ(settings::rails_json(true, std::nullopt, false, true, "1.5A"),

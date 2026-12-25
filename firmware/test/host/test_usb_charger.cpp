@@ -161,31 +161,29 @@ constexpr bool kRadar = true;
 TEST(LoadPlan, SurvivesStorage)
 {
     for (const auto level : {LoadLevel::All, LoadLevel::NoRadar, LoadLevel::NoDisplay}) {
-        for (const auto worked : {LoadLevel::All, LoadLevel::NoRadar, LoadLevel::NoDisplay}) {
-            for (const bool trying : {false, true}) {
-                for (const bool failed : {false, true}) {
-                    const LoadPlan p{level, worked, trying, failed};
-                    EXPECT_EQ(board::decode_load_plan(board::encode(p)), p);
-                }
+        for (const int failures : {0, 1, 2}) {
+            for (const bool lasted : {false, true}) {
+                const LoadPlan p{level, static_cast<uint8_t>(failures), lasted};
+                EXPECT_EQ(board::decode_load_plan(board::encode(p)), p);
             }
         }
     }
     EXPECT_EQ(board::decode_load_plan(0), LoadPlan{});
-    for (const unsigned bad : {0x03U, 0x0CU, 0x40U, 0xFFU}) {
-        EXPECT_EQ(board::decode_load_plan(static_cast<uint8_t>(bad)), LoadPlan{}) << bad;
+    EXPECT_EQ(board::decode_load_plan(board::encode(board::kNoPlanYet)), board::kNoPlanYet);
+    for (const unsigned bad : {0x03U, 0x0CU, 0x20U, 0x40U, 0xFFU}) {
+        EXPECT_EQ(board::decode_load_plan(static_cast<uint8_t>(bad)), board::kNoPlanYet) << bad;
     }
 }
 
 TEST(LoadPlan, DropsTheRadarThenTheDisplayAndNeverMore)
 {
-    LoadPlan p = board::next_start({}, kPowerLost, kRadar);
-    EXPECT_EQ(p.level, LoadLevel::All);
-    p = board::next_start(p, kPowerLost, kRadar);
-    EXPECT_EQ(p.level, LoadLevel::All);  // one collapse may have been somebody at the plug
-    p = board::next_start(p, kPowerLost, kRadar);
-    EXPECT_EQ(p.level, LoadLevel::NoRadar);
-    p = board::next_start(p, kPowerLost, kRadar);
-    EXPECT_EQ(p.level, LoadLevel::NoDisplay);
+    // The first start on this charger, then one loss of power after the other.
+    LoadPlan p = board::next_start(board::kNoPlanYet, kPowerLost, kRadar);
+    EXPECT_EQ(p, LoadPlan{});
+    for (const auto expected : {LoadLevel::All, LoadLevel::All, LoadLevel::NoRadar, LoadLevel::NoRadar, LoadLevel::NoDisplay}) {
+        p = board::next_start(p, kPowerLost, kRadar);
+        EXPECT_EQ(p.level, expected);
+    }
     const LoadPlan last = p;
     for (int i = 0; i < 5; ++i) {
         p = board::next_start(p, kPowerLost, kRadar);
@@ -195,32 +193,46 @@ TEST(LoadPlan, DropsTheRadarThenTheDisplayAndNeverMore)
 
 TEST(LoadPlan, WithoutARadarTheDisplayGoesFirst)
 {
-    LoadPlan p = board::next_start({}, kPowerLost, !kRadar);
-    p = board::next_start(p, kPowerLost, !kRadar);
-    p = board::next_start(p, kPowerLost, !kRadar);
-    EXPECT_EQ(p.level, LoadLevel::NoDisplay);
+    LoadPlan p = board::next_start(board::kNoPlanYet, kPowerLost, !kRadar);
+    for (const auto expected : {LoadLevel::All, LoadLevel::All, LoadLevel::NoDisplay}) {
+        p = board::next_start(p, kPowerLost, !kRadar);
+        EXPECT_EQ(p.level, expected);
+    }
 }
 
-TEST(LoadPlan, AfterARunThatLastedItTriesEverythingOnceAndReturns)
+TEST(LoadPlan, AWholeDayClearsTheCount)
 {
-    const LoadPlan worked = board::proven({LoadLevel::NoDisplay, LoadLevel::NoDisplay, true, false});
-    EXPECT_FALSE(worked.trying);
-    LoadPlan p = board::next_start(worked, kPowerLost, kRadar);  // perhaps another charger
-    EXPECT_EQ(p.level, LoadLevel::All);
-    // The same weak one: a single failure is enough.
-    const LoadPlan back = board::next_start(p, kPowerLost, kRadar);
-    EXPECT_EQ(back.level, LoadLevel::NoDisplay);
-    // A stronger one: the old limit is forgotten.
-    p = board::proven(p);
+    LoadPlan p{LoadLevel::All, 2, false};
+    p = board::lasted(p);
+    p = board::next_start(p, kPowerLost, kRadar);
     EXPECT_EQ(p, LoadPlan{});
+    for (const auto expected : {LoadLevel::All, LoadLevel::All, LoadLevel::NoRadar}) {
+        p = board::next_start(p, kPowerLost, kRadar);
+        EXPECT_EQ(p.level, expected);
+    }
+}
+
+TEST(LoadPlan, AfterAWholeDayAtAReducedLevelItTriesEverythingAgain)
+{
+    for (const auto level : {LoadLevel::NoRadar, LoadLevel::NoDisplay}) {
+        LoadPlan p = board::next_start(board::lasted({level, 0, false}), kPowerLost, kRadar);
+        EXPECT_EQ(p, LoadPlan{});
+        // The same weak charger: every step gets its chance, so the display is not lost to the radar.
+        for (const auto expected : {LoadLevel::All, LoadLevel::All, LoadLevel::NoRadar}) {
+            p = board::next_start(p, kPowerLost, kRadar);
+            EXPECT_EQ(p.level, expected);
+        }
+    }
 }
 
 TEST(LoadPlan, ARestartOrACrashChangesNothing)
 {
-    LoadPlan p{LoadLevel::NoRadar, LoadLevel::NoRadar, true, false};
-    EXPECT_EQ(board::next_start(p, !kPowerLost, kRadar), p);
-    p = board::proven(p);
-    EXPECT_EQ(board::next_start(p, !kPowerLost, kRadar).level, LoadLevel::NoRadar);
+    for (const auto level : {LoadLevel::All, LoadLevel::NoRadar, LoadLevel::NoDisplay}) {
+        for (const bool lasted : {false, true}) {
+            const LoadPlan p{level, static_cast<uint8_t>(lasted ? 0 : 1), lasted};
+            EXPECT_EQ(board::next_start(p, !kPowerLost, kRadar), p);
+        }
+    }
 }
 
 TEST(LoadPlan, SaysWhatIsLeftOut)

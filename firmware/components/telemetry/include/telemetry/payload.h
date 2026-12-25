@@ -246,8 +246,8 @@ struct Message {
 // state message (kStateFields) is read from the state topic, every other from the diagnostic topic. The light sensor's
 // and the microphone's only with `light_sensor` and `microphone`. With `radar_connector`
 // one binary sensor, <prefix>/binary_sensor/<id>/presence/config, read from the presence topic. With
-// `supply_faults` two more, display_problem and sensor_supply_problem, on while `diag` carries display_fault or
-// sensor_supply_latch, with that text as the attribute "reason". Last, an empty retained message to
+// `supply_faults` three more, display_problem, sensor_supply_problem and weak_supply_problem, on while `diag`
+// carries display_fault, sensor_supply_latch or loads_left_out, with that text as the attribute "reason". Last, an empty retained message to
 // each topic of a field that was renamed (bmp580_* until 2026-12-08), which removes its old entity.
 std::vector<Message> discovery_messages(const DiscoveryInfo &info);
 
