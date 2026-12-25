@@ -642,8 +642,9 @@ PREROUTED = (
 # pad balance; JLCPCB's note on tombstoning asks for thermal relief and the same width at both ends).
 # C32 joined them in the same round: its ground land keeps its hand-drawn 0.3 mm track to its via, and
 # once the +3V3 trunk passed R8 lower, the pour reached it with three spokes (0.70 mm against 0.20).
-# R22 joined them on 2026-12-09 (Norman: pad balance), with its hand-drawn track narrowed to 0.2 mm.
-GROUND_OFF_POUR = ("C7", "C18", "C20", "C21", "C22", "C23", "C24", "C32", "R15", "R22", "R23")
+# R22 joined them on 2026-12-09 (Norman: pad balance), with its hand-drawn track narrowed to 0.2 mm;
+# C49 took its place and its track on 2026-12-25.
+GROUND_OFF_POUR = ("C7", "C18", "C20", "C21", "C22", "C23", "C24", "C32", "R15", "C49", "R23")
 # The supply from the buck converter's output capacitor to the ESP32's capacitor is
 # routed before any signal, 0.6 mm wide where that fits.
 # It starts at the inductor's output pad, where the output capacitor is attached too.
@@ -1945,7 +1946,8 @@ assert sum(len(g["tracks"]) for g in PREROUTED if g["net"] == "VBUS") == 7
 # has a via of its own. (Agreed at x 8.1; there the LED's courtyard lay 0.14 mm into the mounting
 # hole H1's and 0.18 mm into the antenna keep-out, x 6.9. At 8.3 it clears both.)
 PLACEMENT["D1"] = (8.3, 5.6, 270)
-PLACEMENT["R22"] = (11.0, 6.6, 0)
+# Since 2026-12-25 R22 stands at U15 (INPUT_SENSE, below) and C49, IO2's ADC capacitor, in its place here.
+PLACEMENT["C49"] = (10.975, 6.6, 0)
 LED_CORNER = (
     dict(net="+3V3", pads=("D1.6", "D1.5", "D1.4"), vias=((9.7, 5.7),), tracks=(
         (0.2, ((7.6, 6.3), (9.0, 6.3))),
@@ -1956,12 +1958,12 @@ LED_CORNER = (
     dict(net="Net-(D1-RK)", pads=("D1.2", "R9.2"), tracks=((0.2, ((8.3, 4.6), (8.7, 4.2), (17.3, 4.2), (17.9, 4.8))),)),
     dict(net="Net-(D1-GK)", pads=("D1.3", "R10.2"), tracks=(
         (0.2, ((7.6, 4.9), (7.6, 4.1), (8.1, 3.6), (18.7, 3.6), (19.2, 4.1), (19.2, 4.9))),)),
-    dict(net="BOARD_ID", pads=("R22.1", "U4.27"), tracks=(
+    dict(net="BOARD_ID", pads=("C49.1", "U4.27"), tracks=(
         (0.2, ((10.5, 6.6), (10.5, 6.9), (10.3, 7.1), (9.4, 7.1), (9.1, 7.4), (9.1, 8.2))),)),
-    # R22's ground pad: 0.2 mm to its via and out of the pour (GROUND_OFF_POUR), as the 0.2 mm board ID
+    # C49's ground pad (R22's until 2026-12-25): 0.2 mm to its via and out of the pour (GROUND_OFF_POUR), as the 0.2 mm board ID
     # line on its other pad (2026-12-09, Norman: pad balance; with 0.4 mm and two spokes it took 0.60 mm
     # of copper against 0.28).
-    dict(net="GND", pads=("R22.2",), vias=((12.3, 6.6),), tracks=((0.2, ((11.5, 6.6), (12.3, 6.6))),)),
+    dict(net="GND", pads=("C49.2",), vias=((12.3, 6.6),), tracks=((0.2, ((11.45, 6.6), (12.3, 6.6))),)),
 )
 PREROUTED = PREROUTED + BUNDLE + QWIIC_LINES + EPD_DATA + CORNER + LED_CORNER
 # The Qwiic regulator's ground, drawn by hand (2026-12-07, Norman's review: "Where does this vertical
@@ -2555,6 +2557,10 @@ LANDS = {
     # C34, C37 (100 nF 50 V) and C39, C43 (10 nF 50 V) since 2026-12-24: Samsung's product pages give both
     # 1.00 x 0.50 x 0.50 mm, each +-0.05, as C1525 and as the 25 V parts before them
     "C307331": (0.48, 0.465, 0.53, 0.55), "C15195": (0.48, 0.465, 0.53, 0.55),
+    # C50 (2026-12-25), Fenghua 0402B102K500NT, size code CA, 1.00 x 0.50 mm, each +-0.05. Its general MLCC
+    # specification, "Recommended reflow pad size": gap A 0.30-0.50, land length B 0.35-0.45, width C 0.40-0.60;
+    # the middle of each: 0.40 x 0.50, gap 0.40.
+    "C1523": (0.48, 0.40, 0.40, 0.50),
     "C15849": (0.775, 0.72, 0.76, 0.85), "C913904": (0.775, 0.72, 0.76, 0.85),                # 1608 +-0.10
     "C96446": (0.775, 0.755, 0.79, 1.00),                                                     # 1608 +-0.20 (C3)
     "C377773": (0.95, 0.905, 0.95, 1.35),  # Samsung 2012 +-0.15 like C98192
@@ -2715,7 +2721,7 @@ for _ref, _was, _now in (("R1", (31.8, 24.5), (31.8, 24.535)), ("R2", (34.8, 22.
                          ("R9", (17.95, 5.4), (17.95, 5.375)), ("R10", (19.22, 5.4), (19.22, 5.375)),
                          ("R11", (16.68, 5.4), (16.68, 5.375)), ("R15", (75.9, 29.5), (75.9, 29.535)),
                          ("R20", (39.49, 15.0), (39.525, 15.0)), ("R21", (21.0, 27.95), (20.965, 27.95)),
-                         ("R22", (11.0, 6.6), (10.975, 6.6)), ("R23", (42.34, 21.9), (42.375, 21.9)),
+                         ("R23", (42.34, 21.9), (42.375, 21.9)),
                          ("R24", (41.0, 25.89), (41.0, 25.85)), ("R25", (113.31, 25.7), (113.3, 25.7)),
                          ("R26", (28.45, 23.99), (28.45, 24.025)), ("R27", (28.45, 22.11), (28.45, 22.075)),
                          ("R28", (77.44, 27.9), (77.475, 27.9)),
@@ -2763,7 +2769,7 @@ for _net, _pad, _a, _b in (
         ("Net-(U2-FB)", "R3.2", (38.0, 15.4), (38.0, 15.35)), ("EPD_RST", "R8.2", (19.22, 28.19), (19.22, 28.225)),
         ("I2C_SDA", "R12.2", (107.79, 27.4), (107.825, 27.4)), ("I2C_SCL", "R13.2", (104.11, 25.2), (104.075, 25.2)),
         ("GND", "R15.2", (75.9, 28.99), (75.9, 29.06)), ("GND", "R21.2", (21.51, 27.95), (21.44, 27.95)),
-        ("GND", "R22.2", (11.5, 6.6), (11.45, 6.6)), ("VBUS", "R24.1", (41.0, 26.4), (41.0, 26.325)),
+        ("VBUS", "R24.1", (41.0, 26.4), (41.0, 26.325)),
         ("CC_SENSE", "R26.2", (28.45, 23.48), (28.45, 23.55)), ("CC_SENSE", "R27.2", (28.45, 22.62), (28.45, 22.55)),
         ("GND", "R28.2", (76.93, 27.9), (77.0, 27.9)),
         ("MIC_SCK_MCU", "R29.1", (20.29, 31.3), (20.325, 31.3)), ("MIC_SCK", "R29.2", (21.31, 31.3), (21.275, 31.3)),
@@ -2904,7 +2910,7 @@ del TP_LABELS["TP23"]
 TP_LABELS["TP1"] = ("USB", "below", (0.7, 0.0))
 TP_LABELS["TP12"] = ("BCK", "above", (-1.95, 0.0))  # clear C46's return via
 TP_LABELS["TP4"] = ("GND", "right")
-GROUND_OFF_POUR += ("R35", "R37", "R39", "R41", "R42", "C43")
+GROUND_OFF_POUR += ("R35", "R37", "R39", "R41", "R42", "C43", "C50")
 POWER_NETS += ("/VBUS",)
 # Protected input. Keep J1 contact feed and U2's local bypass loop, cut the
 # old through path at TP1. TI RPW0010A centre strips face the two rails.
@@ -2913,9 +2919,12 @@ POWER_NETS += ("/VBUS",)
 # limit resistor R42 and the slew parts R43 and C43 stand beside their pins, grounded at pin 8, all on the
 # top layer (their nets ran round the chip on the bottom before); the supply is 0.6 to 0.7 mm wide, only the
 # last 0.3 mm to each strip as narrow as the strip. TI's 0.1 uF or more between IN and GND is the pair C42/C46.
+# 2026-12-25 (Norman, after a to-scale picture): the timer capacitor C50 takes R42's place beside pin 10. R42
+# moves 1.8 mm to the right and stands upright, R22 beside it, so that only 4.7 mm of track hang on the ILM pin
+# (TI: under 50 pF); C43 goes 0.16 mm down for the ILM track.
 PLACEMENT.update({
     "U15": (41.75,24.65,0), "C42": (40.15,27.5,180), "C46": (40.15,29.7,0),
-    "C43": (46.1,25.265,90), "C44": (43.65,27.2,0), "D5": (44.1,20.75,90),
+    "C43": (46.1,25.42,90), "C50": (44.25,23.67,0), "C44": (43.65,27.2,0), "D5": (44.1,20.75,90),
     "R34": (36.7,20.75,0), "R35": (38.8,20.75,0),
     "R36": (36.6,21.95,0), "R37": (38.8,21.95,0),
     "R38": (36.6,23.15,0), "R39": (38.8,23.15,0),
@@ -2924,7 +2933,7 @@ PLACEMENT.update({
     # Both pairs parallel to the edge. Nearest pads 1.775 mm (R46) and 1.90 mm (C45/C47).
     "R45": (43.925,29.45,0), "R46": (43.925,31.50,0),
     "C45": (48.20,31.50,0), "C47": (51.80,31.50,0),
-    "R42": (44.3,24.0,0), "R43": (44.3,25.55,0),
+    "R42": (46.0,23.35,90), "R22": (47.05,23.35,270), "R43": (44.3,25.55,0),
 })
 PREROUTED = PREROUTED + (
     dict(net="VBUS", pads=("J1.A4","J1.B9","J1.A9","J1.B4","TP1.1","U15.5","C42.1","R45.1","R46.1"),
@@ -3057,13 +3066,26 @@ PREROUTED = tuple(g for old in PREROUTED for g in input_escape(old))
 
 
 PREROUTED += (
-    dict(net="IN_LIM", pads=("U15.9","R42.1"), tracks=(
-        (0.2, ((42.65,24.425),(43.0,24.425),(43.425,24.0),(43.825,24.0))),)),
-    # Pin 8 to its via; the limit resistor's and the slew capacitor's grounds come back to it on their own track.
-    dict(net="GND", pads=("U15.8","R42.2","C43.2"), vias=((43.5,24.8),), tracks=(     # clear of TP4's ring
+    dict(net="IN_LIM", pads=("U15.9","R42.1","R22.2"), tracks=(
+        (0.2, ((42.65,24.425),(43.0,24.425),(43.2,24.225),(45.6,24.225),(46.0,23.825),(47.05,23.825))),)),
+    dict(net="IN_TIMER", pads=("U15.10","C50.1"), tracks=(
+        (0.2, ((42.65,23.95),(42.93,23.95),(43.21,23.67),(43.85,23.67))),)),
+    dict(net="GND", pads=("C50.2","R42.2"), vias=((45.3,22.6),), tracks=(
+        (0.2, ((44.65,23.67),(44.73,23.67),(45.3,23.1),(45.3,22.6))),
+        (0.2, ((45.3,22.6),(45.725,22.6),(46.0,22.875))),)),
+    # INPUT_SENSE (2026-12-25): R22 to IO2, 56 mm with four vias. On the bottom between the 5 V parts and the
+    # display's lines, on top under D6 across the display's EPD_DC line on the bottom, on the bottom again
+    # behind the module, 2 mm clear of the antenna's keep-out, and up beside pin 27. No current flows in it.
+    dict(net="BOARD_ID", pads=("R22.1","U4.27"), vias=((45.8,18.2),(44.4,10.8),(39.3,10.8),(9.06,9.7)), tracks=(
+        (0.2, ((47.05,22.875),(47.05,19.45),(45.8,18.2))),
+        (0.2, ((45.8,18.2),(44.4,16.8),(44.4,10.8)), "bottom"),
+        (0.2, ((44.4,10.8),(39.3,10.8))),
+        (0.2, ((39.3,10.8),(29.2,10.8),(26.6,13.4),(11.7,13.4),(9.06,10.76),(9.06,9.7)), "bottom"),
+        (0.2, ((9.06,9.7),(9.06,8.25))),)),
+    # Pin 8 to its via; the slew capacitor's ground comes back to it on its own track.
+    dict(net="GND", pads=("U15.8","C43.2"), vias=((43.5,24.8),), tracks=(     # clear of TP4's ring
         (0.2, ((42.65,24.875),(43.425,24.875),(43.5,24.8))),
-        (0.2, ((43.5,24.8),(44.775,24.8),(46.1,24.8))),
-        (0.2, ((44.775,24.8),(44.775,24.0))),)),
+        (0.2, ((43.5,24.8),(45.95,24.8),(46.1,24.95))),)),
     dict(net="IN_SLEW", pads=("U15.7","R43.1"), tracks=(
         (0.2, ((42.65,25.35),(43.2,25.35),(43.4,25.55),(43.825,25.55))),)),
     dict(net="GND", pads=("C44.2",), vias=((45.5,26.8),(45.5,27.6)), tracks=(
@@ -3101,7 +3123,7 @@ PREROUTED += (
 
 PREROUTED += (
     dict(net="SLEW_CAP", pads=("R43.2","C43.1"), tracks=(
-        (0.2, ((44.775,25.55),(45.92,25.55),(46.1,25.73))),)),
+        (0.2, ((44.775,25.55),(45.76,25.55),(46.1,25.89))),)),
     dict(net="BUCK_EN", pads=("U15.3","R41.1","R40.2","U2.2"),
          vias=((39.7,24.7),(40.2,20.7),(39.6,16.4),(41.4,18.2)), tracks=(
         # Route EN out between the regulator pad rows, then behind the input capacitors.

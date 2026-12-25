@@ -103,6 +103,7 @@ CAP = {  # value -> (footprint, LCSC, MPN)
     # +-0.05: the size, height and lands of the parts they replace.
     "100nF/50V": (C0402, "C307331", "CL05B104KB54PNC"),
     "10nF/50V": (C0402, "C15195", "CL05B103KB5NNNC"),
+    "1nF/50V": (C0402, "C1523", "0402B102K500NT"),
     "1uF": (C0402, "C52923", "CL05A105KA5NQNC"),
     "2.2uF": (C0402, "C12530", "CL05A225MQ5NSNC"),
     # (Samsung lists this 22 uF part as not recommended for new designs and names CL21A226MAYNNNE,
@@ -587,7 +588,7 @@ def build(lib: Library) -> Schematic:
     }
     for pin, net in mcu_nets.items():
         sch.label(u_mcu, pin, net)
-    # IO2: board ID (2026-12-01, Norman), pulled to ground by R22, which is drawn at the end of
+    # IO2: board ID (2026-12-01, Norman), held low through R22 and R42; R22 is drawn at the end of
     # build() so that no other reference changes. Revision 1.0 leaves IO2 open.
     sch.label(u_mcu, "27", "BOARD_ID")
     sch.power(u_mcu, "2", "+3V3")
@@ -744,7 +745,7 @@ def build(lib: Library) -> Schematic:
              "Boot: IO9 low at reset enters download mode (IO8 must be high).\\n"
              "USB D+/D- go straight to the ESP32-C6 USB Serial/JTAG controller.\\n"
              "IO11/IO7 use standard I2C. IO6 reads panel BUSY.\\n"
-             "IO2 is the board ID: R22 pulls it to ground (revision 1.0 leaves it open).", size=1.27)
+             "IO2 is the board ID and reads the input current: R22 to U15 (open on revision 1.0).", size=1.27)
 
     # ======================================================================
     # Sensors (I2C, powered from +3V3_SENS)
@@ -1002,18 +1003,21 @@ def build(lib: Library) -> Schematic:
     # Board ID (2026-12-01, Norman): one firmware image serves every revision and has to know
     # which board it runs on before it touches a pin whose use differs (SENS_EN, BMP_INT). On 1.0
     # IO2 is open, so it reads high with the chip's internal pull-up; here R22 holds it low
-    # against that pull-up (about 45 kOhm: 0.3 V, below the 0.825 V input low limit even at a
-    # pull-up of 30 kOhm). Retain the 4.7k identification strap independently of the sensor bus.
+    # against that pull-up. Since 2026-12-25 (Norman) R22 goes to U15's ILM pin instead of ground, so that
+    # IO2 can also read the board's input current and trip U15 (below, C49 and C50). The path to ground is
+    # R22 + R42 = 6.35 kOhm: with the pull-up 0.12 x VDD typical, 0.19 x VDD at the worst (30 kOhm, 0.1 A,
+    # tolerances), against the input low limit of 0.25 x VDD; it still reads low down to a pull-up of 20 kOhm.
     # Drawn last so that it takes the next free number and no other reference changes; it sits
     # in the MCU section of the sheet.
     r_id = res("4.7k", 27.94, 195.58)
-    sch.power_at(*r_id.pos(2), "GND", (0, 1))
+    sch.label_at(*r_id.pos(2), "IN_LIM", 270)
     px, py = r_id.pos(1)
     sch.wire((px, py), (px, py - 2.54), (px + 2.54, py - 2.54))
     sch.label_at(px + 2.54, py - 2.54, "BOARD_ID", 0)
-    sch.text(20.32, 210.82,
-             "Board ID: IO2 low = revision 2.0 (R22); open on revision 1.0.\\n"
-             "Read with the internal pull-up before any other pin is set up.", size=1.27)
+    sch.text(20.32, 214.63,
+             "Board ID: IO2 low = revision 2.0 (R22 and R42 to ground); open on revision 1.0.\\n"
+             "Read with the internal pull-up before any other pin is set up. Then IO2 reads\\n"
+             "the input current from U15 (0.30 V per A). Driven high it switches U15 off.", size=1.27)
 
     # U10 (TI TPS25200, the protection switch between VBUS and +5V, 2026-12-06), its limit resistor R23,
     # its enable pull-up R24 and its input capacitor C29 are gone since 2026-12-13 (Norman: a USB input
@@ -1207,7 +1211,7 @@ def build(lib: Library) -> Schematic:
         sch.label(u, pin, signal)
     sch.power(u, "6", "+5V")
     sch.power(u, "8", "GND")
-    sch.nc(u, "10")  # open for the shortest overcurrent blanking
+    sch.label(u, "10", "IN_TIMER")  # C50 (2026-12-25); open until then, for the shortest blanking
     direct = cap("4.7uF/50V", 30.48, 360.68, package="soft")
     sch.label_at(*direct.pos(1), "VBUS", 90)
     for x, rail, a, b, signal in (
@@ -1314,6 +1318,28 @@ def build(lib: Library) -> Schematic:
     sch.label_at(*r.pos(1), "EN", 180)
     sch.label_at(*r.pos(2), "RESET", 0)
     assert counters["R"] == 53
+
+    # C49 and C50 (2026-12-25, Norman, after a to-scale picture): the processor reads the board's input
+    # current at U15's ILM pin through R22 and can trip U15 by driving IO2 high.
+    # - Reading. ILM sources 165 / 182 / 200 uA per A (TI SLVSFC9C 6.5, from 0.5 A up) into R42, 1.65 kOhm:
+    #   0.30 V per A. TI allows an ADC on ILM (8.2.1) but under 50 pF; R22 at U15 keeps the 56 mm of track
+    #   and C49 away from the pin. C49, 100 nF at IO2, is Espressif's capacitor for an ADC input
+    #   (hardware design guidelines, "ADC").
+    # - Trip. IO2 high puts 0.86 V on ILM without load, above the breaker's 0.61 V (0.54 to 0.66 V) and below
+    #   the 1.22 V of its fast trip up to about 1.6 A (1.3 A at the worst). By TI's figure 7-3 the timer then
+    #   sets the latch; table 7-3 calls an open ILM pin "not latched". To be tested on the first board.
+    # - C50, 1 nF at ITIMER: 0.46 to 1.6 ms (TI eq. 6) before an overcurrent trips. It rides through the
+    #   recharge peak after a short break of USB (1.6 to 3.4 A for 6 to 20 us, finding F248) and through a
+    #   glitch on IO2. TI's example has 2.2 nF, which JLCPCB lists in 0402 as extended parts only.
+    # - The limit stays 1.80 / 2.03 / 2.20 A with IO2 as an input. If IO2 is driven or shorted low R22 lies
+    #   parallel to R42: 2.4 / 2.7 / 3.0 A.
+    adc = cap("100nF", 45.72, 195.58)
+    sch.label_at(*adc.pos(1), "BOARD_ID", 90)
+    sch.power_at(*adc.pos(2), "GND", (0, 1))
+    blank = cap("1nF/50V", 266.7, 388.62)
+    sch.label_at(*blank.pos(1), "IN_TIMER", 90)
+    sch.power_at(*blank.pos(2), "GND", (0, 1))
+    assert counters["C"] == 50
 
     # Local probe pair for the display switch current, separate from total booster input.
     tp = sch.add("Connector:TestPoint", "TP29", "EPD_RESE", 444.50, 119.38,
