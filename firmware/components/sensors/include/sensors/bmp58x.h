@@ -24,7 +24,9 @@ class Bmp58x {
 public:
     static constexpr uint8_t kAddress = 0x47;  // SDO tied high on the board
 
-    // Registers
+    // Registers. INT_CONFIG (0x14) and INT_SOURCE (0x15) are missing on purpose: on revision 2.0 the
+    // sensor's INT pin (U8) is tied to ground. Its output is off after a reset and must never be
+    // enabled, or it would drive high into that short (finding F226).
     static constexpr uint8_t kRegChipId = 0x01;
     static constexpr uint8_t kRegTempData = 0x1D;  // 3 bytes temperature, then 3 bytes pressure
     static constexpr uint8_t kRegIntStatus = 0x27;
