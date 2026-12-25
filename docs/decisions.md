@@ -30,10 +30,12 @@ short that draws less than the input switch's 2 A must not heat an unattended un
   1.3 to 1.6 A. [Calculation](research/rev-2.0-input-sense.py), [facts](hardware/rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026).
 - **C50 is kept on its own merit** (Norman, 25 December: "ok, keep C50"). Reading and cut-off work without it. It keeps a short break of the USB contact from
   leaving an unattended unit dark; a hard short does not wait for it.
+- **R22 stays at 4.7 kΩ** (Norman, 25 December: "ok, keep 4.7k", after a comparison with 3.9 and 3.3 kΩ). A smaller value drives U15 harder but brings it nearer to its fast trip, which does not
+  latch. 3.9 kΩ on the same lands is the fallback if the first board does not switch off at all ([figures](hardware/rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026)). This does not accept an untested cut-off.
 - **The 2 A limit stays,** set by R42 alone. It works without the processor and is what a hard short needs. Firmware covers the range below it.
 - **Later revisions need another ID.** IO2 is taken as "low" with a current on it. A later board gets a fixed divider level near the top of IO2's range, about 2.5 to 3.3 V, one step per revision. Today's firmware
   reads that as unknown hardware and runs only the safe basics. Such a board reads its current on another ADC pin. A board with the same pins as 2.0 may stay "low" and add a small fixed offset.
-- **Not proven:** that U15 stays off until it is replugged after such a trip. TI's block diagram (figure 7-3) says so, table 7-3 lists an open ILM pin as "not latched". To be [tested on the first board](hardware/rev-2.0-bring-up.md#input-current-and-cut-off).
+- **Not proven:** that U15 stays off until it is replugged after such a trip. TI's documents support it for this variant ([sources](hardware/rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026)), but no test with a processor on this pin is published. To be [tested on the first board](hardware/rev-2.0-bring-up.md#input-current-and-cut-off), cold and warm, before unattended use.
   If it does not latch, the unit restarts and trips again, and firmware has to handle that.
 - **Not covered:** a short ahead of U15, at the USB socket. Any fault while the processor hangs or has no firmware for this. The firmware does not exist yet.
 - **Risk left:** firmware that drives IO2 low by mistake, or a short of IO2 to ground, raises U15's limit to 2.4 to 3.0 A. A missing R22 no longer makes the board read as revision 1.0: C49 holds IO2 low for the reading.
