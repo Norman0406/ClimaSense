@@ -12,6 +12,10 @@
 // A command is one flat JSON object (parse_flat_object): {"sensors":false}, {"qwiic":true}, {"radar":true},
 // {"display_refresh":true}, or several of them at once. A field left out leaves its rail as it is, and
 // {} only asks for the rails' state. One wrong field and nothing is done.
+//
+// Revision 2.0 also takes {"gas_silent":true}, the test of the gas sensor's supply cut-off
+// (sensors/gas_watch.h): the gas sensor counts as silent until {"gas_silent":false} or a restart.
+// The supply it switches off stays off (board/sensor_latch.h); no command brings it back.
 #pragma once
 
 #include <expected>
@@ -28,6 +32,7 @@ struct RailCommand {
     std::optional<bool> sensors;   // the sensor rail +3V3_SENS (SENS_EN)
     std::optional<bool> qwiic;     // the Qwiic rail +3V3_QWIIC (QWIIC_EN, revision 1.0)
     std::optional<bool> radar;     // the LD2412's 5 V (RADAR_EN, revision 2.0)
+    std::optional<bool> gas_silent;  // the gas sensor counts as silent (revision 2.0)
     bool display_refresh = false;  // a full refresh of the panel now
 };
 
@@ -43,6 +48,10 @@ struct RailFeatures {
     // refused below it; "radar":false always passes.
     bool radar_power = true;
     std::string_view source = {};
+    bool gas_latch = false;  // the gas sensor's supply cut-off (revision 2.0)
+    // Why the sensor rail is held off (board::to_string(SensorLatch)), empty if it is not:
+    // "sensors":true is refused then.
+    std::string_view sensor_latch = {};
 };
 
 // The command, or why it is refused: one error per wrong field, as in a configuration command's result.
@@ -53,8 +62,9 @@ std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::str
 // them (nullopt otherwise), and what the USB-C source offers on a board that reads it ("source":
 // "none", "default", "1.5A", "3.0A" or "unknown"; left out when empty). {"result":"applied","sensors":false,"qwiic":true} or
 // {"result":"applied","sensors":true,"radar":false,"source":"default","display_refresh":true}. A refused command is
-// answered with config_result_json("refused", {}, errors).
+// answered with config_result_json("refused", {}, errors). `sensor_latch` adds
+// "sensor_supply_latch":"gas_silent" while the sensor rail is held off.
 std::string rails_json(bool sensors_on, std::optional<bool> qwiic_on, std::optional<bool> radar_on,
-                       bool display_refresh, std::string_view source = {});
+                       bool display_refresh, std::string_view source = {}, std::string_view sensor_latch = {});
 
 }  // namespace settings

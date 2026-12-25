@@ -658,6 +658,19 @@ TEST(Payload, UsbDiagnosticsOmitAbsentPhasesAndInvalidVoltages)
     EXPECT_THAT(telemetry::state_json(s, meta), Not(HasSubstr("cc_startup")));
 }
 
+TEST(Payload, SensorSupplyHeldOffIsReported)
+{
+    const sensors::SensorSnapshot s;
+    telemetry::StateMeta meta{};
+    EXPECT_THAT(telemetry::diag_json(s, meta), Not(HasSubstr("sensor_supply_latch")));
+    meta.sensor_latch = "gas_silent";
+    EXPECT_THAT(telemetry::diag_json(s, meta), HasSubstr(R"("sensor_supply_latch":"gas_silent")"));
+    telemetry::BootInfo info;
+    EXPECT_THAT(telemetry::boot_json(info), Not(HasSubstr("sensor_supply_latch")));
+    info.sensor_latch = "gas_silent";
+    EXPECT_THAT(telemetry::boot_json(info), HasSubstr(R"("sensor_supply_latch":"gas_silent")"));
+}
+
 TEST(Payload, SystemStatsWithoutLoadOrTasks)
 {
     diagnostics::SystemStats sys;  // the first sample after start, or more tasks than the table holds

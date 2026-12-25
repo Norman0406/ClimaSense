@@ -139,7 +139,8 @@ bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display
                                     &g_system_stats,
                                     net::connection_losses(),
                                     telemetry::connection_losses(),
-                                    board::cc_diagnostics()};
+                                    board::cc_diagnostics(),
+                                    board::to_string(board::sensor_latch())};
     if (state_message) {
         const std::string json = telemetry::state_json(snapshot, meta);
         if (telemetry::publish_state(json)) {
@@ -187,6 +188,7 @@ std::string boot_report(const std::string &display_name)
         info.usb_source = board::to_string(board::source_current());
         info.power_mode = board::to_string(board::active_power());
         info.previous_cc_withdrawal = board::previous_cc_withdrawal();
+        info.sensor_latch = board::to_string(board::sensor_latch());
     }
     info.previous_log = diagnostics::previous_log();
     info.on_trial = ota::on_trial();
@@ -406,7 +408,8 @@ void publish_rail_result()
         board::pins().radar_en != board::kNoPin ? std::optional<bool>(board::radar_supply_on()) : std::nullopt;
     const std::string_view source =
         board::pins().cc_sense != board::kNoPin ? board::to_string(board::source_current()) : std::string_view{};
-    telemetry::publish_rails(settings::rails_json(sensors_on, qwiic_on, radar_on, g_pending_refresh, source));
+    telemetry::publish_rails(settings::rails_json(sensors_on, qwiic_on, radar_on, g_pending_refresh, source,
+                                                  board::to_string(board::sensor_latch())));
 }
 
 void handle_rails_request(const telemetry::RailsRequest &request, bool board_known)
@@ -426,7 +429,9 @@ void handle_rails_request(const telemetry::RailsRequest &request, bool board_kno
                                .radar = board::pins().radar_en != board::kNoPin,
                                .display = display::working(),
                                .radar_power = board::radar_power_allowed(),
-                               .source = board::to_string(board::source_current())});
+                               .source = board::to_string(board::source_current()),
+                               .gas_latch = board::revision() == board::Revision::R2_0,
+                               .sensor_latch = board::to_string(board::sensor_latch())});
     if (!command) {
         const settings::ConfigError &first = command.error().front();
         ESP_LOGW(kTag, "rail command over MQTT refused: %s %s", first.field.c_str(), first.message.c_str());
@@ -456,6 +461,9 @@ void handle_rails_request(const telemetry::RailsRequest &request, bool board_kno
     }
     if (command->sensors) {
         sensors::set_sensor_rail(*command->sensors);  // the sensor task switches it within a second
+    }
+    if (command->gas_silent) {
+        sensors::test_gas_silent(*command->gas_silent);
     }
     if (command->display_refresh) {
         display::refresh_full();
@@ -685,7 +693,8 @@ extern "C" void app_main()
     } else if (err != ESP_ERR_NOT_SUPPORTED) {
         ESP_LOGE(kTag, "display not started: %s", esp_err_to_name(err));
     }
-    if (board::pins().cc_sense != board::kNoPin) {
+    // Held off after a fault: the sensor task then only reports it (board/sensor_latch.h).
+    if (board::pins().cc_sense != board::kNoPin && board::sensor_latch() == board::SensorLatch::None) {
         ESP_ERROR_CHECK(board::set_sensor_rail(true));
         vTaskDelay(pdMS_TO_TICKS(1000));  // SCD41 power-up before Wi-Fi startup
     }

@@ -35,6 +35,9 @@ SensorSnapshot take_snapshot();
 void set_sensor_rail(bool on);
 // True after the sensor task has applied the request and the GPIO agrees.
 bool sensor_rail_applied(bool actual);
+// Test of the gas sensor's supply cut-off (sensors/gas_watch.h, revision 2.0): while on, the gas
+// sensor counts as silent. Not stored, but the cut-off it causes is. Thread-safe.
+void test_gas_silent(bool on);
 // Latched when the sensor task can no longer perform rail commands safely.
 bool rail_fault();
 

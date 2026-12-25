@@ -107,6 +107,7 @@ struct StateMeta {
     uint32_t wifi_disconnects = 0;
     uint32_t mqtt_disconnects = 0;
     board::CcDiagnostics cc{};
+    std::string_view sensor_latch{};  // why the sensor supply is held off (board/sensor_latch.h); left out if empty
 };
 
 // The fields of the state message besides id, name and time, in its order: the room's values.
@@ -169,6 +170,7 @@ struct BootInfo {
     std::string_view usb_source{};
     std::string_view power_mode{};
     std::string_view previous_cc_withdrawal{};
+    std::string_view sensor_latch{};  // why the sensor supply is held off (board/sensor_latch.h); left out if empty
 };
 
 // The boot report: published once per start (QoS 1, retained), on <base>/<id>/boot. Register

@@ -132,6 +132,7 @@ PageModel base_model()
                    "dedicated 5 V / 2 A USB-A charger.";
     }
     m.pressure_sensor = g_context.pressure_sensor;
+    m.sensor_latch = board::explain(board::sensor_latch());
     m.mqtt_password_stored = !g_context.mqtt.password.empty();
     m.password_stored = !g_context.net.password.empty();
     m.networks = g_networks;
@@ -223,6 +224,18 @@ esp_err_t handle_save(httpd_req_t *req)
         m.notice = "The settings could not be stored (storage error). Please try again.";
         ESP_LOGE(kTag, "storing the settings failed");
         return send_page(req, render_settings_page(m));
+    }
+
+    // Last, so that a page with errors never releases the supply.
+    if (result.release_sensors && board::sensor_latch() != board::SensorLatch::None) {
+        if (const esp_err_t err = board::clear_sensor_latch(); err != ESP_OK) {
+            PageModel m = base_model();
+            m.notice = "The settings are saved, but the sensor supply could not be released (storage error). "
+                       "Please try again.";
+            ESP_LOGE(kTag, "releasing the sensor supply failed: %s", esp_err_to_name(err));
+            return send_page(req, render_settings_page(m));
+        }
+        ESP_LOGW(kTag, "sensor supply released in the setup page");
     }
 
     ESP_LOGI(kTag, "settings saved (network \"%s\")", result.net.ssid.c_str());

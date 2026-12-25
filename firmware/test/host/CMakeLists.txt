@@ -45,6 +45,7 @@ add_executable(host_tests
     test_single_shot.cpp
     test_sound.cpp
     test_source_current.cpp
+    test_supply_cutoff.cpp
     test_status_pattern.cpp
     test_system_stats.cpp
     test_telemetry.cpp

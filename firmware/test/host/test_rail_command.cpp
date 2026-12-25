@@ -134,6 +134,35 @@ TEST(RailCommand, Answer)
               R"({"result":"refused","errors":[{"field":"radar","message":"must be true or false"}]})");
 }
 
+TEST(RailCommand, GasSilentTestOnlyWhereTheCutOffExists)
+{
+    RailFeatures board = kRev2;
+    board.gas_latch = true;
+    const auto on = parse_rail_command(R"({"gas_silent":true})", board);
+    ASSERT_TRUE(on);
+    EXPECT_EQ(on->gas_silent, true);
+    EXPECT_FALSE(on->sensors);
+    EXPECT_EQ(parse_rail_command(R"({"gas_silent":false})", board)->gas_silent, false);
+    EXPECT_FALSE(parse_rail_command("{}", board)->gas_silent);
+    EXPECT_FALSE(parse_rail_command(R"({"gas_silent":1})", board));
+    const auto rev1 = parse_rail_command(R"({"gas_silent":true})", kRev1);
+    ASSERT_FALSE(rev1);
+    EXPECT_EQ(rev1.error()[0].message, "this board has no supply cut-off for the gas sensor");
+}
+
+TEST(RailCommand, NoCommandBringsBackASupplyThatIsHeldOff)
+{
+    RailFeatures board = kRev2;
+    board.sensor_latch = "gas_silent";
+    const auto on = parse_rail_command(R"({"sensors":true})", board);
+    ASSERT_FALSE(on);
+    EXPECT_EQ(on.error()[0].field, "sensors");
+    EXPECT_TRUE(parse_rail_command(R"({"sensors":false})", board));
+    EXPECT_TRUE(parse_rail_command("{}", board));
+    EXPECT_EQ(settings::rails_json(false, std::nullopt, false, false, "3.0A", "gas_silent"),
+              R"({"result":"applied","sensors":false,"radar":false,"source":"3.0A","sensor_supply_latch":"gas_silent"})");
+}
+
 TEST(RailCommand, RadarOnlyWhenTheSourceOffersEnough)  // board/source_current.h
 {
     RailFeatures weak = kRev2;

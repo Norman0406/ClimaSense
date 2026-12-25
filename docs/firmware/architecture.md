@@ -235,6 +235,15 @@ With nominal parts (5.25 ms instead of 6.72 ms) it is 47 ms at most. There a pol
 
 Before activation, a failed attempt leaves sensing free to start. Retry no earlier than 60 seconds after both the failure and entry into the application loop. Changed screens replace the pending picture and manual requests remain queued. Neither shortens the wait. Three consecutive failures park the display until reset.
 
+**Silent gas sensor** (2026-12-25, revision 2.0 only; decision "Rev 2.0 heat from supply faults on 22 December 2026"). A hard short behind R14 heats it with 1.4 to 2.3 W, and U3 restarts after each thermal cut-out, so only the firmware can end it.
+
+- `GasWatch` (`sensors/gas_watch.h`) is fed once a tick, after the measurements: answered means a reading in this tick or an acknowledged address. A bus that hangs or does not open is silence, since a shorted supply can pull both lines down through the sensor's protection diodes. A sensor that acknowledges but sends bad data is left to the ordinary recovery, which alone would never end: it cycles the rail every few hours for good.
+- The supply goes off first (microphone clocks, bus, enable; if one of these steps fails, through the registers as at the heater deadline). Then the reason is written to NVS (`supply/sensors`, `board/sensor_latch.h`), apart from the settings. A failed write is repeated every ten minutes. `board::set_sensor_rail(true)` refuses as long as the reason stands, `init()` reads it before anything can switch the rail on, and a record that cannot be read counts as a reason.
+- Only the portal's checkbox clears it. An action, not a setting, so it has no MQTT field.
+- A silent gas sensor during its conditioning still trips the heater deadline first. That cut lasts until the next restart, after which the watch finds the sensor silent and latches.
+
+**Crashes** (finding F266). The timer that cuts the gas heater does not run in the panic handler, and writing the dump takes seconds. The linker routes ESP-IDF's `esp_panic_handler` through `__wrap_esp_panic_handler` (`board.cpp`), which first cuts the switched supplies through the registers. Pad holds keep them off until `board::init()`. This holds for exceptions, aborts and both watchdogs, on revision 1.0 too, where every start already keeps the rail off for a second. A crash before `board::init()` has read the revision leaves the pins alone.
+
 Until 18 December an uncertain panel shutdown also blocked the optional enables, kept the other loads off at startup and shed the sensor and radar rails during operation. That was removed with the return to the maker's display circuit: a display fault now stops the display only (see "Uncertain panel shutdown" under "Display").
 
 The gas heater deadline latches a forced cutoff before GPIO isolation. The sensor bus rejects new transfers, the sensor task reports failure and parks, and the microphone task discards an interrupted read, disables I²S and cannot restart. A sleeping microphone already has its clocks off and checks the latch before retrying. No task acknowledgement delays the cutoff. A normal rail cycle still uses the reversible stop handshake.

@@ -12,3 +12,5 @@ idf_component_register(
     REQUIRES esp_driver_gpio
     PRIV_REQUIRES nvs_flash esp_driver_usb_serial_jtag esp_adc esp_driver_ledc esp_timer freertos
 )
+# Loads off before the core dump is written (__wrap_esp_panic_handler in board.cpp).
+target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=esp_panic_handler")

@@ -7,6 +7,7 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include "board/sensor_latch.h"
 #include "net/networks.h"
 #include "portal/dns_answer.h"
 #include "portal/form.h"
@@ -902,6 +903,21 @@ TEST(SettingsPage, EmptyRadarConnectorRequiresExplicitConfirmation)
     EXPECT_TRUE(portal::apply_form("device_form=1", current_net(), confirmed.device).device.no_radar);
     EXPECT_FALSE(portal::apply_form("charger_form=1", current_net(), confirmed.device).device.no_radar);
     EXPECT_FALSE(portal::apply_form("charger_form=1&no_radar=0", current_net(), device).device.no_radar);
+}
+
+TEST(SettingsPage, SensorSupplyIsReleasedOnlyByItsOwnTick)
+{
+    portal::PageModel m;
+    EXPECT_THAT(portal::render_settings_page(m), Not(HasSubstr("sens_release")));
+    m.sensor_latch = board::explain(board::SensorLatch::GasSilent);
+    const std::string page = portal::render_settings_page(m);
+    EXPECT_THAT(page, HasSubstr("name=\"sens_release\""));
+    EXPECT_THAT(page, HasSubstr("the gas sensor stopped answering"));
+    EXPECT_THAT(page, Not(HasSubstr("name=\"sens_release\" value=\"1\" checked")));
+
+    EXPECT_FALSE(portal::apply_form("device_form=1&led=1", current_net(), {}).release_sensors);
+    EXPECT_FALSE(portal::apply_form("sens_release=0", current_net(), {}).release_sensors);
+    EXPECT_TRUE(portal::apply_form("sens_release=1", current_net(), {}).release_sensors);
 }
 
 TEST(SettingsPage, RadarCheckboxOnlyOnABoardWithTheRadarSwitch)

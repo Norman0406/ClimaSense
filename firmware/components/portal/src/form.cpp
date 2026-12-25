@@ -154,7 +154,7 @@ FormResult apply_form(std::string_view body, const net::NetSettings &current_net
                       const telemetry::MqttSettings &current_mqtt,
                       const sensors::SensorSettings &current_sensors)
 {
-    FormResult r{current_net, current_device, current_mqtt, current_sensors, {}, false, {}};
+    FormResult r{current_net, current_device, current_mqtt, current_sensors, {}, false, {}, false};
 
     take_network(body, r);
     take(body, field::kName, r.device.name, r.errors);
@@ -168,6 +168,7 @@ FormResult apply_form(std::string_view body, const net::NetSettings &current_net
         r.device.no_radar = empty.status == FieldStatus::Present && empty.value == "1";
         r.device.dedicated_usb_a = form_value(body, field::kDedicatedUsbA).status == FieldStatus::Present;
     }
+    r.release_sensors = form_value(body, field::kReleaseSensors).value == "1";
     FormValue refresh = form_value(body, field::kDisplayRefresh);
     if (refresh.status == FieldStatus::Malformed) {
         r.errors.push_back({field::kDisplayRefresh, "could not be read; please enter it again"});

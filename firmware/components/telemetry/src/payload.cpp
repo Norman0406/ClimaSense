@@ -433,6 +433,9 @@ std::string diag_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     if (meta.cc.longest_gap_ms > 0) {
         add_number(out, "cc_longest_gap_ms", std::to_string(meta.cc.longest_gap_ms));
     }
+    if (!meta.sensor_latch.empty()) {
+        add_string(out, "sensor_supply_latch", meta.sensor_latch);
+    }
     if (meta.system != nullptr) {
         const diagnostics::SystemStats &sys = *meta.system;
         add_number(out, "heap_free_bytes", std::to_string(sys.heap_free_bytes));
@@ -537,6 +540,9 @@ std::string boot_json(const BootInfo &info)
         if (!info.previous_cc_withdrawal.empty()) {
             add_string(out, "previous_cc_withdrawal", info.previous_cc_withdrawal);
         }
+    }
+    if (!info.sensor_latch.empty()) {
+        add_string(out, "sensor_supply_latch", info.sensor_latch);
     }
     if (info.on_trial) {
         out += ",\"on_trial\":true";

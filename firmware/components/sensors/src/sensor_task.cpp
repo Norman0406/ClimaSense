@@ -29,6 +29,7 @@
 #include "sensors/devices.h"
 #include "sensors/esp_i2c_bus.h"
 #include "sensors/gas_index.h"
+#include "sensors/gas_watch.h"
 #include "sensors/light_schedule.h"
 #include "sensors/microphone.h"
 #include "sensors/recovery.h"
@@ -100,6 +101,7 @@ constexpr uint32_t kRailOffMs = 1000;
 // The sensor rail as set_sensor_rail() wants it: off only for measuring its current.
 RailRequest g_rail;
 std::atomic<bool> g_rail_fault{false};
+std::atomic<bool> g_gas_silent_test{false};  // test_gas_silent()
 bool g_mic_start_attempted = false;  // sensor task only
 
 // The VOC algorithm's learned state (sensors/voc_baseline.h), in RTC memory, which keeps it
@@ -912,10 +914,11 @@ void init_sensors(Bus &b)
     }
 }
 
-// Leave the actual rail state alone if a transition failed. Do not retry it blindly.
-[[noreturn]] void stop_sensing(const char *reason)
+GasWatch g_gas_watch;  // fed on revision 2.0 only, so never silent() elsewhere
+
+// Every sensor of the board "failed", for the status LED and the messages.
+void report_all_failed()
 {
-    g_rail_fault = true;
     g_working = false;
     SensorStatus failed{SensorState::Failed, SensorState::Failed, SensorState::Failed,
                         SensorState::Failed, std::nullopt, std::nullopt};
@@ -926,6 +929,17 @@ void init_sensors(Bus &b)
         failed.ics43434 = SensorState::Failed;
     }
     g_status = pack(failed);
+}
+
+// Leave the actual rail state alone if a transition failed. Do not retry it blindly. Only next to a
+// silent gas sensor, whose supply may be shorted, the rail must not stay on.
+[[noreturn]] void stop_sensing(const char *reason)
+{
+    if (g_gas_watch.silent()) {
+        trip_heater_cutoff();
+    }
+    g_rail_fault = true;
+    report_all_failed();
     ESP_LOGE(kTag, "%s, sensing suspended until reset", reason);
     for (;;) {
         esp_task_wdt_reset();
@@ -1126,6 +1140,57 @@ void retry_missing_gas(Bus &b)
     b.conditioning = {};
 }
 
+// Whether the gas sensor is there this second: it gave a reading, or acknowledges its address (it is
+// idle again at the end of the tick). A bus that cannot be opened or hangs counts as silence: a
+// shorted supply can pull both lines down through the sensor. Also asked with the sensor switched off
+// in the settings: its supply is on all the same.
+bool gas_sensor_answers(Bus &b)
+{
+    if (g_gas_silent_test || !b.bus.is_open()) {
+        return false;
+    }
+    if (g_settings.sgp41 && b.sgp41_health.state() == SensorState::Ok && b.sgp41_health.failures() == 0) {
+        return true;
+    }
+    return b.bus.probe(kSgp41.address).has_value();
+}
+
+// The sensor supply is off for good: report it, keep the chip's own temperature and answer rail
+// commands with "off". The app and with it MQTT, the portal and updates run on.
+[[noreturn]] void stay_off(board::SensorLatch why, bool stored)
+{
+    constexpr uint32_t kStoreAgainTicks = 600;
+    for (uint32_t tick = 1;; ++tick) {
+        report_all_failed();
+        g_rail.request(false);
+        g_rail.complete(false);
+        esp_task_wdt_reset();
+        vTaskDelay(kTick);
+        if (const auto chip_mc = g_chip_temperature.read()) {
+            std::lock_guard<std::mutex> lock(g_snapshot_lock);
+            g_snapshot.add_chip_temperature(*chip_mc);
+        }
+        if (!stored && tick % kStoreAgainTicks == 0) {
+            stored = board::latch_sensor_rail(why) == ESP_OK;
+        }
+    }
+}
+
+// Supply off first, then the record: a write takes milliseconds, and it may fail.
+[[noreturn]] void latch_off(Bus &b, board::SensorLatch why)
+{
+    const bool clean = mic::before_rail_off() && b.bus.close() == ESP_OK && board::set_sensor_rail(false) == ESP_OK;
+    if (!clean) {
+        trip_heater_cutoff();  // straight through the registers; takes the radar with it
+    } else if (g_cutoff) {
+        esp_timer_stop(g_cutoff);
+    }
+    const esp_err_t err = board::latch_sensor_rail(why);
+    ESP_LOGE(kTag, "sensor supply switched off (%s) and kept off%s. Check the board, then release it in the setup portal",
+             board::to_string(why).data(), err == ESP_OK ? "" : " until the next start only, storage failed");
+    stay_off(why, err == ESP_OK);
+}
+
 // One tick's measurements. True if the gas sensor returned a checked measurement.
 bool measure(Bus &b, uint32_t tick)
 {
@@ -1223,6 +1288,10 @@ void task(void *)
 {
     // Watched by the task watchdog: a tick that hangs for 20 s restarts the device (core dump).
     ESP_ERROR_CHECK(esp_task_wdt_add(nullptr));
+    if (const auto latch = board::sensor_latch(); latch != board::SensorLatch::None) {
+        g_chip_temperature.start();
+        stay_off(latch, true);
+    }
     wait_for_power_up();
     const std::string_view scd41_mode = scd41_mode_name(g_settings.scd41);
     ESP_LOGI(kTag, "settings: SHT45 %s, SCD41 %.*s (a value every %" PRIu32 " s), SGP41 %s, BMP58x %s",
@@ -1283,6 +1352,7 @@ void task(void *)
             if (wanted) {
                 ESP_LOGI(kTag, "sensor rail on again (measuring command); setting the sensors up");
                 switch_rail_on(g_bus);
+                g_gas_watch.cycled();
             } else {
                 ESP_LOGI(kTag, "sensor rail off (measuring command); sensors paused until it is on again");
                 switch_rail_off(g_bus);
@@ -1323,8 +1393,23 @@ void task(void *)
         const bool stuck = g_bus.any_stuck();
         g_working = !stuck && !g_bus.any_missing();
         g_status = pack(g_bus.status());
+        if (board::revision() == board::Revision::R2_0) {
+            const auto action = g_gas_watch.feed(gas_sensor_answers(g_bus), uptime_s());
+            if (action == GasWatch::Action::Latch) {
+                latch_off(g_bus, board::SensorLatch::GasSilent);
+            }
+            if (action == GasWatch::Action::Cycle) {
+                ESP_LOGW(kTag, "gas sensor silent for %" PRIu32 " s; switching the sensor rail off and on once",
+                         GasWatch::kSilentReadings);
+                rail_on = cycle_rail(g_bus);
+                g_gas_watch.cycled();
+                last_wake = xTaskGetTickCount();
+                continue;
+            }
+        }
         if (g_recovery.due(uptime_s(), stuck, g_bus.all_working())) {
             rail_on = recover(g_bus, g_recovery);
+            g_gas_watch.cycled();
             last_wake = xTaskGetTickCount();  // no burst of ticks to catch up afterwards
         }
     }
@@ -1335,6 +1420,12 @@ void task(void *)
 bool working() { return g_working && !board::sensor_cutoff_requested(); }
 
 void set_sensor_rail(bool on) { g_rail.request(on); }
+
+void test_gas_silent(bool on)
+{
+    g_gas_silent_test = on;
+    ESP_LOGW(kTag, "test: the gas sensor %s", on ? "counts as silent" : "counts as it answers again");
+}
 
 bool sensor_rail_applied(bool actual) { return g_rail.applied(actual); }
 

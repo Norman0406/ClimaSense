@@ -38,6 +38,8 @@ inline constexpr std::string_view kDisplayRefresh = "disp_refresh";
 inline constexpr std::string_view kNoRadar = "no_radar";
 inline constexpr std::string_view kDedicatedUsbA = "dedicated_usb_a";   // checkbox
 inline constexpr std::string_view kChargerSection = "charger_form";
+// Only on the page while the sensor supply is held off (board/sensor_latch.h): "1" releases it.
+inline constexpr std::string_view kReleaseSensors = "sens_release";
 inline constexpr std::string_view kCountry = "country";
 inline constexpr std::string_view kSntpServer = "sntp";
 inline constexpr std::string_view kTimezone = "tz";
@@ -110,6 +112,7 @@ struct FormResult {
     // so a page with errors shows that choice again.
     bool other_network = false;
     std::string other_ssid;
+    bool release_sensors = false;  // field::kReleaseSensors: not a setting, done once on saving
     bool ok() const { return errors.empty(); }
 };
 

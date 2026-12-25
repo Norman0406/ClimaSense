@@ -8,6 +8,7 @@
 #include "board/pins.h"
 #include "board/revision.h"
 #include "board/cc_diagnostics.h"
+#include "board/sensor_latch.h"
 
 namespace board {
 
@@ -43,6 +44,14 @@ bool sensor_cutoff_requested();
 // ESP32-C6 timer interrupt. No driver calls or locks while flash may be unavailable.
 void heater_cutoff_isr(void *);
 bool sensor_rail_on();
+// Why the sensor rail is kept off across restarts (board/sensor_latch.h; revision 2.0 only, None
+// elsewhere), read by init(). While it is set, set_sensor_rail(true) is refused.
+SensorLatch sensor_latch();
+// Records the reason, in RAM at once and then in flash. Switch the rail off first. An error means
+// that the flash copy is missing: the rail stays off only until the next start.
+esp_err_t latch_sensor_rail(SensorLatch why);
+// The way back, for the setup portal only. Takes effect at the next start.
+esp_err_t clear_sensor_latch();
 // When the sensor rail was last switched on, in esp_timer microseconds since boot: the sensors'
 // start-up time counts from there. Revision 2.0's rail is off until the app switches it on (R21);
 // on 1.0 R5 starts it high, then init() cycles it to clear interrupted conditioning.

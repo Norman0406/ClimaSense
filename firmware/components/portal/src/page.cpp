@@ -402,6 +402,18 @@ std::string render_settings_page(const PageModel &m)
     }
     out += "</section>";
 
+    // --- Sensor supply: only while it is held off (board/sensor_latch.h) ---
+    if (!m.sensor_latch.empty()) {
+        section(out, "Sensor supply",
+                "Switched off because " + html_escape(m.sensor_latch) +
+                    ". All sensors stay off, also after a restart or without power. A short circuit on the board can "
+                    "be the cause: unplug the unit and check it for heat marks and smell before switching on again.");
+        checkbox(out, field::kReleaseSensors, false,
+                 "Checked, switch the sensor supply on again <span class=\"hint\">(stay with the unit for the first "
+                 "hour)</span>");
+        out += "</section>";
+    }
+
     // --- Display: only on a board that has one ---
     if (m.display) {
         section(out, "Display",

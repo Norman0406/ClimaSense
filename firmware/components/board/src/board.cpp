@@ -40,6 +40,7 @@ constexpr uint32_t kIdSettleUs = 100;
 Revision g_revision = Revision::Unknown;
 const PinMap *g_pins = &kPinsUnknown;
 std::atomic<bool> g_sensor_rail_on{false};
+std::atomic<SensorLatch> g_sensor_latch{SensorLatch::None};
 // Keep interrupt-side publication to a single native store. GPIO holds
 // protect against work already in flight when the interrupt arrives.
 uint32_t g_heater_trip = 0;
@@ -272,6 +273,38 @@ esp_err_t read_id(bool pull_up, bool &high)
     return ESP_OK;
 }
 
+// What the firmware remembers about its supplies across power cuts, apart from the settings.
+constexpr const char *kSupplyNamespace = "supply";
+constexpr const char *kSensorLatchKey = "sensors";
+
+void load_sensor_latch()
+{
+    nvs_handle_t handle{};
+    uint8_t stored = 0;
+    esp_err_t err = nvs_open(kSupplyNamespace, NVS_READWRITE, &handle);
+    if (err == ESP_OK) {
+        err = nvs_get_u8(handle, kSensorLatchKey, &stored);
+        nvs_close(handle);
+    }
+    g_sensor_latch = decode_sensor_latch(err == ESP_OK || err == ESP_ERR_NVS_NOT_FOUND, stored);
+    if (const auto latch = g_sensor_latch.load(); latch != SensorLatch::None) {
+        ESP_LOGE(kTag, "sensor supply kept off: %s. Check the board, then release it in the setup portal",
+                 to_string(latch).data());
+    }
+}
+
+esp_err_t store_sensor_latch(SensorLatch latch)
+{
+    nvs_handle_t handle{};
+    ESP_RETURN_ON_ERROR(nvs_open(kSupplyNamespace, NVS_READWRITE, &handle), kTag, "supply record");
+    esp_err_t err = nvs_set_u8(handle, kSensorLatchKey, static_cast<uint8_t>(latch));
+    if (err == ESP_OK) {
+        err = nvs_commit(handle);
+    }
+    nvs_close(handle);
+    return err;
+}
+
 // Reads the board ID (board/revision.h). The pin is left with the pull-down: no current through
 // R22 on revision 2.0, a defined level on revision 1.0, where nothing else is on IO2.
 esp_err_t detect(Revision &revision)
@@ -336,6 +369,7 @@ esp_err_t init()
                  g_pins->radar_tx, g_pins->radar_rx);
         ESP_LOGI(kTag, "microphone: SCK IO%d and WS IO%d held low, SD IO%d an input", g_pins->mic_sck,
                  g_pins->mic_ws, g_pins->mic_sd);
+        load_sensor_latch();
         start_source_watch();
         return ESP_OK;
     }
@@ -446,6 +480,18 @@ void IRAM_ATTR heater_cutoff_isr(void *)
     REG_SET_BIT(LP_AON_GPIO_HOLD0_REG, signals | enables);
 }
 
+// Every crash (exception, abort, task or interrupt watchdog) ends in ESP-IDF's esp_panic_handler,
+// which then writes the core dump for some seconds. The gas sensor's heater must not stay on that
+// long, and the timer that would cut it no longer runs. The linker sends the call here
+// (--wrap in this component's CMakeLists.txt). Interrupts are off and the flash may be unusable:
+// only the register path above. The pads stay latched through the reset until init().
+extern "C" void __real_esp_panic_handler(void *info);
+extern "C" void IRAM_ATTR __wrap_esp_panic_handler(void *info)
+{
+    heater_cutoff_isr(nullptr);
+    __real_esp_panic_handler(info);
+}
+
 bool sensor_cutoff_requested() { return heater_tripped(); }
 
 bool inhibit_sensor_rail()
@@ -471,6 +517,9 @@ esp_err_t set_sensor_rail(bool on)
     if (g_pins->sens_en == kNoPin) {
         return ESP_ERR_NOT_SUPPORTED;
     }
+    if (on && g_sensor_latch.load() != SensorLatch::None) {
+        return ESP_ERR_INVALID_STATE;
+    }
     if (on && g_pins->cc_sense != kNoPin && !load_power_allowed()) {
         return ESP_ERR_INVALID_STATE;
     }
@@ -483,6 +532,23 @@ esp_err_t set_sensor_rail(bool on)
 }
 
 bool sensor_rail_on() { return !heater_tripped() && g_sensor_rail_on; }
+
+SensorLatch sensor_latch() { return g_sensor_latch.load(); }
+
+esp_err_t latch_sensor_rail(SensorLatch why)
+{
+    if (g_revision != Revision::R2_0) {
+        return ESP_ERR_NOT_SUPPORTED;
+    }
+    g_sensor_latch = why;
+    return store_sensor_latch(why);
+}
+
+// The copy in RAM stays: the sensors are set up again by the restart that follows.
+esp_err_t clear_sensor_latch()
+{
+    return g_revision == Revision::R2_0 ? store_sensor_latch(SensorLatch::None) : ESP_ERR_NOT_SUPPORTED;
+}
 
 int64_t sensor_rail_on_since_us() { return g_sensor_rail_on_since_us; }
 

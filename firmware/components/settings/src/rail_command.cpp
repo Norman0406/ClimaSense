@@ -31,8 +31,17 @@ std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::str
             } else if (const auto on = boolean(m); on && m.key == "radar" && *on && !features.radar_power) {
                 errors.push_back({m.key, "the USB-C source offers " + std::string(features.source) +
                                              "; radar requires no_radar off and 3 A USB-C or a dedicated USB-A charger"});
+            } else if (on && m.key == "sensors" && *on && !features.sensor_latch.empty()) {
+                errors.push_back({m.key, "the supply is held off (" + std::string(features.sensor_latch) +
+                                             "); check the board, then release it in the setup portal"});
             } else if (on) {
                 (m.key == "sensors" ? command.sensors : m.key == "qwiic" ? command.qwiic : command.radar) = *on;
+            }
+        } else if (m.key == "gas_silent") {
+            if (!features.gas_latch) {
+                errors.push_back({m.key, "this board has no supply cut-off for the gas sensor"});
+            } else {
+                command.gas_silent = boolean(m);
             }
         } else if (m.key == "display_refresh") {
             if (!features.display) {
@@ -41,7 +50,7 @@ std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::str
                 command.display_refresh = *on;
             }
         } else {
-            errors.push_back({m.key, "is not a rail command (sensors, qwiic, radar, display_refresh)"});
+            errors.push_back({m.key, "is not a rail command (sensors, qwiic, radar, gas_silent, display_refresh)"});
         }
     }
     if (!errors.empty()) {
@@ -51,7 +60,7 @@ std::expected<RailCommand, std::vector<ConfigError>> parse_rail_command(std::str
 }
 
 std::string rails_json(bool sensors_on, std::optional<bool> qwiic_on, std::optional<bool> radar_on,
-                       bool display_refresh, std::string_view source)
+                       bool display_refresh, std::string_view source, std::string_view sensor_latch)
 {
     std::string out = "{\"result\":\"applied\",\"sensors\":";
     out += sensors_on ? "true" : "false";
@@ -66,6 +75,11 @@ std::string rails_json(bool sensors_on, std::optional<bool> qwiic_on, std::optio
     if (!source.empty()) {
         out += ",\"source\":\"";
         out += source;
+        out += "\"";
+    }
+    if (!sensor_latch.empty()) {
+        out += ",\"sensor_supply_latch\":\"";
+        out += sensor_latch;
         out += "\"";
     }
     if (display_refresh) {
