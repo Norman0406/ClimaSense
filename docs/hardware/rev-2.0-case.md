@@ -157,7 +157,7 @@ The script's tables follow the board of 2026-12-07 (commit `3955173`): FH1 at 15
 - **Light path to U12:** 4.6 mm (y) by about 4 mm (x), 6.4 mm tall, free of parts and bare copper: room for a light guide up to 3.4 mm across or the placement study's wedge. **The wedge drawn 2026-12-08** ("Light sensor" above).
 - **Microphone funnel:** the port lies in the bottom wall's vent column at x 88.8 (112.8 since the radar); a corridor 2.0 mm wide free of any copper runs from the port to y 32.7, 4.0 mm free of bare copper to the edge (corrected 2026-12-12: on today's board the corridor is not free of copper, with a ground via at 112.8 / 32.1 and tracks on both layers, the I²S lines on the back at y 32.4 to 33.2; the widest copper-free path on the back is 1.36 mm, which matters only for a flat seal of the channel); the path is about 7 mm (quarter wave about 12 kHz). **Drawn 2026-12-08** ("Microphone" above).
 - **FH1:** no metal screw head from the back: three of the lines to the island pass 1.4 mm from it under mask.
-- **Partition fins** 0.6 mm (0.8 leaves no air in the worst case), and the rails' stubs: JLCPCB's mouse bites reach into the edge.
+- **Partition fins** 0.6 mm (0.8 leaves no air in the worst case), and the rails' stubs: the order notes ask for the holes on the outline. File flush what stands out; the case leaves 0.3 mm.
 - **SCD41 under the grille:** 6.3 ± 0.5 mm under a 7.0 mm grille leaves 0.15 mm in the worst case; a front 7.8 mm above the board if the real part is tall.
 - **USB-C:** the shell ends 0.40 ± 0.10 mm past the board edge; the largest USB-C grip fits the 13.0 × 7.2 mm opening with 0.33 mm each side.
 

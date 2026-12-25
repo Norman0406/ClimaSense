@@ -61,7 +61,8 @@ It is one of the conditions of first-power clearance in step 3 of bring-up.
 Use the actual meter manual. [Fluke's resistance guidance](https://media.fluke.com/e76c91b6-f364-48ea-9c09-b10800bed531_original%20file.pdf#page=28)
 illustrates lead resistance and discharge precautions. It does not qualify your meter.
 
-For each Setup and F3 inspection row, use the two status columns and identify
+For each Setup and F3 inspection row, and for P4a and P6c where they are done
+by eye, use the two status columns and identify
 each board's supporting record in Notes. Leave resistance fields blank for
 inspection-only rows. Keep uncertain or inaccessible contacts unresolved.
 
