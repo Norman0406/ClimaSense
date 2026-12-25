@@ -2581,9 +2581,11 @@ LANDS = {
     # 1.00 x 0.50 x 0.50 mm, each +-0.05, as C1525 and as the 25 V parts before them
     "C307331": (0.48, 0.465, 0.53, 0.55), "C15195": (0.48, 0.465, 0.53, 0.55),
     # C50 (2026-12-25), Fenghua 0402B102K500NT, size code CA, 1.00 x 0.50 mm, each +-0.05. Its general MLCC
-    # specification, "Recommended reflow pad size": gap A 0.30-0.50, land length B 0.35-0.45, width C 0.40-0.60;
-    # the middle of each: 0.40 x 0.50, gap 0.40.
-    "C1523": (0.48, 0.40, 0.40, 0.50),
+    # specification, "Recommended reflow pad size": gap A 0.30-0.50, land length B 0.35-0.45, width C 0.40-0.60.
+    # 0.45 x 0.55, gap 0.50, 1.40 over all: inside all three, and 0.20 mm of land beyond the part like the board's
+    # other 0402 parts (Norman, the same day, "this should be fixable"). The middle of the ranges, 0.40 x 0.50 with
+    # gap 0.40, left 0.10 mm; JLCPCB's assembly terms (2.1) want no "high density" lands (IPC-7351B).
+    "C1523": (0.48, 0.475, 0.45, 0.55),
     "C15849": (0.775, 0.72, 0.76, 0.85), "C913904": (0.775, 0.72, 0.76, 0.85),                # 1608 +-0.10
     "C96446": (0.775, 0.755, 0.79, 1.00),                                                     # 1608 +-0.20 (C3)
     "C377773": (0.95, 0.905, 0.95, 1.35),  # Samsung 2012 +-0.15 like C98192
@@ -3099,9 +3101,9 @@ PREROUTED += (
     dict(net="IN_LIM", pads=("U15.9","R42.1","R22.2"), tracks=(
         (0.2, ((42.65,24.425),(43.0,24.425),(43.2,24.225),(45.6,24.225),(46.0,23.825),(47.05,23.825))),)),
     dict(net="IN_TIMER", pads=("U15.10","C50.1"), tracks=(
-        (0.2, ((42.65,23.95),(42.93,23.95),(43.21,23.67),(43.85,23.67))),)),
+        (0.2, ((42.65,23.95),(42.93,23.95),(43.21,23.67),(43.775,23.67))),)),
     dict(net="GND", pads=("C50.2","R42.2"), vias=((45.3,22.6),), tracks=(
-        (0.2, ((44.65,23.67),(44.73,23.67),(45.3,23.1),(45.3,22.6))),
+        (0.2, ((44.725,23.67),(45.3,23.095),(45.3,22.6))),
         (0.2, ((45.3,22.6),(45.725,22.6),(46.0,22.875))),)),
     # INPUT_SENSE (2026-12-25): R22 to IO2, 56 mm with four vias. On the bottom between the 5 V parts and the
     # display's lines, on top under D6 across the display's EPD_DC line on the bottom, on the bottom again
