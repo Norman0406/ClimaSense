@@ -2501,7 +2501,8 @@ those below are the earlier board's.
 - **Socket load.** C42/C46 run parallel to the bottom edge, 0.88/0.91 from
   J1 shell lands. Support the socket area and avoid cable leverage. C45/C47
   now run parallel, both 1.825 from the edge (1.625 with 0.20 inward routing).
-  Keep the [28–57 no-tab span and supported cutting](ordering.md). Nearest
+  Keep the [no-tab span](ordering.md) (28–57, since 25 December 2026 26–57) and
+  supported cutting. Nearest
   permitted tab regions start about 7.64/4.23 away respectively before tolerances.
   Verify the actual panel. No snapping or scoring.
 - **Shared bend.** Each pair has parallel axes at 2.20 or 3.60 centre spacing.

@@ -51,8 +51,9 @@ def check_remarks(text):
         print(f"{name}: {len(m[1])} of {limit} characters")
         remarks[name] = m[1]
     green = {k: ",".join(f"{a}-{b}" for a, b in gaps(v)) for k, v in stretches(text).items()}
-    if f"top {green['top']}; bottom {green['bottom']}" not in remarks["PCB remark"]:
-        sys.exit(f"PCB remark: names other tab stretches than top {green['top']}; bottom {green['bottom']}")
+    want, pcb = f"top {green['top']}; bottom {green['bottom']}", remarks["PCB remark"]
+    if want not in pcb or re.search(r"\d+-\d+", pcb.replace(want, "")):
+        sys.exit(f"PCB remark: must name exactly these tab stretches: {want}")
 
 
 def layer(name, colour, folder):
@@ -81,8 +82,8 @@ def panel(art, red):
     s = ['<svg viewBox="-6 -25 139 84" width="182mm" xmlns="http://www.w3.org/2000/svg" font-family="Arial">',
          f'<rect x="0" y="-20" width="{W}" height="18" fill="#eee" stroke="#999" stroke-width=".2"/>',
          f'<rect x="0" y="{H + 2}" width="{W}" height="18" fill="#eee" stroke="#999" stroke-width=".2"/>',
-         label(W / 2, -14, "rail (yours): tooling holes and fiducials here only", 2.8),
-         label(W / 2, H + 16.5, "rail (yours): tooling holes and fiducials here only", 2.8),
+         label(W / 2, -14, "rail, yours: with your tooling holes and fiducials", 2.8),
+         label(W / 2, H + 16.5, "rail, yours: with your tooling holes and fiducials", 2.8),
          art]
     for edge, y in (("top", -1.0), ("bottom", H + 1.0)):
         ty = y - 2.0 if edge == "top" else y + 3.7
@@ -96,7 +97,7 @@ def panel(art, red):
                 s.append(label((a + b) / 2, ty + 3.2, "ONE TAB MUST BE HERE", 2.5, "#007030", weight="bold"))
     for x, y, t in ((13, 18, "U4"), (32.8, 30.5, "J1"), (28, 5.6, "SW2"), (36, 5.6, "SW1"), (66.2, 17.5, "J5"),
                     (88, 17.5, "J6 empty"), (109, 8.2, "U6"), (120.3, 12.8, "U7"), (107, 28.8, "U8"),
-                    (115.8, 30.2, "U11"), (29.2, 22.2, "U1"), (39.3, 18.3, "U2"), (45.2, 25.6, "U15"), (74.2, 29.4, "U3")):
+                    (115.8, 30.2, "U11"), (28.8, 21.8, "U1"), (39.8, 17.8, "U2"), (36.8, 25.7, "U15"), (69.7, 32.7, "U3")):
         s.append(f'<text x="{x}" y="{y}" font-size="2.6" font-weight="bold" fill="#0030a0" text-anchor="middle" '
                  f'stroke="#fff" stroke-width=".7" paint-order="stroke">{t}</text>')
     s.append(label(0, -21.5, "0 mm = end with the large module U4", 2.5, anchor="start"))
@@ -139,10 +140,11 @@ def html(art, red):
 SW1 and SW2 by up to 0.7 mm (top). Join the rails with routed slots and mouse-bite tabs. One board per panel; the rails may be as wide as you
 need for your smallest panel (70 × 70 mm).</li>
 <li><b>Tabs only in the <span class="green">green</span> stretches</b>, in mm from the U4 end: top {green["top"]}; bottom {green["bottom"]}.
-No tab in a <span class="red">red</span> stretch. <b>One tab must be at {MUST[0]}–{MUST[1]} mm of the bottom edge</b>: it holds the sensor end.</li>
+No tab in a <span class="red">red</span> stretch. <b>One tab must be at {MUST[0]}–{MUST[1]} mm of the bottom edge</b>: it holds the sensor end.
+The tracks near the edge there are intended: please do not move a tab out of the green stretches, ask us instead.</li>
 <li>Mouse-bite holes: on the board outline, no hole edge more than 0.40 mm inside the outline, at least 0.30 mm from any hole edge to copper
 (tracks run 0.7 mm inside the edges). Holes of 0.60 mm centred on the outline are fine. We cut the tabs and trim the stubs ourselves.</li>
-<li>Tooling holes and fiducials in the rails only, none on the board. The holes and milled slots inside the board are intentional.</li>
+<li>Please add tooling holes and fiducials to the rails, none on the board. The holes and milled slots inside the board are intentional.</li>
 <li><b>Solder mask openings exactly as in our Gerber files</b>, neither larger nor smaller. Keep the 0.15 mm dams at U2 and U15.
 Intentional: U8 has one opening of 2.30 × 2.30 mm over all ten pads (no mask under the part). The openings of J1, SW1, SW2, U4,
 the two anchors of J5, U1 pin 3 and U3 pin 2 are as large as the pads.</li>
