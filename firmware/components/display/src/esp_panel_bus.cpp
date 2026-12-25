@@ -72,6 +72,7 @@ esp_err_t EspPanelBus::open(const board::PinMap &pins)
     device.clock_speed_hz = kClockHz;
     device.spics_io_num = pins.epd_cs;
     device.queue_size = 1;
+    device.flags = SPI_DEVICE_3WIRE | SPI_DEVICE_HALFDUPLEX;  // the status byte comes back on MOSI
     ESP_RETURN_ON_ERROR(spi_bus_add_device(kHost, &device, &device_), kTag, "SPI device");
 
     // The lines have no series resistors (docs/hardware/rev-2.0.md): less drive, slower edges.
@@ -89,14 +90,15 @@ void EspPanelBus::reset()
     sleep_ms(10);
 }
 
-bool EspPanelBus::transmit(std::span<const uint8_t> bytes)
+bool EspPanelBus::transmit(std::span<const uint8_t> bytes, uint32_t flags)
 {
     spi_transaction_t transaction{};
     transaction.length = bytes.size() * 8;
     if (bytes.size() <= sizeof(transaction.tx_data)) {
-        transaction.flags = SPI_TRANS_USE_TXDATA;
+        transaction.flags = flags | SPI_TRANS_USE_TXDATA;
         std::memcpy(transaction.tx_data, bytes.data(), bytes.size());
     } else {
+        transaction.flags = flags;
         transaction.tx_buffer = bytes.data();
     }
     const esp_err_t err = spi_device_polling_transmit(device_, &transaction);
@@ -118,6 +120,32 @@ bool EspPanelBus::command(uint8_t command, std::span<const uint8_t> data)
     }
     gpio_set_level(gpio(dc_), 1);
     return transmit(data);
+}
+
+// SSD1680 Rev 1.4, figure 6-2: chip select stays low from the command to the end of the byte read.
+// For some microseconds between the two, both sides may drive the line; the pin's low drive
+// strength keeps that harmless.
+std::optional<uint8_t> EspPanelBus::read(uint8_t command)
+{
+    if (const esp_err_t err = spi_device_acquire_bus(device_, portMAX_DELAY); err != ESP_OK) {
+        ESP_LOGW(kTag, "SPI bus not acquired: %s", esp_err_to_name(err));
+        return std::nullopt;
+    }
+    std::optional<uint8_t> value;
+    gpio_set_level(gpio(dc_), 0);
+    if (transmit(std::span<const uint8_t>(&command, 1), SPI_TRANS_CS_KEEP_ACTIVE)) {
+        gpio_set_level(gpio(dc_), 1);
+        spi_transaction_t transaction{};
+        transaction.flags = SPI_TRANS_USE_RXDATA;
+        transaction.rxlength = 8;
+        if (const esp_err_t err = spi_device_polling_transmit(device_, &transaction); err == ESP_OK) {
+            value = transaction.rx_data[0];
+        } else {
+            ESP_LOGW(kTag, "SPI read failed: %s", esp_err_to_name(err));
+        }
+    }
+    spi_device_release_bus(device_);
+    return value;
 }
 
 bool EspPanelBus::wait_level(int level, uint32_t timeout_ms)

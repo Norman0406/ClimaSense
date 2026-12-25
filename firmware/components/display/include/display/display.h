@@ -6,6 +6,8 @@
 // NOT RUN ON A BOARD: no revision 2.0 board exists yet.
 #pragma once
 
+#include <string_view>
+
 #include "esp_err.h"
 
 #include "display/screen.h"
@@ -45,10 +47,14 @@ bool working();
 
 // The first refresh attempt: Pending until it has ended, however it ended. A missing panel
 // times out before activation and counts as Ready. PowerUnknown is a refresh that was started
-// and whose end the controller did not confirm (BUSY): the display is given up, the rest of the
+// and whose end the controller did not confirm (BUSY), or after which its supply did not come up
+// (Ssd1680's supply check): the display is given up, the rest of the
 // board carries on, and the status LED shows a display fault. It can also replace Ready after
 // any later refresh and stays for this boot.
 enum class Startup { Pending, Ready, PowerUnknown };
 Startup startup();
+
+// With PowerUnknown: the step that failed, for the diagnostic message; empty otherwise. Thread-safe.
+std::string_view fault();
 
 }  // namespace display

@@ -4,6 +4,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <span>
 
 namespace display {
@@ -20,6 +21,10 @@ public:
     // One command byte (D/C# low) followed by its data bytes (D/C# high), which may be none.
     // False if the SPI driver refused the transfer.
     virtual bool command(uint8_t command, std::span<const uint8_t> data) = 0;
+
+    // One command byte, then one byte read back from the controller on the same data line. Nothing if
+    // the SPI driver refused the transfer. A controller that does not answer gives any value.
+    virtual std::optional<uint8_t> read(uint8_t command) = 0;
 
     // Waits until BUSY is low. False if it is still high after `timeout_ms`: the controller hangs,
     // or no panel is plugged in (the line is then held high by the chip's pull-up).

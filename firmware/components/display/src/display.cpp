@@ -44,6 +44,7 @@ int64_t g_runtime_us = -1;  // protected by g_lock
 TaskHandle_t g_task = nullptr;
 std::atomic<bool> g_working{false};
 std::atomic<Startup> g_startup{Startup::Pending};
+std::atomic<const char *> g_fault{""};  // a string literal
 std::atomic<bool> g_full_requested{false};  // refresh_full()
 
 uint32_t uptime_s() { return static_cast<uint32_t>(esp_timer_get_time() / 1'000'000); }
@@ -107,6 +108,7 @@ void task(void *)
         // "Rev 2.0 display circuit by the maker's reference").
         if (!result && result.error() == PanelError::PowerUnknown) {
             g_working = false;
+            g_fault = g_panel.failed_step();
             g_startup = Startup::PowerUnknown;
             ESP_LOGE(kTag, "panel: %s during a %s refresh after %" PRIu32 " ms; no further refresh until restart",
                      g_panel.failed_step(), full ? "full" : "partial",
@@ -208,5 +210,6 @@ void refresh_full()
 
 bool working() { return g_working; }
 Startup startup() { return g_startup.load(); }
+std::string_view fault() { return g_fault.load(); }
 
 }  // namespace display

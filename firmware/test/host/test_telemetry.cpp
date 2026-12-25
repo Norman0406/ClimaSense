@@ -674,6 +674,15 @@ TEST(Payload, SensorSupplyHeldOffIsReported)
     EXPECT_THAT(telemetry::boot_json(info), HasSubstr(R"("sensor_supply_latch":"gas_silent")"));
 }
 
+TEST(Payload, DisplayFaultIsReported)
+{
+    const sensors::SensorSnapshot s;
+    telemetry::StateMeta meta{};
+    EXPECT_THAT(telemetry::diag_json(s, meta), Not(HasSubstr("display_fault")));
+    meta.display_fault = "display supply not ready";
+    EXPECT_THAT(telemetry::diag_json(s, meta), HasSubstr(R"("display_fault":"display supply not ready")"));
+}
+
 TEST(Payload, InputCurrentAndTheLastCutOff)
 {
     const sensors::SensorSnapshot s;

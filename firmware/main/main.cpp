@@ -143,7 +143,8 @@ bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display
                                     board::cc_diagnostics(),
                                     board::to_string(board::sensor_latch()),
                                     board::take_input_current_ma(),
-                                    board::highest_input_current_ma()};
+                                    board::highest_input_current_ma(),
+                                    display::fault()};
     if (state_message) {
         const std::string json = telemetry::state_json(snapshot, meta);
         if (telemetry::publish_state(json)) {
@@ -735,14 +736,16 @@ extern "C" void app_main()
                                             esp_app_get_description()->version));
         // The panel driver bounds each attempt. Do not overlap the first boost
         // cycle with charging the sensor and radar rails or starting the radio.
-        // Reset, activation, refresh, late release and sleep waits allow 18.5 s total. Use the
-        // configured 20 s task watchdog interval as an outer bound for a stalled bus.
+        // Reset, activation, refresh, late release, supply check and sleep waits allow 20 s in total.
+        // This task is not yet under the task watchdog, so 5 s more than its interval as the outer
+        // bound for a stalled bus.
         // A display that fails here is given up by its own task; the board starts without it.
-        const int64_t deadline = esp_timer_get_time() + CONFIG_ESP_TASK_WDT_TIMEOUT_S * 1000000LL;
+        constexpr int kDisplayWaitS = CONFIG_ESP_TASK_WDT_TIMEOUT_S + 5;
+        const int64_t deadline = esp_timer_get_time() + kDisplayWaitS * 1000000LL;
         while (display::startup() == display::Startup::Pending) {
             if (esp_timer_get_time() >= deadline) {
                 ESP_LOGE(kTag, "display: first refresh not finished after %d s, starting without waiting for it",
-                         CONFIG_ESP_TASK_WDT_TIMEOUT_S);
+                         kDisplayWaitS);
                 break;
             }
             vTaskDelay(pdMS_TO_TICKS(20));

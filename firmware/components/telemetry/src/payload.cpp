@@ -442,6 +442,9 @@ std::string diag_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     if (meta.input_current_highest_ma) {
         add_number(out, "input_current_highest_ma", std::to_string(*meta.input_current_highest_ma));
     }
+    if (!meta.display_fault.empty()) {
+        add_string(out, "display_fault", meta.display_fault);
+    }
     if (meta.system != nullptr) {
         const diagnostics::SystemStats &sys = *meta.system;
         add_number(out, "heap_free_bytes", std::to_string(sys.heap_free_bytes));

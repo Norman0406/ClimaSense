@@ -593,7 +593,8 @@ public:
     int fail_command = -1;  // this command byte is refused
     int late_once = -1;
     int busy_after = -1;    // BUSY never falls after this many waits
-    int missing_high = -1;  // 0 = activation, 1 = sleep
+    int missing_high = -1;  // 0 = activation, 1 = supply detection, 2 = sleep
+    std::optional<uint8_t> status = 0x01;  // what the status read gives: chip ID 01, supply ready
     int assertions = 0;
 
     void know(const Frame &frame, int number) { frames_.push_back({&frame, number}); }
@@ -620,6 +621,12 @@ public:
         }
         log.push_back(line);
         return command != fail_command;
+    }
+
+    std::optional<uint8_t> read(uint8_t command) override
+    {
+        log.push_back(command == 0x2F ? "read 2F" : "read ?");
+        return status;
     }
 
     bool wait_busy(uint32_t timeout_ms) override
@@ -676,6 +683,8 @@ TEST(DisplaySsd1680, FullRefreshWritesThePictureToBothRamsAndSleeps)
                                 "4E 00", "4F 00 00", "26 <picture 1>",
                                 "4E 00", "4F 00 00", "24 <picture 1>",
                                 "22 F7", "20", "busy 250", "wait 15000",
+                                "22 C0", "20", "wait 400", "14 45", "busy 250", "wait 400",
+                                "read 2F", "22 03", "20", "wait 400",
                                 "10 01", "busy 250",
                             }));
 }
@@ -696,6 +705,8 @@ TEST(DisplaySsd1680, PartialRefreshGivesTheControllerTheShownPictureToo)
                                 "4E 00", "4F 00 00", "26 <picture 1>",
                                 "4E 00", "4F 00 00", "24 <picture 2>",
                                 "22 FF", "20", "busy 250", "wait 5000",
+                                "22 C0", "20", "wait 400", "14 45", "busy 250", "wait 400",
+                                "read 2F", "22 03", "20", "wait 400",
                                 "10 01", "busy 250",
                             }));
 }
@@ -716,7 +727,7 @@ TEST(DisplaySsd1680, NoPanelIsATimeoutBeforeAnythingIsSent)
 TEST(DisplaySsd1680, MissingBusyAssertionOrSleepConfirmationFailsClosed)
 {
     for (bool full : {true, false}) {
-        for (int missing : {0, 1}) {
+        for (int missing : {0, 2}) {
             RecordingBus bus;
             bus.missing_high = missing;
             Ssd1680 panel(bus);
@@ -727,8 +738,9 @@ TEST(DisplaySsd1680, MissingBusyAssertionOrSleepConfirmationFailsClosed)
             EXPECT_EQ(result.error(), PanelError::PowerUnknown);
             EXPECT_STREQ(panel.failed_step(),
                          missing == 0 ? "BUSY not high after activation" : "BUSY not high after the sleep command");
-            EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "20"), 1);
-            EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "10 01"), missing);
+            // Refresh, supply on, supply off.
+            EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "20"), missing == 0 ? 1 : 3);
+            EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "10 01"), missing == 0 ? 0 : 1);
             EXPECT_EQ(bus.log.back(), "busy 250");
         }
     }
@@ -756,7 +768,62 @@ TEST(DisplaySsd1680, LateReleaseStillCompletesSleepWithoutReactivation)
     ASSERT_TRUE(panel.show_full(picture.frame()));
     EXPECT_EQ(bus.log.back(), "busy 250");
     EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "10 01"), 1);
-    EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "20"), 1);
+    EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "22 F7"), 1);
+}
+
+TEST(DisplaySsd1680, SupplyNotReadyIsAFaultAndSwitchesTheSupplyOff)
+{
+    const std::vector<std::pair<std::optional<uint8_t>, const char *>> cases{
+        {0x21, "display supply not ready (fuse F1 tripped, or a fault behind it)"},
+        {0x00, "supply check: status not readable"},  // nobody drives the line
+        {0xFF, "supply check: status not readable"},
+        {std::nullopt, "supply check: status not readable"},
+    };
+    for (const auto &[status, step] : cases) {
+        RecordingBus bus;
+        bus.status = status;
+        Ssd1680 panel(bus);
+        Canvas picture;
+        const auto result = panel.show_partial(picture.frame(), picture.frame());
+        ASSERT_FALSE(result);
+        EXPECT_EQ(result.error(), PanelError::PowerUnknown);
+        EXPECT_STREQ(panel.failed_step(), step);
+        const std::vector<std::string> end(bus.log.end() - 4, bus.log.end());
+        EXPECT_EQ(end, (std::vector<std::string>{"22 03", "20", "wait 400", "10 01"}));
+    }
+}
+
+TEST(DisplaySsd1680, OtherStatusBitsDoNotMatter)
+{
+    RecordingBus bus;
+    bus.status = 0x15;  // low logic supply flag and busy flag: not asked for
+    Ssd1680 panel(bus);
+    Canvas picture;
+    EXPECT_TRUE(panel.show_full(picture.frame()));
+}
+
+TEST(DisplaySsd1680, ASupplyCheckThatDoesNotRunIsAFault)
+{
+    {
+        RecordingBus bus;
+        bus.missing_high = 1;
+        Ssd1680 panel(bus);
+        Canvas picture;
+        ASSERT_FALSE(panel.show_full(picture.frame()));
+        EXPECT_STREQ(panel.failed_step(), "supply check: detection not run");
+    }
+    // The waits: two at the start, the refresh, supply on, detection, supply off.
+    const char *const steps[] = {"supply check: analog supply not switched on", "supply check: detection not run",
+                                 "supply check: analog supply not switched off"};
+    for (int i = 0; i < 3; ++i) {
+        RecordingBus bus;
+        bus.late_once = 3 + i;
+        Ssd1680 panel(bus);
+        Canvas picture;
+        ASSERT_FALSE(panel.show_full(picture.frame()));
+        EXPECT_STREQ(panel.failed_step(), steps[i]);
+        EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "22 03"), 1);
+    }
 }
 
 TEST(DisplaySsd1680, UncertainActivationOrSleepBlocksFurtherRefresh)

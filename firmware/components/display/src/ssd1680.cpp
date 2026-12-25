@@ -1,6 +1,7 @@
 #include "display/ssd1680.h"
 
 #include <initializer_list>
+#include <optional>
 #include <span>
 
 namespace display {
@@ -12,12 +13,14 @@ constexpr uint8_t kDriverOutputControl = 0x01;
 constexpr uint8_t kDeepSleepMode = 0x10;
 constexpr uint8_t kDataEntryMode = 0x11;
 constexpr uint8_t kSoftwareReset = 0x12;
+constexpr uint8_t kSupplyDetection = 0x14;  // "HV ready detection"
 constexpr uint8_t kTemperatureSensor = 0x18;
 constexpr uint8_t kMasterActivation = 0x20;
 constexpr uint8_t kDisplayUpdateControl1 = 0x21;
 constexpr uint8_t kDisplayUpdateControl2 = 0x22;
 constexpr uint8_t kWriteRamNew = 0x24;  // "black/white RAM": the picture to show
 constexpr uint8_t kWriteRamOld = 0x26;  // "red RAM": on this panel the picture shown before
+constexpr uint8_t kReadStatus = 0x2F;
 constexpr uint8_t kBorderWaveform = 0x3C;
 constexpr uint8_t kRamXRange = 0x44;
 constexpr uint8_t kRamYRange = 0x45;
@@ -33,6 +36,19 @@ constexpr uint8_t kBorderPartial = 0x80;
 // the panel, analog and clock off. 0xF7 with display mode 1 (full), 0xFF with mode 2 (partial).
 constexpr uint8_t kSequenceFull = 0xF7;
 constexpr uint8_t kSequencePartial = 0xFF;
+constexpr uint8_t kSequenceSupplyOn = 0xC0;   // clock and analog on, nothing else
+constexpr uint8_t kSequenceSupplyOff = 0x03;  // analog and clock off
+
+// Supply detection (SSD1680 Rev 1.4, p.25): up to 5 looks, 50 ms apart (10 ms x (4 + 1)); it ends
+// when the voltages are there. The status byte (p.30): bit 5 set = not ready, bits 1..0 the chip ID,
+// always 01, which tells a real answer from a line that nobody drives.
+constexpr uint8_t kDetectFiveTimes50Ms = 0x45;
+constexpr uint8_t kStatusNotReady = 0x20;
+constexpr uint8_t kStatusChipIdMask = 0x03;
+constexpr uint8_t kStatusChipId = 0x01;
+
+// How long BUSY may take to go high after a command that sets it.
+constexpr uint32_t kAssertTimeoutMs = 250;
 
 constexpr uint8_t kLastGate = kPanelGates - 1;        // 249: fits one byte, the high byte is 0
 constexpr uint8_t kLastRowByte = kPanelRowBytes - 1;  // 15
@@ -111,9 +127,7 @@ PanelResult Ssd1680::update(uint8_t sequence, uint32_t timeout_ms)
     // Even a failed SPI transfer might have delivered the activation command.
     // SSD1680 pp.22,24: activation asserts BUSY, completion releases it and
     // sleep holds it high until reset. A stuck-low line must not look like success.
-    // Reserve 0.5 s of the 2 s startup slack for the two assertions. This
-    // is a firmware deadline, not a guaranteed controller response time.
-    constexpr uint32_t kAssertTimeoutMs = 250;
+    // kAssertTimeoutMs is a firmware deadline, not a guaranteed controller response time.
     // Allow one extra reset-timeout window for a late BUSY release within
     // the 20 s startup budget. Never repeat activation or sleep blindly.
     if (!send(kMasterActivation)) {
@@ -122,6 +136,10 @@ PanelResult Ssd1680::update(uint8_t sequence, uint32_t timeout_ms)
         failed_step_ = "BUSY not high after activation";
     } else if (!bus_.wait_idle(timeout_ms) && !bus_.wait_idle(kResetTimeoutMs)) {
         failed_step_ = "BUSY not released after the refresh";
+    } else if (const char *problem = check_supply(); problem != nullptr) {
+        failed_step_ = problem;
+        // As far as the controller still listens. Its supply is off already where that was possible.
+        (void)send(kDeepSleepMode, {0x01});
     } else if (!send(kDeepSleepMode, {0x01})) {
         failed_step_ = "sleep command not sent";
     } else if (!bus_.wait_busy(kAssertTimeoutMs)) {
@@ -130,6 +148,31 @@ PanelResult Ssd1680::update(uint8_t sequence, uint32_t timeout_ms)
         return {};
     }
     return std::unexpected(PanelError::PowerUnknown);
+}
+
+// Whether the controller's high voltages come up: nullptr, or what is wrong. Leaves them switched off,
+// if the controller still takes commands.
+const char *Ssd1680::check_supply()
+{
+    const auto sequence = [this](uint8_t steps) {
+        return send(kDisplayUpdateControl2, {steps}) && send(kMasterActivation) && bus_.wait_idle(kSupplyTimeoutMs);
+    };
+    const char *problem = nullptr;
+    if (!sequence(kSequenceSupplyOn)) {
+        problem = "supply check: analog supply not switched on";
+    } else if (!send(kSupplyDetection, {kDetectFiveTimes50Ms}) || !bus_.wait_busy(kAssertTimeoutMs) ||
+               !bus_.wait_idle(kSupplyTimeoutMs)) {
+        problem = "supply check: detection not run";
+    } else if (const auto status = bus_.read(kReadStatus);
+               !status || (*status & kStatusChipIdMask) != kStatusChipId) {
+        problem = "supply check: status not readable";
+    } else if ((*status & kStatusNotReady) != 0) {
+        problem = "display supply not ready (fuse F1 tripped, or a fault behind it)";
+    }
+    if (!sequence(kSequenceSupplyOff) && problem == nullptr) {
+        problem = "supply check: analog supply not switched off";
+    }
+    return problem;
 }
 
 PanelResult Ssd1680::show_full(const Frame &picture)

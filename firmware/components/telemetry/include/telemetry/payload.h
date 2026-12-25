@@ -113,6 +113,7 @@ struct StateMeta {
     // highest ten-second mean since start; left out without a reading.
     std::optional<uint32_t> input_current_ma{};
     std::optional<uint32_t> input_current_highest_ma{};
+    std::string_view display_fault{};  // why the display was given up (display::fault()); left out if empty
 };
 
 // The fields of the state message besides id, name and time, in its order: the room's values.

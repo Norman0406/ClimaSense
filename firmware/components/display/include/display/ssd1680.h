@@ -7,7 +7,13 @@
 // stays without power). Every call starts with a reset and sets the controller up from nothing,
 // so nothing depends on what an earlier call or a crash left behind:
 //
-//   reset, software reset, panel setup, the picture, the update sequence, deep sleep
+//   reset, software reset, panel setup, the picture, the update sequence, supply check, deep sleep
+//
+// The supply check asks the controller whether its high voltages come up. They come from the booster
+// behind a self-resetting fuse (F1), which closes again by itself after a trip: without the check
+// a fault would heat the board at every refresh and nobody would notice (docs/decisions.md, "Rev 2.0
+// display fuse on 19 December 2026"). The update sequence has switched the supply off by then, so it
+// is switched on once more, without driving the panel. A fuse that has just tripped is still hot.
 //
 // The controller compares two pictures in its RAM. A full refresh drives every pixel through
 // black and white (the panel flashes, about 3 s) and gets the new picture in both. A partial
@@ -26,7 +32,8 @@
 namespace display {
 
 enum class PanelError : uint8_t {
-    PowerUnknown,  // activation attempted, shutdown sequence incomplete (see Ssd1680::failed_step)
+    PowerUnknown,  // activation attempted, then the supply not ready or its shutdown not confirmed
+                   // (see Ssd1680::failed_step)
     Bus,      // the SPI driver refused a transfer
     Timeout,  // BUSY stayed high: no panel plugged in, or the controller hangs
 };
@@ -34,7 +41,7 @@ enum class PanelError : uint8_t {
 constexpr const char *to_string(PanelError error)
 {
     switch (error) {
-    case PanelError::PowerUnknown: return "panel shutdown uncertain";
+    case PanelError::PowerUnknown: return "panel supply uncertain";
     case PanelError::Bus:     return "SPI error";
     case PanelError::Timeout: return "busy timeout";
     }
@@ -51,6 +58,8 @@ public:
     static constexpr uint32_t kResetTimeoutMs = 1000;
     static constexpr uint32_t kFullTimeoutMs = 15'000;
     static constexpr uint32_t kPartialTimeoutMs = 5000;
+    // For each step of the supply check. The detection itself ends after 250 ms at the latest.
+    static constexpr uint32_t kSupplyTimeoutMs = 400;
 
     explicit Ssd1680(PanelBus &bus) : bus_(bus) {}
 
@@ -68,6 +77,7 @@ private:
     PanelResult start(uint8_t border);
     PanelResult write_ram(uint8_t command, const Frame &picture);
     PanelResult update(uint8_t sequence, uint32_t timeout_ms);
+    const char *check_supply();
     PanelResult send(uint8_t command, std::initializer_list<uint8_t> data = {});
 
     PanelBus &bus_;
