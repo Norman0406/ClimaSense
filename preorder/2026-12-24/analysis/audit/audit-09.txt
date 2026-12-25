@@ -1,0 +1,21 @@
+@audit
+C122 | yes | confirmed | Lands, one mask opening and paste as Bosch draws; one track stub per land, 0.075 mm of it under the body edge (F285) | Gerbers measured; two footprint reviewers
+C123 | yes | confirmed as accepted risk | 35 to 53 um by this model against 25 um; 29 to 53 um claimed, 31 to 37 um by footprints-2. The 50 um for the body stands in Bosch's HS000 p. 15, which this verifier did not find | volume from the Gerbers
+C124 | yes | confirmed as accepted risk | Bridges 6-7 and 9-10 short the sensor rail, 1-2 to 4-5 stop the bus; U3 limits, no hazard | nets from the board and the pad list
+C125 | yes | confirmed as accepted risk | Drawn as Sensirion's Fig. 17; joint about 57 um by estimate. Sensirion's handling page for the clearance not reached by this verifier | Gerbers measured
+C126 | yes | confirmed | 22.5 um and 76.5 um from paste to mask; volumes 0.0275 and 0.194 mm3 equal Sensirion's 125 um recipe | Gerbers measured; two footprint reviewers
+C127 | yes | confirmed as accepted risk | 42 to 50 um by estimate, 25 to 40 um over the two ground tracks under the body, against 50 to 75 um (F284) | volume compared with Sensirion's recipe
+C128 | yes | confirmed | Lands, mask, four paste windows, shifted openings at pins 10 and 11, turned as ordered | Gerbers and the supplier's drawing; footprints-1 and 2
+C129 | yes | confirmed as accepted risk | Copper 12.6 um and paste 0.27 mm outside the keep-free circle, as in Sensirion's own drawing | board and Gerbers agree within 2 um
+C130 | yes | confirmed | Land, mask and stencil are TI's; a bridge between pins 5 and 6 is found cold | Gerbers; claims-01
+C131 | yes | confirmed | Pins 101 %, centre pad 80 % of TI's volume, dams 0.15 mm (F225) | Gerbers; footprints-1 C3
+C132 | yes | confirmed | Land, mask and paste are TI's; worst bridge is pins 7-8, cold check F3 and F4 | Gerbers; clean-footprints
+C133 | yes | confirmed | Lands as Vishay draws, centre of the part at the ordered place | Gerbers and the supplier's drawing
+C134 | yes | confirmed | As claimed: 0.075 mm from hole to opening equals the hole tolerance; harmless (F227) | clean-footprints 1
+C135 | yes | confirmed | D5, U1, U3, U16 read here; D6's land not reached here, read from Nexperia's sheet by clean-footprints and the lead | clean-footprints; lead's measurement
+@findings
+F284 | B | Gap under the gas sensor U7 about 42 to 50 um, 25 to 40 um over two ground tracks under the body, Sensirion asks for 50 to 75 um | claims-09 F2 | accepted risk (C127)
+F285 | C | U8: each land has a track stub inside the common mask opening, 0.075 mm of it under the body edge | claims-09 F3 | 37 um with the open tracks (19 December)
+@sources
+F227 | claims-09 F1 (as B)
+F225 | claims-09 F6

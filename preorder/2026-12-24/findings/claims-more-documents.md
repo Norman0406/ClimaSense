@@ -1,0 +1,30 @@
+# Decision audit: additional claims from documents (ClimaSense hardware revision 2.0, candidate of 24 December 2026)
+
+PRIVATE. Second extraction: claims the ledger `claims.md` (C001 to C193) does not carry. Claims are extracted, not judged. Critical = a failure could risk the batch, cause damage or need a new board. Origins as in the ledger (ORD = ordering.md, FP = footprints.md, BU = rev-2.0-bring-up.md, E19 / E23 = evidence pages of 19 / 23 December).
+
+| ID | Claim | Type | Origin | Relevant parts, nets, modes, loads, firmware, process limits | Critical | Depends on |
+|---|---|---|---|---|---|---|
+| C201 | In the assembler's rail panel the slotted sensor end stays held during paste printing and placement: one rail tab at x 103-109 mm of the bottom edge is kept (with none at top 97-127 or bottom 92-103 and 109-127 mm), so the last 35 mm with the finest paste prints do not hang on the three slot bridges. | process assumption | ORD l.330, l.340; C23 F05 | outline, slot, bridges; U6,U7,U8,U11; rails and tabs | yes | C156, C157, C165 |
+| C202 | The board itself has no fiducials or tooling holes; the marks on the assembler's rails, joined to the board only by routed tabs, give enough placement and print registration for the finest parts (U8 offset margin 80 um per axis, U6, U7, U11, U15, U2, J5). | process assumption | ORD l.339; E19 K59; E23 F46 | whole board; U2,U6,U7,U8,U11,U15,J5 | yes | C157, C123 |
+| C203 | F1's lands (0.70 x 1.00 mm, 1.00 mm gap, 2.40 mm outer, not KiCad's 0603 pattern) are Bourns' recommended layout for MF-FSMF010X-2 and give a sound joint; no top copper runs between them. | engineering claim | FP l.146, l.255; E19 l.75, l.511 | F1 | yes | C098 |
+| C204 | Q1's lands (0.648 x 0.559 mm, rows 1.143 mm, pair 0.686 mm apart, mask +0.05) follow Vishay AN826 for the SC-70 Si1308EDL and match the placed part (1 gate, 2 source, 3 drain). | engineering claim | FP l.183, l.316; E19 Q1 row | Q1 | yes | C094 |
+| C205 | D1's lands (0.55 x 0.40 mm corners, 0.70 x 0.50 mm middle, mask +0.05) fit the Everlight 19-337 package. | engineering claim | FP l.14; E19 D1 row | D1 | no | C141 |
+| C206 | A bake of U12 before assembly must not exceed 45 C while the part is on its tape and reel (Vishay: 192 h at 40 C); 110 C applies only off the tape. | condition of an accepted risk | ORD l.124 | U12, assembler's drying | no | C169 |
+| C207 | The one home soldering step, the radar module's pins at J6 (no hot air, iron off adjacent parts, SCD41 kept below 200 C), can be done without damaging the SCD41, the parts beside the pins or the module. | process assumption | BU step 10 (l.162); ORD l.56 | J6, U6, U13, C35 and neighbours | yes | C112, C115 |
+| C208 | The layout of the display booster and panel capacitors works: compact switching loop with no via in the switch node, sense track from R19's own pad, ground kept on the bottom layer under the loop (x 52.0-59.3, y 23.0-26.3 mm), D3's ground return to C25 about 13.7 mm of copper, and the panel's capacitors at their distances from J5 (C18 2.7 mm, C17 7.5 mm, C19 8 mm from their pins, others farther). | engineering claim | SYS l.1707-1712, l.3118; R20 l.122, l.440 | L2,Q1,D2-D4,R19,C17-C28,J5 | yes | C091, C101 |
+| C209 | J5's contacts (rated 50 V, 0.5 A) withstand the voltage between neighbouring panel pins: pin 21 VGH (about +20 V) beside pin 22 VSL (about -15 V), about 35-37.5 V. | engineering claim | rev-2.0-preorder-evidence.md l.203, l.293; rev-2.0-preorder-check-2.md l.523; gen_schematic.py l.874 | J5, EPD_VGH, EPD_VSL | yes | C092, C101 |
+| C210 | Before +3V3_SENS is removed on command or in a recovery cycle, the firmware stops the sensor bus (I2S parked, I2C bus deleted, IO11 and IO7 set to inputs without pulls; internal pull-ups never on), so the bus pins do not back-power U5-U8 and U12 (BMP580 interface pins not high with VDDIO off). | firmware assumption | board.cpp:108-117, 463-466; esp_i2c_bus.cpp:49, 57-72; sensor_task.cpp:935-945; rev-2.0-preorder-evidence.md l.178 | IO11,IO7,IO10,R12,R13,U5-U8,U12,+3V3_SENS; rail-off and recovery modes | yes | C068, C193 |
+
+## Contradictions found
+
+1. F1 maker land pattern: two readings of Bourns' drawing (gap 1.00 mm, outer 2.40, as on the board; gap 0.70 mm, outer 2.70) recorded as unreconciled in E19 (l.152, l.511); E19 l.75, FP l.255 and rev-2.0-system.md l.2984 give 1.00 mm.
+2. U12 drying: ORD l.124 limits U12 on tape to 45 C; the order table of the check of 19 December and ledger C169 give 110 C without that condition.
+
+## Reading coverage
+
+This pass only, paths under `docs/`.
+
+- Read in full: the brief, `findings/claims.md`; hardware: ordering.md, reviews/REVIEW.md, review-policy.md, rev-2.0-history.md, rev-2.0-engineering-2026-12-15.md, rev-2.0-mic-light-check.md, rev-2.0-review-2026-12-14.md, the review-fix reports of 14, 17, 17-fab, 17-loop, 18, 18-resolve and 18-loop December; the pre-order checks rev-2.0-preorder-check.md, -check-2.md, -check-2026-12-12, -13-delta, -14, -15, -16, -19; the evidence pages rev-2.0-preorder-evidence.md, -evidence-2.md, -13-delta, -16, -19; research: radar-presence, radar-module-survey, rev-2.0-display-protection-studies, self-heating-compensation, usb-input-simple, presence-sensing, hardware-options.
+- Read in part: evidence of 12 December (document hash tables skipped), of 14 and 15 December (selected sections and headings); rev-1.0-bring-up.md (searched only); footprints.md, rev-2.0-system.md, rev-2.0.md, rev-2.0-bring-up.md, rev-2.0-case.md, layout.md and the check of 23 December (searched or short reads; the first extraction read them in full); firmware (searched lines, parts of board.cpp and esp_i2c_bus.cpp).
+- Not read at all: rev-1.0-case.md; docs/research/data, CSV files and research scripts.
+- Not opened in this pass because the ledger records them as read in full: decisions.md, current-status.md, next-revision.md, schematic.md (searched only), rev-2.0-sensor-supply.md, rev-2.0-unpowered.md, review-fix of 24 December, evidence of 23 December, the three REVIEW-2026-12-09/10 reports, the other research pages.

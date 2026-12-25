@@ -1,0 +1,4 @@
+schematic exit 0
+pcb exit 0
+gerbers exit 0
+gate exit 0

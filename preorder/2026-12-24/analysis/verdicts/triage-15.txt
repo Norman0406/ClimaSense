@@ -1,0 +1,1 @@
+F281|B, firmware|No reset pulse to a hung display controller (its high voltages can stay on until a restart); full refreshes forced through MQTT have no limit; IO18 and IO19 float without a radar||

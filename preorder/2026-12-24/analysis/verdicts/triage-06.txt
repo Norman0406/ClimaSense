@@ -1,0 +1,1 @@
+F304|C||Known and accepted on 16 December, confirmed on paper on 23 December (F101) and today (claims-06, C083); nothing new. The pin drives 33 uA only. Microphone check in bring-up step 8|

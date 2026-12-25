@@ -1,0 +1,25 @@
+@audit
+C136 | yes | confirmed where a source exists | Samsung, Coilcraft, Sunlord, Bourns and Vishay lands equal their makers'; UniOhm, Yageo, RESI and TDK publish none that this verifier found. Ground lands on spokes, the rest on tracks | supplier footprints; clean-footprints
+C137 | yes | confirmed | 403 of 403 pins, all values and footprints agree with the schematic, no clearance or connection error; board copies differ from their library in 136 places by intent (F228) | KiCad's own check and an independent script
+C138 | no | confirmed except at U4 | 12 vias under U4 have 0.075 mm from hole to opening (F227); everywhere else 0.21 mm or more | board file and Gerbers
+C139 | yes | confirmed as accepted risk | Lands, pin 1 and panel order right; leads may stand 0.10 mm high on a 0.10 mm print (F294) | drawing, board, supplier's drawing
+C140 | yes | confirmed | Exactly Alps' land pattern, no guide holes, functions right | supplier's drawing
+C141 | yes | confirmed | Two editions of Everlight's sheet, nets and firmware agree | supplier's drawing
+C142 | no | confirmed with a remark | 9.4 mA at most of 25 mA allowed; a green or blue chip at the top of its voltage range stays almost dark (F232) | -
+C143 | yes | confirmed | Contacts, pegs, slots and the placement offset match HRO within 0.03 mm | supplier's drawing placed by the placement file
+C144 | yes | confirmed as accepted risk | 10 to 15 % slot fill by this model (13 to 14 % before); a hand-filled leg is possible (F276) | clean-footprints
+C145 | no | partly confirmed | Opening 13.0 x 7.21 mm, but its lower edge is level with the board's underside: a plug body thicker than about 6.45 mm touches it, USB-C allows 6.5 mm (F291) | -
+C146 | no | confirmed nominally | No pre-load as drawn; Alps does not tie the stem to the lands and two sources differ by 0.18 mm (F292). `rev-2.0-case.md` has the button tried ten times in the closed case | supplier's drawing disagrees
+C147 | no | confirmed | Smallest gap 0.255 mm above the buttons; back plate 3.5 mm behind the board, the bring-up page trims the pins to 3.0 mm | measured on the case models
+C148 | yes | confirmed | 0.505 mm to the tallest sensor Sensirion allows | -
+C149 | yes | confirmed nominally | Holds without force as drawn; 0.01 mm of play at the island against 0.16 mm of board tolerance (F293). `rev-2.0-case.md` has the board measured and the rests tried with paper strips | -
+@findings
+F291 | B, case | Lower edge of the case's USB opening is level with the board's underside: a plug body thicker than about 6.45 mm touches it before the plug is home | claims-10 C145-1 | C145 (0.03 mm spare)
+F292 | B, case | Print and board tolerances can keep BOOT pressed in the closed case or bend its tab close to its limit; the stem's place is not fixed by Alps' drawing | claims-10 C146-1 | C146, case page (ten tries)
+F293 | B, case | A thick board (1.76 mm) is pressed 0.15 mm between the hood's rest and the microphone channel and bends at the sensor end | claims-10 C149-1 | C149, case page (calipers, paper strips)
+F294 | B | Leads of J5 and J1 may stand 0.10 mm above their seat, as much as the solder paste is high | claims-10 C139-1 | C139, accepted
+@sources
+F227 | claims-10 C138-1 (as B)
+F228 | claims-10 C137-1
+F232 | claims-10 C142-1 (as B: a chip at the top of its voltage range stays almost dark)
+F276 | claims-10 C144-1

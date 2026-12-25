@@ -1,0 +1,23 @@
+commit 5cc073ee5f694cf27195cc1f164b2fde08414c78, 2026-12-25 01:52
+expected_netlist exit 0 in 4 s
+check_schematic exit 0 in 6 s
+gen_pcb exit 0 in 99 s
+check_pcb exit 0 in 5 s
+audit_pcb exit 0 in 9 s
+gen_fab exit 0 in 8 s
+check_fab exit 0 in 3 s
+list_pads exit 0 in 1 s
+gen_images exit 0 in 14 s
+compare_repro exit 0 in 1 s
+kept_check_schematic exit 0 in 6 s
+kept_gen_pcb exit 0 in 65 s
+kept_compare_board exit 0 in 0 s
+kept_check_pcb exit 0 in 5 s
+kept_audit_pcb exit 0 in 10 s
+kept_gen_fab exit 0 in 8 s
+kept_check_fab exit 0 in 3 s
+kept_compare_gerbers exit 0 in 0 s
+kept_compare_bom exit 0 in 0 s
+kept_compare_cpl exit 0 in 1 s
+kept_gen_order_notes exit 0 in 3 s
+done

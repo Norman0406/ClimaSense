@@ -1,0 +1,7 @@
+PCB remark (198 of 200 characters)
+
+Rails on long edges only, mouse bites, NO V-cut. Tabs only within (mm from left): top 7-24,40-48,78-97; bottom 18-26,57-68,85-92,103-109 (1 tab must). Mask as drawn. 0.5mm hole NPTH. See PDF at PCBA
+
+PCBA remark (476 of 500 characters), with climasense-2.0-order-notes.pdf attached
+
+Attached PDF is part of this order: follow it or ask us before production. No washing. Stencil 0.10 mm, openings of J1 U6 U7 U8 U11 U13 U14 U15 exactly as our paste layer. ONE reflow pass, U6/U7 max 245 C. X-ray U6 U7 U8 U11 on every board; no rework of these, ask us. Do not open J5 latch. J1 flat, solder on all 4 legs; ask before hand soldering. U1/U3: orientation as in PDF, not by rotation number. J6 stays empty. Pack in metallised ESD bags, no foam, no tape, no vacuum.

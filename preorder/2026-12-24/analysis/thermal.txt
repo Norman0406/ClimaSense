@@ -1,0 +1,44 @@
+============================================================
+THERMAL HOTSPOT ANALYSIS
+============================================================
+
+Thermal score:   97/100
+Ambient temp:    40.0°C
+Total dissipation: 0.339W
+
+Total findings:      4
+Components assessed: 2
+  ERROR:       0
+  WARNING:     1
+  INFO:        3
+
+------------------------------------------------------------
+Component Thermal Summary
+------------------------------------------------------------
+Ref      Type           P(W)     Rθ_JA    Tj(°C)   Tj_max   Margin  
+------------------------------------------------------------
+U3       ldo            0.187    250.0    86.8     125      38.2    
+U2       switching_reg  0.152    150.0    62.8     125      62.2    
+
+------------------------------------------------------------
+Findings
+------------------------------------------------------------
+  [warning] TS-003: U3 (SGM2210-3.3) estimated Tj 87°C may affect nearby components
+    ldo runs hot at 87°C (0.187W in SOT-23). Nearby MLCCs may lose capacit
+      ance due to temperature coefficient effects.
+    -> Verify nearby ceramic capacitors maintain adequate capacitance at this temperature. Consider spacing temperature-sensitive components away from heat source.
+
+  [info] TS-005: U2 (TPS62932DRLR) Tj 63°C, margin 62°C
+    switching_reg dissipates 0.152W in unknown — within safe thermal limit
+      s.
+
+  [info] TP-001: MLCC C4 is 3.6mm from U3 (SGM2210-3.3) (Tj=87°C)
+    Ceramic capacitors lose effective capacitance at elevated temperatures
+      . X7R loses ~15% at 85°C, X5R loses ~30%.
+    -> Verify capacitor maintains adequate capacitance at the elevated temperature, or use C0G/NP0 dielectric for temperature-critical applications.
+
+  [info] TP-001: MLCC C3 is 3.0mm from U3 (SGM2210-3.3) (Tj=87°C)
+    Ceramic capacitors lose effective capacitance at elevated temperatures
+      . X7R loses ~15% at 85°C, X5R loses ~30%.
+    -> Verify capacitor maintains adequate capacitance at the elevated temperature, or use C0G/NP0 dielectric for temperature-critical applications.
+

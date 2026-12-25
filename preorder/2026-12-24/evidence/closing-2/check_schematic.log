@@ -1,0 +1,5 @@
+ERC: 0 violation(s)
+Netlist: 148 components, 72 nets - matches the intended netlist
+  note: U6 has pads without a symbol pin (they stay unconnected): ['1', '11', '12', '13', '14', '15', '16', '17', '18', '2', '3', '4', '5', '8']
+Footprints: 148 parts checked - every part has a footprint and every pin a pad
+Plot: <repo>\preorder\2026-12-24\closing-2\hardware\rev-2.0\build\climasense.pdf

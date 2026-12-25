@@ -1,0 +1,16 @@
+@audit
+C150 | no | partly confirmed | No copper under heads or posts. The two M3 x 8 screws stand about 3 mm beside the antenna's module (F237, F246). At 0.1 mm gaps a board above 1.6 mm touches the back shell on the island too; case page: calipers and paper strips (F293) | case constants against the model
+C151 | no | refuted as written | About 23 % open sky above the lid, straight through the grille; Bosch forbids direct light. Known (F21 of 23 December), lamp test on the bring-up page (F308) | case constants
+C152 | no | partly confirmed | No part touches the case. The USB opening is the narrow spot (F291) | case constants against the model
+C153 | no | partly confirmed | Packing right. PETG is not among the materials Sensirion names, foam not named; the project airs the case and compares readings | -
+C154 | yes | confirmed | All values stand in the order; 0.15 mm mask dams hold in green | -
+C155 | yes | confirmed | All minimums met. At the limit: microphone hole 0.42 to 0.63 mm (F305), rings of 0.20 mm at J1's legs, copper to slot 0.30 mm | film and drill files
+C156 | yes | confirmed | Slots, bridges and tongue within limits, about 11 MPa in a bridge against 400. The tab at 103 to 109 mm loads the island when it is separated: cut, not bent (F244) | outline film
+C157 | yes | confirmed, one gap | No V-cut is JLCPCB's own rule. Rails must grow to 18 mm for a 70 mm panel; the reviewers' order sheet does not say so, `ordering.md` does (F221). Goes into the PDF for JLCPCB | -
+C158 | yes | partly confirmed | Input pairs lie along the edge, both in series. C41, C26, C40 and C30 stand across the break line, 1.4 to 6 mm beside a permitted stretch (F307) | -
+C159 | yes | confirmed | No maker's paper permits snapping; `ordering.md` has the cutting procedure. TDK's AN-100 could not be fetched again | -
+C160 | yes | partly confirmed | Ground offset at most 6 mV. Sensor bus and microphone lines run 100 to 160 mm without ground under them (F209, F210) | -
+C161 | yes | partly confirmed | Drops at most 88 mV at the input limit, SCD41 27 mV. Single 0.3 mm vias in the input and +5 V paths (F309) | hand calculation
+C162 | yes | partly confirmed | No other net under J1 on the top layer. Metal of the shell and the radar's underside only on the real parts | board copper and part model, separately
+C163 | no | confirmed | 0.175 mm and more, enough under mask. The bare pad TP19 stands 0.20 mm from a masked +20 V track; dry indoor use | rule check
+C164 | no | confirmed | 32 pads at least 2.26 mm apart. None on the island, none for PG, BUCK_EN, RADAR_3V3 | net list

@@ -1,0 +1,23 @@
+@audit
+C018 | yes | confirmed | 1.1 A peak load, inductor peak 1.5 A against 2.8 A limit and 5.6 A saturation; C1 alone 8.6 to 10.7 uF effective against TI's typical 10 uF | clean-bom table: 9 to 12 uF, same row of TI's table 10-2
+C019 | yes | confirmed | 4.53 V at U2 with a compliant source at 0.65 A, 75 % duty; 3.88 V lowest enabled input against 3.8 V. A USB-A charger with its own cable is an assumption | Type-C load line and cable drop limit; claims-03 C046
+C020 | yes | confirmed | 3.252 to 3.361 V (0 to 85 degC), 3.236 to 3.378 V over the full range; tolerance code of the resistors read from the part number only | `analysis/CORNERS.md`, clean-bom, clean-layout
+C021 | yes | confirmed as accepted risk | Single joint faults give 4.4 to 4.9 V and cost one module, perhaps the panel; all but an open pin 8 are found cold with a multimeter. 42 ohm of extra resistance in R3's path reaches 3.6 V | unpowered sheet P4, F1 to F4 made independently
+C022 | yes | confirmed, loop unproven | About 32 uF effective (22 to 38), TI 10 minimum, 30 typical; no maximum published, no step or loop measurement possible | claims-03 C035 and clean-bom count the same parts from Samsung's curves; none for the loop
+C023 | yes | confirmed | Input loop, bootstrap, soft start and divider as TI asks; departures small at 1.1 A (F211) | copper pictures beside the script; blind-layout F4
+C024 | yes | confirmed | 1.64 to 2.75 V when released, at most 1.0 V when off | claims-03 C044, `analysis/CORNERS.md`
+C025 | yes | confirmed | Orientation shown by netlist, land, supplier mark and placement file. The reviewer had no sheet; the lead's copy (Nexperia v.3) gives 30 V and 3 A | four records; lead's reading of the sheet
+C026 | yes | confirmed as accepted risk | Only while the input collapses, limited by D6's forward voltage near TI's 0.3 V; the maker's sheet was missing to the reviewer | none: event of 50 us, no oscilloscope
+C027 | yes | confirmed as open owner question | Same threshold (5.8 mA through 620 ohm lifts the rail to 3.6 V). The reviewer's remark that the running converter prevents it is wrong: it cannot take current out of the rail (F212) | lead's own calculation, `LEAD-NOTES.md`
+C028 | yes | confirmed | Trip 3.018 to 3.142 V, release at most 3.189 V against 3.252 V; load steps estimated at 25 to 50 mV, not measured (F208) | clean-layout B2 and `analysis/CORNERS.md`
+C029 | yes | confirmed | Any dip below the threshold gives 130 to 270 ms of reset; a tripped input switch needs replugging (F248) | firmware start code beside the datasheet
+C030 | yes | confirmed | EN 0.11 to 0.40 V in reset against 0.75 V; rise 139 us | lead's reset line calculation; clean-layout line table
+C031 | yes | confirmed | 9.3 to 10.9 mA for 3.3 us, above TI's recommended 5 mA, below the 20 mA maximum (F252) | lead's calculation 10.4 mA
+C032 | yes | confirmed as accepted risk | EN low at most 57 us after the threshold; flash below its supply minimum for 15 to 40 us. A write in progress can be lost, no damage | none: no oscilloscope
+@findings
+F252 | B | Reset supervisor U16 discharges C48 through R53 with 9.3 to 10.9 mA for about 3 us, above TI's recommended 5 mA, below the 20 mA absolute maximum | claims-02 B1 | RF (R53, C48)
+F253 | C | D6 has two short silkscreen dashes instead of a cathode band | claims-02 C2 | -
+@sources
+F208 | claims-02 B2
+F211 | claims-02 C1
+F212 | claims-02 C027 (same threshold current)

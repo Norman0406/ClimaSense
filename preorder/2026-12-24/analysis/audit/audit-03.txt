@@ -1,0 +1,23 @@
+@audit
+C033 | yes | confirmed | Input at most 6.59 V against 20 V, 3.83 V left at the lowest input against 3.73 V needed at 300 mA. A shorted pass element stays an accepted single part failure | pin table against `pads.txt` and pad geometry
+C034 | yes | confirmed | 216 mA against 215 mA claimed, limit 300 mA; the SHT45 heater is never commanded. ICS-43434 current assumed 1 mA (sheet not obtained by the reviewer) | average current check
+C035 | yes | confirmed | 6.1 to 13 uF effective out, at least 2.6 uF in, inside 1.5 to 22 uF and at least 1 uF; capacitance inside the sensors unknown | Samsung's measured curves
+C036 | yes | confirmed with a difference | Verifier 20 to 40 mV dip from the maker's typical plot, project 131 to 331 mV modelled; both keep every sensor in range. Slope 16 to 34 V/ms can pass the SHT45's 20 V/ms (F250) | trace drop by script and by hand
+C037 | yes | unproven | Verifier estimates 5 mV or less, the project's own upper estimate is 36.1 mV against the 30 mV limit. Needs an oscilloscope; test by the CO2 readings (F251) | none: no oscilloscope
+C038 | yes | confirmed | Rise 0.15 to 0.25 ms inside 10 us to 10 ms; 80 to 290 mA | current-limit bound beside the typical plot
+C039 | yes | confirmed | At most 3.35 V reverse against 5 V (p. 11) or 5.5 V (p. 2, B.2) | energy bound 73 uJ
+C040 | yes | unproven, bounded | No path to a recovery from dropout above the input switch's cut-off was found; the maker gives no overshoot figure (F251) | none: supply-state logic only
+C041 | yes | confirmed | 1 s off, discharged in about 10 ms; the longest sensor start-up is 30 ms | reset state of IO10 and R21
+C042 | yes | confirmed | 238 to 353 mA; a short cycles thermally at 1.2 to 1.8 W without being noticed (F216) | none: TI's equation only; the bom reviewer gets 241 to 350 mA from the same sheet
+C043 | yes | confirmed | 328 to 458 mA, about 15 mV drop at 118.5 mA | board script beside hand calculation
+C044 | yes | confirmed | At most 0.21 V off, at least 2.56 V on | two datasheets, driver and receiver side
+C045 | yes | confirmed | At most 1.06 A at 5 V, 1.30 A at 3.9 V; radar peaks from single measured traces | clean-bom B1: 1.43 A by the sum of all switch limits
+C046 | yes | confirmed with a difference | Verifier 1.30 A with 0.1 A for the panel, project 1.2 to 1.62 A with 0.5 A for the panel, clean-bom 1.43 A; all below 1.80 A (F248). The verifier's inductor figures (7.1 and 6.7 A) are read one line off: Coilcraft 806-1 gives 5.6 and 4.0 A; the result stands | three separate sums
+C047 | yes | confirmed with a difference | Verifier 3.18 V at J6 and 3.20 V at the module, project 2.92 to 3.03 V in its stacked worst case, where the reset supervisor acts first (F208) | effective capacitance against TI's table
+C048 | yes | confirmed as accepted risk | Every admitted class stays inside its guarantee; the USB-A override trusts the user (F217) | firmware table against the hardware enables
+@findings
+F250 | B | Supply slope at the humidity sensor U5 during CO2 pulses (16 to 34 V/ms) and at switch-on may pass Sensirion's 20 V/ms, which can reset the sensor | claims-03 F2 | F68
+F251 | C | Ripple at the SCD41 (limit 30 mV) and overshoot of U3 after a sag cannot be shown without an oscilloscope; estimates 5 to 36 mV | claims-03 C037, C040, lead's comparison | -
+@sources
+F216 | claims-03 F1 (as B: 1.2 to 1.8 W of heat without notice)
+F215 | claims-03 F4

@@ -1,0 +1,25 @@
+@audit
+C210 | yes | confirmed | Bus closed, both lines inputs without pulls, only then the rail goes off; the only pull-ups hang on the switched rail. Limits of SHT45, SCD41 and VEML6031 without supply not read by this verifier | netlist parsed separately; claims-05
+C301 | yes | partly confirmed | Without USB or Wi-Fi access nobody can change the settings, but MQTT and the open setup page can. Nothing starts loads on a weak source by itself (F260). The 3.3 V radar module runs with the sensors whatever `no_radar` says, as `firmware/README.md` states | verified-firmware
+C302 | yes | confirmed with a condition | Floor 0.20.0 and signature hold also when forced; no check of the board's kind in the image (F299), and no floor if R22 is open (F288) | -
+C303 | yes | confirmed | Registers, bits and hold as claimed, the hold survives a software restart until the pins are set again; a crash skips the cut-off (F261, F266) | register map and driver source
+C304 | yes | refuted for one assembly fault | An answer on the bus proves the rail, not U11's own joint: with pad 5 open the clocks run into the unpowered microphone, about 18 mA for an instant, then under 0.5 mA, repeated at every retry (F295) | netlist
+C305 | no | confirmed with a difference | 275 kHz in every transfer and probe of revision 2.0, no fallback to 100 kHz; Bosch allows 100 kHz to 1 MHz | driver source read by the lead
+C306 | yes | confirmed with a condition | An awake computer is seen within about 0.1 to 1 s; a sleeping port or a charge-only cable is not (F260, F201) | driver source
+C307 | yes | refuted for the panel | Parts of the booster stand it, the panel's million refreshes would be used up in 40 to 50 days of forced refreshes in a row (F281) | -
+C308 | yes | confirmed as described | A hung controller keeps what it has until a restart; no maker's limit found, F1 bounds the input (F281) | claims-05 C106, claims-08 C2
+C309 | yes | confirmed with a difference | The controller finishes alone; the new start resets it without looking at BUSY, against the panel sheet's note 5-4 (F296) | -
+C310 | no | confirmed | Panel kept deselected, SCK and MOSI float; 20 to 35 uA (F298) | -
+C311 | yes | confirmed with a gap | Each run at most 9.5 s; Sensirion names no pause between runs, and switching the rail by command can repeat it every few seconds (F297) | -
+@findings
+F295 | A by its finder | With an open joint at U11's supply pad 5 the firmware drives both clocks into the unpowered microphone, past its absolute maximum, and repeats this at every retry | claims-15 F1 | C304
+F296 | B, firmware | A restart during a picture refresh resets the panel's controller without waiting for BUSY, against the panel sheet's note 5-4 | claims-15 F7 | C309
+F297 | B, firmware | The gas sensor's conditioning can be repeated every few seconds by switching the rail through MQTT; Sensirion names no pause | claims-15 F8 | C311
+F298 | C, firmware | Panel's clock and data inputs float in the modes that never start the display | claims-15 F9 | C310
+F299 | C, firmware | An update is not checked for the board it was built for; signature and version floor only | claims-15 F10 | C302
+@sources
+F260 | claims-15 F2, F3 (as B)
+F288 | claims-15 F4
+F277 | claims-15 F5
+F281 | claims-15 F5, F6 (as B)
+F266 | claims-15 F11

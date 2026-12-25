@@ -1,0 +1,23 @@
+@audit
+C091 | yes | confirmed | Pin by pin as Good Display p. 29, 4-wire; additions are F1 and the second capacitors on VGH and VGL | supplier record, board and netlist read separately
+C092 | yes | confirmed | Panel contact n meets pad n after one fold; J5 has contacts on both sides, so the side cannot be wrong. That the fold fits the case is geometry only | pads read again from the ordered Gerber
+C093 | yes | confirmed | 3.26 to 3.36 V in 2.2 to 3.7 V, below 4.0 V even at the converter's overvoltage limit; plugging the panel only without USB stays a procedure (F255) | circuit reviewer, `analysis/CORNERS.md`
+C094 | yes | confirmed | 20.9 V against 30 V, resistance and threshold as the panel maker asks; gate drive level and edge speed not published | two reference tables (Good Display, Solomon Systech)
+C095 | yes | unproven | Project 29 V peak with D2 open, verifier: can plausibly pass 30 V and -20 V because the controller loses its feedback. The controller's behaviour is not published. Diode test before power finds it (F254) | none: maker publishes no limit
+C096 | yes | confirmed | VGH short runs through F1, L2 and D2 even with Q1 off, F1 interrupts it; other rails limited by the controller | resistance path calculated twice (project, verifier)
+C097 | yes | confirmed | 0.37 to 0.93 A against 0.30 A trip; afterwards R19 0.07 W, F1 0.5 W. One corner (1 s at 1.9 W) passes the resistor's pulse chart, a drift limit | project's table and the clean-bom value 0.8 A
+C098 | yes | confirmed | Normal use a few mA against 0.06 A hold at 60 degC; no maximum published for the booster | hold table against trip curve
+C099 | no | confirmed | F1 covers the booster only; faults at J5 pins 15, 16 and 18 are limited by the converter and U15 (F255) | -
+C100 | yes | confirmed | Peak about 0.5 A expected, 0.93 A at most by resistance, L2 0.95 A; threshold not published | clean-bom: same bound
+C101 | yes | confirmed as low, unproven in effect | 0.15 uF at 20 V, 0.21 uF at 15 V per part; two in parallel give 0.30 uF on the gate rails; Solomon's 0.25 uF at 18 V is written for one capacitor of the bare chip, the panel maker allows X5R 25 V. Image on the prototype decides (F249) | two Samsung data sets
+C102 | yes | confirmed as open condition | Pin 3 open: about 0.93 A at most, no damage expected; pin 21 open: same loss of feedback as D2 open (F254). Before unattended use | none: behaviour not published
+C103 | yes | confirmed | 0 V guaranteed high margin on paper, about 0.6 V in practice; low 0.33 V, BUSY 0.5 V | circuit reviewer's level table
+C104 | yes | confirmed but for one time | 4 MHz against 20 MHz, setup and hold with large reserve; the select line's hold of 65 ns after the last clock edge is not shown with the driver's default (F256) | none: driver source not in the reviewer's folder
+@findings
+F254 | B | Lost feedback of the display booster (D2 open, or J5 pin 21 without contact) can drive the switch node past 30 V and VGL past -20 V; F1 does not stop it | claims-07 C095-1, C102-1 | -
+F255 | C | Panel supply pins stand ahead of F1 and cannot be switched off: panel only plugged without USB, faults there limited by the converter and U15 | claims-07 C093-1, C099-1 | -
+F256 | B, firmware | The panel's chip select may rise earlier than 65 ns after the last clock edge: `cs_ena_posttrans` is not set in `esp_panel_bus.cpp` | claims-07 C104-1 | -
+F257 | C | No guaranteed high-level margin from the module to the panel (0.8 x supply on both sides) | claims-07 C103-1 | F77
+@sources
+F249 | claims-07 C101-1 (as B: 0.15 to 0.21 uF left at 15 to 20 V, controller sheet names 0.25 uF at 18 V)
+F222 | claims-07 C092-1

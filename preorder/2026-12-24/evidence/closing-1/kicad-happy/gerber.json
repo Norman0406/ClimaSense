@@ -1,0 +1,562 @@
+{
+  "analyzer_type": "gerber",
+  "schema_version": "1.4.0",
+  "directory": "<repo>/preorder/2026-12-24/closing-1/kept/hardware/rev-2.0/fab/gerbers",
+  "generator": "KiCad,Pcbnew,10.0.8",
+  "layer_count": 2,
+  "board_dimensions": {
+    "width_mm": 127.0,
+    "height_mm": 34.0,
+    "area_mm2": 4318.0,
+    "source": "edge_cuts_extents"
+  },
+  "statistics": {
+    "gerber_files": 9,
+    "drill_files": 2,
+    "total_holes": 295,
+    "total_flashes": 2304,
+    "total_draws": 18533
+  },
+  "completeness": {
+    "found_layers": [
+      "B.Cu",
+      "B.Mask",
+      "B.Paste",
+      "B.SilkS",
+      "Edge.Cuts",
+      "F.Cu",
+      "F.Mask",
+      "F.Paste",
+      "F.SilkS"
+    ],
+    "expected_layers": [],
+    "missing_required": [],
+    "missing_recommended": [],
+    "has_pth_drill": true,
+    "has_npth_drill": true,
+    "complete": true,
+    "source": "defaults"
+  },
+  "alignment": {
+    "aligned": true,
+    "issues": [],
+    "layer_extents": {
+      "B.Cu": {
+        "width": 115.6,
+        "height": 32.2
+      },
+      "B.Mask": {
+        "width": 120.0,
+        "height": 30.2
+      },
+      "B.Paste": {
+        "width": 0,
+        "height": 0
+      },
+      "B.SilkS": {
+        "width": 121.595,
+        "height": 31.656
+      },
+      "Edge.Cuts": {
+        "width": 127.0,
+        "height": 34.0
+      },
+      "F.Cu": {
+        "width": 118.9,
+        "height": 32.2
+      },
+      "F.Mask": {
+        "width": 122.5,
+        "height": 31.03
+      },
+      "F.Paste": {
+        "width": 118.425,
+        "height": 31.025
+      },
+      "F.SilkS": {
+        "width": 125.977,
+        "height": 32.975
+      },
+      "drill_NPTH": {
+        "width": 120.0,
+        "height": 27.8
+      },
+      "drill_PTH": {
+        "width": 115.2,
+        "height": 31.4
+      }
+    }
+  },
+  "drill_classification": {
+    "vias": {
+      "count": 270,
+      "tools": [
+        {
+          "diameter_mm": 0.3,
+          "count": 270
+        }
+      ]
+    },
+    "component_holes": {
+      "count": 21,
+      "tools": [
+        {
+          "diameter_mm": 0.5,
+          "count": 1,
+          "type": "NPTH"
+        },
+        {
+          "diameter_mm": 0.6,
+          "count": 2,
+          "type": "NPTH"
+        },
+        {
+          "diameter_mm": 0.6,
+          "count": 4
+        },
+        {
+          "diameter_mm": 1.1,
+          "count": 12
+        },
+        {
+          "diameter_mm": 2.2,
+          "count": 2,
+          "type": "NPTH"
+        }
+      ]
+    },
+    "mounting_holes": {
+      "count": 4,
+      "tools": [
+        {
+          "diameter_mm": 3.2,
+          "count": 4,
+          "type": "NPTH"
+        }
+      ]
+    },
+    "classification_method": "x2_attributes"
+  },
+  "pad_summary": {
+    "smd_apertures": 407,
+    "via_apertures": 540,
+    "heatsink_apertures": 10,
+    "tht_holes": 21,
+    "smd_source": "x2_aperture_function",
+    "smd_ratio": 0.95
+  },
+  "trace_widths": {
+    "unique_widths_mm": [
+      0.15,
+      0.2,
+      0.25,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7
+    ],
+    "min_trace_mm": 0.15,
+    "max_trace_mm": 0.7,
+    "width_count": 8,
+    "min_feature_mm": 0.1
+  },
+  "gerbers": [
+    {
+      "filename": "climasense-B_Cu.gbl",
+      "layer_type": "B.Cu",
+      "units": "mm",
+      "aperture_count": 8,
+      "flash_count": 318,
+      "draw_count": 4985,
+      "region_count": 8,
+      "x2_attributes": {
+        "GenerationSoftware": "KiCad,Pcbnew,10.0.8",
+        "CreationDate": "2026-12-25T00:53:18+01:00",
+        "ProjectId": "climasense,636c696d-6173-4656-9e73-652e6b696361,rev?",
+        "SameCoordinates": "Original",
+        "FileFunction": "Copper,L2,Bot",
+        "FilePolarity": "Positive"
+      },
+      "aperture_analysis": {
+        "by_function": {
+          "ComponentPad": 3,
+          "SMDPad": 1,
+          "ViaPad": 1,
+          "Conductor": 3
+        },
+        "by_function_flashes": {
+          "ComponentPad": 16,
+          "SMDPad": 32,
+          "ViaPad": 270,
+          "Conductor": 0
+        },
+        "conductor_widths_mm": [
+          0.2,
+          0.4,
+          0.6
+        ],
+        "min_feature_mm": 0.2
+      }
+    },
+    {
+      "filename": "climasense-B_Mask.gbs",
+      "layer_type": "B.Mask",
+      "units": "mm",
+      "aperture_count": 8,
+      "flash_count": 57,
+      "draw_count": 0,
+      "region_count": 0,
+      "x2_attributes": {
+        "GenerationSoftware": "KiCad,Pcbnew,10.0.8",
+        "CreationDate": "2026-12-25T00:53:18+01:00",
+        "ProjectId": "climasense,636c696d-6173-4656-9e73-652e6b696361,rev?",
+        "SameCoordinates": "Original",
+        "FileFunction": "Soldermask,Bot",
+        "FilePolarity": "Negative"
+      },
+      "aperture_analysis": {
+        "min_feature_mm": 0.5
+      }
+    },
+    {
+      "filename": "climasense-B_Paste.gbp",
+      "layer_type": "B.Paste",
+      "units": "mm",
+      "aperture_count": 0,
+      "flash_count": 0,
+      "draw_count": 0,
+      "region_count": 0,
+      "x2_attributes": {
+        "GenerationSoftware": "KiCad,Pcbnew,10.0.8",
+        "CreationDate": "2026-12-25T00:53:18+01:00",
+        "ProjectId": "climasense,636c696d-6173-4656-9e73-652e6b696361,rev?",
+        "SameCoordinates": "Original",
+        "FileFunction": "Paste,Bot",
+        "FilePolarity": "Positive"
+      }
+    },
+    {
+      "filename": "climasense-B_Silkscreen.gbo",
+      "layer_type": "B.SilkS",
+      "units": "mm",
+      "aperture_count": 12,
+      "flash_count": 57,
+      "draw_count": 1187,
+      "region_count": 2,
+      "x2_attributes": {
+        "GenerationSoftware": "KiCad,Pcbnew,10.0.8",
+        "CreationDate": "2026-12-25T00:53:18+01:00",
+        "ProjectId": "climasense,636c696d-6173-4656-9e73-652e6b696361,rev?",
+        "SameCoordinates": "Original",
+        "FileFunction": "Legend,Bot",
+        "FilePolarity": "Positive"
+      },
+      "aperture_analysis": {
+        "min_feature_mm": 0.1
+      }
+    },
+    {
+      "filename": "climasense-Edge_Cuts.gm1",
+      "layer_type": "Edge.Cuts",
+      "units": "mm",
+      "aperture_count": 1,
+      "flash_count": 0,
+      "draw_count": 22,
+      "region_count": 0,
+      "x2_attributes": {
+        "GenerationSoftware": "KiCad,Pcbnew,10.0.8",
+        "CreationDate": "2026-12-25T00:53:18+01:00",
+        "ProjectId": "climasense,636c696d-6173-4656-9e73-652e6b696361,rev?",
+        "SameCoordinates": "Original",
+        "FileFunction": "Profile,NP"
+      },
+      "aperture_analysis": {
+        "by_function": {
+          "Profile": 1
+        },
+        "by_function_flashes": {
+          "Profile": 0
+        },
+        "min_feature_mm": 0.1
+      }
+    },
+    {
+      "filename": "climasense-F_Cu.gtl",
+      "layer_type": "F.Cu",
+      "units": "mm",
+      "aperture_count": 84,
+      "flash_count": 671,
+      "draw_count": 11198,
+      "region_count": 32,
+      "x2_attributes": {
+        "GenerationSoftware": "KiCad,Pcbnew,10.0.8",
+        "CreationDate": "2026-12-25T00:53:18+01:00",
+        "ProjectId": "climasense,636c696d-6173-4656-9e73-652e6b696361,rev?",
+        "SameCoordinates": "Original",
+        "FileFunction": "Copper,L1,Top",
+        "FilePolarity": "Positive"
+      },
+      "aperture_analysis": {
+        "by_function": {
+          "SMDPad": 70,
+          "ComponentPad": 3,
+          "HeatsinkPad": 2,
+          "ViaPad": 1,
+          "Conductor": 8
+        },
+        "by_function_flashes": {
+          "SMDPad": 375,
+          "ComponentPad": 16,
+          "HeatsinkPad": 10,
+          "ViaPad": 270,
+          "Conductor": 0
+        },
+        "conductor_widths_mm": [
+          0.15,
+          0.2,
+          0.25,
+          0.3,
+          0.4,
+          0.5,
+          0.6,
+          0.7
+        ],
+        "min_feature_mm": 0.1
+      }
+    },
+    {
+      "filename": "climasense-F_Mask.gts",
+      "layer_type": "F.Mask",
+      "units": "mm",
+      "aperture_count": 80,
+      "flash_count": 401,
+      "draw_count": 0,
+      "region_count": 0,
+      "x2_attributes": {
+        "GenerationSoftware": "KiCad,Pcbnew,10.0.8",
+        "CreationDate": "2026-12-25T00:53:18+01:00",
+        "ProjectId": "climasense,636c696d-6173-4656-9e73-652e6b696361,rev?",
+        "SameCoordinates": "Original",
+        "FileFunction": "Soldermask,Top",
+        "FilePolarity": "Negative"
+      },
+      "aperture_analysis": {
+        "min_feature_mm": 0.1
+      }
+    },
+    {
+      "filename": "climasense-F_Paste.gtp",
+      "layer_type": "F.Paste",
+      "units": "mm",
+      "aperture_count": 79,
+      "flash_count": 399,
+      "draw_count": 0,
+      "region_count": 0,
+      "x2_attributes": {
+        "GenerationSoftware": "KiCad,Pcbnew,10.0.8",
+        "CreationDate": "2026-12-25T00:53:18+01:00",
+        "ProjectId": "climasense,636c696d-6173-4656-9e73-652e6b696361,rev?",
+        "SameCoordinates": "Original",
+        "FileFunction": "Paste,Top",
+        "FilePolarity": "Positive"
+      },
+      "aperture_analysis": {
+        "min_feature_mm": 0.0554
+      }
+    },
+    {
+      "filename": "climasense-F_Silkscreen.gto",
+      "layer_type": "F.SilkS",
+      "units": "mm",
+      "aperture_count": 82,
+      "flash_count": 401,
+      "draw_count": 1141,
+      "region_count": 16,
+      "x2_attributes": {
+        "GenerationSoftware": "KiCad,Pcbnew,10.0.8",
+        "CreationDate": "2026-12-25T00:53:18+01:00",
+        "ProjectId": "climasense,636c696d-6173-4656-9e73-652e6b696361,rev?",
+        "SameCoordinates": "Original",
+        "FileFunction": "Legend,Top",
+        "FilePolarity": "Positive"
+      },
+      "aperture_analysis": {
+        "min_feature_mm": 0.1
+      }
+    }
+  ],
+  "drills": [
+    {
+      "filename": "climasense-NPTH.drl",
+      "type": "NPTH",
+      "units": "mm",
+      "hole_count": 9,
+      "tools": {
+        "T1": {
+          "diameter_mm": 0.5,
+          "hole_count": 1,
+          "aper_function": "NonPlated,NPTH,ComponentDrill"
+        },
+        "T2": {
+          "diameter_mm": 0.6,
+          "hole_count": 2,
+          "aper_function": "NonPlated,NPTH,ComponentDrill"
+        },
+        "T3": {
+          "diameter_mm": 2.2,
+          "hole_count": 2,
+          "aper_function": "NonPlated,NPTH,ComponentDrill"
+        },
+        "T4": {
+          "diameter_mm": 3.2,
+          "hole_count": 4,
+          "aper_function": "NonPlated,NPTH,ComponentDrill"
+        }
+      },
+      "layer_span": [
+        1,
+        2
+      ],
+      "x2_attributes": {
+        "CreationDate": "2026-12-25T00:53:18+01:00",
+        "GenerationSoftware": "Kicad,Pcbnew,10.0.8",
+        "FileFunction": "NonPlated,1,2,NPTH"
+      }
+    },
+    {
+      "filename": "climasense-PTH.drl",
+      "type": "PTH",
+      "units": "mm",
+      "hole_count": 286,
+      "tools": {
+        "T1": {
+          "diameter_mm": 0.3,
+          "hole_count": 270,
+          "aper_function": "Plated,PTH,ViaDrill"
+        },
+        "T2": {
+          "diameter_mm": 0.6,
+          "hole_count": 4,
+          "aper_function": "Plated,PTH,ComponentDrill"
+        },
+        "T3": {
+          "diameter_mm": 1.1,
+          "hole_count": 12,
+          "aper_function": "Plated,PTH,ComponentDrill"
+        }
+      },
+      "layer_span": [
+        1,
+        2
+      ],
+      "x2_attributes": {
+        "CreationDate": "2026-12-25T00:53:18+01:00",
+        "GenerationSoftware": "Kicad,Pcbnew,10.0.8",
+        "FileFunction": "Plated,1,2,PTH"
+      }
+    }
+  ],
+  "drill_tools": {
+    "0.5mm": {
+      "diameter_mm": 0.5,
+      "count": 1,
+      "type": "NPTH"
+    },
+    "0.6mm": {
+      "diameter_mm": 0.6,
+      "count": 6,
+      "type": "NPTH"
+    },
+    "2.2mm": {
+      "diameter_mm": 2.2,
+      "count": 2,
+      "type": "NPTH"
+    },
+    "3.2mm": {
+      "diameter_mm": 3.2,
+      "count": 4,
+      "type": "NPTH"
+    },
+    "0.3mm": {
+      "diameter_mm": 0.3,
+      "count": 270,
+      "type": "PTH"
+    },
+    "1.1mm": {
+      "diameter_mm": 1.1,
+      "count": 12,
+      "type": "PTH"
+    }
+  },
+  "findings": [],
+  "assessments": [],
+  "summary": {
+    "total_findings": 0,
+    "by_severity": {
+      "error": 0,
+      "warning": 0,
+      "info": 0
+    }
+  },
+  "trust_summary": {
+    "total_findings": 0,
+    "trust_level": "high",
+    "by_confidence": {
+      "deterministic": 0,
+      "heuristic": 0,
+      "datasheet_backed": 0
+    },
+    "by_evidence_source": {
+      "datasheet": 0,
+      "topology": 0,
+      "heuristic_rule": 0,
+      "symbol_footprint": 0,
+      "bom": 0,
+      "geometry": 0,
+      "api_lookup": 0
+    },
+    "provenance_coverage_pct": null
+  },
+  "inputs": {
+    "source_files": [
+      "<repo>\\preorder\\2026-12-24\\closing-1\\kept\\hardware\\rev-2.0\\fab\\gerbers\\climasense-B_Cu.gbl",
+      "<repo>\\preorder\\2026-12-24\\closing-1\\kept\\hardware\\rev-2.0\\fab\\gerbers\\climasense-B_Mask.gbs",
+      "<repo>\\preorder\\2026-12-24\\closing-1\\kept\\hardware\\rev-2.0\\fab\\gerbers\\climasense-B_Paste.gbp",
+      "<repo>\\preorder\\2026-12-24\\closing-1\\kept\\hardware\\rev-2.0\\fab\\gerbers\\climasense-B_Silkscreen.gbo",
+      "<repo>\\preorder\\2026-12-24\\closing-1\\kept\\hardware\\rev-2.0\\fab\\gerbers\\climasense-Edge_Cuts.gm1",
+      "<repo>\\preorder\\2026-12-24\\closing-1\\kept\\hardware\\rev-2.0\\fab\\gerbers\\climasense-F_Cu.gtl",
+      "<repo>\\preorder\\2026-12-24\\closing-1\\kept\\hardware\\rev-2.0\\fab\\gerbers\\climasense-F_Mask.gts",
+      "<repo>\\preorder\\2026-12-24\\closing-1\\kept\\hardware\\rev-2.0\\fab\\gerbers\\climasense-F_Paste.gtp",
+      "<repo>\\preorder\\2026-12-24\\closing-1\\kept\\hardware\\rev-2.0\\fab\\gerbers\\climasense-F_Silkscreen.gto",
+      "<repo>\\preorder\\2026-12-24\\closing-1\\kept\\hardware\\rev-2.0\\fab\\gerbers\\climasense-NPTH.drl",
+      "<repo>\\preorder\\2026-12-24\\closing-1\\kept\\hardware\\rev-2.0\\fab\\gerbers\\climasense-PTH.drl"
+    ],
+    "source_hashes": {
+      "<repo>\\preorder\\2026-12-24\\closing-1\\kept\\hardware\\rev-2.0\\fab\\gerbers\\climasense-B_Cu.gbl": "7dd03b888053481abde16a687a1418f825655b3457f2a2f4becc323259497883",
+      "<repo>\\preorder\\2026-12-24\\closing-1\\kept\\hardware\\rev-2.0\\fab\\gerbers\\climasense-B_Mask.gbs": "084670b6fc1af8dccae0ea4c915c61cdea4f981675a54c82d8fd50a6776f7093",
+      "<repo>\\preorder\\2026-12-24\\closing-1\\kept\\hardware\\rev-2.0\\fab\\gerbers\\climasense-B_Paste.gbp": "907dfd02c2db16ed8db833160288e0dd265716d7fed0a4fc9964346f9a5b9d12",
+      "<repo>\\preorder\\2026-12-24\\closing-1\\kept\\hardware\\rev-2.0\\fab\\gerbers\\climasense-B_Silkscreen.gbo": "9cf2a2e29038784eebc1754320ccae8c4e364604b367ef9744c23c31911ea171",
+      "<repo>\\preorder\\2026-12-24\\closing-1\\kept\\hardware\\rev-2.0\\fab\\gerbers\\climasense-Edge_Cuts.gm1": "1ec5fb717872e606f73b6ef701c756d02858c817e2e3076228b6a46f1e45c941",
+      "<repo>\\preorder\\2026-12-24\\closing-1\\kept\\hardware\\rev-2.0\\fab\\gerbers\\climasense-F_Cu.gtl": "0087d885920ac8f2ffd23e7739ca2934aa0d1e499f275d2a227eea74e473ba38",
+      "<repo>\\preorder\\2026-12-24\\closing-1\\kept\\hardware\\rev-2.0\\fab\\gerbers\\climasense-F_Mask.gts": "fc05c2c5d08c12aadf3550b57ab7973f2fb75f5f586eba0340666f8465d84c6f",
+      "<repo>\\preorder\\2026-12-24\\closing-1\\kept\\hardware\\rev-2.0\\fab\\gerbers\\climasense-F_Paste.gtp": "9578549a9827e3f87bf3970e703ff4d32ae1e1ac183d371ea37a95fefc1bb356",
+      "<repo>\\preorder\\2026-12-24\\closing-1\\kept\\hardware\\rev-2.0\\fab\\gerbers\\climasense-F_Silkscreen.gto": "59e7a4ae7fe202177e87609dc0e158a28f7fa184a888ba655c73e2bfa878fa16",
+      "<repo>\\preorder\\2026-12-24\\closing-1\\kept\\hardware\\rev-2.0\\fab\\gerbers\\climasense-NPTH.drl": "29325551f06c8337c6d068ee261a5566959cf040e8155f3fdfa066073874e4db",
+      "<repo>\\preorder\\2026-12-24\\closing-1\\kept\\hardware\\rev-2.0\\fab\\gerbers\\climasense-PTH.drl": "c0ac46031fe310b6ace054c794c03bcfc6e2d62d35570b42260d00063d48daa0"
+    },
+    "run_id": "20261224T235405Z-7816a9",
+    "config_hash": null,
+    "upstream_artifacts": {}
+  },
+  "compat": {
+    "minimum_consumer_version": "1.4.0",
+    "deprecated_fields": [],
+    "experimental_fields": []
+  },
+  "diagnostics": [],
+  "capability_mode_ref": {
+    "source": "analysis/capability_mode.json",
+    "run_id": "20261224T235405Z-7816a9"
+  }
+}
