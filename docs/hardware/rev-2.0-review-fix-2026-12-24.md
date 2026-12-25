@@ -43,7 +43,7 @@ Four parts and two test pads are new, 15 parts moved, 10 have a new number. The 
 
 ## Questions for the next pre-order check
 
-1. **D6:** does Norman accept, for the two supervised prototypes, that a warm restart can still cost the module and perhaps the display of one or both? *Recommended: yes.* The diode is the
+1. *Answered on 25 December: [accepted](../decisions.md#rev-20-warm-restart-accepted-for-the-supervised-tests-on-25-december-2026) for the supervised tests, without the cooling rule for power cuts.* **D6:** does Norman accept, for the two supervised prototypes, that a warm restart can still cost the module and perhaps the display of one or both? *Recommended: yes.* The diode is the
    better one of three on this land, the cooling rule covers every restart by hand, and the check in the closed case shows how warm the unit gets. Norman took R54 out knowing that a small risk remains; that does not answer this
    question. A no means a redesign of that corner.
 2. **Assembly remark:** add [two sentences](#sentences-for-the-assembly-remark), one on when the microphone passes its X-ray, one on picking up the pressure sensor? *Recommended: yes, together with F19.* **Answered the same evening: yes.** Both are in [`ordering.md`](ordering.md) now.

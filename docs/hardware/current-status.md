@@ -21,9 +21,9 @@ supervised prototypes. [Report](rev-2.0-preorder-check-2026-12-24.md) ·
 - **New since 23 December:** the board changes of 24 December are now checked. The two order remarks were far too
   long for JLCPCB's form; they are short now, and a two-page PDF carries the instructions
   ([decision](../decisions.md#rev-20-order-remarks-shortened-instructions-in-a-pdf-on-25-december-2026)).
-- **One open question for Norman, not due at the order:** does Norman accept, for the supervised tests, that a
-  short power cut can cost a closed unit its module ([report](rev-2.0-preorder-check-2026-12-24.md))? Until the answer a closed unit
-  runs only from a socket that stays off after a power cut, or stays open on the bench.
+- **Warm restart accepted:** on 25 December Norman [accepted](../decisions.md#rev-20-warm-restart-accepted-for-the-supervised-tests-on-25-december-2026) the small
+  risk of a warm restart for the supervised tests. No special socket. After an hour of its first closed run each unit's chip may be at most
+  15 °C above the room, and cold check P4b looks for a leaky D6. Unattended use stays a later question.
 - **Before the boards arrive:** the [corrections to the instructions](rev-2.0-preorder-check-2026-12-24.md#corrections-to-the-instructions)
   have to be put into the pages.
 - **On order day:** the [table for the order](rev-2.0-preorder-check-2026-12-24.md#for-norman-at-the-order). Look at U6, SW1,

@@ -2,6 +2,24 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 warm restart accepted for the supervised tests on 25 December 2026
+
+Norman: "Yes, record it and simplify the instructions", asked whether to record this risk as accepted, with the margins below.
+Answers the question of the [pre-order check](hardware/rev-2.0-preorder-check-2026-12-24.md) (F212, F330).
+
+- **Accepted:** in the supervised tests of the two prototypes a warm closed unit may restart by itself, for example after a power cut. A small risk
+  remains that the leakage of the [bypass diode D6](#rev-20-bypass-diode-pmeg3020ep-on-24-december-2026) then costs the processor module, and perhaps the display, of one unit or both.
+- **Not covered:** unattended use. Item 6 of the [list](hardware/rev-2.0-bring-up.md#before-unattended-use) asks for it separately, with measured temperatures.
+- **Dropped:** the socket that stays off after a power cut, pulling the plug before the mains returns, "one closed unit at a time" and the 30 °C room limit.
+- **Kept:** the chip at most 15 °C above the room after an hour of each unit's first closed run. Until that reading is good, a warm closed unit cools down before
+  somebody plugs it in again or presses RESET. No RESET on a board that is hot to the touch.
+- **Added:** cold check P4b, the resistance across D6. Below 0.1 kΩ is a stop, 0.1 to 0.3 kΩ goes to a review before that unit runs closed.
+- **Reason and evidence:** at the maker's limit for 25 °C, three times the typical leakage, D6 has to reach 67 °C. Expected are at most about 52 °C in a room of 35 °C. Ten times
+  the typical leakage would do it at 49 °C, but a diode within that limit cannot plausibly get there ([margins](research/rev-2.0-recovery.md#how-far-a-warm-restart-is-from-the-limit--25-december-2026)).
+- **Risk left:** a defective diode that P4b does not show. D6's temperature is an estimate, and Nexperia gives no maximum when hot. Two reviewers calculated the temperature limits
+  again; the argument against ten times and the limits of P4b are the lead's alone.
+- **Revisit if:** the chip runs more than 15 °C above the room, P4b reads below 0.3 kΩ, a unit does not come back after a warm restart or restarts for no known reason, or D6 is replaced.
+
 ## Rev 2.0 order remarks shortened, instructions in a PDF, on 25 December 2026
 
 Engineering decision of the [pre-order check](hardware/rev-2.0-preorder-check-2026-12-24.md) (F289, F290, F311). Replaces the long remarks of 12 to 24 December.
@@ -23,8 +41,8 @@ decided on the same day to take it out. Nothing replaces it. The board is again 
   needs an unusually leaky diode in a unit that is still hot when it starts or is reset.
 - **What remains:** without it a hot D6 lifts the 3.3 V rail over the module's 3.6 V in reset at about 86, 67, 59 and 49 °C, with 1, 3, 5 and 10 times the typical leakage. With R54 it
   took 110, 90, 81 and 69 °C. That holds for up to 0.27 s at every power-up, and for as long as someone holds RESET. Calculated from typical curves, not measured; Nexperia gives no maximum when hot.
-  So a warm closed unit still cools down before it is plugged in, and the heat check on the first unit stays.
-- **Norman chose the removal knowing that a small risk remains.** Whether it is accepted is a question for the next pre-order check.
+  The heat check on the first unit stays.
+- **Norman chose the removal knowing that a small risk remains,** and [accepted it](#rev-20-warm-restart-accepted-for-the-supervised-tests-on-25-december-2026) for the supervised tests on 25 December.
 - **Alternatives, none built** ([values and sources](research/rev-2.0-recovery.md#more-load-or-a-shorter-hold-looked-at-and-not-fitted--24-december-2026)): U16 with a 10 ms hold gains nothing. With a 40 µs hold it
   would do about as well as R54, but there is no 3.08 V version of it, JLCPCB had 48 of the 2.93 V one, and it does not help while RESET is held. 820 Ω to the net `RESET` heats nothing in operation and gains 8 to 9 °C, but U16 would have to
   sink about 4.4 mA, and TI guarantees its low level only at 2 mA. Revision 1.0's resistor and capacitor instead of U16 gain nothing and lose the protection against short dips.
@@ -102,9 +120,9 @@ Engineering decision within Norman's request above. Replaces the
 [decision of the same day](#rev-20-bypass-diode-kept-for-the-prototypes-on-24-december-2026) for the board on `main`.
 The frozen order files of 23 December still carry PMEG3050EP, with the rules of that decision.
 
-- **Decision:** D6 becomes Nexperia PMEG3020EP (C513108), same land, same direction. A closed warm unit still cools down
-  before a restart until it has passed the heat check and Norman has accepted the risk left
-  (item 6 of the [list](hardware/rev-2.0-bring-up.md#before-unattended-use)). **Not an accepted risk yet:** the [check of 24 December](hardware/rev-2.0-preorder-check-2026-12-24.md) asks Norman; no answer yet.
+- **Decision:** D6 becomes Nexperia PMEG3020EP (C513108), same land, same direction. Norman
+  [accepted](#rev-20-warm-restart-accepted-for-the-supervised-tests-on-25-december-2026) the risk left for the supervised tests on 25 December.
+  Unattended use stays open (item 6 of the [list](hardware/rev-2.0-bring-up.md#before-unattended-use)).
 - **Reason and evidence:** by its typical curves it leaks about two fifths of the old part when warm. In a hot start the
   3.3 V rail passes 3.6 V at about 67 °C at D6 instead of 54 °C with three times the typical leakage, and at 49 instead of
   37 °C with ten times. The price is 26 mV more output above input at switch-off: 286 mV at 0 °C, 326 mV with 40 mV added,

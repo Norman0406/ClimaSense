@@ -122,6 +122,26 @@ In the start-up model above, a stalled rail at 65 °C and twice the typical leak
 The temperatures at which 3.6 V is passed are for a 5.25 V source, at 5.5 V about 1 °C lower. Above 85 °C they use the data sheets' 125 °C curves too.
 The risk lasts for up to 0.27 s at every power-up and for as long as someone holds RESET.
 
+### How far a warm restart is from the limit · 25 December 2026
+
+Run `rev-2.0-d6-margin.py`. While the module is held in reset, R3 and R4 take 5.8 mA at 3.6 V. D6 has to leak more than that.
+
+| Room | D6 in the closed case, estimate | Typical leakage | At the maker's limit, 3 times typical |
+| --- | ---: | ---: | ---: |
+| 25 °C | 34 to 42 °C | 0.2 to 0.4 mA | 0.6 to 1.1 mA |
+| 30 °C | 39 to 47 °C | 0.3 to 0.5 mA | 0.9 to 1.5 mA |
+| 35 °C | 44 to 52 °C | 0.4 to 0.7 mA | 1.2 to 2.2 mA |
+
+- **Temperature:** 9 to 17 °C above the room is a reviewer's estimate for the board with the LD2412, 0.62 to 0.85 W in the closed case
+  ([F303](../../preorder/2026-12-24/findings/verified-late4.md)). D6 sits 6 mm from the converter and may be a few degrees warmer. On revision 1.0 in its printed case the
+  chip ran 3.4 °C above the room, and about 12 °C with Wi-Fi power save off ([measured](self-heating-compensation.md#cold-start-of-badezimmer-in-its-case-2026-12-04)): another board and case, the same range.
+- **Three times typical is the most to expect.** Nexperia's 3 mA against 1 mA holds at 30 V and 25 °C. A part ten times as leaky would show 10 mA there. For a part within the limit to leak ten
+  times as much at 50 °C, its leakage would have to climb with 1.02 eV instead of the 0.62 eV of the typical curve. A Schottky diode with a lower barrier does the opposite: it leaks more when cold and climbs less.
+- **Other makers state it hot:** ST's STPS2L30 (rev. 6, table 4) 15 mA at most against 6 mA typical at 100 °C. Vishay's VF30100S (89195, 16 March 2018) 45 against 23 mA at 125 °C, although it allows
+  1,000 against 70 µA at 25 °C. That is 2.5 and 2 times. Other parts, so support and no proof: **Nexperia gives no hot maximum for D6.**
+- **A defective diode** is what remains. Cold check [P4b](../hardware/rev-2.0-unpowered.md#3--screen-the-power-paths) looks for it. Between 20 and 30 °C, with 1 to 100 µA of test current, a typical D6 reads 0.4 to 11 kΩ, one
+  at the maker's limit 0.13 to 1.0 kΩ, one ten times as leaky 0.04 to 0.10 kΩ. A soft short of about 310 Ω beside a typical D6 would also reach 3.6 V when warm. It reads 0.20 to 0.26 kΩ, hence the review below 0.3 kΩ.
+
 ### More load or a shorter hold, looked at and not fitted · 24 December 2026
 
 While the module is in reset only R3 and R4 load the 3.3 V rail, with 5.8 mA at 3.6 V, and U2 cannot take current back out of its output.
