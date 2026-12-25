@@ -803,6 +803,10 @@ esp_err_t latch_sensor_rail(SensorLatch why)
         return ESP_ERR_NOT_SUPPORTED;
     }
     g_sensor_latch = why;
+    // The LD2412's 5 V too, as after the next start: nothing optional runs on a board with a fault.
+    if (const esp_err_t err = set_radar_supply(false); err != ESP_OK) {
+        ESP_LOGE(kTag, "radar 5 V not switched off: %s", esp_err_to_name(err));
+    }
     return store_sensor_latch(why);
 }
 
@@ -1038,6 +1042,10 @@ esp_err_t set_radar_supply(bool on)
     std::lock_guard lock(g_radar_mutex);
     if (on && !radar_power_allowed()) {
         ESP_LOGW(kTag, "radar 5 V denied by USB power policy");
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (on && g_sensor_latch.load() != SensorLatch::None) {
+        ESP_LOGW(kTag, "radar 5 V denied: the sensor supply is held off after a fault");
         return ESP_ERR_INVALID_STATE;
     }
     return set_radar_supply_locked(on);

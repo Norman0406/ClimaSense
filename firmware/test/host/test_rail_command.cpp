@@ -212,7 +212,8 @@ TEST(RailCommand, NoCommandBringsBackASupplyThatIsHeldOff)
     const auto on = parse_rail_command(R"({"sensors":true})", board);
     ASSERT_FALSE(on);
     EXPECT_EQ(on.error()[0].field, "sensors");
-    EXPECT_TRUE(parse_rail_command(R"({"sensors":false})", board));
+    EXPECT_FALSE(parse_rail_command(R"({"radar":true})", board));
+    EXPECT_TRUE(parse_rail_command(R"({"sensors":false,"radar":false})", board));
     EXPECT_TRUE(parse_rail_command("{}", board));
     EXPECT_EQ(settings::rails_json(false, std::nullopt, false, false, "3.0A", "gas_silent"),
               R"({"result":"applied","sensors":false,"radar":false,"source":"3.0A","sensor_supply_latch":"gas_silent"})");

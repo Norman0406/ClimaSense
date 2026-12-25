@@ -60,7 +60,7 @@ struct RailFeatures {
     // After a cut-off, until the plug has been out: no supply may go on (board::loads_held()).
     bool loads_held = false;
     // Why the sensor rail is held off (board::to_string(SensorLatch)), empty if it is not:
-    // "sensors":true is refused then.
+    // "sensors":true and "radar":true are refused then.
     std::string_view sensor_latch = {};
     // "No radar installed" is set: J6 is confirmed empty, which the wire test needs.
     bool no_radar = false;

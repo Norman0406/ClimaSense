@@ -50,7 +50,8 @@ bool sensor_rail_on();
 // Why the sensor rail is kept off across restarts (board/sensor_latch.h; revision 2.0 only, None
 // elsewhere), read by init(). While it is set, set_sensor_rail(true) is refused.
 SensorLatch sensor_latch();
-// Records the reason, in RAM at once and then in flash. Switch the rail off first. An error means
+// Records the reason, in RAM at once and then in flash, and switches the radar's 5 V off, which stays
+// off as long. Switch the sensor rail off first. An error means
 // that the flash copy is missing: the rail stays off only until the next start.
 esp_err_t latch_sensor_rail(SensorLatch why);
 // The way back, for the setup portal only. Takes effect at the next start.
