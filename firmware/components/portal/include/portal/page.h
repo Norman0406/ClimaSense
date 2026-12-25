@@ -47,6 +47,7 @@ struct PageModel {
     std::string_view other_ssid;                    // and this name typed for it
     bool input_current = false;                     // the board reads its input current: show its limit
     std::string_view sensor_latch;                  // why the sensor supply is held off (board::explain); empty: it is not
+    std::string_view loads_left_out;                // what a weak USB-A charger does not run (board::left_out)
     std::string_view notice;                        // e.g. a storage failure
 };
 

@@ -136,6 +136,7 @@ PageModel base_model()
     }
     m.pressure_sensor = g_context.pressure_sensor;
     m.sensor_latch = board::explain(board::sensor_latch());
+    m.loads_left_out = board::left_out(board::load_level(), g_context.device.radar_installed);
     m.mqtt_password_stored = !g_context.mqtt.password.empty();
     m.password_stored = !g_context.net.password.empty();
     m.networks = g_networks;
@@ -253,6 +254,16 @@ esp_err_t handle_save(httpd_req_t *req)
             return send_page(req, render_settings_page(m));
         }
         ESP_LOGW(kTag, "sensor supply released in the setup page");
+    }
+    if (result.retry_loads) {
+        if (const esp_err_t err = board::retry_loads(); err != ESP_OK) {
+            PageModel m = base_model();
+            m.notice = "The settings are saved, but trying everything again could not be noted (storage error). "
+                       "Please try again.";
+            ESP_LOGE(kTag, "trying all loads again not stored: %s", esp_err_to_name(err));
+            return send_page(req, render_settings_page(m));
+        }
+        ESP_LOGW(kTag, "all loads are tried again after the restart");
     }
     if (result.forget_panel) {
         if (settings::save_panel_remembered(*g_context.store, false)) {

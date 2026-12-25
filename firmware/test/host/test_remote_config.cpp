@@ -274,6 +274,23 @@ TEST(ApplyConfig, DisplayRefreshOnlyOnABoardWithADisplay)
     EXPECT_TRUE(none.value.sensors.sgp41);
 }
 
+TEST(ApplyConfig, TryingAllLoadsAgain)
+{
+    constexpr settings::BoardFeatures kWeak{.radar = true, .loads_left_out = true};
+    const auto c = settings::apply_config(R"({"retry_loads":true})", current(), kId, kWeak);
+    ASSERT_TRUE(c.ok());
+    EXPECT_TRUE(c.retry_loads);
+    EXPECT_THAT(c.changed, ElementsAre("retry_loads"));
+    EXPECT_FALSE(c.device_changed);
+    EXPECT_FALSE(settings::apply_config(R"({"retry_loads":true,"interval_s":0})", current(), kId, kWeak).retry_loads);
+
+    // Nothing left out: no restart. Another board: refused.
+    const auto none = settings::apply_config(R"({"retry_loads":true})", current(), kId, {.radar = true});
+    EXPECT_TRUE(none.ok());
+    EXPECT_TRUE(none.changed.empty());
+    EXPECT_TRUE(has_error(settings::apply_config(R"({"retry_loads":true})", current(), kId), "retry_loads"));
+}
+
 TEST(ApplyConfig, ForgettingThePanel)
 {
     // Also with the display given up (display = false): that is when it is needed.

@@ -694,6 +694,15 @@ TEST(Payload, LoadsLeftOutOnAWeakChargerAreReported)
     EXPECT_THAT(telemetry::diag_json(s, meta), HasSubstr(R"("loads_left_out":"radar, display")"));
 }
 
+TEST(Payload, TheSagOfTheSupplyIsReported)
+{
+    const sensors::SensorSnapshot s;
+    telemetry::StateMeta meta{};
+    EXPECT_THAT(telemetry::diag_json(s, meta), Not(HasSubstr("supply_sag")));
+    meta.supply_sag_permille = 74;
+    EXPECT_THAT(telemetry::diag_json(s, meta), HasSubstr(R"("supply_sag_pct":7.4)"));
+}
+
 TEST(Payload, WhetherAPanelIsRememberedIsReported)
 {
     const sensors::SensorSnapshot s;

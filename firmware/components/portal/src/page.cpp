@@ -411,6 +411,18 @@ std::string render_settings_page(const PageModel &m)
     }
     out += "</section>";
 
+    // --- A weak USB-A charger: only while something is left out (board/load_plan.h) ---
+    if (!m.loads_left_out.empty()) {
+        section(out, "Charger too weak",
+                "The USB-A charger cannot run everything. Off: " + html_escape(m.loads_left_out) +
+                    ". The rest keeps running. A display that is off keeps its last picture. Use a stronger charger "
+                    "or a shorter cable.");
+        checkbox(out, field::kRetryLoads, false,
+                 "Try everything again <span class=\"hint\">(if the charger was not the cause, for example after "
+                 "unplugging the unit several times)</span>");
+        out += "</section>";
+    }
+
     // --- Sensor supply: only while it is held off (board/sensor_latch.h) ---
     if (!m.sensor_latch.empty()) {
         section(out, "Sensor supply",

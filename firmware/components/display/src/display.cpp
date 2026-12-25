@@ -103,6 +103,15 @@ void task(void *)
             continue;
         }
 
+        if (board::load_level() == board::LoadLevel::NoDisplay) {
+            // The panel sleeps with its last picture. Until the next start, like a panel that is not there.
+            ESP_LOGW(kTag, "no more refreshes: the supply is too weak");
+            g_working = false;
+            g_startup = Startup::Ready;
+            for (;;) {
+                ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+            }
+        }
         render(wanted, g_canvas);
         const bool full = decision.refresh == Refresh::Full;
         const int64_t started = esp_timer_get_time();

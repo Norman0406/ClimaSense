@@ -154,13 +154,19 @@ ChargerSearch find_charger();
 // True once find_charger() has found one.
 bool charger_found();
 // What to run on such a charger (board/load_plan.h). Call before the first load goes on; writes the
-// record. On any other supply: everything.
+// record. On any other supply: everything. From here on the voltage is watched (board/supply_sag.h), and
+// load_level() can fall at any time: the radar's 5 V go off at once, the display is not refreshed again.
 LoadLevel plan_loads(bool radar);
 LoadLevel load_level();
-// Call once a minute with the time since the start, while the loads are on: notes a run of
-// LoadPlan::kLastedS, which goes on through software restarts and crashes. True once there is nothing
-// left to note.
-bool loads_lasted(uint32_t uptime_s);
+// Call about once a second with the time since the start, while the loads are on, from the app task:
+// records a level that has fallen, and a run of LoadPlan::kLastedS, which goes on through software
+// restarts and crashes.
+void tend_load_plan(uint32_t uptime_s);
+// Forgets that the charger was too weak: after a restart everything is tried again.
+esp_err_t retry_loads();
+// The deepest sag of the 5 V since the loads went on, in tenths of a per cent (SagWatch). Only on a
+// supply of the default class, that is behind a USB-A plug.
+std::optional<int> supply_sag_permille();
 // Decides what the source allows. At the start (`late` false) on the class as settled; `late`, for a
 // unit that started restricted, on the class that has been stable for five seconds.
 PowerMode admit_power(bool dedicated, bool no_radar, bool late);

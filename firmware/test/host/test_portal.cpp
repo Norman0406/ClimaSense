@@ -874,6 +874,19 @@ TEST(SettingsPage, DisplaySectionOnlyOnABoardWithADisplay)
     EXPECT_GT(page.find("name=\"disp_refresh\""), page.find("name=\"device_form\""));
 }
 
+TEST(SettingsPage, AWeakChargerIsNamedAndCanBeTriedAgain)
+{
+    portal::PageModel m;
+    EXPECT_THAT(portal::render_settings_page(m), Not(HasSubstr("loads_retry")));
+    m.loads_left_out = "radar";
+    const std::string page = portal::render_settings_page(m);
+    EXPECT_THAT(page, HasSubstr("<h2>Charger too weak</h2>"));
+    EXPECT_THAT(page, HasSubstr("Off: radar."));
+    EXPECT_THAT(page, HasSubstr("name=\"loads_retry\" value=\"1\">"));  // not ticked
+    EXPECT_FALSE(portal::apply_form("device_form=1", current_net(), {}).retry_loads);
+    EXPECT_TRUE(portal::apply_form("loads_retry=1", current_net(), {}).retry_loads);
+}
+
 TEST(SettingsPage, ARememberedPanelCanBeForgottenAlsoAfterItWasGivenUp)
 {
     portal::PageModel m;

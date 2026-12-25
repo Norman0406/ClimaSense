@@ -450,6 +450,9 @@ std::string diag_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     if (!meta.loads_left_out.empty()) {
         add_string(out, "loads_left_out", meta.loads_left_out);
     }
+    if (meta.supply_sag_permille) {
+        add_number(out, "supply_sag_pct", fixed(*meta.supply_sag_permille, 10, 1));
+    }
     if (meta.panel_remembered) {
         add_number(out, "panel_remembered", *meta.panel_remembered ? "1" : "0");
     }
@@ -752,7 +755,7 @@ std::vector<Message> discovery_messages(const DiscoveryInfo &info)
         };
         for (const Fault &f : {Fault{"display_problem", "Display fault", "display_fault"},
                                Fault{"sensor_supply_problem", "Sensor supply fault", "sensor_supply_latch"},
-                               Fault{"weak_supply_problem", "Weak supply", "loads_left_out"}}) {
+                               Fault{"weak_supply_problem", "Charger too weak", "loads_left_out"}}) {
             const std::string value = "value_json." + std::string(f.field);
             std::string p = "{\"name\":\"" + std::string(f.name) + "\"";
             p += ",\"unique_id\":\"" + json_escape(id) + "_" + f.object + "\"";

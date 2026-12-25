@@ -160,6 +160,7 @@ bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display
                                     board::highest_input_current_ma(),
                                     display::fault(),
                                     board::left_out(board::load_level(), radar_installed),
+                                    board::supply_sag_permille(),
                                     has_display_lines() ? std::optional<bool>(g_panel_remembered) : std::nullopt,
                                     radar_reading ? &*radar_reading : nullptr};
     if (state_message) {
@@ -409,7 +410,8 @@ bool handle_config_request(const telemetry::ConfigRequest &request, const settin
                         (!change.device_changed || !settings::save_device(store, change.value.device)) &&
                         (!change.mqtt_changed || !settings::save_mqtt(store, change.value.mqtt)) &&
                         (!change.sensors_changed || !settings::save_sensors(store, change.value.sensors)) &&
-                        (!change.forget_panel || !settings::save_panel_remembered(store, false));
+                        (!change.forget_panel || !settings::save_panel_remembered(store, false)) &&
+                        (!change.retry_loads || board::retry_loads() == ESP_OK);
     if (!stored) {
         ESP_LOGE(kTag, "configuration over MQTT: storing the settings failed");
         telemetry::publish_config_result(
@@ -838,6 +840,8 @@ extern "C" void app_main()
             }
             vTaskDelay(pdMS_TO_TICKS(20));
         }
+        // The first refresh is the first test of a charger of unknown strength.
+        board::tend_load_plan(static_cast<uint32_t>(esp_timer_get_time() / 1'000'000));
         if (display::startup() == display::Startup::PowerUnknown) {
             ESP_LOGE(kTag, "display fault, starting without the display");
         }
@@ -865,13 +869,14 @@ extern "C" void app_main()
     const bool radar_expected = has_radar_switch && device.value.radar_installed;
     // Also where a weak charger leaves the 5 V out: the 3.3 V module runs with the sensors anyway, and
     // the 5 V are refused in board::set_radar_supply().
-    if (radar_expected && (board::radar_power_allowed() || load_level != board::LoadLevel::All) &&
+    if (radar_expected && (board::radar_power_allowed() || board::load_level() != board::LoadLevel::All) &&
         board::sensor_latch() == board::SensorLatch::None) {
         if (const esp_err_t err = radar::start(); err != ESP_OK) {
             ESP_LOGE(kTag, "radar reader not started: %s", esp_err_to_name(err));
         }
         if (board::charger_found()) {
             vTaskDelay(pdMS_TO_TICKS(3000));  // of unknown strength: not together with the radio's start
+            board::tend_load_plan(static_cast<uint32_t>(esp_timer_get_time() / 1'000'000));
         }
     }
     const settings::AllSettings all_settings{network.value, device.value, mqtt.value, sensor_settings.value};
@@ -896,7 +901,8 @@ extern "C" void app_main()
                                        .input_current = board::revision() == board::Revision::R2_0,
                                        .panel = has_display_lines(),
                                        .panel_remembered = g_panel_remembered,
-                                       .radar = has_radar_switch};
+                                       .radar = has_radar_switch,
+                                       .loads_left_out = board::load_level() != board::LoadLevel::All};
     };
     telemetry::set_config_report(settings::config_json(all_settings, net::device_id(), features(has_display)));
     bool dump_erased = false;
@@ -970,8 +976,6 @@ extern "C" void app_main()
     bool settled = false;
     int64_t next_panel_note = 0;
     const int64_t weak_supply_at = esp_timer_get_time() + board::LoadPlan::kReportS * 1'000'000LL;
-    int64_t next_run_note = 0;
-    bool loads_lasted = board::loads_held();
     int64_t config_restart_at = 0;  // set once a configuration command has stored new settings
     StatusLed status_led;
     settings::LedMode led_mode = settings::LedMode::Status;
@@ -1068,9 +1072,8 @@ extern "C" void app_main()
                 settled = board::start_settled();
                 settled_at = now + 600'000'000;  // the next try, if it could not be stored
             }
-            if (!loads_lasted && now >= next_run_note) {
-                loads_lasted = board::loads_lasted(static_cast<uint32_t>(now / 1'000'000));
-                next_run_note = now + 60'000'000;
+            if (!board::loads_held()) {
+                board::tend_load_plan(static_cast<uint32_t>(now / 1'000'000));
             }
             const auto uptime_s = static_cast<uint32_t>(now / 1'000'000);
             const bool healthy = ota::trial_healthy(telemetry::mqtt_configured(mqtt.value), telemetry::connected(),

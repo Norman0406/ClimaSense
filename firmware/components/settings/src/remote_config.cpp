@@ -312,6 +312,12 @@ public:
                 // stand at the charger (finding F260).
                 same_bool(m, current_.device.dedicated_usb_a);
             }
+        } else if (k == "retry_loads") {
+            if (!features_.radar) {
+                error(k, "this board has no USB source monitor");
+            } else {
+                boolean(m, r_.retry_loads);
+            }
         } else if (k == "forget_panel") {
             if (!features_.panel) {
                 error(k, "this board has no display");
@@ -637,9 +643,11 @@ ConfigChange apply_config(std::string_view json, const AllSettings &current, std
     if (!r.ok()) {
         r.value = current;
         r.forget_panel = false;
+        r.retry_loads = false;
         return r;
     }
     r.forget_panel = r.forget_panel && features.panel_remembered;
+    r.retry_loads = r.retry_loads && features.loads_left_out;
 
     const AllSettings &a = current;
     const AllSettings &b = r.value;
@@ -656,6 +664,9 @@ ConfigChange apply_config(std::string_view json, const AllSettings &current, std
     note(a.device.display_refresh_s != b.device.display_refresh_s, "display_refresh_s", r.device_changed);
     if (r.forget_panel) {
         r.changed.emplace_back("forget_panel");
+    }
+    if (r.retry_loads) {
+        r.changed.emplace_back("retry_loads");
     }
     note(a.device.radar_installed != b.device.radar_installed, "radar_installed", r.device_changed);
     note(a.device.input_limit_ma != b.device.input_limit_ma, "input_limit_ma", r.device_changed);

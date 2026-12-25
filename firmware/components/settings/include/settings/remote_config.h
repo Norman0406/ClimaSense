@@ -20,6 +20,8 @@
 //
 // {"forget_panel":true} is not a setting and not in the report: it clears the note that a display panel
 // has worked on this unit (settings::save_panel_remembered; "panel_remembered" on <base>/<id>/diag).
+// {"retry_loads":true} likewise: after the restart everything is tried again on a USB-A charger that was
+// found too weak (board/load_plan.h; "loads_left_out" on diag). Without anything left out it does nothing.
 #pragma once
 
 #include <cstdint>
@@ -84,6 +86,7 @@ struct ConfigChange {
     bool mqtt_changed = false;
     bool sensors_changed = false;
     bool forget_panel = false;         // clear the note about the display panel
+    bool retry_loads = false;          // board::retry_loads()
 
     bool ok() const { return errors.empty(); }
 };
@@ -98,6 +101,7 @@ struct BoardFeatures {
     bool panel = false;         // has display lines: takes forget_panel, also after the display was given up
     bool panel_remembered = false;  // there is something to forget
     bool radar = false;         // Rev 2.0 has both the radar switch and the USB power monitor
+    bool loads_left_out = false;  // a weak USB-A charger: there is something to try again
 };
 
 // Applies a command to the current settings. `device_id` is checked against an "id" in the command
