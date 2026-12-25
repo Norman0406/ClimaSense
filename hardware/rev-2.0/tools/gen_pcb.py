@@ -2576,8 +2576,6 @@ PREROUTED = PREROUTED + C17_FEED
 #   C width 0.5 +-0.05, D over all 1.4 +-0.05): the nominal values, 0.45 x 0.50, gap 0.50, 1.40 over
 #   all, centres 0.95 mm apart; KiCad's 0.54 x 0.64, gap 0.48, 1.56 over all.
 LANDS = {
-    # RESI PTFR p.3, nominal 1.60 overall by 0.60, 0.50 gap.
-    **{code: (0.51, 0.525, 0.55, 0.60) for code in ("C478872", "C2693064")},
     "C1525": (0.48, 0.465, 0.53, 0.55), "C52923": (0.48, 0.48, 0.54, 0.60),                   # Samsung 1005: +-0.05, +-0.10
     # C34, C37 (100 nF 50 V) and C39, C43 (10 nF 50 V) since 2026-12-24: Samsung's product pages give both
     # 1.00 x 0.50 x 0.50 mm, each +-0.05, as C1525 and as the 25 V parts before them
@@ -2595,7 +2593,7 @@ LANDS = {
     "C49296963": (0.95, 0.93, 0.88, 1.20),
     "C82046": (1.65, 1.635, 0.91, 1.22),                                                      # onsemi MBR0530T1G
     # Yageo RT0402 (mounting table 1).
-    **{code: (0.51, 0.50, 0.50, 0.60) for code in ("C852585", "C852538", "C728557", "C190095")},
+    **{code: (0.51, 0.50, 0.50, 0.60) for code in ("C852585", "C852538", "C728557", "C190095", "C852748", "C852502")},
     "C105578": (0.825, 0.85, 0.90, 0.80),    # Yageo RC0603, mounting table 1
     "C2078808": (0.9125, 0.975, 0.95, 1.45),  # Vishay 20043 p.9, CRCW0805-HP e3
     "C313850": (0.9125, 0.975, 0.95, 1.45),  # Vishay 20043 p.9, CRCW0805-HP e3 reflow
@@ -2861,7 +2859,7 @@ _regrouped("GND", "U8.9", drop=(((110.5, 23.5), (110.5, 24.3)),), add=(
 # connector's VBUS is +5V itself: U10 with R23, R24 and C29, the damped capacitor C36 with R31, C33
 # and TP23 are gone, and every part on +5V is rated 20 V or more. U1 is TI's TPD2E2U06 (no supply
 # pin), U2 the TPS62932 with the Coilcraft XAL4020 as L1, C37 (100 nF at VIN), C38 (bootstrap) and
-# C39 (soft start); the divider R3 / R4 is now 470 / 150 ohms. Everything here is drawn on top of the board
+# C39 (soft start); the divider R3 / R4 is now 383 / 120 ohms. Everything here is drawn on top of the board
 # of the morning of 2026-12-13 and replaces its groups and places in this corner.
 # --------------------------------------------------------------------------
 for _ref in ("U10", "R23", "R24", "C29", "C33", "C36", "R31", "TP23"):

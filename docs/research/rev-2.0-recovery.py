@@ -33,7 +33,7 @@ if "PMEG3050EP" not in sys.argv[1:]:
     UA85 = np.array([5032, 5446, 5815, 6063, 6496, 6898, 7171, 7579, 7978])
     UA125 = np.array([44200, 46140, 49260, 51380, 55080, 58490, 60610, 62850, 65160])
 TOL = .001 + 60 * 25e-6
-SINK = 1/(.62*(1+TOL))    # mA per V: R3 and R4, all that surely loads the rail while the module is held in reset
+SINK = 1/(.503*(1+TOL))    # mA per V: R3 and R4, all that surely loads the rail while the module is held in reset
 TRIP = 3.08 * .98
 RELEASE = 3.08 * 1.02 * 1.015
 
@@ -41,8 +41,8 @@ RELEASE = 3.08 * 1.02 * 1.015
 def feedback(tol):
     values = [ref * (1 + top / bottom) + current * top
               for ref, top, bottom, current in product(
-                  (.784, .816), (470*(1-tol), 470*(1+tol)),
-                  (150*(1-tol), 150*(1+tol)), (-150e-9, 150e-9))]
+                  (.784, .816), (383*(1-tol), 383*(1+tol)),
+                  (120*(1-tol), 120*(1+tol)), (-150e-9, 150e-9))]
     return min(values), max(values)
 
 
@@ -50,7 +50,7 @@ def operating_load():
     # Same assumptions as rev-2.0-fuse-budget.py, provisioning row.
     # Count entire new divider and 1.2 uA supervisor. No leakage credit.
     for rail in (feedback(TOL)[1], 3.463):
-        extra = rail / (.62*(1-TOL)) + .0012
+        extra = rail / (.503*(1-TOL)) + .0012
         for name, limit, low, high in (("bare", 1500, 0, 0),
                                        ("3V3", 1800/1.016, 305, 0),
                                        ("5V", 1800/1.016, 0, 205)):
@@ -65,7 +65,7 @@ def operating_load():
     for temp in (50, 65, 85):
         typical = room * (hot/room)**((temp-25)/60)/1000
         print("C, typical leakage mA, divider capacity / typical",
-              temp, round(typical, 3), round(3.6/(.62*(1+TOL))/typical, 2))
+              temp, round(typical, 3), round(3.6/(.503*(1+TOL))/typical, 2))
 
 
 def reset_limit(source=5.25, rail=3.6):
@@ -85,7 +85,7 @@ def leakage(celsius, bias):
     return np.exp(np.where(x > hot, a+(b-a)*(warm-x)/(warm-hot), b+(c-b)*(hot-x)/(hot-top)))
 
 
-def alternatives(source=5.25, start=3.3857):
+def alternatives(source=5.25, start=3.4335):
     # Temperature of D6 at which the rail climbs from its highest set value to 3.6 V before the module starts.
     # Ohms from +3V3 to ground during the hold at their highest; hold plus 0.18 ms, the slowest rise of EN with R53 and C48.
     # No check that the module, once running, draws more than D6 leaks.
@@ -157,7 +157,7 @@ def precharge(dt):
         leakage *= (np.interp(vr, VOLTS, UA85)/leakage)**((temp-25)/60)
         leakage *= np.minimum(1, vr)**np.where(linear, 1, 2)
         v += np.where((ms < 55) | (stalled > 0),
-                      dt*(scale*leakage/1000-v/(.62*(1+TOL)))/cap, 0)
+                      dt*(scale*leakage/1000-v/(.503*(1+TOL)))/cap, 0)
     return rows, v
 
 
@@ -170,7 +170,7 @@ if __name__ == '__main__':
     print("Trip min, release max V", TRIP, RELEASE)
     for tol in (.016, TOL):
         print("Tolerance, rail V", tol, feedback(tol))
-    assert feedback(.016)[0] < RELEASE < feedback(TOL)[0]
+    assert RELEASE + .08 < feedback(TOL)[0]
     assert 3 < TRIP and feedback(TOL)[1] < 3.463
     for shift in (0, 40):
         rows, v = shutdown(.05, shift)

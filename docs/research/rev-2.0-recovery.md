@@ -14,7 +14,7 @@ on hardware and final assembly preview remain unverified.
 | Shutdown bypass (D6), above the USB input | [PMEG3050EP,115 • C50603](https://jlcpcb.com/partdetail/Nexperia-PMEG3050EP115/C50603) | Routes discharge around the main 3.3 V converter (U2). Stripe on protected +5 V, anode on +3V3. |
 | Reset supervisor (U16), below the buttons | [TLV803EA30DBZR • C5218924](https://jlcpcb.com/partdetail/TI-TLV803EA30DBZR/C5218924) | Holds the processor (U4) in reset during low supply and delays release after recovery. Open drain shares the reset button and existing 10 kΩ pull-up (R6). |
 | Local bypass (C7), beside the supervisor | Move the existing 1 µF from EN to +3V3, ground unchanged | Decouples the supervisor and removes the large capacitor its output would otherwise have to discharge. Since 24 December 2026 a smaller one is back on EN, [behind a resistor](#reset-line--24-december-2026). |
-| Converter feedback (R3 and R4), beside U2 | [470 Ω • C478872](https://jlcpcb.com/partdetail/RESI-PTFR0402B470RP9/C478872) and [150 Ω • C2693064](https://jlcpcb.com/partdetail/RESI-PTFR0402B150RP9/C2693064) | Preserve the ratio, drain diode leakage and keep reset release below the calculated regulated voltage. Both are 0.1%, 25 ppm/°C. |
+| Converter feedback (R3 and R4), beside U2 | 470 Ω • C478872 and 150 Ω • C2693064, [383 and 120 Ω](#higher-33-v-rail--25-december-2026) since 25 December 2026 | Preserve the ratio, drain diode leakage and keep reset release below the calculated regulated voltage. Both are 0.1%, 25 ppm/°C. |
 
 The two new parts and tighter resistors were listed in stock during the
 study. Recheck stock and assembly charges before ordering. Nothing reserved.
@@ -124,7 +124,7 @@ The risk lasts for up to 0.27 s at every power-up and for as long as someone hol
 
 ### How far a warm restart is from the limit · 25 December 2026
 
-Run `rev-2.0-d6-margin.py`. While the module is held in reset, R3 and R4 take 5.8 mA at 3.6 V. D6 has to leak more than that.
+Run `rev-2.0-d6-margin.py`. While the module is held in reset, R3 and R4 take 7.1 mA at 3.6 V. D6 has to leak more than that.
 
 | Room | D6 in the closed case, estimate | Typical leakage | At the maker's limit, 3 times typical |
 | --- | ---: | ---: | ---: |
@@ -140,7 +140,27 @@ Run `rev-2.0-d6-margin.py`. While the module is held in reset, R3 and R4 take 5.
 - **Other makers state it hot:** ST's STPS2L30 (rev. 6, table 4) 15 mA at most against 6 mA typical at 100 °C. Vishay's VF30100S (89195, 16 March 2018) 45 against 23 mA at 125 °C, although it allows
   1,000 against 70 µA at 25 °C. That is 2.5 and 2 times. Other parts, so support and no proof: **Nexperia gives no hot maximum for D6.**
 - **A defective diode** is what remains. Cold check [P4b](../hardware/rev-2.0-unpowered.md#3--screen-the-power-paths) looks for it. Between 20 and 30 °C, with 1 to 100 µA of test current, a typical D6 reads 0.4 to 11 kΩ, one
-  at the maker's limit 0.13 to 1.0 kΩ, one ten times as leaky 0.04 to 0.10 kΩ. A soft short of about 310 Ω beside a typical D6 would also reach 3.6 V when warm. It reads 0.20 to 0.26 kΩ, hence the review below 0.3 kΩ.
+  at the maker's limit 0.13 to 1.0 kΩ, one ten times as leaky 0.04 to 0.10 kΩ. A soft short of about 250 Ω beside a typical D6 would also reach 3.6 V when warm. It reads 0.17 to 0.21 kΩ, hence the review below 0.3 kΩ.
+
+### Higher 3.3 V rail · 25 December 2026
+
+R3 and R4 are 383 and 120 Ω instead of 470 and 150 Ω ([decision](../decisions.md#rev-20-main-33-v-rail-raised-to-335-v-on-25-december-2026)). The scripts now calculate the new pair, so
+the older tables above and below, for 470 and 150 Ω, no longer come out of them.
+
+| | 470 / 150 Ω | 383 / 120 Ω |
+| --- | ---: | ---: |
+| 3.3 V rail, nominal | 3.307 V | 3.353 V |
+| 0 to 85 °C, 0.1 % resistors | 3.252 to 3.361 V | 3.298 to 3.409 V |
+| full range, 0.25 % resistors, feedback pin current | 3.228 to 3.386 V | 3.274 to 3.434 V |
+| to U16's highest trip level, 3.142 V, from the 0 to 85 °C minimum | 111 mV | 156 mV |
+| the same after 42 mV load step, 10 mV load regulation, 5 mV ripple | 54 mV | 99 mV |
+| to U16's highest release level, 3.189 V, from the full range minimum | 39 mV | 85 mV |
+| to the module's 3.6 V, from the full range maximum | 214 mV | 166 mV |
+| divider at 3.6 V, all that surely drains D6's leakage in reset | 5.8 mA | 7.1 mA |
+| 3.6 V passed in reset, D6 at (1 / 3 / 5 / 10 times typical leakage) | 86 / 67 / 59 / 49 °C | 89 / 71 / 62 / 52 °C |
+| spare input current with the LD2410S, display peak of 500 mA assumed, 82 / 80 % efficiency | 61 / 13 mA | 38 / −10 mA |
+
+The last row takes every load at once at the lowest input and the highest rail. The panel's real refresh takes 0.5 to 35 mA ([test T5](../hardware/rev-2.0-bring-up.md#display-fuse-tests)).
 
 ### More load or a shorter hold, looked at and not fitted · 24 December 2026
 

@@ -9,7 +9,7 @@ from math import exp, log
 
 R6, R53, C48 = 10e3, 330., 10e-9        # 1 %, 1 %, 10 % and X7R's 15 % over temperature
 C_LOW, C_HIGH = .9 * .85, 1.1 * 1.15
-RAIL, HIGH = 3.307, 3.386               # +3V3, nominal and at most (rev-2.0-recovery.md)
+RAIL, HIGH = 3.353, 3.434               # +3V3, nominal and at most (rev-2.0-recovery.md)
 TRIP = 3.018                            # U16's lowest falling threshold
 DELAY = 50e-6                           # U16's slowest reaction, for a fall to 10 % below its threshold
 FLASH = 2.7                             # the module's flash needs at least this

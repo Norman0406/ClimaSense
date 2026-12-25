@@ -6,7 +6,7 @@ processor, C49 (100 nF) sits at IO2, C50 (1 nF) at U15's ITIMER pin. Standard li
 
 Sources: TI SLVSFC9C sections 6.5, 7.3.5.2 (equations 5, 6), 7.3.5.4, 7.3.6, figure 7-3; ESP32-C6 data sheet
 (input low below 0.25 x VDD, internal pull 45 kOhm typical, ADC error +-12 mV). TI gives the ILM gain from 0.5 A up.
-Assumed: internal pulls 30 to 60 kOhm, resistors +-1 %, VDD 3.247 to 3.367 V, IO2 driving to its supply.
+Assumed: internal pulls 30 to 60 kOhm, resistors +-1 %, VDD 3.273 to 3.434 V, IO2 driving to its supply.
 """
 from itertools import product
 
@@ -14,7 +14,7 @@ R42, R22, C49, C50 = 1650.0, 4700.0, 100e-9, 1e-9
 GAIN = (165e-6, 182e-6, 200e-6)          # A per A, minimum, typical, maximum
 ILIM = (1.800, 2.028, 2.200)             # A at 1.65 kOhm
 TOL = (0.99, 1.01)
-VDD = (3.247, 3.367)
+VDD = (3.273, 3.434)
 VTH = [i * GAIN[1] * R42 for i in ILIM]  # breaker threshold at ILM; 2.01 times that for the fast trip
 
 
@@ -47,7 +47,7 @@ print("  with the internal pull-down on, as today's firmware leaves it: %.2f / %
 
 print("Board ID, pull-up on, IO2 as a share of VDD (low below 0.25):")
 for amps in (0.0, 0.1, 0.5):
-    typ = nodes(amps, GAIN[1], R42, R22, 3.307, 45e3)[1] / 3.307
+    typ = nodes(amps, GAIN[1], R42, R22, 3.353, 45e3)[1] / 3.353
     worst = max(nodes(amps, g, R42 * a, R22 * b, v, p)[1] / v
                 for a, b, g, v, p in product(TOL, TOL, GAIN, VDD, (30e3, 45e3, 60e3)))
     print("  %.1f A: typical %.3f, worst %.3f" % (amps, typ, worst))
@@ -65,14 +65,14 @@ print("  shorter than the smoothing: %s (C49 holds IO2)" % spread(lambda v: v / 
 print("IO2 driven high:")
 low = min(nodes(0, GAIN[0], R42 * a, R22 * b, v)[0]
           for a, b, v in product(TOL, TOL, VDD))
-print("  ILM without load %.3f V typical, %.3f V lowest; breaker %.3f / %.3f / %.3f V" % (nodes(0, GAIN[1], R42, R22, 3.307)[0], low, *VTH))
-for g, v, k in ((GAIN[1], 3.307, 1.0), (GAIN[2], 3.367, 0.97)):
+print("  ILM without load %.3f V typical, %.3f V lowest; breaker %.3f / %.3f / %.3f V" % (nodes(0, GAIN[1], R42, R22, 3.353)[0], low, *VTH))
+for g, v, k in ((GAIN[1], 3.353, 1.0), (GAIN[2], 3.434, 0.97)):
     print("  below the fast trip (2.01 x) up to %.2f A" % trip(2.01 * VTH[1] * k, g, R42, R22, v))
 
 print("Test by wire, +3V3 through 330 ohm +-5 %% to TP34: ILM %.3f V typical, %.3f V lowest; below the fast trip up to %.2f A; %.0f mA into a short" %
-      (nodes(0, GAIN[1], R42, R22, 3.307, 330)[0],
+      (nodes(0, GAIN[1], R42, R22, 3.353, 330)[0],
        min(nodes(0, GAIN[0], R42 * a, R22 * b, v, 330 * 1.05)[0] for a, b, v in product(TOL, TOL, VDD)),
-       trip(2.01 * VTH[1] * 0.97, GAIN[2], R42, R22, 3.367, 330), 3307 / 330))
+       trip(2.01 * VTH[1] * 0.97, GAIN[2], R42, R22, 3.434, 330), 3353 / 330))
 
 print("Overcurrent has to last (TI equation 6, C50 +-10 %%): %.2f / %.2f / %.2f ms" %
       (1.286 * 0.9 / 2.5, 1.51 / 1.8, 1.741 * 1.1 / 1.2))

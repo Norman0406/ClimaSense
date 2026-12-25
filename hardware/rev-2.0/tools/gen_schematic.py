@@ -52,8 +52,8 @@ RES = {  # value -> (LCSC, MPN)
     "26.1k": ("C728557", "RT0402BRD0726K1L"),
     "33k": ("C25779", "0402WGF3302TCE"),
     "1.65k": ("C25869", "0402WGF1651TCE"),
-    "470R": ("C478872", "PTFR0402B470RP9"),
-    "150R": ("C2693064", "PTFR0402B150RP9"),
+    "383R": ("C852748", "RT0402BRD07383RL"),
+    "120R": ("C852502", "RT0402BRD07120RL"),
     "100R": ("C25076", "0402WGF1000TCE"),
     "330R": ("C25104", "0402WGF3300TCE"),
     "2.2k": ("C25879", "0402WGF2201TCE"),
@@ -84,7 +84,7 @@ RES = {  # value -> (LCSC, MPN)
     # 2023-12-04), the board's one 0603 resistor. Checked at JLCPCB on 2026-12-13: an extended part,
     # 11,800 in stock.
     "0.5R": ("C858654", "PT0603FR-7W0R5L"),
-    # Upper power-good divider resistor (R40). R3 now uses a precision 470 ohm part.
+    # Upper power-good divider resistor (R40). R3 now uses a precision 383 ohm part.
     "47k": ("C25792", "0402WGF4702TCE"),
 }
 RES_FOOTPRINT = {"0.5R": R0603, "1R": "Resistor_SMD:R_0805_2012Metric",
@@ -431,7 +431,7 @@ def build(lib: Library) -> Schematic:
     # - RT to ground: 1.2 MHz (1.0 to 1.35). EN controlled by the input switch PG;
     #   EN is rated 6 V and must never go to +5V.
     # - C1 22 uF and C37 100 nF at VIN (TI: 10 uF and 0.1 uF, 10.2.2.9); C38 100 nF from BST to SW;
-    #   C39 10 nF on SS (6.8 nF at least, about 1 ms); R3 470R over R4 150R on FB (0.8 V reference).
+    #   C39 10 nF on SS (6.8 nF at least, about 1 ms); R3 383R over R4 120R on FB (0.8 V reference).
     # - L1 Coilcraft XAL4020-222MEC, 2.2 uH (table 10-2 for 3.3 V at 1.2 MHz): saturation 5.6 A at 30 %
     #   drop against the part's 4.0 A limit, 38.7 mOhm at most (Doc 806-1).
     # - Output: C2 22 uF here and C5 10 uF at the module, about 20 uF in effect at 3.3 V: inside TI's
@@ -483,15 +483,15 @@ def build(lib: Library) -> Schematic:
     sch.power_at(x_rail, out_y, "+3V3", (0, -1))
     sch.wire((x_rail, out_y), (x_rail + 12.7, out_y))
     sch.flag_at(x_rail + 12.7, out_y)
-    r_top = res("470R", x_fb, out_y + 3.81)                   # R3
-    r_bot = res("150R", x_fb, out_y + 11.43)                  # R4
+    r_top = res("383R", x_fb, out_y + 3.81)                   # R3
+    r_bot = res("120R", x_fb, out_y + 11.43)                  # R4
     sch.power_at(*r_bot.pos(2), "GND", (0, 1))
     sch.junction(*r_top.pos(2))
     sch.label_at(*r_top.pos(2), "BUCK_FB", 180)
     sch.label(u_buck, "8", "BUCK_FB")
     c_out = cap("22uF", x_cout, out_y + 3.81)                # C2
     sch.power_at(*c_out.pos(2), "GND", (0, 1))
-    sch.text(144.78, 68.58, "VOUT = 0.8 V x (1 + 470/150) = 3.31 V; RT to GND: 1.2 MHz; EN from U15 PG", size=1.27)
+    sch.text(144.78, 68.58, "VOUT = 0.8 V x (1 + 383/120) = 3.35 V; RT to GND: 1.2 MHz; EN from U15 PG", size=1.27)
 
     # ======================================================================
     # 3.3 V LDO (sensor rail)

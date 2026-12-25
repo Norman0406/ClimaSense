@@ -8012,7 +8012,7 @@
 		)
 		(uuid "0ce7e55f-8003-5a6d-83bd-d9bb045032b4")
 	)
-	(text "VOUT = 0.8 V x (1 + 470/150) = 3.31 V; RT to GND: 1.2 MHz; EN from U15 PG"
+	(text "VOUT = 0.8 V x (1 + 383/120) = 3.35 V; RT to GND: 1.2 MHz; EN from U15 PG"
 		(exclude_from_sim no)
 		(at 144.78 68.58 0)
 		(effects
@@ -32194,7 +32194,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "150R"
+		(property "Value" "120R"
 			(at 205.74 57.15 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -32238,7 +32238,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C2693064"
+		(property "LCSC" "C852502"
 			(at 203.2 57.15 0)
 			(hide yes)
 			(show_name no)
@@ -32249,7 +32249,7 @@
 				)
 			)
 		)
-		(property "MPN" "PTFR0402B150RP9"
+		(property "MPN" "RT0402BRD07120RL"
 			(at 203.2 57.15 0)
 			(hide yes)
 			(show_name no)
@@ -34758,7 +34758,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "470R"
+		(property "Value" "383R"
 			(at 205.74 49.53 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -34802,7 +34802,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C478872"
+		(property "LCSC" "C852748"
 			(at 203.2 49.53 0)
 			(hide yes)
 			(show_name no)
@@ -34813,7 +34813,7 @@
 				)
 			)
 		)
-		(property "MPN" "PTFR0402B470RP9"
+		(property "MPN" "RT0402BRD07383RL"
 			(at 203.2 49.53 0)
 			(hide yes)
 			(show_name no)

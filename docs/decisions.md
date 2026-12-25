@@ -2,6 +2,21 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 main 3.3 V rail raised to 3.35 V on 25 December 2026
+
+Norman: "yes, make the change once the last two reports are locked", after asking "that's a real risk. Anything we can do?" and "Is that enough margin?". Found by the
+[pre-order check](hardware/rev-2.0-preorder-check-2026-12-24.md) as F208 and again by the blind circuit review of the next one.
+
+- **Decision:** the two resistors that set the main converter's output (R3, R4) are 383 and 120 Ω, Yageo 0.1 % (C852748, C852502), instead of 470 and 150 Ω. The rail is 3.353 V nominal instead of 3.307 V.
+- **Reason:** the reset supervisor (U16) restarts the processor when the rail falls to 3.018 to 3.142 V. With every part at its worst only 54 mV were left after a radio burst, now 99 mV. A restart on such a
+  board needs a drop of about 141 mV, 3.4 times the calculated one. The largest value for the drop itself, 42 mV, is calculated, not measured.
+- **Why not more:** above lies the module's 3.6 V. With an equal peak upwards about 110 mV are left there, so 3.35 V is close to the middle. [Numbers](research/rev-2.0-recovery.md#higher-33-v-rail--25-december-2026).
+- **Also gained:** the pair drains 7.1 instead of 5.8 mA at 3.6 V, so a hot start tolerates about 3 °C more at the bypass diode (D6).
+- **Price:** 1.3 mA more for the pair, about 20 mA less input reserve in the worst case. The solder lands are 0.05 mm shorter. No part and no track moves.
+- **Alternatives:** 147 Ω at R4 alone (every 0.1 % part out of stock at JLCPCB); the 2.93 V version of U16 (would let the module run below its 3.0 V); more capacitance on the rail (changes the start-up, kept as the next step if a prototype restarts).
+- **Depends on:** U16 and U2 as fitted, the calculated load step.
+- **Revisit if:** TP2 is outside 3.30 to 3.41 V, or a prototype restarts for no known reason.
+
 ## Rev 2.0 test pads for bring-up from the back on 25 December 2026
 
 Norman: "Yes, put them on the real board", after a picture of the pads and their names. The need: "While bring up, the board will be upside down. We don't want to have to solder wires on the
@@ -188,8 +203,8 @@ The frozen order files of 23 December still carry PMEG3050EP, with the rules of 
 - **Risk left:** the maker gives no maximum for the leakage when hot, and nobody has measured D6's temperature in the closed
   case. A part far worse than typical could still damage the processor module, and perhaps the display, in a hot start or while
   RESET is held on a hot unit. One power cut restarts both units at once.
-- **Depends on:** R3 and R4 at 470 and 150 Ω, the reset hold of U16 (up to 0.27 s), typical curves.
-- **Revisit if:** the chip runs more than 15 °C above the room in the closed case, TP2 exceeds 3.40 V, a unit restarts for no
+- **Depends on:** R3 and R4 at 383 and 120 Ω (470 and 150 Ω until 25 December, a little worse), the reset hold of U16 (up to 0.27 s), typical curves.
+- **Revisit if:** the chip runs more than 15 °C above the room in the closed case, TP2 exceeds 3.45 V, a unit restarts for no
   known reason, or U2's maker names 300 mV a hard limit.
 
 ## Rev 2.0 bypass diode kept for the prototypes on 24 December 2026

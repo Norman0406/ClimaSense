@@ -6,7 +6,7 @@ from math import exp, log
 BOLTZMANN = 8.617e-5                    # eV/K
 TYPICAL = (0.0968, 5.555)               # mA at 25 and 85 C, 1.65 V reverse: PMEG3020EP figure 5, as in rev-2.0-recovery.py
 MAKER = 3                               # maximum over typical at 25 C and 30 V: table 7, 3 mA and 1 mA
-SINK = 3.6 / 0.6209                     # mA that R3 and R4 at their highest take at 3.6 V
+SINK = 3.6 / 0.5043                     # mA that R3 and R4 at their highest take at 3.6 V
 
 
 def inverse(celsius):
