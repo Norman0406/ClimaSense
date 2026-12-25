@@ -3155,10 +3155,17 @@ The change and its reasons are in the [decision](../decisions.md#rev-20-input-cu
 | U15, timer | Equation 6; pp. 34, 35 | Time = 1.51 V × C / 1.8 µA. An overcurrent may last that long and passes. A pin shorted to ground gives the shortest delay, not a lost trip. The fast trip at twice the limit does not wait | C50 = 1 nF: 0.46 / 0.84 / 1.60 ms. A shorted C50 is a nuisance, not a danger |
 | U4, IO2 as an ADC input | ESP32-C6 v1.6; hardware design guidelines, ADC | ADC1 channel 2. Total error ±12 mV with the chip's own calibration at the lowest range that fits. "0.1 µF" between ADC pin and ground asked for | C49. ±12 mV are ±40 mA. Smoothing 0.63 ms, the reading follows a load in about 3 ms |
 | U4, board ID | Data sheet, DC table; pull-up 45 kΩ typical | Low below 0.25 of the supply | R22 + R42 give 0.12 to 0.13 typical, 0.185 at the worst corner at 0.1 A, 0.218 at 0.5 A. Down to a pull-up of 20 kΩ it stays low |
-| U15, limit while IO2 acts | calculated | IO2 open 1.80 / 2.03 / 2.20 A; pull-up on during the ID reading 1.49 / 1.73 / 1.91 A; IO2 low or shorted 2.43 / 2.74 / 2.97 A | Transients shorter than C49's smoothing see the last row too. The fault budget of a shorted IO2 is 2.97 A × 5.5 V = 16.3 W |
+| U15, limit while IO2 acts | calculated | IO2 open 1.80 / 2.03 / 2.20 A; pull-up on during the ID reading 1.49 / 1.73 / 1.91 A, down to about 1.3 A with an assumed 30 kΩ pull-up; IO2 low or shorted 2.43 / 2.74 / 2.97 A | Read the ID before Wi-Fi and radar start, as the firmware does. Transients shorter than C49's smoothing see the last value too, and a fast trip at 5.5 A typical instead of 4.1 A. The fault budget of a shorted IO2 is 2.97 A × 5.5 V = 16.3 W |
 | C50 Fenghua 0402B102K500NT (C1523) | Fenghua specification via LCSC, SHA-256 `705023d3…`, 30 pages | 1 nF ±10 %, 50 V, X7R, 1.00 × 0.50 × 0.50 mm, each ±0.05. Reflow lands: gap 0.40 to 0.60, length 0.30 to 0.50, width 0.35 to 0.45 or 0.40 to 0.60 | Lands 0.40 × 0.50 mm, gap 0.40. JLCPCB basic part |
 | C49 Samsung CL05B104KO5NNNC (C1525) | as the board's other 100 nF parts | 16 V, X7R | Same line in the parts list, same lands |
 | Track `BOARD_ID` | board file | 55.9 mm, 0.2 mm wide, four vias, about 0.14 Ω. On the back it cuts the ground area beneath the module's right end and the coil: 2,041 to 2,013 mm² of back copper, one more separate piece on each side | Next to `RADAR_EN`, `EN`, `EPD_CS`, `EPD_DC` and +3V3 only. 2 mm from the antenna's keep-out. Its effect on radio noise is not calculated |
+| U15, bridge between pins 6 and 10 | reviewer, from Figure 7-3 | +5 V on the timer pin keeps it from running down: an overload up to the fast trip would not be cut. The board works and shows nothing | Now measurable, because C50 brings pin 10 out: [cold check P3a](rev-2.0-unpowered.md) |
+
+**Independent blind review, 25 December** (claude-opus-5-6, only the board's data and makers' documents, no reasons given): no fault that stops the board or makes it dangerous.
+It derived the reading, the limits and the forced trip by itself and got the same values (0.857 V on ILM with IO2 high, 0.30 V per A, 0.46 / 0.84 / 1.60 ms). It reads table 7-3 as latched after a forced trip.
+Ground drop between U15 pin 8 and R42 at 1 A: 0.09 mV, against 607 mV at the trip point. It calls IO2 as an output a trap, because it did not know the purpose. Its remedy, 47 kΩ for R22, would remove the
+cut-off and the plain digital ID, so it is not taken; the firmware rules in the [pin notes](rev-2.0.md#pin-map) cover the trap. It asked a supplier's footprint server a second time with a browser's
+identification after a refusal, which our rules do not allow; nothing here rests on that record.
 
 ### Pre-order check · 24 December 2026
 

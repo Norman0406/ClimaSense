@@ -184,7 +184,7 @@ Needs firmware that does not exist yet: reading IO2 after the board ID, a test c
 1. **Reading.** With a USB power meter in the cable, compare its current with the reported one, both averaged over a minute: at rest, then with everything the board can run at once. Pass: within 0.1 A both times. Without a meter this step stays open: ask Norman first.
 2. **Cut-off.** Send the test command. The firmware drives IO2 high. Within a second the LED goes out, TP32 falls to near 0 V and TP1 stays near 5 V.
 3. **Does it stay off?** Leave the plug in for ten minutes. Pass: the board stays dark. TI's documents do not settle this. **If it starts again by itself,** U15 does not latch on this path. Then the cut-off is only a pause, the firmware must find its record at the next start and keep all loads off, and the point under [before unattended use](#before-unattended-use) stays open until a review has judged that.
-4. **Return.** Pull the plug for ten seconds and put it back: the board starts normally and reports the cut-off.
+4. **Return.** Pull the plug for ten seconds and put it back: the board starts normally and reports the cut-off. Switching the charger off at the wall instead can take much longer, because its own capacitor feeds the board's input for a while.
 5. **Limit.** Set the limit in the firmware below the load of step 1 for this test. The cut-off follows by itself. Set it back and check that the one hour of simultaneous loads passes without one.
 
 Never drive IO2 low: that raises the limit of the input switch to 2.4 to 3.0 A.
