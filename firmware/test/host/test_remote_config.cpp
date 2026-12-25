@@ -276,18 +276,29 @@ TEST(ApplyConfig, DisplayRefreshOnlyOnABoardWithADisplay)
 
 TEST(ApplyConfig, DedicatedUsbAOnlyOnABoardWithTheRadarSwitch)
 {
-    // With the switch: taken both ways, a device change (the board restarts with it).
-    const auto on = settings::apply_config(R"({"dedicated_usb_a":true})", current(), kId, kRev2);
-    ASSERT_TRUE(on.ok());
-    EXPECT_TRUE(on.value.device.dedicated_usb_a);
-    EXPECT_THAT(on.changed, ElementsAre("dedicated_usb_a"));
-    EXPECT_TRUE(on.device_changed);
+    // With the switch: only the portal changes it, in either direction, and a refused command changes
+    // nothing else. Carried unchanged it is accepted, so the report can be sent back.
     AllSettings was_on = current();
     was_on.device.dedicated_usb_a = true;
-    const auto off = settings::apply_config(R"({"dedicated_usb_a":false})", was_on, kId, kRev2);
-    ASSERT_TRUE(off.ok());
-    EXPECT_FALSE(off.value.device.dedicated_usb_a);
-    EXPECT_THAT(off.changed, ElementsAre("dedicated_usb_a"));
+    for (const bool stored : {false, true}) {
+        const AllSettings now = stored ? was_on : current();
+        const char *const change =
+            stored ? R"({"dedicated_usb_a":false,"sgp41":false})" : R"({"dedicated_usb_a":true,"sgp41":false})";
+        const auto refused = settings::apply_config(change, now, kId, kRev2);
+        EXPECT_TRUE(has_error(refused, "dedicated_usb_a"));
+        EXPECT_EQ(refused.value.device.dedicated_usb_a, stored);
+        EXPECT_TRUE(refused.value.sensors.sgp41);
+        const char *const same =
+            stored ? R"({"dedicated_usb_a":true,"sgp41":false})" : R"({"dedicated_usb_a":false,"sgp41":false})";
+        const auto accepted = settings::apply_config(same, now, kId, kRev2);
+        ASSERT_TRUE(accepted.ok());
+        EXPECT_EQ(accepted.value.device.dedicated_usb_a, stored);
+        EXPECT_THAT(accepted.changed, ElementsAre("sgp41"));
+        EXPECT_FALSE(accepted.device_changed);
+        const auto report = settings::apply_config(settings::config_json(now, kId, kRev2), now, kId, kRev2);
+        EXPECT_TRUE(report.ok());
+        EXPECT_TRUE(report.changed.empty());
+    }
     EXPECT_TRUE(has_error(settings::apply_config(R"({"dedicated_usb_a":"yes"})", current(), kId, kRev2),
                           "dedicated_usb_a"));
 

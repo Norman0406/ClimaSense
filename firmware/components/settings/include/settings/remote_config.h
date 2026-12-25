@@ -7,7 +7,8 @@
 // nothing changes. Everything in the portal can be set this way except the Wi-Fi network and the
 // broker (network name, password, country, broker address, port, login, base topic): a wrong value
 // there cuts the board off, so those stay in the portal. They are in the report, though, and a
-// command may carry them unchanged, so the report can be edited and sent back as it is.
+// command may carry them unchanged, so the report can be edited and sent back as it is. The same goes
+// for dedicated_usb_a, which lets a board draw its full current from a charger that does not offer it.
 //
 // The display's refresh interval (display_refresh_s) is in the report and taken in a command only
 // on a board with a display; the light sensor's settings (veml6031...) only on a board with the light

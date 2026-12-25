@@ -308,7 +308,9 @@ public:
             if (!features_.radar) {
                 error(k, "this board has no USB source monitor");
             } else {
-                boolean(m, s.device.dedicated_usb_a);
+                // It lets the loads on without a supply that offers enough: whoever ticks it has to
+                // stand at the charger (finding F260).
+                same_bool(m, current_.device.dedicated_usb_a);
             }
         } else if (k == "display_refresh_s") {
             if (!features_.display) {
@@ -645,7 +647,6 @@ ConfigChange apply_config(std::string_view json, const AllSettings &current, std
     note(a.device.mqtt_config != b.device.mqtt_config, "mqtt_config", r.device_changed);
     note(a.device.display_refresh_s != b.device.display_refresh_s, "display_refresh_s", r.device_changed);
     note(a.device.no_radar != b.device.no_radar, "no_radar", r.device_changed);
-    note(a.device.dedicated_usb_a != b.device.dedicated_usb_a, "dedicated_usb_a", r.device_changed);
     note(a.device.input_limit_ma != b.device.input_limit_ma, "input_limit_ma", r.device_changed);
     note(a.mqtt.publish_interval_s != b.mqtt.publish_interval_s, "interval_s", r.mqtt_changed);
     note(a.mqtt.state_message != b.mqtt.state_message, "state_message", r.mqtt_changed);

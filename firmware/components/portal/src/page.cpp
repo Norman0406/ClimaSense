@@ -388,7 +388,7 @@ std::string render_settings_page(const PageModel &m)
              "Status LED <span class=\"hint\">(off: dark, except in setup and when the button asks)</span>");
     checkbox(out, field::kMqttConfig, m.device == nullptr || m.device->mqtt_config,
              "Configuration over MQTT <span class=\"hint\">(anyone who can reach the broker can change these "
-             "settings, except Wi-Fi and broker)</span>");
+             "settings, except Wi-Fi, broker and the dedicated charger)</span>");
     if (m.radar) {
         out += "<input type=\"hidden\" name=\"charger_form\" value=\"1\">";
         checkbox(out, field::kNoRadar, m.device != nullptr && m.device->no_radar,
