@@ -403,6 +403,8 @@ Coilcraft shows no prohibition on copper under this inductor. The earlier restri
 | C34, C37 (C307331) and C39, C43, C48 (C15195), Samsung, 0402 | 0.53 × 0.55 mm, gap 0.40 mm: unchanged | Samsung's product pages: 1.00 × 0.50 × 0.50 mm, each ±0.05, the land row of C1525 | within 0.2 mm |
 | U1, TI TPD2E2U06QDCKRQ1 (C915089) | unchanged, see [its row](#the-usb-input-like-espressifs-devkit-2026-12-13) above | TI SLLSEJ9E, the same drawing DCK0003A 4220745/F as before | JLCPCB draws the rows 1.90 mm apart, TI's lands are 2.20: each pad 0.15 mm off, the part centred. The drawing is turned a quarter against the one of C1855726, so the angle in `CORRECTIONS` changed from 270 to 180 |
 | R51, R52, R53, UniRoyal (C25104) | the board's 0402 resistor land | as R9 | within 0.2 mm |
+| C49, Samsung CL05B104KO5NNNC (C1525), since 2026-12-25 | 0.53 × 0.55 mm, gap 0.40 mm | as the board's other C1525 parts | within 0.2 mm |
+| C50, Fenghua 0402B102K500NT (C1523), since 2026-12-25 | 0.40 × 0.50 mm, gap 0.40 mm | Fenghua's reflow lands: gap 0.40–0.60, length 0.30–0.50, width 0.35–0.45 or 0.40–0.60 | within 0.2 mm |
 
 - **Library differences stay as they are (review finding F34).** KiCad's check reports one warning for every part whose lands `gen_pcb.py` sets after its maker, because KiCad's library footprint has others. Copies of KiCad's footprints with our lands would remove the warnings and add a second place where every land is kept.
 - **Silkscreen at the board's edge (F17):** `gen_pcb.py` cuts outlines 0.1 mm inside the edge (`SILK_TO_EDGE`). Only the USB connector's outline (J1) crossed it. The two label sizes that differed from their neighbours now match.

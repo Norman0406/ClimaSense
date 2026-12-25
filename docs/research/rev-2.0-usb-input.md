@@ -36,7 +36,7 @@ did not establish safe recovery, reverse blocking and controlled input charging 
 | 2 OVLO | VBUS through 43 kΩ (R36), 10 kΩ to ground (R37). |
 | 4 PGTH | OUT through 26.1 kΩ (R38), 10 kΩ to ground (R39). |
 | 3 PG | Drive main converter enable U2.2, previously floating. Pull up to OUT through 47 kΩ (R40) and down through 33 kΩ (R41), keeping EN below its rating during normal operation. |
-| 9 ILM, 10 ITIMER | 1.65 kΩ (R42) to ground, timer open for shortest blanking. Check the 1.800–2.200 A trip range at nominal resistance against both sustained and pulsed demand. |
+| 9 ILM, 10 ITIMER | 1.65 kΩ (R42) to ground, timer open for shortest blanking (until 25 December 2026: since then R22 to IO2 at pin 9 and 1 nF, C50, at pin 10, [decision](../decisions.md#rev-20-input-current-reading-and-cut-off-on-25-december-2026)). Check the 1.800–2.200 A trip range at nominal resistance against both sustained and pulsed demand. |
 | 7 dVdt, 8 GND | 100 Ω (R43) in series with 10 nF (C43, C15195; C318576 until 2026-12-24) to ground because tolerance can take it above 10 nF. Short ground return to plane. |
 
 TI §6.3 note 2 calls for at least 350 kΩ above 5 V. The [upper pair](https://www.lcsc.com/product-detail/C852585.html)

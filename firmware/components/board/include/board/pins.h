@@ -12,7 +12,8 @@ namespace board {
 
 inline constexpr int kNoPin = -1;  // not on this board
 
-// The board ID: open on revision 1.0, pulled to ground by R22 on revision 2.0.
+// The board ID: open on revision 1.0, pulled to ground through R22 and R42 on revision 2.0. There the pin also
+// carries the input current afterwards: never drive it low, and high switches the board off.
 inline constexpr int kBoardIdPin = 2;
 
 struct PinMap {

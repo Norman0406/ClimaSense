@@ -6,9 +6,9 @@
 <rect x="30" y="137" width="558" height="232" rx="10" fill="#133d49"/>
 <text x="47" y="165" text-anchor="start" font-size="19" font-weight="700" fill="#f3fbff">A   Processor  ·  left end</text>
 <text x="47" y="351" text-anchor="start" font-size="16" font-weight="500" fill="#f3fbff">27 is on the upper row. 6, 9 and 12 are on the lower row.</text>
-<g data-pad="R22.1"><title>R22.1 · BOARD_ID</title>
+<g data-pad="C49.1"><title>C49.1 · BOARD_ID</title>
 <rect x="160.375" y="207.249" width="15.75" height="17.5" rx="1.5" fill="#ffd16f"/></g>
-<g data-pad="R22.2"><title>R22.2 · GND</title>
+<g data-pad="C49.2"><title>C49.2 · GND</title>
 <rect x="193.625" y="207.249" width="15.75" height="17.5" rx="1.5" fill="#82dfcb"/></g>
 <rect x="190.999" y="247.5" width="31.5" height="52.5" rx="2" fill="#517482"/>
 <text x="206.749" y="279.75" text-anchor="middle" font-size="15" font-weight="700" fill="#142e42">25</text>
@@ -19,7 +19,7 @@
 <rect x="57.650" y="247.5" width="31.5" height="52.5" rx="2" fill="#517482"/>
 <text x="73.400" y="279.75" text-anchor="middle" font-size="15" font-weight="700" fill="#142e42">28</text>
 <path d="M168.25 215.999 L140.25 198.999" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
-<text x="134.25" y="193.999" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">R22 ID</text>
+<text x="134.25" y="193.999" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">C49</text>
 <text x="220" y="222" text-anchor="start" font-size="14" font-weight="500" fill="#82dfcb">GND</text>
 <rect x="263.440" y="239" width="14.4" height="24" rx="1" fill="#517482"/>
 <text x="270.640" y="283" text-anchor="middle" font-size="14" font-weight="500" fill="#f3fbff">1</text>
@@ -394,16 +394,22 @@
 <g data-pad="U15.7"><title>U15.7 /IN_SLEW</title><rect x="297.30" y="1496.65" width="15.60" height="16.90" rx="2" fill="#517482"/></g>
 <g data-pad="U15.8"><title>U15.8 GND</title><rect x="297.30" y="1489.50" width="15.60" height="6.50" rx="2" fill="#517482"/></g>
 <g data-pad="U15.9"><title>U15.9 /IN_LIM</title><rect x="297.30" y="1477.80" width="15.60" height="6.50" rx="2" fill="#517482"/></g>
-<g data-pad="U15.10"><title>U15.10 unconnected-(U15-ITIMER-Pad10)</title><rect x="297.30" y="1460.25" width="15.60" height="16.90" rx="2" fill="#517482"/></g>
+<g data-pad="U15.10"><title>U15.10 /IN_TIMER</title><rect x="297.30" y="1460.25" width="15.60" height="16.90" rx="2" fill="#517482"/></g>
 <text x="199" y="1493" font-size="17" fill="#eef4f6" font-weight="bold">U15</text>
-<g data-pad="R42.1"><title>R42.1 /IN_LIM</title><rect x="329.80" y="1463.50" width="11.70" height="13.00" rx="2" fill="#ffd16f"/></g>
-<g data-pad="R42.2"><title>R42.2 GND</title><rect x="354.50" y="1463.50" width="11.70" height="13.00" rx="2" fill="#82dfcb"/></g>
-<text x="376" y="1476" font-size="17" fill="#eef4f6" font-weight="bold">R42</text>
+<g data-pad="R42.1"><title>R42.1 /IN_LIM</title><rect x="385.70" y="1459.60" width="13.00" height="11.70" rx="2" fill="#ffd16f"/></g>
+<g data-pad="R42.2"><title>R42.2 GND</title><rect x="385.70" y="1434.90" width="13.00" height="11.70" rx="2" fill="#82dfcb"/></g>
+<text x="378" y="1424" font-size="17" fill="#eef4f6" font-weight="bold">R42</text>
+<g data-pad="R22.1"><title>R22.1 /BOARD_ID</title><rect x="413.00" y="1434.90" width="13.00" height="11.70" rx="2" fill="#ffd16f"/></g>
+<g data-pad="R22.2"><title>R22.2 /IN_LIM</title><rect x="413.00" y="1459.60" width="13.00" height="11.70" rx="2" fill="#ffd16f"/></g>
+<text x="432" y="1459" font-size="17" fill="#eef4f6" font-weight="bold">R22</text>
+<g data-pad="C50.1"><title>C50.1 /IN_TIMER</title><rect x="331.10" y="1454.92" width="10.40" height="13.00" rx="2" fill="#ffd16f"/></g>
+<g data-pad="C50.2"><title>C50.2 GND</title><rect x="351.90" y="1454.92" width="10.40" height="13.00" rx="2" fill="#82dfcb"/></g>
+<text x="330" y="1446" font-size="17" fill="#eef4f6" font-weight="bold">C50</text>
 <g data-pad="R43.1"><title>R43.1 /IN_SLEW</title><rect x="329.80" y="1503.80" width="11.70" height="13.00" rx="2" fill="#ffd16f"/></g>
 <g data-pad="R43.2"><title>R43.2 /SLEW_CAP</title><rect x="354.50" y="1503.80" width="11.70" height="13.00" rx="2" fill="#ffd16f"/></g>
 <text x="331" y="1540" font-size="17" fill="#eef4f6" font-weight="bold">R43</text>
-<g data-pad="C43.1"><title>C43.1 /SLEW_CAP</title><rect x="387.65" y="1508.09" width="14.30" height="13.78" rx="2" fill="#ffd16f"/></g>
-<g data-pad="C43.2"><title>C43.2 GND</title><rect x="387.65" y="1483.91" width="14.30" height="13.78" rx="2" fill="#82dfcb"/></g>
+<g data-pad="C43.1"><title>C43.1 /SLEW_CAP</title><rect x="387.65" y="1512.12" width="14.30" height="13.78" rx="2" fill="#ffd16f"/></g>
+<g data-pad="C43.2"><title>C43.2 GND</title><rect x="387.65" y="1487.94" width="14.30" height="13.78" rx="2" fill="#82dfcb"/></g>
 <text x="412" y="1509" font-size="17" fill="#eef4f6" font-weight="bold">C43</text>
 <rect x="612" y="1320" width="558" height="274" rx="10" fill="#133d49"/>
 <text x="628" y="1346" font-size="19" fill="#eef4f6" font-weight="bold">P6 / P6a / P6b    Display</text>

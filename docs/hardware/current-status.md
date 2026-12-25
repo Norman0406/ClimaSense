@@ -1,13 +1,24 @@
 # ClimaSense hardware status
 
-**Rev 2.0 · Ready to prepare order · Not ordered**
+**Rev 2.0 · Changed after the check · Not cleared · Not ordered**
 
-**25 December - Pre-order check finished.** For commit `5cc073e` only: five PCBs, two assembled, as
+**25 December, later - The processor can read and cut the board's current.** Norman decided this for unattended use, after the
+pre-order check of 24 December had finished. [Decision](../decisions.md#rev-20-input-current-reading-and-cut-off-on-25-december-2026) ·
+[picture](../images/rev-2.0/input-sense.png) · [facts](rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026)
+
+- **Do not order yet.** The frozen set below is the board without this change. The board on `main` needs its independent review
+  and a new pre-order check first.
+- **Changed:** the resistor R22 now stands at the input switch (U15), two capacitors are new (C49, C50), R42 and C43 moved, one new
+  track. 57 part types, 117 parts. The project's own checks pass.
+- **Open for the first board:** whether U15 stays off after such a cut-off ([test](rev-2.0-bring-up.md#input-current-and-cut-off)).
+  The firmware for reading and cut-off does not exist yet.
+
+**25 December - Pre-order check of the board before this change.** For commit `5cc073e` only: five PCBs, two assembled, as
 supervised prototypes. [Report](rev-2.0-preorder-check-2026-12-24.md) ·
 [evidence](rev-2.0-preorder-evidence-2026-12-24.md) ·
 [order steps](ordering.md#revision-20)
 
-- **Frozen set:** commit `5cc073ee5f694cf27195cc1f164b2fde08414c78`, files in
+- **Frozen set, without the change above:** commit `5cc073ee5f694cf27195cc1f164b2fde08414c78`, files in
   `preorder/2026-12-24/order/` of this repository, with both remarks as text files:
 
   | File | SHA-256 |
@@ -39,7 +50,7 @@ the check's list, board only. [Report](rev-2.0-review-fix-2026-12-24.md) ·
 [decisions](../decisions.md#rev-20-board-changes-after-the-pre-order-check-on-24-december-2026). D6 leaks less when warm, U1 has a new
 number, four input capacitors are of TDK's crack-resistant type as far as search results show, three small resistors, one capacitor
 and two test pads were added, and 15 parts moved. R54, a resistor against D6's leakage, was built and taken out again the same evening
-([decision](../decisions.md#rev-20-load-r54-built-and-taken-out-again-on-24-december-2026)). This is the board cleared above.
+([decision](../decisions.md#rev-20-load-r54-built-and-taken-out-again-on-24-december-2026)). This is the board of the frozen set above.
 
 **24 December, morning - Earlier frozen set, superseded: do not order from it.** Commit
 `366d497f97480d55f29e5cefa8420926b5e57ec7`, files in `preorder/2026-12-23/order/`, hashes in the

@@ -1,14 +1,15 @@
 # Rev 2.0 system limits and digital interface audit
 
-**Ready to prepare order · 25 December 2026.** The [current pre-order check](rev-2.0-preorder-check-2026-12-24.md)
+**Not cleared · 25 December 2026.** The [last pre-order check](rev-2.0-preorder-check-2026-12-24.md)
 and its [evidence](rev-2.0-preorder-evidence-2026-12-24.md) cover `5cc073e`. Its new facts are in
-[a section of their own](#pre-order-check--24-december-2026).
+[a section of their own](#pre-order-check--24-december-2026). The board has changed since:
+[input current reading and cut-off](#input-current-reading-and-cut-off--25-december-2026).
 
 Results of the [check of 19 December](rev-2.0-preorder-check-2026-12-19.md) (`50e761d`) that no table below has yet:
 
 - Power Delivery messages of a 3 A charger can pull the sense node (C32) to 488 to 746 mV over the calculated corners, against the 630 mV limit of the 3 A window. The firmware acts on one 10 ms reading ([charger test](rev-2.0-bring-up.md#board-1-step-by-step)).
 - The supply of the humidity sensor (U5) can change at 16 to 24 V/ms under the CO₂ sensor's pulses and 24 to 29 V/ms at turn-on, typical estimates, against Sensirion's 20 V/ms.
-- A fault behind U15 draws at most 2.2 A × 5.5 V = 12.1 W (14.4 W at the highest input U15 accepts). Ahead of U15 only the charger limits it. No processor pin is free to read U15's current output, so seeing a partial short needs a new revision.
+- A fault behind U15 draws at most 2.2 A × 5.5 V = 12.1 W (14.4 W at the highest input U15 accepts). Ahead of U15 only the charger limits it. Since 25 December the processor can read U15's current output on IO2, so firmware can notice a partial short ([facts](#input-current-reading-and-cut-off--25-december-2026)).
 - U3 restarts by itself after a thermal cutout. A hard short behind R14 heats R14 with 1.4 to 2.3 W, on and off.
 - U16's lowest trip point is only 0.5 to 5 mV above the module's 3.0 V minimum.
 - The display's VCOM capacitor (C24) is 1 µF ([decision](../decisions.md#rev-20-vcom-capacitor-back-to-1-µf-on-22-december-2026)).
@@ -604,7 +605,8 @@ are screening only. No live test, short injection or external fixture qualified.
 - Screen each assembly separately. Check TP1 ↔ C1.1 across U15, C1.1 ↔
   TP2 across D6 and all rails to ground in both polarities. Verify U2.8
   **lead** to R3.2/R4.1 (1.4/2.3 mm copper), R3.1 to TP2, R4.2 to ground,
-  R22.1 to U4.27 and 4.7 kΩ ID pull-down. Compare resistor identities
+  C49.1 and R22.1 to U4.27, R22.2 to R42.1 and 6.35 kΩ from U4.27 to ground
+  (R22 + R42, since 25 December). Compare resistor identities
   and orientation with BOM/CPL. A 620 Ω sum survives a swap. Even correct
   divider readings can miss a lifted pin. A hypothetical 620 Ω parallel
   rail load gives 292/132 Ω across sound R3/R4. No fixed in-circuit bands.
@@ -3062,7 +3064,7 @@ missing. Matches with existing entries are in the tables of the [run's reports](
 | D5 MBR0530 | onsemi Rev. 9, p. 2 | 20 µA at 15 V, 25 °C; VF 0.375 V at 0.1 A | Conducts in row P1 with the tips reversed |
 | +5V to ground | netlist | 24.9 kΩ (R38 + R39 beside R40 + R41). R36 + R37, 53 kΩ, sit ahead of U15 | Expected values of row P1 |
 | U2 TPS62932 | SLUSEA4D pp. 16, 19, 25, 40 | FB 788 to 812 mV at 0 to 85 °C. RFBB 10 kΩ "recommended for most applications". Overvoltage and hiccup both need FB; open FB is not specified. Vias "sufficient", no number | R4 = 150 Ω allowed and needed for D6's leakage (F13). An open pin 8 has no backstop: look at the joint (F110) |
-| U15 TPS259474L | SLVSFC9C pp. 9 to 11, 31, 40 | 1.80 / 2.03 / 2.20 A at 1.65 kΩ, characterised at 12 V. ITIMER open: about 2 µs to the trip. L variant latches off. TI's layout asks for 100 nF at the input pin, wide supply copper and the setting resistors at pin 8 | Largest sum of loads 1.59 A (F39). Layout wishes for the next revision (F111) |
+| U15 TPS259474L | SLVSFC9C pp. 9 to 11, 31, 40 | 1.80 / 2.03 / 2.20 A at 1.65 kΩ, characterised at 12 V. ITIMER open: about 2 µs to the trip (1 nF there since 25 December, 0.46 to 1.6 ms). L variant latches off. TI's layout asks for 100 nF at the input pin, wide supply copper and the setting resistors at pin 8 | Largest sum of loads 1.59 A (F39). Layout wishes for the next revision (F111) |
 | U15, other variant | SLVSFC9C p. 4 | TPS259474**A**: same pins, starts again by itself after an overcurrent | A parts change only, if the latch ever trips in normal use (F127) |
 | U16 TLV803EA30 | SLVSES2J pp. 8, 9, 26 | 3.08 V ± 2 %, hysteresis to 1.5 %, 30 to 50 µs, delay 130 to 270 ms | 47 mV worst case to the release, about 110 mV at 0 to 85 °C (F49) |
 | U13, U14 TPS25200 | SLVSCJ0F pp. 4, 6, 15 | On after 5.12 ms typical, 7.3 ms maximum. Limits 238 to 353 mA (R28), 328 to 458 mA (R32) | Radar starts after the sensor regulator |
@@ -3134,11 +3136,29 @@ What changed and why is in the [report](rev-2.0-review-fix-2026-12-24.md) and th
 | U2 TPS62932 with D6 | SLUSEA4D p. 39 | The input must not fall more than 0.3 V below the output: "unpredictable behavior, and in extreme cases, possible device damage". TI names a Schottky diode from output to input as the remedy | D6 is that diode. PMEG3020EP: 286 mV at 0 °C, 326 mV with 40 mV added. Reopen if TP2 leaves its band or U2 fails after unplugging |
 | U16 TLV803EA30, reaction | SLVSES2J pp. 8, 9, 21 | 50 µs at most applies to a fall to 10 % below the threshold. Output 0.3 V at 2 mA only at 3.3 V, at 0.5 mA at 1.7 V | On a slow fall the reset can come later, with and without C48 ([cases](../research/rev-2.0-recovery.md#reset-line--24-december-2026)) |
 | Reset cause | ESP32-C6 manual v1.2 p. 306, Table 8.1-1; module data sheet v1.4 p. 28 | EN low reads as a power-on and clears the low-power memory | The firmware's record of a brownout never survives, because U16 acts first (`board.cpp:221-222`) |
-| U15 ITIMER open | SLVSFC9C pp. 10, 11, 31, 38 | "Minimum possible delay"; 1.8 µA, 1.51 V. The 2 µs count from the end of that delay | About 6 µs with 5 pF assumed at the pin. A plug contact open for some 20 to 730 µs can latch U15 off until the plug is pulled. 2.2 nF at pin 10 (TI's example, about 1.9 ms) would prevent it: for a later revision |
+| U15 ITIMER open (until 25 December) | SLVSFC9C pp. 10, 11, 31, 38 | "Minimum possible delay"; 1.8 µA, 1.51 V. The 2 µs count from the end of that delay | About 6 µs with 5 pF assumed at the pin. A plug contact open for some 20 to 730 µs can latch U15 off until the plug is pulled. 2.2 nF at pin 10 (TI's example, about 1.9 ms) would prevent it. Fitted since 25 December: C50, 1 nF, 0.46 to 1.6 ms, which covers most of that range ([facts](#input-current-reading-and-cut-off--25-december-2026)) |
 | U5 beside U6 | SCD4x v1.7 Table 4 | Low-power mode, the firmware's default: 3.2 mA typical, 15 mA in periodic mode | U5 reads warm. Estimates: 0.4 to 1.1 K (verifier), 0.5 to 2.5 K without a radar and 1.0 to 4.1 K with an LD2412 (layout reviewer of round 3, processor at a high 0.35 W). 1 K is about 3 % relative humidity. To be measured on the first unit |
 | U11, paste ring | ST AN4211 rev. 4 pp. 3, 8, 9 | Ring gaps of 0.25 and 0.30 mm in ST's own examples | Our 0.34 mm gaps are usual. The paste stays; its volume equals the maker's pattern printed 0.075 mm thick (InvenSense AN-1068, seen as a search extract only) |
 
 **Gaps after the move, in mm.** To the bottom edge: C42 5.9, C46 3.7, C45 and C47 1.9, R45 3.8, R46 1.8. To the socket's shell lands: C42 0.91, C46 1.25. Between C42 and C46 1.00. Each pair still has parallel axes, so one bend can load both of a pair; the [no-tab stretch](ordering.md) stays.
+
+### Input current reading and cut-off · 25 December 2026
+
+The change and its reasons are in the [decision](../decisions.md#rev-20-input-current-reading-and-cut-off-on-25-december-2026), the numbers in the [calculation](../research/rev-2.0-input-sense.py). Read or calculated, nothing measured on a board.
+
+| Part | Source | Fact | Consequence |
+|---|---|---|---|
+| U15 TPS259474L, ILM output | SLVSFC9C §6.5, §7.3.6, pp. 34, 35 | 182 µA per A typical, 165 to 200 µA, given from 0.5 A up. An ADC may sit at the pin if less than 50 pF hang on it | 0.272 / 0.300 / 0.330 V per A at R42. R22 stands beside R42; 4.7 mm of track hang on the pin, well under 5 pF. The long track and C49 are behind R22. Below 0.5 A the gain is not given |
+| U15, forced trip | Figure 7-3, §7.3.5.2 | ILM goes only into the comparators for overcurrent and short-circuit and into a detector for a grounded pin. The end of the timer sets the fault latch; the L variant has no retry | IO2 high puts 0.83 to 0.86 V on ILM without any load, against a threshold of 0.54 to 0.66 V: U15 trips at any load. It should stay off until a replug |
+| U15, contrary hint | Table 7-3, p. 38 | "Persistent overcurrent": latched. "ILM pin open (during steady state)": shutdown, **not** latched. "ILM pin shorted to GND": latched | No row describes an ILM pin driven from outside. To be [tested](rev-2.0-bring-up.md#input-current-and-cut-off) |
+| U15, ILM rating | Absolute maximum table | "Internally limited": no voltage from outside is named | At a forced 0.86 V plus the reading the pin sees less than at its own fast trip (about 1.2 V). Current from IO2 at most 0.71 mA through R22 |
+| U15, timer | Equation 6; pp. 34, 35 | Time = 1.51 V × C / 1.8 µA. An overcurrent may last that long and passes. A pin shorted to ground gives the shortest delay, not a lost trip. The fast trip at twice the limit does not wait | C50 = 1 nF: 0.46 / 0.84 / 1.60 ms. A shorted C50 is a nuisance, not a danger |
+| U4, IO2 as an ADC input | ESP32-C6 v1.6; hardware design guidelines, ADC | ADC1 channel 2. Total error ±12 mV with the chip's own calibration at the lowest range that fits. "0.1 µF" between ADC pin and ground asked for | C49. ±12 mV are ±40 mA. Smoothing 0.63 ms, the reading follows a load in about 3 ms |
+| U4, board ID | Data sheet, DC table; pull-up 45 kΩ typical | Low below 0.25 of the supply | R22 + R42 give 0.12 to 0.13 typical, 0.185 at the worst corner at 0.1 A, 0.218 at 0.5 A. Down to a pull-up of 20 kΩ it stays low |
+| U15, limit while IO2 acts | calculated | IO2 open 1.80 / 2.03 / 2.20 A; pull-up on during the ID reading 1.49 / 1.73 / 1.91 A; IO2 low or shorted 2.43 / 2.74 / 2.97 A | Transients shorter than C49's smoothing see the last row too. The fault budget of a shorted IO2 is 2.97 A × 5.5 V = 16.3 W |
+| C50 Fenghua 0402B102K500NT (C1523) | Fenghua specification via LCSC, SHA-256 `705023d3…`, 30 pages | 1 nF ±10 %, 50 V, X7R, 1.00 × 0.50 × 0.50 mm, each ±0.05. Reflow lands: gap 0.40 to 0.60, length 0.30 to 0.50, width 0.35 to 0.45 or 0.40 to 0.60 | Lands 0.40 × 0.50 mm, gap 0.40. JLCPCB basic part |
+| C49 Samsung CL05B104KO5NNNC (C1525) | as the board's other 100 nF parts | 16 V, X7R | Same line in the parts list, same lands |
+| Track `BOARD_ID` | board file | 55.9 mm, 0.2 mm wide, four vias, about 0.14 Ω. On the back it cuts the ground area beneath the module's right end and the coil: 2,041 to 2,013 mm² of back copper, one more separate piece on each side | Next to `RADAR_EN`, `EN`, `EPD_CS`, `EPD_DC` and +3V3 only. 2 mm from the antenna's keep-out. Its effect on radio noise is not calculated |
 
 ### Pre-order check · 24 December 2026
 
@@ -3149,7 +3169,7 @@ Facts read by the reviewers of the [pre-order check](rev-2.0-preorder-check-2026
 | Part | Source | Fact | Consequence |
 |---|---|---|---|
 | U15 TPS259474L, ratings | SLVSFC9C, ratings and recommended conditions | IN 2.7 to 23 V recommended; minimum the higher of −15 V and OUT − 21 V. PG and PGTH at most 5 V recommended. ILIM resistor 549 to 6,650 Ω. Moisture level 2, 260 °C | None broken |
-| U15, protection | §6.5, §6.6 | Supply lockout 2.44 to 2.64 V rising, 2.35 to 2.55 V falling. Quiescent current 428 µA typical, 610 µA at most. 28.2 mΩ typical. Fast trip at about twice the limit, 500 ns typical. The A variant retries after 110 ms. ITIMER 1.2 / 1.8 / 2.5 µA and 1.286 / 1.51 / 1.741 V | Spread of the open-timer delay (F248) |
+| U15, protection | §6.5, §6.6 | Supply lockout 2.44 to 2.64 V rising, 2.35 to 2.55 V falling. Quiescent current 428 µA typical, 610 µA at most. 28.2 mΩ typical. Fast trip at about twice the limit, 500 ns typical. The A variant retries after 110 ms. ITIMER 1.2 / 1.8 / 2.5 µA and 1.286 / 1.51 / 1.741 V | Spread of the open-timer delay (F248), and of C50's delay since 25 December |
 | U15, gaps | same | The current limit is guaranteed at 12 V only, 5 V is a typical curve. No capacitance of the open ITIMER pin. No bound for the peak in a hard short before the breaker acts | F248, F272, F274: judged by calculation |
 | U2 TPS62932, limits | SLUSEA4D §8.1, §8.5 | VIN 32 V absolute; EN 6 V absolute, 5.5 V recommended. Lockout 3.4 to 3.8 V rising, 3.1 to 3.5 V falling. Switch limits 2.8 / 3.4 / 4.0 A high side, 2.0 / 2.5 / 3.0 A low side. Shortest pulse 70 ns. FB at most 0.15 µA | Fault current on +3V3 (F271) |
 | U2, light load | same | The low side turns off at zero current, so U2 cannot pull its output down | D6's leakage must go into the load and the divider (F212) |

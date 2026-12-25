@@ -1,6 +1,6 @@
 # Revision 2.0 — e-paper display
 
-Revision 1.0 plus a 2.13" e-paper panel, ambient light and sound sensing, and provision for one of two radar modules. **This page describes the board of 24 December 2026, cleared for order by the [pre-order check](rev-2.0-preorder-check-2026-12-24.md) of that day and not ordered** ([what changed](rev-2.0-review-fix-2026-12-24.md) since the check before). See the [current status](current-status.md).
+Revision 1.0 plus a 2.13" e-paper panel, ambient light and sound sensing, and provision for one of two radar modules. **This page describes the board of 25 December 2026, not ordered and not cleared: the [input current reading](../decisions.md#rev-20-input-current-reading-and-cut-off-on-25-december-2026) came after the [pre-order check of 24 December](rev-2.0-preorder-check-2026-12-24.md).** See the [current status](current-status.md).
 
 Revision 1.0's documents ([`schematic.md`](schematic.md), [`layout.md`](layout.md), [`footprints.md`](footprints.md), [`ordering.md`](ordering.md)) still hold for what neither this page nor the [system register](rev-2.0-system.md) describes. Not for the supply, the USB input, the reset circuit, the converter's enable or the sensor bus: those changed (corrected 2026-12-22).
 
@@ -113,6 +113,7 @@ Not done:
 | Assembly | **By JLCPCB**, as revision 1.0 (Norman, 2026-11-25). The earlier plan to assemble test revisions at home on a hot plate is dropped | 2026-11-25 |
 | Case | Flat front, display behind a shallow bezel, the sensor chamber split off along the milled slot. [Case concept](#case-concept) (2026-12-03); printable parts, not printed: [`rev-2.0-case.md`](rev-2.0-case.md) (2026-12-04); first ideas in [`next-revision.md`](next-revision.md), section 7 | 2026-12-03 |
 | Board ID | IO2 pulled to ground by R22 (4.7 kΩ), so that one firmware image tells 2.0 from 1.0, where IO2 is open ([`../decisions.md`](../decisions.md), "Board revisions") | 2026-12-01 |
+| Input current | R22 goes to U15's ILM pin, so IO2 also reads the board's current (0.30 V per A) and can switch U15 off; C49 and C50 new ([decision](../decisions.md#rev-20-input-current-reading-and-cut-off-on-25-december-2026), [picture](../images/rev-2.0/input-sense.png)) | 2026-12-25 |
 | BMP581 lands | 0.30 × 0.325 mm, Bosch's mounting instruction (package pad + 25 µm each side) instead of 1.0's package-size pads; 1.0's board 2 BMP580 did not answer ([`footprints.md`](footprints.md)) | 2026-11-30 |
 | BMP581 solder mask | None under the part: one 2.30 mm square window, enlarged from Bosch Fig. 32 (2.20 mm) | 2026-12-04 |
 | Pressure sensor | **BMP581** (C5362283) instead of the BMP580 (Norman): Bosch's part for new designs, more accurate; same package, pins, wiring, footprint and chip ID, so only part number, value and silkscreen change ([`../decisions.md`](../decisions.md), "BMP581 instead of BMP580"). Since 2026-12-08 the symbol, footprint and 3D model carry its name too (`Bosch_LGA-10_2x2mm_P0.5mm_BMP581`, `Bosch_BMP581`), with no change to the copper | 2026-12-07 |
@@ -145,8 +146,8 @@ Not done:
 
 | Zone (x, mm) | Contents |
 | --- | --- |
-| 0 – 26 | ESP32-C6 module, antenna at the left edge; the status LED left of the panel, above the module's pins, and R22 to its right; the "Up" arrow and the board name on the back, in the antenna's strip (since 2026-12-06) |
-| 26 – 48 | USB-C on the bottom edge, its ESD protection, the input breaker U15 right of the connector with R42, R43 and C43, the capacitor pairs C42/C46 and C45/C47 (C47 reaches x 53) with R45 and R46, buck converter (the Qwiic connector and its regulator until 2026-12-09); the two buttons on the top edge; the test pads of the sensor bus and the microphone's lines (corrected 2026-12-12, was "the I2C pull-ups at the start of the sensor bus": R12 and R13 sit on the island, at the BMP581's vias) |
+| 0 – 26 | ESP32-C6 module, antenna at the left edge; the status LED left of the panel, above the module's pins, and C49 to its right (R22 until 2026-12-25); the "Up" arrow and the board name on the back, in the antenna's strip (since 2026-12-06) |
+| 26 – 48 | USB-C on the bottom edge, its ESD protection, the input breaker U15 right of the connector with R42, R22, R43, C43 and C50, the capacitor pairs C42/C46 and C45/C47 (C47 reaches x 53) with R45 and R46, buck converter (the Qwiic connector and its regulator until 2026-12-09); the two buttons on the top edge; the test pads of the sensor bus and the microphone's lines (corrected 2026-12-12, was "the I2C pull-ups at the start of the sensor bus": R12 and R13 sit on the island, at the BMP581's vias) |
 | 48 – 62 | Display supply: four capacitors in a row along the top and C17 to C19 below them, nearer to J5 (since 2026-12-24), the six display lines in the middle, the boost circuit below them |
 | 63.5 – 69 | Display connector J5, opening to the right |
 | 69 – 76 | Room for the tail's fold; the LD2410S supply switch U14 above it and the sensor regulator U3 below |
@@ -243,7 +244,9 @@ Boost and charge pump, as the specification's reference circuit (page 29), with 
 | R19 | 2.2 Ω, 0805 | C2078808 | [Current sense, 500 mW](../research/rev-2.0-display-booster.md) |
 | R20 | 100 kΩ, 0402 | C25741 | `EPD_CS` pull-up; not in the reference circuit |
 | R21 | 100 kΩ, 0402 | C25741 | `SENS_EN` pull-down below module pin 11 (since 2026-12-09; the panel reset's pull-up before) |
-| R22 | 4.7 kΩ, 0402 | C25900 | board ID on IO2, independent of the 2.2 kΩ sensor pull-ups. Right of the LED, horizontal (10.975 / 6.60): the board ID on its left end, ground on its right |
+| R22 | 4.7 kΩ, 0402 | C25900 | board ID and input current on IO2. Since 2026-12-25 beside R42 at U15, upright (47.05 / 23.35): `BOARD_ID` at its top end, `IN_LIM` (U15's ILM pin) at its bottom end. Until then right of the LED, to ground |
+| C49 | Samsung CL05B104KO5NNNC, 100 nF, 16 V, 0402 | C1525 | from `BOARD_ID` to ground at the module's pin 27, right of the LED (10.975 / 6.60), in R22's old place, since 2026-12-25: Espressif asks for 0.1 µF at an ADC pin |
+| C50 | Fenghua 0402B102K500NT, 1 nF, 50 V, X7R, 0402 | C1523 (basic) | U15's timer (ITIMER, pin 10) to ground at 44.25 / 23.67, since 2026-12-25: an overcurrent has to last 0.46 to 1.6 ms before U15 trips. Open until then. Lands 0.40 × 0.50 mm, gap 0.40, the middle of Fenghua's ranges |
 | C17–C24, C27, C28 | Samsung CL10A105KB8NNNC, 1 µF, 50 V, X5R, 0603 | C15849 | keeps about 0.15 µF at 20 V, 0.21 µF at 15 V. C24 (VCOM) was 2.2 µF from 2026-12-08 to 2026-12-22 ([decision](../decisions.md#rev-20-vcom-capacitor-back-to-1-µf-on-22-december-2026)) |
 | C3 (and C15 until 2026-12-09) | Samsung CL10A106MA8NRNC, 10 µF, 25 V, X5R, 0603 | C96446 | the two linear regulators' inputs on `+5V`, since 2026-12-08 (the 1 µF part above until then, which kept 0.66 µF at 5 V): each keeps about 4.7 µF at 5 V, and in a model of a cable's bounce at plug-in `+5V` peaks at 5.6 to 5.9 V, under the TLV755P's 6.0 V maximum (up to 6.8 V with 1 µF). U10's own soft start keeps the larger capacitance on `+5V` within USB's inrush rule. A basic part at JLCPCB |
 | C25 | Samsung CL21A475KAQNNNE, 4.7 µF, 25 V, X5R, 0805 | C1779 | at L2's input, on `EPD_3V3F` behind F1 |
@@ -356,7 +359,7 @@ The 1.2 A USB input budget is a design target. The [routed supply analysis](rev-
 | 24 | IO17 | `EPD_CS` | panel chip select, active low | high by R20 |
 | 25 | IO16 | `EPD_DC` | panel data/command; UART0's TX | the ROM's boot messages toggle it while CS is high, which the panel ignores |
 | 26 | IO3 | `RADAR_EN` | enable of U13, the LD2412's 5 V switch (on above 1.9 V), test pad TP26; `QWIIC_EN` until 2026-12-09 | low by R15: the radar's 5 V off |
-| 27 | IO2 | `BOARD_ID` | board ID: R22 4.7 kΩ to ground (open on 1.0) | low by R22 |
+| 27 | IO2 | `BOARD_ID` | board ID: R22 4.7 kΩ and R42 1.65 kΩ to ground (open on 1.0); then the input current as an ADC input (ADC1 channel 2, 0.30 V per A); driven high it trips U15 | low by R22 and R42 |
 | 22 | NC | — | | |
 
 [Since the reset correction](../images/rev-2.0/sensor-reset.svg), IO11 carries sensor data and IO6 reads the display. The routing history below predates that swap.
@@ -365,7 +368,8 @@ Changed against revision 1.0: the six display lines, the microphone's three, the
 
 For the firmware:
 
-- **Read the board ID first** ([`../decisions.md`](../decisions.md), "Board revisions"): IO2 as an input with the internal pull-up, before any other pin is set up. Then again with the pull-down. Low both times is revision 2.0 (R22 holds it at about 0.3 V against the pull-up); high, then low is revision 1.0, where IO2 is open; high both times is unknown hardware and stops the start. Only then configure `SENS_EN` (IO10 since 2026-12-09, IO8 from 2026-12-08, IO1 until then), `CC_SENSE` (IO1, an ADC input), the microphone's pins (IO4, IO5, IO0) and the display's, which are other things on 1.0 (IO18 is 1.0's `SENS_EN`, IO11 its `QWIIC_EN`, IO10 its `BMP_INT`, IO16 and IO17 its serial port J3).
+- **Read the board ID first** ([`../decisions.md`](../decisions.md), "Board revisions"): IO2 as an input with the internal pull-up, before any other pin is set up. Then again with the pull-down. Low both times is revision 2.0 (R22 and R42 hold it at about 0.4 V against the pull-up); high, then low is revision 1.0, where IO2 is open; high both times is unknown hardware and stops the start. Only then configure `SENS_EN` (IO10 since 2026-12-09, IO8 from 2026-12-08, IO1 until then), `CC_SENSE` (IO1, an ADC input), the microphone's pins (IO4, IO5, IO0) and the display's, which are other things on 1.0 (IO18 is 1.0's `SENS_EN`, IO11 its `QWIIC_EN`, IO10 its `BMP_INT`, IO16 and IO17 its serial port J3).
+- **Input current on IO2** (not written yet, since 2026-12-25): after the ID reading switch both internal pulls off and read IO2 with the ADC, 0.30 V per A. Never drive IO2 low: it raises U15's limit to 2.4 to 3.0 A. Driving it high switches the board off. Never do either on revision 1.0. Compare the average with a fixed limit, not with a value learned from the unit.
 - SPI goes through the GPIO matrix; write at 10 MHz or less in mode 0, read back over `EPD_MOSI` at 2.5 MHz at most.
 - The display lines have no series resistors. Lower the pins' drive strength (`gpio_set_drive_capability`, start with setting 1) and look at SCK on its pad.
 - Pulse `EPD_RST` at start. Keep the `EPD_BUSY` pull-up and timeout for an absent panel.
@@ -408,7 +412,7 @@ All 32 on the back, named on the back silkscreen (TP32 and TP33 came on 2026-12-
 
 **VGH and VGL carry about ±20 V**, and their pads stand 2.3 mm from their neighbours: use a fine probe. VSH2 (5 V) has a pad since 2026-12-09 (TP27). No rail can be isolated on the board; the firmware's measuring command switches the sensor rail and the radar's 5 V off and on (the Qwiic rail until 2026-12-09), and the display refreshes on command, so that each shows as a difference on a USB meter in the cable ([`firmware/README.md`](../../firmware/README.md#measuring-the-rails), "Measuring the rails"; 2026-12-08, review finding 17; written, not run on a board).
 
-**The board's current** shows only roughly since 2026-12-06: between the USB pad and `+5V` lies the input breaker U15, at most 45 mΩ, so 100 mA are at most about 5 mV between TP1 and TP32 (`+5V`, since 2026-12-24). For a real figure, measure in the cable. The USB pad is bare VBUS, before the switch: a probe that slips from it onto ground shorts the supply with nothing of the board in between. **If `+5V` (TP32) is missing while USB has 5 V (TP1)**, U15 is off: more than about 6.3 V or less than about 4.3 V at the input, an overload it has latched on (it stays off until the plug is out, see [fault isolation](rev-2.0-bring-up.md#fault-isolation)), or a fault at its enable divider (R44, R34, R35).
+**The board's current** can be read by the processor on IO2 since 2026-12-25 (firmware not written yet). With a meter it shows only roughly since 2026-12-06: between the USB pad and `+5V` lies the input breaker U15, at most 45 mΩ, so 100 mA are at most about 5 mV between TP1 and TP32 (`+5V`, since 2026-12-24). For a real figure, measure in the cable. The USB pad is bare VBUS, before the switch: a probe that slips from it onto ground shorts the supply with nothing of the board in between. **If `+5V` (TP32) is missing while USB has 5 V (TP1)**, U15 is off: more than about 6.3 V or less than about 4.3 V at the input, an overload it has latched on (it stays off until the plug is out, see [fault isolation](rev-2.0-bring-up.md#fault-isolation)), or a fault at its enable divider (R44, R34, R35).
 
 #### Display switch current probe
 
