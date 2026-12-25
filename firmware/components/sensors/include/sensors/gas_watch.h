@@ -6,6 +6,10 @@
 // seconds in a row ask for one power cycle, which brings back a sensor that only hung. If it is
 // still silent for five seconds after that, or falls silent again before it has answered for ten
 // minutes, the supply is to stay off until somebody has looked (board/sensor_latch.h).
+//
+// That also covers a short on the whole sensor supply, where no sensor answers: the gas sensor is
+// then silent like the others. The regulator (U3) must not be left to its thermal shutdown (155 C),
+// which lies above the 150 C its junction is rated for (finding F306).
 #pragma once
 
 #include <cstdint>

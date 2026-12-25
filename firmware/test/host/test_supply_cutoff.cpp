@@ -33,11 +33,12 @@ TEST(SensorLatch, OnlyAnEmptyRecordLetsTheSupplyOn)
 {
     EXPECT_EQ(decode_sensor_latch(true, 0), SensorLatch::None);
     EXPECT_EQ(decode_sensor_latch(true, 1), SensorLatch::GasSilent);
+    EXPECT_EQ(decode_sensor_latch(true, 2), SensorLatch::AllSilent);
     EXPECT_EQ(decode_sensor_latch(true, 200), SensorLatch::Unreadable);  // a newer firmware's reason
     EXPECT_EQ(decode_sensor_latch(false, 0), SensorLatch::Unreadable);
     EXPECT_TRUE(board::to_string(SensorLatch::None).empty());
     EXPECT_TRUE(board::explain(SensorLatch::None).empty());
-    for (const auto latch : {SensorLatch::GasSilent, SensorLatch::Unreadable}) {
+    for (const auto latch : {SensorLatch::GasSilent, SensorLatch::AllSilent, SensorLatch::Unreadable}) {
         EXPECT_FALSE(board::to_string(latch).empty());
         EXPECT_FALSE(board::explain(latch).empty());
     }

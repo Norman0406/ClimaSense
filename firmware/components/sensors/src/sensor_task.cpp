@@ -1396,7 +1396,11 @@ void task(void *)
         if (board::revision() == board::Revision::R2_0) {
             const auto action = g_gas_watch.feed(gas_sensor_answers(g_bus), uptime_s());
             if (action == GasWatch::Action::Latch) {
-                latch_off(g_bus, board::SensorLatch::GasSilent);
+                // Without any sensor it is not the gas sensor's own fault. The test speaks for the gas
+                // sensor alone.
+                const bool others = g_gas_silent_test || (g_bus.bus.is_open() &&
+                                                          known_device_responds(g_bus.bus, expected_devices()));
+                latch_off(g_bus, others ? board::SensorLatch::GasSilent : board::SensorLatch::AllSilent);
             }
             if (action == GasWatch::Action::Cycle) {
                 ESP_LOGW(kTag, "gas sensor silent for %" PRIu32 " s; switching the sensor rail off and on once",

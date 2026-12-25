@@ -16,7 +16,8 @@ namespace board {
 // Stored as this number: never reuse one.
 enum class SensorLatch : uint8_t {
     None = 0,
-    GasSilent = 1,      // the gas sensor stopped answering (sensors/gas_watch.h)
+    GasSilent = 1,      // the gas sensor stopped answering, others still do (sensors/gas_watch.h)
+    AllSilent = 2,      // no sensor answers: a short on the whole supply, or a dead bus
     Unreadable = 0xFF,  // never stored: the record is there but cannot be read or is not known
 };
 
@@ -33,6 +34,8 @@ constexpr SensorLatch decode_sensor_latch(bool readable, uint8_t stored)
         return SensorLatch::None;
     case static_cast<uint8_t>(SensorLatch::GasSilent):
         return SensorLatch::GasSilent;
+    case static_cast<uint8_t>(SensorLatch::AllSilent):
+        return SensorLatch::AllSilent;
     default:
         return SensorLatch::Unreadable;
     }
@@ -46,6 +49,8 @@ constexpr std::string_view to_string(SensorLatch latch)
         return {};
     case SensorLatch::GasSilent:
         return "gas_silent";
+    case SensorLatch::AllSilent:
+        return "all_silent";
     case SensorLatch::Unreadable:
         break;
     }
@@ -60,6 +65,8 @@ constexpr std::string_view explain(SensorLatch latch)
         return {};
     case SensorLatch::GasSilent:
         return "the gas sensor stopped answering";
+    case SensorLatch::AllSilent:
+        return "no sensor answers";
     case SensorLatch::Unreadable:
         break;
     }
