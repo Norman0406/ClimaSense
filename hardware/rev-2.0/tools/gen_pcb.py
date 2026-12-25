@@ -2930,7 +2930,7 @@ L1_FEED = (dict(net="+3V3", tracks=((0.4, ((35.26, 12.015), (37.715, 12.015), (3
                                      (0.4, ((38.6, 12.9), (38.6, 14.1), (38.8, 14.3))),
                                      (0.2, ((38.8, 14.3), (39.05, 14.55), (39.05, 15.0))))),)
 del TP_LABELS["TP23"]
-TP_LABELS["TP1"] = ("USB", "below", (0.7, 0.0))
+TP_LABELS["TP1"] = ("USB", "right")          # beside the pad since C46's upper ground via stands below it (2026-12-25)
 TP_LABELS["TP12"] = ("BCK", "above", (-1.95, 0.0))  # clear C46's return via
 TP_LABELS["TP4"] = ("GND", "right")
 # One rule for all names (2026-12-25, Norman), three letters at most but for BOOT. BOOT and RST (was EN) are the words beside the two buttons. A supply is its voltage and an enable is EN, with the block's letter in front if it is not
@@ -3141,8 +3141,11 @@ PREROUTED += (
         (0.4, ((44.9,29.45),(44.9,31.50),(47.27,31.5))),)),
     dict(net="DAMP_PAIR", pads=("C45.2","C47.1"), tracks=(
         (0.4, ((49.13,31.5),(50.87,31.5))),)),
-    dict(net="GND", pads=("C46.2",), vias=((41.99,30.36),), tracks=(
-        (0.4, ((41.08,29.7),(41.33,29.7),(41.99,30.36))),)),
+    # 2026-12-25 (Norman, after a to-scale picture): the via at 40.15 / 28.3 is the short way back to U15's pin 8,
+    # about 11 mm instead of 24. The other one ends in a strip of bottom ground closed in by the island's lines.
+    dict(net="GND", pads=("C46.2",), vias=((41.99,30.36),(40.15,28.3)), tracks=(
+        (0.4, ((41.08,29.7),(41.33,29.7),(41.99,30.36))),
+        (0.4, ((41.08,29.7),(40.15,28.77),(40.15,28.3))),)),
     # Reserve the former stitching via as the dedicated return beside C47.
     dict(net="GND", pads=("C47.2",), vias=((53.7,31.5),), tracks=(
         (0.4, ((52.73,31.5),(53.7,31.5))),)),
@@ -3165,9 +3168,11 @@ PREROUTED += (
         (0.2, ((40.85,24.875),(39.875,24.875),(39.7,24.7))),)),
     dict(net="GND", pads=("R37.2",), vias=((40.0,21.95),), tracks=((0.2, ((39.275,21.95),(40.0,21.95))),)),
     dict(net="GND", pads=("R39.2",), vias=((39.3,23.95),), tracks=((0.2, ((39.3,23.15),(39.3,23.95))),)),
-    dict(net="+5V", pads=("R38.1",), vias=((36.6,23.82),(43.65,28.3)), tracks=(
+    dict(net="+5V", pads=("R38.1",), vias=((36.6,23.82),(43.65,27.9)), tracks=(
         (0.2, ((36.1,23.15),(36.1,23.32),(36.6,23.82))),
-        (0.2, ((36.6,23.82),(36.6,25.1),(39.7,28.2),(43.55,28.2),(43.65,28.3)), "bottom"))),
+        # 0.8 mm higher since 2026-12-25: the ground from C46's upper via passes below it and round its via.
+        (0.2, ((36.6,23.82),(36.6,25.1),(38.9,27.4),(43.15,27.4),(43.65,27.9)), "bottom"),
+        (0.4, ((43.65,27.9),(43.65,28.3))))),
 )
 
 

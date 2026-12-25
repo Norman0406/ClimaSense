@@ -2,7 +2,15 @@
 
 **Rev 2.0 · Changed after the check · Not cleared · Not ordered**
 
-**25 December, last change - The 3.3 V supply is now 3.35 V.** Norman's decision during the running pre-order check: two resistors (R3, R4) are
+**25 December, last change - Shorter ground path for the USB input capacitors.** Norman's decision during the running pre-order check: one more ground via
+beside C42 and C46, and one back track 0.8 mm higher. [Decision](../decisions.md#rev-20-ground-return-of-the-input-capacitors-on-25-december-2026) ·
+[picture](../images/rev-2.0/input-ground-return.png)
+
+- **Do not order yet.** The full pre-order check goes on with this board. No verdict yet.
+- **Changed:** copper only, and the place of the name `USB` on the back. 272 vias instead of 271. Parts, pads, parts list and placement file are as before.
+  The project's own checks pass, also for a board routed from scratch.
+
+**25 December, before that - The 3.3 V supply is now 3.35 V.** Norman's decision during the running pre-order check: two resistors (R3, R4) are
 383 and 120 Ω instead of 470 and 150 Ω, so that the reset chip (U16) stands further from the supply it watches.
 [Decision](../decisions.md#rev-20-main-33-v-rail-raised-to-335-v-on-25-december-2026) · [numbers](../research/rev-2.0-recovery.md#higher-33-v-rail--25-december-2026)
 
@@ -11,7 +19,7 @@
   The project's own checks pass.
 - **Bring-up:** the back pad `3V3` (TP2) now reads 3.30 to 3.41 V.
 
-**25 December, before that - Five more test pads and clearer names on the back.** Norman's decision: the bring-up is done with the board face
+**25 December, earlier - Five more test pads and clearer names on the back.** Norman's decision: the bring-up is done with the board face
 down, without wires on the front. [Decision](../decisions.md#rev-20-test-pads-for-bring-up-from-the-back-on-25-december-2026) ·
 [picture](../images/rev-2.0/board-bottom.png) · [all pads](rev-2.0.md#test-pads)
 

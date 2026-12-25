@@ -2,6 +2,20 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 ground return of the input capacitors on 25 December 2026
+
+Norman: "yes, put the via and moved track in", after a [to-scale picture](images/rev-2.0/input-ground-return.png).
+
+- **Decision:** the capacitor pair at the USB input (C42, C46) gets a second ground via at 40.15 / 28.3. The back track that carries +5V to R38 runs 0.8 mm higher
+  (y 27.4 instead of 28.2) and its via stands at 43.65 / 27.9 instead of 43.65 / 28.3, so that the ground can pass below. The name `USB` stands beside its pad.
+- **Reason:** the only via of the pair ended in a strip of back ground closed in by the lines to the sensor island. The way back to the input switch (U15, pin 8) was about 24 mm, now about 11 mm.
+  TI asks for the smallest possible loop there (TPS25947 data sheet, §8.4.1). The pre-order check of 24 December had measured about 14 mm, which was too short.
+- **Benefit:** lower voltage spikes when U15 cuts off a short. No fault was expected without the change: roughly 3 V of extra spike by estimate, on a peak of about 8 V, against 28 V allowed.
+- **Left alone:** no 100 nF part at U15 ([24 December](#rev-20-board-changes-after-the-pre-order-check-on-24-december-2026)). The USB protector (U1) stays: turned round it
+  gains 1.8 mm on the data lines and loses about 2 mm on its ground. C9, C35 and the display's capacitors stay where they are.
+- **Price:** one via more, 272 in all. No part, pad, mask or paste opening changes.
+- **Revisit if:** the lines to the island or the parts between J1 and U15 move.
+
 ## Rev 2.0 main 3.3 V rail raised to 3.35 V on 25 December 2026
 
 Norman: "yes, make the change once the last two reports are locked", after asking "that's a real risk. Anything we can do?" and "Is that enough margin?". Found by the
