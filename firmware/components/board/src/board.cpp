@@ -578,6 +578,14 @@ esp_err_t init()
             stop_loads_on_restart();
             return prepare;
         }
+        // The panel is powered whenever the board is, also in the modes that never start the display.
+        // CS and RST have pull-ups (R20, R8); clock and data would float (finding F298). The SPI
+        // driver takes them over when the display starts.
+        for (const int pin : {g_pins->epd_sck, g_pins->epd_mosi}) {
+            if (const esp_err_t err = hold_low_unreserved(pin); err != ESP_OK) {
+                ESP_LOGE(kTag, "display line IO%d not held low: %s", pin, esp_err_to_name(err));
+            }
+        }
         const auto registered = esp_register_shutdown_handler(stop_loads_on_restart);
         if (registered != ESP_OK) {
             stop_loads_on_restart();
