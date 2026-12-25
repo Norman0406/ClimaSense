@@ -145,6 +145,8 @@ The tracks near the edge there are intended: please do not move a tab out of the
 <li>Mouse-bite holes: on the board outline, no hole edge more than 0.40 mm inside the outline, at least 0.30 mm from any hole edge to copper
 (tracks run 0.7 mm inside the edges). Holes of 0.60 mm centred on the outline are fine. We cut the tabs and trim the stubs ourselves.</li>
 <li>Please add tooling holes and fiducials to the rails, none on the board. The holes and milled slots inside the board are intentional.</li>
+<li><b>The notch in the short edge at 0 mm is intentional</b> (6.3 × 20.0 mm, 7.0 to 27.0 mm from the top edge, inner corners R 1.0 mm): the antenna
+end of U4 hangs over it. Please mill it exactly as drawn and leave no bridge, tab or rail in it.</li>
 <li><b>Solder mask openings exactly as in our Gerber files</b>, neither larger nor smaller. Keep the 0.15 mm dams at U2 and U15.
 Intentional: U8 has one opening of 2.30 × 2.30 mm over all ten pads (no mask under the part). The openings of J1, SW1, SW2, U4,
 the two anchors of J5, U1 pin 3 and U3 pin 2 are as large as the pads.</li>

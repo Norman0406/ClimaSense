@@ -266,12 +266,11 @@ def esp32_c6_wroom_1() -> Footprint:
     fp.body(W, H)
     fp.line((-W / 2, -H / 2 + ANT), (W / 2, -H / 2 + ANT), "F.Fab", FAB_W)
 
-    # silkscreen: around the antenna end and the bottom end, clear of the pads
+    # silkscreen: around the bottom end, clear of the pads. None round the antenna end: since 2026-12-25 the
+    # board is cut away there (ANTENNA_NOTCH in gen_pcb.py).
     s = 0.12
-    top, bot, edge = -H / 2 - s, H / 2 + s, W / 2 + s
-    y_stop_top = Y_PAD1 - PAD_H / 2 - 0.3
+    bot, edge = H / 2 + s, W / 2 + s
     y_stop_bot = H / 2 - 1.5 + PAD_H / 2 + 0.3
-    fp.polyline([(-edge, y_stop_top), (-edge, top), (edge, top), (edge, y_stop_top)], "F.SilkS", SILK_W)
     fp.polyline([(-edge, y_stop_bot), (-edge, bot), (edge, bot), (edge, y_stop_bot)], "F.SilkS", SILK_W)
     fp.pin1_triangle(-COL_X - PAD_W / 2 - 0.3, Y_PAD1)
 

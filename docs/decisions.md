@@ -2,6 +2,22 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 board cut away under the antenna on 25 December 2026
+
+Norman: "Add the cut out. It shouldn't cost much", after the question "Could we cut out the PCB where the antenna is?" and a comparison that recommended waiting for the first
+unit's signal. Replaces the antenna point of the [changes of 24 December](#rev-20-board-changes-after-the-pre-order-check-on-24-december-2026) (F45). [Picture](images/rev-2.0/antenna-notch.png).
+
+- **Decision:** a notch of 6.3 × 20 mm in the short edge under the antenna of the processor module (U4), 1 mm wider than the module on both sides, inner corners 1.0 mm round. The two
+  ears beside it, 7 mm high, stay for the case's screws. Parts, tracks, vias, pours, parts list and placement file are unchanged. The board's name and the "Up" arrow moved to the back of the sensor island.
+- **Reason and evidence:** Espressif's hardware design guidelines (section 1.4.7) want the antenna past the board's edge, or the board cut away beside and below it. They give no figure for
+  the gain. There was no copper under the antenna before either, which matters far more.
+- **What it does not change:** the display 6 mm in front, the wall behind and the two steel screws 3 mm beside the antenna. The two revision 1.0 units have board under the antenna and work well: over
+  the seven days to 25 December a median of -58 dBm each, at worst -75 and -68 dBm, always online, no lost broker connection. So the test on the first unit stays: `rssi_dbm` better than about -75 at the place of use.
+- **Price:** the outline changes every order file, so the pre-order check running that day was stopped and starts again. No extra part. JLCPCB's [list of extra charges](https://jlcpcb.com/help/article/in-what-cases-will-there-be-charged-extra)
+  (last updated 10 November 2026) names none for a notch. Its routing fee starts at 120 m of milling per m² for slots over 1.0 mm; all edges of this board together are 106 m per m² (100 before). The order page has the last word.
+- **Risk left:** the antenna end of the module hangs free over 6 mm, as on boards where it stands past the edge. The case program has not run with the new outline; by its dimensions both shells touch this end only at the two screws.
+- **Revisit if:** JLCPCB refuses the notch or wants a bridge in it, or an ear breaks when the case is screwed together.
+
 ## Rev 2.0 input current reading and cut-off on 25 December 2026
 
 Norman: "Yes, put the change on the real board", after a [to-scale picture](images/rev-2.0/input-sense.png) of the parts, the track and what stays open. Goal: a partial
@@ -114,7 +130,8 @@ let's only to the board changes. No firmware or case." Number 8 is the resistors
 number 10 the antenna. Details, pictures and checks: [report](hardware/rev-2.0-review-fix-2026-12-24.md).
 
 - **Status light (F40):** 330 Ω and 100 Ω stay. Norman confirmed them on revision 1.0.
-- **Antenna (F45):** module and board outline stay as they are, on Norman's word.
+- **Antenna (F45):** module and board outline stay as they are, on Norman's word. (Replaced on 25 December: the board is
+  [cut away under the antenna](#rev-20-board-cut-away-under-the-antenna-on-25-december-2026).)
 - **Capacitors ahead of the input switch (C42, C46, C45, C47):** TDK C2012X7R1H475KT0A0S (C49296963)
   instead of moving a pair apart, because each pair stands between USB power and ground and a wider pair
   lengthens the input loop. Search extracts of TDK's and two distributors' pages name the part as TDK's crack-resistant

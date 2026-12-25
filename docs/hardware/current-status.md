@@ -2,12 +2,21 @@
 
 **Rev 2.0 · Changed after the check · Not cleared · Not ordered**
 
+**25 December, last change - The board is cut away under the antenna.** Norman's decision: a notch of 6.3 × 20 mm at the end with the
+processor module, as Espressif recommends. [Decision](../decisions.md#rev-20-board-cut-away-under-the-antenna-on-25-december-2026) ·
+[picture](../images/rev-2.0/antenna-notch.png)
+
+- **Do not order yet.** A new full pre-order check of the board on `main` is needed. The one that ran on 25 December was stopped for this change.
+- **Changed:** the outline, and the board's name, now on the back of the sensor island. Every part, track, via, pour, the parts list and the
+  placement file are as before. The project's own checks pass, also for a board routed from scratch.
+- **Open for the first board:** the Wi-Fi signal in the case at its place, as before.
+
 **25 December, later - The processor can read and cut the board's current.** Norman decided this for unattended use, after the
 pre-order check of 24 December had finished. [Decision](../decisions.md#rev-20-input-current-reading-and-cut-off-on-25-december-2026) ·
 [picture](../images/rev-2.0/input-sense.png) · [facts](rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026)
 
-- **Do not order yet.** The frozen set below is the board without this change. The board on `main` needs its independent review
-  and a new pre-order check first.
+- **Do not order yet.** The frozen set below is the board without this change and without the notch. The board on `main` needs a new
+  pre-order check first. The independent review of this change found no fault.
 - **Changed:** the resistor R22 now stands at the input switch (U15), two capacitors are new (C49, C50), R42 and C43 moved, one new
   track. 57 part types, 117 parts. The project's own checks pass.
 - **Open for the first board:** whether U15 stays off after such a cut-off ([test](rev-2.0-bring-up.md#input-current-and-cut-off)).

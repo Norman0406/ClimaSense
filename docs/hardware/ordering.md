@@ -352,6 +352,7 @@ Why, from JLCPCB's pages as read on 2026-12-04 (sources in the pre-order check):
   - Rails on the two long edges, no V-cut, no rail on a short edge. Tooling holes and fiducials are there, only in the rails, none on the board: the form says that JLCPCB adds them by default when the design has none, its mouse-bite guide leaves them to the customer when a panel is only described. JLCPCB's panels are at least 70 mm wide, so the rails may be wider than usual. That is fine.
   - No tab in any of the 9 stretches outside the seven of the PCB remark: top 0–7, 24–40, 48–78, 97–127 mm; bottom 0–18, 26–57, 68–85, 92–103, 109–127 mm. Ask to move any tab that stands there. One tab at 103–109 mm of the bottom edge. Measure every tab: at least 5 mm long ([JLCPCB's minimum](https://jlcpcb.com/capabilities/Capabilities) with mouse bites) and wholly inside its stretch. By its [mouse-bite guide](https://jlcpcb.com/blog/mouse-bite-panelization-guide) JLCPCB adjusts the positions of a panel that is only described in words or a drawing. This look at the production file is what protects the capacitors, not the remark.
   - No hole edge more than 0.40 mm inside the outline, at least 0.30 mm from copper.
+  - The notch under the antenna at U4's end is open: no bridge, tab or rail in it (PDF, part 1, item 5).
 - Verify routed tabs outside the excluded stretches. Check the mask against the approved films and remark, including one 2.30 mm square at U8, dams between J5 contacts, and the intentional 1:1 exceptions at U1.3 and U3.2 (on the set of 23 December also C6.1). The current U2 and U15 artwork has 0.025 mm expansion and 0.15 mm dams; the extra exposed ground at U2 pins 1 and 4 is a check at order (process check, [register](rev-2.0-system.md)). Expansion as drawn, per side: 0.05 mm on chip resistors and capacitors, D1 to D5, F1, L1, L2, Q1, the 24 contacts of J5, U1, U3, U5, U7 and U11 to U14; 0.025 mm at U2 and U15; 0.07 mm at U16; 0.10 mm at D6 and U6; none at J1, SW1, SW2, U4 and J5's two anchors. Stop if the 0.15 mm dams at U15 are lost or any opening is resized. Check the readable serial number and prefix in the 2 × 10 mm rear field on the qrb layer.
 
 #### Supported rail removal
@@ -450,9 +451,9 @@ Historical comparison only. The 15 December closing run checked 86 placements ag
 
 ### In the Gerber viewer
 
-- The outline with two closed slots and the cut round the SHT45 tongue.
+- The outline with two closed slots, the cut round the SHT45 tongue and the notch under the antenna: 6.3 × 20 mm in the short edge at U4's end, 7 to 27 mm from the top edge, inner corners round.
 - Exactly 32 round test pads open on the back (TP1–TP22 and TP24–TP33, with TP23 removed; 30 on the set of 23 December, without TP32 and TP33), plus holes; no via open on the front; no paste on the test pads.
-- On the back silkscreen, top right of the back view beside "Up" and the board's name: the solid 2 × 10 mm field for the serial number.
+- On the back silkscreen, top right of the back view: the solid 2 × 10 mm field for the serial number. "Up" and the board's name stand at the other end, on the sensor island.
 - Paste layer: one opening at each of J1's four shell legs, 1.00 × 3.00 mm at the rear pair and 1.525 × 1.85 mm at the front pair.
 - The four USB shell slots plated; USB peg holes and 2.2 mm and 3.2 mm holes not plated. No holes at either button, and the microphone's 0.5 mm sound port under U11 not plated, with no paste in it.
 - At U8 (BMP581, on the sensor island): one square solder mask opening of 2.30 mm with ten pads in it, each with one thin track leaving it, and ten paste apertures of 0.30 × 0.325 mm.

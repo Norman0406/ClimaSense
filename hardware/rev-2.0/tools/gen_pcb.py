@@ -113,6 +113,15 @@ TONGUE_NECK_TRACKS = (("GND", 22.4), ("/I2C_SDA", 23.0), ("/I2C_SCL", 23.6), ("+
 
 MOUNTING_HOLES = ((3.5, 3.5), (3.5, 30.5), (71.5, 3.5), (71.5, 30.5))   # M3, in the corners
 
+# The board is cut away under the module's antenna (2026-12-25, Norman), as Espressif's ESP32-C6 hardware design
+# guidelines ask where the antenna does not stand past the board's edge: a notch in the left edge, x0, y0, x1, y1.
+# It ends at the antenna's foot (x 6.3, 6 mm of the module) and reaches 1 mm past the module on both sides
+# (y 8 to 26). The two ears that stay, 7 mm high, carry H1 and H2 for the case's screws: 1.9 mm of board beside
+# each hole. Nearest copper: the pours at x 7.1, 0.8 mm away. The router needs no word of it: the antenna's
+# keep-out (x 0 to 6.9) already covers the notch and its margin.
+ANTENNA_NOTCH = (0.0, 7.0, 6.3, 27.0)
+ANTENNA_NOTCH_R = 1.0          # inner corners, drawn round: a milling bit cannot cut them square
+
 MODULE = (13.05, 17.0)         # ESP32 module centre; its antenna end is 0.3 mm inside the left edge
 ROW_BOTTOM, ROW_TOP = 25.75, 8.25   # y of the two pad rows of the turned module
 
@@ -1540,8 +1549,10 @@ UP_ARROW = (47.6, UP_ARROW[1], UP_ARROW[2], UP_ARROW[3])
 # left of the module, between its two mounting holes, where no copper is, so no via or pad can come
 # into them and they cost the router nothing. A column on BACK_MARK_X: the arrow towards the top
 # edge, "Up" below it, and the name below that on two lines, turned to read upwards from the back.
-BACK_MARK_X = 3.45            # middle of the antenna strip (x 0 to 6.9)
-BACK_MARK_Y = (7.3, 26.7)     # between the keep-outs of the mounting holes at y 3.5 and 30.5 (3.3 mm), 0.5 mm in
+# Since 2026-12-25 that strip is cut away (ANTENNA_NOTCH), and the same column stands on the back of the sensor
+# island, behind the SCD41: bare board there too, no copper, via, pad or other name in x 107.6 to 112.6, y 1.9 to 22.8.
+BACK_MARK_X = 109.0
+BACK_MARK_Y = (1.9, 22.8)
 BACK_ARROW_LEN = 2.6          # tip to tail
 BACK_UP_GAP = 0.4             # tail of the arrow to the top of "Up"
 BACK_NAME_GAP = 1.2           # "Up" to the start of the name
@@ -3173,6 +3184,23 @@ def edge(board, pts, closed=True):
         board.Add(s)
 
 
+def notched_left_edge(board):
+    """The left edge from the lower left corner up to the upper left one, round ANTENNA_NOTCH."""
+    x0, y0, x1, y1 = ANTENNA_NOTCH
+    r = ANTENNA_NOTCH_R
+    k = r * (1 - math.sqrt(0.5))          # how far an arc's middle stays inside its corner
+    edge(board, [(0, H), (x0, y1), (x1 - r, y1)], closed=False)
+    edge(board, [(x1, y1 - r), (x1, y0 + r)], closed=False)
+    edge(board, [(x1 - r, y0), (x0, y0), (0, 0)], closed=False)
+    for a, b, c in (((x1 - r, y1), (x1 - k, y1 - k), (x1, y1 - r)), ((x1, y0 + r), (x1 - k, y0 + k), (x1 - r, y0))):
+        s = pcbnew.PCB_SHAPE(board)
+        s.SetShape(pcbnew.SHAPE_T_ARC)
+        s.SetArcGeometry(P(*a), P(*b), P(*c))
+        s.SetLayer(pcbnew.Edge_Cuts)
+        s.SetWidth(FromMM(0.1))
+        board.Add(s)
+
+
 def load_footprint(lib_id):
     lib, name = lib_id.split(":", 1)
     folder = PROJECT_FOOTPRINTS.get(lib, KICAD_FOOTPRINTS / f"{lib}.pretty")
@@ -4196,8 +4224,9 @@ def main():
     for name in POWER_NETS:
         net_settings.SetNetclassPatternAssignment(name, "Power")
 
-    # --- outline, with the two notches that free the SHT45 tongue -----------
-    edge(board, [(0, 0), (W, 0), *TONGUE_OUTLINE, (W, H), (0, H)])
+    # --- outline, with the two notches that free the SHT45 tongue and the one under the antenna ---
+    edge(board, [(0, 0), (W, 0), *TONGUE_OUTLINE, (W, H), (0, H)], closed=False)
+    notched_left_edge(board)
     for y1, y2 in SLOTS_Y:
         edge(board, [(SLOT_X[0], y1), (SLOT_X[1], y1), (SLOT_X[1], y2), (SLOT_X[0], y2)])
     # --- nets --------------------------------------------------------------

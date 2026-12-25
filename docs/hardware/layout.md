@@ -286,7 +286,7 @@ Signal tracks elsewhere are 0.2 mm. Making them thinner would gain nothing.
 - **The supply link under the SCD41 package.** It keeps 0.2 mm from the centre pad and from the pads around it. At the sensor's vent hole it is thin and keeps 0.38 mm from the centre of the hole, where the datasheet asks for 0.3 mm (see [Check before ordering](#check-before-ordering-2026-11-20)). The datasheet does not forbid tracks there; someone who has assembled this sensor before may still have an opinion.
 - **Two mounting holes sit beside the antenna.** Metal screws within a few millimetres of the antenna cost some range. Nylon screws or printed pegs at the antenna end avoid that.
 - **Two mounting holes sit on the sensor island.** Screws there connect the island to the case, which works against the slot. With a printed plastic case the effect is small.
-- **The antenna end has board under it but no copper.** Letting the module overhang the board edge would be better for range but complicates assembly at the fab.
+- **The antenna end has board under it but no copper.** Letting the module overhang the board edge would be better for range but complicates assembly at the fab. (Revision 2.0 has the board cut away there since 2026-12-25.)
 - **The tongue is a small cantilever** that protrudes at the board edge; the case should protect it.
 - **The SGP41 must not sit in bright light.** Its datasheet says so, for sunlight and for lamps alike. The case has to shade the sensor side and still let air through.
 - **Buttons and LED face the room.** A case needs an opening or a light pipe for the LED and a flexible tab over the BOOT/USER button.

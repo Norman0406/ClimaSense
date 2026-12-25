@@ -37,6 +37,7 @@ DX = 52.0                    # the sensor island lies this much further right th
 SLOT_X = (100.0, 101.5)
 SLOTS_Y = ((3.0, 14.5), (19.5, 31.0))
 TONGUE_CUTOUTS = ((116.5, 14.0, W + 1, 15.5), (116.5, 14.0, 118.0, 21.5), (118.0, 25.5, W + 1, 27.0))
+ANTENNA_NOTCH = (-1.0, 7.0, 6.3, 27.0)       # the board is cut away under the module's antenna (2026-12-25; ANTENNA_NOTCH in gen_pcb.py)
 HOLES = ((3.5, 3.5), (3.5, 30.5), (123.5, 3.5), (123.5, 30.5))    # H1..H4, 3.2 mm
 FRAME_HOLES = ((15.5, 31.3), (66.5, 4.0))                          # FH1, FH2, 2.2 mm (FH1 at y 30.8 until 2026-12-07)
 # spots kept free of parts for the bracket's posts (FRAME_FEET)
@@ -689,7 +690,7 @@ def board():
 
 def bare_board():
     return box(0, 0, W, H, -T, 0) - [xbox(SLOT_X, a, b, -T - 1, 1) for a, b in SLOTS_Y] \
-        - [box(*c, -T - 1, 1) for c in TONGUE_CUTOUTS] - [cyl(x, y, 3.2, -T - 1, 1) for x, y in HOLES] \
+        - [box(*c, -T - 1, 1) for c in (*TONGUE_CUTOUTS, ANTENNA_NOTCH)] - [cyl(x, y, 3.2, -T - 1, 1) for x, y in HOLES] \
         - [cyl(x, y, 2.2, -T - 1, 1) for x, y in FRAME_HOLES]
 
 

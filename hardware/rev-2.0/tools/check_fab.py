@@ -20,7 +20,8 @@ stale file cannot go unnoticed. Written for the pre-order check of 2026-12-04.
 4. Drill files: one plated 0.3 mm hole per via, one plated round hole per plated pad with a round
    hole (the radar's J6, twelve of 1.1 mm; 1.0 mm from 2026-12-09 to 2026-12-12), the USB connector's four plated
    slots, the unplated holes of the board, nothing else.
-5. Outline: the board's size, BOARD_SIZE.
+5. Outline: the board's size, BOARD_SIZE, and every line and arc of the file against the board's
+   outline, slots and notches (since 2026-12-25, when the board was cut away under the antenna).
 6. Parts list: every placed part once, each line with its JLCPCB number; no test pad, no hole.
 7. Placement file: every part of the parts list once, on the top side. JLCPCB's own footprint
    of each part number (EasyEDA data, one <LCSC>.json per number in hardware/rev-2.0/jlc/, a
@@ -135,7 +136,9 @@ parts = [dict(ref=f.GetReference(), dnp=f.IsDNP(), no_bom=bool(f.GetAttributes()
               x=f.GetPosition().x * MM, y=f.GetPosition().y * MM, rot=f.GetOrientationDegrees(), back=f.IsFlipped(),
               footprint=str(f.GetFPID().GetLibItemName())) for f in b.GetFootprints()]
 bb = b.GetBoardEdgesBoundingBox()
-json.dump(dict(vias=vias, parts=parts, edge=[bb.GetLeft() * MM, bb.GetTop() * MM, bb.GetRight() * MM, bb.GetBottom() * MM]), sys.stdout)
+cuts = [[d.GetShape() == pcbnew.SHAPE_T_ARC, *(v * MM for p in (d.GetStart(), d.GetEnd()) for v in (p.x, p.y))]
+        for d in b.GetDrawings() if d.GetLayer() == pcbnew.Edge_Cuts]
+json.dump(dict(vias=vias, parts=parts, cuts=cuts, edge=[bb.GetLeft() * MM, bb.GetTop() * MM, bb.GetRight() * MM, bb.GetBottom() * MM]), sys.stdout)
 '''
 
 problems = []
@@ -305,6 +308,25 @@ def gerber_flashes(path):
     return flashes, regions
 
 
+def outline_pieces(path):
+    """The lines and arcs drawn in the outline file: {(is an arc, its two ends), ...}, in mm on the KiCad sheet."""
+    pieces, x, y, arc = set(), 0.0, 0.0, False
+    for line in path.read_text(encoding="utf-8").splitlines():
+        m = re.fullmatch(r"(?:G0?([123]))?(?:X(-?\d+))?(?:Y(-?\d+))?(?:I-?\d+)?(?:J-?\d+)?(?:D0?([123]))?\*", line)
+        if not m or line.startswith("G04"):
+            continue
+        arc = arc if m[1] is None else m[1] != "1"
+        to = (x if m[2] is None else int(m[2]) * 1e-6, y if m[3] is None else -int(m[3]) * 1e-6)
+        if m[4] == "1":
+            pieces.add(outline_piece(arc, x, y, *to))
+        x, y = to
+    return pieces
+
+
+def outline_piece(arc, x0, y0, x1, y1):
+    return bool(arc), *sorted(((round(x0, 3), round(y0, 3)), (round(x1, 3), round(y1, 3))))
+
+
 def deviation(rings_a, rings_b):
     """Largest distance from a corner of one outline to the other outline, both ways (mm)."""
     def edges(rings):
@@ -437,6 +459,14 @@ def check_gerbers(pads, rest):
         problem(f"the outline is not {BOARD_SIZE[0]} x {BOARD_SIZE[1]} mm")
     if not (g / "climasense-Edge_Cuts.gm1").exists():
         problem("no outline file")
+    else:
+        drawn = outline_pieces(g / "climasense-Edge_Cuts.gm1")
+        want = {outline_piece(*c) for c in rest["cuts"]}
+        for what, extra in (("missing in the file", want - drawn), ("not on the board", drawn - want)):
+            for arc, a, b in sorted(extra):
+                problem(f"outline: {'arc' if arc else 'line'} {a} to {b} is {what}")
+        if drawn == want:
+            print(f"  outline: all {len(want)} lines and arcs of the board's edge, slots and notches")
 
 
 # 103 x 34 mm until 2026-12-09, when the board grew by 24 mm for the radar module (docs/decisions.md,
