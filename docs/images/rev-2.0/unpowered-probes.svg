@@ -84,9 +84,9 @@
 <path d="M866.849 251.699 L772.849 239.699" fill="none" stroke="#ff967f" stroke-width="1.5"/>
 <text x="766.849" y="234.699" text-anchor="end" font-size="16" font-weight="700" fill="#ff967f">U2 pin 8</text>
 <path d="M830.100 300.700 L760.100 292.700" fill="none" stroke="#ffd16f" stroke-width="1.5"/>
-<text x="754.100" y="287.700" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">R3  470 Ω</text>
+<text x="754.100" y="287.700" text-anchor="end" font-size="16" font-weight="700" fill="#ffd16f">R3  383 Ω</text>
 <path d="M935.100 300.700 L1024.100 292.700" fill="none" stroke="#82dfcb" stroke-width="1.5"/>
-<text x="1030.100" y="287.700" text-anchor="start" font-size="16" font-weight="700" fill="#82dfcb">R4  150 Ω</text>
+<text x="1030.100" y="287.700" text-anchor="start" font-size="16" font-weight="700" fill="#82dfcb">R4  120 Ω</text>
 <text x="989" y="215" text-anchor="start" font-size="16" font-weight="500" fill="#ff967f">Inspect 7 and 8</text>
 <rect x="30" y="384" width="558" height="232" rx="10" fill="#133d49"/>
 <text x="47" y="412" text-anchor="start" font-size="19" font-weight="700" fill="#f3fbff">C   Input and bypass  ·  right of USB</text>
