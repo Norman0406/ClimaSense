@@ -352,6 +352,19 @@ private:
 // How long a restart after a configuration command waits at most for the broker's ack of its result.
 constexpr int64_t kConfigRestartWaitUs = 3'000'000;
 
+// The settings as stored now. The portal may have saved some since the start without a restart (one of
+// its later steps failed), and a command stores whole groups. A group that cannot be read stays `known`.
+settings::AllSettings stored_settings(settings::KvStore &store, const settings::AllSettings &known)
+{
+    const auto pick = [](const auto &loaded, const auto &fallback) {
+        return loaded.store_failed || loaded.rejected ? fallback : loaded.value;
+    };
+    return {pick(settings::load_net(store, net::default_settings()), known.net),
+            pick(settings::load_device(store, settings::DeviceSettings{}), known.device),
+            pick(settings::load_mqtt(store, telemetry::default_settings()), known.mqtt),
+            pick(settings::load_sensors(store, sensors::SensorSettings{}), known.sensors)};
+}
+
 // A configuration command over MQTT (settings/remote_config.h): checks it, stores what changed and
 // answers on <base>/<id>/config/result. True when settings were stored: the board then restarts,
 // like after saving in the portal.
@@ -850,7 +863,10 @@ extern "C" void app_main()
     // Only with "Radar installed", so that an empty connector never gets 5 V, and not with a supply held
     // off after a fault: then the radar's 5 V stays off as well.
     const bool radar_expected = has_radar_switch && device.value.radar_installed;
-    if (radar_expected && board::radar_power_allowed() && board::sensor_latch() == board::SensorLatch::None) {
+    // Also where a weak charger leaves the 5 V out: the 3.3 V module runs with the sensors anyway, and
+    // the 5 V are refused in board::set_radar_supply().
+    if (radar_expected && (board::radar_power_allowed() || load_level != board::LoadLevel::All) &&
+        board::sensor_latch() == board::SensorLatch::None) {
         if (const esp_err_t err = radar::start(); err != ESP_OK) {
             ESP_LOGE(kTag, "radar reader not started: %s", esp_err_to_name(err));
         }
@@ -954,7 +970,7 @@ extern "C" void app_main()
     bool settled = false;
     int64_t next_panel_note = 0;
     const int64_t weak_supply_at = esp_timer_get_time() + board::LoadPlan::kReportS * 1'000'000LL;
-    int64_t loads_lasted_at = esp_timer_get_time() + board::LoadPlan::kLastedS * 1'000'000LL;
+    int64_t next_run_note = 0;
     bool loads_lasted = board::loads_held();
     int64_t config_restart_at = 0;  // set once a configuration command has stored new settings
     StatusLed status_led;
@@ -1018,7 +1034,7 @@ extern "C" void app_main()
                 }
             } else if (const auto request = telemetry::take_config_request()) {
                 // The display's setting only while there is a display (not after its panel was given up).
-                if (handle_config_request(*request, all_settings, store, features(display::working()))) {
+                if (handle_config_request(*request, stored_settings(store, all_settings), store, features(display::working()))) {
                     config_restart_at = now + kConfigRestartWaitUs;
                 }
             }
@@ -1052,9 +1068,9 @@ extern "C" void app_main()
                 settled = board::start_settled();
                 settled_at = now + 600'000'000;  // the next try, if it could not be stored
             }
-            if (!loads_lasted && now >= loads_lasted_at) {
-                loads_lasted = board::loads_lasted();
-                loads_lasted_at = now + 600'000'000;
+            if (!loads_lasted && now >= next_run_note) {
+                loads_lasted = board::loads_lasted(static_cast<uint32_t>(now / 1'000'000));
+                next_run_note = now + 60'000'000;
             }
             const auto uptime_s = static_cast<uint32_t>(now / 1'000'000);
             const bool healthy = ota::trial_healthy(telemetry::mqtt_configured(mqtt.value), telemetry::connected(),

@@ -510,6 +510,14 @@ constexpr const char *kLoadPlanKey = "load_plan";
 std::atomic<bool> g_charger_found{false};
 LoadPlan g_load_plan;  // app task only, like the next one; not used without a charger found
 uint8_t g_stored_load_plan = encode(kNoPlanYet);
+std::atomic<LoadLevel> g_load_level{LoadLevel::All};  // the same level, for the other tasks
+// How long the unit has run since it last lost its power. After that the memory holds anything.
+struct RetainedRun {
+    uint32_t seconds;
+    uint32_t inverted;
+};
+RTC_NOINIT_ATTR RetainedRun g_retained_run;
+uint32_t g_run_before_s = 0;
 StartGuard g_start_guard{0, false};  // set in init()
 uint8_t g_stored_starts = 0;         // app task only
 
@@ -1127,6 +1135,11 @@ LoadLevel plan_loads(bool radar)
     const auto reason = esp_reset_reason();
     const bool power_lost = reason == ESP_RST_POWERON || reason == ESP_RST_BROWNOUT;
     (void)store_load_plan(next_start(decode_load_plan(g_stored_load_plan), power_lost, radar));
+    g_load_level = g_load_plan.level;
+    g_run_before_s = !power_lost && g_retained_run.inverted == ~g_retained_run.seconds &&
+                             g_retained_run.seconds <= LoadPlan::kLastedS
+                         ? g_retained_run.seconds
+                         : 0;
     const auto without = left_out(g_load_plan.level, radar);
     if (without.empty()) {
         ESP_LOGI(kTag, "USB-A charger: trying all loads");
@@ -1137,9 +1150,18 @@ LoadLevel plan_loads(bool radar)
     return g_load_plan.level;
 }
 
-LoadLevel load_level() { return g_charger_found ? g_load_plan.level : LoadLevel::All; }
+LoadLevel load_level() { return g_load_level; }
 
-bool loads_lasted() { return !g_charger_found || store_load_plan(lasted(g_load_plan)); }
+bool loads_lasted(uint32_t uptime_s)
+{
+    if (!g_charger_found) {
+        return true;
+    }
+    const uint32_t run = std::min(g_run_before_s + uptime_s, LoadPlan::kLastedS);
+    g_retained_run.seconds = run;
+    g_retained_run.inverted = ~run;
+    return run >= LoadPlan::kLastedS && store_load_plan(lasted(g_load_plan));
+}
 
 void mark_wifi_start() { g_wifi_started = true; }
 

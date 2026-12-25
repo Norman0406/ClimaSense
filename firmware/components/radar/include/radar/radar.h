@@ -11,8 +11,8 @@
 
 namespace radar {
 
-// Starts the radar task. Call once, only while board::radar_power_allowed(), after the sensor supply
-// has been switched on. The task switches the LD2412's 5 V on for five seconds if no LD2410S reports,
+// Starts the radar task. Call once, only with a supply that allows a radar, after the sensor supply
+// has been switched on. Where the load plan leaves the 5 V out, only the LD2410S can be found. The task switches the LD2412's 5 V on for five seconds if no LD2410S reports,
 // and leaves it on if an LD2412 does.
 esp_err_t start();
 

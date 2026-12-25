@@ -157,8 +157,10 @@ bool charger_found();
 // record. On any other supply: everything.
 LoadLevel plan_loads(bool radar);
 LoadLevel load_level();
-// After LoadPlan::kLastedS with the loads on. False: not stored, try again later.
-bool loads_lasted();
+// Call once a minute with the time since the start, while the loads are on: notes a run of
+// LoadPlan::kLastedS, which goes on through software restarts and crashes. True once there is nothing
+// left to note.
+bool loads_lasted(uint32_t uptime_s);
 // Decides what the source allows. At the start (`late` false) on the class as settled; `late`, for a
 // unit that started restricted, on the class that has been stable for five seconds.
 PowerMode admit_power(bool dedicated, bool no_radar, bool late);

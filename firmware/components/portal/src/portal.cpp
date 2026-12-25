@@ -218,6 +218,20 @@ esp_err_t handle_save(httpd_req_t *req)
     const auto device_error = settings::save_device(*g_context.store, result.device);
     const auto mqtt_error = settings::save_mqtt(*g_context.store, result.mqtt);
     const auto sensors_error = settings::save_sensors(*g_context.store, result.sensors);
+    // What is stored: from here on the page shows it, also if something else or one of the steps below
+    // fails, and saving again does not bring the old values back.
+    if (!net_error) {
+        g_context.net = result.net;
+    }
+    if (!device_error) {
+        g_context.device = result.device;
+    }
+    if (!mqtt_error) {
+        g_context.mqtt = result.mqtt;
+    }
+    if (!sensors_error) {
+        g_context.sensors = result.sensors;
+    }
     if (net_error || device_error || mqtt_error || sensors_error) {
         PageModel m = base_model();
         m.net = &result.net;
@@ -228,13 +242,6 @@ esp_err_t handle_save(httpd_req_t *req)
         ESP_LOGE(kTag, "storing the settings failed");
         return send_page(req, render_settings_page(m));
     }
-
-    // Stored: from here on the page shows them, also if one of the steps below fails, and saving
-    // again does not bring the old values back.
-    g_context.net = result.net;
-    g_context.device = result.device;
-    g_context.mqtt = result.mqtt;
-    g_context.sensors = result.sensors;
 
     // Last, so that a page with errors never releases the supply.
     if (result.release_sensors && board::sensor_latch() != board::SensorLatch::None) {
