@@ -888,6 +888,9 @@ TEST(SettingsPage, ARememberedPanelCanBeForgottenAlsoAfterItWasGivenUp)
     EXPECT_THAT(page, HasSubstr("<h2>Display</h2>"));
     EXPECT_THAT(page, HasSubstr("name=\"panel_forget\" value=\"1\">"));
     EXPECT_THAT(page, Not(HasSubstr("disp_refresh")));
+    EXPECT_THAT(page, Not(HasSubstr("unplug the unit and find the cause")));  // only switched off
+    m.display_failed = true;
+    EXPECT_THAT(portal::render_settings_page(m), HasSubstr("unplug the unit and find the cause"));
 
     EXPECT_FALSE(portal::apply_form("device_form=1", current_net(), {}).forget_panel);
     EXPECT_TRUE(portal::apply_form("panel_forget=1", current_net(), {}).forget_panel);

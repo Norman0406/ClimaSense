@@ -757,6 +757,7 @@ extern "C" void app_main()
     portal_context.sensors = sensor_settings.value;
     portal_context.mqtt_connected = telemetry::connected;
     portal_context.display_present = display::working;  // false on a board without, or with no panel plugged in
+    portal_context.display_failed = [] { return display::startup() == display::Startup::PowerUnknown; };
     portal_context.panel_remembered = [] { return g_panel_remembered.load(); };
     portal_context.firmware_version = esp_app_get_description()->version;
     portal_context.build_id = diagnostics::build_id();

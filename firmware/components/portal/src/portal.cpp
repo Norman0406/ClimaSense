@@ -122,6 +122,7 @@ PageModel base_model()
     m.sensors = &g_context.sensors;
     m.mqtt_connected = g_context.mqtt_connected != nullptr && g_context.mqtt_connected();
     m.display = g_context.display_present != nullptr && g_context.display_present();
+    m.display_failed = g_context.display_failed != nullptr && g_context.display_failed();
     m.panel_remembered = g_context.panel_remembered != nullptr && g_context.panel_remembered();
     m.light_sensor = g_context.light_sensor;
     m.microphone = g_context.microphone;
@@ -227,6 +228,13 @@ esp_err_t handle_save(httpd_req_t *req)
         ESP_LOGE(kTag, "storing the settings failed");
         return send_page(req, render_settings_page(m));
     }
+
+    // Stored: from here on the page shows them, also if one of the steps below fails, and saving
+    // again does not bring the old values back.
+    g_context.net = result.net;
+    g_context.device = result.device;
+    g_context.mqtt = result.mqtt;
+    g_context.sensors = result.sensors;
 
     // Last, so that a page with errors never releases the supply.
     if (result.release_sensors && board::sensor_latch() != board::SensorLatch::None) {

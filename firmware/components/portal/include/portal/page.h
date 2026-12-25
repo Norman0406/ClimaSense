@@ -32,6 +32,7 @@ struct PageModel {
     const sensors::SensorSettings *sensors = nullptr;
     bool mqtt_connected = false;
     bool display = false;                           // the board has a display: show its section
+    bool display_failed = false;                    // it was given up after a fault
     bool panel_remembered = false;                  // a panel has worked here: offer to forget it
     bool light_sensor = false;                      // the board has the light sensor: show its section
     bool microphone = false;                        // the board has the microphone: show its section

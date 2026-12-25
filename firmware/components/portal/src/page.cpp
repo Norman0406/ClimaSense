@@ -425,7 +425,9 @@ std::string render_settings_page(const PageModel &m)
     // --- Display: only on a board that has one. A panel that was given up can still be forgotten ---
     if (!m.display && m.panel_remembered) {
         section(out, "Display",
-                "The display does not work. If you did not remove the panel, unplug the unit and find the cause.");
+                m.display_failed
+                    ? "The display does not work. If you did not remove the panel, unplug the unit and find the cause."
+                    : "The display is switched off at the moment.");
     }
     if (m.display) {
         section(out, "Display",
