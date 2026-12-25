@@ -426,7 +426,7 @@ std::string render_settings_page(const PageModel &m)
     if (m.display) {
         section(out, "Display",
                 "Changes when a shown value changes, at most once in the time below. "
-                "Shorter wears the panel sooner: it is rated for 1 000 000 refreshes.");
+                "The panel's maker asks for at least 180 seconds; shorter wears it sooner.");
         label(out, "disp_refresh", "Refresh at most every", "(seconds, 10 to 3600)");
         input(out, m.errors, "text", field::kDisplayRefresh,
               std::to_string(m.device != nullptr ? m.device->display_refresh_s : settings::kDefaultDisplayRefreshS),

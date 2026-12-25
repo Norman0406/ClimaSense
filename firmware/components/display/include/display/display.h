@@ -16,7 +16,7 @@ namespace display {
 
 struct Settings {
     // New values change the panel at most once in this many seconds (display/refresh_policy.h).
-    uint16_t refresh_interval_s = 60;
+    uint16_t refresh_interval_s = 180;
 };
 
 // Sets up the panel's lines and starts the task. Call once, after board::init().
@@ -34,7 +34,8 @@ void runtime_ready();
 // board without a display. Thread-safe.
 void show(const Screen &screen);
 
-// A full refresh of the screen shown, as soon as the task gets to it, whatever the refresh interval:
+// A full refresh of the screen shown, whatever the refresh interval, but no sooner than 180 s after the
+// last full one (RefreshPolicy::kForcedIntervalS); asked for earlier, it follows then:
 // for measuring the display's current (settings/rail_command.h; firmware/README.md, "Measuring the
 // rails"). Does nothing before start() or without a working display. Thread-safe.
 void refresh_full();

@@ -20,7 +20,7 @@ namespace settings {
 // The display's refresh interval in seconds (DeviceSettings::display_refresh_s).
 inline constexpr uint16_t kMinDisplayRefreshS = 10;
 inline constexpr uint16_t kMaxDisplayRefreshS = 3600;
-inline constexpr uint16_t kDefaultDisplayRefreshS = 60;
+inline constexpr uint16_t kDefaultDisplayRefreshS = 180;  // the panel maker's minimum (60 up to 0.19.1)
 
 struct DeviceSettings {
     net::Text<32> name;  // UTF-8, up to 32 bytes; empty: the ID is shown instead
@@ -37,8 +37,9 @@ struct DeviceSettings {
     bool mqtt_config = true;
     // The e-paper display (revision 2.0, display/refresh_policy.h): new values change the panel at
     // most once in this many seconds; a change of screen (setup, update) is shown at once. Short
-    // wears the panel faster (it is rated for 1 000 000 refreshes), long shows older values. Stored
-    // on every board, used and offered in the portal and over MQTT only on one with a display.
+    // wears the panel faster (it is rated for 1 000 000 refreshes), long shows older values. A board that
+    // has saved its settings keeps what it saved. Stored on every board, used and offered in the
+    // portal and over MQTT only on one with a display.
     uint16_t display_refresh_s = kDefaultDisplayRefreshS;
     // Opt in only for an installed 5 V / 2 A USB-A charger. Never migrate
     // the old radar-only permission to a whole-device power grant.

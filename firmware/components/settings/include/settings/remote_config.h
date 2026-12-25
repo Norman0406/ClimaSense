@@ -102,7 +102,7 @@ ConfigChange apply_config(std::string_view json, const AllSettings &current, std
 // The configuration report (retained): every field a command can set, and the ones only the portal
 // can, without the passwords (only whether one is set).
 // {"id":...,"name":...,"status_led":true,"tag_scan":true,"mqtt_config":true,
-//  "display_refresh_s":60 (only with a display),"no_radar":false,"dedicated_usb_a":false (only with the radar's
+//  "display_refresh_s":180 (only with a display),"no_radar":false,"dedicated_usb_a":false (only with the radar's
 //  switch),"input_limit_ma":1100 (only with the input current reading),"interval_s":15,"state_message":true,
 //  "ha_discovery":false,"ha_prefix":"homeassistant","sntp_server":...,"timezone":...,
 //  "wifi_power_save":"min","sht45":true,"scd41":"low_power","scd41_interval_s":15,"sgp41":true,"bmp58x":true,

@@ -853,7 +853,7 @@ extern "C" void app_main()
     int64_t next_tags = 0;       // set when the scan starts
     // The display's values, from the snapshot of each publish interval: as shown, so that the next
     // ones are steadied against them. The panel is only refreshed when a shown digit changes, and
-    // at most once a minute (display/refresh_policy.h).
+    // at most once per refresh interval (display/refresh_policy.h).
     display::Values display_values;
     bool display_has_values = false;
     bool scan_wanted = false;

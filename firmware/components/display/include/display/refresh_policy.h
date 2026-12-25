@@ -5,6 +5,7 @@
 // refresh interval for scheduling and retries before the 24-hour limit.
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <optional>
 
@@ -20,6 +21,9 @@ public:
 
     static constexpr uint32_t kStaticIntervalS = 24 * 3600 - kFullIntervalS;
     static constexpr unsigned kMaxPartials = 5;
+    // The panel's maker asks for at least 180 s between refreshes. A full refresh asked for by command
+    // waits for that after the last full one, however often it is asked for.
+    static constexpr uint32_t kForcedIntervalS = 180;
 
     // `refresh_interval_s`: the least time between two refreshes of the same kind of screen.
     explicit RefreshPolicy(uint32_t refresh_interval_s) : refresh_interval_s_(refresh_interval_s) {}
@@ -34,7 +38,46 @@ public:
     // What to do now to get `wanted` onto the panel.
     Decision decide(const Screen &wanted, uint32_t now_s) const
     {
-        if (!shown_ || full_requested_) {
+        const Decision ordinary = decide_ordinary(wanted, now_s);
+        if (!full_requested_ || ordinary.refresh != Refresh::None) {
+            return ordinary;  // a request still standing after a partial refresh gets its turn later
+        }
+        const uint32_t since_full = now_s - last_full_s_;
+        if (since_full >= kForcedIntervalS) {
+            return {Refresh::Full, 0};
+        }
+        const uint32_t left = kForcedIntervalS - since_full;
+        return {Refresh::None, ordinary.retry_in_s > 0 ? std::min(ordinary.retry_in_s, left) : left};
+    }
+
+    // The panel now shows `screen`, after a refresh of that kind.
+    void done(const Screen &screen, Refresh refresh, uint32_t now_s)
+    {
+        shown_ = screen;
+        last_refresh_s_ = now_s;
+        if (refresh == Refresh::Full) {
+            last_full_s_ = now_s;
+            full_requested_ = false;
+            partials_ = 0;
+        } else if (refresh == Refresh::Partial) {
+            ++partials_;
+        }
+    }
+
+    // A full refresh as soon as kForcedIntervalS allows, whatever the refresh interval and even if the
+    // screen is the one shown: for measuring the display's current (settings/rail_command.h).
+    void request_full() { full_requested_ = true; }
+
+    // A refresh failed: what the panel shows is not known, so the next one is a full refresh.
+    void failed() { shown_.reset(); }
+
+    const std::optional<Screen> &shown() const { return shown_; }
+
+private:
+    // Without a full refresh asked for by command.
+    Decision decide_ordinary(const Screen &wanted, uint32_t now_s) const
+    {
+        if (!shown_) {
             return {Refresh::Full, 0};
         }
         const uint32_t since_full = now_s - last_full_s_;
@@ -54,30 +97,6 @@ public:
         return {partials_ >= kMaxPartials || since_full >= kFullIntervalS ? Refresh::Full : Refresh::Partial, 0};
     }
 
-    // The panel now shows `screen`, after a refresh of that kind.
-    void done(const Screen &screen, Refresh refresh, uint32_t now_s)
-    {
-        shown_ = screen;
-        last_refresh_s_ = now_s;
-        if (refresh == Refresh::Full) {
-            last_full_s_ = now_s;
-            full_requested_ = false;
-            partials_ = 0;
-        } else if (refresh == Refresh::Partial) {
-            ++partials_;
-        }
-    }
-
-    // The next refresh is a full one, at once, whatever the refresh interval and even if the screen
-    // is the one shown: for measuring the display's current (settings/rail_command.h).
-    void request_full() { full_requested_ = true; }
-
-    // A refresh failed: what the panel shows is not known, so the next one is a full refresh.
-    void failed() { shown_.reset(); }
-
-    const std::optional<Screen> &shown() const { return shown_; }
-
-private:
     uint32_t refresh_interval_s_;
     std::optional<Screen> shown_;
     uint32_t last_refresh_s_ = 0;

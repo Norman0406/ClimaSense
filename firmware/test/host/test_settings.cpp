@@ -495,10 +495,10 @@ TEST(DeviceSettings, RadioAlwaysOnConflictsWithTheTagScan)
 
 // --- The display's refresh interval ---------------------------------------------------------------
 
-TEST(DeviceSettings, DisplayRefreshIsAMinuteByDefaultAndRoundTrips)
+TEST(DeviceSettings, DisplayRefreshIsThreeMinutesByDefaultAndRoundTrips)
 {
     FakeStore store;
-    EXPECT_EQ(settings::load_device(store, DeviceSettings{}).value.display_refresh_s, 60);
+    EXPECT_EQ(settings::load_device(store, DeviceSettings{}).value.display_refresh_s, 180);
     DeviceSettings d;
     d.display_refresh_s = 300;
     EXPECT_FALSE(settings::save_device(store, d));
@@ -526,7 +526,7 @@ TEST(DeviceSettings, DisplayRefreshOutOfRangeIsNotSavedAndRejectsAStoredRecord)
         store.committed[key::kDisplayRefresh] = stored;
         const auto loaded = settings::load_device(store, DeviceSettings{});
         EXPECT_TRUE(loaded.rejected) << stored;
-        EXPECT_EQ(loaded.value.display_refresh_s, 60) << stored;
+        EXPECT_EQ(loaded.value.display_refresh_s, 180) << stored;
         EXPECT_TRUE(loaded.value.name.empty()) << stored;
     }
 }
@@ -539,7 +539,7 @@ TEST(DeviceSettings, SettingsStoredBeforeTheDisplayExistedStillLoad)
     const auto loaded = settings::load_device(store, DeviceSettings{});
     EXPECT_FALSE(loaded.rejected);
     EXPECT_EQ(loaded.value.name.view(), "Bedroom");
-    EXPECT_EQ(loaded.value.display_refresh_s, 60);  // not stored: the default
+    EXPECT_EQ(loaded.value.display_refresh_s, 180);  // not stored: the default
     EXPECT_FALSE(loaded.value.dedicated_usb_a);    // nor this
 }
 

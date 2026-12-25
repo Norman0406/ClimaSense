@@ -264,7 +264,7 @@ TEST(ApplyConfig, DisplayRefreshOnlyOnABoardWithADisplay)
     EXPECT_TRUE(has_error(settings::apply_config(R"({"display_refresh_s":5})", current(), kId, kDisplay), "display_refresh_s"));
     EXPECT_TRUE(has_error(settings::apply_config(R"({"display_refresh_s":3601})", current(), kId, kDisplay), "display_refresh_s"));
     EXPECT_TRUE(has_error(settings::apply_config(R"({"display_refresh_s":"60"})", current(), kId, kDisplay), "display_refresh_s"));
-    const auto same = settings::apply_config(R"({"display_refresh_s":60})", current(), kId, kDisplay);
+    const auto same = settings::apply_config(R"({"display_refresh_s":180})", current(), kId, kDisplay);
     EXPECT_TRUE(same.ok());
     EXPECT_TRUE(same.changed.empty());
 
@@ -320,7 +320,7 @@ TEST(ConfigReport, DedicatedUsbAOnlyOnABoardWithTheRadarSwitch)
     EXPECT_THAT(settings::config_json(current(), kId), Not(HasSubstr("dedicated_usb_a")));
     EXPECT_THAT(settings::config_json(current(), kId, kDisplay), Not(HasSubstr("dedicated_usb_a")));
     const std::string with = settings::config_json(current(), kId, kRev2);
-    EXPECT_THAT(with, HasSubstr(R"("display_refresh_s":60,"no_radar":false,"dedicated_usb_a":false,"interval_s":)"));
+    EXPECT_THAT(with, HasSubstr(R"("display_refresh_s":180,"no_radar":false,"dedicated_usb_a":false,"interval_s":)"));
     EXPECT_TRUE(settings::apply_config(with, current(), kId, kRev2).ok());
     EXPECT_TRUE(settings::apply_config(with, current(), kId, kRev2).changed.empty());
 }
@@ -346,7 +346,7 @@ TEST(ConfigReport, DisplayRefreshOnlyOnABoardWithADisplay)
 {
     EXPECT_THAT(settings::config_json(current(), kId), Not(HasSubstr("display_refresh_s")));
     const std::string with = settings::config_json(current(), kId, kDisplay);
-    EXPECT_THAT(with, HasSubstr(R"("mqtt_config":true,"display_refresh_s":60,"interval_s":)"));
+    EXPECT_THAT(with, HasSubstr(R"("mqtt_config":true,"display_refresh_s":180,"interval_s":)"));
     // Either report can be sent back to its board as it is.
     EXPECT_TRUE(settings::apply_config(with, current(), kId, kDisplay).changed.empty());
     EXPECT_TRUE(settings::apply_config(with, current(), kId, kDisplay).ok());

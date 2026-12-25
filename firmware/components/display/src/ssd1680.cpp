@@ -136,6 +136,9 @@ PanelResult Ssd1680::update(uint8_t sequence, uint32_t timeout_ms)
         failed_step_ = "BUSY not high after activation";
     } else if (!bus_.wait_idle(timeout_ms) && !bus_.wait_idle(kResetTimeoutMs)) {
         failed_step_ = "BUSY not released after the refresh";
+        // The controller hangs with its high voltages on, perhaps driving the panel. One reset pulse
+        // ends that; a sleep command would not be taken. Nothing follows until the next start.
+        bus_.reset();
     } else if (const char *problem = check_supply(); problem != nullptr) {
         failed_step_ = problem;
         // As far as the controller still listens. Its supply is off already where that was possible.

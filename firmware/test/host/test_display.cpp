@@ -554,19 +554,59 @@ TEST(DisplayRefresh, AfterAFailureTheNextRefreshIsFull)
     EXPECT_EQ(policy.decide(screen, 101).refresh, Refresh::Full);  // even for the same screen
 }
 
-TEST(DisplayRefresh, AFullRefreshAskedForComesAtOnceEvenForTheSameScreen)
+TEST(DisplayRefresh, AFullRefreshAskedForComesEvenForTheSameScreen)
 {
     RefreshPolicy policy(kRefreshS);
     const Screen screen = values_screen("a", usual_values(), Notice::None);
-    policy.done(screen, Refresh::Partial, 100);
+    policy.done(screen, Refresh::Full, 100);
+    policy.done(screen, Refresh::Partial, 400);
     policy.request_full();
     // One second after a refresh, with the screen unchanged: neither waits.
-    auto decision = policy.decide(screen, 101);
+    auto decision = policy.decide(screen, 401);
     EXPECT_EQ(decision.refresh, Refresh::Full);
     EXPECT_EQ(decision.retry_in_s, 0u);
     // A full refresh done ends the request: the same screen then needs nothing again.
-    policy.done(screen, Refresh::Full, 104);
-    EXPECT_EQ(policy.decide(screen, 105).refresh, Refresh::None);
+    policy.done(screen, Refresh::Full, 404);
+    EXPECT_EQ(policy.decide(screen, 1000).refresh, Refresh::None);
+}
+
+TEST(DisplayRefresh, FullRefreshesAskedForAreAtLeastThreeMinutesApart)
+{
+    RefreshPolicy policy(kRefreshS);
+    const Screen screen = values_screen("a", usual_values(), Notice::None);
+    policy.request_full();
+    EXPECT_EQ(policy.decide(screen, 1).refresh, Refresh::Full);  // the first picture never waits
+    policy.done(screen, Refresh::Full, 1);
+    int refreshes = 0;
+    for (uint32_t now = 2; now <= 1 + 3600; ++now) {
+        policy.request_full();  // a command every second for an hour
+        const auto decision = policy.decide(screen, now);
+        if (decision.refresh == Refresh::Full) {
+            policy.done(screen, Refresh::Full, now);
+            ++refreshes;
+        } else {
+            EXPECT_GT(decision.retry_in_s, 0u);
+            EXPECT_LE(decision.retry_in_s, 180u);
+        }
+    }
+    EXPECT_EQ(refreshes, 20);
+}
+
+TEST(DisplayRefresh, AWaitingRequestDoesNotHoldUpNewValues)
+{
+    RefreshPolicy policy(kRefreshS);
+    policy.done(values_screen("a", usual_values(), Notice::None), Refresh::Full, 100);
+    policy.request_full();
+    Values changed = usual_values();
+    changed.temperature_dc = 215;
+    const Screen wanted = values_screen("a", changed, Notice::None);
+    EXPECT_EQ(policy.decide(wanted, 101).retry_in_s, 59u);  // the value's turn comes first
+    EXPECT_EQ(policy.decide(wanted, 160).refresh, Refresh::Partial);
+    policy.done(wanted, Refresh::Partial, 160);
+    EXPECT_EQ(policy.decide(wanted, 161).retry_in_s, 119u);
+    EXPECT_EQ(policy.decide(wanted, 280).refresh, Refresh::Full);
+    // Another kind of screen is shown at once, request or not.
+    EXPECT_EQ(policy.decide(update_screen(), 161).refresh, Refresh::Full);
 }
 
 TEST(DisplayRefresh, AFullRefreshAskedForOutlastsAPartialOne)
@@ -577,10 +617,9 @@ TEST(DisplayRefresh, AFullRefreshAskedForOutlastsAPartialOne)
     Values changed = usual_values();
     changed.temperature_dc = 215;
     const Screen wanted = values_screen("a", changed, Notice::None);
-    EXPECT_EQ(policy.decide(wanted, 101).refresh, Refresh::Full);
-    // Should a partial refresh be recorded meanwhile, the request still stands.
-    policy.done(wanted, Refresh::Partial, 101);
-    EXPECT_EQ(policy.decide(wanted, 102).refresh, Refresh::Full);
+    // A partial refresh meanwhile: the request still stands.
+    policy.done(wanted, Refresh::Partial, 279);
+    EXPECT_EQ(policy.decide(wanted, 280).refresh, Refresh::Full);
 }
 
 // --- The controller ---
@@ -756,7 +795,10 @@ TEST(DisplaySsd1680, BusyAfterActivationBlocksStartupWithoutSendingSleep)
     ASSERT_FALSE(result);
     EXPECT_EQ(result.error(), PanelError::PowerUnknown);
     EXPECT_STREQ(panel.failed_step(), "BUSY not released after the refresh");
-    EXPECT_EQ(bus.log.back(), "wait 1000");
+    // One reset pulse takes the voltages off a panel whose refresh hangs; nothing follows.
+    EXPECT_EQ(bus.log.back(), "reset");
+    EXPECT_EQ(bus.log[bus.log.size() - 2], "wait 1000");
+    EXPECT_EQ(std::count(bus.log.begin(), bus.log.end(), "reset"), 2);
 }
 
 TEST(DisplaySsd1680, LateReleaseStillCompletesSleepWithoutReactivation)

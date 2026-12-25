@@ -37,7 +37,7 @@ struct RailCommand {
     std::optional<bool> gas_silent;  // the gas sensor counts as silent (revision 2.0)
     std::optional<uint16_t> input_limit_ma;  // the input current's limit until a restart (revision 2.0)
     bool cut_off = false;          // switch the whole unit off now (revision 2.0)
-    bool display_refresh = false;  // a full refresh of the panel now
+    bool display_refresh = false;  // a full refresh of the panel, 180 s after the last one at the earliest
 };
 
 // What the board can do of it.
