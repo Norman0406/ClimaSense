@@ -40,6 +40,7 @@ int64_t g_runtime_us = -1;  // protected by g_lock
 
 TaskHandle_t g_task = nullptr;
 std::atomic<bool> g_working{false};
+std::atomic<bool> g_panel_worked{false};
 std::atomic<Startup> g_startup{Startup::Pending};
 std::atomic<const char *> g_fault{""};  // a string literal
 std::atomic<bool> g_full_requested{false};  // refresh_full()
@@ -69,7 +70,7 @@ void task(void *)
     RefreshPolicy policy(g_settings.refresh_interval_s);
     RetryGate retry;
     TickType_t wait = portMAX_DELAY;
-    PanelHealth health;
+    PanelHealth health(g_settings.panel_expected);
     for (;;) {
         ulTaskNotifyTake(pdTRUE, wait);
         wait = portMAX_DELAY;
@@ -128,6 +129,7 @@ void task(void *)
         }
         if (result) {
             health.worked();
+            g_panel_worked = true;
             g_shown_frame = g_canvas.frame();
             policy.done(wanted, decision.refresh, uptime_s());
             ESP_LOGI(kTag, "%s screen, %s refresh, %" PRIu32 " ms", to_string(wanted.kind), full ? "full" : "partial",
@@ -142,7 +144,7 @@ void task(void *)
             const std::string_view fault = health.fault();
             ESP_LOGE(kTag, "panel: %s again (%d times in a row): %s Display left alone until restart",
                      to_string(result.error()), health.failures(),
-                     fault.empty() ? "no panel plugged in?" : "it answered before. Unplug the unit and find the cause.");
+                     fault.empty() ? "no panel plugged in?" : "a panel is fitted. Unplug the unit and find the cause.");
             g_working = false;
             if (!fault.empty()) {
                 g_fault = fault.data();
@@ -226,6 +228,7 @@ void refresh_full()
 }
 
 bool working() { return g_working; }
+bool panel_worked() { return g_panel_worked; }
 Startup startup() { return g_startup.load(); }
 std::string_view fault() { return g_fault.load(); }
 

@@ -519,6 +519,17 @@ TEST(DisplayRecovery, APanelThatAnsweredButNeverWorkedIsAFault)
     EXPECT_EQ(health.fault(), "panel stopped answering");
 }
 
+TEST(DisplayRecovery, ARememberedPanelThatNeverAnswersIsAFault)
+{
+    display::PanelHealth health(true);
+    EXPECT_FALSE(health.failed());
+    EXPECT_FALSE(health.failed());
+    EXPECT_TRUE(health.failed());
+    EXPECT_EQ(health.fault(), "panel does not answer, but one worked here before");
+    health.answered();
+    EXPECT_EQ(health.fault(), "panel stopped answering");
+}
+
 TEST(DisplayRecovery, ManualRequestAndNewScreenWaitForEachFailureDeadline)
 {
     display::RefreshPolicy policy(3600);

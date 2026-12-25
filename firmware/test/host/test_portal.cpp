@@ -874,6 +874,25 @@ TEST(SettingsPage, DisplaySectionOnlyOnABoardWithADisplay)
     EXPECT_GT(page.find("name=\"disp_refresh\""), page.find("name=\"device_form\""));
 }
 
+TEST(SettingsPage, ARememberedPanelCanBeForgottenAlsoAfterItWasGivenUp)
+{
+    portal::PageModel m;
+    m.display = true;
+    EXPECT_THAT(portal::render_settings_page(m), Not(HasSubstr("panel_forget")));
+    m.panel_remembered = true;
+    std::string page = portal::render_settings_page(m);
+    EXPECT_THAT(page, HasSubstr("name=\"panel_forget\" value=\"1\">"));  // not ticked
+    EXPECT_THAT(page, HasSubstr("disp_refresh"));
+    m.display = false;
+    page = portal::render_settings_page(m);
+    EXPECT_THAT(page, HasSubstr("<h2>Display</h2>"));
+    EXPECT_THAT(page, HasSubstr("name=\"panel_forget\" value=\"1\">"));
+    EXPECT_THAT(page, Not(HasSubstr("disp_refresh")));
+
+    EXPECT_FALSE(portal::apply_form("device_form=1", current_net(), {}).forget_panel);
+    EXPECT_TRUE(portal::apply_form("panel_forget=1", current_net(), {}).forget_panel);
+}
+
 // --- The radar on any USB supply (risk review, 2026-12-09) -----------------------------------------
 
 TEST(ApplyForm, DedicatedUsbACountsOnlyWithItsMarker)

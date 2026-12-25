@@ -274,6 +274,33 @@ TEST(ApplyConfig, DisplayRefreshOnlyOnABoardWithADisplay)
     EXPECT_TRUE(none.value.sensors.sgp41);
 }
 
+TEST(ApplyConfig, ForgettingThePanel)
+{
+    // Also with the display given up (display = false): that is when it is needed.
+    constexpr settings::BoardFeatures kKnown{.panel = true, .panel_remembered = true};
+    const auto c = settings::apply_config(R"({"forget_panel":true})", current(), kId, kKnown);
+    ASSERT_TRUE(c.ok());
+    EXPECT_TRUE(c.forget_panel);
+    EXPECT_THAT(c.changed, ElementsAre("forget_panel"));
+    EXPECT_FALSE(c.device_changed);
+    EXPECT_FALSE(settings::apply_config(R"({"forget_panel":false})", current(), kId, kKnown).forget_panel);
+    EXPECT_FALSE(settings::apply_config("{}", current(), kId, kKnown).forget_panel);
+    EXPECT_TRUE(has_error(settings::apply_config(R"({"forget_panel":1})", current(), kId, kKnown), "forget_panel"));
+
+    // One wrong field: nothing is done.
+    const auto bad = settings::apply_config(R"({"forget_panel":true,"interval_s":0})", current(), kId, kKnown);
+    EXPECT_FALSE(bad.ok());
+    EXPECT_FALSE(bad.forget_panel);
+
+    // Nothing remembered: nothing changes, so no restart. No display lines: refused.
+    const auto none = settings::apply_config(R"({"forget_panel":true})", current(), kId, {.panel = true});
+    EXPECT_TRUE(none.ok());
+    EXPECT_FALSE(none.forget_panel);
+    EXPECT_TRUE(none.changed.empty());
+    EXPECT_TRUE(has_error(settings::apply_config(R"({"forget_panel":true})", current(), kId), "forget_panel"));
+    EXPECT_THAT(settings::config_json(current(), kId, kKnown), Not(HasSubstr("panel")));
+}
+
 TEST(ApplyConfig, DedicatedUsbAOnlyOnABoardWithTheRadarSwitch)
 {
     // With the switch: only the portal changes it, in either direction, and a refused command changes

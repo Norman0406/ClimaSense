@@ -122,6 +122,7 @@ PageModel base_model()
     m.sensors = &g_context.sensors;
     m.mqtt_connected = g_context.mqtt_connected != nullptr && g_context.mqtt_connected();
     m.display = g_context.display_present != nullptr && g_context.display_present();
+    m.panel_remembered = g_context.panel_remembered != nullptr && g_context.panel_remembered();
     m.light_sensor = g_context.light_sensor;
     m.microphone = g_context.microphone;
     m.radar = g_context.radar;
@@ -237,6 +238,16 @@ esp_err_t handle_save(httpd_req_t *req)
             return send_page(req, render_settings_page(m));
         }
         ESP_LOGW(kTag, "sensor supply released in the setup page");
+    }
+    if (result.forget_panel) {
+        if (settings::save_panel_remembered(*g_context.store, false)) {
+            PageModel m = base_model();
+            m.notice = "The settings are saved, but the display panel could not be forgotten (storage error). "
+                       "Please try again.";
+            ESP_LOGE(kTag, "forgetting the display panel failed");
+            return send_page(req, render_settings_page(m));
+        }
+        ESP_LOGW(kTag, "display panel forgotten in the setup page");
     }
 
     ESP_LOGI(kTag, "settings saved (network \"%s\")", result.net.ssid.c_str());

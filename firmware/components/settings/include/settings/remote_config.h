@@ -17,6 +17,9 @@
 // can still be switched off), radar_installed and dedicated_usb_a only on a board with the radar's
 // switch, input_limit_ma only on one that reads its input current. Elsewhere a command that carries
 // them is refused.
+//
+// {"forget_panel":true} is not a setting and not in the report: it clears the note that a display panel
+// has worked on this unit (settings::save_panel_remembered; "panel_remembered" on <base>/<id>/diag).
 #pragma once
 
 #include <cstdint>
@@ -80,6 +83,7 @@ struct ConfigChange {
     bool device_changed = false;
     bool mqtt_changed = false;
     bool sensors_changed = false;
+    bool forget_panel = false;         // clear the note about the display panel
 
     bool ok() const { return errors.empty(); }
 };
@@ -91,6 +95,8 @@ struct BoardFeatures {
     bool light_sensor = false;  // takes veml6031, veml6031_interval_s, veml6031_gain, veml6031_integration
     bool microphone = false;    // takes ics43434, ics43434_rate_hz, ics43434_offset_db
     bool input_current = false; // takes input_limit_ma (revision 2.0's input current reading)
+    bool panel = false;         // has display lines: takes forget_panel, also after the display was given up
+    bool panel_remembered = false;  // there is something to forget
     bool radar = false;         // Rev 2.0 has both the radar switch and the USB power monitor
 };
 

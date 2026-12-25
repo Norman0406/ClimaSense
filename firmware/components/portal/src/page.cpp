@@ -422,7 +422,11 @@ std::string render_settings_page(const PageModel &m)
         out += "</section>";
     }
 
-    // --- Display: only on a board that has one ---
+    // --- Display: only on a board that has one. A panel that was given up can still be forgotten ---
+    if (!m.display && m.panel_remembered) {
+        section(out, "Display",
+                "The display does not work. If you did not remove the panel, unplug the unit and find the cause.");
+    }
     if (m.display) {
         section(out, "Display",
                 "Changes when a shown value changes, at most once in the time below. "
@@ -432,6 +436,14 @@ std::string render_settings_page(const PageModel &m)
               std::to_string(m.device != nullptr ? m.device->display_refresh_s : settings::kDefaultDisplayRefreshS),
               " maxlength=\"4\" inputmode=\"numeric\"");
         field_error(out, m.errors, field::kDisplayRefresh);
+    }
+    if (m.panel_remembered) {
+        checkbox(out, field::kForgetPanel, false,
+                 "Forget the display panel <span class=\"hint\">(only if you have removed it for good. The unit "
+                 "remembers that a panel worked here and reports a display fault if it does not answer. "
+                 "It remembers again once a panel works)</span>");
+    }
+    if (m.display || m.panel_remembered) {
         out += "</section>";
     }
 

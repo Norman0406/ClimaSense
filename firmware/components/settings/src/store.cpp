@@ -325,4 +325,23 @@ std::optional<SaveError> save_device(KvStore &store, const DeviceSettings &setti
     return ok ? std::nullopt : std::optional<SaveError>{SaveError::StoreFailed};
 }
 
+std::expected<bool, KvError> load_panel_remembered(KvStore &store)
+{
+    std::array<char, 2> buffer{};
+    const auto r = store.get(key::kPanelRemembered, buffer);
+    if (r) {
+        return std::string_view(buffer.data(), *r) == "1";
+    }
+    if (r.error() == KvError::NotFound) {
+        return false;
+    }
+    return std::unexpected(r.error());
+}
+
+std::optional<SaveError> save_panel_remembered(KvStore &store, bool remembered)
+{
+    const bool ok = store.set(key::kPanelRemembered, remembered ? "1" : "0").has_value() && store.commit().has_value();
+    return ok ? std::nullopt : std::optional<SaveError>{SaveError::StoreFailed};
+}
+
 }  // namespace settings

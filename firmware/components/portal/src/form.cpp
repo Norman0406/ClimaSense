@@ -176,6 +176,7 @@ FormResult apply_form(std::string_view body, const net::NetSettings &current_net
         }
     }
     r.release_sensors = form_value(body, field::kReleaseSensors).value == "1";
+    r.forget_panel = form_value(body, field::kForgetPanel).value == "1";
     FormValue refresh = form_value(body, field::kDisplayRefresh);
     if (refresh.status == FieldStatus::Malformed) {
         r.errors.push_back({field::kDisplayRefresh, "could not be read; please enter it again"});

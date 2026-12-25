@@ -16,6 +16,7 @@
 // task watchdog, and the device restarts after an hour offline (net/offline_guard.h).
 
 #include <algorithm>
+#include <atomic>
 #include <cinttypes>
 #include <cstddef>
 #include <ctime>
@@ -124,6 +125,12 @@ std::string local_time()
     return telemetry::rfc3339_offset(text);
 }
 
+// A display panel has worked on this unit (settings::load_panel_remembered). Written by the app task,
+// read by the portal's too.
+std::atomic<bool> g_panel_remembered{false};
+
+bool has_display_lines() { return board::pins().epd_cs != board::kNoPin; }
+
 diagnostics::SystemStats g_system_stats;  // about 0.7 KB: not on the app task's stack
 
 // Publishes the interval's sensor snapshot: the room's values on the state topic, unless switched
@@ -151,6 +158,7 @@ bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display
                                     board::take_input_current(),
                                     board::highest_input_current_ma(),
                                     display::fault(),
+                                    has_display_lines() ? std::optional<bool>(g_panel_remembered) : std::nullopt,
                                     radar_reading ? &*radar_reading : nullptr};
     if (state_message) {
         const std::string json = telemetry::state_json(snapshot, meta);
@@ -384,7 +392,8 @@ bool handle_config_request(const telemetry::ConfigRequest &request, const settin
     const bool stored = (!change.net_changed || !settings::save_net(store, change.value.net)) &&
                         (!change.device_changed || !settings::save_device(store, change.value.device)) &&
                         (!change.mqtt_changed || !settings::save_mqtt(store, change.value.mqtt)) &&
-                        (!change.sensors_changed || !settings::save_sensors(store, change.value.sensors));
+                        (!change.sensors_changed || !settings::save_sensors(store, change.value.sensors)) &&
+                        (!change.forget_panel || !settings::save_panel_remembered(store, false));
     if (!stored) {
         ESP_LOGE(kTag, "configuration over MQTT: storing the settings failed");
         telemetry::publish_config_result(
@@ -731,6 +740,13 @@ extern "C" void app_main()
     log_loaded("MQTT", mqtt);
     const auto sensor_settings = settings::load_sensors(store, sensors::SensorSettings{});
     log_loaded("sensor", sensor_settings);
+    if (has_display_lines()) {
+        const auto remembered = settings::load_panel_remembered(store);
+        if (!remembered) {
+            ESP_LOGE(kTag, "whether a display panel is fitted could not be read");
+        }
+        g_panel_remembered = remembered.value_or(false);
+    }
     const board::BoardParts parts = board::parts(board::revision());
     const bool has_radar_switch = board::pins().radar_en != board::kNoPin;
     static portal::Context portal_context;
@@ -741,6 +757,7 @@ extern "C" void app_main()
     portal_context.sensors = sensor_settings.value;
     portal_context.mqtt_connected = telemetry::connected;
     portal_context.display_present = display::working;  // false on a board without, or with no panel plugged in
+    portal_context.panel_remembered = [] { return g_panel_remembered.load(); };
     portal_context.firmware_version = esp_app_get_description()->version;
     portal_context.build_id = diagnostics::build_id();
     portal_context.board_revision = board::to_string(board::revision()).data();  // a string literal
@@ -768,7 +785,7 @@ extern "C" void app_main()
     bool has_display = false;
     if (board::loads_held()) {
         ESP_LOGW(kTag, "the unit switched itself off before: display, sensors and tag scan stay off");
-    } else if (const esp_err_t err = display::start(display::Settings{device.value.display_refresh_s}); err == ESP_OK) {
+    } else if (const esp_err_t err = display::start(display::Settings{device.value.display_refresh_s, g_panel_remembered}); err == ESP_OK) {
         has_display = true;
         display::show(display::start_screen(settings::display_name(device.value, net::device_id()),
                                             esp_app_get_description()->version));
@@ -838,6 +855,8 @@ extern "C" void app_main()
         return settings::BoardFeatures{.display = display, .light_sensor = parts.light_sensor,
                                        .microphone = parts.microphone,
                                        .input_current = board::revision() == board::Revision::R2_0,
+                                       .panel = has_display_lines(),
+                                       .panel_remembered = g_panel_remembered,
                                        .radar = has_radar_switch};
     };
     telemetry::set_config_report(settings::config_json(all_settings, net::device_id(), features(has_display)));
@@ -910,6 +929,7 @@ extern "C" void app_main()
     board::Status shown = board::Status::Ok;
     int64_t settled_at = esp_timer_get_time() + board::StartGuard::kSettledS * 1'000'000LL;
     bool settled = false;
+    int64_t next_panel_note = 0;
     int64_t config_restart_at = 0;  // set once a configuration command has stored new settings
     StatusLed status_led;
     settings::LedMode led_mode = settings::LedMode::Status;
@@ -985,6 +1005,17 @@ extern "C" void app_main()
             if (const auto request = telemetry::take_led_request()) {
                 handle_led_request(*request, board_known, led_mode);
                 led_mode_shown = false;  // the new mode is set below
+            }
+            // Once per unit: from now on a panel that does not answer after a start is a fault. Never
+            // again in a run that began with the note, so that forgetting it lasts until the restart.
+            if (!g_panel_remembered && display::panel_worked() && now >= next_panel_note) {
+                if (settings::save_panel_remembered(store, true)) {
+                    ESP_LOGE(kTag, "the display panel could not be remembered");
+                    next_panel_note = now + 600'000'000;
+                } else {
+                    g_panel_remembered = true;
+                    ESP_LOGI(kTag, "display panel remembered: from now on one that does not answer is a fault");
+                }
             }
             publish_presence(radar_expected, false);
             if (ota::busy()) {

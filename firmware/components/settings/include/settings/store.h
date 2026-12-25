@@ -8,6 +8,7 @@
 #pragma once
 
 #include <cstdint>
+#include <expected>
 #include <optional>
 #include <string_view>
 
@@ -33,6 +34,7 @@ inline constexpr const char *kTagScan = "tag_scan";
 inline constexpr const char *kMqttConfig = "mqtt_config";
 inline constexpr const char *kDisplayRefresh = "disp_refresh";
 inline constexpr const char *kRadarInstalled = "radar_fitted";
+inline constexpr const char *kPanelRemembered = "panel_known";  // written by the unit itself
 inline constexpr const char *kInputLimit = "input_limit";
 inline constexpr const char *kDedicatedUsbA = "dedicated_usb_a";
 inline constexpr const char *kMqttHost = "mqtt_host";
@@ -89,6 +91,12 @@ std::optional<SaveError> save_net(KvStore &store, const net::NetSettings &settin
 std::optional<SaveError> save_device(KvStore &store, const DeviceSettings &settings);
 std::optional<SaveError> save_mqtt(KvStore &store, const telemetry::MqttSettings &settings);
 std::optional<SaveError> save_sensors(KvStore &store, const sensors::SensorSettings &settings);
+
+// Whether a display panel has ever worked on this unit. Not a setting: the unit stores it by itself
+// after the first refresh that succeeded, and the portal or MQTT ("forget_panel") only clears it, for a
+// panel removed on purpose. Never stored: false. An error if the store cannot be read.
+std::expected<bool, KvError> load_panel_remembered(KvStore &store);
+std::optional<SaveError> save_panel_remembered(KvStore &store, bool remembered);
 
 // "1".."65535" -> the port; anything else (signs, spaces, leading zeros, 0) -> nothing.
 std::optional<uint16_t> parse_port(std::string_view text);

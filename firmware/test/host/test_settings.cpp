@@ -506,6 +506,27 @@ TEST(DeviceSettings, DisplayRefreshIsThreeMinutesByDefaultAndRoundTrips)
     EXPECT_EQ(settings::load_device(store, DeviceSettings{}).value.display_refresh_s, 300);
 }
 
+TEST(PanelRemembered, IsStoredClearedAndIndependentOfTheSettings)
+{
+    FakeStore store;
+    EXPECT_FALSE(settings::load_panel_remembered(store).value());  // never stored
+    EXPECT_FALSE(settings::save_panel_remembered(store, true));    // no error
+    EXPECT_TRUE(settings::load_panel_remembered(store).value());
+    EXPECT_FALSE(settings::save_device(store, DeviceSettings{}));
+    EXPECT_TRUE(settings::load_panel_remembered(store).value());  // saving the settings keeps it
+    EXPECT_FALSE(settings::save_panel_remembered(store, false));
+    EXPECT_FALSE(settings::load_panel_remembered(store).value());
+}
+
+TEST(PanelRemembered, StorageFailuresAreTold)
+{
+    FakeStore store;
+    store.fail_writes = true;
+    EXPECT_TRUE(settings::save_panel_remembered(store, true).has_value());
+    store.fail_reads = true;
+    EXPECT_FALSE(settings::load_panel_remembered(store).has_value());
+}
+
 TEST(DeviceSettings, DisplayRefreshOutOfRangeIsNotSavedAndRejectsAStoredRecord)
 {
     FakeStore store;

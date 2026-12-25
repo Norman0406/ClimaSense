@@ -447,6 +447,9 @@ std::string diag_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     if (!meta.display_fault.empty()) {
         add_string(out, "display_fault", meta.display_fault);
     }
+    if (meta.panel_remembered) {
+        add_number(out, "panel_remembered", *meta.panel_remembered ? "1" : "0");
+    }
     if (meta.radar_reading != nullptr) {
         const radar::Reading &reading = *meta.radar_reading;
         const radar::Report &r = reading.report;

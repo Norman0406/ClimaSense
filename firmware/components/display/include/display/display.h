@@ -17,6 +17,9 @@ namespace display {
 struct Settings {
     // New values change the panel at most once in this many seconds (display/refresh_policy.h).
     uint16_t refresh_interval_s = 180;
+    // A panel has worked on this unit before (settings::load_panel_remembered): one that does not
+    // answer is then a fault, not a panel that is not plugged in.
+    bool panel_expected = false;
 };
 
 // Sets up the panel's lines and starts the task. Call once, after board::init().
@@ -52,9 +55,14 @@ bool working();
 // (Ssd1680's supply check): the display is given up, the rest of the
 // board carries on, and the status LED shows a display fault. It can also replace Ready after
 // any later refresh and stays for this boot, also when a panel that has answered since the start stops
-// answering (PanelHealth in display/recovery.h), or when start() fails on a board with a display.
+// answering (PanelHealth in display/recovery.h), when a panel that is expected never answers
+// (Settings::panel_expected), or when start() fails on a board with a display.
 enum class Startup { Pending, Ready, PowerUnknown };
 Startup startup();
+
+// True once a refresh has succeeded since the start, with the controller's chip ID read back: a panel
+// is fitted for certain, which the app then remembers. Thread-safe.
+bool panel_worked();
 
 // With PowerUnknown: what failed, for the diagnostic message; empty otherwise. Thread-safe.
 std::string_view fault();

@@ -685,6 +685,18 @@ TEST(Payload, DisplayFaultIsReported)
     EXPECT_THAT(telemetry::diag_json(s, meta), HasSubstr(R"("display_fault":"display supply not ready")"));
 }
 
+TEST(Payload, WhetherAPanelIsRememberedIsReported)
+{
+    const sensors::SensorSnapshot s;
+    telemetry::StateMeta meta{};
+    EXPECT_THAT(telemetry::diag_json(s, meta), Not(HasSubstr("panel_remembered")));  // no display lines
+    meta.panel_remembered = false;
+    EXPECT_THAT(telemetry::diag_json(s, meta), HasSubstr(R"("panel_remembered":0)"));
+    meta.panel_remembered = true;
+    EXPECT_THAT(telemetry::diag_json(s, meta), HasSubstr(R"("panel_remembered":1)"));
+    EXPECT_THAT(telemetry::state_json(s, meta), Not(HasSubstr("panel_remembered")));
+}
+
 TEST(Payload, InputCurrentAndTheLastCutOff)
 {
     const sensors::SensorSnapshot s;

@@ -33,11 +33,14 @@ private:
 
 // Counts the refreshes that failed before the panel was driven: its controller did not answer. After three
 // in a row the display is left alone. If the panel has never answered since the start, it is most likely
-// not plugged in, which is no fault. If it has, something broke: a loose ribbon, or a fault behind the
+// not plugged in, which is no fault, unless a panel has worked on this unit before (`expected`, stored in
+// settings::save_panel_remembered). If it has, something broke: a loose ribbon, or a fault behind the
 // fuse (F1) that silences the controller as well and goes on heating.
 class PanelHealth {
 public:
     static constexpr int kMaxFailures = 3;
+
+    explicit PanelHealth(bool expected = false) : expected_(expected) {}
 
     // The controller answered a reset (Ssd1680::answered), whether or not the refresh succeeded.
     void answered() { has_answered_ = true; }
@@ -53,12 +56,16 @@ public:
     // After giving up: what to report; empty if there is no fault.
     std::string_view fault() const
     {
-        return has_answered_ ? std::string_view("panel stopped answering") : std::string_view();
+        if (has_answered_) {
+            return "panel stopped answering";
+        }
+        return expected_ ? std::string_view("panel does not answer, but one worked here before") : std::string_view();
     }
 
 private:
     int failures_ = 0;
     bool has_answered_ = false;
+    bool expected_;
 };
 
 }  // namespace display

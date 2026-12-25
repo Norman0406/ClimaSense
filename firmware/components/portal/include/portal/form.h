@@ -42,6 +42,8 @@ inline constexpr std::string_view kChargerSection = "charger_form";
 inline constexpr std::string_view kInputLimit = "input_limit";
 // Only on the page while the sensor supply is held off (board/sensor_latch.h): "1" releases it.
 inline constexpr std::string_view kReleaseSensors = "sens_release";
+// Only on the page while the unit remembers a display panel: "1" clears that.
+inline constexpr std::string_view kForgetPanel = "panel_forget";
 inline constexpr std::string_view kCountry = "country";
 inline constexpr std::string_view kSntpServer = "sntp";
 inline constexpr std::string_view kTimezone = "tz";
@@ -115,6 +117,7 @@ struct FormResult {
     bool other_network = false;
     std::string other_ssid;
     bool release_sensors = false;  // field::kReleaseSensors: not a setting, done once on saving
+    bool forget_panel = false;     // field::kForgetPanel: likewise
     bool ok() const { return errors.empty(); }
 };
 
