@@ -3097,6 +3097,13 @@ def input_escape(group):
 PREROUTED = tuple(g for old in PREROUTED for g in input_escape(old))
 
 
+# The frames of the two buttons to ground (2026-12-25, Norman: "let's fix it"). The router's four vias stood 0.4 mm
+# below the lands, under the switches' bodies; Alps: "do not design a throughhole under and around the switch" (KRT-701
+# p. 5). Now each frame land has its via outside the courtyard: one left of BOOT, one right of RESET, two between them.
+PREROUTED += tuple(
+    dict(net="GND", pads=(pad,), vias=((via, 1.5),), tracks=((0.4, ((land, 0.9), (land, 1.3), (bend, 1.5), (via, 1.5))),))
+    for pad, land, bend, via in (("SW2.SH", 26.15, 25.95, 24.7), ("SW2.SH", 29.85, 30.05, 31.4),
+                                 ("SW1.SH", 34.15, 33.95, 32.6), ("SW1.SH", 37.85, 38.05, 39.3)))
 PREROUTED += (
     dict(net="IN_LIM", pads=("U15.9","R42.1","R22.2"), tracks=(
         (0.2, ((42.65,24.425),(43.0,24.425),(43.2,24.225),(45.6,24.225),(46.0,23.825),(47.05,23.825))),)),
@@ -4834,7 +4841,8 @@ def main():
             skip=ROUTE_SKIP,
             # the buttons' outer terminals (ground since 2026-12-09): the top pour joins them; a via of
             # their own would have to cross the line into the middle terminal
-            pour_ground=("SW1.1", "SW2.1"),
+            # and the four lands of their frames (2026-12-25): their vias are drawn by hand, beside the switches
+            pour_ground=("SW1.1", "SW2.1", "SW1.SH", "SW2.SH"),
         )
         failures = route_board.run(board, ORIGIN, geo)
         narrow_pressure_exits(board)
