@@ -64,8 +64,10 @@ TEST(StatusPick, EachProblemOnItsOwn)
     StatusInputs in = all_well();
     in.display_working = false;
     EXPECT_EQ(pick_status(in), Status::DisplayFault);
+
+    in = all_well();
     in.sensors_working = false;
-    EXPECT_EQ(pick_status(in), Status::SensorFault);  // the sensors matter more than the display
+    EXPECT_EQ(pick_status(in), Status::SensorFault);
 
     in = all_well();
     in.broker_connected = false;
@@ -99,6 +101,18 @@ TEST(StatusPick, TheMoreImportantStatusWins)
     in.broker_connected = false;
     in.sensors_working = false;
     EXPECT_EQ(pick_status(in), Status::NoBroker);
+}
+
+// Without a connection the LED is the only sign that the unit should be unplugged.
+TEST(StatusPick, ADisplayFaultIsNotHiddenByOtherProblems)
+{
+    StatusInputs in;  // no Wi-Fi, no broker
+    in.broker_configured = true;
+    in.sensors_working = false;
+    in.display_working = false;
+    EXPECT_EQ(pick_status(in), Status::DisplayFault);
+    in.setup_open = true;
+    EXPECT_EQ(pick_status(in), Status::Setup);
 }
 
 TEST(StatusLed, OkIsDarkUnlessAskedFor)

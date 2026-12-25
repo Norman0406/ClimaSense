@@ -305,7 +305,7 @@ After the colour check at start, the LED shows the most important of these:
 | yellow, two short flashes every 3 s | Wi-Fi works, but the MQTT broker is not reached |
 | yellow, three short flashes every 3 s | waiting before the next start, because several starts in a row did not last a minute (revision 2.0, see [Board revisions](#board-revisions)) |
 | red, one short flash every 3 s | a sensor keeps failing (recovery runs, see the log) |
-| red, two short flashes every 3 s | display fault: **unplug the unit and find the cause** ([why](#display-fault)). The display stays off until then |
+| red, two short flashes every 3 s | display fault: **unplug the unit and find the cause** ([why](#display-fault)). Shown before a missing connection or a sensor fault |
 | off | all well; a short press on BOOT shows green for 5 s to confirm |
 
 On top of "all well" (and the two red fault flashes), every state message sent over MQTT (every 15 s by default) lights the LED green until the broker has acknowledged it: usually a blink of 80 ms; longer means a slow network or broker; 5 s at most, if no acknowledgement comes.
@@ -333,9 +333,9 @@ The name is drawn with its umlauts and accents ("Küche", "Genève"): the small 
 
 <a id="display-fault"></a>**Display fault: unplug the unit and find the cause. Do not just restart it.** The self-resetting fuse (F1) in front of the display's voltage booster may have tripped. A tripped fuse is not an open switch: as long as the fault behind it lasts, it keeps giving off about 0.5 W (Bourns' typical value) under the panel until the unit is unplugged. The firmware can stop the booster, but it cannot switch F1 off. A restart does not end the heating, it only drives the panel again.
 
-- **How it is reported:** the status LED flashes red twice every 3 s, `display_fault` on `<base>/<id>/diag` names what failed, and Home Assistant gets "Display fault" (a problem sensor, with that text as its attribute `reason`). "Sensor supply fault" is the same for the [sensor supply cut-off](#sensor-supply-cut-off). Both exist on revision 2.0 only.
+- **How it is reported:** the status LED flashes red twice every 3 s (unless it is switched off in the settings; a short press on BOOT then shows it), `display_fault` on `<base>/<id>/diag` names what failed, and Home Assistant gets "Display fault" (a problem sensor, with that text as its attribute `reason`). "Sensor supply fault" is the same for the [sensor supply cut-off](#sensor-supply-cut-off). Both exist on revision 2.0 only.
 - **To be told,** switch Home Assistant on in the portal's MQTT section (it is off by default) and make an automation that notifies you when one of the two turns on. The firmware sends no notification itself. A unit that is offline shows "unavailable", not a fault.
-- **When it is reported:** when the controller says that the panel's supply does not come up, when a refresh does not end, or when a panel that has worked since the start stops answering three times in a row (at least two minutes). A panel that does not answer from the start on counts as not plugged in and is **not** reported, also if it worked before the restart.
+- **When it is reported:** when the controller says that the panel's supply does not come up, when a refresh does not end, when a panel that has answered since the start fails three times in a row (at least two minutes), or when the display could not be started at all. A panel that does not answer from the start on counts as not plugged in and is **not** reported, also if it worked before the restart.
 
 **Changing a layout or a font.** Layouts are in `components/display/src/screen.cpp`; font sizes and character sets in `tools/gen_fonts.py`, which writes `components/display/src/fonts.cpp` from the typeface's file in `components/display/vendor/aileron/` (Aileron Regular, CC0; needs `pip install pillow fonttools`; `--check` compares without writing):
 

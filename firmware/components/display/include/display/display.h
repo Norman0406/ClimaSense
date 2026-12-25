@@ -51,8 +51,8 @@ bool working();
 // and whose end the controller did not confirm (BUSY), or after which its supply did not come up
 // (Ssd1680's supply check): the display is given up, the rest of the
 // board carries on, and the status LED shows a display fault. It can also replace Ready after
-// any later refresh and stays for this boot, also when a panel that has worked since the start stops
-// answering (PanelHealth in display/recovery.h).
+// any later refresh and stays for this boot, also when a panel that has answered since the start stops
+// answering (PanelHealth in display/recovery.h), or when start() fails on a board with a display.
 enum class Startup { Pending, Ready, PowerUnknown };
 Startup startup();
 

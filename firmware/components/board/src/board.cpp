@@ -191,7 +191,7 @@ esp_err_t setup_adc()
         ESP_LOGE(kTag, "input current reading unavailable");
     }
     // Room for four frames, whole ones only, so that a frame is never split. If the task falls behind
-    // and they are all full, they are dropped for the next one.
+    // and they are all full, the driver drops one or more of them for the next one.
     adc_continuous_handle_cfg_t handle_cfg{};
     handle_cfg.max_store_buf_size = 4 * kAdcFrameBytes;
     handle_cfg.conv_frame_size = kAdcFrameBytes;

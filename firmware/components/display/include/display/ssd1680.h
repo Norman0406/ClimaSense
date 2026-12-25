@@ -73,6 +73,10 @@ public:
     // Empty before the first such failure.
     const char *failed_step() const { return failed_step_; }
 
+    // True once the controller has released BUSY after a reset. Without a panel the pull-up holds
+    // BUSY high for ever, so this proves that a panel is there, even if no refresh ever succeeds.
+    bool answered() const { return answered_; }
+
 private:
     PanelResult start(uint8_t border);
     PanelResult write_ram(uint8_t command, const Frame &picture);
@@ -82,6 +86,7 @@ private:
 
     PanelBus &bus_;
     const char *failed_step_ = "";
+    bool answered_ = false;
 };
 
 }  // namespace display

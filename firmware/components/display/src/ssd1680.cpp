@@ -70,6 +70,7 @@ PanelResult Ssd1680::start(uint8_t border)
     if (!bus_.wait_idle(kResetTimeoutMs)) {
         return std::unexpected(PanelError::Timeout);
     }
+    answered_ = true;
     if (auto r = send(kSoftwareReset); !r) {
         return r;
     }

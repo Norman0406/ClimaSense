@@ -487,7 +487,7 @@ TEST(DisplayRecovery, LateStartupAndNotificationsCannotAdvanceRetry)
     EXPECT_EQ(retry.wait_us(ready + 60'000'000, ready), 0);
 }
 
-TEST(DisplayRecovery, APanelThatNeverWorkedIsMissingAndNotAFault)
+TEST(DisplayRecovery, APanelThatNeverAnsweredIsMissingAndNotAFault)
 {
     display::PanelHealth health;
     EXPECT_FALSE(health.failed());
@@ -505,6 +505,16 @@ TEST(DisplayRecovery, APanelThatStopsAnsweringAfterItWorkedIsAFault)
     health.worked();  // the row starts again
     EXPECT_FALSE(health.failed());
     EXPECT_FALSE(health.failed());
+    EXPECT_TRUE(health.failed());
+    EXPECT_EQ(health.fault(), "panel stopped answering");
+}
+
+TEST(DisplayRecovery, APanelThatAnsweredButNeverWorkedIsAFault)
+{
+    display::PanelHealth health;
+    health.answered();
+    EXPECT_FALSE(health.failed());
+    EXPECT_FALSE(health.failed());  // an answer alone does not start the row again
     EXPECT_TRUE(health.failed());
     EXPECT_EQ(health.fault(), "panel stopped answering");
 }
@@ -772,6 +782,22 @@ TEST(DisplaySsd1680, PartialRefreshGivesTheControllerTheShownPictureToo)
                                 "read 2F", "22 03", "20", "wait 400",
                                 "10 01", "busy 250",
                             }));
+}
+
+TEST(DisplaySsd1680, AReleasedBusyLineShowsThatAPanelIsThere)
+{
+    Canvas picture;
+    RecordingBus nothing;
+    nothing.busy_after = 0;
+    Ssd1680 missing(nothing);
+    EXPECT_FALSE(missing.show_full(picture.frame()).has_value());
+    EXPECT_FALSE(missing.answered());
+
+    RecordingBus hangs;
+    hangs.busy_after = 1;  // answers the reset, then hangs
+    Ssd1680 panel(hangs);
+    EXPECT_FALSE(panel.show_full(picture.frame()).has_value());
+    EXPECT_TRUE(panel.answered());
 }
 
 TEST(DisplaySsd1680, NoPanelIsATimeoutBeforeAnythingIsSent)

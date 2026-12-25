@@ -4,10 +4,11 @@
 //
 //   Updating       magenta, flashing 5 times a second
 //   Setup          blue, blinking twice a second (setup portal open)
+//   DisplayFault   red, two short flashes every 3 s (display given up; a tripped fuse may stay warm, so
+//                  this comes before the connection: without one, the LED is the only sign)
 //   NoWifi         yellow, one short flash every 3 s (not connected to Wi-Fi)
 //   NoBroker       yellow, two short flashes every 3 s (Wi-Fi up, MQTT broker not reached)
 //   SensorFault    red, one short flash every 3 s (a sensor keeps failing)
-//   DisplayFault   red, two short flashes every 3 s (a display refresh did not end; display given up)
 //   Ok             off; green while a short button press asks for the status
 //
 // On top of Ok, DisplayFault and SensorFault, every state message sent over MQTT shows green until the broker
@@ -28,7 +29,7 @@ inline constexpr Rgb kMagenta{255, 0, 255};
 }  // namespace colour
 
 // In order of priority, lowest first.
-enum class Status : uint8_t { Ok, DisplayFault, SensorFault, NoBroker, NoWifi, Setup, Updating };
+enum class Status : uint8_t { Ok, SensorFault, NoBroker, NoWifi, DisplayFault, Setup, Updating };
 
 const char *to_string(Status status);
 

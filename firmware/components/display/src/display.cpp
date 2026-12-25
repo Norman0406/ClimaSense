@@ -44,6 +44,13 @@ std::atomic<Startup> g_startup{Startup::Pending};
 std::atomic<const char *> g_fault{""};  // a string literal
 std::atomic<bool> g_full_requested{false};  // refresh_full()
 
+// The panel was never driven, but nobody would notice from outside that the display is missing.
+void not_started()
+{
+    g_fault = "display could not be started";
+    g_startup = Startup::PowerUnknown;
+}
+
 uint32_t uptime_s() { return static_cast<uint32_t>(esp_timer_get_time() / 1'000'000); }
 
 const char *to_string(ScreenKind kind)
@@ -116,6 +123,9 @@ void task(void *)
         }
         g_startup = Startup::Ready;
         const auto took_ms = static_cast<uint32_t>((esp_timer_get_time() - started) / 1000);
+        if (g_panel.answered()) {
+            health.answered();
+        }
         if (result) {
             health.worked();
             g_shown_frame = g_canvas.frame();
@@ -132,7 +142,7 @@ void task(void *)
             const std::string_view fault = health.fault();
             ESP_LOGE(kTag, "panel: %s again (%d times in a row): %s Display left alone until restart",
                      to_string(result.error()), health.failures(),
-                     fault.empty() ? "no panel plugged in?" : "it worked before. Unplug the unit and find the cause.");
+                     fault.empty() ? "no panel plugged in?" : "it answered before. Unplug the unit and find the cause.");
             g_working = false;
             if (!fault.empty()) {
                 g_fault = fault.data();
@@ -158,7 +168,11 @@ esp_err_t start(const Settings &settings)
         return ESP_ERR_NOT_SUPPORTED;
     }
     ESP_RETURN_ON_FALSE(g_task == nullptr, ESP_ERR_INVALID_STATE, kTag, "started twice");
-    ESP_RETURN_ON_ERROR(g_bus.open(pins), kTag, "panel lines");
+    if (const esp_err_t err = g_bus.open(pins); err != ESP_OK) {
+        ESP_LOGE(kTag, "panel lines: %s", esp_err_to_name(err));
+        not_started();
+        return err;
+    }
     g_settings = settings;
     g_working = true;
     const BaseType_t ok = xTaskCreate(task, "display", kStackBytes, nullptr, kPriority, &g_task);
@@ -166,6 +180,7 @@ esp_err_t start(const Settings &settings)
         g_working = false;
         g_task = nullptr;
         ESP_LOGE(kTag, "task create");
+        not_started();
         return ESP_ERR_NO_MEM;
     }
     ESP_LOGI(kTag, "panel on SPI (SCK IO%d, MOSI IO%d, CS IO%d), D/C IO%d, RES IO%d, BUSY IO%d; refreshed at most every %u s",

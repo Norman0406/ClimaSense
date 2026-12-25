@@ -59,6 +59,10 @@ Status pick_status(const StatusInputs &in)
     if (in.setup_open) {
         return Status::Setup;
     }
+    // Before the connection: the one fault that asks for the plug to be pulled.
+    if (!in.display_working) {
+        return Status::DisplayFault;
+    }
     if (!in.wifi_connected) {
         return Status::NoWifi;
     }
@@ -67,9 +71,6 @@ Status pick_status(const StatusInputs &in)
     }
     if (!in.sensors_working) {
         return Status::SensorFault;
-    }
-    if (!in.display_working) {
-        return Status::DisplayFault;
     }
     return Status::Ok;
 }
