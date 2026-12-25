@@ -98,8 +98,7 @@ adc_channel_t g_input_channel{};
 InputWatch g_input_watch;  // source task only, like the next one
 uint32_t g_input_mean_ma = 0;
 struct InputTotals {
-    uint64_t sum_ma = 0;
-    uint32_t count = 0;
+    InputStats interval;
     std::optional<uint32_t> highest_mean_ma;
 };
 InputTotals g_input;  // under g_cc_lock
@@ -239,6 +238,10 @@ CcPoll read_cc()
 
 SourceTracker g_tracker;  // owned by the watch task
 constexpr TickType_t kSourcePeriod = pdMS_TO_TICKS(10) > 0 ? pdMS_TO_TICKS(10) : 1;
+// CC every tenth wake, with half a wake of tolerance for jitter. Longer than a charger's longest
+// message (8.9 ms), so that one message still spoils at most one poll.
+constexpr int64_t kSourcePollUs = 9'500;
+constexpr uint64_t kInputPeriodUs = 1'000;  // for InputStats
 
 esp_err_t set_radar_supply_locked(bool on);
 
@@ -319,8 +322,7 @@ void watch_input_once(int64_t now_us)
     }
     portENTER_CRITICAL(&g_cc_lock);
     if (mv) {
-        g_input.sum_ma += input_ma(*mv);
-        ++g_input.count;
+        g_input.interval.add(input_ma(*mv));
     }
     if (mean) {
         g_input.highest_mean_ma = std::max(g_input.highest_mean_ma.value_or(0), *mean);
@@ -379,11 +381,32 @@ void watch_source_once()
 void source_task(void *)
 {
     for (;;) {
+        // Woken every millisecond by input_timer(), or without it every tick. One task reads both
+        // channels: the ADC driver refuses a reading while another is running, and a refused CC reading
+        // would count against the supply.
+        (void)ulTaskNotifyTake(pdTRUE, kSourcePeriod);
         // Do not count a burst of catch-up polls as independent samples after a stall.
-        vTaskDelay(kSourcePeriod);
-        watch_source_once();
+        if (esp_timer_get_time() - g_last_poll_us >= kSourcePollUs) {
+            watch_source_once();
+        }
         watch_input_once(esp_timer_get_time());
     }
+}
+
+void input_timer(void *source_task_handle) { xTaskNotifyGive(static_cast<TaskHandle_t>(source_task_handle)); }
+
+// Without it the current is still read with every CC poll, which is enough for the cut-off.
+esp_err_t start_input_timer(TaskHandle_t source_task_handle)
+{
+    esp_timer_create_args_t args{};
+    args.callback = input_timer;
+    args.arg = source_task_handle;
+    args.dispatch_method = ESP_TIMER_TASK;
+    args.name = "input_current";
+    args.skip_unhandled_events = true;
+    esp_timer_handle_t timer = nullptr;
+    ESP_RETURN_ON_ERROR(esp_timer_create(&args, &timer), kTag, "input current timer");
+    return esp_timer_start_periodic(timer, kInputPeriodUs);
 }
 
 // Resets of the processor alone. A crash says nothing about the supply: treated as a new power-on, it
@@ -439,9 +462,14 @@ void start_source_watch()
         ESP_LOGE(kTag, "input current reading unavailable");
     }
     // The stack covers the flash write and the log lines of a cut-off.
+    TaskHandle_t source = nullptr;
     if (!cc_ready ||
-        xTaskCreate(source_task, "usb_source", 5120, nullptr, configMAX_PRIORITIES - 2, nullptr) != pdPASS) {
+        xTaskCreate(source_task, "usb_source", 5120, nullptr, configMAX_PRIORITIES - 2, &source) != pdPASS) {
         ESP_LOGE(kTag, "USB source monitor unavailable, staying in programming mode");
+        return;
+    }
+    if (g_input_cali != nullptr && start_input_timer(source) != ESP_OK) {
+        ESP_LOGE(kTag, "input current read every 10 ms only: short spikes are missed");
     }
 }
 
@@ -837,15 +865,12 @@ void gas_heater_confirmed()
     }
 }
 
-std::optional<uint32_t> take_input_current_ma()
+std::optional<InputInterval> take_input_current()
 {
     portENTER_CRITICAL(&g_cc_lock);
-    const uint64_t sum = g_input.sum_ma;
-    const uint32_t count = g_input.count;
-    g_input.sum_ma = 0;
-    g_input.count = 0;
+    const auto interval = g_input.interval.take();
     portEXIT_CRITICAL(&g_cc_lock);
-    return count > 0 ? std::optional<uint32_t>(static_cast<uint32_t>(sum / count)) : std::nullopt;
+    return interval;
 }
 
 std::optional<uint32_t> highest_input_current_ma()

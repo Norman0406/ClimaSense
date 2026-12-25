@@ -688,10 +688,11 @@ TEST(Payload, InputCurrentAndTheLastCutOff)
     const sensors::SensorSnapshot s;
     telemetry::StateMeta meta{};
     EXPECT_THAT(telemetry::diag_json(s, meta), Not(HasSubstr("input_current")));
-    meta.input_current_ma = 212;
+    meta.input_current = board::InputInterval{95, 212, 730};
     meta.input_current_highest_ma = 640;
     EXPECT_THAT(telemetry::diag_json(s, meta),
-                HasSubstr(R"("input_current_ma":212,"input_current_highest_ma":640)"));
+                HasSubstr(R"("input_current_min_ma":95,"input_current_avg_ma":212,"input_current_max_ma":730,)"
+                          R"("input_current_highest_ma":640)"));
     EXPECT_THAT(telemetry::state_json(s, meta), Not(HasSubstr("input_current")));
 
     telemetry::BootInfo info;

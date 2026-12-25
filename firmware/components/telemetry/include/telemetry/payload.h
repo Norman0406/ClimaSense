@@ -110,9 +110,9 @@ struct StateMeta {
     uint32_t mqtt_disconnects = 0;
     board::CcDiagnostics cc{};
     std::string_view sensor_latch{};  // why the sensor supply is held off (board/sensor_latch.h); left out if empty
-    // The board's input current (board/input_current.h): the mean since the last message and the
-    // highest ten-second mean since start; left out without a reading.
-    std::optional<uint32_t> input_current_ma{};
+    // The board's input current (board/input_current.h): lowest, mean and highest since the last
+    // message, and the highest ten-second mean since start; left out without a reading.
+    std::optional<board::InputInterval> input_current{};
     std::optional<uint32_t> input_current_highest_ma{};
     std::string_view display_fault{};  // why the display was given up (display::fault()); left out if empty
     const radar::Reading *radar_reading = nullptr;  // the radar's fields; left out without (radar::reading())

@@ -436,8 +436,10 @@ std::string diag_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     if (!meta.sensor_latch.empty()) {
         add_string(out, "sensor_supply_latch", meta.sensor_latch);
     }
-    if (meta.input_current_ma) {
-        add_number(out, "input_current_ma", std::to_string(*meta.input_current_ma));
+    if (meta.input_current) {
+        add_number(out, "input_current_min_ma", std::to_string(meta.input_current->min_ma));
+        add_number(out, "input_current_avg_ma", std::to_string(meta.input_current->avg_ma));
+        add_number(out, "input_current_max_ma", std::to_string(meta.input_current->max_ma));
     }
     if (meta.input_current_highest_ma) {
         add_number(out, "input_current_highest_ma", std::to_string(*meta.input_current_highest_ma));

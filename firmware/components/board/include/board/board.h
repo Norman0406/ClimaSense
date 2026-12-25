@@ -62,8 +62,8 @@ bool gas_heater_lost_again();
 // The gas sensor's conditioning has ended as it should.
 void gas_heater_confirmed();
 // The current of the whole board (board/input_current.h; revision 2.0 only, nullopt elsewhere): the
-// mean since the last call, and the highest ten-second mean since start.
-std::optional<uint32_t> take_input_current_ma();
+// lowest, mean and highest reading since the last call, and the highest ten-second mean since start.
+std::optional<InputInterval> take_input_current();
 std::optional<uint32_t> highest_input_current_ma();
 // The limit from the settings; without a call the default. A test limit goes until the next restart.
 void set_input_limit(uint16_t ma);

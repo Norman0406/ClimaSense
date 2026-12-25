@@ -148,7 +148,7 @@ bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display
                                     telemetry::connection_losses(),
                                     board::cc_diagnostics(),
                                     board::to_string(board::sensor_latch()),
-                                    board::take_input_current_ma(),
+                                    board::take_input_current(),
                                     board::highest_input_current_ma(),
                                     display::fault(),
                                     radar_reading ? &*radar_reading : nullptr};

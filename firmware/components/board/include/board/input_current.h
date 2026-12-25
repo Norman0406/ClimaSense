@@ -8,6 +8,7 @@
 // before it cuts, and a start that finds one keeps the loads off until it knows better.
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -31,7 +32,43 @@ inline constexpr uint16_t kDefaultInputLimitMa = 1100;
 // For the test over MQTT, until the next restart.
 inline constexpr uint16_t kMinTestInputLimitMa = 10;
 
-// The mean of the last ten whole seconds, each second itself a mean of its readings (about 100).
+// The lowest, mean and highest reading since the last message. R22 and C49 smooth IO2 with 0.64 ms, so
+// the readings come every millisecond: a spike of 3 ms or more then shows at least 95 % of its height,
+// one of 1 ms at least 44 %, a much shorter one hardly at all (docs/firmware/architecture.md).
+struct InputInterval {
+    uint32_t min_ma = 0;
+    uint32_t avg_ma = 0;
+    uint32_t max_ma = 0;
+};
+
+class InputStats {
+public:
+    void add(uint32_t ma)
+    {
+        min_ = count_ == 0 ? ma : std::min(min_, ma);
+        max_ = count_ == 0 ? ma : std::max(max_, ma);
+        sum_ += ma;
+        ++count_;
+    }
+    // nullopt without a reading. Starts the next interval.
+    std::optional<InputInterval> take()
+    {
+        std::optional<InputInterval> interval;
+        if (count_ > 0) {
+            interval = InputInterval{min_, static_cast<uint32_t>(sum_ / count_), max_};
+        }
+        *this = InputStats{};
+        return interval;
+    }
+
+private:
+    uint64_t sum_ = 0;
+    uint32_t count_ = 0;
+    uint32_t min_ = 0;
+    uint32_t max_ = 0;
+};
+
+// The mean of the last ten whole seconds, each second itself a mean of its readings (about 1000).
 class InputWatch {
 public:
     static constexpr std::size_t kSeconds = 10;
