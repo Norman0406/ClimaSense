@@ -25,6 +25,7 @@ EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 W, H = 127.0, 34.0      # board, mm
 LIMITS = {"PCB remark": 200, "Assembly remark": 500}
 MUST = (103, 109)       # the one stretch of the bottom edge that needs a tab
+DATE = "25 December 2026"   # of the notes' text
 
 
 def stretches(text):
@@ -40,6 +41,7 @@ def gaps(red):
 
 
 def check_remarks(text):
+    remarks = {}
     for name, limit in LIMITS.items():
         m = re.search(rf"\*\*{name}\*\*[^\n]*\n\n\s*> ([^\n]+)\n", text)
         if not m:
@@ -47,6 +49,10 @@ def check_remarks(text):
         if len(m[1]) > limit or not m[1].isascii():
             sys.exit(f"{name}: {len(m[1])} characters, at most {limit}, plain ASCII only")
         print(f"{name}: {len(m[1])} of {limit} characters")
+        remarks[name] = m[1]
+    green = {k: ",".join(f"{a}-{b}" for a, b in gaps(v)) for k, v in stretches(text).items()}
+    if f"top {green['top']}; bottom {green['bottom']}" not in remarks["PCB remark"]:
+        sys.exit(f"PCB remark: names other tab stretches than top {green['top']}; bottom {green['bottom']}")
 
 
 def layer(name, colour, folder):
@@ -90,7 +96,7 @@ def panel(art, red):
                 s.append(label((a + b) / 2, ty + 3.2, "ONE TAB MUST BE HERE", 2.5, "#007030", weight="bold"))
     for x, y, t in ((13, 18, "U4"), (32.8, 30.5, "J1"), (28, 5.6, "SW2"), (36, 5.6, "SW1"), (66.2, 17.5, "J5"),
                     (88, 17.5, "J6 empty"), (109, 8.2, "U6"), (120.3, 12.8, "U7"), (107, 28.8, "U8"),
-                    (115.8, 30.2, "U11")):
+                    (115.8, 30.2, "U11"), (29.2, 22.2, "U1"), (39.3, 18.3, "U2"), (45.2, 25.6, "U15"), (74.2, 29.4, "U3")):
         s.append(f'<text x="{x}" y="{y}" font-size="2.6" font-weight="bold" fill="#0030a0" text-anchor="middle" '
                  f'stroke="#fff" stroke-width=".7" paint-order="stroke">{t}</text>')
     s.append(label(0, -21.5, "0 mm = end with the large module U4", 2.5, anchor="start"))
@@ -125,7 +131,7 @@ def html(art, red):
 <style>{CSS}</style><body><div class="page">
 <h1>ClimaSense 2.0: panel and assembly notes</h1>
 <p>These two pages are part of the order. Please follow every point. If you cannot, or something is unclear, please ask us
-<b>before production</b>. All drawings show the top side.</p>
+<b>before production</b>. All drawings show the top side.<br>Notes of {DATE}, for climasense-2.0-gerbers.zip, climasense-2.0-bom.csv and climasense-2.0-cpl.csv with {len(turn)} placements per board.</p>
 <h2>1 Panel and board</h2>
 {panel(art, red)}
 <ol>
@@ -135,7 +141,7 @@ need for your smallest panel (70 × 70 mm).</li>
 <li><b>Tabs only in the <span class="green">green</span> stretches</b>, in mm from the U4 end: top {green["top"]}; bottom {green["bottom"]}.
 No tab in a <span class="red">red</span> stretch. <b>One tab must be at {MUST[0]}–{MUST[1]} mm of the bottom edge</b>: it holds the sensor end.</li>
 <li>Mouse-bite holes: on the board outline, no hole edge more than 0.40 mm inside the outline, at least 0.30 mm from any hole edge to copper
-(tracks run 0.7 mm inside the edges). We cut the tabs and trim the stubs ourselves.</li>
+(tracks run 0.7 mm inside the edges). Holes of 0.60 mm centred on the outline are fine. We cut the tabs and trim the stubs ourselves.</li>
 <li>Tooling holes and fiducials in the rails only, none on the board. The holes and milled slots inside the board are intentional.</li>
 <li><b>Solder mask openings exactly as in our Gerber files</b>, neither larger nor smaller. Keep the 0.15 mm dams at U2 and U15.
 Intentional: U8 has one opening of 2.30 × 2.30 mm over all ten pads (no mask under the part). The openings of J1, SW1, SW2, U4,
@@ -177,7 +183,7 @@ stays free of solder and flux.</td></tr>
 Small nozzle with a rubber collet, at most 5 N, on the closed middle of the lid, not on the two small holes 0.47 and 0.64 mm from the centre. <b>Low acceleration at
 pick-up and placing.</b></td></tr>
 <tr><td><b>U11</b> microphone</td><td>No paste or flux in the 0.5 mm hole, no air into it and no vacuum on it, placing force below 9.8 N (1 kg). X-ray: good if the solder ring is closed all round
-(voids are fine, no gap through the ring), the hole is free and no pads are bridged.</td></tr>
+(voids are fine, no gap through the ring), the hole is free, all five small pads are soldered and no pads are bridged.</td></tr>
 <tr><td><b>U15</b></td><td>Two stencil openings on each of the middle pins 5 and 6.</td></tr></table>
 </body></html>"""
 
