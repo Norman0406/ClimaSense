@@ -120,7 +120,6 @@ void task(void *)
 {
     Search search;
     std::optional<bool> bluetooth_off;
-    bool listening = true;  // since start()
     for (;;) {
         pump(100);
         const Module found = g_tracker.module();
@@ -146,11 +145,12 @@ void task(void *)
         if (found != Module::None) {
             g_tracker.set_supply(supplied);
         }
-        if (const bool wanted = supplied || search.searching(); wanted != listening) {
-            if (board::listen_radar(wanted) == ESP_OK) {
-                listening = wanted;
-            }
-        }
+        // Every time: a supply that went off and on again has taken the line's pull-up away. Refused
+        // after the heater cut-off, which has taken the line itself.
+        (void)board::listen_radar(supplied || search.searching(),
+                                  found == Module::Ld2410s  ? board::RadarFeed::SensorSupply
+                                  : found == Module::Ld2412 ? board::RadarFeed::FiveVolts
+                                                            : board::RadarFeed::Unknown);
         if (found == Module::Ld2412 && !bluetooth_off) {
             ESP_LOGI(kTag, "LD2412 found");
             bluetooth_off = switch_bluetooth_off();
@@ -176,7 +176,7 @@ esp_err_t start()
 {
     ESP_RETURN_ON_FALSE(!g_started, ESP_ERR_INVALID_STATE, kTag, "already started");
     ESP_RETURN_ON_ERROR(install_uart(), kTag, "UART");
-    esp_err_t err = board::listen_radar(true);
+    esp_err_t err = board::listen_radar(true, board::RadarFeed::Unknown);
     if (err == ESP_OK) {
         (void)uart_flush_input(kUart);  // what the change of the line's level looked like
         err = xTaskCreate(task, "radar", kStackBytes, nullptr, kPriority, nullptr) == pdPASS ? ESP_OK : ESP_ERR_NO_MEM;
@@ -215,7 +215,8 @@ board::RadarWire wire_test()
     constexpr std::array<uint8_t, 16> kPattern{0x55, 0xAA, 0x00, 0xFF, 0x01, 0x80, 0xFE, 0x7F,
                                                0x33, 0xCC, 0x0F, 0xF0, 0x12, 0x34, 0x56, 0x78};
     std::array<uint8_t, 16> back{};
-    const bool connected = board::drive_radar_tx(true) == ESP_OK && board::listen_radar(true) == ESP_OK;
+    const bool connected = board::drive_radar_tx(true) == ESP_OK &&
+                           board::listen_radar(true, board::RadarFeed::Unknown) == ESP_OK;
     if (connected) {
         vTaskDelay(pdMS_TO_TICKS(20));
         (void)uart_flush_input(kUart);
@@ -225,7 +226,7 @@ board::RadarWire wire_test()
     if (const esp_err_t err = board::drive_radar_tx(false); err != ESP_OK) {
         ESP_LOGE(kTag, "transmit line not released: %s", esp_err_to_name(err));
     }
-    (void)board::listen_radar(false);
+    (void)board::listen_radar(false, board::RadarFeed::Unknown);
     (void)uart_driver_delete(kUart);
     if (!connected) {
         return board::RadarWire::NotRun;

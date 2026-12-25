@@ -58,7 +58,13 @@ portMUX_TYPE g_enable_lock = portMUX_INITIALIZER_UNLOCKED;
 int64_t g_sensor_rail_on_since_us = 0;
 bool g_qwiic_rail_on = false;
 std::atomic<bool> g_radar_supply_on{false};
-std::mutex g_radar_mutex;  // serialize changes to the switched radar output
+std::mutex g_radar_mutex;  // serialize changes to the switched radar output and the radar's lines
+struct RadarListening {
+    bool on = false;
+    bool pull_up = false;
+    bool operator==(const RadarListening &) const = default;
+};
+std::optional<RadarListening> g_radar_listening;  // under g_radar_mutex; nullopt: the line was released
 std::atomic<SourceCurrent> g_source{SourceCurrent::Unknown};
 std::atomic<PowerMode> g_mode{PowerMode::Restricted};
 std::atomic<bool> g_no_radar{false};
@@ -643,6 +649,17 @@ const PinMap &pins() { return *g_pins; }
 
 namespace {
 
+// Before a supply that may feed the radar goes off. With g_radar_mutex held.
+void drop_radar_pull_up()
+{
+    if (g_radar_listening && g_radar_listening->pull_up) {
+        if (const esp_err_t err = gpio_set_pull_mode(gpio(g_pins->radar_rx), GPIO_PULLDOWN_ONLY); err != ESP_OK) {
+            ESP_LOGE(kTag, "radar pull-up: %s", esp_err_to_name(err));
+        }
+        g_radar_listening->pull_up = false;
+    }
+}
+
 // The last permission check and the GPIO write must be indivisible with
 // respect to a fault. Never wait for the radar mutex in an emergency.
 esp_err_t drive_enable(int pin, bool on, std::atomic<bool> &state)
@@ -763,8 +780,13 @@ esp_err_t set_sensor_rail(bool on)
     if (on && g_pins->cc_sense != kNoPin && !load_power_allowed()) {
         return ESP_ERR_INVALID_STATE;
     }
+    // An LD2410S runs from this rail. The lock keeps the radar task from pulling its line up again
+    // before the rail is off.
+    std::unique_lock radar_lock(g_radar_mutex, std::defer_lock);
     if (!on) {
         ESP_RETURN_ON_ERROR(release_pins(g_pins->i2c_sens_sda, g_pins->i2c_sens_scl), kTag, "release sensor bus");
+        radar_lock.lock();
+        drop_radar_pull_up();
     }
     ESP_RETURN_ON_ERROR(drive_enable(g_pins->sens_en, on, g_sensor_rail_on), kTag, "SENS_EN");
     ESP_LOGI(kTag, "sensor rail %s", on ? "on" : "off");
@@ -1026,7 +1048,7 @@ namespace {
 esp_err_t set_radar_supply_locked(bool on)
 {
     if (!on) {
-        // Our only line that could feed the module. The receive line is an input, pulled down at most.
+        drop_radar_pull_up();
         ESP_RETURN_ON_ERROR(release_pins(g_pins->radar_tx, g_pins->radar_tx), kTag, "release radar serial");
     }
     ESP_RETURN_ON_ERROR(drive_enable(g_pins->radar_en, on, g_radar_supply_on), kTag, "RADAR_EN");
@@ -1040,7 +1062,7 @@ bool radar_supply_on() { return !heater_tripped() && g_radar_supply_on; }
 
 bool no_radar() { return g_no_radar; }
 
-esp_err_t listen_radar(bool on)
+esp_err_t listen_radar(bool on, RadarFeed feed)
 {
     if (g_pins->radar_rx == kNoPin) {
         return ESP_ERR_NOT_SUPPORTED;
@@ -1049,10 +1071,22 @@ esp_err_t listen_radar(bool on)
     if (enables_blocked()) {
         return ESP_ERR_INVALID_STATE;
     }
-    ESP_RETURN_ON_ERROR(release_pins(g_pins->radar_rx, g_pins->radar_rx), kTag, "radar receive line");
-    ESP_RETURN_ON_ERROR(gpio_set_pull_mode(gpio(g_pins->radar_rx), GPIO_PULLDOWN_ONLY), kTag, "radar pull-down");
+    const bool sensors = g_sensor_rail_on;
+    const bool five_volts = g_radar_supply_on;
+    const RadarListening wanted{on, feed == RadarFeed::SensorSupply ? sensors
+                                    : feed == RadarFeed::FiveVolts  ? five_volts
+                                                                    : sensors && five_volts};
+    if (g_radar_listening == wanted) {
+        return ESP_OK;
+    }
+    if (!g_radar_listening) {
+        ESP_RETURN_ON_ERROR(release_pins(g_pins->radar_rx, g_pins->radar_rx), kTag, "radar receive line");
+    }
+    ESP_RETURN_ON_ERROR(gpio_set_pull_mode(gpio(g_pins->radar_rx), wanted.pull_up ? GPIO_PULLUP_ONLY : GPIO_PULLDOWN_ONLY),
+                        kTag, "radar pull");
     esp_rom_gpio_connect_in_signal(on ? static_cast<uint32_t>(g_pins->radar_rx) : GPIO_MATRIX_CONST_ONE_INPUT,
                                    U1RXD_IN_IDX, false);
+    g_radar_listening = wanted;
     return ESP_OK;
 }
 
@@ -1085,6 +1119,7 @@ esp_err_t probe_radar_wire(RadarWireLevels &levels)
     if (enables_blocked() || g_radar_supply_on || !g_no_radar) {
         return ESP_ERR_INVALID_STATE;
     }
+    g_radar_listening.reset();
     const gpio_num_t tx = gpio(g_pins->radar_tx);
     const gpio_num_t rx = gpio(g_pins->radar_rx);
     // The chip's pulls are about 45 kOhm: 100 us settle a wire of some hundred picofarads.

@@ -141,6 +141,12 @@ TEST(RadarProtocol, Ld2410sReports)
     EXPECT_EQ(frames[1].report->presence, false);
     EXPECT_FALSE(frames[1].report->distance_cm);
 
+    // Set to its longest range, 11.2 m.
+    const auto far = feed(parser, {0x6E, 0x02, 0x1A, 0x04, 0x62});
+    ASSERT_EQ(far.size(), 1u);
+    ASSERT_TRUE(far[0].report);
+    EXPECT_EQ(far[0].report->distance_cm, 1050);
+
     // The standard report, and the older one of the module's manual.
     Bytes standard(70, 0x00);
     standard[0] = 0x01;

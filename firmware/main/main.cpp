@@ -166,14 +166,18 @@ bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display
     return true;
 }
 
-// The radar's presence, on a board with a radar module: with `always` once per interval, otherwise
-// only if it has changed since the last message.
-void publish_presence(bool always)
+// The radar's presence, on a board that may have a radar module (`expected`): with `always` once per
+// interval, otherwise only if it has changed since the last message. Also without a module, without a
+// presence then: Home Assistant would otherwise show the last one from before the restart.
+void publish_presence(bool expected, bool always)
 {
     static std::optional<radar::Reading> sent;
-    const auto now = radar::reading();
-    if (!now || now->module == radar::Module::None) {
+    if (!expected) {
         return;
+    }
+    auto now = radar::reading();
+    if (!now) {
+        now.emplace().state = radar::State::NoSupply;  // the reader stays off with the loads
     }
     const bool changed = !sent || sent->state != now->state || sent->report.presence != now->report.presence;
     if ((always || changed) && telemetry::publish_presence(telemetry::presence_json(*now, net::device_id(), local_time()))) {
@@ -841,9 +845,10 @@ extern "C" void app_main()
     if (on_trial) {
         ESP_LOGW(kTag, "firmware %s is on trial after an update", esp_app_get_description()->version);
     }
+    const bool radar_expected = has_radar_switch && !device.value.no_radar;
     const telemetry::Identity identity{net::device_id(), display_name, esp_app_get_description()->version,
                                        std::string(board::to_string(board::revision())), parts.light_sensor,
-                                       parts.microphone, has_radar_switch, !device.value.no_radar};
+                                       parts.microphone, has_radar_switch, radar_expected};
     const auto start_mqtt = [&] {
         if (const esp_err_t err = telemetry::start(mqtt.value, identity, device.value.mqtt_config); err != ESP_OK) {
             ESP_LOGE(kTag, "MQTT not started: %s", esp_err_to_name(err));
@@ -979,7 +984,7 @@ extern "C" void app_main()
                 handle_led_request(*request, board_known, led_mode);
                 led_mode_shown = false;  // the new mode is set below
             }
-            publish_presence(false);
+            publish_presence(radar_expected, false);
             if (ota::busy()) {
                 board::end_input_limit_test();
             }
@@ -1039,7 +1044,7 @@ extern "C" void app_main()
                 send_started = now;
                 send_flash = true;
             }
-            publish_presence(true);
+            publish_presence(radar_expected, true);
             next_publish += publish_interval_us;
         }
 

@@ -17,8 +17,8 @@ constexpr std::size_t kHeadAndLength = 6;
 constexpr std::size_t kTailSize = 4;
 // The longest frame of either module has 70 bytes of data. A length beyond the limit is noise.
 constexpr std::size_t kMaxData = 110;
-// Both modules reach 8 to 9 m. The short report has no more to tell it from noise.
-constexpr uint16_t kMaxDistanceCm = 1000;
+// The LD2410S can be set to 11.2 m. The short report has no more to tell it from noise.
+constexpr uint16_t kMaxDistanceCm = 1200;
 
 uint16_t le16(std::span<const uint8_t> d, std::size_t at)
 {
