@@ -487,6 +487,28 @@ TEST(DisplayRecovery, LateStartupAndNotificationsCannotAdvanceRetry)
     EXPECT_EQ(retry.wait_us(ready + 60'000'000, ready), 0);
 }
 
+TEST(DisplayRecovery, APanelThatNeverWorkedIsMissingAndNotAFault)
+{
+    display::PanelHealth health;
+    EXPECT_FALSE(health.failed());
+    EXPECT_FALSE(health.failed());
+    EXPECT_TRUE(health.failed());
+    EXPECT_EQ(health.failures(), 3);
+    EXPECT_EQ(health.fault(), "");
+}
+
+TEST(DisplayRecovery, APanelThatStopsAnsweringAfterItWorkedIsAFault)
+{
+    display::PanelHealth health;
+    EXPECT_FALSE(health.failed());
+    EXPECT_FALSE(health.failed());
+    health.worked();  // the row starts again
+    EXPECT_FALSE(health.failed());
+    EXPECT_FALSE(health.failed());
+    EXPECT_TRUE(health.failed());
+    EXPECT_EQ(health.fault(), "panel stopped answering");
+}
+
 TEST(DisplayRecovery, ManualRequestAndNewScreenWaitForEachFailureDeadline)
 {
     display::RefreshPolicy policy(3600);

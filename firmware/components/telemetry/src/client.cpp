@@ -85,7 +85,7 @@ void publish_discovery()
                                               g_identity.device_id, g_identity.name, g_identity.firmware_version,
                                               g_identity.board_revision, g_identity.light_sensor,
                                               g_identity.microphone, g_identity.radar_connector,
-                                              g_identity.radar_expected});
+                                              g_identity.radar_expected, g_identity.supply_faults});
     for (const auto &m : messages) {
         esp_mqtt_client_enqueue(g_client, m.topic.c_str(), m.payload.data(), static_cast<int>(m.payload.size()), 1,
                                 1, true);

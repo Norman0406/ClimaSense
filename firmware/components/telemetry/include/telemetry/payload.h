@@ -229,6 +229,9 @@ struct DiscoveryInfo {
     // (radar_expected false) its removal.
     bool radar_connector = false;
     bool radar_expected = false;
+    // A board with the display's lines and the sensor supply cut-off (revision 2.0): the two faults for
+    // which somebody has to unplug the unit.
+    bool supply_faults = false;
 };
 
 struct Message {
@@ -240,7 +243,9 @@ struct Message {
 // state (<field> sht45_state ...) as an enum sensor, to the same kind of topic. A value of the
 // state message (kStateFields) is read from the state topic, every other from the diagnostic topic. The light sensor's
 // and the microphone's only with `light_sensor` and `microphone`. With `radar_connector`
-// one binary sensor, <prefix>/binary_sensor/<id>/presence/config, read from the presence topic. Last, an empty retained message to
+// one binary sensor, <prefix>/binary_sensor/<id>/presence/config, read from the presence topic. With
+// `supply_faults` two more, display_problem and sensor_supply_problem, on while `diag` carries display_fault or
+// sensor_supply_latch, with that text as the attribute "reason". Last, an empty retained message to
 // each topic of a field that was renamed (bmp580_* until 2026-12-08), which removes its old entity.
 std::vector<Message> discovery_messages(const DiscoveryInfo &info);
 

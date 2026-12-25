@@ -849,7 +849,8 @@ extern "C" void app_main()
     }
     const telemetry::Identity identity{net::device_id(), display_name, esp_app_get_description()->version,
                                        std::string(board::to_string(board::revision())), parts.light_sensor,
-                                       parts.microphone, has_radar_switch, radar_expected};
+                                       parts.microphone, has_radar_switch, radar_expected,
+                                       board::revision() == board::Revision::R2_0};
     const auto start_mqtt = [&] {
         if (const esp_err_t err = telemetry::start(mqtt.value, identity, device.value.mqtt_config); err != ESP_OK) {
             ESP_LOGE(kTag, "MQTT not started: %s", esp_err_to_name(err));

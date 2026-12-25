@@ -29,6 +29,7 @@ struct Identity {
     bool microphone = false;       // board::parts(): announce the sound levels
     bool radar_connector = false;  // announce the radar's presence, or remove it again
     bool radar_expected = false;   // "Radar installed" is set
+    bool supply_faults = false;    // announce the display's and the sensor supply's fault
 };
 
 // Starts the client and returns; it connects, and reconnects, in the background once the network

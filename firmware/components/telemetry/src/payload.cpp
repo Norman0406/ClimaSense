@@ -737,6 +737,29 @@ std::vector<Message> discovery_messages(const DiscoveryInfo &info)
         }
         messages.push_back({std::string(info.prefix) + "/binary_sensor/" + id + "/presence/config", std::move(p)});
     }
+    if (info.supply_faults) {
+        // Switched on by default: somebody has to be told. A field that is missing means no fault.
+        struct Fault {
+            const char *object;
+            const char *name;
+            const char *field;
+        };
+        for (const Fault &f : {Fault{"display_problem", "Display fault", "display_fault"},
+                               Fault{"sensor_supply_problem", "Sensor supply fault", "sensor_supply_latch"}}) {
+            const std::string value = "value_json." + std::string(f.field);
+            std::string p = "{\"name\":\"" + std::string(f.name) + "\"";
+            p += ",\"unique_id\":\"" + json_escape(id) + "_" + f.object + "\"";
+            p += ",\"state_topic\":\"" + json_escape(diag) + "\"";
+            p += ",\"value_template\":\"{{ 'ON' if " + value + " is defined else 'OFF' }}\"";
+            p += ",\"json_attributes_topic\":\"" + json_escape(diag) + "\"";
+            p += ",\"json_attributes_template\":\"{{ {'reason': " + value + " | default('')} | tojson }}\"";
+            p += ",\"device_class\":\"problem\",\"entity_category\":\"diagnostic\"";
+            p += ",\"availability_topic\":\"" + json_escape(status) + "\"";
+            p += ",\"payload_available\":\"online\",\"payload_not_available\":\"offline\"";
+            p += "," + device + "}";
+            messages.push_back({std::string(info.prefix) + "/binary_sensor/" + id + "/" + f.object + "/config", std::move(p)});
+        }
+    }
     for (const char *field : kRenamedFields) {
         messages.push_back({std::string(info.prefix) + "/sensor/" + id + "/" + field + "/config", std::string()});
     }

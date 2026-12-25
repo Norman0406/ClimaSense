@@ -1,6 +1,8 @@
 #include <algorithm>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
@@ -1013,6 +1015,34 @@ TEST(Radar, DiscoveryOnlyOnABoardWithTheConnector)
     EXPECT_THAT(*announced, HasSubstr("\"device_class\":\"occupancy\""));
     EXPECT_THAT(*announced, HasSubstr("\"state_topic\":\"climasense/id/presence\""));
     EXPECT_THAT(*announced, HasSubstr("{% else %}None{% endif %}"));
+}
+
+TEST(Discovery, SupplyFaultsAreProblemsSwitchedOnByDefault)
+{
+    const auto find = [](bool supply_faults, const std::string &object) -> std::optional<std::string> {
+        const auto messages = telemetry::discovery_messages(
+            {"homeassistant", "base", "id", "n", "v", "2.0", true, true, false, false, supply_faults});
+        for (const auto &m : messages) {
+            if (m.topic == "homeassistant/binary_sensor/id/" + object + "/config") {
+                return m.payload;
+            }
+        }
+        return std::nullopt;
+    };
+    using Names = std::pair<std::string, std::string>;
+    for (const auto &[object, field] : {Names{"display_problem", "display_fault"},
+                                        Names{"sensor_supply_problem", "sensor_supply_latch"}}) {
+        EXPECT_FALSE(find(false, object)) << object;  // revision 1.0
+        const auto p = find(true, object);
+        ASSERT_TRUE(p) << object;
+        EXPECT_THAT(*p, HasSubstr("\"unique_id\":\"id_" + object + "\""));
+        EXPECT_THAT(*p, HasSubstr("\"state_topic\":\"base/id/diag\""));
+        EXPECT_THAT(*p, HasSubstr("\"device_class\":\"problem\""));
+        // diag leaves the field out while all is well.
+        EXPECT_THAT(*p, HasSubstr("{{ 'ON' if value_json." + field + " is defined else 'OFF' }}"));
+        EXPECT_THAT(*p, HasSubstr("{{ {'reason': value_json." + field + " | default('')} | tojson }}"));
+        EXPECT_THAT(*p, Not(HasSubstr("enabled_by_default")));
+    }
 }
 
 // --- Portal: MQTT fields -------------------------------------------------------------------------

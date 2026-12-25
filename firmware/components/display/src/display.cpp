@@ -25,9 +25,6 @@ constexpr const char *kTag = "display";
 constexpr uint32_t kStackBytes = 4096;  // drawing, log formatting, two screens; the pictures are static
 // Above the app task (priority 1), below the sensor task: a refresh is never urgent.
 constexpr UBaseType_t kPriority = 2;
-// After a failed refresh the next attempt comes this much later; after kMaxFailures in a row the
-// panel counts as missing.
-constexpr int kMaxFailures = 3;
 
 EspPanelBus g_bus;
 Ssd1680 g_panel(g_bus);
@@ -65,7 +62,7 @@ void task(void *)
     RefreshPolicy policy(g_settings.refresh_interval_s);
     RetryGate retry;
     TickType_t wait = portMAX_DELAY;
-    int failures = 0;
+    PanelHealth health;
     for (;;) {
         ulTaskNotifyTake(pdTRUE, wait);
         wait = portMAX_DELAY;
@@ -110,7 +107,7 @@ void task(void *)
             g_working = false;
             g_fault = g_panel.failed_step();
             g_startup = Startup::PowerUnknown;
-            ESP_LOGE(kTag, "panel: %s during a %s refresh after %" PRIu32 " ms; no further refresh until restart",
+            ESP_LOGE(kTag, "panel: %s during a %s refresh after %" PRIu32 " ms; no further refresh. Unplug the unit and find the cause",
                      g_panel.failed_step(), full ? "full" : "partial",
                      static_cast<uint32_t>((esp_timer_get_time() - started) / 1000));
             for (;;) {
@@ -120,7 +117,7 @@ void task(void *)
         g_startup = Startup::Ready;
         const auto took_ms = static_cast<uint32_t>((esp_timer_get_time() - started) / 1000);
         if (result) {
-            failures = 0;
+            health.worked();
             g_shown_frame = g_canvas.frame();
             policy.done(wanted, decision.refresh, uptime_s());
             ESP_LOGI(kTag, "%s screen, %s refresh, %" PRIu32 " ms", to_string(wanted.kind), full ? "full" : "partial",
@@ -131,11 +128,16 @@ void task(void *)
         }
 
         policy.failed();
-        ++failures;
-        if (failures >= kMaxFailures) {
-            ESP_LOGE(kTag, "panel: %s again (%d times in a row): no panel plugged in? Display left alone until restart",
-                     to_string(result.error()), failures);
+        if (health.failed()) {
+            const std::string_view fault = health.fault();
+            ESP_LOGE(kTag, "panel: %s again (%d times in a row): %s Display left alone until restart",
+                     to_string(result.error()), health.failures(),
+                     fault.empty() ? "no panel plugged in?" : "it worked before. Unplug the unit and find the cause.");
             g_working = false;
+            if (!fault.empty()) {
+                g_fault = fault.data();
+                g_startup = Startup::PowerUnknown;
+            }
             for (;;) {
                 ulTaskNotifyTake(pdTRUE, portMAX_DELAY);  // nothing more to do; the task stays, idle
             }

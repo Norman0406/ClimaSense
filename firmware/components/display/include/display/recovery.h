@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string_view>
 
 namespace display {
 
@@ -28,6 +29,33 @@ public:
 
 private:
     int64_t retry_at_ = 0;
+};
+
+// Counts the refreshes that failed before the panel was driven: its controller did not answer. After three
+// in a row the display is left alone. If the panel has never worked since the start, it is most likely
+// not plugged in, which is no fault. If it has, something broke: a loose ribbon, or a fault behind the
+// fuse (F1) that silences the controller as well and goes on heating.
+class PanelHealth {
+public:
+    static constexpr int kMaxFailures = 3;
+
+    void worked()
+    {
+        failures_ = 0;
+        has_worked_ = true;
+    }
+    // True if the display is to be given up.
+    bool failed() { return ++failures_ >= kMaxFailures; }
+    int failures() const { return failures_; }
+    // After giving up: what to report; empty if there is no fault.
+    std::string_view fault() const
+    {
+        return has_worked_ ? std::string_view("panel stopped answering") : std::string_view();
+    }
+
+private:
+    int failures_ = 0;
+    bool has_worked_ = false;
 };
 
 }  // namespace display
