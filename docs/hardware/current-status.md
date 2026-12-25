@@ -2,7 +2,18 @@
 
 **Rev 2.0 · Changed after the check · Not cleared · Not ordered**
 
-**25 December, last change - The test pad `USB` stands away from the USB socket.** Norman's decision during the running pre-order check: a probe that slips at the old
+**25 December, evening - Last corrections of the pre-order check.** Small changes on the board, the order without a PDF, and the pages for bring-up and cold checks brought in line.
+Decisions: [layout](../decisions.md#rev-20-small-layout-corrections-on-25-december-2026) · [reset resistor](../decisions.md#rev-20-larger-reset-resistor-r53-on-25-december-2026) ·
+[order remarks](../decisions.md#rev-20-order-remarks-without-a-pdf-on-25-december-2026) · [chargers](../decisions.md#rev-20-no-fixed-charger-on-25-december-2026) ·
+[picture](../images/rev-2.0/preorder-2026-12-25b/last-corrections.png)
+
+- **Do not order yet.** The full pre-order check goes on with this board. No verdict yet.
+- **Changed on the board:** one resistor in the reset line (R53, 750 Ω instead of 330), the solder lands of one small capacitor (C50), four ground holes that now stand beside the two buttons, round
+  corners in the milled slots. 58 part types, 117 parts, 271 vias. No part moved. The project's own checks pass, also for a board routed from scratch.
+- **Changed for the order:** both remarks say everything in JLCPCB's own fields. No PDF.
+- **Open:** the case program has not run with the changed outline; the case's fins keep clear of the round corners by calculation.
+
+**25 December, before that - The test pad `USB` stands away from the USB socket.** Norman's decision during the running pre-order check: a probe that slips at the old
 place could short the charger's 5 V to a leg of the socket. [Decision](../decisions.md#rev-20-usb-test-pad-away-from-the-sockets-legs-on-25-december-2026) ·
 [picture](../images/rev-2.0/tp1-move.png)
 
@@ -11,7 +22,7 @@ place could short the charger's 5 V to a leg of the socket. [Decision](../decisi
   The project's own checks pass, also for a board routed from scratch.
 - **Open:** the case program has not run with the new place. By calculation its nearest support post stays 5 mm clear.
 
-**25 December, before that - Shorter ground path for the USB input capacitors.** Norman's decision during the running pre-order check: one more ground via
+**25 December, earlier - Shorter ground path for the USB input capacitors.** Norman's decision during the running pre-order check: one more ground via
 beside C42 and C46, and one back track 0.8 mm higher. [Decision](../decisions.md#rev-20-ground-return-of-the-input-capacitors-on-25-december-2026) ·
 [picture](../images/rev-2.0/input-ground-return.png)
 
@@ -74,13 +85,13 @@ supervised prototypes. [Report](rev-2.0-preorder-check-2026-12-24.md) ·
 
 - **Not included:** ordering, payment, power on any board, unattended use.
 - **New since 23 December:** the board changes of 24 December are now checked. The two order remarks were far too
-  long for JLCPCB's form; they are short now, and a two-page PDF carries the instructions
-  ([decision](../decisions.md#rev-20-order-remarks-shortened-instructions-in-a-pdf-on-25-december-2026)).
+  long for JLCPCB's form; they are short now, and a two-page PDF carried the instructions
+  ([decision](../decisions.md#rev-20-order-remarks-shortened-instructions-in-a-pdf-on-25-december-2026), dropped the same evening).
 - **Warm restart accepted:** on 25 December Norman [accepted](../decisions.md#rev-20-warm-restart-accepted-for-the-supervised-tests-on-25-december-2026) the small
   risk of a warm restart for the supervised tests. No special socket. After an hour of its first closed run each unit's chip may be at most
   15 °C above the room, and cold check P4b looks for a leaky D6. Unattended use stays a later question.
 - **Before the boards arrive:** the [corrections to the instructions](rev-2.0-preorder-check-2026-12-24.md#corrections-to-the-instructions)
-  have to be put into the pages.
+  are in the pages since the evening of 25 December.
 - **On order day:** the [table for the order](rev-2.0-preorder-check-2026-12-24.md#for-norman-at-the-order). Look at U6, SW1,
   SW2 and U5 first: on 24 December advance orders of others claimed all of JLCPCB's stock.
 - **Before unattended use:** the [list in the bring-up page](rev-2.0-bring-up.md#before-unattended-use). The heat test may

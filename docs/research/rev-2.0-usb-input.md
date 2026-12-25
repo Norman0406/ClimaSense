@@ -198,7 +198,7 @@ approved additions. The final R45/R46 courtyard gap measures 0.26 mm in KiCad,
   A voltage here cannot establish that the breaker is on or measure current.
   The auxiliary current output shares the protection setting on U15 pin 9. At
   182 µA/A typical across 1.65 kΩ it gives 300 mV/A. TI limits capacitance there
-  to 50 pF. Leave it alone and use a USB meter that passes through data and CC
+  to 50 pF. (Since 25 December 2026 the firmware can read it through R22, and TP34 shows it.) Leave the pin itself alone and use a USB meter that passes through data and CC
   for average input power. Its extra resistance can change startup behavior.
 - TI drawing 4225183/A, pages 72–74, sets the switch outline, corner lands,
   split paste and 0.10 mm stencil. R34, R35, R38, R39 and R44 follow Yageo

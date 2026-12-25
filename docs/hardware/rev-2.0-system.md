@@ -3279,6 +3279,26 @@ Stock of 24 December is in the [evidence](rev-2.0-preorder-evidence-2026-12-24.m
 
 Not found: a BMP581-only handling guide (Bosch's address gives 404; the family guide HS000-00 is used).
 
+### Second look at binding sentences · 25 December 2026
+
+The [pre-order check](../../preorder/2026-12-25b/findings/FINDINGS.md) of 25 December looked again at every open point for a sentence of a maker or of JLCPCB that is an instruction or a limit, not advice.
+Read or calculated, nothing measured on a board.
+
+| Part | Source | The sentence | Consequence |
+|---|---|---|---|
+| U16 TLV803EA30 | SLVSES2J §7.3 p. 6, pp. 20, 21 | RESET pin current 0 to ±5 mA recommended, no exception for short pulses. ±20 mA absolute | R53 750 Ω, at most 4.6 mA instead of 10.4 (F471) |
+| U15 TPS259474L | SLVSFC9C §8.3 p. 60 | The supply "must be rated higher than the set current limit". Section 8 is outside TI's specification, and TI's own example sets 6 A at a 6 A source | Met with a 3 A charger only; kept on [Norman's decision](../decisions.md#rev-20-no-fixed-charger-on-25-december-2026) (F517) |
+| C50 | JLCPCB assembly terms 2.1 (8 December 2026); Fenghua's general specification p. 28 | Lands of medium or low density by IPC-7351B, "high density is not supported". Fenghua: gap 0.30 to 0.50, length 0.35 to 0.45, width 0.40 to 0.60. **Gap:** IPC-7351B itself was not read | Lands 0.45 × 0.55 mm, gap 0.50: inside Fenghua's ranges, 0.20 mm beyond the part (F442) |
+| Outline | JLCPCB capabilities, drilling; its blog on outlines | "Rectangular holes and slots without rounded corners are not supported". Smallest cutter 0.8 mm | Inner corners R 0.75 mm in the outline (F465) |
+| Parts at edges | JLCPCB assembly terms 2.3 | Body to board edge at least 2.5 mm | C8 0.75, R13 1.6, D1 1.7, C9 2.0, C6 2.3, U5 2.45 mm at edges without a rail: kept, named in the order (F464) |
+| SW1, SW2 SKRTLBE010 | Alps specification pp. 4, 5 | No through hole under or around the switch, because flux from soldering the back could creep in | The four ground vias stand beside the switches (F518) |
+| Stencil | JLCPCB, opening process standard | Reshapes the opening of every part the order does not name | The remark names all U parts, J1, J5, D1 and D6 (F508) |
+| U6 SCD41 | handling instructions 2.0 p. 3 | No "strong air blasts": they damage the membrane for good | In the remark (F509) |
+| U7 SGP41 | data sheet 1.0 pp. 9, 19 | Conditioning "must not" exceed 10 s. Stand-off 50 to 75 µm; Sensirion's own stencil recipe gives about 48 µm by the same calculation as ours | Met in normal use, a crash in the last second is a firmware task (F459). Paste unchanged, X-ray (F498) |
+| U8 BMP581 | BST-BMP5xy-HS000-00 p. 11 | The hole in the lid "shall not be exposed to direct light during operation" | The case needs a hood over U8 [before the first print](rev-2.0-case.md) (F512) |
+| U5 SHT45 | SHT4x 7.3 p. 9, figure 17 | No copper under the sensor other than its pads. Supply slope at most 20 V/ms, else a reset | None there; `audit_pcb.py` fails on it. The slope at switch-on cannot be shown, a reset there does nothing (F449) |
+| U4 ESP32-C6, USB pins | data sheet 1.6, pin notes; USB Battery Charging 1.2 as cited by [Microchip](https://developerhelp.microchip.com/xwiki/bin/view/applications/usb/power-delivery/battery-charging/) | With the USB function off, IO12 and IO13 are ordinary pins with pulls. A charging-only port joins D+ and D− with at most 200 Ω | Perhaps a way to recognise USB-A chargers without a new part. Not tested (F517) |
+
 ### Right-hand sensor island
 
 | Sensor and primary source | Limits at the selected operating point |

@@ -301,7 +301,7 @@ the evidence for the [unpowered checks](rev-2.0-unpowered.md). Send the followin
 request alongside the assembly remark during authorized supplier review.
 
 - For both serials, provide the actual feeder or reel loading records for U2,
-  R3, R4, R18, R42 and R43 tied to the placements and production lot.
+  R3, R4, R18, R22, R42, R43, R53 and C50 tied to the placements and production lot.
 - For each board, show the input switch (U15) in one legible joint record
   covering both rows and both sides of central pins 5 and 6. Include the
   corners, joints on 2, 3, 7 and 8, clearance from 3 to 5 and the other

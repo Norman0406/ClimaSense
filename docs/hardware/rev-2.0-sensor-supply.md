@@ -8,6 +8,8 @@ The sensor regulator (U3, SGM2210-3.3) below the display fold keeps its own 3.3 
 
 Top view of the relevant area, drawn from the final board. Selected supply tracks on both layers, pads and courtyards are shown. The scale bar is 10 mm. Ground and control tracks are omitted. The two outputs share ground. C4 moved next to U3. The limit resistor pair moved 0.35 mm from the proposed position to make room for the pin 1 mark, and C41 is oriented vertically.
 
+**The figures here belong to 14 December.** They use a 3.3 V rail of 3.307 V. Since 25 December it is 3.353 V ([decision](../decisions.md#rev-20-main-33-v-rail-raised-to-335-v-on-25-december-2026), [new limits](../research/rev-2.0-recovery.md#higher-33-v-rail--25-december-2026)).
+
 ## Decision and exposure
 
 - **Requirement.** Preserve both hand-fitted radar options, the sensor power cycle, default-off operation and the heater interlock. The previous board had no demonstrated failure. Every assembly had too little local nominal capacitance by SG Micro's guidance. The overload risk applied only with the LD2410S fitted.
