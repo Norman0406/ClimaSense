@@ -399,13 +399,19 @@ findings against the project history: history may explain a finding, never delet
 ### 7. Verify findings
 Give every finding, from any source, a priority first (below). Every **A and B** finding goes to a
 **finding verifier** (`agents.md`) who tries to prove it is not a fault; verifiers work in batches of
-8 to 10 findings of one area, on a model other than the one of the findings' finders. A **C** finding
-is deferred. Reclassify and verify it if there is a material consequence. A finding stands only with a design anchor (part, pin, net, pad, line of a file) and a source
+8 to 10 findings of one area, on a model other than the one of the findings' finders. Every **C**
+finding, wherever it comes from, gets a **second look** (`agents.md`) by a reviewer who is not told the first rating and
+answers one question: does the board break a requirement that a maker or the assembler states as
+binding? A "yes" makes it an A and sends it to a finding verifier; the other C findings are deferred
+(Norman, 2026-12-25, after two reviewers had found a planted violation but rated it as minor). Reclassify and verify a C finding
+as well if there is a material consequence. A finding stands only with a design anchor (part, pin, net, pad, line of a file) and a source
 or a calculation. Priorities:
 - **A** — a credible hazard, design or assembly failure, exceeded absolute maximum,
-  or incorrect pin, polarity, rotation or land.
+  incorrect pin, polarity, rotation or land, or a broken binding requirement of a maker or the
+  assembler ("shall", "must", "do not", a specified limit), even if the calculated effect is small.
 - **B** — margin, yield or lifetime: tombstoning or skew risk, a value on a range's limit, a stressed
-  part, current density, cracking risk, a weak ground link, crosstalk into a sensitive line.
+  part, current density, cracking risk, a weak ground link, crosstalk into a sensitive line, a
+  maker's recommendation that is not followed.
 - **C** — quality and consistency: widths, pad entries, alignment, silkscreen, tidiness.
 Case fit is C unless only the board can solve it (then A).
 
@@ -501,7 +507,7 @@ Use **Ready to prepare order** only when all of the following hold.
   independent checks or a documented reason a second method is unavailable and an
   evidence-based disposition under the policy. Missing required reviews mean **Review incomplete**.
 - Clean coverage is documented and every assigned calibration test passed in its own area, including any required rerun. Independent reviews, claim verification, red team where
-  applicable, prosecutor and independent disposition review are complete, with all findings triaged.
+  applicable, the second look at the minor findings, prosecutor and independent disposition review are complete, with all findings triaged.
 - All mandatory closing checks pass against the final committed candidate, including
   `check_fab.py`. Compare the final regenerated board and order files with the reviewed
   versions. Investigate unexplained differences and re-review changed areas. Never replace
