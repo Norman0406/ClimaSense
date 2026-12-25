@@ -12,6 +12,8 @@ short that draws less than the input switch's 2 A must not heat an unattended un
 - **Sources:** TI allows an ADC at ILM if less than 50 pF hang on it, so R22 stands at U15. Espressif asks for 0.1 µF at an ADC pin. TI's equation 6 gives C50's delay of 0.46 to 1.6 ms, which also keeps a USB
   break of well under a millisecond from switching the unit off for good (F248). R22 at 4.7 kΩ keeps the board ID low (at most 0.19 of the supply against 0.25), trips U15 at any load, and stays below its fast trip up to
   1.3 to 1.6 A. [Calculation](research/rev-2.0-input-sense.py), [facts](hardware/rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026).
+- **C50 is kept on its own merit** (Norman, 25 December: "ok, keep C50"). Reading and cut-off work without it. It keeps a short break of the USB contact from
+  leaving an unattended unit dark; a hard short does not wait for it.
 - **The 2 A limit stays,** set by R42 alone. It works without the processor and is what a hard short needs. Firmware covers the range below it.
 - **Later revisions need another ID.** IO2 is taken as "low" with a current on it. A later board gets a fixed divider level near the top of IO2's range, about 2.5 to 3.3 V, one step per revision. Today's firmware
   reads that as unknown hardware and runs only the safe basics. Such a board reads its current on another ADC pin. A board with the same pins as 2.0 may stay "low" and add a small fixed offset.
