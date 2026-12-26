@@ -45,6 +45,7 @@
 #include "ble/scanner.h"
 #include "diagnostics/diagnostics.h"
 #include "display/display.h"
+#include "display/refresh_policy.h"
 #include "net/offline_guard.h"
 #include "net/wifi.h"
 #include "ota/ota.h"
