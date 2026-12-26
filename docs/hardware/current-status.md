@@ -16,7 +16,7 @@
 
 - **Not included:** ordering, payment, power on any board, unattended use.
 - **On order day:** stock first. On 25 December 186 of the CO₂ sensor (U6) and 192 of the push buttons (SW1, SW2) were left. After ordering, send the message and approve nothing before JLCPCB's clear answer to every point.
-- **Before the first charger test:** the new firmware, which judges a charger by three readings in a row. It is written on the branch `firmware-2.0-prep`, not yet built or run.
+- **Before the first charger test:** the new firmware, which judges a charger by three readings in a row. It is on `main` since 26 December and passed the automatic build and its 734 unit tests. It has never run on a board, and there is no release of it yet.
 - **Before the first print of the case:** the [list in the case page](rev-2.0-case.md).
 - **Before unattended use:** the [list in the bring-up page](rev-2.0-bring-up.md#before-unattended-use). The heat test may well fail; then unattended use needs a new revision.
 
@@ -78,7 +78,7 @@ pre-order check of 24 December had finished. [Decision](../decisions.md#rev-20-i
 - **Changed:** the resistor R22 now stands at the input switch (U15), two capacitors are new (C49, C50), R42 and C43 moved, one new
   track. 57 part types, 117 parts. The project's own checks pass.
 - **Open for the first board:** whether U15 stays off after such a cut-off ([test](rev-2.0-bring-up.md#input-current-and-cut-off)).
-  It can be tested by wire without new firmware. The firmware for reading and cut-off does not exist yet.
+  It can be tested by wire without new firmware. The firmware for reading and cut-off is on `main` since 26 December, built but never run on a board.
 
 **25 December - Pre-order check of the board before this change.** For commit `5cc073e` only: five PCBs, two assembled, as
 supervised prototypes. [Report](rev-2.0-preorder-check-2026-12-24.md) ·
@@ -108,7 +108,7 @@ supervised prototypes. [Report](rev-2.0-preorder-check-2026-12-24.md) ·
   SW2 and U5 first: on 24 December advance orders of others claimed all of JLCPCB's stock.
 - **Before unattended use:** the [list in the bring-up page](rev-2.0-bring-up.md#before-unattended-use). The heat test may
   well fail; then unattended use needs a new revision.
-- **Firmware next**, each its own task, in the [order the report gives](rev-2.0-preorder-check-2026-12-24.md#firmware-work): source
+- **Firmware next** (on `main` since 26 December, built but never run on a board), each its own task, in the [order the report gives](rev-2.0-preorder-check-2026-12-24.md#firmware-work): source
   detection by three readings before the first charger test, weakest drive on the sensor bus before the first flash.
 - The case program could not run. The case was checked against the board by the reviewers instead.
 
