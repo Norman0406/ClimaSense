@@ -159,6 +159,9 @@ bool publish(const sensors::SensorSnapshot &snapshot, const std::string &display
                                     board::to_string(board::sensor_latch()),
                                     board::take_input_current(),
                                     board::highest_input_current_ma(),
+                                    board::revision() == board::Revision::R2_0
+                                        ? board::to_string(board::input_path())
+                                        : std::string_view{},
                                     display::fault(),
                                     left_out,
                                     board::supply_sag_permille(),
@@ -317,6 +320,8 @@ display::Screen display_screen(const board::StatusInputs &status, const std::str
     } else if (picked == board::Status::WeakSupply) {
         return display::values_screen(display_name, *values, display::Notice::WeakCharger,
                                       board::weak_charger_text(board::loads_off()));
+    } else if (board::revision() == board::Revision::R2_0 && board::input_path() != board::InputPath::Ok) {
+        notice = display::Notice::NoCutOff;
     }
     return display::values_screen(display_name, *values, notice);
 }
@@ -535,6 +540,11 @@ void handle_rails_request(const telemetry::RailsRequest &request, bool board_kno
             "refused", {}, {}, "an update is running or on trial; test the cut-off once it is confirmed"));
         return;
     }
+    if ((command->cut_off || command->input_limit_ma) && board::faulty(board::input_path())) {
+        telemetry::publish_rails(settings::config_result_json(
+            "refused", {}, {}, "the start's test found a fault between IO2 and the input switch; check R22 and C49"));
+        return;
+    }
     if (command->cut_off) {
         // The answer first: nothing runs afterwards.
         ESP_LOGW(kTag, "test: the unit switches itself off");
@@ -699,7 +709,9 @@ void qualify_power(settings::NvsStore &store, bool dedicated, bool no_radar)
             }
         }
     } else {
-        vTaskDelay(pdMS_TO_TICKS(200));  // CC settling and five 10 ms samples, with scheduling slack
+        // The test of the input current's path (0.25 s at most), then CC settling and five 10 ms samples,
+        // with scheduling slack.
+        vTaskDelay(pdMS_TO_TICKS(400));
     }
     // Report startup and successful restoration from the app task, never the
     // time-critical source monitor. The CC class is a snapshot, not a current reading.

@@ -725,6 +725,9 @@ TEST(Payload, InputCurrentAndTheLastCutOff)
     EXPECT_THAT(telemetry::diag_json(s, meta),
                 HasSubstr(R"("input_current_min_ma":95,"input_current_avg_ma":212,"input_current_max_ma":730,)"
                           R"("input_current_highest_ma":640)"));
+    EXPECT_THAT(telemetry::diag_json(s, meta), Not(HasSubstr("input_current_check")));
+    meta.input_current_check = board::to_string(board::InputPath::Open);
+    EXPECT_THAT(telemetry::diag_json(s, meta), HasSubstr(R"("input_current_check":"open")"));
     EXPECT_THAT(telemetry::state_json(s, meta), Not(HasSubstr("input_current")));
 
     telemetry::BootInfo info;

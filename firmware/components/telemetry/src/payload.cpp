@@ -444,6 +444,9 @@ std::string diag_json(const sensors::SensorSnapshot &s, const StateMeta &meta)
     if (meta.input_current_highest_ma) {
         add_number(out, "input_current_highest_ma", std::to_string(*meta.input_current_highest_ma));
     }
+    if (!meta.input_current_check.empty()) {
+        add_string(out, "input_current_check", meta.input_current_check);
+    }
     if (!meta.display_fault.empty()) {
         add_string(out, "display_fault", meta.display_fault);
     }

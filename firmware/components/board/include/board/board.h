@@ -67,6 +67,9 @@ void gas_heater_confirmed();
 // lowest, mean and highest reading since the last call, and the highest ten-second mean since start.
 std::optional<InputInterval> take_input_current();
 std::optional<uint32_t> highest_input_current_ma();
+// Whether that reading and the cut-off can work, tested at every start. After a fault there is no reading
+// and no cut-off until the next start.
+InputPath input_path();
 // The limit from the settings; without a call the default. A test limit goes until the next restart.
 void set_input_limit(uint16_t ma);
 void test_input_limit(uint16_t ma);

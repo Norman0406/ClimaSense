@@ -378,6 +378,7 @@ constexpr std::string_view kLongestWeakText = "Weak charger: no radar/tags/CO2";
 TEST(DisplayScreen, TheWholeWeakChargerTextFits)
 {
     EXPECT_LE(text_width(font::kSmall, kLongestWeakText), kWidth - 8);
+    EXPECT_LE(text_width(font::kSmall, "Safety cut-off faulty"), kWidth - 8);  // Notice::NoCutOff
     const Screen s = values_screen("a", usual_values(), Notice::WeakCharger, kLongestWeakText);
     EXPECT_EQ(s.detail.view(), kLongestWeakText);
     EXPECT_NE(s, values_screen("a", usual_values(), Notice::WeakCharger, "Weak charger"));
@@ -409,6 +410,7 @@ TEST(DisplayScreen, EveryScreenDrawsSomethingAndLeavesTheEdgesFree)
         values_screen("A name as long as a name may be!", widest, Notice::SensorFault),
         values_screen("", Values{}, Notice::NoBroker),
         values_screen("Wohnzimmer", widest, Notice::WeakCharger, kLongestWeakText),
+        values_screen("Wohnzimmer", widest, Notice::NoCutOff),
         setup_screen("ClimaSense-a1b2c3"),
         update_screen(),
     };

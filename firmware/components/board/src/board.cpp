@@ -124,6 +124,7 @@ std::atomic<uint16_t> g_input_set_limit_ma{kDefaultInputLimitMa};  // the settin
 std::atomic<bool> g_input_test_limit{false};
 std::atomic<bool> g_input_window_restart{false};  // a test limit counts ten new seconds
 std::atomic<bool> g_cut_off_requested{false};
+std::atomic<InputPath> g_input_path{InputPath::Unchecked};
 std::atomic<bool> g_clock_set{false};
 CutOffRecord g_cut_off;   // the copy of the record in flash
 std::mutex g_cut_mutex;   // held from reading g_cut_off to storing its successor
@@ -389,6 +390,10 @@ void NOINLINE_ATTR IRAM_ATTR raise_board_id_pin(uint32_t cycles_per_us)
 
 void watch_input_once(const std::optional<InputReading> &reading, int64_t now_us)
 {
+    // IO2 does not reach U15: no reading, and never drive the pin.
+    if (faulty(g_input_path)) {
+        return;
+    }
     if (g_input_cali == nullptr) {
         if (g_cut_off_requested) {
             cut_off_now(CutReason::Command, 0, true);
@@ -485,6 +490,55 @@ void watch_source_once(const CcPoll &poll)
     portEXIT_CRITICAL(&g_cc_lock);
 }
 
+// The mean of IO2 in the frame after `skip` others, in mV. The skipped ones cover the settling (up to 12 ms
+// if R22 is open) and frames from before the last change that may still be queued.
+std::optional<int> input_after(unsigned skip)
+{
+    for (; skip > 0; --skip) {
+        (void)read_adc();
+    }
+    const auto frame = read_adc();
+    const auto reading = frame ? input_reading(*frame) : std::nullopt;
+    return reading ? std::optional<int>(reading->mean_mv) : std::nullopt;
+}
+
+// Tests the way from IO2 to U15 (board/input_current.h). Only before the first CC reading is judged: until
+// then no load can be on, and the pull-up, which lifts U15's signal by some 0.1 V, cannot trip it. Takes
+// 0.1 s, 0.25 s if the first try finds a fault.
+void check_input_path()
+{
+    if (g_input_cali == nullptr) {
+        return;
+    }
+    const gpio_num_t pin = gpio(kBoardIdPin);
+    InputPath path = InputPath::Unchecked;
+    for (int attempt = 0; attempt < 2 && path != InputPath::Ok; ++attempt) {
+        if (attempt > 0) {
+            // As the board ID left it the first time: C49 empty, also with R22 open.
+            (void)gpio_set_pull_mode(pin, GPIO_PULLDOWN_ONLY);
+            (void)input_after(5);
+            (void)gpio_set_pull_mode(pin, GPIO_FLOATING);
+        }
+        const auto released = input_after(1);
+        const bool pulled_up = gpio_set_pull_mode(pin, GPIO_PULLUP_ONLY) == ESP_OK;
+        const auto pulled = input_after(5);
+        (void)gpio_set_pull_mode(pin, GPIO_FLOATING);
+        if (pulled_up && released && pulled) {
+            path = input_path(*released, *pulled);
+            ESP_LOGI(kTag, "input current path: %d mV, %d mV with the pull-up: %s", *released, *pulled,
+                     to_string(path).data());
+        }
+    }
+    if (faulty(path)) {
+        (void)gpio_set_pull_mode(pin, GPIO_PULLDOWN_ONLY);  // a defined level on a pin that may be open
+        ESP_LOGE(kTag, "input current path %s: no current reading and no cut-off. Check R22 and C49",
+                 to_string(path).data());
+    } else {
+        (void)input_after(1);  // back at the current's level before the readings count
+    }
+    g_input_path = path;
+}
+
 // Woken by the ADC once per frame, every 10 ms. Frames that queued up while the processor stood still are
 // real readings 10 ms apart, so each counts.
 void source_task(void *)
@@ -495,6 +549,7 @@ void source_task(void *)
         ESP_LOGE(kTag, "ADC not started: %s", esp_err_to_name(err));
     }
     (void)read_adc();  // the first frame after the start may hold conversions from before it had settled
+    check_input_path();
     for (;;) {
         const auto frame = read_adc();
         // Without readings the supply is unknown, and the third time in a row revokes the grant.
@@ -1006,6 +1061,8 @@ std::optional<uint32_t> highest_input_current_ma()
     portEXIT_CRITICAL(&g_cc_lock);
     return highest;
 }
+
+InputPath input_path() { return g_input_path; }
 
 void set_input_limit(uint16_t ma)
 {

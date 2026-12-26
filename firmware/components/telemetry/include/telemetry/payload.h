@@ -114,6 +114,7 @@ struct StateMeta {
     // message, and the highest ten-second mean since start; left out without a reading.
     std::optional<board::InputInterval> input_current{};
     std::optional<uint32_t> input_current_highest_ma{};
+    std::string_view input_current_check{};  // board::input_path(); left out if empty
     std::string_view display_fault{};  // why the display was given up (display::fault()); left out if empty
     std::string_view loads_left_out{};  // on a weak USB-A charger (board::loads_left_out()); left out if empty
     std::optional<int> supply_sag_permille{};  // board::supply_sag_permille(); left out without a reading

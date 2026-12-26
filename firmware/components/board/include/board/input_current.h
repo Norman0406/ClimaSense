@@ -21,6 +21,42 @@ namespace board {
 // adds +-12 mV, 40 mA. TI gives the gain from 0.5 A up; below, the reading is a rough figure.
 constexpr uint32_t input_ma(int mv) { return mv <= 0 ? 0U : static_cast<uint32_t>(mv) * 10U / 3U; }
 
+// Whether IO2 is really connected to U15. Without it a fault of R22 or a short would read as no current,
+// and the unit would never cut off. Tested at every start while all loads are off: the pin is read
+// without a pull and then with the chip's own pull-up (45 kOhm typical), which lifts it by about 0.41 V
+// through R22 and R42 (6.35 kOhm). An open R22 lets the pin rise to 3.3 V, a short holds it at 0 V.
+enum class InputPath : uint8_t {
+    Unchecked,  // no usable readings, or a board without the circuit
+    Ok,
+    Open,     // R22 has no contact, or far too much resistance
+    Shorted,  // IO2, C49 or R22's end at IO2 is on ground
+};
+
+// The step lies between 0.18 V (100 kOhm, 3.0 V) and 0.87 V (20 kOhm, 3.6 V). Espressif names only the
+// typical pull-up, so these limits are assumed and wide. The ADC ends at 1.3 V: more reads as that.
+inline constexpr int kMinPathStepMv = 120;
+inline constexpr int kMaxPathStepMv = 900;
+
+constexpr InputPath input_path(int released_mv, int pulled_mv)
+{
+    const int step = pulled_mv - released_mv;
+    return step < kMinPathStepMv ? InputPath::Shorted : step > kMaxPathStepMv ? InputPath::Open : InputPath::Ok;
+}
+
+// With one of these faults the readings mean nothing, and IO2 cannot trip U15.
+constexpr bool faulty(InputPath path) { return path == InputPath::Open || path == InputPath::Shorted; }
+
+constexpr std::string_view to_string(InputPath path)
+{
+    switch (path) {
+    case InputPath::Unchecked: return "unchecked";
+    case InputPath::Ok:        return "ok";
+    case InputPath::Open:      return "open";
+    case InputPath::Shorted:   return "shorted";
+    }
+    return "unchecked";
+}
+
 // The limit for the ten-second mean, in mA as read. Normal use needs at most 0.81 A in such a mean
 // (0.96 A if every refresh really took the display's assumed 0.5 A), read as at most 1.10 A. A
 // reading of 1.1 A is a true 0.96 to 1.26 A. No reason to allow more: the default is the highest value as well

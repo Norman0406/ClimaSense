@@ -293,6 +293,45 @@ TEST(InputCurrent, ThreeTenthsOfAVoltPerAmpere)
     EXPECT_EQ(board::input_ma(-4), 0u);
 }
 
+// IO2 with a pull-up of `pull` ohms and `series` ohms from the pin through R22 and R42 to ground; `load_a` is
+// the board's current. The ADC reads at most 1.3 V and is off by `error` mV in both readings, either way.
+board::InputPath path_with(double pull, double supply, double series, double load_a, int error)
+{
+    const auto adc = [](double volts) { return static_cast<int>(std::min(volts, 1.3) * 1000); };
+    const double base = 0.300 * load_a;
+    const double pulled = base + (supply - base) * series / (series + pull);
+    return board::input_path(adc(base) - error, adc(pulled) + error);
+}
+
+TEST(InputPath, ASoundPathPassesAtEveryCorner)
+{
+    for (const double pull : {20e3, 30e3, 45e3, 80e3, 100e3}) {
+        for (const double supply : {3.0, 3.3, 3.6}) {
+            for (const double load : {0.0, 0.1, 0.3}) {
+                for (const int error : {-12, 0, 12}) {
+                    EXPECT_EQ(path_with(pull, supply, 6350.0, load, error), board::InputPath::Ok)
+                        << pull << " " << supply << " " << load << " " << error;
+                }
+            }
+        }
+    }
+}
+
+TEST(InputPath, AnOpenOrShortedPathIsAFault)
+{
+    for (const double pull : {20e3, 45e3, 100e3}) {
+        for (const int error : {-12, 0, 12}) {
+            EXPECT_EQ(path_with(pull, 3.3, 1e9, 0.0, error), board::InputPath::Open);
+            EXPECT_EQ(path_with(pull, 3.3, 1.0, 0.0, error), board::InputPath::Shorted);
+        }
+    }
+    EXPECT_TRUE(board::faulty(board::InputPath::Open));
+    EXPECT_TRUE(board::faulty(board::InputPath::Shorted));
+    EXPECT_FALSE(board::faulty(board::InputPath::Ok));
+    EXPECT_FALSE(board::faulty(board::InputPath::Unchecked));  // the readings may still be right
+    EXPECT_EQ(board::to_string(board::InputPath::Shorted), "shorted");
+}
+
 TEST(InputCurrent, NoMeanBeforeTenSeconds)
 {
     InputWatch watch;

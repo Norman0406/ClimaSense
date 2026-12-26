@@ -74,9 +74,10 @@ Values to_values(const sensors::SensorSnapshot &snapshot, const Values &shown);
 
 enum class ScreenKind : uint8_t { Start, Values, Setup, Update };
 
-// The one line of trouble on the values screen, the most important first (as the status LED,
-// board/status_pattern.h).
-enum class Notice : uint8_t { None, WeakCharger, SensorFault, NoBroker, NoWifi };
+// The one line of trouble on the values screen, the most important last (as the status LED,
+// board/status_pattern.h). NoCutOff: the input current's path failed its test (board::input_path()), not on
+// the LED.
+enum class Notice : uint8_t { None, NoCutOff, WeakCharger, SensorFault, NoBroker, NoWifi };
 
 struct Screen {
     ScreenKind kind = ScreenKind::Start;

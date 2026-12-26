@@ -64,6 +64,7 @@ const char *to_text(Notice notice)
 {
     switch (notice) {
     case Notice::None:        return "";
+    case Notice::NoCutOff:    return "Safety cut-off faulty";
     case Notice::WeakCharger: return "Weak charger";
     case Notice::SensorFault: return "Sensor fault";
     case Notice::NoBroker:    return "No broker";
