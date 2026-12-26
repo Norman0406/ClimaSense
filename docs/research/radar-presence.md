@@ -306,6 +306,15 @@ Ours:
 
 ## Firmware
 
+**Written since 25 December 2026, on `main` since 26 December, never run with a board or a module.** The list below is the plan of 9 December. [What it does](../../firmware/README.md#radar) · [how](../firmware/architecture.md#radar). It differs from the plan in these points:
+
+- **A setting first:** the search runs only with **Radar installed** ticked (off by default). On 1.5 A USB-C a ticked unit offers only setup.
+- **Search:** eight seconds for the LD2410S, then the LD2412's 5 V for five seconds. Three reports in a row name the module.
+- **The LD2410S** hangs on its own switch (U14, `RADAR_3V3`) since 14 December, enabled together with the sensors.
+- **Presence** has its own topic, `<base>/<id>/presence`, not the state message.
+- **No settings for ranges, sensitivities and the no-one duration.** The modules keep their own values. The firmware changes only the LD2412's Bluetooth, which it switches off at every start.
+- **A silent module** is reported and not restarted.
+
 - **The serial link:** UART1 through the GPIO matrix, 115200 baud, 8N1, for both modules.
 - **Which module is fitted:** found at start, with no setting. Listen for the LD2410S's frames (always powered on `+3V3_SENS`); if none come within a couple of seconds, switch the LD2412's 5 V on with IO3 and listen for its frames. With neither, the radar is reported missing and IO3 stays low.
 - **Two parsers,** each free of ESP-IDF code and covered by GoogleTest:

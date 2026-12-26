@@ -67,6 +67,11 @@ a typical calculation. Check ramp spread and effective local C44 above 1 µF und
 
 ## Load control contract
 
+**What the firmware does since 26 December 2026** (built, never run on a board): a lower advertisement counts from the third
+10 ms reading in a row, and full operation at 1.5 A needs **Radar installed** off (the default). A USB-A charger is recognised by
+its joined data lines. If its voltage sags, loads go off one after the other, the display last. The input current is read on IO2,
+with a cut-off above 1.1 A. Details: [firmware behaviour](../../firmware/README.md#board-revisions). The rules below are those of 15 December.
+
 Keep native USB programming on ordinary hosts. Maintain both radar options, shared
 sensor restart and the display. Do not release firmware that silently drops USB-A
 operation or treats a saved override as evidence of available current.
@@ -198,7 +203,7 @@ approved additions. The final R45/R46 courtyard gap measures 0.26 mm in KiCad,
   A voltage here cannot establish that the breaker is on or measure current.
   The auxiliary current output shares the protection setting on U15 pin 9. At
   182 µA/A typical across 1.65 kΩ it gives 300 mV/A. TI limits capacitance there
-  to 50 pF. (Since 25 December 2026 the firmware can read it through R22, and TP34 shows it.) Leave the pin itself alone and use a USB meter that passes through data and CC
+  to 50 pF. (Since 25 December 2026 the board lets the firmware read it through R22, and TP34 shows it.) Leave the pin itself alone and use a USB meter that passes through data and CC
   for average input power. Its extra resistance can change startup behavior.
 - TI drawing 4225183/A, pages 72–74, sets the switch outline, corner lands,
   split paste and 0.10 mm stencil. R34, R35, R38, R39 and R44 follow Yageo
@@ -229,7 +234,8 @@ approved additions. The final R45/R46 courtyard gap measures 0.26 mm in KiCad,
 ### Grant withdrawal and firmware compatibility
 
 A failed conversion or the first poll outside the active mode withdraws
-permission. The monitor isolates I²C, microphone and radar signals and
+permission. (Since 26 December 2026 the third such poll in a row does. The time
+calculation for that is in the [firmware architecture](../firmware/architecture.md).) The monitor isolates I²C, microphone and radar signals and
 drives both switched supply enables low before calling restart. GPIO holds
 protect against concurrent writes until reset or explicit release after safe
 configuration. See [ESP-IDF GPIO](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32c6/api-reference/peripherals/gpio.html).

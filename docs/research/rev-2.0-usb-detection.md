@@ -6,6 +6,11 @@ Retain dedicated USB-C sensing. Do not use the proposed analog sum as permission
 to start the radio, display, sensors or radar. This finding applies to the networks
 below, not every way of multiplexing an input.
 
+**26 December 2026:** the firmware now recognises a USB-A charger in another way, without a new part and without this input: it looks
+whether the charger joins the two USB data lines, which go straight to the processor. The explicit setting recommended at the end stays
+for chargers that are not recognised. The firmware is built, but has never run on a board. [How it works](../firmware/architecture.md#usb-a-charger) ·
+[behaviour](../../firmware/README.md#usb-a-charger) · [tests](../hardware/rev-2.0-bring-up.md#usb-a-chargers-and-weak-chargers)
+
 ## What was tested
 
 The USB socket (J1) feeds its two configuration contacts through two 100 kΩ resistors
