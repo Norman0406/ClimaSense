@@ -3105,7 +3105,7 @@ missing. Matches with existing entries are in the tables of the [run's reports](
 | USB-C plug | USB Type-C R2.5 pp. 49, 54, 66 | Grip up to **12.85 × 7.0 mm** (not 12.35 × 6.5). Shell 6.65 mm, receptacle 6.20 mm deep | 0.22 mm over the case's lower edge at the largest grip (F81) |
 | J1 | HRO rev. A | Axis 1.68 mm above the board (measured in the drawing), legs 1.01 mm long, leg thickness not stated | Slot fill 13 to 14 %, 21 to 32 % with thin legs (F04, F94) |
 | SW1, SW2 | Alps drawing 2 | Frame land 1.3 × 0.9 mm; 1.2 mm is the area without tracks | Lands right (F86) |
-| SW1, SW2, soldering | Alps KRT-701 §10.2 | Recommended: at most 40 s above 230 °C, 260 °C for 3 s, two passes, no washing | JLCPCB publishes no time; decided on 13 December (F128) |
+| SW1, SW2, soldering | Alps KRT-701 §10.2 | Recommended: at most 40 s above 230 °C, 260 °C for 3 s, two passes, no washing | JLCPCB publishes no time; decided on 13 December (F128). A longer time is [accepted](../decisions.md#rev-20-time-limit-of-the-buttons-accepted-on-26-december-2026) for the two prototypes |
 | U4 beside U6, soldering | Espressif v1.4 Fig. 12-1; SCD4x v1.7 Table 41 | 60 to 90 s above 217 °C against less than 60 s above 220 °C | Both fit only near 60 s, about 5 s wide (F26) |
 | Tabs | JLCPCB capabilities; mouse-bite articles | Tab at least 5 mm with 0.5 to 0.8 mm holes, a set every 50 to 60 mm. Recommended 1.5 mm from tab to track | Not met by MIC_SCK (0.7 mm) in any bottom window: cut, never snap (F05) |
 | Assembly | JLCPCB assembly terms 5.8, capabilities | Packing wishes are taken after the order. Standard process 240 ± 5 °C. X-ray list without U7's package | F08, F38, F109 |

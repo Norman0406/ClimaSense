@@ -2,6 +2,17 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 time limit of the buttons accepted on 26 December 2026
+
+Norman: "yes, accept the button time limit".
+
+- **Decision:** if JLCPCB names more than 40 s above 230 °C at the RESET and BOOT buttons (SW1, SW2), the order goes on. Before, Norman had to decide before approving.
+- **Scope:** the two supervised prototypes, and only this time. The buttons' peak limit of 260 °C and all limits of the CO₂ and the gas sensor (U6, U7) stay.
+- **What is accepted:** Alps lists 40 s at most under its recommended conditions and says the click may deteriorate when heat is applied repeatedly (KRT-701, 10.2 and 10.3). Estimated 20 to 46 s if the oven keeps to the CO₂ sensor's 60 s above 220 °C; JLCPCB publishes no time.
+- **No experience behind it:** revision 1.0 had another button (XKB TS-1187A).
+- **Unchanged:** the order files, both remarks and the message, whose point 7 still names the 40 s.
+- **Revisit if:** more than prototypes are ordered, or a button of a prototype clicks weakly.
+
 ## Rev 2.0 unknown product number of sensor U6 accepted on 26 December 2026
 
 Norman, asked whether the order should wait for the number: "We just accepted the risk for rev 1 and it turned out fine."
