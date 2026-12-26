@@ -1,0 +1,15 @@
+@audit
+C201 | yes | confirmed as far as paper allows | Three bridges with 11 mm of board section carry the sensor end, the ordered tab at 103 to 109 mm adds a fourth hold; about 0.04 mm deflection per newton at the tip. How JLCPCB supports the board is not published; the production file is looked at before approval | board file and Gerber outline
+C202 | yes | confirmed as accepted risk | No fiducials on the board; JLCPCB names placement better than 30 um, the tightest lands (U15, J5) take about 125 um of placement and 60 um of print offset. Print registration is not published; inspection of paste and joints is in the order | none possible before assembly
+C203 | yes | confirmed | Bourns Rev. K p. 2: 0.70 x 1.00 mm lands, 1.00 mm gap, 2.40 mm outer, as on the board; settles the two readings recorded on 19 December | board file and Gerbers
+C204 | yes | confirmed | Vishay AN826 lands, pins 1 gate, 2 source, 3 drain | board file and Gerbers
+C205 | no | confirmed | Everlight's nominal soldering pad, colours and rotation right | board file and Gerbers
+C206 | no | confirmed | Vishay 80007 Rev. 1.4 p. 14 and p. 2: 192 h at 40 C on the tape, 110 C maximum storage. `ordering.md` already asks JLCPCB and stops above 45 C | -
+C207 | yes | confirmed as far as paper allows | Only test pads beside the pins on the iron's side, nearest part 3.1 mm away on the other side; temperatures by estimate. A solder bridge TP25 to J6 pin 12 (1.0 mm apart) would only stop the radar's serial line | -
+C208 | yes | confirmed | Neither maker gives layout rules; loop about 18 mm2, no via in the switch node, one unbroken ground island, sense track from R19's own pad. Shown to work only by the first refresh | board file only
+C209 | yes | confirmed | 37.7 V at most between neighbours (controller's own tolerances) against 50 V | two maker documents; claims.md C092
+C312 | yes | confirmed | As C204 | board file and Gerbers
+C313 | yes | confirmed | Lands, mask and paste as Bourns draws, no top copper under the body; a shorted Q1 draws about 0.5 to 0.9 A and trips F1 within about a second | Gerbers; clean-footprints
+@sources
+F244 | claims-14 C201-1
+F231 | claims-14 C207

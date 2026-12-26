@@ -176,6 +176,21 @@ The closing run was clean on all eight boards KiCad counted and kept seed 4 (215
 
 The list went from 27 parts to 15. The closing run was clean on all eight boards KiCad counted and kept seed 2 (221 router vias, 2088.8 mm of track).
 
+**Moves after the pre-order check (2026-12-24; [report with pictures](rev-2.0-review-fix-2026-12-24.md)).** The hand-drawn groups in `gen_pcb.py` carry the coordinates and the reasons. All other nets keep their copper.
+- **USB corner (U15).** C44 and D5 stand at the two ends of U15's output strip, R42, R43 and C43 at its right side with their ground at pin 8. Since 2026-12-25 C50 stands in R42's place, R42 1.8 mm further right with R22 beside it and a ground via of their own; C49 took R22's place at the module ([picture](../images/rev-2.0/input-sense.png)). `BOARD_ID` runs 56 mm to IO2 with four vias, mostly on the back: 28 mm² less ground there (1.4 %). The setting nets no longer pass below the chip. R40's 5 V, R38's tap and TP32 stay on the back.
+- **Ground of C42 and C46 (2026-12-25).** Their second via at 40.15 / 28.3 stands between C42 and C46 and leads under R38's +5V track (y 27.4 on the back) and round its via at 43.65 / 27.9 to pin 8 of U15: about 11 mm instead of 24 ([picture](../images/rev-2.0/input-ground-return.png)). Keep the back clear between y 27.6 and the lines to the island there.
+- **USB test pad (TP1, 2026-12-25).** It stands at 32.6 / 19.4, on a 0.4 mm stub beside the VBUS track on the back, 7.6 mm from J1's nearest leg and from every other bare metal. On the via at 39.6 / 26.4 it was 1.3 mm from that leg ([picture](../images/rev-2.0/tp1-move.png)). The via stays. The pad and its stub take 6 mm² of back ground.
+- **Slot corners (2026-12-25).** The inner corners of the two slots and of the cut round U5 are drawn with R 0.75 mm (`CUT_R`), half their width. JLCPCB takes no slots with sharp corners, and the cutter leaves about this radius anyway. The case's fins stay clear of it.
+- **Button frames (2026-12-25).** The ground vias of SW1's and SW2's frame lands stand beside the switches at y 1.5 (x 24.7, 31.4, 32.6 and 39.3), none under a body. Alps wants no through hole there because of flux from soldering the back. The stitching via at 32.2 / 3.0 went.
+- **C50 (2026-12-25).** Its lands are 0.45 × 0.55 mm with a gap of 0.50 mm, inside the maker's ranges and as far out as those of the 0402 resistors. Part and place are the same.
+- **Test pads for bring-up from the back (2026-12-25).** TP34 (`CUR`), TP35 (`CC`) and TP37 (`SEN`) stand on their lines' back tracks. TP36 (`BOOT`) needed a via in its line at 28.0 / 4.2, clear of the word BOOT on the front. TP38 (`PG`) stands at the end of a 2.2 mm branch, because its line has no room for a name. No part moved. Two ground stitching vias went (26.2 / 24.0 and 57.7 / 27.0), 6 mm² of back copper with them.
+- **Module (U4).** C6 stands between pin 2 and C5, on a 0.4 mm piece of the trunk. C5 went 0.35 mm down and 0.15 mm left. C48 stands upright between C6 and R6, 0.18 mm outside the module's courtyard, with its ground via at 10.75 / 28.72.
+- **Reset line.** R53 stands upright in the line at 28.0 / 7.5. `EN` runs from the module through C48 to R6 and under the module to R53, `RESET` from there to U16 and SW1. The track lies where it lay.
+- **Panel socket (J5).** C17, C18 and C19 lie left of the pins instead of at the left end of the capacitor row. The panel's supply line is 0.3 mm wide up to the drop to the display fuse and is drawn by hand from C2 on (`C17_FEED`). The booster's ground has two vias at each end.
+- **Microphone (U11).** C30 stands upright right of the part, below SCK's via. C30's slanted entry described above is gone.
+- **Radar lines.** 330 Ω (R51, R52) at the module's pins 16 and 17, each line 4 to 5 mm longer (93.7 and 96.3 mm).
+- **Tidiness.** `route_board.py` writes a piece of track once when two groups name it twice. `clip_silk_to_board` ends footprint outlines 0.1 mm inside the board's edge. The generator stops if a copper pad reaches into the antenna's rule area.
+
 ## Decided
 
 - **Landscape arrangement** as above, with USB on the bottom long edge next to the power parts.
@@ -277,7 +292,7 @@ Signal tracks elsewhere are 0.2 mm. Making them thinner would gain nothing.
 - **The supply link under the SCD41 package.** It keeps 0.2 mm from the centre pad and from the pads around it. At the sensor's vent hole it is thin and keeps 0.38 mm from the centre of the hole, where the datasheet asks for 0.3 mm (see [Check before ordering](#check-before-ordering-2026-11-20)). The datasheet does not forbid tracks there; someone who has assembled this sensor before may still have an opinion.
 - **Two mounting holes sit beside the antenna.** Metal screws within a few millimetres of the antenna cost some range. Nylon screws or printed pegs at the antenna end avoid that.
 - **Two mounting holes sit on the sensor island.** Screws there connect the island to the case, which works against the slot. With a printed plastic case the effect is small.
-- **The antenna end has board under it but no copper.** Letting the module overhang the board edge would be better for range but complicates assembly at the fab.
+- **The antenna end has board under it but no copper.** Letting the module overhang the board edge would be better for range but complicates assembly at the fab. (Revision 2.0 has the board cut away there since 2026-12-25.)
 - **The tongue is a small cantilever** that protrudes at the board edge; the case should protect it.
 - **The SGP41 must not sit in bright light.** Its datasheet says so, for sunlight and for lamps alike. The case has to shade the sensor side and still let air through.
 - **Buttons and LED face the room.** A case needs an opening or a light pipe for the LED and a flexible tab over the BOOT/USER button.

@@ -1,0 +1,58 @@
+C45783 CL21A226MAQNNNE | per board 4 | CL21A226MAQNNNE | Samsung Electro-Mechanics | 0805 | stock 3853309 | base | preferred False | min None 5 | loss 4
+C96446 CL10A106MA8NRNC | per board 1 | CL10A106MA8NRNC | Samsung Electro-Mechanics | 0603 | stock 4272311 | base | preferred False | min None 20 | loss 8
+C98192 CL21A475KBQNNNE | per board 4 | CL21A475KBQNNNE | Samsung Electro-Mechanics | 0805 | stock 242066 | expand | preferred False | min None 5 | loss 6
+C1525 CL05B104KO5NNNC | per board 10 | CL05B104KO5NNNC | Samsung Electro-Mechanics | 0402 | stock 41829545 | base | preferred False | min None 20 | loss 15
+C52923 CL05A105KA5NQNC | per board 5 | CL05A105KA5NQNC | Samsung Electro-Mechanics | 0402 | stock 11791383 | base | preferred False | min None 20 | loss 12
+C15849 CL10A105KB8NNNC | per board 10 | CL10A105KB8NNNC | Samsung Electro-Mechanics | 0603 | stock 11948271 | base | preferred False | min None 20 | loss 10
+C1779 CL21A475KAQNNNE | per board 1 | CL21A475KAQNNNE | Samsung Electro-Mechanics | 0805 | stock 2488016 | base | preferred False | min None 20 | loss 10
+C307331 CL05B104KB54PNC | per board 2 | CL05B104KB54PNC | Samsung Electro-Mechanics | 0402 | stock 20102402 | base | preferred False | min None 20 | loss 12
+C15195 CL05B103KB5NNNC | per board 3 | CL05B103KB5NNNC | Samsung Electro-Mechanics | 0402 | stock 4060870 | base | preferred False | min None 20 | loss 15
+C49296963 C2012X7R1H475KT0A0S | per board 4 | C2012X7R1H475KT0A0S | TDK | 0805 | stock 3995 | expand | preferred False | min None 5 | loss 0
+C1523 0402B102K500NT | per board 1 | 0402B102K500NT | FH (Guangdong Fenghua Advanced Tech) | 0402 | stock 4129238 | base | preferred False | min None 20 | loss 15
+C264519 19-337/R6GHBHC-A01/2T | per board 1 | 19-337/R6GHBHC-A01/2T | Everlight Elec | SMD-6P,1.6x1.6mm | stock 8341 | expand | preferred False | min None 5 | loss 4
+C82046 MBR0530T1G | per board 4 | MBR0530T1G | onsemi | SOD-123 | stock 123692 | expand | preferred False | min None 5 | loss 2
+C513108 PMEG3020EP,115 | per board 1 | PMEG3020EP,115 | Nexperia | SOD-128 | stock 29396 | expand | preferred False | min None 5 | loss 0
+C210355 MF-FSMF010X-2 | per board 1 | MF-FSMF010X-2 | BOURNS | 0603 | stock 13909 | expand | preferred False | min None 5 | loss 4
+C165948 TYPE-C-31-M-12 | per board 1 | TYPE-C-31-M-12 | Korean Hroparts Elec | SMD | stock 194577 | expand | preferred False | min None 2 | loss 0
+C3249999 KH-FPC0.5-H2.0SMT-24P-QCHF | per board 1 | KH-FPC0.5-H2.0SMT-24P-QCHF | Shenzhen Kinghelm Elec | SMD,P=0.5mm | stock 946 | expand | preferred False | min None 0 | loss 0
+C3151182 XAL4020-222MEC | per board 1 | XAL4020-222MEC | Coilcraft | SMD,4x4mm | stock 8698 | expand | preferred False | min None 0 | loss 0
+C54731 SWPA4030S470MT | per board 1 | SWPA4030S470MT | Sunlord | SMD,4x4mm | stock 16727 | expand | preferred False | min None 5 | loss 4
+C469327 SI1308EDL-T1-GE3 | per board 1 | SI1308EDL-T1-GE3 | Vishay Intertech | SOT-323 | stock 19420 | expand | preferred False | min None 5 | loss 2
+C25905 0402WGF5101TCE | per board 2 | 0402WGF5101TCE | UNI-ROYAL(Uniroyal Elec) | 0402 | stock 8473911 | base | preferred False | min None 20 | loss 15
+C852748 RT0402BRD07383RL | per board 1 | RT0402BRD07383RL | YAGEO | 0402 | stock 47869 | expand | preferred False | min None 20 | loss 8
+C852502 RT0402BRD07120RL | per board 1 | RT0402BRD07120RL | YAGEO | 0402 | stock 33971 | expand | preferred False | min None 20 | loss 8
+C25744 0402WGF1002TCE | per board 4 | 0402WGF1002TCE | UNI-ROYAL(Uniroyal Elec) | 0402 | stock 36682861 | base | preferred False | min None 20 | loss 15
+C25104 0402WGF3300TCE | per board 3 | 0402WGF3300TCE | UNI-ROYAL(Uniroyal Elec) | 0402 | stock 2051750 | base | preferred False | min None 20 | loss 10
+C25076 0402WGF1000TCE | per board 6 | 0402WGF1000TCE | UNI-ROYAL(Uniroyal Elec) | 0402 | stock 7684198 | base | preferred False | min None 20 | loss 15
+C25879 0402WGF2201TCE | per board 2 | 0402WGF2201TCE | UNI-ROYAL(Uniroyal Elec) | 0402 | stock 4764154 | base | preferred False | min None 20 | loss 10
+C25121 0402WGF470KTCE | per board 1 | 0402WGF470KTCE | UNI-ROYAL(Uniroyal Elec) | 0402 | stock 137824 | expand | preferred False | min None 20 | loss 10
+C25741 0402WGF1003TCE | per board 6 | 0402WGF1003TCE | UNI-ROYAL(Uniroyal Elec) | 0402 | stock 14735823 | base | preferred False | min None 20 | loss 12
+C105578 RC0603FR-071ML | per board 1 | RC0603FR-071ML | YAGEO | 0603 | stock 2991204 | expand | preferred False | min None 20 | loss 10
+C2078808 CRCW08052R20FKEAHP | per board 1 | CRCW08052R20FKEAHP | Vishay Intertech | 0805 | stock 12573 | expand | preferred False | min None 5 | loss 4
+C25900 0402WGF4701TCE | per board 1 | 0402WGF4701TCE | UNI-ROYAL(Uniroyal Elec) | 0402 | stock 13321371 | base | preferred False | min None 20 | loss 10
+C25778 0402WGF3303TCE | per board 2 | 0402WGF3303TCE | UNI-ROYAL(Uniroyal Elec) | 0402 | stock 505047 | expand | preferred True | min None 20 | loss 10
+C26083 0402WGF1004TCE | per board 1 | 0402WGF1004TCE | UNI-ROYAL(Uniroyal Elec) | 0402 | stock 3549079 | base | preferred False | min None 20 | loss 15
+C852585 RT0402BRD07196KL | per board 2 | RT0402BRD07196KL | YAGEO | 0402 | stock 13610 | expand | preferred False | min None 20 | loss 8
+C852538 RT0402BRD07150KL | per board 1 | RT0402BRD07150KL | YAGEO | 0402 | stock 47917 | expand | preferred False | min None 20 | loss 8
+C8329 0402WGF4302TCE | per board 1 | 0402WGF4302TCE | UNI-ROYAL(Uniroyal Elec) | 0402 | stock 620834 | expand | preferred False | min None 20 | loss 12
+C728557 RT0402BRD0726K1L | per board 1 | RT0402BRD0726K1L | YAGEO | 0402 | stock 5996 | expand | preferred False | min None 20 | loss 8
+C190095 RT0402BRD0710KL | per board 1 | RT0402BRD0710KL | YAGEO | 0402 | stock 1599821 | expand | preferred False | min None 20 | loss 12
+C25792 0402WGF4702TCE | per board 1 | 0402WGF4702TCE | UNI-ROYAL(Uniroyal Elec) | 0402 | stock 3680553 | base | preferred False | min None 20 | loss 12
+C25779 0402WGF3302TCE | per board 1 | 0402WGF3302TCE | UNI-ROYAL(Uniroyal Elec) | 0402 | stock 1498640 | base | preferred False | min None 20 | loss 10
+C25869 0402WGF1651TCE | per board 1 | 0402WGF1651TCE | UNI-ROYAL(Uniroyal Elec) | 0402 | stock 1054 | expand | preferred False | min None 20 | loss 10
+C313850 CRCW08051R00FKEAHP | per board 2 | CRCW08051R00FKEAHP | Vishay Intertech | 0805 | stock 4154 | expand | preferred False | min None 5 | loss 2
+C25132 0402WGF7500TCE | per board 1 | 0402WGF7500TCE | UNI-ROYAL(Uniroyal Elec) | 0402 | stock 843807 | expand | preferred False | min None 20 | loss 10
+C127481 SKRTLBE010 | per board 2 | SKRTLBE010 | ALPSALPINE | SMD,4.5x3.4mm | stock 192 | expand | preferred False | min None 5 | loss 1
+C915089 TPD2E2U06QDCKRQ1 | per board 1 | TPD2E2U06QDCKRQ1 | Texas Instruments | SC-70-3 | stock 1627 | expand | preferred False | min None 5 | loss 0
+C3032935 TPS62932DRLR | per board 1 | TPS62932DRLR | Texas Instruments | SOT-5x3-8 | stock 11418 | expand | preferred False | min None 0 | loss 0
+C5151474 SGM2210-3.3XN5G/TR | per board 1 | SGM2210-3.3XN5G/TR | SGMICRO | SOT-23-5 | stock 5170 | expand | preferred False | min None 2 | loss 0
+C5366877 ESP32-C6-WROOM-1-N8 | per board 1 | ESP32-C6-WROOM-1-N8 | Espressif Systems | SMD,25.5x18mm | stock 2792 | expand | preferred False | min None 0 | loss 0
+C5221601 SHT45-AD1B-R2 | per board 1 | SHT45-AD1B-R2 | Sensirion | DFN-4(1.5x1.5) | stock 3792 | expand | preferred False | min None 0 | loss 0
+C3659362 SCD41-D-R1 | per board 1 | SCD41-D-R1 | Sensirion | LGA-20(10.1x10.1) | stock 186 | expand | preferred False | min None 0 | loss 0
+C3659325 SGP41-D-R4 | per board 1 | SGP41-D-R4 | Sensirion | DFN-6(2.4x2.4) | stock 1326 | expand | preferred False | min None 0 | loss 0
+C5362283 BMP581 | per board 1 | BMP581 | Bosch Sensortec | LGA-10(2x2) | stock 25424 | expand | preferred False | min None 0 | loss 0
+C5656610 ICS-43434 | per board 1 | ICS-43434 | TDK InvenSense | LGA-6(3.5x2.7) | stock 3150 | expand | preferred False | min None 0 | loss 0
+C3678616 VEML6031X00 | per board 1 | VEML6031X00 | Vishay Intertech | SMD-6P | stock 3116 | expand | preferred False | min None 0 | loss 0
+C128401 TPS25200DRVR | per board 2 | TPS25200DRVR | Texas Instruments | WSON-6-EP(2x2) | stock 9856 | expand | preferred False | min None 5 | loss 0
+C2864845 TPS259474LRPWR | per board 1 | TPS259474LRPWR | Texas Instruments | VQFN-10-HR(2x2) | stock 7131 | expand | preferred False | min None 0 | loss 0
+C5218924 TLV803EA30DBZR | per board 1 | TLV803EA30DBZR | Texas Instruments | SOT-23-3 | stock 11348 | expand | preferred False | min None 5 | loss 0

@@ -38,6 +38,9 @@ This script measures that, so the numbers in docs/hardware/layout.md can be repr
 9. Vias at the leadless parts (added 2026-12-08): fails if a via's drill is nearer than 0.35 mm
    to a land of one of them (JLCPCB's BGA design guide; route_board.py keeps its own vias there,
    hand-drawn ones are only seen here).
+10. Areas a maker wants free of copper (added 2026-12-25, FORBIDDEN_COPPER): fails if a track, via, pour,
+   foreign pad or other copper lies in one, or if the part is not on the board. The rule check only
+   sees this where a footprint carries a keep-out area, and only on that area's layers.
 
 Needs KiCad's own Python:
     "C:\\Program Files\\KiCad\\10.0\\bin\\python.exe" hardware/rev-2.0/tools/audit_pcb.py
@@ -89,6 +92,7 @@ SUPPLY_PATHS = (
     ("+3V3", "C7.1", "U16.3", "local bypass to reset supervisor"),
     ("+3V3", "C2.1", "U16.3", "buck output capacitor to reset supervisor"),
     ("+3V3", "C5.1", "U4.2", "ESP32 decoupling capacitor to its supply pin"),
+    ("+3V3", "C6.1", "U4.2", "ESP32 100 nF capacitor to its supply pin"),
     ("+5V", "U15.6", "U13.6", "breaker to radar switch input"),
     ("/RADAR_5V", "U13.1", "J6.7", "radar switch to LD2412 supply pin"),
     ("+3V3", "C2.1", "U14.6", "buck output capacitor to LD2410S switch"),
@@ -125,6 +129,8 @@ SUPPLY_PATHS = (
     ("/EPD_VDD", "C18.1", "J5.18", "panel core capacitor to panel pin"),
     ("+3V3", "C2.1", "D1.5", "buck output capacitor to LED anodes"),
     ("+3V3_SENS", "U3.5", "C4.1", "sensor regulator to its output capacitor"),
+    ("+3V3_SENS", "C30.1", "U11.5", "microphone capacitor to its supply pin"),
+    ("GND", "C30.2", "U11.3", "microphone capacitor ground to port ring"),
     ("+5V", "C3.1", "U3.1", "sensor regulator input capacitor to its input"),
     ("+5V", "C34.1", "U13.6", "radar switch input capacitor to its input"),
     ("+3V3", "C40.1", "U14.6", "LD2410S input capacitor to its switch"),
@@ -866,6 +872,92 @@ def leadless_drill(board):
     return out, len(found)
 
 
+# Areas a maker wants free of copper: part, area (x0, y0, x1, y1 in mm from the part's origin, unrotated), layers
+# ("part side" or "all"), the maker's words and where they stand. The part's own lands are allowed in it. The areas
+# stand here once more, apart from the footprints' keep-outs, so that a keep-out which is missing, too small or on one
+# layer only is noticed (2026-12-25, Norman).
+FORBIDDEN_COPPER = (
+    ("U4", (-9.0, -12.75, 9.0, -6.75), "all", "antenna: keepout zone (Espressif, ESP32-C6-WROOM-1 datasheet, pin layout and land pattern)"),
+    ("U5", (-0.75, -0.75, 0.75, 0.75), "all", "humidity sensor: \"There shall be no copper under the sensor other than at the pin pads\" (Sensirion, SHT4x datasheet 7.3, figure 17)"),
+    ("U8", (-1.0, -1.0, 1.0, 1.0), "all", "pressure sensor: \"We do not recommend vias or traces under the BMP581\" (Bosch, BST-BMP581-DS004, section 8.2)"),
+    ("U12", (-0.70, -0.59, 0.70, 0.59), "part side", "light sensor: metal strip between its lands (Vishay, VEML6031X00 datasheet, page 12)"),
+    ("SW1", (-1.0, 0.30, 1.0, 1.50), "part side", "button: area without pattern (Alps Alpine, SKRT drawing 2)"),
+    ("SW2", (-1.0, 0.30, 1.0, 1.50), "part side", "button: area without pattern (Alps Alpine, SKRT drawing 2)"),
+)
+FORBIDDEN_LEAST = 0.0005     # mm2: less than this is rounding
+LAND_EXIT = 0.1              # mm: a land may be left outwards by a track no wider than itself; U8's end 0.055 mm inside its package's edge
+
+
+def forbidden_copper(board):
+    """Copper in the areas of FORBIDDEN_COPPER, measured on the filled board: (lines, defects)."""
+    err = pcbnew.FromMM(0.001)
+    parts = {fp.GetReference(): fp for fp in board.GetFootprints()}
+    copper = [layer for layer in board.GetEnabledLayers().CuStack()]
+    out, defects = ["Areas a maker wants free of copper (the part's own lands are allowed)"], 0
+
+    def shape_of(item, layer):
+        shape = pcbnew.SHAPE_POLY_SET()
+        item.TransformShapeToPolygon(shape, layer, 0, err, pcbnew.ERROR_INSIDE)
+        return shape
+
+    def everything(layer):
+        """(what it is, its shape) for all copper on a layer."""
+        for t in board.GetTracks():
+            if t.IsOnLayer(layer):
+                yield ("via " if t.GetClass() == "PCB_VIA" else "track ") + t.GetNetname(), shape_of(t, layer)
+        for z in board.Zones():
+            if not z.GetIsRuleArea() and z.IsOnLayer(layer):
+                yield f"pour {z.GetZoneName() or z.GetNetname()}", pcbnew.SHAPE_POLY_SET(z.GetFilledPolysList(layer))
+        for d in board.GetDrawings():
+            if d.IsOnLayer(layer):
+                yield "drawing", shape_of(d, layer)
+        for ref, fp in parts.items():
+            for p in fp.Pads():
+                if p.IsOnLayer(layer) and p.GetAttribute() != pcbnew.PAD_ATTRIB_NPTH:
+                    yield f"pad {ref}.{p.GetNumber()}", shape_of(p, layer)
+            for g in fp.GraphicalItems():
+                if g.IsOnLayer(layer):
+                    yield f"drawing of {ref}", shape_of(g, layer)
+
+    for ref, (x0, y0, x1, y1), layers, why in FORBIDDEN_COPPER:
+        fp = parts.get(ref)
+        if fp is None:
+            out.append(f"   {ref:<4} not on the board: check the table   <-- {why}")
+            defects += 1
+            continue
+        turn, at = fp.GetOrientation().AsRadians(), fp.GetPosition()
+        flip = -1 if fp.IsFlipped() else 1
+        found = []
+        for layer in copper if layers == "all" else [fp.GetLayer()]:
+            area = pcbnew.SHAPE_POLY_SET()
+            area.NewOutline()
+            for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
+                x *= flip
+                area.Append(at.x + pcbnew.FromMM(x * math.cos(turn) + y * math.sin(turn)),
+                            at.y + pcbnew.FromMM(-x * math.sin(turn) + y * math.cos(turn)))
+            for p in fp.Pads():
+                if p.IsOnLayer(layer):
+                    land = pcbnew.SHAPE_POLY_SET()
+                    p.TransformShapeToPolygon(land, layer, pcbnew.FromMM(0.002), err, pcbnew.ERROR_OUTSIDE)
+                    area.BooleanSubtract(land)
+                    away = p.GetPosition() - at
+                    along_x = abs(away.x) > abs(away.y)
+                    step = math.copysign(pcbnew.FromMM(LAND_EXIT), away.x if along_x else away.y)
+                    land.Move(pcbnew.VECTOR2I(int(step), 0) if along_x else pcbnew.VECTOR2I(0, int(step)))
+                    area.BooleanSubtract(land)
+            for what, shape in everything(layer):
+                if what.startswith(f"pad {ref}."):
+                    continue
+                shape.BooleanIntersection(area)
+                size = shape.Area() * MM * MM
+                if size > FORBIDDEN_LEAST:
+                    found.append((size, board.GetLayerName(layer), what))
+        out.append(f"   {ref:<4} {'free' if not found else f'{len(found)} in it'}   {why}")
+        out += [f"        {layer}: {what}, {size:.3f} mm2   <--" for size, layer, what in sorted(found, reverse=True)]
+        defects += len(found)
+    return out, defects
+
+
 def long_edges(board):
     """What stands near the two long edges: (lines, defects)."""
     box = board.GetBoardEdgesBoundingBox()
@@ -1140,6 +1232,9 @@ def main() -> int:
     out.append("")
     lines, drill_defects = leadless_drill(BOARD[0])
     out += lines
+    out.append("")
+    lines, forbidden_defects = forbidden_copper(BOARD[0])
+    out += lines
 
     text = "\n".join(out)
     print(text)
@@ -1155,7 +1250,9 @@ def main() -> int:
         print(f"\n{silk_defects} defect(s): silkscreen nearer than {SILK_TO_PAD} mm to a pad's solder mask opening")
     if drill_defects:
         print(f"\n{drill_defects} defect(s): a via's drill nearer than {DRILL_TO_LEADLESS} mm to a land of a leadless part")
-    return 1 if defects or edge_defects or label_defects or silk_defects or drill_defects else 0
+    if forbidden_defects:
+        print(f"\n{forbidden_defects} defect(s): copper in an area a maker wants free of it, or such a part is missing")
+    return 1 if defects or edge_defects or label_defects or silk_defects or drill_defects or forbidden_defects else 0
 
 
 if __name__ == "__main__":

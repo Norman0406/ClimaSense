@@ -1,0 +1,7 @@
+F02 | confirmed, slightly worse than reported; A as a firmware failure in intended use, does not block the order; three-poll debounce that also covers `qualified_source`, the recovery window and the cold-start admission; 330 nF at C32 alone is not enough (`verify-operation.md`) |
+F03 | confirmed, B, firmware only; retry admission, clear the history after a long stable period, leave `SetupOnly` when 3 A returns, show the state |
+F05 | confirmed, B for the slot bridges, C for the narrow zones; the owner's production-file check already covers it; cut the tabs, never snap |
+F10 | departure from a conditional preference confirmed, failure not proven, C; gap 1.9 mm, plate thickness inside the rule |
+F11 | confirmed, B, low probability; ohmmeter TP1 to D6 cathode before first power, 50 to 73 kΩ expected |
+F24 | confirmed, C, cosmetic; shift the window by +0.45 / +0.50 mm in the next print |
+F43 | departure from an example confirmed, no defect, C; the supervisor does the job of the RC |

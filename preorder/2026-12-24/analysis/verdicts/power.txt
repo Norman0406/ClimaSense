@@ -1,0 +1,9 @@
+F216|C||Confirmed as a missing diagnosis (verified-power): 1.46 W and 1.29 W in a short, contained by each switch. No free pin for the fault outputs. Cold check J6 pins 7 and 8 to ground before and after fitting the radar|
+F248|||Confirmed, no design error (verified-power): a load alone hardly trips it; a contact gap of about 20 to 80 us can, then the unit stays dark until replugged. Order as is; TPS259474A (tries again by itself) fits the same land, to be decided before unattended use|
+F250|C||Uncertain, no change (verified-power): 100 nF of Sensirion's circuit is fitted (C8), step only 40 to 90 mV, default one CO2 reading every 30 s. Watch `sht45_failures_total`|
+F252|C||Confirmed, keep (verified-power): 10 mA for about 3 us against 20 mA absolute; 1 kohm would halve the reset's logic margin|
+F265|C||Confirmed as the effect of a part fault, filter as Sensirion requires (verified-power). Cold check TP3 to ground on both boards|
+F269|||Confirmed (verified-power): needs both capacitors shorted. TP1 to TP4 below 1 kohm means no power; repeat after removing the rails, after soldering at J6 and before unattended use|
+F271|C||Confirmed as a fact (verified-power): every limit leaves a band below it. 3.3 kohm rejected, it would trip on normal load. Compare current and warmth of both units|
+F272|C||Uncertain, never in intended use (verified-power): D5 and C44 stand at the pin as TI asks. No short-circuit tests on +5V|
+F286|C|U13's current limit (R28 330 kohm) is 238 mA at least; Hi-Link asks for more than 200 mA for the LD2412|Rejected as a fault (verified-power, clean-circuit, lead): the 201 mA came from a wrong interpolation|Closed

@@ -1,0 +1,24 @@
+{
+  "changes": {
+    "R32": {
+      "before": 330000.0,
+      "after": 330000.0,
+      "before_str": "330k",
+      "after_str": "330k",
+      "unit": "ohms"
+    },
+    "R33": {
+      "before": 1000000.0,
+      "after": 1000000.0,
+      "before_str": "1M",
+      "after_str": "1M",
+      "unit": "ohms"
+    }
+  },
+  "affected_subcircuits": [],
+  "summary": {
+    "components_changed": 2,
+    "subcircuits_affected": 0,
+    "spice_verified": false
+  }
+}

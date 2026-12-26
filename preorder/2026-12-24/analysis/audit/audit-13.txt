@@ -1,0 +1,24 @@
+@audit
+C060 | yes | confirmed | C6 2.0 mm (centre to centre) and C5 3.3 mm from pin 2 as in Espressif's circuit; 16 mV drop at 0.4 A. C5's value at 3.3 V not shown here | pads.txt; clean-circuit
+C061 | yes | confirmed | Normal start with BOOT open, download mode with BOOT pressed, no state of panel, radar, USB or sensors changes it; IO15 floats and does not matter as long as no eFuse is burnt (F287) | two Espressif documents, two exports
+C062 | yes | confirmed | Every load switch stays off in reset; largest stray current 60 to 73 uA | code against netlist; claims-05
+C063 | yes | confirmed | 21 of 21 assignments, all functions possible on their pins | netlist and board file
+C064 | yes | confirmed | 0.31 V at IO2. A missing or open R22 is read as revision 1.0 and stored for good; the bring-up page checks R22 cold and the first log line (F288) | none without a board
+C065 | yes | confirmed as accepted risk | Version floor 0.20.0 also against forced updates, signature, trial start; nothing stops an old image over USB. The floor falls away if the board is read as revision 1.0 (F288) | claims-15 to compare
+C066 | yes | confirmed as accepted risk | No copper before x 7.0 mm on either layer; board under the antenna and less than 15 mm to case, panel and wall (F237) | Gerbers; clean-layout
+C067 | no | confirmed | Table ends at 8 MB exactly, module N8 | address arithmetic
+C179 | yes | confirmed, reel open | C3659362 is SCD41-D-R1; 3.000.960 allows 245 C, the number sold before 1 August 2023 only 235 C. The number on the reel is asked for with the order (F205) | two data sheet revisions
+C180 | yes | confirmed as process assumption | Eleven look-alikes named; the exact codes stand in the parts list, "Substitutions: none" in the settings (F243). To compare line by line at the confirmation | -
+C181 | no | confirmed | All 56 in stock on 25 December, lowest U6 191 and SW1/SW2 210. The microphone's end of life was not seen by this verifier (PCN-000772, lead) | JLCPCB and LCSC pages; lead's stock list
+C182 | yes | confirmed as process assumption | 2,399 and 4,229 characters; no limit published. `ordering.md` has the stored text read back to its last sentence (F289) | -
+C183 | yes | confirmed | Options complete; 18 mm rails needed for the 70 mm minimum, named in `ordering.md`, not in the remark (F221) | -
+@findings
+F288 | B, assembly | A missing or open R22 is read as revision 1.0 on a fresh unit, stored for good, with that revision's pin map and without the version floor | claims-13 F1, C2 | C064, bring-up page (cold check and log line)
+F289 | B, order | Critical process rules (reflow limits, no washing, X-ray, tabs) stand only in the two long remarks; JLCPCB publishes no length limit | claims-13 F4 | `ordering.md` has the text read back
+F290 | C | One typographic apostrophe in the assembly remark, all other characters are plain ASCII | claims-13 C182 | -
+@sources
+F205 | claims-13 F3
+F237 | claims-13 F2
+F221 | claims-13 C4
+F243 | claims-13 C3
+F287 | claims-13 C1

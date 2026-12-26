@@ -105,6 +105,7 @@ SLOTS_Y = ((3.0, 14.5), (19.5, 31.0))            # bridges remain at 0-3, 14.5-1
 TONGUE_OUTLINE = ((W, 14.0), (64.5, 14.0), (64.5, 21.5), (66.0, 21.5), (66.0, 15.5), (W, 15.5),
                   (W, 25.5), (66.0, 25.5), (66.0, 27.0), (W, 27.0))
 TONGUE_CUTOUTS = ((64.5, 14.0, W + 9, 15.5), (64.5, 14.0, 66.0, 21.5), (66.0, 25.5, W + 9, 27.0))
+CUT_R = 0.75                                     # inner corners of the slots and cuts, all 1.5 mm wide
 TONGUE_AREA = (63.2, 13.0, W, 28.0)              # only thin tracks in here
 TONGUE_NECK_X = (64.5, 66.0)
 # top to bottom in the order the tracks reach the sensor: ground goes round above it,
@@ -112,6 +113,15 @@ TONGUE_NECK_X = (64.5, 66.0)
 TONGUE_NECK_TRACKS = (("GND", 22.4), ("/I2C_SDA", 23.0), ("/I2C_SCL", 23.6), ("+3V3_SENS", 24.2))
 
 MOUNTING_HOLES = ((3.5, 3.5), (3.5, 30.5), (71.5, 3.5), (71.5, 30.5))   # M3, in the corners
+
+# The board is cut away under the module's antenna (2026-12-25, Norman), as Espressif's ESP32-C6 hardware design
+# guidelines ask where the antenna does not stand past the board's edge: a notch in the left edge, x0, y0, x1, y1.
+# It ends at the antenna's foot (x 6.3, 6 mm of the module) and reaches 1 mm past the module on both sides
+# (y 8 to 26). The two ears that stay, 7 mm high, carry H1 and H2 for the case's screws: 1.9 mm of board beside
+# each hole. Nearest copper: the pours at x 7.1, 0.8 mm away. The router needs no word of it: the antenna's
+# keep-out (x 0 to 6.9) already covers the notch and its margin.
+ANTENNA_NOTCH = (0.0, 7.0, 6.3, 27.0)
+ANTENNA_NOTCH_R = 1.0          # inner corners, drawn round: a milling bit cannot cut them square
 
 MODULE = (13.05, 17.0)         # ESP32 module centre; its antenna end is 0.3 mm inside the left edge
 ROW_BOTTOM, ROW_TOP = 25.75, 8.25   # y of the two pad rows of the turned module
@@ -132,8 +142,9 @@ PLACEMENT = {
     # line; the supply pad of the 10 uF is level with those of R6 and R8. The supply trunk ran
     # through all three pad centres in one straight line until 2026-12-08; now it passes below the
     # two resistors' lands (TRUNKS).
-    "C5": (8.95, 29.2, 180),                 # 10 uF at the 3V3 pin
-    "C6": (9.42, 31.6, 180),                 # 100 nF
+    "C5": (8.80, 29.55, 180),                # 22 uF at the 3V3 pin (lower since 2026-12-24, for C6 and C48)
+    "C6": (8.785, 27.75, 180),               # 100 nF, between the pin and C5 (2026-12-24; behind C5 before)
+    "C48": (10.2, 27.655, 270),              # 10 nF from EN to ground under the EN pin, EN land up (2026-12-24)
     "R6": (pin_x(3) + 1.2, 28.7, 90),        # EN pull-up
     # EN capacitor, its long side along the bottom edge, 2.9 mm from it: EN pad left, ground pad right
     # (2026-12-08, Norman; second pre-order check, B12: across the edge, a chip capacitor this close to the
@@ -258,7 +269,7 @@ PLACEMENT = {
     # with the sound port's ring: TDK wants it close to the ground pin (the ring), on the same layer,
     # with no vias between (DS-000069, 9 and fig. 12). Beside the ring and not above the part, because
     # above it the three signal pins leave.
-    "C30": (61.28, 31.1, 180),    # crosswise below the microphone, outside its courtyard (2026-12-07, MIC_LOCAL)
+    "C30": (62.9, 29.4, 270),     # upright right of the microphone, outside its courtyard (2026-12-24, MIC_LOCAL)
     # SD's 100 kOhm pull-down right above the SD pin (pad 1 at 88.8 / 25.7, straight above it)
     "R25": (61.31, 25.7, 0),
     # VEML6031X00 at the top edge above the SGP41, its copper 1.0 mm from the edge, its 100 nF
@@ -295,6 +306,8 @@ NAME_SIZE = SILK_TEXT
 # second pre-order check). A piece of outline shorter than its own width is left out: it would
 # print as a dot.
 SILK_TO_PAD = 0.15
+# The footprints' outlines end this far inside the board's edge (clip_silk_to_board, 2026-12-24, F17).
+SILK_TO_EDGE = 0.1
 # C11's outline gives way to the SGP41's (U7) beside it, by KiCad's 0.1 mm between silkscreen
 # items (m_SilkClearance below); until 2026-12-08 both kept their library's 0.12 mm lines for it.
 SILK_YIELDS = {"C11": ("U7",)}
@@ -618,11 +631,20 @@ PREROUTED = (
         (0.2, ((33.0, 25.3), (33.0, 24.8), (34.0, 23.8)), "bottom"),
         (0.2, ((33.0, 24.8), (31.0, 22.8), (30.8, 22.8)), "bottom"),
     )),
-    # ESP32 supply pin to its two capacitors, as wide as the pin
+    # ESP32 supply pin to its two capacitors. Since 2026-12-24 (review finding F30) the 100 nF C6 stands
+    # first, 2.0 mm from the pin, and C5 behind it; until then C6 hung behind C5, 5.9 mm from the pin.
+    # The track is 0.4 mm wide through C6's land, narrower than the land (0.53 mm), so that the land keeps
+    # its own outline and takes no more copper than the ground land; 2 mm of it add under 1 mOhm.
+    # Higher up C6 would lie on the module's pin 1 mark. Each capacitor's ground land has its own via.
     dict(net="+3V3", pads=("U4.2", "C5.1", "C6.1"), tracks=(
-        (0.6, ((9.1, 25.8), (9.1, 28.4), (9.9, 29.2))),
-        (0.4, ((9.9, 29.2), (9.9, 31.6))),
+        (0.6, ((9.1, 25.8), (9.1, 26.5))),
+        (0.4, ((9.1, 26.5), (9.25, 26.65), (9.25, 29.05), (9.75, 29.55))),
     )),
+    dict(net="GND", pads=("C6.2",), vias=((7.5, 27.95),), tracks=(
+        (0.3, ((8.32, 27.75), (7.7, 27.75), (7.5, 27.95))),)),
+    dict(net="GND", pads=("C5.2",), vias=((7.9, 30.65),), tracks=((0.4, ((7.9, 29.55), (7.9, 30.65))),)),
+    # C48's ground land takes its own short track to its own via
+    dict(net="GND", pads=("C48.2",), vias=((10.75, 28.72),), tracks=((0.3, ((10.2, 28.12), (10.2, 28.17), (10.75, 28.72))),)),
 )
 # Small parts whose ground land is kept out of the pour (2026-12-08, Norman: pad balance). Each takes
 # its 0.2 mm track to its via and no spokes, as the land on its other end takes one 0.2 mm track: with
@@ -630,8 +652,9 @@ PREROUTED = (
 # pad balance; JLCPCB's note on tombstoning asks for thermal relief and the same width at both ends).
 # C32 joined them in the same round: its ground land keeps its hand-drawn 0.3 mm track to its via, and
 # once the +3V3 trunk passed R8 lower, the pour reached it with three spokes (0.70 mm against 0.20).
-# R22 joined them on 2026-12-09 (Norman: pad balance), with its hand-drawn track narrowed to 0.2 mm.
-GROUND_OFF_POUR = ("C7", "C18", "C20", "C21", "C22", "C23", "C24", "C32", "R15", "R22", "R23")
+# R22 joined them on 2026-12-09 (Norman: pad balance), with its hand-drawn track narrowed to 0.2 mm;
+# C49 took its place and its track on 2026-12-25.
+GROUND_OFF_POUR = ("C7", "C18", "C20", "C21", "C22", "C23", "C24", "C32", "R15", "C49", "R23")
 # The supply from the buck converter's output capacitor to the ESP32's capacitor is
 # routed before any signal, 0.6 mm wide where that fits.
 # It starts at the inductor's output pad, where the output capacitor is attached too.
@@ -833,7 +856,11 @@ PLACEMENT.update({
     # VSL (22), VGL (23), VCOM (24).
     # (2026-12-05: the row stands 2.5 mm further in. The capacitors lie across the top edge, the
     # edge the assembly rail is snapped off at, and their ground pads were 2.9 mm from it; now 5.4 mm.)
-    **{f"C{n}": (50.4 + 1.6 * i, DRIVE_CAP_Y, 90) for i, n in enumerate((17, 18, 19, 22, 21, 23, 24))},
+    **{f"C{n}": (55.2 + 1.6 * i, DRIVE_CAP_Y, 90) for i, n in enumerate((22, 21, 23, 24))},
+    # C17 to C19 stood at the row's left end until 2026-12-24, 11 to 15 mm of track from J5 (review
+    # finding F70). Now they lie left of J5's pins 15 to 20, between VSH1's line and MOSI's: C18 (VDD)
+    # 3 mm of track from its pin, C17 (the panel's 3.3 V) 6 mm, C19 (VSH1) 8 mm.
+    "C17": (56.5, 13.8, 180), "C18": (60.2, 13.8, 180), "C19": (55.0, 12.2, 180),
     # VSH2 is the panel's pin 5, among the lower pins: its capacitor lies left of that pin, the
     # voltage pad towards it.
     "C20": (59.2, 20.0, 180),
@@ -939,12 +966,15 @@ MIC_LOCAL = (
     # via stands inside, between the pins and the supply's run. MIC_ROUTER_FREE_TOP keeps the
     # router's copper off the top layer round the part, so that nothing else joins the
     # microphone's supply or ground pins.
+    # 2026-12-24 (review finding F108): C30 stands upright beside the microphone, right of it and below
+    # SCK's via, 3 mm of track from pin 5 instead of 6.5 mm. Supply still reaches the capacitor first, from
+    # below on its right, and runs on up between SCK's via and the case's wall to pin 5; its ground
+    # land joins the port's ring by 1.5 mm. Its body ends at x 115.2, 0.4 mm from the SHT45 cell's wall
+    # (x 115.6), its courtyard 0.2 mm from it.
     dict(net="+3V3_SENS", pads=("U11.5", "C30.1"), vias=((89.8, 32.1),),
-         # the 0.2 mm piece runs straight up from the via to where the second branch joins, steps 0.07 mm
-         # at 45 degrees onto the land's centre line and enters the land on it (2026-12-14, review-fix:
-         # it ran 4 degrees off the vertical)
-         tracks=((0.2, ((89.8, 32.1), (89.8, 31.8), (89.73, 31.73), (89.73, 31.1))),   # 0.2 mm like the router's branches from here (2026-12-13)
-                 (0.3, ((89.76, 31.1), (90.8, 31.1), (91.2, 30.7), (91.2, 27.5), (90.878, 27.178),
+         tracks=((0.2, ((89.8, 32.1), (89.8, 31.8), (91.0, 31.8), (91.5, 31.3), (91.5, 29.3), (91.135, 28.935),
+                        (90.9, 28.935))),
+                 (0.3, ((90.9, 28.935), (90.9, 28.8), (91.2, 28.5), (91.2, 27.5), (90.878, 27.178),
                         (89.7, 27.178))),)),
     # The microphone's ground feed runs through R25's ground pad, drawn here at 0.2 mm on the path the
     # router took at 0.4 (2026-12-09, Norman: pad balance; R25's pad took 0.8 mm of copper against the
@@ -953,6 +983,7 @@ MIC_LOCAL = (
     # ground via. 0.2 mm adds about 20 mOhm to a feed that carries the microphone's 0.5 mA.
     dict(net="GND", pads=("C30.2", "U11.3", "U11.2", "R25.2"), vias=((88.8, 32.1), (90.5, 26.4)),
          tracks=((0.3, ((88.8, 32.1), (88.8, 30.0))),     # ends in the ring, 0.35 mm from the hole
+                 (0.3, ((90.9, 29.865), (90.165, 29.865), (89.55, 29.25))),     # C30 into the ring, on its middle line
                  (0.2, ((87.9, 28.0), (87.9, 28.35), (88.3, 28.75))),     # L/R into the ring, 0.36 mm from the hole
                  (0.2, ((88.5, 23.9), (89.3, 23.9), (89.8, 24.4), (89.8, 25.7), (90.3, 25.7), (90.5, 25.9), (90.5, 26.4))),
                  (0.2, ((90.5, 26.4), (89.6, 27.3), (89.6, 31.3), (88.8, 32.1)), "bottom"))),
@@ -1158,21 +1189,17 @@ BOOST = (
     # The feed's drop on the bottom layer from the panel's supply line (y 15.0) to that via is drawn too,
     # point for point where the router had it on the board before the fuse: left to the router it came
     # down 0.4 mm further left, and VGH, VDD and VSH1 beside it went other ways.
-    dict(net="+3V3", pads=("F1.1", "TP2.1"), vias=((60.0, 20.9), (60.4, 15.4)), tracks=(
-        (0.4, ((58.8, 21.5), (59.4, 21.5), (60.0, 20.9))),
-        (0.4, ((60.0, 20.9), (60.4, 20.5), (60.4, 15.4)), "bottom"),
-        # TP2 beside the drop, 0.6 mm right of it (2026-12-19, after the independent check of the fuse's commit:
-        # on the via at 60.0 / 20.9 it stood 1.04 mm from TP27 and 1.11 mm from TP30, where a probe bridges two
-        # pads). Here its nearest pad is TP27, 2.6 mm away, and VGH's line at x 59.7 is 0.7 mm from its edge.
-        (0.4, ((60.4, 17.0), (61.0, 17.0)), "bottom"),
-        (0.4, ((60.4, 15.4), (60.4, 15.0))),
-    )),
+    # (Drawn in one piece with the panel's supply line since 2026-12-24: C17_FEED.)
     dict(net="EPD_3V3F", pads=("F1.2", "C25.1", "L2.1", "TP31.1"), vias=((49.6, 22.6),), tracks=(
         (0.4, ((50.15, 21.4), (49.6, 21.4), (49.6, 22.6))),
         (0.4, ((49.6, 22.6), (49.6, 25.0))),
         (0.4, ((58.8, 23.2), (56.3, 23.2), (55.8, 22.7), (49.6, 22.7))),
     )),
-    dict(net="GND", pads=("C25.2",), vias=((53.0, 21.4),), tracks=((0.4, ((52.05, 21.4), (53.0, 21.4))),)),
+    # Two vias at each end of the switching loop's ground, C25's and R19's (below), since 2026-12-24
+    # (review finding F33): the loop closes on the bottom layer, and one via at each end carried it.
+    dict(net="GND", pads=("C25.2",), vias=((53.0, 21.2), (53.0, 22.0)), tracks=(
+        (0.4, ((52.05, 21.4), (52.8, 21.4), (53.0, 21.2))),
+        (0.4, ((52.05, 21.4), (52.4, 21.4), (53.0, 22.0))))),
     dict(net="EPD_SW", pads=("L2.2", "Q1.3", "D2.2", "C26.1"), tracks=(
         (0.3, ((52.6, 25.0), (54.9, 25.0))),
         (0.3, ((54.9, 25.0), (56.91, 25.0))),
@@ -1190,8 +1217,10 @@ BOOST = (
     # stood at (59.6, 22.8), where the fuse's lower land is now, and the track ran 1.9 mm below the land
     # and up into it. The place is set by the rings printed round the back pads: a via keeps 0.1 mm from
     # a ring, here 0.05 mm more from GND's (TP30) and 0.11 mm more from 3V3's (TP2).)
-    dict(net="GND", pads=("R19.2",), vias=((59.8, 22.2),), tracks=(
+    # (The second via, 2026-12-24, in the back pad TP30, midway between R19's lands.)
+    dict(net="GND", pads=("R19.2", "TP30.1"), vias=((59.8, 22.2), (60.9, 22.88)), tracks=(
         (0.3, ((59.8, 22.2), (60.1, 21.9), (61.075, 21.9))),
+        (0.3, ((61.075, 21.9), (61.075, 22.705), (60.9, 22.88))),
     )),
     dict(net="EPD_GDR", pads=("Q1.1", "R18.1", "J5.2"), tracks=(
         (0.2, ((58.69, 25.65), (59.45, 25.65), (59.6, 25.5), (60.05, 25.5))),
@@ -1226,20 +1255,17 @@ PREROUTED = PREROUTED + BOOST
 # another order, VDD on VSH1's way on the top layer and VSH1 on the bottom layer round J5's upper end into
 # its pin from the right. Drawn, the board's copper outside the converter's feed stays the reviewed one.
 # VGH: from TP18's via on the bottom layer to the via above the converter, and on the top layer to pin 21.
-# VSH1: on the top layer from TP17's via to pin 20. VDD: on the bottom layer from TP24's via to a via
-# below pin 20's line and on the top layer towards pin 18's stub (J5_UPPER); the router joins the last piece.
+# VSH1: on the top layer from TP17's via to pin 20, past C19 (2026-12-24). VDD is drawn with J5_UPPER.
 DRIVE_LINES = (
     dict(net="EPD_VGH", pads=("TP18.1", "J5.21"), vias=((59.7, 19.1),), tracks=(
         (0.2, ((55.2, 10.0), (55.8, 10.0), (56.6, 9.2), (59.2, 9.2), (59.7, 9.7), (59.7, 19.1)), "bottom"),
         (0.2, ((55.2, 10.0), (57.7, 12.5), (_J5, 12.5))),
     )),
-    dict(net="EPD_VSH1", pads=("TP17.1", "J5.20"), tracks=(
+    dict(net="EPD_VSH1", pads=("TP17.1", "J5.20", "C19.1"), tracks=(
         (0.2, ((53.6, 8.4), (53.6, 9.3), (54.9, 10.6), (55.2, 10.6), (57.6, 13.0), (_J5, 13.0))),
+        (0.2, ((55.72, 12.2), (56.8, 12.2))),
     )),
-    dict(net="EPD_VDD", pads=("TP24.1",), vias=((58.4, 13.6),), tracks=(
-        (0.2, ((52.0, 10.0), (52.6, 10.0), (56.2, 13.6), (58.4, 13.6)), "bottom"),
-        (0.2, ((58.4, 13.6), (61.2, 13.6))),
-    )),
+    dict(net="GND", pads=("C19.2",), vias=((53.2, 12.2),), tracks=((0.2, ((54.28, 12.2), (53.2, 12.2))),)),
 )
 PREROUTED = PREROUTED + DRIVE_LINES
 # The top layer between the MOSFET's drain pad and its source and gate pads is kept for ground:
@@ -1255,10 +1281,18 @@ BOOST_KEEP_TOP = ((57.5, 23.6, 58.1, 26.4),)
 # pin 8. On the pin's own line it stood 0.1 mm too near the line of pin 16 below (y 15.0) for a track
 # to pass: with the lands of that day the router took +3V3 past it on the top layer, 0.1 mm lower,
 # and stepped back up beside it (a jog of 0.14 mm in the audit).
+# 2026-12-24 (review finding F70): C18 lies 2 mm left of the pads, its supply land on pin 18's line and
+# its ground land on pin 17's, which runs on below it; both ground ends have a via. VDD's back pad TP24
+# moved with it, from below the capacitor row to 1.7 mm above a via between C18 and the pads.
 J5_UPPER = (
-    dict(net="EPD_VDD", pads=("J5.18",), tracks=((0.2, ((_J5, 14.0), (round(_J5 - 2.0, 2), 14.0))),)),
-    dict(net="GND", pads=("J5.17",), vias=((round(_J5 - 2.7, 2), 14.3),),
-         tracks=((0.2, ((_J5, 14.5), (round(_J5 - 2.5, 2), 14.5), (round(_J5 - 2.7, 2), 14.3))),)),
+    dict(net="EPD_VDD", pads=("J5.18", "C18.1", "TP24.1"), vias=((62.2, 13.9),), tracks=(
+        (0.2, ((_J5, 14.0), (62.3, 14.0), (62.2, 13.9), (62.1, 13.8), (60.92, 13.8))),
+        (0.2, ((62.2, 13.9), (62.2, 12.2)), "bottom"),
+    )),
+    dict(net="GND", pads=("J5.17", "C18.2"), vias=((62.1, 14.75), (58.35, 13.9)), tracks=(
+        (0.2, ((_J5, 14.5), (62.35, 14.5), (62.1, 14.75))),
+        (0.2, ((62.35, 14.5), (59.9, 14.5), (59.48, 14.08), (59.48, 13.8), (58.45, 13.8), (58.35, 13.9))),
+    )),
 )
 PREROUTED = PREROUTED + J5_UPPER
 # Five pads on the back that stood in the bottom layer's busiest stretch, between the USB
@@ -1302,17 +1336,18 @@ PREROUTED = PREROUTED + SCL_FEED
 # circuit); VDD's TP24 came on 2026-12-05 (below), VSH2's TP27 on 2026-12-09 on its line to J5
 # (VSH2_PAD). RST's pad stands on a via of its hand-drawn line (RST_PAD).
 _ROW = (round(DRIVE_CAP_Y + 1.8, 3), round(DRIVE_CAP_Y + 3.4, 3))     # 1.0 and 2.6 mm below the capacitors' signal pads
-DRIVE_PADS = {"TP17": ("EPD_VSH1", "C19", 53.6, _ROW[0]), "TP18": ("EPD_VGH", "C22", 55.2, _ROW[1]),
+DRIVE_PADS = {"TP17": ("EPD_VSH1", None, 53.6, _ROW[0]), "TP18": ("EPD_VGH", "C22", 55.2, _ROW[1]),
               "TP19": ("EPD_VSL", "C21", 56.8, _ROW[0]), "TP20": ("EPD_VGL", "C23", 58.4, _ROW[1]),
-              "TP21": ("EPD_VCOM", "C24", 60.0, _ROW[0]),
-              # the panel's 1.8 V, added 2026-12-05 (Norman): the row continued to the left
-              "TP24": ("EPD_VDD", "C18", 52.0, _ROW[1])}
+              "TP21": ("EPD_VCOM", "C24", 60.0, _ROW[0])}
+# (TP17 kept its place when C19 went to J5 on 2026-12-24. The panel's 1.8 V on TP24, added 2026-12-05
+# (Norman), stood at the row's left end until then: J5_UPPER.)
 PLACEMENT.update({"TP23": (*USB_PAD, 0), "TP25": (*QWIIC_PAD, 0)})
 PREROUTED = PREROUTED + tuple(
-    dict(net=name, pads=(f"{cap}.1", f"{ref}.1"), vias=((x, y),),
-         tracks=((0.2, ((x, round(DRIVE_CAP_Y + 0.775, 3)), (x, y))),))
+    dict(net=name, pads=(f"{cap}.1", f"{ref}.1") if cap else (f"{ref}.1",), vias=((x, y),),
+         tracks=((0.2, ((x, round(DRIVE_CAP_Y + 0.775, 3)), (x, y))),) if cap else ())
     for ref, (name, cap, x, y) in DRIVE_PADS.items())
 PLACEMENT.update({ref: (x, y, 0) for ref, (name, cap, x, y) in DRIVE_PADS.items()})
+PLACEMENT["TP24"] = (62.2, 12.2, 0)
 # VGL from TP20's via to D4 and C28, drawn by hand round the boost converter (2026-12-08, Norman; review,
 # open point 12): on the bottom layer down x 59.1 as before, to above the converter, left at y 20.6 above
 # C25 (0.4 mm from BUSY's run at y 20.0 and from C25's ground via), down x 48.8 outside L2 (0.2 mm from
@@ -1515,8 +1550,10 @@ UP_ARROW = (47.6, UP_ARROW[1], UP_ARROW[2], UP_ARROW[3])
 # left of the module, between its two mounting holes, where no copper is, so no via or pad can come
 # into them and they cost the router nothing. A column on BACK_MARK_X: the arrow towards the top
 # edge, "Up" below it, and the name below that on two lines, turned to read upwards from the back.
-BACK_MARK_X = 3.45            # middle of the antenna strip (x 0 to 6.9)
-BACK_MARK_Y = (7.3, 26.7)     # between the keep-outs of the mounting holes at y 3.5 and 30.5 (3.3 mm), 0.5 mm in
+# Since 2026-12-25 that strip is cut away (ANTENNA_NOTCH), and the same column stands on the back of the sensor
+# island, behind the SCD41: bare board there too, no copper, via, pad or other name in x 107.6 to 112.6, y 1.9 to 22.8.
+BACK_MARK_X = 109.0
+BACK_MARK_Y = (1.9, 22.8)
 BACK_ARROW_LEN = 2.6          # tip to tail
 BACK_UP_GAP = 0.4             # tail of the arrow to the top of "Up"
 BACK_NAME_GAP = 1.2           # "Up" to the start of the name
@@ -1561,7 +1598,7 @@ TP_LABELS = {
     # USB right of its pad, under the fuse, where the RST line and the fuse's pads leave no room for a
     # via anyway. (Left of the pad the name touched the RST line's via and lay over the protection part
     # U1; below it, it had a via of the USB data line in it. Both vias are drawn by hand.)
-    "TP23": ("USB", "below", (0.7, 0.0)), "TP24": ("VDD", "below"), "TP25": ("3VQ", "right"),
+    "TP23": ("USB", "below", (0.7, 0.0)), "TP24": ("VDD", "above"), "TP25": ("3VQ", "right"),
 }
 # their hand-placed labels from before go: every test pad is on the back now, so no label on the
 # component side names one (the 3V3 and 5V pads moved, and their old labels had stayed behind)
@@ -1729,6 +1766,8 @@ SILK_LABELS = tuple(lab for lab in SILK_LABELS if lab[0] not in ("QWIIC", "SGP41
                                           # last letter; further left it reaches the slot's edge
 # The island's earlier hand-drawn I2C stubs (SCD41, BMP581) are replaced by the lines above; the
 # microphone's own copper (R25 to pin 6, pin 4 to its via) stays.
+BOOT_PAD = (28.0, 4.2)      # TP36, clear of the word BOOT on the front, on BOOT's line between R7 and the button (2026-12-25)
+PG_PAD = (39.6, 14.2)       # TP38, off BUCK_EN's via at 39.6 / 16.4 (2026-12-25)
 PREROUTED = tuple(g for g in PREROUTED if not (
     g["net"].lstrip("/") in ("I2C_SDA", "I2C_SCL", "MIC_SD", "MIC_WS", "MIC_SCK", "SENS_EN")
     and not any(p.startswith(("U11.", "R25.")) for p in g["pads"])))
@@ -1841,17 +1880,24 @@ CORNER = (
                  (0.2, ((31.55, 20.4), (31.55, 22.3))))),
     # EN: from a via inside the module by pin 3, under the module and up on the top layer to the
     # reset switch, crossing the band (the router joins pin 3 to R6 beside it)
-    dict(net="EN", pads=("U4.3", "SW1.2", "U16.2"), vias=((_LOW[3], _LOW_VIA), (28.0, 12.8)),
+    dict(net="EN", pads=("U4.3", "TP33.1", "C48.1", "R6.2", "R53.1"), vias=((_LOW[3], _LOW_VIA), (28.0, 12.8)),
          tracks=((0.2, ((_LOW[3], _LOW_PAD), (_LOW[3], _LOW_VIA))),
+                 # from the pin through C48's land to the pull-up R6 (2026-12-24)
+                 (0.2, ((_LOW[3], _LOW_PAD), (_LOW[3], 27.06), (10.2, 27.19))),
+                 (0.2, ((10.2, 27.19), (10.6, 27.19), (11.53, 28.12), (11.53, 28.25))),
                  # The turn is 16.6 - 14.5 mm to the right of the pin row, off the router grid.
                  (0.2, ((_LOW[3], _LOW_VIA), (_LOW[3], 16.6), (round(_LOW[3] + 2.1, 2), 14.5), (26.3, 14.5), (28.0, 12.8)), "bottom"),
-                 # into the middle terminal from below since 2026-12-09 (REVIEW.md, finding 9; Norman):
-                 # the two outer ones are ground and join the pour
-                 (0.2, ((29.65, 5.6), (29.65, 4.1))),
-                 (0.2, ((28.0, 12.8), (28.0, 5.5), (29.4, 4.1), (35.6, 4.1), (36.0, 3.7), (36.0, 2.8))))),
+                 (0.2, ((28.0, 12.8), (28.0, 7.98))))),
+    # behind R53 (2026-12-24): the supervisor's output and the switch
+    # into the switch's middle terminal from below since 2026-12-09 (REVIEW.md, finding 9; Norman):
+    # the two outer ones are ground and join the pour
+    dict(net="RESET", pads=("R53.2", "SW1.2", "U16.2"),
+         tracks=((0.2, ((29.65, 5.6), (29.65, 4.1))),
+                 (0.2, ((28.0, 7.02), (28.0, 5.5), (29.4, 4.1), (35.6, 4.1), (36.0, 3.7), (36.0, 2.8))))),
     # BOOT from its pull-up R7 into the BOOT switch's middle terminal from below, as EN's (left to the
     # router, it climbed between the left ground terminal and the middle one and entered from the side)
-    dict(net="BOOT", pads=("R7.2", "SW2.2"), tracks=((0.2, ((24.3, 5.91), (26.29, 5.91), (28.0, 4.2), (28.0, 2.8))),)),
+    dict(net="BOOT", pads=("R7.2", "SW2.2", "TP36.1"), vias=(BOOT_PAD,),
+         tracks=((0.2, ((24.3, 5.91), (26.29, 5.91), BOOT_PAD, (28.0, 2.8))),)),
     # (Until 2026-12-09 the middle terminals were ground, SW1's with a via at 36.0 / 4.1, and EN and
     # BOOT ended in the left outer terminals, at 34.8 and 26.8.)
 )
@@ -1915,7 +1961,8 @@ assert sum(len(g["tracks"]) for g in PREROUTED if g["net"] == "VBUS") == 7
 # has a via of its own. (Agreed at x 8.1; there the LED's courtyard lay 0.14 mm into the mounting
 # hole H1's and 0.18 mm into the antenna keep-out, x 6.9. At 8.3 it clears both.)
 PLACEMENT["D1"] = (8.3, 5.6, 270)
-PLACEMENT["R22"] = (11.0, 6.6, 0)
+# Since 2026-12-25 R22 stands at U15 (INPUT_SENSE, below) and C49, IO2's ADC capacitor, in its place here.
+PLACEMENT["C49"] = (10.975, 6.6, 0)
 LED_CORNER = (
     dict(net="+3V3", pads=("D1.6", "D1.5", "D1.4"), vias=((9.7, 5.7),), tracks=(
         (0.2, ((7.6, 6.3), (9.0, 6.3))),
@@ -1926,12 +1973,12 @@ LED_CORNER = (
     dict(net="Net-(D1-RK)", pads=("D1.2", "R9.2"), tracks=((0.2, ((8.3, 4.6), (8.7, 4.2), (17.3, 4.2), (17.9, 4.8))),)),
     dict(net="Net-(D1-GK)", pads=("D1.3", "R10.2"), tracks=(
         (0.2, ((7.6, 4.9), (7.6, 4.1), (8.1, 3.6), (18.7, 3.6), (19.2, 4.1), (19.2, 4.9))),)),
-    dict(net="BOARD_ID", pads=("R22.1", "U4.27"), tracks=(
+    dict(net="BOARD_ID", pads=("C49.1", "U4.27"), tracks=(
         (0.2, ((10.5, 6.6), (10.5, 6.9), (10.3, 7.1), (9.4, 7.1), (9.1, 7.4), (9.1, 8.2))),)),
-    # R22's ground pad: 0.2 mm to its via and out of the pour (GROUND_OFF_POUR), as the 0.2 mm board ID
+    # C49's ground pad (R22's until 2026-12-25): 0.2 mm to its via and out of the pour (GROUND_OFF_POUR), as the 0.2 mm board ID
     # line on its other pad (2026-12-09, Norman: pad balance; with 0.4 mm and two spokes it took 0.60 mm
     # of copper against 0.28).
-    dict(net="GND", pads=("R22.2",), vias=((12.3, 6.6),), tracks=((0.2, ((11.5, 6.6), (12.3, 6.6))),)),
+    dict(net="GND", pads=("C49.2",), vias=((12.3, 6.6),), tracks=((0.2, ((11.45, 6.6), (12.3, 6.6))),)),
 )
 PREROUTED = PREROUTED + BUNDLE + QWIIC_LINES + EPD_DATA + CORNER + LED_CORNER
 # The Qwiic regulator's ground, drawn by hand (2026-12-07, Norman's review: "Where does this vertical
@@ -2019,10 +2066,10 @@ PREROUTED = tuple(g for g in PREROUTED if g["net"] not in ("SENS_EN", "EPD_RST",
     dict(_rst, pads=("U4.10", "R8.2") + _rst["pads"][2:], vias=((_LOW[10], _LOW_VIA),) + _rst["vias"][1:], tracks=(
         (0.2, ((_LOW[10], _LOW_VIA), (_LOW[10], _LOW_PAD), (_LOW[10], 28.19))),
         (0.2, ((_LOW[10], _LOW_VIA), (23.82, 19.7)) + _rst["tracks"][1][1][2:], "bottom")) + _rst["tracks"][2:]),
-    dict(_sen, pads=("U4.11", "R21.1"), vias=((_LOW[11], 27.1),) + _sen["vias"][1:], tracks=(
+    dict(_sen, pads=("U4.11", "R21.1", "TP37.1"), vias=((_LOW[11], 27.1),) + _sen["vias"][1:], tracks=(
         (0.2, ((_LOW[11], _LOW_PAD), (_LOW[11], 27.95))),
         (0.2, ((_LOW[11], 27.1), (_LOW[11], 28.4), (21.09, 29.0)) + _sen["tracks"][1][1][3:], "bottom"))),
-    dict(_cc, vias=tuple(_CC_BRANCH if v == (20.22, 27.0) else v for v in _cc["vias"]), tracks=tuple(
+    dict(_cc, pads=_cc["pads"] + ("TP35.1",), vias=tuple(_CC_BRANCH if v == (20.22, 27.0) else v for v in _cc["vias"]), tracks=tuple(
         {((20.22, 25.4), (20.22, 27.0)): (0.2, ((24.05, 25.4), _CC_BRANCH), "bottom"),
          ((20.22, 27.0), (20.22, 27.95)): (0.2, (_CC_BRANCH, (24.05, 27.95)))}.get(t[1], t) for t in _cc["tracks"])),
     dict(net="GND", pads=("R21.2", "C32.2"), vias=(_SWAP_GND,), tracks=(
@@ -2103,7 +2150,8 @@ PATCH_VIA_PAD = 0.5           # from the via's edge to any pad, as for the stitc
 # MIC_FEEDS, their bridge rows and the legs to the microphone; the tidy-up keeps them), and the open
 # connections run from the two pins to the hops.
 ROUTE_SKIP = ()          # (2026-12-07: the clocks have their way, BUNDLE)
-ROUTE_SEED = 1  # C45/C47 parallel to edge. Full routes 1 and 4 pass, 6 puts a via on TP8 silk.
+ROUTE_SEED = 4  # 2026-12-25, with TP34 to TP38: full routes 2 and 4 pass, 1 draws a second ground link beside U11 (audit: a net crossing itself).
+# Previous seed 1: C45/C47 parallel to edge. Full routes 1 and 4 passed, 6 put a via on TP8 silk.
 # Previous seed 6, 2026-12-14, C17 in the panel supply's feed (C17_FEED, Norman, after a to-scale picture): every seed of 1-36 routes the board (the router counts one open on each, KiCad none on the eight it was given, 5, 6, 9, 11, 17, 18, 32 and 1, and the audit passes); 6 has the fewest vias (235) and, of those, the shortest track (2480.9 mm), as 5 and 18. Before that, ROUTE_SEED = 18  # 2026-12-13 (evening), the USB input like Espressif's DevKit: of seeds 1-36 the eight KiCad counted had nothing open; 18 has the fewest vias (237). Before: 2026-12-13, C36 and R31 (the damped capacitor on +5V; PLUS5_DAMP). Every seed of 1-36 routes the board (KiCad counted nothing open on the eight it was given of 1-12, and the audit passes). Seed 10, the seed until then, now takes +3V3 from C17 to the panel's supply pin J5.15 over 49.4 mm and four vias like 31 others; 2, 4, 14 and 21 take it and EPD_VDD on the top layer alone, as the board before did (17.7 and 15.9 mm, no via; EPD_VGH 16.0 mm, two vias), and 14 has the fewest vias of the four (240 routed), the least track (2493.7 mm) and no pour pocket in the router's own estimate. Before that, ROUTE_SEED = 10  # 2026-12-12, the chip parts' solder mask opening 0.05 mm round each land (CHIP_MASK), which keeps the router's vias 0.14 mm from those lands instead of 0.09; seeds 1-12: every board routes completely and has the same tidiness in the audit (30 pad entries off a centre line, the six accepted corners, the one jog on USB_DN); 11 of them take +3V3 from C17 to the panel's supply pin J5.15 over 49.4 mm and four vias and EPD_VDD from C18 to J5.18 through two vias, as the boards before 2026-12-12 did; 10 takes both on the top layer alone (17.7 mm and 15.9 mm, no via), as seed 12 did on the board without the margin, has the shortest EPD_VGH (16.0 mm, two vias) and the fewest vias (255 routed). Before that, ROUTE_SEED = 12  # 2026-12-09, test pads TP27 (VSH2, on a via of its line from C20, now drawn by hand) and TP28 (RADAR_5V, on a via of its run into C35), Norman, after a to-scale picture; seeds 1-12: on all eight boards KiCad counted (2, 3, 4, 5, 8, 9, 10, 11) nothing is open and the audit passes; the run kept 10 (fewest vias, 256, 2451.6 mm), whose +3V3 step lies at 61.6 / 15.0 again; 12 (258 vias, 2455.0 mm of track) has only the accepted corners and steps, and feeds C13's supply land with two 0.4 mm tracks (0.80 against 0.40 mm on its ground land, under the audit's factor of 2.5). Before that, ROUTE_SEED = 12: 2026-12-09, C31 along the top edge (Norman, after a to-scale picture), seeds 1-12: on all eight boards KiCad counted (1, 4, 6, 8, 9, 10, 11, 12) nothing is open and the audit passes; the run kept 9 (fewest vias, 250), whose +3V3 step lies at 61.6 / 15.0 instead of the accepted one at 57.8 / 21.6; 12, the board of the picture (256 vias, 2454.9 mm of track), has only the accepted corners and steps. Before that, ROUTE_SEED = 12: 2026-12-09, minor points (Norman, after a to-scale picture: R29 and R30, 33 ohm, in the microphone's SCK and WS; EN and BOOT into the buttons' middle terminals, their outer ones on the pour, pour_ground; C10 0.1 mm lower; U12's ground ring at 45 degrees; J5's ground pin by hand), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 6, 8, 9) nothing is open and the audit passes; the run kept 9 (fewest vias, 251), but its tidy-up leaves a right angle in +3V3_SENS at 117.6 / 3.7 and a step of +3V3 at 61.6 / 15.0; 12, the board of the picture (from a single run: nothing open, the audit passes; 256 vias, 2463.6 mm of track), has only the BMP581's six corners and the two steps that are accepted (docs/hardware/layout.md). Before that, ROUTE_SEED = 12: 2026-12-09, sensor rail off by default (Norman, after a to-scale picture: SENS_EN on IO10, pin 11, with R21 as its pull-down below the pin; EPD_RST on IO8, pin 10, with R8; C32 two pins east), seeds 1-12: on all eight boards KiCad counted (1, 2, 5, 6, 7, 8, 9, 12) nothing is open and the audit passes; 12 is the one the run kept (254 vias, 2433.9 mm of track). Before that, the radar (2026-12-09: J6, U13, the board 24 mm longer, RADAR_EN by hand) kept seed 4 of seeds 1-12, not written here. Before that, ROUTE_SEED = 2: 2026-12-09, pad balance of R22, C14 and R25 (Norman, after a to-scale picture: R22's ground 0.2 mm and out of the pour, the BMP581's ground past C14 and into C13 from the right, the microphone's ground feed through R25 drawn at 0.2 mm), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 8, 10, 11) nothing is open and the audit passes; 2 is the one the run kept (222 vias, 2091.1 mm of track). Before that, ROUTE_SEED = 2: 2026-12-08, pad balance as a rule (balance_ground_lands, Norman: the audit's criterion), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 6, 8, 10, 12) nothing is open and the audit passes; 2 is the one the run kept (222 vias, 2089.6 mm of track), its tracks and vias those of the run before; the rule takes D3's ground land out of the pour (on 1, 4 and 12 also C19's, on 4 C17's). Before that, ROUTE_SEED = 2: 2026-12-08, the boost converter's ground (Norman: D3 flat with its ground straight up into R18's via, R18 at x 60.0, VGL round the converter, D3, D4 and C28 at y 28.8), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 7, 9, 10) nothing is open and the audit passes; 2 is the one the run kept (222 vias, 2089.6 mm of track). The router's own count says 4 open on every seed (+3V3_SENS in the island), as in every run since the C2 round. Before that, ROUTE_SEED = 2: 2026-12-08, pad balance (Norman: the ground lands of C7, C18, C20 to C24, C32, R15 and R23 out of the pour; the +3V3 trunk past R8 and R6, wide tracks kept the mask margin plus 0.09 mm off a thin land; VBUS under R24; the Qwiic supply 0.2 mm past R16; C33 at 0.2 mm in the feed's group), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 5, 7, 9, 10, 11) nothing is open and the audit passes; 2 is the one the run kept (221 vias, 2088.8 mm of track). Before that, ROUTE_SEED = 2: 2026-12-08, U2's mask 0.05 mm a side (the third independent review's B1, Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 5, 7, 8, 9, 10) nothing is open and the audit passes; 2 is the one the run kept (221 vias, 2085.2 mm of track), its copper the same as the run before's. Before that, 2026-12-08, C33 at U1's supply pin and VBUS's via at 30.1 / 19.0 (Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 8, 10, 12) nothing is open and the audit passes; 2 is the one the run kept (221 vias, 2085.2 mm of track). Before that, ROUTE_SEED = 6: 2026-12-08, CC sensing (R26, R27 and C32 on IO1, SENS_EN on IO8, R5 gone; Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 6, 7, 8, 12) nothing is open and the audit passes; 6 is the one the run kept (222 vias, 2091.7 mm of track). Every seed has 0.4 mm of +3V3 in the display bundle: the router's way into a via at 41.4 / 17.2, west of the first display line, since R5's 3.3 V land is gone. Before that, ROUTE_SEED = 4: 2026-12-08, R23 71.5 k (Norman's power budget of 1.0 A), seeds 1-12: on all eight boards KiCad counted (1, 3, 4, 6, 7, 9, 10, 12) nothing is open and the audit passes; 4 is the one the run kept (214 vias, 2071.6 mm of track), with the copper of the run before. Before that, ROUTE_SEED = 4: 2026-12-08, the 0.4 mm feed to U3 (SWITCH_OUT_TRACKS, Norman), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 5, 7, 9, 10) nothing is open and the audit passes; 4 is the one the run kept (214 vias, 2071.6 mm of track). Before that, ROUTE_SEED = 4: 2026-12-08, U1's supply pin on +5V (review C2) and R23 80.6 k (power budget), seeds 1-12: on all eight boards KiCad counted (1, 3, 4, 6, 7, 9, 10, 12) nothing is open and the audit passes; 4 is the one the run kept (215 vias, 2071.2 mm of track). Before that, ROUTE_SEED = 4: 2026-12-08, second pre-order check, closing run after the review's B findings (silkscreen 0.15 mm off the pads, the test pads' rings wider, FH1 and FH2 without screws, C7 turned, the necks, the capacitor swaps), seeds 1-12: on all eight boards KiCad counted (1, 3, 4, 5, 6, 7, 9, 10) nothing is open and the audit passes; 4 is the one the run kept (215 vias, 2070.5 mm of track, 53.2 mm2 of pour left unconnected, as on 7). Before that, ROUTE_SEED = 7: 2026-12-08, second pre-order check, after the review's B findings (U2, L1 and Q1 on their makers' lands; small two-terminal parts' ground and resistor supply lands at 0.2 mm, B19), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 6, 7, 9, 10) nothing is open and the audit passes; 7 is the one the run kept (217 vias, 2070.0 mm of track). Before that, ROUTE_SEED = 4: 2026-12-08, second pre-order check (router vias kept 0.09 mm plus the land's mask margin from every land, MASK_TO_COPPER in route_board.py; SW1.2's via at y 4.1; SCD41, TPS25200, SGP41 and ICS-43434 apertures), seeds 1-12: on the eight boards KiCad counted (1, 3, 4, 7, 9, 10, 11, 12) nothing is open on 3, 4 and 9 and the audit passes on all three; 4 is the one the run kept again (215 vias against 216 on 3 and 218 on 9; 38.6 mm2 of pour left unconnected, as on 3, against 62.8 on 9). Before that, ROUTE_SEED = 4: 2026-12-07, second pre-order check, closing run (U8 INT to ground, SCL past U8 at y 23.6, U7's SDA via moved, U7/U10 mask margins, SCD41 lands as Sensirion's), seeds 1-12: on the eight boards KiCad counted (1, 3, 4, 7, 9, 10, 11, 12) nothing is open on 3, 4 and 9 and the audit passes on all three; 4 is the one the run kept (215 vias, 38.6 mm2 of pour left unconnected against 62.8 and 62.4). Before that, ROUTE_SEED = 1: 2026-12-07, night (the hand-drawn fixes from Norman's review: the protection switch's tracks on its pins' centre lines, D3 0.3 mm down with +5V drawn straight past it, EPD_DC straight, SCL's turn, the tongue's turns set and its supply drawn by hand, +5V one width on the bottom), seeds 1-12: on all eight boards KiCad counted (1, 2, 5, 6, 7, 8, 11, 12) nothing is open and the audit passes; 1 is the one the run kept (215 vias). Before that, ROUTE_SEED = 3: 2026-12-07, evening (the router's tidy-up rules from Norman's review: no copper over a pad of its own net off its centre lines, steps of up to 1 mm between parallel runs, thin necks, entries into off-grid pads, loops): seed 3 passed the board check and the audit (217 vias). Before that, 2026-12-07, late (test pads in the centre, sensor names, VBUS straightened), seeds 1-12: on all eight boards KiCad counted (1, 2, 3, 4, 7, 8, 11, 12) nothing is open; the audit passes on 3 and 7 and fails on the others with a loop of +3V3_SENS by R14 (a via with two short stubs); 3 is the one the run kept (216 vias). Before that, ROUTE_SEED = 4: 2026-12-07, night, closing run (the two clocks left out at the module, ROUTE_SKIP; C30 redrawn), seeds 1-12: on all eight boards KiCad counted (1 to 7, 11) exactly the two left-out connections are open; 4 is the one the run kept (239 vias). Before that, the closing run of 2026-12-06 (protection switch U10 in place of the series resistor and the fuse; single vias at its output and at the buck converter's grounds), seeds 1-12: on four of the eight boards it was given (4, 7, 8, 10) KiCad counts no open connection and the audit passes; on the other four one connection is open; 4 is the one the run kept, and it passes the whole rule check (the run itself counts open connections only). Earlier that day, with doubled vias: four of eight as well (1, 4, 7, 12), seed 7; with R23 upright and 0.4 mm lower (its pad then touched U10's pin-1 mark) all eight were clean. (2026-12-05, before the switch: nine of twelve, seed 6.)
 
 
@@ -2222,6 +2270,10 @@ SENSOR_BUS_FEEDS = (dict(net="+3V3_SENS", tracks=((0.4, (
 # 0.12 capacitive against 0.43 and 0.37 with both on the bottom 0.2 mm apart (TX moved down to y 1.8
 # instead: 0.26 and 0.20); over the whole pair, which also runs side by side for 21 mm at the module
 # and 5 mm under the LD2412, the coupling falls to about 45 % (REVIEW-2026-12-10.md, "After the review").
+# Since 2026-12-24 each line passes a 330 ohm resistor above its pin (R51 in RX, R52 in TX; review
+# finding F76): from the pin up on the top layer through the resistor to a via beside its outer land, and
+# on the bottom layer down between the pins into the lane as before, 5 mm more on each. The two stand
+# in the row of R9 to R11, clear of BOOT's via at 23.5 / 5.2.
 # IO3, the LD2412's enable line, keeps the Qwiic enable line's way to R15, now straight past where
 # the Qwiic regulator stood; the router takes it on from R15 to the switch.
 _UPPER[16] = ("RADAR_RX",) + _UPPER[16][1:]
@@ -2229,15 +2281,23 @@ RADAR_RX_VIA = (40.6, 4.1)      # RX onto the top layer for the edge run (2026-1
 _UPPER[17] = ("RADAR_TX",) + _UPPER[17][1:]
 _UPPER[26] = ("RADAR_EN",) + _UPPER[26][1:]
 RADAR_LINES = (
-    dict(net="RADAR_RX", pads=("U4.16", "J6.2", "J6.11", "TP25.1"), vias=((_UP[16], _UP_VIA), RADAR_RX_VIA), tracks=tuple(_upper(
-        16, ((40.0, 4.7), RADAR_RX_VIA),
+    dict(net="RADAR_RX_MCU", pads=("U4.16", "R51.1"), tracks=(
+        (0.2, ((_UP[16], _UP_PAD), (_UP[16], 7.13), (22.6, 6.7), (22.6, 6.28))),)),
+    dict(net="RADAR_TX_MCU", pads=("U4.17", "R52.1"), tracks=(
+        (0.2, ((_UP[17], _UP_PAD), (_UP[17], 7.56), (20.9, 6.7), (20.9, 6.28))),)),
+    dict(net="RADAR_RX", pads=("R51.2", "J6.2", "J6.11", "TP25.1"), vias=((21.85, 5.0), RADAR_RX_VIA), tracks=(
+        (0.2, ((22.6, 5.32), (22.17, 5.32), (21.85, 5.0))),
+        (0.2, ((21.85, 5.0), (_UP[16], 6.18), (_UP[16], 9.3), (23.43, 9.7), (26.2, 9.7), (31.2, 4.7), (40.0, 4.7),
+               RADAR_RX_VIA), "bottom"),
         (0.2, (RADAR_RX_VIA, (40.6, 1.4), (41.0, 1.0), (86.33, 1.0), (86.73, 1.4), (86.73, 3.9))),
         (0.2, ((86.73, 3.9), (86.73, 5.1), (87.13, 5.5), (93.7, 5.5), (94.1, 5.9), (94.1, 10.76), (94.5, 11.16),
-               (96.46, 11.16)), "bottom")))),
+               (96.46, 11.16)), "bottom"))),
 
-    dict(net="RADAR_TX", pads=("U4.17", "J6.1", "J6.10", "TP16.1"), vias=((_UP[17], _UP_VIA),), tracks=tuple(_upper(
-        17, ((41.2, 5.1), (44.9, 1.4), (83.79, 1.4), (84.19, 1.8), (84.19, 3.9), (84.19, 5.5), (84.59, 5.9),
-             (92.1, 5.9), (92.5, 6.3), (92.5, 13.3), (92.9, 13.7), (96.46, 13.7))))),
+    dict(net="RADAR_TX", pads=("R52.2", "J6.1", "J6.10", "TP16.1"), vias=((20.9, 4.55),), tracks=(
+        (0.2, ((20.9, 5.32), (20.9, 4.55))),
+        (0.2, ((20.9, 4.55), (20.9, 8.9), (22.3, 10.3), (26.2, 10.3), (31.4, 5.1), (41.2, 5.1),
+             (44.9, 1.4), (83.79, 1.4), (84.19, 1.8), (84.19, 3.9), (84.19, 5.5), (84.59, 5.9),
+             (92.1, 5.9), (92.5, 6.3), (92.5, 13.3), (92.9, 13.7), (96.46, 13.7)), "bottom"))),
     # RADAR_EN by hand (Norman, 2026-12-09: the router's way was 100 mm with 6 vias): up at x 38.9,
     # right at y 6.6 above the display lines and between the display's capacitor rows,
     # down at x 71.6, over to U13 on the bottom layer as the router had it; its pull-down R15 beside
@@ -2252,6 +2312,8 @@ RADAR_LINES = (
     dict(net="GND", pads=("R15.2", "R28.2"), vias=((76.2, 27.9),), tracks=(
         (0.2, ((76.93, 27.9), (76.2, 27.9), (75.9, 28.2), (75.9, 28.99))),)),
 )
+PLACEMENT["R53"] = (28.0, 7.5, 90)        # in EN's way to U16 and SW1, the module's side down (2026-12-24)
+PLACEMENT.update({"R51": (22.6, 5.8, 90), "R52": (20.9, 5.8, 90)})     # the pins' lands down, towards the module
 PLACEMENT["R15"] = (75.9, 29.5, 90)       # RADAR_EN's pull-down beside U13: enable pad down, ground pad up,
                                           # 0.33 mm from the via at (76.8, 28.7)
 # the three radar lines' test pads (2026-12-10): TX's and RX's on their drops (above), RADAR_EN's on
@@ -2275,7 +2337,22 @@ TP_LABELS.update({"TP27": ("SH2", "right"), "TP28": ("R5V", "above")})
 PLACEMENT.update({"TP29": (60.7, 25.34, 0), "TP30": (60.9, 22.807886, 0)})
 BACK_SIDE = BACK_SIDE | {"TP29", "TP30"}
 TP_LABELS.update({"TP29": ("SNS", "left"), "TP30": ("GND", "right")})
-TP_LABELS.update({"TP31": ("3VF", "right")})      # the display converter's 3.3 V behind the fuse F1 (2026-12-19)
+# 5 V behind the USB breaker and the module's reset line, each on its own line's bottom track (2026-12-24, F32).
+PLACEMENT.update({"TP32": (42.7, 19.5, 0), "TP33": (24.0, 14.5, 0)})
+BACK_SIDE = BACK_SIDE | {"TP32", "TP33"}
+TP_LABELS.update({"TP32": ("5V", "left"), "TP33": ("EN", "above")})
+# For bring-up from the back alone (2026-12-25, Norman): the board's current, the USB source's advertisement and the sensor supply's
+# enable on their lines' bottom tracks, BOOT on a new via in its line (it ran on top alone), the converter's enable
+# at the end of a 2.2 mm branch, because its line has no room for a name. CUR stands 1.7 mm
+# from any other track, via or pad on the back, so that a probe or the wire of the cut-off test meets nothing else. No part
+# moves; the router redraws a short piece of SENS_EN near 66 / 27. Ground stitching vias keep 1 mm from a test pad (stitch_avoid), so one or the other goes.
+PLACEMENT.update({"TP34": (36.0, 10.8, 0), "TP35": (25.3, 25.4, 0), "TP36": (*BOOT_PAD, 0), "TP37": (58.7, 28.6, 0),
+                  "TP38": (*PG_PAD, 0)})
+BACK_SIDE = BACK_SIDE | {"TP34", "TP35", "TP36", "TP37", "TP38"}
+TP_LABELS.update({"TP34": ("CUR", "above"), "TP35": ("CC", "right"), "TP36": ("BOOT", "right"), "TP37": ("SEN", "below"),
+                  "TP38": ("PG", "right")})
+TP_LABELS.update({"TP31": ("3VF", "below", (0.9, 0.0))})      # the display converter's 3.3 V behind the fuse F1 (2026-12-19;
+                                                 # right of the pad stands C25's second ground via, 2026-12-24)
 
 # The LD2412's switch U13 (TPS25200) with its limit resistor R28 and input capacitor C34: U10's group
 # moved by (35.1, 6.0), every track as there (SWITCH), below the LD2410S's body and left of the
@@ -2440,10 +2517,26 @@ PREROUTED = PREROUTED + J5_GND
 # from the pins (independent review of 2026-12-14, docs/hardware/rev-2.0-review-2026-12-14.md, N2).
 # Drawn on the path seed 10 found on 2026-12-13: down from C17's land, on a 45 degree line past TP24,
 # along y 13.3 and into J5.16, with J5.15 on a branch below.
-C17_FEED = (dict(net="+3V3", pads=("C17.1", "J5.16", "J5.15"), tracks=(
-    (0.2, ((50.4, 7.32), (50.4, 9.3), (54.4, 13.3), (57.3, 13.3), (59.0, 15.0), (63.6, 15.0))),
-    (0.2, ((62.4, 15.0), (62.9, 15.5), (63.6, 15.5))),
-)),)
+# 2026-12-24: with C17 to C19 beside J5 (review finding F70) the line starts at the end of its 0.6 mm trunk,
+# runs left of the three parts and below C17, and is 0.3 mm wide up to the pins: it also carries the
+# display converter's current to the via at 60.4 / 15.4. C17 hangs on it, 6 mm before the pins.
+# The trunk itself, from C2, is drawn too, where the router had it.
+C17_FEED = (dict(net="+3V3", pads=("C2.1", "C17.1", "J5.16", "J5.15", "F1.1", "TP2.1"),
+                 vias=((60.4, 15.4), (60.0, 20.9)), tracks=(
+    (0.6, ((35.26, 9.0), (38.7, 9.0), (40.4, 7.3), (50.4, 7.3))),
+    (0.3, ((50.4, 7.3), (50.4, 8.5), (51.2, 9.3), (51.2, 13.05), (52.7, 14.55), (58.6, 14.55), (59.45, 15.4),
+           (60.4, 15.4), (62.3, 15.4))),
+    (0.2, ((62.3, 15.4), (62.4, 15.5), (63.6, 15.5))),
+    (0.2, ((62.3, 15.4), (62.7, 15.0), (63.6, 15.0))),
+    (0.3, ((57.22, 14.55), (57.22, 13.8))),
+    # the drop to the display fuse F1 (BOOST has the reasons), its via on the line itself
+    (0.4, ((60.4, 15.4), (60.4, 20.5), (60.0, 20.9)), "bottom"),
+    (0.4, ((60.0, 20.9), (59.4, 21.5), (58.8, 21.5))),
+    # TP2 beside the drop, 0.6 mm right of it (2026-12-19, after the independent check of the fuse's commit:
+    # on the via at 60.0 / 20.9 it stood 1.04 mm from TP27 and 1.11 mm from TP30, where a probe bridges two
+    # pads). Here its nearest pad is TP27, 2.6 mm away, and VGH's line at x 59.7 is 0.7 mm from its edge.
+    (0.4, ((60.4, 17.0), (61.0, 17.0)), "bottom"),
+)), dict(net="GND", pads=("C17.2",), vias=((54.75, 13.8),), tracks=((0.3, ((55.78, 13.8), (54.75, 13.8))),)))
 PREROUTED = PREROUTED + C17_FEED
 
 # Lands by their makers' drawings (2026-12-11, Norman, after a report of every deviation and two to-scale
@@ -2484,19 +2577,26 @@ PREROUTED = PREROUTED + C17_FEED
 #   C width 0.5 +-0.05, D over all 1.4 +-0.05): the nominal values, 0.45 x 0.50, gap 0.50, 1.40 over
 #   all, centres 0.95 mm apart; KiCad's 0.54 x 0.64, gap 0.48, 1.56 over all.
 LANDS = {
-    # RESI PTFR p.3, nominal 1.60 overall by 0.60, 0.50 gap.
-    **{code: (0.51, 0.525, 0.55, 0.60) for code in ("C478872", "C2693064")},
     "C1525": (0.48, 0.465, 0.53, 0.55), "C52923": (0.48, 0.48, 0.54, 0.60),                   # Samsung 1005: +-0.05, +-0.10
-    # C34, C37 (100 nF 25 V) and C39 (10 nF) since 2026-12-13: Samsung's CL05 with thickness code 5, as
-    # C1525, so the +-0.05 row (2026-12-13; the two numbers' own sheets not read)
-    "C155422": (0.48, 0.465, 0.53, 0.55), "C318576": (0.48, 0.465, 0.53, 0.55),
+    # C34, C37 (100 nF 50 V) and C39, C43 (10 nF 50 V) since 2026-12-24: Samsung's product pages give both
+    # 1.00 x 0.50 x 0.50 mm, each +-0.05, as C1525 and as the 25 V parts before them
+    "C307331": (0.48, 0.465, 0.53, 0.55), "C15195": (0.48, 0.465, 0.53, 0.55),
+    # C50 (2026-12-25), Fenghua 0402B102K500NT, size code CA, 1.00 x 0.50 mm, each +-0.05. Its general MLCC
+    # specification, "Recommended reflow pad size": gap A 0.30-0.50, land length B 0.35-0.45, width C 0.40-0.60.
+    # 0.45 x 0.55, gap 0.50, 1.40 over all: inside all three, and 0.20 mm of land beyond the part like the board's
+    # other 0402 parts (Norman, the same day, "this should be fixable"). The middle of the ranges, 0.40 x 0.50 with
+    # gap 0.40, left 0.10 mm; JLCPCB's assembly terms (2.1) want no "high density" lands (IPC-7351B).
+    "C1523": (0.48, 0.475, 0.45, 0.55),
     "C15849": (0.775, 0.72, 0.76, 0.85), "C913904": (0.775, 0.72, 0.76, 0.85),                # 1608 +-0.10
     "C96446": (0.775, 0.755, 0.79, 1.00),                                                     # 1608 +-0.20 (C3)
     "C377773": (0.95, 0.905, 0.95, 1.35),  # Samsung 2012 +-0.15 like C98192
     "C45783": (0.95, 0.905, 0.95, 1.35), "C1779": (0.95, 0.905, 0.95, 1.35), "C98192": (0.95, 0.905, 0.95, 1.35),   # 2012 +-0.15
+    # C42, C46, C45, C47 (2026-12-24): TDK's C2012 for reflow, gap 0.9-1.2, land 0.7-0.9 long and 0.9-1.2 wide
+    # (TDK "MLCC US Catalog", recommended soldering land pattern; no other value for the soft termination)
+    "C49296963": (0.95, 0.93, 0.88, 1.20),
     "C82046": (1.65, 1.635, 0.91, 1.22),                                                      # onsemi MBR0530T1G
     # Yageo RT0402 (mounting table 1).
-    **{code: (0.51, 0.50, 0.50, 0.60) for code in ("C852585", "C852538", "C728557", "C190095")},
+    **{code: (0.51, 0.50, 0.50, 0.60) for code in ("C852585", "C852538", "C728557", "C190095", "C852748", "C852502")},
     "C105578": (0.825, 0.85, 0.90, 0.80),    # Yageo RC0603, mounting table 1
     "C2078808": (0.9125, 0.975, 0.95, 1.45),  # Vishay 20043 p.9, CRCW0805-HP e3
     "C313850": (0.9125, 0.975, 0.95, 1.45),  # Vishay 20043 p.9, CRCW0805-HP e3 reflow
@@ -2521,18 +2621,16 @@ UNI_ROYAL_0402 = (0.51, 0.475, 0.45, 0.50)
 # 0.14 mm from the land (MASK_TO_COPPER in route_board.py reads the margin from the pad). The paste
 # stays the land's size.
 CHIP_MASK = 0.05
-# Not the land that lies inside a wider track of its own net: C6's supply land, 0.53 mm wide, on the end of
-# the 0.6 mm +3V3 trunk, which covers three quarters of both its sides and its whole lower edge. There is
-# no copper edge there for a margin to keep the mask off: the opening itself forms the land, and 0.05 mm
-# round it would bare a quarter more than Samsung's land (0.074 mm2 on 0.29; a tenth on C6's other land,
-# as on the board's other lands, whose openings bare only the first 0.05 mm of the tracks into them). It
-# keeps the land's size, as before. audit_pcb.py lists such a land under "Pad balance" (copper exposed
-# beyond the land) if routing ever puts another one inside a wider track.
+# A land that lies inside a wider track of its own net would need the exception below: the opening itself
+# then forms the land. C6's supply land was one until 2026-12-24, on the end of the 0.6 mm +3V3 trunk;
+# since then a 0.4 mm track runs through it, narrower than the land, and it takes the margin as every
+# other. audit_pcb.py lists such a land under "Pad balance" (copper exposed beyond the land) if routing
+# ever puts another one inside a wider track.
 # U3's ground land (ROW_LANDS below) lies in the ground pour on every side, joined solidly: all of the 0.05 mm
 # round it is ground copper, and an opening that much larger would bare a quarter more than TI's land (0.17 mm2
 # on 0.66). TI's drawing has this case too, "solder mask defined": the opening is the land's size, with metal
 # under the mask round it. It keeps the land's size. U1's ground land lies in the pour in the same way.
-MASK_DEFINED = {"C6.1", "U3.2", "U1.3"}
+MASK_DEFINED = {"U3.2", "U1.3"}
 # The same 0.05 mm on three parts with KiCad's footprints whose terminals lie flat under them (2026-12-12,
 # Norman: "Yes, check them"): their makers give lands and no mask opening, and at the land's own size a mask
 # printed a little off lies on one edge of every land, where a part without leads can stand on it
@@ -2577,7 +2675,8 @@ LAND_FOOTPRINTS = {"Capacitor_SMD:C_0402_1005Metric", "Capacitor_SMD:C_0603_1608
 # since 2026-12-14 its sister SGM2210-3.3 (the same land pattern, rev. B.2, October 2025, p. 13):
 # its data sheet's "Recommended land pattern" (rev. B, May 2024, package outline SOT-23-5) has 0.69 x 0.99
 # lands, rows 2.59 mm apart, square corners (KiCad's quarter kept); the mask as before. U1 is TI's
-# TPD2E2U06 in SC70-3 (DCK0003A, "Example board layout" in SLLSEG9C): 0.95 x 0.40 with R0.05, rows 2.2 mm
+# TPD2E2U06 in SC70-3 (DCK0003A, "Example board layout" in SLLSEG9C; the automotive version there since
+# 2026-12-24 has the same drawing 4220745/F in SLLSEJ9E): 0.95 x 0.40 with R0.05, rows 2.2 mm
 # apart, pins 1 and 2 1.3 mm apart, mask NSMD 0.07 at most (0.05 here, CHIP_MASK); KiCad's SOT-323 has 0.925
 # x 0.45, rows 1.775 apart. Their ground lands lie in the pour (MASK_DEFINED).
 ROW_LANDS = {"U3": (1.1375, 1.295, 0.99, 0.69, None, 0.05), "U1": (0.8875, 1.10, 0.95, 0.40, 0.05, CHIP_MASK)}
@@ -2648,16 +2747,16 @@ for _ref, _was, _now in (("R1", (31.8, 24.5), (31.8, 24.535)), ("R2", (34.8, 22.
                          ("R9", (17.95, 5.4), (17.95, 5.375)), ("R10", (19.22, 5.4), (19.22, 5.375)),
                          ("R11", (16.68, 5.4), (16.68, 5.375)), ("R15", (75.9, 29.5), (75.9, 29.535)),
                          ("R20", (39.49, 15.0), (39.525, 15.0)), ("R21", (21.0, 27.95), (20.965, 27.95)),
-                         ("R22", (11.0, 6.6), (10.975, 6.6)), ("R23", (42.34, 21.9), (42.375, 21.9)),
+                         ("R23", (42.34, 21.9), (42.375, 21.9)),
                          ("R24", (41.0, 25.89), (41.0, 25.85)), ("R25", (113.31, 25.7), (113.3, 25.7)),
                          ("R26", (28.45, 23.99), (28.45, 24.025)), ("R27", (28.45, 22.11), (28.45, 22.075)),
                          ("R28", (77.44, 27.9), (77.475, 27.9)),
-                         ("C2", (35.05, 9.0), (35.095, 9.0)), ("C5", (8.95, 29.2), (8.995, 29.2)),
-                         ("C6", (9.42, 31.6), (9.435, 31.6)), ("C9", (104.1, 15.1), (104.1, 15.195)),
+                         ("C2", (35.05, 9.0), (35.095, 9.0)), ("C5", (8.80, 29.55), (8.845, 29.55)),
+                         ("C9", (104.1, 15.1), (104.1, 15.195)),
                          ("C10", (115.0, 5.725), (115.0, 5.735)), ("C13", (110.0, 25.7), (110.035, 25.7)),
                          ("C14", (110.0, 24.3), (110.035, 24.3)), ("C27", (56.9, 21.525), (56.9, 21.47)),
                          ("C28", (47.3, 28.8), (47.22, 28.8)), ("C29", (45.0, 25.625), (45.0, 25.68)),
-                         ("C30", (113.28, 31.1), (113.265, 31.1)), ("C31", (115.92, 3.05), (115.935, 3.05)),
+                         ("C31", (115.92, 3.05), (115.935, 3.05)),
                          ("C32", (23.57, 27.95), (23.585, 27.95)), ("C33", (31.9, 18.58), (31.915, 18.58)),
                          ("C34", (80.3, 31.4), (80.335, 31.4)),
                          ("D2", (54.9, 22.4), (54.9, 22.385)), ("D3", (58.35, 28.8), (58.365, 28.8))):
@@ -2683,14 +2782,12 @@ _moved("GND", "C28.2", {(46.5, 28.4): (46.5, 28.8)})
 # Tracks along a part that end in a land: the end at the land's centre (the second rule)
 for _net, _pad, _a, _b in (
         ("GND", "C2.2", (34.1, 9.0), (34.19, 9.0)),
-        ("EPD_VDD", "C18.1", (52.0, 7.375), (52.0, 7.32)), ("EPD_VSH1", "C19.1", (53.6, 7.375), (53.6, 7.32)),
         ("EPD_VSH2", "C20.1", (59.975, 20.0), (59.92, 20.0)), ("EPD_VSL", "C21.1", (56.8, 7.375), (56.8, 7.32)),
         ("EPD_VGH", "C22.1", (55.2, 7.375), (55.2, 7.32)), ("EPD_VGL", "C23.1", (58.4, 7.375), (58.4, 7.32)),
         ("EPD_VCOM", "C24.1", (60.0, 7.375), (60.0, 7.32)),
         ("EPD_3V3F", "C25.1", (50.15, 21.4), (50.195, 21.4)), ("GND", "C25.2", (52.05, 21.4), (52.005, 21.4)),
         ("EPD_SW", "C26.1", (54.9, 26.05), (54.9, 26.095)), ("EPD_PUMP", "C26.2", (54.9, 27.95), (54.9, 27.905)),
         ("EPD_VGL", "C28.1", (48.075, 28.8), (47.94, 28.8)),
-        ("+3V3_SENS", "C30.1", (113.76, 31.1), (113.73, 31.1)),
         ("GND", "C32.2", (23.09, 27.95), (23.12, 27.95)),
         ("RADAR_5V", "C35.1", (94.8, 28.5), (94.845, 28.5)),
         ("EPD_SW", "D2.2", (54.9, 24.05), (54.9, 24.02)), ("EPD_PUMP", "D3.2", (56.7, 28.8), (56.73, 28.8)),
@@ -2698,7 +2795,7 @@ for _net, _pad, _a, _b in (
         ("Net-(U2-FB)", "R3.2", (38.0, 15.4), (38.0, 15.35)), ("EPD_RST", "R8.2", (19.22, 28.19), (19.22, 28.225)),
         ("I2C_SDA", "R12.2", (107.79, 27.4), (107.825, 27.4)), ("I2C_SCL", "R13.2", (104.11, 25.2), (104.075, 25.2)),
         ("GND", "R15.2", (75.9, 28.99), (75.9, 29.06)), ("GND", "R21.2", (21.51, 27.95), (21.44, 27.95)),
-        ("GND", "R22.2", (11.5, 6.6), (11.45, 6.6)), ("VBUS", "R24.1", (41.0, 26.4), (41.0, 26.325)),
+        ("VBUS", "R24.1", (41.0, 26.4), (41.0, 26.325)),
         ("CC_SENSE", "R26.2", (28.45, 23.48), (28.45, 23.55)), ("CC_SENSE", "R27.2", (28.45, 22.62), (28.45, 22.55)),
         ("GND", "R28.2", (76.93, 27.9), (77.0, 27.9)),
         ("MIC_SCK_MCU", "R29.1", (20.29, 31.3), (20.325, 31.3)), ("MIC_SCK", "R29.2", (21.31, 31.3), (21.275, 31.3)),
@@ -2765,7 +2862,7 @@ _regrouped("GND", "U8.9", drop=(((110.5, 23.5), (110.5, 24.3)),), add=(
 # connector's VBUS is +5V itself: U10 with R23, R24 and C29, the damped capacitor C36 with R31, C33
 # and TP23 are gone, and every part on +5V is rated 20 V or more. U1 is TI's TPD2E2U06 (no supply
 # pin), U2 the TPS62932 with the Coilcraft XAL4020 as L1, C37 (100 nF at VIN), C38 (bootstrap) and
-# C39 (soft start); the divider R3 / R4 is now 470 / 150 ohms. Everything here is drawn on top of the board
+# C39 (soft start); the divider R3 / R4 is now 383 / 120 ohms. Everything here is drawn on top of the board
 # of the morning of 2026-12-13 and replaces its groups and places in this corner.
 # --------------------------------------------------------------------------
 for _ref in ("U10", "R23", "R24", "C29", "C33", "C36", "R31", "TP23"):
@@ -2823,7 +2920,8 @@ PLACEMENT.update({
     "C37": (37.9, 16.635, 90),      # 100 nF at VIN: lands at y 17.1 (+5V) and 16.17 (ground)
     "C1": (39.495, 18.7, 180),      # 22 uF at VIN: lands at x 40.4 (+5V) and 38.59 (ground)
     "C2": (34.355, 9.0, 180),       # output: its +3V3 land (35.26) under L1's +3V3 land
-    "TP1": (39.6, 26.4, 0),         # on the via where VBUS came up for TP23
+    "TP1": (32.6, 19.4, 0),         # at the 5 V track on the back, 7.6 mm from any other bare metal; until 2026-12-25 on the
+                                    # via at 39.6 / 26.4, 1.3 mm from a grounded leg of J1, where a slipping probe shorts the source
 })
 # +3V3 from L1 to the branch that runs up to the display's supply (2026-12-13, Norman: the router fed that
 # 0.4 mm branch through a 0.2 mm track under the coil, from the middle of L1's land, and ended the branch
@@ -2836,44 +2934,59 @@ L1_FEED = (dict(net="+3V3", tracks=((0.4, ((35.26, 12.015), (37.715, 12.015), (3
                                      (0.4, ((38.6, 12.9), (38.6, 14.1), (38.8, 14.3))),
                                      (0.2, ((38.8, 14.3), (39.05, 14.55), (39.05, 15.0))))),)
 del TP_LABELS["TP23"]
-TP_LABELS["TP1"] = ("USB", "below", (0.7, 0.0))
+TP_LABELS["TP1"] = ("USB", "right")
 TP_LABELS["TP12"] = ("BCK", "above", (-1.95, 0.0))  # clear C46's return via
 TP_LABELS["TP4"] = ("GND", "right")
-GROUND_OFF_POUR += ("R35", "R37", "R39", "R41", "R42", "C43")
+# One rule for all names (2026-12-25, Norman), three letters at most but for BOOT. BOOT and RST (was EN) are the words beside the two buttons. A supply is its voltage and an enable is EN, with the block's letter in front if it is not
+# the whole board's (S sensors, D display, R radar): S3V was 3VS, D3V was 3VF. Every other line has its pin's name from the part's data
+# sheet, with the block's letter where it could be taken for another block's: DRS, the display's reset, was RST; DSN, its switch current, was SNS. D1V, the panel's own 1.8 V, was VDD.
+for _ref, _name in {"TP3": "S3V", "TP22": "DRS", "TP24": "D1V", "TP29": "DSN", "TP31": "D3V", "TP33": "RST"}.items():
+    TP_LABELS[_ref] = (_name, *TP_LABELS[_ref][1:])
+GROUND_OFF_POUR += ("R35", "R37", "R39", "R41", "R42", "C43", "C50")
 POWER_NETS += ("/VBUS",)
 # Protected input. Keep J1 contact feed and U2's local bypass loop, cut the
 # old through path at TP1. TI RPW0010A centre strips face the two rails.
+# 2026-12-24 (F111, F62), as TI's layout guidelines for U15 ask (SLVSFC9C 8.4.1): the output capacitor C44
+# stands at the lower end of the OUT strip and the clamp D5 at its upper end (7 to 9 mm of track before); the
+# limit resistor R42 and the slew parts R43 and C43 stand beside their pins, grounded at pin 8, all on the
+# top layer (their nets ran round the chip on the bottom before); the supply is 0.6 to 0.7 mm wide, only the
+# last 0.3 mm to each strip as narrow as the strip. TI's 0.1 uF or more between IN and GND is the pair C42/C46.
+# 2026-12-25 (Norman, after a to-scale picture): the timer capacitor C50 takes R42's place beside pin 10. R42
+# moves 1.8 mm to the right and stands upright, R22 beside it, so that only 4.7 mm of track hang on the ILM pin
+# (TI: under 50 pF); C43 goes 0.16 mm down for the ILM track.
 PLACEMENT.update({
-    "U15": (41.75,24.65,0), "C42": (40.15,27.85,180), "C46": (40.15,30.05,0),
-    "C43": (42.95,27.4,0), "C44": (44.45,24.65,90), "D5": (46.95,24.65,90),
+    "U15": (41.75,24.65,0), "C42": (40.15,27.5,180), "C46": (40.15,29.7,0),
+    "C43": (46.1,25.42,90), "C50": (44.25,23.67,0), "C44": (43.65,27.2,0), "D5": (44.1,20.75,90),
     "R34": (36.7,20.75,0), "R35": (38.8,20.75,0),
     "R36": (36.6,21.95,0), "R37": (38.8,21.95,0),
     "R38": (36.6,23.15,0), "R39": (38.8,23.15,0),
     "R40": (41.65,20.75,0), "R41": (41.65,21.95,0),
     "R44": (34.72,20.8,0),
-    # Both pairs parallel to the edge. Nearest pads 1.475 mm (R46) and 1.825 mm (C45/C47).
-    "R45": (43.925,29.75,0), "R46": (43.925,31.80,0),
+    # Both pairs parallel to the edge. Nearest pads 1.775 mm (R46) and 1.90 mm (C45/C47).
+    "R45": (43.925,29.45,0), "R46": (43.925,31.50,0),
     "C45": (48.20,31.50,0), "C47": (51.80,31.50,0),
-    "R42": (44.25,20.75,0), "R43": (44.25,21.95,0),
+    "R42": (46.0,23.35,90), "R22": (47.05,23.35,270), "R43": (44.3,25.55,0),
 })
 PREROUTED = PREROUTED + (
     dict(net="VBUS", pads=("J1.A4","J1.B9","J1.A9","J1.B4","TP1.1","U15.5","C42.1","R45.1","R46.1"),
          vias=((30.1,19.0),(39.6,26.4)), tracks=(
         (0.4, ((30.65,27.13),(30.65,24.75),(30.1,24.2),(30.1,19.0))),
         (0.4, ((30.1,19.0),(39.6,19.0),(40.9,20.3),(40.9,25.1),(39.6,26.4)), "bottom"),
-        (0.4, ((35.45,27.13),(35.45,24.85),(35.8,24.5),(37.7,24.5),(39.6,26.4))),
-        # Tap the direct pair beside the breaker. Keep the 0.4 mm USB feed width.
-        (0.4, ((39.6,26.4),(41.07,26.4),(41.2,26.4),(41.5,26.1))),
-        (0.4, ((41.07,26.4),(41.07,27.85),(41.07,28.35),(42.47,29.75),
-               (42.95,29.75),(42.95,31.80))),
-        (0.3, ((41.5,26.1),(41.5,24.65))),)),
-    dict(net="+5V", pads=("U15.6","C37.1","C1.1","U2.3","D5.1","C44.1","D6.1"),
+        (0.4, ((32.6,19.0),(32.6,19.4)), "bottom"),             # TP1 beside it
+        (0.6, ((35.45,27.13),(35.45,24.95),(35.8,24.6),(37.8,24.6),(39.6,26.4))),
+        # Tap the direct pair beside the breaker.
+        (0.7, ((39.6,26.4),(41.08,26.4),(41.3,26.4))),
+        (0.6, ((41.08,26.4),(41.08,27.5))),
+        (0.4, ((41.08,27.5),(41.08,28.0),(42.53,29.45),(42.95,29.45),(42.95,31.50))),
+        (0.3, ((41.3,26.4),(41.5,26.2),(41.5,24.65))),)),
+    dict(net="+5V", pads=("U15.6","C37.1","C1.1","U2.3","D5.1","C44.1","D6.1","TP32.1"),
          vias=((42.0,22.7),(42.7,17.1)), tracks=(
-        (0.3, ((42.0,22.7),(42.0,26.5),(41.9,26.6),(41.9,27.8),(42.3,28.2))),
-        (0.4, ((42.3,28.2),(44.9,28.2))),
-        (0.4, ((44.45,25.555),(45.18,26.285),(46.95,26.285))),
+        (0.3, ((42.0,22.7),(42.0,26.2),(42.1,26.3))),           # through the OUT strip
+        (0.5, ((42.1,26.3),(42.1,26.555),(42.745,27.2))),       # and into C44's land
+        (0.5, ((42.0,22.7),(42.6,22.7),(42.915,22.385),(44.1,22.385))),   # D5 at the strip's upper end
+        (0.4, ((42.745,27.2),(42.745,28.0),(43.045,28.3),(43.65,28.3),(44.9,28.3))),
         # Between R45 and C28 with 0.175 and 0.170 mm copper clearance.
-        (0.4, ((44.45,25.555),(44.9,26.005),(44.9,28.2),(45.3,28.2),(45.75,28.65),(45.75,29.75),(46.0,30.0))),
+        (0.4, ((44.9,28.3),(45.4,28.3),(45.75,28.65),(45.75,29.75),(46.0,30.0))),
         (0.4, ((42.0,22.7),(42.7,22.0),(42.7,17.1)), "bottom"),
         (0.6, ((42.1, 13.4), (42.1, 17.1))),
         (0.4, ((42.7, 17.1), (37.9, 17.1))),                     # through C37's land
@@ -2892,8 +3005,13 @@ PREROUTED = PREROUTED + (
     dict(net="BUCK_FB", pads=("U2.8", "R3.2", "R4.1"), tracks=((0.25, ((35.26, 18.1), (35.26, 19.5), (36.16, 19.5))),)),
     dict(net="+3V3", pads=("L1.2", "C2.1"), tracks=((0.6, ((35.26, 9.0), (35.26, 12.015))),)),
     # ground: pin 4 to C37 and its via, RT (pin 1) and R4 to C1 and its via, C2 to its via
-    dict(net="GND", pads=("U2.4", "C37.2"), vias=((37.9, 15.3),), tracks=(
-        (0.3, ((36.74, 16.6), (37.17, 16.17), (37.9, 16.17), (37.9, 15.3))),)),
+    # A second via (37.2, 15.95) stands above the corner between pin 4 and C37 since 2026-12-24 (F06): with one,
+    # the converter's ground pin hung on a single plated hole. 0.20 mm to BUCK_EN's track, 0.65 mm between the
+    # holes, its hole 0.365 mm from pin 4's land (0.33 at y 16.0, under audit_pcb.py's 0.35). Above C37 or on
+    # its other side (37.2 / 15.3, 38.5 / 15.6) a via would stand on BUCK_EN.
+    dict(net="GND", pads=("U2.4", "C37.2"), vias=((37.9, 15.3), (37.2, 15.95)), tracks=(
+        (0.3, ((36.74, 16.6), (37.17, 16.17), (37.2, 16.17), (37.9, 16.17), (37.9, 15.3))),
+        (0.3, ((37.2, 16.17), (37.2, 15.95))))),
     # Preserve the existing USB-area stitch when rebuilding the C1 return.
     dict(net="GND", pads=(), vias=((28.5, 19.5),), tracks=()),
     # C1's second ground via (39.5, 17.8) lands on the bottom pour that pin 4's via (37.9, 15.3) uses.
@@ -2922,8 +3040,8 @@ PLACEMENT.update({
     "R32": (76.05, 4.525, 90), "R33": (77.15, 4.525, 90),
 })
 POWER_NETS += ("/RADAR_3V3",)
-# Start at C17 to keep it in the panel feed, then route directly from the
-# buck to C40. Without a separate path, 17 mm of J5's 0.2 mm feed also
+# C17's trunk first, to keep it in the panel feed (drawn by hand since 2026-12-24, C17_FEED), then
+# directly from the buck to C40. Without a separate path, J5's feed also
 # carries the LD2410S load and couples its steps to the panel.
 TRUNKS += (("C17.1", "C2.1"), ("C2.1", "C40.1"))
 GROUND_OFF_POUR += ("C40", "C41", "R32", "R33")
@@ -2980,19 +3098,44 @@ def input_escape(group):
 PREROUTED = tuple(g for old in PREROUTED for g in input_escape(old))
 
 
+# The frames of the two buttons to ground (2026-12-25, Norman: "let's fix it"). The router's four vias stood 0.4 mm
+# below the lands, under the switches' bodies; Alps: "do not design a throughhole under and around the switch" (KRT-701
+# p. 5). Now each frame land has its via outside the courtyard: one left of BOOT, one right of RESET, two between them.
+PREROUTED += tuple(
+    dict(net="GND", pads=(pad,), vias=((via, 1.5),), tracks=((0.4, ((land, 0.9), (land, 1.3), (bend, 1.5), (via, 1.5))),))
+    for pad, land, bend, via in (("SW2.SH", 26.15, 25.95, 24.7), ("SW2.SH", 29.85, 30.05, 31.4),
+                                 ("SW1.SH", 34.15, 33.95, 32.6), ("SW1.SH", 37.85, 38.05, 39.3)))
 PREROUTED += (
-    # Keep the limit reference return outside TP8's rear silkscreen ring.
-    dict(net="GND", pads=("R42.2",), vias=((44.25,19.95),), tracks=(
-        (0.2, ((44.725,20.75),(44.725,20.425),(44.25,19.95))),)),
-    dict(net="IN_LIM", pads=("U15.9","R42.1"), tracks=(
-        (0.2, ((42.65,24.425),(43.025,24.425),(43.25,24.2),(43.25,21.275),(43.775,20.75))),)),
-    dict(net="GND", pads=("U15.8","C44.2"), vias=((43.5,24.75),), tracks=(
-        (0.2, ((42.65,24.875),(43.375,24.875),(43.5,24.75))),
-        (0.3, ((43.5,24.75),(44.45,23.8),(44.45,23.745))),)),
-    dict(net="IN_SLEW", pads=("U15.7","R43.1"), vias=((43.5,26.5),(43.9,22.75)), tracks=(
-        (0.2, ((42.65,25.35),(42.65,25.65),(43.5,26.5))),
-        (0.2, ((43.5,26.5),(43.5,26.0),(42.8,25.3),(42.8,23.85),(43.9,22.75)), "bottom"),
-        (0.2, ((43.9,22.75),(43.775,22.625),(43.775,21.95))),)),
+    dict(net="IN_LIM", pads=("U15.9","R42.1","R22.2"), tracks=(
+        (0.2, ((42.65,24.425),(43.0,24.425),(43.2,24.225),(45.6,24.225),(46.0,23.825),(47.05,23.825))),)),
+    dict(net="IN_TIMER", pads=("U15.10","C50.1"), tracks=(
+        (0.2, ((42.65,23.95),(42.93,23.95),(43.21,23.67),(43.775,23.67))),)),
+    dict(net="GND", pads=("C50.2","R42.2"), vias=((45.3,22.6),), tracks=(
+        (0.2, ((44.725,23.67),(45.3,23.095),(45.3,22.6))),
+        (0.2, ((45.3,22.6),(45.725,22.6),(46.0,22.875))),)),
+    # INPUT_SENSE (2026-12-25): R22 to IO2, 56 mm with four vias. On the bottom between the 5 V parts and the
+    # display's lines, on top under D6 across the display's EPD_DC line on the bottom, on the bottom again
+    # behind the module, 2 mm clear of the antenna's keep-out, and up beside pin 27. No current flows in it.
+    dict(net="BOARD_ID", pads=("R22.1","U4.27","TP34.1"), vias=((45.8,18.2),(44.4,10.8),(39.3,10.8),(9.06,9.7)), tracks=(
+        (0.2, ((47.05,22.875),(47.05,19.45),(45.8,18.2))),
+        (0.2, ((45.8,18.2),(44.4,16.8),(44.4,10.8)), "bottom"),
+        (0.2, ((44.4,10.8),(39.3,10.8))),
+        (0.2, ((39.3,10.8),(29.2,10.8),(26.6,13.4),(11.7,13.4),(9.06,10.76),(9.06,9.7)), "bottom"),
+        (0.2, ((9.06,9.7),(9.06,8.25))),)),
+    # Pin 8 to its via; the slew capacitor's ground comes back to it on its own track.
+    dict(net="GND", pads=("U15.8","C43.2"), vias=((43.5,24.8),), tracks=(     # clear of TP4's ring
+        (0.2, ((42.65,24.875),(43.425,24.875),(43.5,24.8))),
+        (0.2, ((43.5,24.8),(45.95,24.8),(46.1,24.95))),)),
+    dict(net="IN_SLEW", pads=("U15.7","R43.1"), tracks=(
+        (0.2, ((42.65,25.35),(43.2,25.35),(43.4,25.55),(43.825,25.55))),)),
+    dict(net="GND", pads=("C44.2",), vias=((45.5,26.8),(45.5,27.6)), tracks=(
+        (0.3, ((44.555,27.2),(45.5,27.2),(45.5,26.8))),
+        (0.3, ((45.5,27.2),(45.5,27.6))),)),
+    dict(net="GND", pads=("D5.2",), vias=((43.7,18.1),(44.5,18.1)), tracks=(
+        (0.3, ((44.1,19.115),(44.1,18.1),(43.7,18.1))),
+        (0.3, ((44.1,18.1),(44.5,18.1))),)),
+    dict(net="GND", pads=("R41.2",), vias=((43.5,21.0),), tracks=(
+        (0.2, ((42.125,21.95),(43.075,21.0),(43.5,21.0))),)),
     dict(net="IN_UV", pads=("R34.2","R35.1","U15.1"), tracks=(
         (0.2, ((37.2,20.75),(38.3,20.75),(38.9,21.35),(40.25,21.35),(40.6,21.7),(40.6,23.7),(40.85,23.95))),)),
     dict(net="IN_OV", pads=("R36.2","R37.1","U15.2"), tracks=(
@@ -3005,40 +3148,43 @@ PREROUTED += (
         (0.2, ((34.22,20.8),(34.22,21.05),(34.72,21.55),(35.43,21.55),(35.725,21.55),(36.125,21.95))),
         (0.2, ((35.43,21.55),(37.0,19.98),(37.0,19.0)), "bottom"))),
     dict(net="IN_PAIR", pads=("C42.2","C46.1"), tracks=(
-        (0.4, ((39.23,27.85),(39.23,30.05))),)),
+        (0.4, ((39.22,27.5),(39.22,29.7))),)),
     dict(net="USB_DAMP", pads=("R45.2","R46.2","C45.1"), tracks=(
-        (0.4, ((44.9,29.75),(44.9,31.80),(45.65,31.80),(45.95,31.5),(47.295,31.5))),)),
+        (0.4, ((44.9,29.45),(44.9,31.50),(47.27,31.5))),)),
     dict(net="DAMP_PAIR", pads=("C45.2","C47.1"), tracks=(
-        (0.4, ((49.105,31.5),(50.895,31.5))),)),
-    dict(net="GND", pads=("C46.2",), vias=((41.99,30.36),), tracks=(
-        (0.4, ((41.07,30.05),(41.68,30.05),(41.99,30.36))),)),
+        (0.4, ((49.13,31.5),(50.87,31.5))),)),
+    # 2026-12-25 (Norman, after a to-scale picture): the via at 40.15 / 28.3 is the short way back to U15's pin 8,
+    # about 11 mm instead of 24. The other one ends in a strip of bottom ground closed in by the island's lines.
+    dict(net="GND", pads=("C46.2",), vias=((41.99,30.36),(40.15,28.3)), tracks=(
+        (0.4, ((41.08,29.7),(41.33,29.7),(41.99,30.36))),
+        (0.4, ((41.08,29.7),(40.15,28.77),(40.15,28.3))),)),
     # Reserve the former stitching via as the dedicated return beside C47.
     dict(net="GND", pads=("C47.2",), vias=((53.7,31.5),), tracks=(
-        (0.4, ((52.705,31.5),(53.7,31.5))),)),
+        (0.4, ((52.73,31.5),(53.7,31.5))),)),
 )
 
 
 PREROUTED += (
-    dict(net="SLEW_CAP", pads=("R43.2","C43.1"), vias=((44.9,22.8),(42.6,26.5)), tracks=(
-        (0.2, ((44.725,21.95),(44.725,22.625),(44.9,22.8))),
-        (0.2, ((44.9,22.8),(45.7,23.6),(45.7,25.9),(44.9,26.7),(44.1,26.7),(43.7,27.1),(43.2,27.1),(42.6,26.5)), "bottom"),
-        (0.2, ((42.6,26.5),(42.6,27.285),(42.485,27.4))),)),
-    dict(net="GND", pads=("C43.2",), vias=((44.2,27.4),), tracks=((0.2, ((43.415,27.4),(44.2,27.4))),)),
-    dict(net="BUCK_EN", pads=("U15.3","R41.1","R40.2","U2.2"),
+    dict(net="SLEW_CAP", pads=("R43.2","C43.1"), tracks=(
+        (0.2, ((44.775,25.55),(45.76,25.55),(46.1,25.89))),)),
+    dict(net="BUCK_EN", pads=("U15.3","R41.1","R40.2","U2.2","TP38.1"),
          vias=((39.7,24.7),(40.2,20.7),(39.6,16.4),(41.4,18.2)), tracks=(
         # Route EN out between the regulator pad rows, then behind the input capacitors.
         (0.2, ((36.74,17.6),(36.1,17.6),(36.0,17.5),(36.0,16.3),(37.6,14.7),
                (38.2,14.7),(38.5,15.0),(38.5,15.6),(39.3,16.4),(39.6,16.4))),
         (0.2, ((39.6,16.4),(41.4,18.2)), "bottom"),
+        (0.2, ((39.6,16.4),PG_PAD), "bottom"),
         (0.2, ((41.4,18.2),(42.125,18.925),(42.125,20.75),(42.125,21.0),(41.175,21.95))),
         (0.2, ((39.7,24.7),(40.0,24.4),(40.0,23.5),(39.3,22.8),(39.3,21.6),(40.2,20.7)), "bottom"),
         (0.2, ((40.2,20.7),(41.175,21.675),(41.175,21.95))),
         (0.2, ((40.85,24.875),(39.875,24.875),(39.7,24.7))),)),
     dict(net="GND", pads=("R37.2",), vias=((40.0,21.95),), tracks=((0.2, ((39.275,21.95),(40.0,21.95))),)),
     dict(net="GND", pads=("R39.2",), vias=((39.3,23.95),), tracks=((0.2, ((39.3,23.15),(39.3,23.95))),)),
-    dict(net="+5V", pads=("R38.1",), vias=((36.6,23.82),(44.9,28.2)), tracks=(
+    dict(net="+5V", pads=("R38.1",), vias=((36.6,23.82),(43.65,27.9)), tracks=(
         (0.2, ((36.1,23.15),(36.1,23.32),(36.6,23.82))),
-        (0.2, ((36.6,23.82),(36.6,25.1),(39.7,28.2),(44.9,28.2)), "bottom"))),
+        # 0.8 mm higher since 2026-12-25: the ground from C46's upper via passes below it and round its via.
+        (0.2, ((36.6,23.82),(36.6,25.1),(38.9,27.4),(43.15,27.4),(43.65,27.9)), "bottom"),
+        (0.4, ((43.65,27.9),(43.65,28.3))))),
 )
 
 
@@ -3068,6 +3214,49 @@ def edge(board, pts, closed=True):
         s.SetShape(pcbnew.SHAPE_T_SEGMENT)
         s.SetStart(P(*a))
         s.SetEnd(P(*b))
+        s.SetLayer(pcbnew.Edge_Cuts)
+        s.SetWidth(FromMM(0.1))
+        board.Add(s)
+
+
+def rounded_edge(board, pts, radii, closed=False):
+    """edge() with an arc of the given radius (0: a sharp corner) at every point."""
+    pts, n = list(pts), len(pts)
+    start, end = {}, {}
+    for i, r in enumerate(radii):
+        (px, py), (x, y), (qx, qy) = pts[i - 1], pts[i], pts[(i + 1) % n]
+        if not r or (not closed and i in (0, n - 1)):
+            start[i] = end[i] = (x, y)
+            continue
+        a, b = math.hypot(px - x, py - y), math.hypot(qx - x, qy - y)
+        ux, uy, vx, vy = (px - x) / a, (py - y) / a, (qx - x) / b, (qy - y) / b      # square corners only
+        assert abs(ux * vx + uy * vy) < 1e-9 and min(a, b) >= r
+        k = r * (1 - math.sqrt(0.5))
+        start[i], end[i] = (x + r * ux, y + r * uy), (x + r * vx, y + r * vy)
+        s = pcbnew.PCB_SHAPE(board)
+        s.SetShape(pcbnew.SHAPE_T_ARC)
+        s.SetArcGeometry(P(*start[i]), P(x + k * (ux + vx), y + k * (uy + vy)), P(*end[i]))
+        s.SetLayer(pcbnew.Edge_Cuts)
+        s.SetWidth(FromMM(0.1))
+        board.Add(s)
+    for i in range(n if closed else n - 1):
+        a, b = end[i], start[(i + 1) % n]
+        if math.dist(a, b) > 1e-6:
+            edge(board, [a, b], closed=False)
+
+
+def notched_left_edge(board):
+    """The left edge from the lower left corner up to the upper left one, round ANTENNA_NOTCH."""
+    x0, y0, x1, y1 = ANTENNA_NOTCH
+    r = ANTENNA_NOTCH_R
+    k = r * (1 - math.sqrt(0.5))          # how far an arc's middle stays inside its corner
+    edge(board, [(0, H), (x0, y1), (x1 - r, y1)], closed=False)
+    edge(board, [(x1, y1 - r), (x1, y0 + r)], closed=False)
+    edge(board, [(x1 - r, y0), (x0, y0), (0, 0)], closed=False)
+    for a, b, c in (((x1 - r, y1), (x1 - k, y1 - k), (x1, y1 - r)), ((x1, y0 + r), (x1 - k, y0 + k), (x1 - r, y0))):
+        s = pcbnew.PCB_SHAPE(board)
+        s.SetShape(pcbnew.SHAPE_T_ARC)
+        s.SetArcGeometry(P(*a), P(*b), P(*c))
         s.SetLayer(pcbnew.Edge_Cuts)
         s.SetWidth(FromMM(0.1))
         board.Add(s)
@@ -3350,6 +3539,48 @@ def clear_silk(board):
             if g.GetClass() == "PCB_SHAPE" and g.GetLayer() in SILK_MASK and g.GetShape() == pcbnew.SHAPE_T_SEGMENT:
                 cut(fp, g, [ps for layer, ps in theirs if layer == g.GetLayer()],
                     board.GetDesignSettings().m_SilkClearance, "gives way to " + ", ".join(others))
+    return report
+
+
+def clip_silk_to_board(board):
+    """Cut the footprints' silkscreen lines SILK_TO_EDGE inside the board's outline (2026-12-24, F17): J1's
+    library outline follows the shell past the edge, where nothing can be printed. Lines only: no arc, ring or
+    mark comes near the edge, and one that does stops the build. Returns one line per change."""
+    report = []
+    inset = lambda g: FromMM(SILK_TO_EDGE) + g.GetWidth() // 2
+    for fp in board.GetFootprints():
+        for g in list(fp.GraphicalItems()):
+            if g.GetLayer() not in SILK_MASK or not isinstance(g, pcbnew.PCB_SHAPE):
+                continue
+            x0, y0, x1, y1 = (P(0, 0).x + inset(g), P(0, 0).y + inset(g), P(W, H).x - inset(g), P(W, H).y - inset(g))
+            box = g.GetBoundingBox()
+            half = g.GetWidth() // 2
+            if (box.GetLeft() + half >= x0 and box.GetTop() + half >= y0
+                    and box.GetRight() - half <= x1 and box.GetBottom() - half <= y1):
+                continue
+            if g.GetShape() != pcbnew.SHAPE_T_SEGMENT:
+                raise SystemExit(f"clip_silk_to_board: {fp.GetReference()} has a silkscreen shape at the board edge that is no line")
+            a, b = g.GetStart(), g.GetEnd()
+            t0, t1 = 0.0, 1.0                                 # Liang-Barsky against the inset rectangle
+            for p, q in ((a.x - b.x, a.x - x0), (b.x - a.x, x1 - a.x), (a.y - b.y, a.y - y0), (b.y - a.y, y1 - a.y)):
+                if p == 0:
+                    if q < 0:
+                        t0, t1 = 1.0, 0.0
+                elif p < 0:
+                    t0 = max(t0, q / p)
+                else:
+                    t1 = min(t1, q / p)
+            at = lambda t: VECTOR2I(int(round(a.x + (b.x - a.x) * t)), int(round(a.y + (b.y - a.y) * t)))
+            mm = lambda p: f"({pcbnew.ToMM(p.x) - ORIGIN[0]:.2f}, {pcbnew.ToMM(p.y) - ORIGIN[1]:.2f})"
+            was = f"{mm(a)}-{mm(b)}"
+            if (t1 - t0) * math.hypot(b.x - a.x, b.y - a.y) < g.GetWidth():
+                fp.Remove(g)
+                report.append(f"{fp.GetReference()}: line {was} left out (outside the board)")
+                continue
+            start, end = at(t0), at(t1)
+            g.SetStart(start)
+            g.SetEnd(end)
+            report.append(f"{fp.GetReference()}: line {was} cut to {mm(start)}-{mm(end)} (board edge)")
     return report
 
 
@@ -4054,10 +4285,15 @@ def main():
     for name in POWER_NETS:
         net_settings.SetNetclassPatternAssignment(name, "Power")
 
-    # --- outline, with the two notches that free the SHT45 tongue -----------
-    edge(board, [(0, 0), (W, 0), *TONGUE_OUTLINE, (W, H), (0, H)])
+    # --- outline, with the two notches that free the SHT45 tongue and the one under the antenna ---
+    # The cutter leaves its own radius in an inner corner, and JLCPCB does not take slots without one (2026-12-25,
+    # pre-order check, F465): the inner corners of the cuts are drawn with CUT_R, half their width. TONGUE_OUTLINE's
+    # corners 2 to 4 and 8, 9 are the cuts' own, the others are the tongue's and the board's.
+    rounded_edge(board, [(0, 0), (W, 0), *TONGUE_OUTLINE, (W, H), (0, H)],
+                 [0, 0] + [CUT_R if i in (1, 2, 3, 7, 8) else 0 for i in range(len(TONGUE_OUTLINE))] + [0, 0])
+    notched_left_edge(board)
     for y1, y2 in SLOTS_Y:
-        edge(board, [(SLOT_X[0], y1), (SLOT_X[1], y1), (SLOT_X[1], y2), (SLOT_X[0], y2)])
+        rounded_edge(board, [(SLOT_X[0], y1), (SLOT_X[1], y1), (SLOT_X[1], y2), (SLOT_X[0], y2)], [CUT_R] * 4, closed=True)
     # --- nets --------------------------------------------------------------
     nets = {}
     pad_net = {}
@@ -4271,12 +4507,7 @@ def main():
         lib_id = first(comp, "footprint")[1]
         if lib_id in LAND_FOOTPRINTS:
             fields = {first(f, "name")[1]: (f[2] if len(f) > 2 else "") for f in find(first(comp, "fields"), "field")}
-            if ref in ("C42", "C46"):
-                # Preserve the routed USB pads. Samsung 2012 ±0.15 allows gap 0.81–0.91,
-                # length 0.90–1.00 and width 1.30–1.40 mm (system register, Direct pair).
-                assert fields["LCSC"] == "C98192" and fields["MPN"] == "CL21A475KBQNNNE"
-                was, at, length, width = 0.95, 0.92, 0.96, 1.40
-            elif fields["LCSC"] in LANDS:
+            if fields["LCSC"] in LANDS:
                 was, at, length, width = LANDS[fields["LCSC"]]
             else:
                 assert lib_id == "Resistor_SMD:R_0402_1005Metric" and fields["MPN"].startswith("0402WG"), \
@@ -4436,7 +4667,7 @@ def main():
         box(pcbnew.Cmts_User, x0, y0, x1, y1)
 
     # --- the footprints' silkscreen kept off the pads (SILK_TO_PAD) ----------------------------
-    silk_changes = clear_silk(board)
+    silk_changes = clear_silk(board) + clip_silk_to_board(board)
     (HW / "build").mkdir(exist_ok=True)
     (HW / "build" / "silk.txt").write_text("\n".join(silk_changes) + "\n", encoding="utf-8")
     print(f"silkscreen: {len(silk_changes)} outline lines, rings and marks kept {SILK_TO_PAD} mm off the pads "
@@ -4445,7 +4676,7 @@ def main():
     # --- silkscreen labels ---------------------------------------------------
     # Reference designators are not printed (see above); these few labels are.
     for text, x, y, size, *angle in SILK_LABELS:
-        size = SILK_TEXT_MIN if text == "BOOT" else max(size, SILK_TEXT)
+        size = max(size, SILK_TEXT)
         label = pcbnew.PCB_TEXT(board)
         label.SetText(text)
         if angle:
@@ -4453,7 +4684,7 @@ def main():
         label.SetPosition(P(x, y))
         label.SetLayer(pcbnew.F_SilkS)
         label.SetTextSize(VECTOR2I(FromMM(size), FromMM(size)))
-        label.SetTextThickness(FromMM(SILK_LINE_MIN if text == "BOOT" else SILK_STROKE))
+        label.SetTextThickness(FromMM(SILK_STROKE))
         board.Add(label)
         LABEL_BOXES.append(text_box(label))
     for ref, (text, side, *nudge) in TP_LABELS.items():
@@ -4641,7 +4872,8 @@ def main():
             skip=ROUTE_SKIP,
             # the buttons' outer terminals (ground since 2026-12-09): the top pour joins them; a via of
             # their own would have to cross the line into the middle terminal
-            pour_ground=("SW1.1", "SW2.1"),
+            # and the four lands of their frames (2026-12-25): their vias are drawn by hand, beside the switches
+            pour_ground=("SW1.1", "SW2.1", "SW1.SH", "SW2.SH"),
         )
         failures = route_board.run(board, ORIGIN, geo)
         narrow_pressure_exits(board)

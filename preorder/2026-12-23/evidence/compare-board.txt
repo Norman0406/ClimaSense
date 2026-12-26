@@ -1,0 +1,9 @@
+drawings        105   105  only in first 0, only in second 0
+footprints      150   150  only in first 0, only in second 0
+fp_graphics     903   903  only in first 0, only in second 0
+pads            465   465  only in first 0, only in second 0
+rule_areas        3     3  only in first 0, only in second 0
+tracks         1074  1074  only in first 0, only in second 0
+vias            273   273  only in first 0, only in second 0
+zone_fill         2     2  only in first 0, only in second 0
+DIFFERENCES 0

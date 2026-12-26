@@ -1,0 +1,8 @@
+F01 | confirmed, B, firmware only; loop period 5 s or more, no refresh interrupted; a back-off is better than a lockout (`verify-power.md`) |
+F04 | confirmed, B, already accepted; fill 13 to 14 %; inspect the top fillets, a good joint looks empty from below |
+F06 | confirmed, B, optional; the finder's via positions would short `/BUCK_EN` to ground; one via at (37.2, 16.0) would pass |
+F07 | missing evidence, no defect, C |
+F08 | confirmed, B; limit already in the remark; only "MSL 1, do not bake" is new |
+F09 | confirmed, C; second source shows 11 in stock, 5 needed |
+F12 | confirmed in part, C; needs a setting the portal forbids; below 1 mA |
+F13 | rejected as a fault; TI's 10 kΩ would remove the load that absorbs D6's leakage in reset |

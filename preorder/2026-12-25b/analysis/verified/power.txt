@@ -1,0 +1,10 @@
+F454|B|Confirmed, B: a wrong class lets the unit ask for too much from a weak source, which then sags or switches off; no hazard. Reading TP35 or the log in both positions of the plug finds it. A second reading pin is not free on the module
+F404|-|Confirmed, B: the values are right; TP34 to ground 6.35 kohm finds each fault without power, a shorted R22 reads 1.65 kohm
+F405|-|Uncertain, fault unlikely, B: 0.14 V left in the worst case, a radio burst dips 40 to 50 mV by estimate. A lower threshold for U16 rejected, it would let the module run below its 3.0 V. Read TP2 and the reset reasons
+F446|-|Confirmed, B: cycles above 1.57 A nominal (0.89 to 2.14 A). A gentler rise of IO2 over 20 ms latched in every modelled case; TI does not specify it, so the bench has to show it. Test loads 0, 1.1 and 1.7 A, not 1.85
+F440|C|Rejected as a fault, C: TI asks for it only where the input can be reversed; a USB source cannot
+F450|C|Confirmed, double fault only, C: keep R45 and R46. The reading over the input finds only a double short, a reading over each single capacitor finds the first
+F453|-|Confirmed, B for supervised boards, would be A without supervision: no unattended use before the current reading and a switch-off proven to latch
+F447|-|Confirmed, B: the switches limit it and stay hot; reading at J6 before and after soldering finds it
+F443|B|Uncertain, B: orientation and circuit are right; what the controller does without VGH is not published. Diode check before the panel is connected finds it
+F444|C|Confirmed as normal behaviour of the fuse, C: a shorted C25 reads 0 V at TP31, not 0.3 to 0.5 V; treat anything clearly below TP2 as tripped

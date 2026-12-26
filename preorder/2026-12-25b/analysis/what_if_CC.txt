@@ -1,0 +1,10 @@
+What-If Analysis: R1 5.1k -> 5.1k, R2 5.1k -> 5.1k, R26 100k -> 100k, R27 100k -> 100k
+
+Affected subcircuits: 2
+
+  voltage divider R26/R1:
+    ratio tolerance: 0.0476 .. 0.0495 (±1.9%)
+
+  voltage divider R27/R2:
+    ratio tolerance: 0.0476 .. 0.0495 (±1.9%)
+

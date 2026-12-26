@@ -1,0 +1,18 @@
+Board: 484 pads, 272 vias, 163 footprints
+  J1's shell: 4 of 4 approved stencil openings in the paste film
+  paste: 403 apertures for 403 pads, outlines within 0.0046 mm of the pads' (L2.1); the BMP581's: 4 of 0.325 x 0.300, 6 of 0.300 x 0.325
+  mask, front: 405 openings for 405 pads and holes, each of its designed size, outlines within 0.0049 mm (H1.-)
+  mask, back: 62 openings for 62 pads and holes, each of its designed size, outlines within 0.0049 mm (H1.-), 37 of them test pads
+  copper: every pad has its flash on both layers, outlines within 0.0046 mm (L2.1)
+  outline: 127.10 x 34.10 mm (with the line's width)
+  outline: all 28 lines and arcs of the board's edge, slots and notches
+  plated: 284 holes for 272 vias and 12 round pad holes (272 of 0.3 mm, 12 of 1.1 mm), 4 slots (0.6 x 1.4, 0.6 x 1.7)
+  unplated: 1 of 0.5 mm, 2 of 0.6 mm, 2 of 2.2 mm, 4 of 3.2 mm
+  parts list: 57 lines, 117 parts; the board has 117 parts to place
+  placement: JLCPCB's footprints from <repo>\preorder\2026-12-25b\candidate-4\hardware\rev-2.0\jlc, files of 2026-12-25
+  placement: 117 parts, all on top; JLCPCB's footprint of every part number lands pad for pad on ours (largest offset between pad centres 0.195 mm, U3; of a part's mean 0.050 mm, U1; custom-shaped pads not counted; 3 unplated holes of JLCPCB's drawings counted like pads)
+  placement: J1 (C165948) judged by its pegs and the pads SH; its lands are the maker's, 0.198 mm from those of JLCPCB's drawing, as stated in JLC_OWN_LANDS
+  placement: D6 (C513108): JLCPCB's lands stand closer together than the maker's on our board, 1: 0.240 mm, 2: 0.240 mm, as stated in JLC_OWN_SPACING
+  archive: 11 files, the same as in fab/gerbers/
+
+The order files agree with the board.

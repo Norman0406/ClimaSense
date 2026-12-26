@@ -1,0 +1,34 @@
+T_rp	180 ?µA|56 ?k
+T_vrd	0\.277|0\.612|0\.746|0\.25 to 0\.61|0\.25–0\.61
+T_ra	Ra\b|800.{0,6}1200 ?Ω|0\.8.{0,6}1\.2 ?kΩ
+T_voff	vOffset|0\.25 V
+T_shall	shall not transition|tRpValueChange
+T_susp	4\.6\.1\.1|suspend rules
+T_bmc	vSwing|zDriver|1\.05.{0,8}1\.2 ?V
+T_first	tFirstSourceCap|250 ms
+T_ncaps	nRetryCount|nCapsCount
+J1_thick	0\.30 ?(mm )?thick|thickness
+J1_cop	coplanar
+J1_rating	5 A.{0,10}20 V
+J_25	2\.5 ?mm
+J_cancel	cancel
+J_bake	bak(e|ing)
+J_70	70 ?× ?70|70x70|70 mm
+J_silk	0\.15 ?mm.{0,30}silk|[Ss]ilk
+J_text	1\.0 ?mm.{0,20}(text|high)|text height
+J_plug	0\.35 ?mm
+J_ink	10 ?µm
+J_nomask	0\.25 ?mm.{0,30}(width|gap|mask)|without mask
+J_ring45	0\.45 ?mm
+J_npth	1\.0 ?mm.{0,30}slot|slot.{0,40}1\.0 ?mm|0\.50 ?mm.{0,20}hole
+J_bite	0\.5.{0,10}0\.8 ?mm|mouse
+J_15	1\.5 ?mm
+J_downward	downward
+J_fixture	[Cc]arrier|fixture
+J_ar	0\.66|area ratio
+J_xray	X-ray
+J_alloy	SAC|alloy|wash
+J_mark	2 ?× ?10|Specify Position
+J_fid	fiducial
+J_msl	MSL ?3|MSL 2|MSL2|moisture level
+J_cut	cutter|rounded corners

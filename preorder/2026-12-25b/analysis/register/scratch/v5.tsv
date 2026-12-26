@@ -1,0 +1,9 @@
+PDb	claims-verified-04	250 ?ms|nCapsCount|0\.1.{0,4}5 ?s|33
+JLC1	final-footprints-c5	cannot be cancel|baking|1\.0 ?mm|recommended minimum spacing|[Xx]-ray|0\.66|0,05|steady downward
+JLC2	claims-verified-15,final-bom-c5,verified-second-a,blind-footprints-2	no-clean|70 ?[×x] ?70|by default we do not wash|[Ee]dge rails
+JLC3	claims-verified-14,claims-verified-05,claims-verified-11,claims-verified-12	[Ff]iducial.{0,30}1 ?mm|Specify Position|carrier|centre of gravity|center of gravity|mask bridge|0\.45 ?mm|plated slot|\+0\.13|5 ?mm stress|≈ ?5 ?mm
+JLC4	second-look,redteam-2,redteam-3,claims-verified-05,claims-verified-11,claims-verified-12	text.{0,20}1\.0 ?mm|0\.15 ?mm|pad.to.silk|mask bridge|non-plated slot|0\.50|plugged|tracks without|0\.25 ?mm
+MIC	final-footprints-c5,blind-assembly,claims-verified-15	J-STD-020 or|217 ?°C|1\.2 ?mm apart|0\.79|sensitive to dust|completely transmissive
+VEML	final-bom-c5,blind-bom	−40 ?(to|\.\.|…)|-40 ?(to|\.\.)|MSL 3|2a
+D1x	final-footprints-c5,claims-verified-15,loss-operation,second-look,claims-verified-12	60 ?± ?5|warp the circuit|apply resistors|60 ?/ ?95|95 ?mW|for reference only
+PANq	second-look,claims-verified-09	connect or disconnect|IC bonding|press

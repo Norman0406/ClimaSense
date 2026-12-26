@@ -1,0 +1,16 @@
+D1a	blind-assembly,final-bom-c5,blind-footprints-1	U16.*MSL|MSL.*U16|TLV803.*(Level|MSL)|Level-1
+D2a	clean-circuit,clean-circuit-late,verified-mixed	IE, WPU
+D2b	clean-bom,claims-verified-05,claims-verified-17,loss-assembly,final-circuit-c5	GPIO2.*(no pull|IE only)|IE with no pull|GPIO2/3/10/11
+D3	loss-assembly	9 V max
+D3b	final-*,clean-*,blind-bom	MF-FSMF010X.*15 V
+D4	final-assembly-c5,claims-verified-12,blind-assembly	gap 0\.70|0\.70 mm gap|1\.00 . 1\.00|gap 1\.00
+D5a	blind-pre-mortem,clean-circuit,clean-circuit-late	7\.1 A
+D5b	clean-bom,claims-verified-02,loss-operation,final-bom-c5,final-circuit-c5	Irms|I_rms|4\.0 A
+D6	clean-circuit,final-circuit-c5	80 ?/ ?95|80 mV|130 mV
+D7	clean-circuit,final-bom-c5,blind-bom,blind-pre-mortem	1 to 22|1[-–]22|1 ?µF to 22
+D8	blind-circuit,final-circuit-c5,blind-pre-mortem	2\.2 ?µF
+D9	verified-board,claims-verified-07,final-bom-c5	170 ?°C/W|170 C/W
+D10	claims-verified-14,clean-bom,claims-verified-01	90 ?µs|400 ?µs|tCB|1\.2 ?µs
+D11	final-bom-c5	K125AC
+D12	blind-bom,clean-circuit-late,claims-verified-08	VSL
+D14	claims-verified-15	245

@@ -1,0 +1,25 @@
+=== Design Analysis ===
+
+--- design_sync ---
+  [1] INFO XV-001: 4 component(s) in PCB but not schematic
+      Detail: Extra in PCB: FH1, FH2, PNL1, PNL2.
+      Fix:    Verify these are intentional (mounting holes, test points, fiducials).
+      Stages: pre_fab
+
+--- esd_protection ---
+  [2] INFO EG-001: Connector J1: 4 unprotected signal pin(s)
+      Detail: External connector J1 (USB-C) has 4 unprotected signal net(s): CC1, __unnamed_2, CC2, __unnamed_3.
+      Fix:    Add TVS or ESD clamp diodes on unprotected external nets.
+      Stages: pre_fab
+
+--- return_path ---
+  [3] WARNING RP-002: Net /USB_DAMP: 12% reference plane coverage
+      Detail: High-speed net /USB_DAMP has only 12% reference plane coverage.
+      Fix:    Re-route signal to avoid reference plane gaps.
+      Stages: layout
+  [4] WARNING RP-002: Net /USB_DP: 90% reference plane coverage
+      Detail: High-speed net /USB_DP has only 90% reference plane coverage.
+      Fix:    Re-route signal to avoid reference plane gaps.
+      Stages: layout
+
+Total: 4 (0 errors, 2 warnings, 2 info)

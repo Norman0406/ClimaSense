@@ -1,0 +1,4 @@
+Case inputs since the last case run (candidate 50e761d, 19 December) against 95c2111
+climasense.kicad_pcb 150 150 placement differences: [('J1', ('Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12', '133.05 90.8', 'F.Cu'), ('climasense:USB_C_Receptacle_HRO_TYPE-C-31-M-12', '133.05 90.8', 'F.Cu'))] outline equal: True 22
+git diff --stat 50e761d 95c2111 -- hardware/case : []
+gen_case.py not run here: uv and build123d are missing and this run installs nothing.

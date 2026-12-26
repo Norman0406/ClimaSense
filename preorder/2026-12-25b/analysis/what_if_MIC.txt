@@ -1,0 +1,7 @@
+What-If Analysis: R47 100R -> 100, R25 100k -> 100k
+
+Affected subcircuits: 1
+
+  voltage divider R47/R25:
+    ratio tolerance: 0.9990 .. 0.9990 (±0.0%)
+

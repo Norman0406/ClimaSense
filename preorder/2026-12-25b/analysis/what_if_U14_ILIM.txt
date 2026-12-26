@@ -1,0 +1,5 @@
+No subcircuits reference R32, R33
+What-If Analysis: R32 330k -> 330k, R33 1M -> 1M
+
+Affected subcircuits: 0
+  No subcircuits reference the changed component(s).

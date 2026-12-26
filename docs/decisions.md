@@ -2,6 +2,342 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 time limit of the buttons accepted on 26 December 2026
+
+Norman: "yes, accept the button time limit".
+
+- **Decision:** if JLCPCB names more than 40 s above 230 °C at the RESET and BOOT buttons (SW1, SW2), the order goes on. Before, Norman had to decide before approving.
+- **Scope:** the two supervised prototypes, and only this time. The buttons' peak limit of 260 °C and all limits of the CO₂ and the gas sensor (U6, U7) stay.
+- **What is accepted:** Alps lists 40 s at most under its recommended conditions and says the click may deteriorate when heat is applied repeatedly (KRT-701, 10.2 and 10.3). Estimated 20 to 46 s if the oven keeps to the CO₂ sensor's 60 s above 220 °C; JLCPCB publishes no time.
+- **No experience behind it:** revision 1.0 had another button (XKB TS-1187A).
+- **Unchanged:** the order files, both remarks and the message, whose point 7 still names the 40 s.
+- **Revisit if:** more than prototypes are ordered, or a button of a prototype clicks weakly.
+
+## Rev 2.0 unknown product number of sensor U6 accepted on 26 December 2026
+
+Norman, asked whether the order should wait for the number: "We just accepted the risk for rev 1 and it turned out fine."
+
+- **Decision:** neither payment nor production waits for proof that JLCPCB's reel of the CO₂ sensor (U6, C3659362) carries Sensirion number 3.000.960. Before, no answer meant no payment.
+- **Scope:** the two supervised prototypes, and a number that stays unknown. If JLCPCB's label shows the older number 3.000.497 or 3.000.498, Norman decides before approving.
+- **What is accepted:** the older sensor allows 235 °C, 3.000.960 allows 245 °C. JLCPCB names 240 ± 5 °C and 245 ± 5 °C, so an older sensor would get 5 to 10 °C too much, 15 °C at worst.
+- **What speaks for it:** revision 1.0 had two sensors soldered by the same service without this question, and both work. Their generation is not known, and they came from another reel number (C3659294). Sensirion sold the older numbers before 1 August 2023, more than three years ago.
+- **Unchanged:** the order files, both remarks and the message, whose point 5 asks for a photo of the label.
+- **Revisit if:** more than prototypes are ordered, or a CO₂ sensor fails its test.
+
+## Rev 2.0 order remarks without a PDF on 25 December 2026
+
+Norman: "we are not going to submit a PDF. Our order remarks need to fit in the field". Replaces the
+[decision of the same day](#rev-20-order-remarks-shortened-instructions-in-a-pdf-on-25-december-2026).
+
+- **Decision:** the order is the three order files, a PCB remark of at most 200 characters and an assembly remark of at most 500. No other file.
+- **Where the rest went:** into the message for the order chat, and into the list Norman goes through on the production file and the placement picture.
+  [What the remarks no longer say](hardware/ordering.md#assembly-options).
+- **New in the remarks:** stencil openings of all U parts, both connectors, the LED (D1) and the diode D6 exactly as drawn, no air on the humidity sensor (U5), the CO₂ sensor (U6) and the microphone (U11), the notch stays open, parts near edges are intended.
+- **Check:** `hardware/rev-2.0/tools/check_order_remarks.py` stops if a remark is too long or the PCB remark names other tab stretches than the page. The generator of the PDF is gone.
+- **Reworded the same evening** after the last blind reviews (Norman: "yes, do the extra text round"), text only: the tabs are counted from the notch, because U4's name stands in no Gerber file; the sentence on the holes cannot be read as a hole size; the message also names U4 and U6 among the parts near an edge, the direction of the diodes, one reflow window for all parts, and asks for the pictures and reel labels that the check before first power needs. The assembly remark also asks for an X-ray of the input switch (U15): solder between its two long pads would bypass the protection, and besides the picture only the cold check from TP1 to TP32 shows it.
+  A fresh reader then compared every sentence with the board and the makers: the tabs count from the notched end of the board, no air on U5 either, the reel label of U6 is asked for.
+- **Risk left:** heating rates, nozzle forces and the unplated hole under the microphone now stand only in the message (point 7), which JLCPCB reads after the order. Nothing is approved before it has answered. Single mask openings show in the production file.
+- **Revisit if:** the form's limits change, or JLCPCB refuses a point.
+
+## Rev 2.0 small layout corrections on 25 December 2026
+
+Three points of the pre-order check where the board broke the wording of a maker or of JLCPCB. No fault was shown in any of them. Norman on the first: "this should be fixable", on the
+second: "let's fix it", then "yes, start the last correction round". [Picture](images/rev-2.0/preorder-2026-12-25b/last-corrections.png).
+
+- **C50, the timer capacitor at the input switch:** its solder lands are 0.45 × 0.55 mm with a gap of 0.50 mm instead of 0.40 × 0.50 with 0.40. They now reach 0.20 mm out beyond the part, like
+  those of the board's small resistors, and stay inside Fenghua's ranges. JLCPCB does not support "high density" lands.
+- **The two buttons (SW1, SW2):** the four ground holes of their metal frames stand beside the switches, not under them. Alps asks for that so that flux from soldering the back cannot creep into a
+  switch. This order solders the front only.
+- **The milled slots and the cut round the humidity sensor (U5):** their inner corners are drawn round, 0.75 mm, as the cutter leaves them anyway. JLCPCB takes no slots with sharp corners, and the
+  remark has no room for a sentence on it.
+- **Price:** 271 vias instead of 272. No part moves. Parts list and placement file are not touched by these three.
+- **Left alone:** the solder amount under the gas sensor (U7). It equals Sensirion's own recipe, and more would bring bridges
+  ([facts](hardware/rev-2.0-system.md#second-look-at-binding-sentences--25-december-2026)).
+- **Revisit if:** the slots, the buttons or the setting parts of the input switch (U15) move, or the back is ever soldered by wave.
+
+## Rev 2.0 larger reset resistor R53 on 25 December 2026
+
+Norman: "fix?", answered with a proposal, then "yes, start the last correction round". Changes one value of the
+[reset line](#rev-20-capacitor-and-resistor-in-the-reset-line-on-24-december-2026).
+
+- **Decision:** R53 is 750 Ω (UniRoyal, C25132) instead of 330 Ω, on the same lands.
+- **Reason:** at every switch-off the reset chip (U16) empties the capacitor C48 through R53. That was a pulse of up to 10.4 mA. TI recommends at most 5 mA and makes no exception for short pulses
+  (SLVSES2J, section 7.3); 20 mA is its absolute limit. Now it is at most 4.6 mA.
+- **Price:** one more line in the parts list, 58 in all, for an extended part. When the 3.3 V supply collapses steeply, the processor is stopped 8 to 9 µs later than with 330 Ω: after up to 39 µs
+  below the 2.7 V its flash needs instead of 30, in the five cases calculated ([values](research/rev-2.0-recovery.md#reset-line--24-december-2026)).
+- **Unchanged:** the RESET button, the release delay, the filtering. `RST` (TP33) reads about 0.25 V instead of 0.1 V while the reset is held; the module takes up to 0.75 V as low.
+- **Alternatives:** 680 Ω (5.04 mA in the worst corner); 4.7 nF for C48 as well, which would win the 8 to 9 µs back for another line in the parts list and half the filtering.
+- **Revisit if:** a unit restarts for no known reason, TP33 does not fall below 0.5 V with RESET held, or U16 is replaced.
+
+## Rev 2.0 no fixed charger on 25 December 2026
+
+Asked which charger the units will run on, Norman: "I don't know. We should have a system that automatically adapts to different chargers." Then "yes, start the last correction round and
+instruct the firmware thread" to the following.
+
+- **Decision:** no particular charger is prescribed. The limit of the input switch (U15) stays at 2 A (R42 1.65 kΩ, R22 4.7 kΩ). The firmware adapts the load to the charger; the board already has
+  what that needs.
+- **How:** `CC` (IO1) shows what a USB-C source offers, 0.5, 1.5 or 3 A. IO2 reads the board's own current. A USB-A charger shows nothing special on `CC`; it can perhaps be told from a computer by its
+  joined data lines, which go straight to the processor (IO12, IO13). That part is an idea from data sheets, not tested.
+- **Departs from:** TI's advice that a supply be rated above U15's limit (SLVSFC9C, section 8.3, a part TI excludes from its specification). Only a 3 A charger meets it.
+- **What that means:** on a 1.5 or 2 A charger an overload can pull the charger down before U15 trips. The unit then restarts again and again instead of staying off. It does not get hotter for that:
+  a fault behind U15 never gets more than the weaker of charger and U15 lets through.
+- **Alternatives:** 1.87 kΩ with 5.36 kΩ covers 2 A chargers, 2.61 kΩ with 7.5 kΩ also 1.5 A sources. The second leaves too little room for normal use and for reading the board ID.
+- **Not covered:** a short ahead of U15, at the USB socket. Only the charger limits it ([before unattended use](hardware/rev-2.0-bring-up.md#before-unattended-use), point 4).
+- **Revisit if:** a unit restarts in a loop, or USB-A chargers cannot be told from computers.
+
+## Rev 2.0 USB test pad away from the socket's legs on 25 December 2026
+
+Norman: "Could we move the test pad further away?" and, after a [to-scale picture](images/rev-2.0/tp1-move.png), "yes, put the test pad move on the real board".
+
+- **Decision:** the test pad `USB` (TP1, the charger's raw 5 V) stands at 32.6 / 19.4 on the back instead of 39.6 / 26.4, beside the track that already carries this voltage.
+- **Reason:** the old place was 1.3 mm from a grounded leg of the USB socket (J1). A probe that slips there bridges the charger's 5 V to ground, ahead of the input switch (U15), so only the charger
+  limits the current. The alternative was tape over the socket's legs at every bring-up.
+- **Benefit:** 7.6 mm to the next bare metal of any other net. The pad is also easier to reach with the board face down.
+- **Price:** a 0.4 mm stub of track and 6 mm² of back ground (0.3 %). No part, via, paste opening, parts list or placement line changes. The case's support posts stay 5 mm clear of the pad.
+- **Revisit if:** the VBUS track on the back moves.
+
+## Rev 2.0 ground return of the input capacitors on 25 December 2026
+
+Norman: "yes, put the via and moved track in", after a [to-scale picture](images/rev-2.0/input-ground-return.png).
+
+- **Decision:** the capacitor pair at the USB input (C42, C46) gets a second ground via at 40.15 / 28.3. The back track that carries +5V to R38 runs 0.8 mm higher
+  (y 27.4 instead of 28.2) and its via stands at 43.65 / 27.9 instead of 43.65 / 28.3, so that the ground can pass below. The name `USB` stands beside its pad.
+- **Reason:** the only via of the pair ended in a strip of back ground closed in by the lines to the sensor island. The way back to the input switch (U15, pin 8) was about 24 mm, now about 11 mm.
+  TI asks for the smallest possible loop there (TPS25947 data sheet, §8.4.1). The pre-order check of 24 December had measured about 14 mm, which was too short.
+- **Benefit:** lower voltage spikes when U15 cuts off a short. No fault was expected without the change: roughly 3 V of extra spike by estimate, on a peak of about 8 V, against 28 V allowed.
+- **Left alone:** no 100 nF part at U15 ([24 December](#rev-20-board-changes-after-the-pre-order-check-on-24-december-2026)). The USB protector (U1) stays: turned round it
+  gains 1.8 mm on the data lines and loses about 2 mm on its ground. C9, C35 and the display's capacitors stay where they are.
+- **Price:** one via more, 272 in all. No part, pad, mask or paste opening changes.
+- **Revisit if:** the lines to the island or the parts between J1 and U15 move.
+
+## Rev 2.0 main 3.3 V rail raised to 3.35 V on 25 December 2026
+
+Norman: "yes, make the change once the last two reports are locked", after asking "that's a real risk. Anything we can do?" and "Is that enough margin?". Found by the
+[pre-order check](hardware/rev-2.0-preorder-check-2026-12-24.md) as F208 and again by the blind circuit review of the next one.
+
+- **Decision:** the two resistors that set the main converter's output (R3, R4) are 383 and 120 Ω, Yageo 0.1 % (C852748, C852502), instead of 470 and 150 Ω. The rail is 3.353 V nominal instead of 3.307 V.
+- **Reason:** the reset supervisor (U16) restarts the processor when the rail falls to 3.018 to 3.142 V. With every part at its worst only 54 mV were left after a radio burst, now 99 mV. A restart on such a
+  board needs a drop of about 141 mV, 3.4 times the calculated one. The largest value for the drop itself, 42 mV, is calculated, not measured.
+- **Why not more:** above lies the module's 3.6 V. With an equal peak upwards about 110 mV are left there, so 3.35 V is close to the middle. [Numbers](research/rev-2.0-recovery.md#higher-33-v-rail--25-december-2026).
+- **Also gained:** the pair drains 7.1 instead of 5.8 mA at 3.6 V, so a hot start tolerates about 3 °C more at the bypass diode (D6).
+- **Price:** 1.3 mA more for the pair, about 20 mA less input reserve in the worst case. The solder lands are 0.05 mm shorter. No part and no track moves.
+- **Alternatives:** 147 Ω at R4 alone (every 0.1 % part out of stock at JLCPCB); the 2.93 V version of U16 (would let the module run below its 3.0 V); more capacitance on the rail (changes the start-up, kept as the next step if a prototype restarts).
+- **Depends on:** U16 and U2 as fitted, the calculated load step.
+- **Revisit if:** TP2 is outside 3.30 to 3.41 V, or a prototype restarts for no known reason.
+
+## Rev 2.0 test pads for bring-up from the back on 25 December 2026
+
+Norman: "Yes, put them on the real board", after a picture of the pads and their names. The need: "While bring up, the board will be upside down. We don't want to have to solder wires on the
+upper side just for testing". On the names: "Shall we stick to three letters max?" and "Why not D1V? Boot is okay. How about en?" [Picture](images/rev-2.0/board-bottom.png), [all pads](hardware/rev-2.0.md#test-pads).
+
+- **Decision:** five more pads on the back: `CUR` (TP34, the board's current), `CC` (TP35, what the USB source offers), `BOOT` (TP36), `SEN` (TP37, the sensor supply's enable) and `PG` (TP38, the input switch's
+  release of the converter). 37 pads in all. One rule for the names, three letters at most but for `BOOT`. Six older names change: `S3V`, `D3V`, `D1V`, `DRS`, `DSN`, `RST`.
+- **Reason:** these five lines could only be reached at small parts on the front. With them every powered reading, programming, BOOT and RESET work with the board face down.
+- **Gain:** the open question of the [cut-off](#rev-20-input-current-reading-and-cut-off-on-25-december-2026), whether U15 stays off, can be [tested](hardware/rev-2.0-bring-up.md#input-current-and-cut-off) on the
+  first board with one resistor and no new firmware.
+- **On the board:** no part moves. One new via, 2.2 mm of new track, a short piece of `SENS_EN` drawn anew, two ground vias fewer and 6 mm² less ground on the back. Parts list and placement file are unchanged. No extra cost.
+- **Left out on purpose:** U15's current pin itself (TI allows less than 50 pF there; `CUR` shows the same voltage), USB D+ and D− (no room; the serial port is the way in if USB fails), CC1 and CC2, the radar's 3.3 V (its header hole is open to the back).
+- **Risk left:** a probe that slips from `CUR` to ground raises U15's limit for that moment, one that slips to 3.3 V switches the board off. `CUR` stands 1.7 mm from everything else on the back.
+  `RST` meant the display's reset on earlier plans and means the processor's now.
+- **Still on the front:** the unpowered checks, the LED's colours and the display's plug.
+- **Revisit if:** a powered step of the bring-up turns out to need a point on the front.
+
+## Rev 2.0 board cut away under the antenna on 25 December 2026
+
+Norman: "Add the cut out. It shouldn't cost much", after the question "Could we cut out the PCB where the antenna is?" and a comparison that recommended waiting for the first
+unit's signal. Replaces the antenna point of the [changes of 24 December](#rev-20-board-changes-after-the-pre-order-check-on-24-december-2026) (F45). [Picture](images/rev-2.0/antenna-notch.png).
+
+- **Decision:** a notch of 6.3 × 20 mm in the short edge under the antenna of the processor module (U4), 1 mm wider than the module on both sides, inner corners 1.0 mm round. The two
+  ears beside it, 7 mm high, stay for the case's screws. Parts, tracks, vias, pours, parts list and placement file are unchanged. The board's name and the "Up" arrow moved to the back of the sensor island.
+- **Reason and evidence:** Espressif's hardware design guidelines (section 1.4.7) want the antenna past the board's edge, or the board cut away beside and below it. They give no figure for
+  the gain. There was no copper under the antenna before either, which matters far more.
+- **What it does not change:** the display 6 mm in front, the wall behind and the two steel screws 3 mm beside the antenna. The two revision 1.0 units have board under the antenna and work well: over
+  the seven days to 25 December a median of -58 dBm each, at worst -75 and -68 dBm, always online, no lost broker connection. So the test on the first unit stays: `rssi_dbm` better than about -75 at the place of use.
+- **Price:** the outline changes every order file, so the pre-order check running that day was stopped and starts again. No extra part. JLCPCB's [list of extra charges](https://jlcpcb.com/help/article/in-what-cases-will-there-be-charged-extra)
+  (last updated 10 November 2026) names none for a notch. Its routing fee starts at 120 m of milling per m² for slots over 1.0 mm; all edges of this board together are 106 m per m² (100 before). The order page has the last word.
+- **Risk left:** the antenna end of the module hangs free over 6 mm, as on boards where it stands past the edge. The case program has not run with the new outline; by its dimensions both shells touch this end only at the two screws.
+- **Revisit if:** JLCPCB refuses the notch or wants a bridge in it, or an ear breaks when the case is screwed together.
+
+## Rev 2.0 input current reading and cut-off on 25 December 2026
+
+Norman: "Yes, put the change on the real board", after a [to-scale picture](images/rev-2.0/input-sense.png) of the parts, the track and what stays open. Goal: a partial
+short that draws less than the input switch's 2 A must not heat an unattended unit unnoticed ([heat from supply faults](#rev-20-heat-from-supply-faults-on-22-december-2026)).
+
+- **Decision:** the board ID resistor R22 (4.7 kΩ, same part) goes to the ILM pin of the input switch U15 instead of ground. IO2 reads the board ID at start and then the current of the whole
+  board, 0.30 V per A, and can trip U15 when it is driven high. New parts: C49, 100 nF at IO2, and C50, 1 nF at U15's timer pin. R42 and C43 move for them. One track of 56 mm.
+- **Sources:** TI allows an ADC at ILM if less than 50 pF hang on it, so R22 stands at U15. Espressif asks for 0.1 µF at an ADC pin. TI's equation 6 gives C50's delay of 0.46 to 1.6 ms, which also keeps a USB
+  break of well under a millisecond from switching the unit off for good (F248). R22 at 4.7 kΩ keeps the board ID low (at most 0.19 of the supply against 0.25), trips U15 at any load, and stays below its fast trip up to
+  1.3 to 1.6 A. [Calculation](research/rev-2.0-input-sense.py), [facts](hardware/rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026).
+- **C50 is kept on its own merit** (Norman, 25 December: "ok, keep C50"). Reading and cut-off work without it. It keeps a short break of the USB contact from
+  leaving an unattended unit dark; a hard short does not wait for it.
+- **R22 stays at 4.7 kΩ** (Norman, 25 December: "ok, keep 4.7k", after a comparison with 3.9 and 3.3 kΩ). A smaller value drives U15 harder but brings it nearer to its fast trip, which does not
+  latch. 3.9 kΩ on the same lands is the fallback if the first board does not switch off at all ([figures](hardware/rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026)). This does not accept an untested cut-off.
+- **The 2 A limit stays,** set by R42 alone. It works without the processor and is what a hard short needs. Firmware covers the range below it, also for
+  [weaker chargers](#rev-20-no-fixed-charger-on-25-december-2026).
+- **Later revisions need another ID.** IO2 is taken as "low" with a current on it. A later board gets a fixed divider level near the top of IO2's range, about 2.5 to 3.3 V, one step per revision. Today's firmware
+  reads that as unknown hardware and runs only the safe basics. Such a board reads its current on another ADC pin. A board with the same pins as 2.0 may stay "low" and add a small fixed offset.
+- **Not proven:** that U15 stays off until it is replugged after such a trip. TI's documents support it for this variant ([sources](hardware/rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026)), but no test with a processor on this pin is published. To be [tested on the first board](hardware/rev-2.0-bring-up.md#input-current-and-cut-off), cold and warm, before unattended use.
+  If it does not latch, the unit restarts and trips again, and firmware has to handle that.
+- **Not covered:** a short ahead of U15, at the USB socket. Any fault while the processor hangs or has no firmware for this. The firmware does not exist yet.
+- **Risk left:** firmware that drives IO2 low by mistake, or a short of IO2 to ground, raises U15's limit to 2.4 to 3.0 A. A missing R22 no longer makes the board read as revision 1.0: C49 holds IO2 low for the reading.
+- **Revisit if:** the trip does not latch, the reading of an idle board is off by more than 0.1 A against a USB meter, or U15 trips in normal use.
+
+## Rev 2.0 warm restart accepted for the supervised tests on 25 December 2026
+
+Norman: "Yes, record it and simplify the instructions", asked whether to record this risk as accepted, with the margins below.
+Answers the question of the [pre-order check](hardware/rev-2.0-preorder-check-2026-12-24.md) (F212, F330).
+
+- **Accepted:** in the supervised tests of the two prototypes a warm closed unit may restart by itself, for example after a power cut. A small risk
+  remains that the leakage of the [bypass diode D6](#rev-20-bypass-diode-pmeg3020ep-on-24-december-2026) then costs the processor module, and perhaps the display, of one unit or both.
+- **Not covered:** unattended use. Item 6 of the [list](hardware/rev-2.0-bring-up.md#before-unattended-use) asks for it separately, with measured temperatures.
+- **Dropped:** the socket that stays off after a power cut, pulling the plug before the mains returns, "one closed unit at a time" and the 30 °C room limit.
+- **Kept:** the chip at most 15 °C above the room after an hour of each unit's first closed run. Until that reading is good, a warm closed unit cools down before
+  somebody plugs it in again or presses RESET. No RESET on a board that is hot to the touch.
+- **Added:** cold check P4b, the resistance across D6. Below 0.1 kΩ is a stop, 0.1 to 0.3 kΩ goes to a review before that unit runs closed.
+- **Reason and evidence:** at the maker's limit for 25 °C, three times the typical leakage, D6 has to reach 67 °C. Expected are at most about 52 °C in a room of 35 °C. Ten times
+  the typical leakage would do it at 49 °C, but a diode within that limit cannot plausibly get there ([margins](research/rev-2.0-recovery.md#how-far-a-warm-restart-is-from-the-limit--25-december-2026)).
+- **Risk left:** a defective diode that P4b does not show. D6's temperature is an estimate, and Nexperia gives no maximum when hot. Two reviewers calculated the temperature limits
+  again; the argument against ten times and the limits of P4b are the lead's alone.
+- **Revisit if:** the chip runs more than 15 °C above the room, P4b reads below 0.3 kΩ, a unit does not come back after a warm restart or restarts for no known reason, or D6 is replaced.
+
+## Rev 2.0 order remarks shortened, instructions in a PDF, on 25 December 2026
+
+**Replaced on the same evening:** [no PDF goes with the order](#rev-20-order-remarks-without-a-pdf-on-25-december-2026).
+
+Engineering decision of the [pre-order check](hardware/rev-2.0-preorder-check-2026-12-24.md) (F289, F290, F311). Replaces the long remarks of 12 to 24 December.
+
+- **Decision:** JLCPCB gets two short remarks that fit its form, and a two-page PDF with every instruction, attached to the assembly remark. The PCB remark itself names the stretches in which a tab may stand. `hardware/rev-2.0/tools/gen_order_notes.py` writes the PDF from the board, the placement file and the
+  list of tab stretches in [`ordering.md`](hardware/ordering.md#revision-20), and stops if a remark is too long or names other stretches.
+- **Reason and evidence:** the program of JLCPCB's order page takes 200 characters as PCB remark and 500 as assembly remark ([record](../preorder/2026-12-24/evidence/jlc-order-page/README.md)). Ours had 2,399 and 4,229.
+  Drawing the rails into the Gerber files instead would have changed the reviewed files.
+- **Risk left:** JLCPCB has not promised to follow a PDF. Its answer in the order chat, the production file and the placement preview show it before anything is made; without a clear answer nothing is approved.
+- **Revisit if:** the form takes no PDF, JLCPCB refuses a point, or the form's limits change.
+
+## Rev 2.0 load R54, built and taken out again on 24 December 2026
+
+One resistor from +3V3 to ground against the leakage of a hot [bypass diode D6](#rev-20-bypass-diode-pmeg3020ep-on-24-december-2026). Norman approved it, saw it built, and
+decided on the same day to take it out. Nothing replaces it. The board is again the one from before it (`db60581`).
+
+- **What it was:** R54, 220 Ω, 0805 (C17557), 15 mA whenever the unit has power. Commits `d9c6620` to `565640e`.
+- **Why it went:** it warmed the humidity sensor for as long as the unit has power, by an estimated 0.1 to 1 °C in the closed case. Norman had approved it on "less than 0.05 °C". Against that stands a case that
+  needs an unusually leaky diode in a unit that is still hot when it starts or is reset.
+- **What remains:** without it a hot D6 lifts the 3.3 V rail over the module's 3.6 V in reset at about 86, 67, 59 and 49 °C, with 1, 3, 5 and 10 times the typical leakage. With R54 it
+  took 110, 90, 81 and 69 °C. That holds for up to 0.27 s at every power-up, and for as long as someone holds RESET. Calculated from typical curves, not measured; Nexperia gives no maximum when hot.
+  The heat check on the first unit stays.
+- **Norman chose the removal knowing that a small risk remains,** and [accepted it](#rev-20-warm-restart-accepted-for-the-supervised-tests-on-25-december-2026) for the supervised tests on 25 December.
+- **Alternatives, none built** ([values and sources](research/rev-2.0-recovery.md#more-load-or-a-shorter-hold-looked-at-and-not-fitted--24-december-2026)): U16 with a 10 ms hold gains nothing. With a 40 µs hold it
+  would do about as well as R54, but there is no 3.08 V version of it, JLCPCB had 48 of the 2.93 V one, and it does not help while RESET is held. 820 Ω to the net `RESET` heats nothing in operation and gains 8 to 9 °C, but U16 would have to
+  sink about 4.4 mA, and TI guarantees its low level only at 2 mA. Revision 1.0's resistor and capacitor instead of U16 gain nothing and lose the protection against short dips.
+- **Revisit if:** the first unit's heat check fails, or a point of the decision on D6 comes up.
+
+## Rev 2.0 capacitor and resistor in the reset line on 24 December 2026
+
+Norman approved both parts on 24 December 2026, first with 100 nF. After the red team's finding Norman was shown 100 nF and 10 nF
+and left the choice to the requesting agent, which chose 10 nF.
+
+**R53 is 750 Ω since the evening of 25 December** ([decision](#rev-20-larger-reset-resistor-r53-on-25-december-2026)). The figures below belong to 330 Ω.
+
+- **Decision:** C48, 10 nF (C15195, the part of C39 and C43), from EN to ground at the processor module's pin, and R53, 330 Ω
+  (C25104), between that line and the two parts that pull it low: the supervisor U16 and the RESET button. The line behind R53
+  is the net `RESET`. R6, U16, the buttons and the track's course stay.
+- **Reason and evidence:** EN was 50 mm of track without a capacitor, which Espressif's circuit has; nothing showed a fault. A capacitor
+  alone would send more than U16's 20 mA maximum through it at every switch-off, so R53 limits the pulse to 10.4 mA. That is
+  **above the 5 mA TI recommends**, for about 3 µs at a time.
+- **Why not 100 nF:** when the 3.3 V supply collapses steeply, the processor and its flash would run on for up to 138 µs below the
+  flash's 2.7 V, against 0 to 22 µs without a capacitor. With 10 nF it is 0 to 30 µs, all in the five cases calculated; a slower U16 adds to each
+  ([values](research/rev-2.0-recovery.md#reset-line--24-december-2026)). The processor's own brownout detector does not cover the gap: it
+  looks only about every 280 µs.
+- **Price:** the reset takes hold 7 to 9 µs later than without the parts (up to 20 µs with the weakest U16 TI allows), and the line is filtered ten times less than with 100 nF.
+- **Other alternatives:** the capacitor alone (over U16's maximum), neither part (line stays open to interference), Espressif's 1 µF (made
+  for boards without a supervisor).
+- **Depends on:** U16 as fitted, calculated values.
+- **Revisit if:** a unit restarts for no known reason, TP33 does not fall below 0.4 V with RESET held, or U16 is replaced.
+
+## Rev 2.0 USB protector TPD2E2U06-Q1 on 24 December 2026
+
+Approved by Norman on 24 December 2026, for this part number only.
+
+- **Decision:** U1 becomes TI TPD2E2U06QDCKRQ1 (C915089), the automotive version of TPD2E2U06DCKR (C1855726).
+  Land, copper and place stay as they are.
+- **Reason and evidence:** JLCPCB had no C1855726 left when this was decided (27 on 23 December, 0 on 24 December at 16:59), and 1,821 of
+  C915089. At 17:46 it had 255 again, all claimed by advance orders. TI's data
+  sheets SLLSEJ9E and SLLSEG9C give the same pins, package drawing, working voltage, capacitance, clamping and discharge
+  rating. It is moisture level 2 instead of 1 ([comparison](hardware/rev-2.0-system.md#board-changes-after-the-pre-order-check--24-december-2026)).
+- **The placement angle changed with the part number,** from 180 to 90: JLCPCB draws the two a quarter turn apart. `check_fab.py`
+  passes at 90 only. The placement preview has the last word on order day.
+- **Consequence:** the frozen order files of 23 December name C1855726. They can be ordered only if JLCPCB's BOM step finds it.
+- **Depends on:** JLCPCB's drawing of C915089 as read on 24 December.
+- **Revisit if:** the preview shows U1's single pin anywhere but toward the USB socket, or C915089 runs out.
+
+## Rev 2.0 board changes after the pre-order check on 24 December 2026
+
+Norman: "Number 8 is already confirmed from rev 1, resistors are fine. For the rest … Everything for the
+next revision, everything simple or saving money, cosmetics, we can do today." Then: "We can leave 10, and
+let's only to the board changes. No firmware or case." Number 8 is the resistors of the status light,
+number 10 the antenna. Details, pictures and checks: [report](hardware/rev-2.0-review-fix-2026-12-24.md).
+
+- **Status light (F40):** 330 Ω and 100 Ω stay. Norman confirmed them on revision 1.0.
+- **Antenna (F45):** module and board outline stay as they are, on Norman's word. (Replaced on 25 December: the board is
+  [cut away under the antenna](#rev-20-board-cut-away-under-the-antenna-on-25-december-2026).)
+- **Capacitors ahead of the input switch (C42, C46, C45, C47):** TDK C2012X7R1H475KT0A0S (C49296963)
+  instead of moving a pair apart, because each pair stands between USB power and ground and a wider pair
+  lengthens the input loop. Search extracts of TDK's and two distributors' pages name the part as TDK's crack-resistant
+  type; the pages themselves refused access. So nothing relies on it: the no-tab stretch and the cold checks stay
+  ([proven and not proven](hardware/rev-2.0-system.md#board-changes-after-the-pre-order-check--24-december-2026)).
+- **No single 100 nF part at U15's input,** although TI asks for one: a crack in it would short the USB
+  port. The pair C42/C46 is that capacitor.
+- **330 Ω in both radar data lines (R51, R52),** the value the parts list already had. They limit a
+  discharge and the current into a radar module without supply.
+- **JLCPCB basic parts** for C34, C37 (C307331) and C39, C43 (C15195).
+- **Capacitors nearer to the pins** of the processor module, the panel socket, the microphone and U15; a second ground via at
+  the converter and at each end of the display booster's loop; test pads for 5 V and EN.
+- **Left out:** a ground track beside the sensor bus on the middle bridge (F107), because it would carry heat to the sensor
+  island; the supply already runs 0.8 mm beside the bus.
+- **Reason and evidence:** the [pre-order check's findings](../preorder/2026-12-23/findings/FINDINGS.md) named by number
+  in the report, the makers' layout advice, and the board's own checks. None of these was a fault that had to be fixed.
+- **Depends on:** the same circuit apart from R51 and R52 (C48, R53 and U1 have entries of their own above); the committed case, checked by calculation only.
+- **Revisit if:** a new pre-order check finds a fault in the moved parts, TDK's page names C49296963 an ordinary part and a
+  crack-resistant one is in stock, or a radar module does not answer through 330 Ω.
+
+## Rev 2.0 bypass diode PMEG3020EP on 24 December 2026
+
+Engineering decision within Norman's request above. Replaces the
+[decision of the same day](#rev-20-bypass-diode-kept-for-the-prototypes-on-24-december-2026) for the board on `main`.
+The frozen order files of 23 December still carry PMEG3050EP, with the rules of that decision.
+
+- **Decision:** D6 becomes Nexperia PMEG3020EP (C513108), same land, same direction. Norman
+  [accepted](#rev-20-warm-restart-accepted-for-the-supervised-tests-on-25-december-2026) the risk left for the supervised tests on 25 December.
+  Unattended use stays open (item 6 of the [list](hardware/rev-2.0-bring-up.md#before-unattended-use)).
+- **Reason and evidence:** by its typical curves it leaks about two fifths of the old part when warm. In a hot start the
+  3.3 V rail passes 3.6 V at about 67 °C at D6 instead of 54 °C with three times the typical leakage, and at 49 instead of
+  37 °C with ten times. The price is 26 mV more output above input at switch-off: 286 mV at 0 °C, 326 mV with 40 mV added,
+  where TI recommends at most 300 mV. PMEG4050EP leaks least but passes 300 mV in every case.
+  [Table](research/rev-2.0-recovery.md#leakage-reset-and-normal-operation). Calculated, not measured.
+- **Risk left:** the maker gives no maximum for the leakage when hot, and nobody has measured D6's temperature in the closed
+  case. A part far worse than typical could still damage the processor module, and perhaps the display, in a hot start or while
+  RESET is held on a hot unit. One power cut restarts both units at once.
+- **Depends on:** R3 and R4 at 383 and 120 Ω (470 and 150 Ω until 25 December, a little worse), the reset hold of U16 (up to 0.27 s), typical curves.
+- **Revisit if:** the chip runs more than 15 °C above the room in the closed case, TP2 exceeds 3.45 V, a unit restarts for no
+  known reason, or U2's maker names 300 mV a hard limit.
+
+## Rev 2.0 bypass diode kept for the prototypes on 24 December 2026
+
+Engineering decision of the [pre-order check](hardware/rev-2.0-preorder-check-2026-12-23.md), for the
+two assembled prototypes. **Not an accepted risk:** Norman has not been asked to accept a hot start. Holds for boards
+from the order files of 23 December; the board on `main` has [another diode](#rev-20-bypass-diode-pmeg3020ep-on-24-december-2026) since the same day.
+
+- **Decision:** D6 stays PMEG3050EP. A closed unit cools to room temperature before it is plugged in
+  again. Before a unit runs unattended, either a diode with less leakage is fitted after a review, or
+  Norman accepts that a hot start can cost the processor module, and perhaps the display, of one or both units.
+- **Reason and evidence:** no diode on this land has both low leakage and a low forward drop.
+  Parts that leak about twenty times less let the output stand about 0.35 V above the input at
+  switch-off, where TI recommends at most 0.3 V; the fitted part gives 0.26 V
+  ([comparison](../preorder/2026-12-23/findings/last-check.md)). Calculated, not measured.
+- **Depends on:** R3 and R4 at 470 and 150 Ω, the reset hold of U16 (up to 0.27 s), typical leakage curves.
+- **Revisit if:** the chip runs more than 15 °C above the room in the closed case, TP2 exceeds 3.40 V,
+  a unit restarts for no known reason, or D6 is to be bought again. Extends the
+  [decision of 15 December](#rev-20-shutdown-and-reset-on-2026-12-15).
+
 ## Rev 2.0 USB socket stencil openings on 23 December 2026
 
 Norman: "Let's do c", after a to-scale drawing of three sizes. The USB socket
@@ -777,7 +1113,7 @@ Decided 2026-12-13 (Norman), after the delta pre-order check of that day found t
 | The input | **The connector's VBUS is `+5V`; no protection switch, no fuse, no damped capacitor** | U10 (TPS25200), R23, R24, C29, C36, R31, C33 and TP23 go. Every part on `+5V` is rated 20 V or more, so the ringing needs no part to stop it: with the delta check's simulator unchanged and U10 replaced by a link, `+5V` peaks at 13.95 V at plug-in and 9.84 V for a contact bounce from a 5.5 V source (7,360 runs, cables up to the Type-C limits). The analysis no longer depends on U10's unpublished timing. Reverses "a protection switch … and nothing else" (2026-12-06), U1's supply pin on `+5V` with C33 (2026-12-08) and the damped capacitor (2026-12-13, above) |
 | U2, the 3.3 V buck | **TI TPS62932DRLR** (C3032935, SOT-583-8): VIN 32 V absolute maximum, 3.8 to 30 V working, 2 A | RT to ground (1.2 MHz), EN open (its pull-up enables; EN is rated 6 V), C1 22 µF and **C37** 100 nF 25 V at VIN, **C38** 100 nF bootstrap, **C39** 10 nF soft start (about 1 ms), R3 47 kΩ over R4 15 kΩ (3.31 V). The 2 A part, not the 3 A TPS62933 on the same pins: TI asks an inductor whose saturation current is at least the high-side limit, 4.0 A against 5.8 A. Output: C2 and C5, about 20 µF effective at 3.3 V, inside TI's range for 3.3 V at 1.2 MHz (10 µF least, 30 typical) |
 | L1 | **Coilcraft XAL4020-222MEC** (C3151182), 2.2 µH, 4.0 × 4.0 × 2.1 mm | Saturation 5.6 A at 30 % drop, 38.7 mΩ at most (Document 806-1). Lands Coilcraft's: 0.98 × 3.4 mm, 2.37 mm apart (Document 806-4). Its size was asked about ("Do we really have to change it, just because it's big?"): kept, at 1.2 MHz. Murata's ban on copper under the coil (`L1_UNDER`) went with Murata's part |
-| U1 | **TI TPD2E2U06DCKR** (C1855726, SC70-3): two diodes to ground, no supply pin | Breakdown 6.5 to 8.5 V, 1.5 pF; TI's DCK0003A lands. ST's USBLC6-2SC6Y had its supply pin on `+5V`, rated 6 V |
+| U1 | **TI TPD2E2U06DCKR** (C1855726, SC70-3; [its automotive version](#rev-20-usb-protector-tpd2e2u06-q1-on-24-december-2026) since 2026-12-24): two diodes to ground, no supply pin | Breakdown 6.5 to 8.5 V, 1.5 pF; TI's DCK0003A lands. ST's USBLC6-2SC6Y had its supply pin on `+5V`, rated 6 V |
 | U3 | **SG Micro SGM2211-3.3** (C3294707), SOT-23-5 with the TLV755P's pins; **since 2026-12-14 the SGM2210-3.3** (row "U3 again" below) | VIN, EN and VOUT rated 24 V, 2.7 to 20 V working, 500 mA; SG Micro's own land pattern (0.69 × 0.99 mm, rows 2.59 mm apart). SG Micro allows 1.5 to 10 µF effective on the output: `+3V3_SENS` carries 7.3 µF nominal since C9 is 4.7 µF (2026-12-13), 8.0 µF at most |
 | C34 | **100 nF 25 V** (Samsung CL05B104KA5NNNC, C155422; C37 the same) | +5V rings to 14 V at plug-in; C1525 is a 16 V part |
 | Test pads | **TP1 (5V) sits on the via where VBUS came up for TP23**; TP23 goes | One `+5V` pad instead of two, now the same net |
@@ -831,7 +1167,7 @@ Ideas for later revisions — a different microcontroller, deep sleep, separate 
 | MQTT client | **`espressif/mqtt` 1.1.0 from Espressif's component registry**, pinned exactly; `firmware/dependencies.lock` versioned (decided 2026-11-20) | ESP-IDF 6 no longer ships the MQTT client. Our component is named `telemetry`, because `mqtt` is the registry component's name. |
 | Version numbers | **Semantic versioning: tags `vMAJOR.MINOR.PATCH`, the firmware's version without the `v` plus the commit, `1.0.0+1a2b3c4`; `0.x` until the firmware has proven itself on the real boards, then `v1.0.0`** (decided 2026-11-20) | Major: changes consumers notice (MQTT topics or JSON fields, so Prometheus queries change) or that need a USB flash (e.g. a new partition table). Minor: new features, everything existing keeps working (e.g. a new value in the message). Patch: fixes only. A release tag is never moved or reused; a bad release is followed by the next patch version. Enforced since 2026-11-20 by the tag ruleset "Release tags" (no updates or deletions of `v*` tags, empty bypass list). The firmware version is independent of the board revision ("Rev 1.0"). |
 | Updates | **Over the air from a URL named in an MQTT command, and by upload in the setup portal; only images signed with our key; only a newer version unless forced (changed 2026-12-02: not the running version again, and not a version that failed its trial on this board; from 0.11.0); a new firmware on trial with rollback** (decided 2026-11-20) | **Retained update commands are safe** (decided 2026-12-02, from 0.11.0): a retained command on `<base>/<id>/set/ota` names the firmware a board should run, so a board that was offline gets it when it reconnects and versions can differ per board. The running version answers `{"state":"current"}` without writing anything; a version the board returned from after a failed trial (rejected, crashed on trial, or rolled back by the bootloader) is remembered in NVS from the next start and refused until another version has been confirmed or it is installed with `force`; `force` counts only in a command received live, not in one the broker delivers from its store at a reconnect; a command during the trial is refused as before. Up to 0.10.0 retained commands were ignored. An unsigned local build refuses every update at once, even a forced one (decided 2026-12-02): it has no key to check a signature with, and would otherwise download and write the whole image before failing, at every reconnect with a retained command. Signed apps without hardware Secure Boot (RSA-3072, Secure Boot V2 scheme; a USB flash still works). The private key (created 2026-11-20) is kept outside the repository and as the repository secret `OTA_SIGNING_KEY` (no approval step: pushing the version tag or starting the workflow by hand releases; decided while the repository was private, where GitHub Free offers no required reviewers); **losing it means updates only over USB**. **Only release builds are signed** (decided 2026-11-20): every build is unsigned, and the release workflow signs the image for a tag vX.Y.Z and publishes it as a GitHub Release. A board accepts updates once a signed release has been flashed onto it over USB. Releases are meant to drive automatic updates later. Plain HTTP downloads are allowed: the signature check covers a fake server. HTTPS downloads check the server against ESP-IDF's certificate bundle, so a release can be fetched straight from GitHub (decided 2026-11-30, from 0.4.0; the command stays a plain URL, no version shorthand). Trial: accepted when healthy (MQTT, else Wi-Fi connected) after 3 minutes, rejected after 10. The version comes from git (decided 2026-11-20, replacing `firmware/version.txt`): `X.Y.Z+<hash>` for a commit tagged vX.Y.Z, `<branch>-<hash>` otherwise; the tag is the release's only version number, so tag and image cannot disagree. |
-| Board revisions | **One firmware image for every board revision; it reads the board's ID at start, before it sets up any pin whose use differs between revisions** (decided 2026-12-01) | Revisions 1.0 and 2.0 share the module, flash, partition table and sensors; they differ in two signals that moved to other pins (`SENS_EN`, `BMP_INT`) and the six display lines, and the display driver fits easily into a 3 MB slot. Two images would double the release assets and make every update name the right file, and the wrong one is harmful: 1.0 firmware on a 2.0 board holds the sensor regulator's enable at its threshold. The ID is IO2: open on 1.0, so it reads high with the internal pull-up; pulled to ground by R22 (4.7 kΩ) on 2.0. Chosen over sensing the display's 100 kΩ pull-ups (depends on the chip's internal pull resistance) and over an eFuse burnt at the first flash (a forgotten step makes a 2.0 board look like a 1.0). Later revisions can put a divider on IO2 and read it with the ADC. A board with an ID the firmware does not know leaves the differing pins alone and runs only LED, Wi-Fi, portal and updates. Each revision also gets a lowest firmware version it accepts even when forced, so a 2.0 board cannot be given an image from before this scheme. Built 2026-12-01, from release 0.9.0 (`firmware/README.md`, "Board revisions"); runs on both revision 1.0 boards, which report themselves as 1.0 (2026-12-01); not run on a 2.0 board (none exists). Revision 2.0's lowest version is 0.15.0 since 2026-12-08 (Norman, after the third independent review): its pins were re-assigned on 2026-12-07 and 08, and 0.9.0 to 0.14.0 carry the map from before (`board::kFirstRevision2Firmware`); a board with an unknown ID keeps 0.9.0. |
+| Board revisions | **One firmware image for every board revision; it reads the board's ID at start, before it sets up any pin whose use differs between revisions** (decided 2026-12-01) | Revisions 1.0 and 2.0 share the module, flash, partition table and sensors; they differ in two signals that moved to other pins (`SENS_EN`, `BMP_INT`) and the six display lines, and the display driver fits easily into a 3 MB slot. Two images would double the release assets and make every update name the right file, and the wrong one is harmful: 1.0 firmware on a 2.0 board holds the sensor regulator's enable at its threshold. The ID is IO2: open on 1.0, so it reads high with the internal pull-up; pulled to ground by R22 (4.7 kΩ) on 2.0. Chosen over sensing the display's 100 kΩ pull-ups (depends on the chip's internal pull resistance) and over an eFuse burnt at the first flash (a forgotten step makes a 2.0 board look like a 1.0). Later revisions can put a divider on IO2 and read it with the ADC (levels since 2026-12-25: [input current reading](#rev-20-input-current-reading-and-cut-off-on-25-december-2026); on 2.0 R22 reaches ground through R42 since then). A board with an ID the firmware does not know leaves the differing pins alone and runs only LED, Wi-Fi, portal and updates. Each revision also gets a lowest firmware version it accepts even when forced, so a 2.0 board cannot be given an image from before this scheme. Built 2026-12-01, from release 0.9.0 (`firmware/README.md`, "Board revisions"); runs on both revision 1.0 boards, which report themselves as 1.0 (2026-12-01); not run on a 2.0 board (none exists). Revision 2.0's lowest version is 0.15.0 since 2026-12-08 (Norman, after the third independent review): its pins were re-assigned on 2026-12-07 and 08, and 0.9.0 to 0.14.0 carry the map from before (`board::kFirstRevision2Firmware`); a board with an unknown ID keeps 0.9.0. |
 | Configuration over MQTT | **Every setting of the portal except the Wi-Fi network and the broker can be changed by a JSON command on `<base>/<id>/set/config`; the board reports its configuration (retained, without passwords) on `<base>/<id>/config` and answers each command on `<base>/<id>/config/result`; a portal checkbox, on by default, switches it off** (decided 2026-12-02) | For measuring the board's heat source by source and for changing boards without walking to them. The broker has no login, so the checkbox locks a board to the portal where that matters; MQTT can switch it off but not on. Wi-Fi and broker stay in the portal: a wrong value there cuts the board off, and only the button and the portal bring it back. A command that changes something is stored and restarts the board, like saving in the portal. Retained commands are refused, and so are commands during an update's trial, whose restart would undo the update. |
 | Sensor switches | **Settings per sensor, in the portal (one section per sensor) and over MQTT: the SCD41 off, single shot at an interval of 10 to 3600 s (15 by default since 2026-12-05, 300 before), low-power periodic (30 s; the default mode since 2026-12-11, single shot before) or periodic (5 s); the SHT45, SGP41 and BMP580 on or off (the SHT45 too, for consistency: off, the SGP41 is compensated with 25 °C and 50 %RH). Wi-Fi power save `min` (default), `max` or `off`** (decided 2026-12-02) | To find what warms the SHT45 ([`research/self-heating-compensation.md`](research/self-heating-compensation.md)) and to leave out a sensor that is not wanted or broken (board 2's BMP580). A sensor switched off is idle and reported as `off`. Power save `off` cannot run with the Bluetooth scan. The SCD41's self-calibration counts single shots as 5 minutes each, so the firmware tells it its two periods scaled to the interval at every start (44 and 156 hours stay 44 and 156 real hours; decided 2026-12-05, with the 15 s default: CO2 four times as often as `low_power` would give, for +0.08 °C on the free board and +0.21 °C in the case, [research](research/self-heating-compensation.md#effect-of-each-setting)). |
 | CO2 mode and averaging | **The SCD41 measures in its low-power periodic mode by default, a value every 30 s, and a state message carries the mean of the SCD41's readings of its publish interval. There is no setting for the averaging: the number of readings follows from the SCD41's mode and the publish interval, both set in the portal and over MQTT (in `periodic` mode, a value every 5 s, three at 15 s and six at 30 s). An interval with one reading sends it as it is; an interval without one repeats the last value, at the defaults every second message. A reading of 0 ppm is left out** (decided 2026-12-11; the default was `periodic` for the first hour, and is in release 0.15.0) | A single shot's reading scatters by 25 to 45 ppm from one to the next, the same at 15 s, 60 s and 300 s, and the periodic modes' by about 2 ppm, on both boards (the logs of 2026-12-03 to 05 in `research/data/self-heating-2026-12/`; about 35 ppm in the boards' data of the six days before the decision). Sensirion names averaging as the way to lower a single shot's noise (SCD4x datasheet 1.7, section 3.11). With its self-calibration on, the sensor also writes its history to its EEPROM after every 48 single shots, a memory sized for a shot every 5 minutes: at 15 s it is written 20 times as often (Sensirion, Sensor Operation Guide SCD4x, version 1, sections 2.4 and 4.2.4); the periodic modes are what it is sized for. `periodic` was the first choice, for a fresh reading in every 15 s message, and ran on both boards for 18 minutes that evening: consecutive messages differed by 1 to 2 ppm, and the SHT45 of Badezimmer in its case rose by 0.46 °C within 16 minutes, the difference the [research](research/self-heating-compensation.md#effect-of-each-setting) gives (+0.67 against +0.21 °C for a shot every 15 s; +0.26 against +0.08 °C on the free board). Norman chose `low_power` the same evening: +0.03 °C on the free board and +0.13 °C in the case, less than the single shots before it, for a new CO2 value every 30 s. The firmware corrects none of it. The mean is taken in the snapshot like the SHT45's and the BMP58x's; `scd41_samples` in the message says how many readings it holds, 0 for a repeated value. The SCD41 answers an occasional 0 ppm (one on each board within six days; the datasheet gives 0 for a measurement of temperature and humidity only, section 3.11.2), which would no longer show in a mean. A board that has stored its sensor settings keeps its stored mode: the two boards were set over MQTT, `{"scd41":"low_power"}`. |

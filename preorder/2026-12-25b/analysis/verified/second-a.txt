@@ -1,0 +1,9 @@
+F464|A, order|Confirmed by the letter, no effect: six parts on edges without a rail (C8 0.75, R13 1.58, D1 1.72, C9 1.98, C6 2.34, U5 2.45 mm); the rails give the distance on the long edges. A sentence in the order, no move
+F465|A, order|Confirmed by the letter (JLCPCB: slots without rounded corners not supported), no effect; a sentence, or arcs in the outline
+F498|B|Uncertain, leaning to rejected: the paste equals Sensirion's own recipe at 125 um within 1 %, which by the same calculation gives 48 um as well. More paste rejected: bridges and tilt
+F442|B|Uncertain, only C50 (0.10 mm of toe): inside Fenghua's range, IPC-7351B not read. Verifier's land if wanted 0.45 x 0.55 at +-0.425; an open joint there only makes U15 faster
+F509|B, order|Confirmed as a gap of the order text: no compressed air on U6 or into U11's hole
+F512|A, case|Confirmed, caused by the case, accuracy only: closing the two slots is not enough, U8 needs a hood in the case before printing
+F518|C|Rejected as a break: Alps gives the instruction for dip or flow soldering of the back after the switch, which this order excludes; the vias are tented
+F468|C|Rejected: the neighbour is a tented via of the same net; no copper of another net is nearer than 0.09 mm
+F502|C|Rejected, as F468

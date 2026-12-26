@@ -37,6 +37,7 @@ DX = 52.0                    # the sensor island lies this much further right th
 SLOT_X = (100.0, 101.5)
 SLOTS_Y = ((3.0, 14.5), (19.5, 31.0))
 TONGUE_CUTOUTS = ((116.5, 14.0, W + 1, 15.5), (116.5, 14.0, 118.0, 21.5), (118.0, 25.5, W + 1, 27.0))
+ANTENNA_NOTCH = (-1.0, 7.0, 6.3, 27.0)       # the board is cut away under the module's antenna (2026-12-25; ANTENNA_NOTCH in gen_pcb.py)
 HOLES = ((3.5, 3.5), (3.5, 30.5), (123.5, 3.5), (123.5, 30.5))    # H1..H4, 3.2 mm
 FRAME_HOLES = ((15.5, 31.3), (66.5, 4.0))                          # FH1, FH2, 2.2 mm (FH1 at y 30.8 until 2026-12-07)
 # spots kept free of parts for the bracket's posts (FRAME_FEET)
@@ -48,9 +49,9 @@ USB_X = 33.05                # the Qwiic connector J2 at x 43.5 is gone (2026-12
 # test pads on the back (1.0 mm bare copper): the back shell's posts keep off them
 # (TP3 and TP8 stood at 70.6 and 62.9 here until 2026-12-04: they had moved 1.7 mm right with the panel)
 # (TP25 at 44.9 / 10.4, the Qwiic supply's, went with the Qwiic port on 2026-12-09)
-BACK_PADS = ((40.0, 19.6), (49.6, 22.6), (72.3, 30.6), (44.6, 24.2), (47.6, 15.5), (50.2, 13.3), (45.4, 16.5),
+BACK_PADS = ((49.6, 22.6), (72.3, 30.6), (44.6, 24.2), (47.6, 15.5), (50.2, 13.3), (45.4, 16.5),
              (45.6, 19.6), (49.8, 17.5), (60.0, 2.4), (53.6, 8.4), (55.2, 10.0), (56.8, 8.4), (58.4, 10.0), (60.0, 8.4),
-             (52.5, 18.9), (39.6, 26.4), (52.0, 10.0),
+             (52.5, 18.9), (32.6, 19.4),              # TP1 USB, at 39.6 / 26.4 until 2026-12-25
              # 2026-12-07: TP12, TP14, TP15 (the microphone's lines) back, with TP9 and TP10 (I2C) in a diagonal
              # row right of the USB connector; TP8 and TP23 moved, the serial pads and the old TP9/TP10/TP12 gone
              (41.6, 32.6), (45.0, 31.8), (48.4, 31.0), (51.8, 30.2), (55.2, 29.4),
@@ -58,7 +59,11 @@ BACK_PADS = ((40.0, 19.6), (49.6, 22.6), (72.3, 30.6), (44.6, 24.2), (47.6, 15.5
              (92.5, 11.4), (94.1, 8.6), (71.6, 20.9), (62.0, 20.5), (92.4, 28.5),
              (60.7, 25.34), (60.9, 22.807886),  # TP29 and TP30, display switch sense and local ground
              # 2026-12-19: TP2 beside the +3V3 drop before the display fuse; TP31 took its old place (49.6, 22.6) above
-             (61.0, 17.0))
+             (61.0, 17.0),
+             # 2026-12-24: TP24 beside the panel socket (52.0 / 10.0 before), TP32 5V, TP33 RST
+             (62.2, 12.2), (42.7, 19.5), (24.0, 14.5),
+             # 2026-12-25: TP34 CUR, TP35 CC, TP36 BOOT, TP37 SEN, TP38 PG
+             (36.0, 10.8), (25.3, 25.4), (28.0, 4.2), (58.7, 28.6), (39.6, 14.2))
 
 # panel (GDEY0213B74): glass x0, y0, x1, y1, its back FRAME_HEIGHT above the board (gen_pcb.py;
 # not settled, open point 4 of the review). The visible area is from the specification's drawing.
@@ -138,7 +143,7 @@ LOW_PARTS = {
     "R14": (122.93, 8.78, 124.88, 9.81),
     "R15": (75.38, 28.56, 76.41, 30.51),
     "R18": (59.35, 24.70, 62.45, 26.30), "R19": (60.055, 21.125, 62.095, 24.625), "R20": (38.55, 14.48, 40.5, 15.52),
-    "R21": (19.99, 27.44, 21.94, 28.47), "R22": (10.0, 6.08, 11.95, 7.11), "U1": (31.35, 19.48, 33.65, 22.92),
+    "R21": (19.99, 27.44, 21.94, 28.47), "R22": (46.53, 22.38, 47.56, 24.33), "U1": (31.35, 19.48, 33.65, 22.92),
     "U2": (34.63, 16.0, 37.37, 18.69), "U3": (67.96, 26.31, 71.44, 30.5),
     # 2026-12-13 (evening), the USB input like Espressif's DevKit: U1, U2, C1, C2, R3, R4 moved or changed, C37 to C39
     # new; U10, R23, R24, C29, C33, C36 and R31 gone (compared with that board by courtyard)
@@ -166,7 +171,7 @@ LOW_PARTS = {
     # USB input protection, board courtyard bounds in mm.
     "C42": (38.405, 26.825, 41.895, 28.875),
     "C46": (38.405, 29.025, 41.895, 31.075),
-    "C43": (41.995, 26.895, 43.905, 27.905),
+    "C43": (45.59, 24.47, 46.6, 26.38), "C49": (10.02, 6.09, 11.93, 7.1), "C50": (43.29, 23.17, 45.21, 24.17),   # 2026-12-25
     "C44": (43.425, 22.905, 45.475, 26.395),
     "D6": (40.4, 8.1, 43.8, 14.3), "U16": (28.95, 4.7, 32.25, 8.6),
     "D5": (45.755, 22.255, 48.145, 27.045),
@@ -178,7 +183,7 @@ LOW_PARTS = {
     "R39": (37.825, 22.635, 39.775, 23.665),
     "R40": (40.675, 20.235, 42.625, 21.265),
     "R41": (40.675, 21.435, 42.625, 22.465),
-    "R42": (43.275, 20.235, 45.225, 21.265),
+    "R42": (45.49, 22.38, 46.51, 24.33),
     "R43": (43.275, 21.435, 45.225, 22.465),
     "U15": (40.255, 23.155, 43.245, 26.145),
     "R44": (33.745, 20.285, 35.695, 21.315),
@@ -689,7 +694,7 @@ def board():
 
 def bare_board():
     return box(0, 0, W, H, -T, 0) - [xbox(SLOT_X, a, b, -T - 1, 1) for a, b in SLOTS_Y] \
-        - [box(*c, -T - 1, 1) for c in TONGUE_CUTOUTS] - [cyl(x, y, 3.2, -T - 1, 1) for x, y in HOLES] \
+        - [box(*c, -T - 1, 1) for c in (*TONGUE_CUTOUTS, ANTENNA_NOTCH)] - [cyl(x, y, 3.2, -T - 1, 1) for x, y in HOLES] \
         - [cyl(x, y, 2.2, -T - 1, 1) for x, y in FRAME_HOLES]
 
 

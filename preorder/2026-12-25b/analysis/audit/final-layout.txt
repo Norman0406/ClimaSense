@@ -1,0 +1,9 @@
+@audit
+@findings
+| F497 | C | The USB data pair is not routed as a coupled pair (24.9 and 24.4 mm, 5 and 2 vias, no ground vias beside them), against Espressif's advice. Reviewer's check: program both boards over USB, once with a 2 m cable | final-layout C1 | - | At 12 Mbit/s the lines are short against the edges; next layout |  |
+@sources
+F418|final-layout B1
+F438|final-layout B2 (gas sensor 10.3 mm from U5, Sensirion advises 20 mm)
+F420|final-layout C2, C3
+F480|final-layout C4
+F468|final-layout C5

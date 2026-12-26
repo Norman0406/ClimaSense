@@ -1,0 +1,4 @@
+55 part numbers in the parts list, 55 to fetch into <repo>\preorder\2026-12-23\repro\hardware\rev-2.0\jlc
+  C105578: the server refuses this client (HTTP 403). Stopped after 0 of 55; the files not fetched are as they were.
+  They can be saved by hand from a browser: --urls lists the addresses, each saved as <part number>.json into the folder.
+exit 1

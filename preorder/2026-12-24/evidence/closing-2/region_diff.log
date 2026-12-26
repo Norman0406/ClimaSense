@@ -1,0 +1,20 @@
+== F_Cu.gtl ../../hardware/rev-2.0/fab/gerbers
+regions only first 4 only second 4
+points 2216 / 2217  area 246.1986 / 246.1986 mm2  largest distance 0.000000 mm at 71.90, 21.47
+points 269 / 270  area 23.6511 / 23.6511 mm2  largest distance 0.000000 mm at 57.21, 13.06
+points 266 / 265  area 13.5834 / 13.5834 mm2  largest distance 0.000000 mm at 33.26, 19.31
+points 163 / 164  area 3.7761 / 3.7761 mm2  largest distance 0.000000 mm at 62.73, 20.90
+== F_Cu.gtl clean-4/fab/gerbers
+regions only first 4 only second 4
+points 2216 / 2217  area 246.1986 / 246.1986 mm2  largest distance 0.000000 mm at 71.90, 21.47
+points 269 / 270  area 23.6511 / 23.6511 mm2  largest distance 0.000000 mm at 57.21, 13.06
+points 266 / 265  area 13.5834 / 13.5834 mm2  largest distance 0.000000 mm at 33.26, 19.31
+points 163 / 164  area 3.7761 / 3.7761 mm2  largest distance 0.000000 mm at 62.73, 20.90
+== B_Cu.gbl ../../hardware/rev-2.0/fab/gerbers
+regions only first 2 only second 2
+points 2634 / 2633  area 1240.7474 / 1240.7474 mm2  largest distance 0.000000 mm at 90.75, 6.30
+points 1281 / 1282  area 634.4214 / 634.4214 mm2  largest distance 0.000000 mm at 44.73, 1.07
+== B_Cu.gbl clean-4/fab/gerbers
+regions only first 2 only second 2
+points 2634 / 2633  area 1240.7474 / 1240.7474 mm2  largest distance 0.000000 mm at 90.75, 6.30
+points 1281 / 1282  area 634.4214 / 634.4214 mm2  largest distance 0.000000 mm at 44.73, 1.07

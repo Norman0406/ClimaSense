@@ -1,0 +1,10 @@
+flashes 403 region points 0 unplated holes 9
+hole 212.800 -89.252 d0.5: nearest flash centre 0.687 mm, nearest region corner 9000000000.000 mm
+hole 130.160 -88.200 d0.6: nearest flash centre 1.114 mm, nearest region corner 9000000000.000 mm
+hole 135.940 -88.200 d0.6: nearest flash centre 1.114 mm, nearest region corner 9000000000.000 mm
+hole 115.500 -91.300 d2.2: nearest flash centre 3.202 mm, nearest region corner 9000000000.000 mm
+hole 166.500 -64.000 d2.2: nearest flash centre 5.003 mm, nearest region corner 9000000000.000 mm
+hole 103.500 -63.500 d3.2: nearest flash centre 4.317 mm, nearest region corner 9000000000.000 mm
+hole 103.500 -90.500 d3.2: nearest flash centre 4.540 mm, nearest region corner 9000000000.000 mm
+hole 223.500 -63.500 d3.2: nearest flash centre 3.583 mm, nearest region corner 9000000000.000 mm
+hole 223.500 -90.500 d3.2: nearest flash centre 8.623 mm, nearest region corner 9000000000.000 mm

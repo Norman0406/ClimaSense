@@ -1,0 +1,24 @@
+@audit
+C165 | yes | confirmed | Lowest area ratio 0.78 at U8; sensor openings equal the makers' volumes; U11 gets 75 % of TDK's area (F204). JLCPCB trims openings of parts larger than 0805 unless told not to, which would be harmless here | Gerbers and the makers' volumes; claims-09
+C166 | yes | confirmed | Dams 0.15 mm or more against 0.10 mm, nearest other copper 0.106 mm against 0.09 mm. JLCPCB publishes no registration tolerance | Gerbers; footprints-1 and 2
+C167 | yes | confirmed as accepted risk | 245 C is reached by JLCPCB's upper tolerance; time and cooling are not published (F205) | -
+C168 | yes | confirmed as accepted risk | Common window: peak 238 to 242 C and about 60 s above 217 C; only the sensors' figures are limits (F206) | verified-joints
+C169 | yes | confirmed as accepted risk | Sensors need no drying; module MSL 3, light sensor 2a; JLCPCB dries over-exposed parts at a temperature it does not publish. `ordering.md` asks for it and names the stops | -
+C170 | yes | confirmed | Every process the makers forbid stands in the remark | -
+C171 | yes | confirmed | All nozzle and force rules are in the remark; the 1 kg at U11 is the project's own figure | -
+C172 | no | confirmed | Packing rules complete. Waiting times: five days for the CO2 sensor, one to three for humidity, one for pressure (F301) | -
+C173 | yes | confirmed as process assumption | Ordered for U6, U7, U8, U11; shows bridges, voids and the ring, not U8's height; U5, U12 to U15 not named | -
+C174 | yes | confirmed | Rail shorts, reversed diodes and a bridge across U15 show without power; open signal joints, wrong capacitors and U8's height do not | clean-circuit
+C175 | yes | confirmed | Every line decoded and equal to schematic and board; Gerbers and drill files made again from the board are the same. Capacitor values in the schematic carry no voltage (F300) | files exported again; lead's own export
+C176 | yes | confirmed | At least 2.5 times the voltage of each rail, all X5R or X7R | clean-bom
+C177 | yes | confirmed | Pin 1 right for every part under the placement file's angle and centre | supplier's drawings transformed; clean-footprints, bom, assembly
+C178 | yes | confirmed | Largest difference to JLCPCB's drawings 0.24 mm at D6, nothing moves a part; sensor, microphone and module lands follow their makers | supplier's drawings
+@findings
+F300 | C | The schematic's values for 22 uF, 100 nF and 1 uF capacitors carry no voltage or dielectric; the parts chosen are adequate | claims-12 C4 | -
+F301 | C | The bring-up page names no waiting time before the CO2 reading's accuracy is judged; Sensirion names up to five days after soldering | claims-12 C2, verified-joints F205 | C172
+@sources
+F205 | claims-12 B1
+F206 | claims-12 B1
+F204 | claims-12 B3
+F285 | claims-12 B2 (as B: 49 um of 50 um by calculation, about 59 um without the stubs)
+F243 | claims-12 C5 (U5's missing centre pad could be asked about)

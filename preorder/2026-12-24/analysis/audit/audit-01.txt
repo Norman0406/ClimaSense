@@ -1,0 +1,29 @@
+@audit
+C001 | yes | confirmed | Every pin of U15 read back from the netlist; the only series part. Two layout wishes of TI not met (F273) | schematic, netlist and board agree
+C002 | yes | confirmed | No single part short joins VBUS to ground; 2.35 uF direct | netlist and board copper; clean-bom reads the same pairs
+C003 | yes | confirmed as accepted risk | 1 W each at 2 A as claimed, 2.25 W each at 3 A (already in the evidence of 16 December, PR-07). Cold check P2 measures each capacitor by itself (F269) | current and Ohm's law; netlist
+C004 | yes | confirmed as accepted risk | Same list of faults ahead of U15, plus a U15 bridge from pin 5 to 6; cold checks P1 to P3 find them | pad gaps measured on the board and in the Gerbers
+C005 | yes | confirmed with a gap | Part, value and voltage right; crack-resistant ends and capacitance at 5 V not shown by a maker's sheet for this suffix (F219) | none: TDK's page refuses
+C006 | no | confirmed with a difference | 28 uC intact, 43 uC with one shorted capacitor by charge; the claimed 82 uC corners include the ringing. Ramp 1.4 to 17 mA. USB limits from memory | hand calculation and model share the capacitance
+C007 | yes | confirmed in part, unproven for the falling edge | Rising 8.5 of 100 V/us and 7.9 of 28 V hold by a bound without model; falling edge 3.5 V/us, with a contact step 9.8 to 11.7 of 10 V/us in the model (F274) | bound 2 x Vs and Vs/sqrt(LC)
+C008 | yes | confirmed as accepted risk | Voltage has 3.5 times reserve; only the falling edge stays open (F274). The rule to connect first and then switch on stands | voltage bound
+C009 | yes | confirmed | Trip 2.5 to 9 us; an interruption of about 10 to 90 us by this model, 20 to 730 us as claimed (F248) | two models with different cables
+C010 | yes | confirmed as accepted risk | 0.26 V by charge sharing against 1.4 V claimed with ringing; plug-in 7.9 V against 11 to 15 V claimed: all below 28 V. No clamp on CC (F270) | bound 2 x Vs
+C011 | yes | confirmed in part | Normal switch-off: no negative swing. Hard short on +5V: U15's own output pin perhaps -0.6 to -1.2 V for less than 100 ns against -0.8 V allowed (F272) | none: speed of the trip not published
+C012 | yes | confirmed | On 4.23 to 4.47 V, off 3.84 to 4.08 V, release of U2 4.26 to 4.43 V | hand calculation; `analysis/CORNERS.md`
+C013 | yes | confirmed | Off at 6.17 to 6.59 V, inside the claimed 6.1 to 6.7 V; every part on +5V stands it | hand calculation; clean-bom part table
+C014 | yes | confirmed | 1.80 / 2.03 / 2.20 A, specified at 12 V only; stays off until the supply is removed | TI's equation and table; clean-bom B1
+C015 | yes | confirmed as accepted risk | 9 to 11 W here, 12.1 W as claimed at 5.5 V; not noticed by the board (F271) | current limit times voltage
+C016 | yes | confirmed with a difference | Limit resistor, output capacitor, D5 and heat (0.22 W at most) right; the input capacitors' ground return is about 14 mm long (F273) | board geometry and Gerbers
+C017 | yes | confirmed as accepted risk | All gaps 0.2 mm; bridges 6-10 and 4-5 and an open pin 2 cannot be found with a multimeter (F275) | pad gaps from the board; TI's fault table
+@findings
+F269 | B | Both capacitors of the damped input pair shorted: 2.25 W in each 0.5 W resistor (R45, R46) at 3 A, only the source ends it | claims-01 F1 | accepted risk for supervised use (PR-07); cold check P2
+F270 | B | No ESD clamp on the CC pins and VBUS | claims-01 F3 | accepted risk (indoor use, C010)
+F271 | B | A partial short on +5V or +3V3 below U15's trip makes 9 to 12 W in one spot without notice | claims-01 F4, C015 | accepted risk for supervised use (system page, line 8)
+F272 | B | Hard short on +5V: U15's output pin may swing below -0.8 V for less than 100 ns | claims-01 F5, C011 | duration left open earlier
+F273 | C | U15's surroundings: ground return of the input capacitors 14 mm, necks of 0.30 mm, overvoltage divider 53 kohm instead of 350 kohm | claims-01 F6, F7, F9 | F111
+F274 | C | Falling edge at U15's input during contact bounce 9.8 to 11.7 V/us in the model against 10 V/us | claims-01 F8, C007, C008 | accepted risk, SURGE
+F275 | C | Some single solder faults at U15 (bridges 6-10 and 4-5, open pin 2) weaken the protection and pass the cold check | claims-01 C017 | accepted risk (C017)
+@sources
+F248 | claims-01 F2
+F219 | claims-01 F10

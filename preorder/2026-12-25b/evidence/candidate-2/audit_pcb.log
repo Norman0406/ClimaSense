@@ -1,0 +1,737 @@
+Adding duplicate image handler for 'PNG file'
+Adding duplicate image handler for 'JPEG file'
+Adding duplicate image handler for 'TIFF file'
+Adding duplicate image handler for 'GIF file'
+Adding duplicate image handler for 'PNM file'
+Adding duplicate image handler for 'PCX file'
+Adding duplicate image handler for 'IFF file'
+Adding duplicate image handler for 'Windows icon file'
+Adding duplicate image handler for 'Windows cursor file'
+Adding duplicate image handler for 'Windows animated cursor file'
+Adding duplicate image handler for 'TGA file'
+Adding duplicate image handler for 'XPM file'
+Adding duplicate image handler for 'WebP file'
+Routed length against the shortest possible connection of the pads
+net              pads  routed shortest  ratio vias   length at each width, mm
+/VBUS              11    48.9     25.6   1.91    3   0.20: 5.7, 0.30: 1.8, 0.40: 31.4, 0.60: 8.3, 0.70: 1.7
++3V3_SENS          24   175.3    105.5   1.66    6   0.15: 3.5, 0.20: 75.9, 0.30: 34.0, 0.40: 60.5, 0.60: 1.4
+/BUCK_EN            5    24.2     15.1   1.60    4   0.20: 24.2
+/I2C_SDA            8   213.2    134.1   1.59    6   0.15: 1.7, 0.20: 211.5
+/EPD_RST            4    73.2     47.6   1.54    6   0.20: 73.2
++3V3               23   190.8    124.9   1.53    4   0.20: 48.5, 0.30: 20.2, 0.40: 23.0, 0.60: 99.2
+/EPD_CS             4    78.1     51.7   1.51    2   0.20: 78.1
+/USB_DP             4    24.9     16.7   1.49    5   0.20: 24.9
+/USB_DN             4    24.3     17.4   1.40    2   0.20: 24.3
+/CC_SENSE           5    19.4     14.0   1.39    3   0.20: 19.4
+/RESET              3    12.7      9.1   1.39    0   0.20: 12.7
+/I2C_SCL            8   194.9    140.7   1.38    6   0.15: 1.2, 0.20: 193.7
+/EPD_VGH            5    32.9     24.0   1.37    2   0.20: 30.9, 0.30: 2.0
+/SGP_VDD            3     8.8      6.8   1.29    0   0.20: 7.3, 0.30: 1.5
++5V                14    86.5     67.4   1.28    4   0.20: 12.9, 0.30: 6.1, 0.40: 60.4, 0.50: 3.4, 0.60: 3.7
+/EN                 5    36.6     28.5   1.28    2   0.20: 36.6
+/EPD_VGL            5    38.9     30.5   1.28    2   0.20: 37.3, 0.30: 1.6
+/EPD_MOSI           3    55.7     43.8   1.27    2   0.20: 55.7
+/EPD_DC             3    66.8     53.1   1.26    3   0.20: 66.8
+/BOARD_ID           4    55.9     44.4   1.26    4   0.20: 55.9
+/EPD_SCK            3    62.7     50.2   1.25    2   0.20: 62.7
+/EPD_GDR            3     7.9      6.3   1.25    0   0.20: 7.9
+/MIC_SCK_MCU        2    12.8     10.3   1.24    2   0.20: 12.8
+/RADAR_EN           4    92.2     74.6   1.24    4   0.20: 92.2
+/EPD_RESE           4     8.9      7.2   1.23    1   0.20: 6.3, 0.30: 2.6
+/RADAR_RX           4    93.7     76.4   1.23    2   0.20: 93.7
+/CC1                3     6.7      5.5   1.22    2   0.20: 6.7
+/EPD_BUSY           3    61.0     50.1   1.22    4   0.20: 61.0
+/RADAR_TX           4    96.3     79.1   1.22    1   0.20: 96.3
+/CC2                3    12.6     10.5   1.19    2   0.20: 12.6
+/IN_UV              3     6.1      5.2   1.18    0   0.20: 6.1
+Net-(D1-GK)         2    13.6     11.6   1.17    0   0.20: 13.6
+/IN_OV              3     5.5      4.8   1.16    0   0.20: 5.5
+/PG_SENSE           3     5.3      4.6   1.16    0   0.20: 5.3
+/SENS_EN            5    84.3     73.4   1.15    4   0.20: 84.3
+/MIC_WS_MCU         2     3.1      2.7   1.14    0   0.20: 3.1
+/EPD_VSL            3     9.9      8.8   1.13    1   0.20: 9.9
+/MIC_SD             3   111.8     99.9   1.12    2   0.20: 111.8
+/EPD_PUMP           3     4.8      4.3   1.12    0   0.30: 4.8
+/RADAR_5V           4    18.6     16.9   1.10    1   0.30: 18.6
+/EPD_VSH1           3    13.5     12.3   1.10    1   0.20: 13.5
+/MIC_WS             3   106.7     97.7   1.09    2   0.20: 106.7
+/EPD_3V3F           4    13.6     12.5   1.09    1   0.40: 13.6
+/MIC_SCK            3   100.3     92.6   1.08    2   0.20: 100.3
+/RADAR_TX_MCU       2     2.3      2.2   1.08    0   0.20: 2.3
+/SLEW_CAP           2     1.5      1.4   1.07    0   0.20: 1.5
+/RADAR_3V3          3    26.8     25.0   1.07    0   0.30: 1.8, 0.40: 24.9
+/IN_TIMER           2     1.3      1.2   1.07    0   0.20: 1.3
+/BUCK_SS            2     1.5      1.4   1.06    0   0.25: 1.5
+/RADAR_RX_MCU       2     2.1      2.0   1.06    0   0.20: 2.1
+/BUCK_BST           2     1.2      1.2   1.06    0   0.25: 1.2
+/IN_SLEW            2     1.3      1.2   1.06    0   0.20: 1.3
+/EPD_VCOM           3     5.8      5.5   1.05    1   0.20: 5.8
+/EPD_VSH2           3     3.9      3.7   1.05    1   0.20: 3.9
+Net-(D1-RK)         2    10.1      9.7   1.05    0   0.20: 10.1
+/IN_LIM             3     4.6      4.5   1.04    0   0.20: 4.6
+/ILIM_3V3           3     2.3      2.2   1.04    0   0.20: 2.3
+/BOOT               4     8.1      7.8   1.04    1   0.20: 8.1
+/EPD_VDD            3     4.5      4.3   1.03    1   0.20: 4.5
+/BUCK_SW            3     3.5      3.4   1.02    0   0.25: 1.2, 0.30: 0.1, 0.50: 2.1
+/UV_MID             2     1.0      1.0   1.02    0   0.20: 1.0
+/RADAR_ILIM         2     1.5      1.5   1.00    0   0.20: 1.5
+/USB_DAMP           3     4.4      4.4   1.00    0   0.40: 4.4
+/DAMP_PAIR          2     1.7      1.7   1.00    0   0.40: 1.7
+/IN_PAIR            2     2.2      2.2   1.00    0   0.40: 2.2
+/MIC_SD_SRC         3     2.6      2.6   1.00    0   0.20: 2.6
+Net-(D1-BK)         2     7.6      7.7   1.00    0   0.20: 7.6
+/LED_R              2     2.4      2.4   0.98    0   0.20: 2.4
+/LED_G              2     2.4      2.4   0.98    0   0.20: 2.4
+/LED_B              2     2.4      2.4   0.98    0   0.20: 2.4
+/BUCK_FB            3     2.3      2.4   0.98    0   0.25: 2.3
+/EPD_SW             4     6.4      6.8   0.94    0   0.30: 6.4
+(pads have a size, so short nets can come out slightly below 1.00)
+
+Supply paths along the tracks (1 oz copper)
+path                                                   mm   mOhm  thin mm  narrowest  vias
+USB connector to breaker, nearer pad                 10.8   10.1      0.0       0.30     0
+USB connector to breaker, farther pad                29.9   38.9      0.0       0.30     2
+direct pair to breaker                                3.2    4.1      0.0       0.30     0
+direct pair midpoint                                  2.2    2.7      0.0       0.40     0
+bypass to damping resistor R45                        2.1    2.5      0.0       0.40     0
+bypass to damping resistor R46                        4.1    5.0      0.0       0.40     0
+R45 to damped pair                                    4.4    5.4      0.0       0.40     0
+R46 to damped pair                                    2.4    2.9      0.0       0.40     0
+damped pair midpoint                                  1.7    2.1      0.0       0.40     0
+breaker to buck converter input                      13.8   20.6      0.0       0.30     2
+breaker to local output capacitor                     2.9    3.9      0.0       0.30     0
+buck input capacitor to buck input                    5.3    6.9      0.0       0.30     0
+buck 100 nF input capacitor to buck input             1.2    1.9      0.0       0.30     0
+breaker to sensor regulator input                    34.9   43.3      0.0       0.30     0
+buck output capacitor to ESP32 supply pin            45.9   39.0      0.0       0.40     0
+buck output capacitor to discharge diode              9.2    7.6      0.0       0.60     0
+discharge diode to buck input                         9.1   10.1      0.0       0.30     0
+local bypass to reset supervisor                      1.5    3.7      1.5       0.20     0
+buck output capacitor to reset supervisor            13.3   15.5      1.5       0.20     0
+ESP32 decoupling capacitor to its supply pin          3.3    4.1      0.0       0.40     0
+ESP32 100 nF capacitor to its supply pin              1.3    1.6      0.0       0.40     0
+breaker to radar switch input                        44.9   56.1      0.0       0.30     0
+radar switch to LD2412 supply pin                    13.9   22.8      0.0       0.30     0
+buck output capacitor to LD2410S switch              40.5   34.7      0.0       0.30     0
+LD2410S switch to LD2410S supply pin                 26.8   33.6      0.0       0.30     0
+sensor regulator to SCD41 supply                     60.3   79.8      0.0       0.30     0
+sensor regulator to SCD41 emitter supply             75.8  106.7      0.8       0.15     0
+SCD41 supply pin to its emitter supply pin           15.6   26.9      0.8       0.15     0
+SCD41 bulk capacitor to its emitter supply           29.7   50.0      0.8       0.15     0
+SCD41 ground back to sensor regulator                29.1   41.8      0.0       0.30     0
+sensor regulator to SGP41 heater supply              90.1  141.2     10.5       0.15     4
+SGP41 ground back to sensor regulator                43.5   62.7      0.0       0.30     2
+sensor regulator to BMP581                           56.7   82.4      9.7       0.15     0
+sensor regulator to SHT45                            93.2  171.5     46.2       0.20     0
+SHT45 ground back to sensor regulator                50.1   95.7     23.9       0.20     4
+buck output capacitor to display fuse                38.9   50.7      0.0       0.30     2
+display fuse to boost inductor                       11.7   14.4      0.0       0.40     0
+boost input capacitor to boost inductor               4.1    5.0      0.0       0.40     0
+buck output capacitor to panel supply pin            35.0   45.9      1.3       0.20     0
+panel supply capacitor to panel supply pin            7.5   13.4      1.3       0.20     0
+boost inductor to MOSFET drain                        4.3    7.1      0.0       0.30     0
+boost inductor to VGH diode                           3.3    5.4      0.0       0.30     0
+boost inductor to charge pump capacitor               3.4    5.6      0.0       0.30     0
+MOSFET source to sense resistor                       2.6    4.2      0.0       0.30     0
+sense resistor to panel pin RESE (no current)         3.8    9.3      3.8       0.20     0
+MOSFET gate to panel pin GDR                          7.0   17.2      7.0       0.20     0
+VGH diode to its capacitor                            2.0    3.3      0.0       0.30     0
+VGH diode to panel pin                               30.2   74.9     28.2       0.20     2
+VGL diode to its capacitor                            1.6    2.7      0.0       0.30     0
+VGL diode to panel pin                               35.4   88.7     34.6       0.20     2
+charge pump capacitor to ground diode                 2.7    4.5      0.0       0.30     0
+charge pump capacitor to VGL diode                    3.0    4.8      0.0       0.30     0
+panel core capacitor to panel pin                     2.7    6.7      2.7       0.20     0
+buck output capacitor to LED anodes                  48.8  101.9     35.0       0.20     2
+sensor regulator to its output capacitor              1.8    2.2      0.0       0.40     0
+microphone capacitor to its supply pin                3.1    5.0      0.0       0.30     0
+microphone capacitor ground to port ring              1.6    2.6      0.0       0.30     0
+sensor regulator input capacitor to its input         2.1    2.6      0.0       0.40     0
+radar switch input capacitor to its input             1.3    2.1      0.0       0.30     0
+LD2410S input capacitor to its switch                 1.0    1.7      0.0       0.30     0
+LD2410S switch to its output capacitor                1.8    3.0      0.0       0.30     0
+LD2410S switch ground pin to centre land              1.0    2.4      1.0       0.20     0
+LD2410S centre land to input cap. ground              2.7    3.4      0.0       0.30     0
+LD2410S switch centre land into the pours             1.7    1.7      0.0       0.50     0
+LD2410S output cap. ground into the pours             1.0    1.3      0.0       0.40     0
+buck switch pin to inductor                           2.1    2.1      0.0       0.50     0
+buck inductor to output capacitor                     3.0    2.5      0.0       0.60     0
+breaker to buck input capacitor                      11.7   17.6      0.0       0.30     2
+breaker to radar switch input cap.                   43.7   54.1      0.0       0.30     0
+breaker to sensor regulator input cap.               37.0   45.9      0.0       0.30     0
+USB connector ground pin A1 into the pours            0.0    0.0      0.0       pour     0
+USB connector ground pin B1 into the pours            0.0    0.0      0.0       pour     0
+direct USB pair to pour                               0.9    1.1      0.0       0.40     0
+damped USB pair to pour                               1.0    1.2      0.0       0.40     0
+buck ground pin to 100 nF input cap. ground, track alone    1.3    2.2      0.0       0.30     0
+buck ground pin to 22 uF input cap. ground            0.9    1.5      0.0       0.30     0
+buck ground pin into the pours                        0.0    0.0      0.0       pour     0
+buck 100 nF input capacitor ground into the pours     0.0    0.0      0.0       pour     0
+buck input capacitor ground into the pours            0.9    1.5      0.0       0.30     0
+buck output capacitor ground into the pours           0.0    0.0      0.0       pour     0
+ESP32 decoupling capacitor ground into the pours      0.0    0.0      0.0       pour     0
+sensor regulator ground into the pours                0.0    0.0      0.0       pour     0
+sensor regulator input cap. ground into the pours     0.0    0.0      0.0       pour     0
+sensor regulator output cap. ground into the pours    0.0    0.0      0.0       pour     0
+radar switch ground pin to its centre land            0.8    1.9      0.8       0.20     0
+radar switch centre land to input capacitor ground    2.8    3.4      0.0       0.30     0
+radar switch centre land into the pours               1.8    1.8      0.0       0.50     0
+radar switch input capacitor ground into the pours    1.0    1.6      0.0       0.30     0
+radar switch output to its capacitor                 16.9   27.6      0.0       0.30     0
+radar output capacitor ground into the pours         10.3   12.6      0.0       0.40     0
+LD2412 ground pin into the pours                      0.0    0.0      0.0       pour     0
+LD2410S ground pin into the pours                     7.8    9.6      0.0       0.40     0
+boost sense resistor ground into the pours            0.0    0.0      0.0       pour     0
+boost input capacitor ground into the pours           0.0    0.0      0.0       pour     0
+charge pump ground diode into the pours               1.2    1.5      0.0       0.40     0
+VGH capacitor ground into the pours                   0.0    0.0      0.0       pour     0
+VGL capacitor ground into the pours                   0.0    0.0      0.0       pour     0
+('thin' is the part of the path narrower than 0.3 mm; a via counts 1.2 mOhm; ground paths end where
+ they reach the pour, whose resistance is not counted)
+
+Nets running side by side on one layer (gap under 0.45 mm), longest first
+ 158.8 mm   /I2C_SCL  |  /I2C_SDA
+  88.5 mm   /MIC_SD  |  /MIC_WS
+  67.2 mm   /I2C_SDA  |  /MIC_WS
+  64.9 mm   /MIC_SCK  |  /MIC_SD
+  46.9 mm   /EPD_CS  |  /EPD_SCK
+  39.2 mm   /EPD_MOSI  |  /EPD_SCK
+  38.4 mm   /EPD_CS  |  /EPD_DC
+  33.3 mm   /I2C_SCL  |  /SENS_EN
+  27.9 mm   /EPD_DC  |  /RADAR_EN
+  25.3 mm   /RADAR_RX  |  /RADAR_TX
+  22.1 mm   /EPD_MOSI  |  /RADAR_TX
+  15.5 mm   +3V3_SENS  |  GND
+  15.4 mm   /EPD_BUSY  |  /VBUS
+  14.4 mm   +3V3  |  /RADAR_EN
+  13.3 mm   +3V3  |  Net-(D1-GK)
+
+Tidiness
+A net crossing itself: none
+A net with a loop in it: none
+Tracks meeting a pad off its centre lines: 40
+   +3V3 at D1.4: 0.025 mm off, piece (7.600, 6.300) - (9.000, 6.300)
+   +3V3 at D1.6: 0.025 mm off, piece (7.600, 6.300) - (7.600, 5.900)
+   +3V3 at D1.6: 0.025 mm off, piece (7.600, 6.300) - (9.000, 6.300)
+   +3V3 at R6.1: 0.030 mm off, piece (11.500, 29.200) - (11.500, 29.900)
+   +3V3 at R8.1: 0.020 mm off, piece (19.200, 29.200) - (19.200, 29.900)
+   +3V3 at U4.2: 0.040 mm off, piece (9.100, 26.500) - (9.250, 26.650)
+   +3V3_SENS at C8.1: 0.065 mm off, piece (124.900, 19.400) - (126.000, 19.400)
+   +3V3_SENS at U6.19: 0.050 mm off, piece (113.000, 6.200) - (115.000, 6.200)
+   +5V at U13.6: 0.025 mm off, piece (79.870, 31.400) - (78.600, 31.400)
+   +5V at U3.1: 0.050 mm off, piece (70.600, 27.100) - (70.600, 26.100)
+   +5V at U3.1: 0.050 mm off, piece (70.600, 27.100) - (70.600, 28.200)
+   /BOARD_ID at U4.27: 0.040 mm off, piece (9.100, 7.400) - (9.100, 8.200)
+   /BUCK_BST at C38.1: 0.215 mm off, piece (35.260, 17.100) - (34.315, 17.100)
+   /BUCK_FB at R3.2: 0.025 mm off, piece (35.260, 18.100) - (35.260, 19.500)
+   /BUCK_SW at C38.2: 0.215 mm off, piece (35.260, 16.600) - (34.315, 16.600)
+   /EN at C48.1: 0.130 mm off, piece (10.330, 25.750) - (10.330, 27.060)
+   /EPD_GDR at Q1.1: 0.027 mm off, piece (58.690, 25.650) - (59.450, 25.650)
+   /EPD_RESE at Q1.2: 0.028 mm off, piece (58.690, 24.350) - (59.400, 24.350)
+   /IN_UV at U15.1: 0.250 mm off, piece (40.600, 21.700) - (40.600, 23.700)
+   /MIC_SD at R47.1: 0.025 mm off, piece (111.800, 25.700) - (111.800, 24.550)
+   /MIC_SD_SRC at R25.1: 0.025 mm off, piece (112.800, 24.550) - (112.800, 25.700)
+   /MIC_SD_SRC at R25.1: 0.025 mm off, piece (112.800, 25.700) - (112.800, 27.178)
+   /MIC_SD_SRC at R47.2: 0.025 mm off, piece (112.800, 24.550) - (112.800, 25.700)
+   /UV_MID at R34.1: 0.050 mm off, piece (35.220, 20.800) - (36.150, 20.800)
+   GND at C10.2: 0.030 mm off, piece (114.600, 5.300) - (115.000, 5.300)
+   GND at C11.2: 0.040 mm off, piece (117.100, 9.500) - (117.600, 9.500)
+   GND at C11.2: 0.040 mm off, piece (117.600, 9.500) - (118.100, 9.500)
+   GND at C31.2: 0.030 mm off, piece (115.500, 3.600) - (115.500, 3.050)
+   GND at C43.2: 0.155 mm off, piece (43.500, 24.800) - (45.950, 24.800)
+   GND at C7.2: 0.040 mm off, piece (31.600, 9.200) - (31.600, 10.000)
+   GND at C8.2: 0.065 mm off, piece (124.900, 18.600) - (126.000, 18.600)
+   GND at J1.A12: 0.050 mm off, piece (36.200, 27.100) - (36.200, 25.500)
+   GND at J1.B1: 0.050 mm off, piece (36.200, 27.100) - (36.200, 25.500)
+   GND at R25.2: 0.025 mm off, piece (113.800, 24.400) - (113.800, 25.700)
+   GND at U16.1: 0.050 mm off, piece (31.600, 5.600) - (31.600, 6.700)
+   GND at U6.20: 0.250 mm off, piece (113.000, 5.250) - (111.200, 5.250)
+   GND at U6.6: 0.250 mm off, piece (105.000, 5.250) - (106.800, 5.250)
+   GND at U7.4: 0.050 mm off, piece (121.400, 10.050) - (120.700, 10.050)
+   Net-(D1-BK) at D1.1: 0.025 mm off, piece (9.050, 4.900) - (16.680, 4.900)
+   Net-(D1-GK) at D1.3: 0.025 mm off, piece (7.600, 4.900) - (7.600, 4.100)
+Right-angle or sharper corners outside pads: 11
+   GND on F.Cu at (108.4, 24.7)
+   GND on F.Cu at (38.6, 17.8)
+   +3V3_SENS on F.Cu at (106.5, 23.5)
+   +3V3_SENS on F.Cu at (105.6, 24.7)
+   +3V3_SENS on F.Cu at (108.4, 25.2)
+   +3V3_SENS on F.Cu at (107.5, 26.4)
+   /EPD_3V3F on F.Cu at (49.6, 21.4)
+   /EPD_BUSY on B.Cu at (26.2, 20.1)
+   /EPD_BUSY on B.Cu at (45.6, 19.6)
+   /EPD_RST on B.Cu at (26.2, 19.7)
+   /SGP_VDD on F.Cu at (124.0, 9.3)
+Jogs (a short piece between two that meet at 45 degrees or run parallel): 2
+   +5V on F.Cu at (67.7, 29.6): 0.20 mm
+   /USB_DN on F.Cu at (32.3, 25.8): 0.14 mm
+
+Pad balance (top layer, filled board): copper entering each pad, in mm of width; listing only
+  how: 'solid pour', the pour's spokes (count, width at the pad), 'tr' the tracks touching the pad,
+  'h' drawn by hand in gen_pcb.py; mask: 'pad' = opening set by the pad's own edge, '+a' = a mm2 of
+  the pad's net exposed beyond the land, 'over a' = a mm2 of the land under mask; paste: share of
+  the land; via: gap to the nearest via of any net / its net / mask between it and any opening;
+  shade: a large part's courtyard (>= 20 mm2) within 0.5 mm
+pad      net                    land  paste    mask  how                                enters  1 mm  via gap  via net        dam  shade
+C1.1     +5V               0.95x1.35   100%   +0.03  tr 0.4h/0.2                          0.62  0.95     0.23  /BUCK_EN      0.18  
+C1.2     GND               0.95x1.35   100%   +0.06  tr 0.3h/0.3h/0.3h/0.25h/0.25h        1.46  4.97     0.28  GND           0.22  
+C2.1     +3V3              0.95x1.35   100%   +0.06  tr 0.6h/0.6h                         1.20  1.35     0.64  GND           0.59  
+C2.2     GND               0.95x1.35   100%   +0.05  3 spokes 0.30/0.30/0.30, tr 0.4h     1.00  3.91     0.27  GND           0.22  
+C3.1     +5V               0.79x1.00   100%   +0.03  tr 0.4/0.4                           0.71  0.68     1.71  GND           0.15  
+C3.2     GND               0.79x1.00   100%   +0.03  3 spokes 0.20/0.20/0.20, tr 0.2/0.2   0.60  3.85     0.20  GND           0.15  J5 0.36
+C4.1     +3V3_SENS         0.95x1.35   100%   +0.06  tr 0.4h/0.4h/0.4h/0.4h               1.26  1.20     0.23  +3V3_SENS     0.17  
+C4.2     GND               0.95x1.35   100%   +0.07  4 spokes 0.30/0.30/0.30/0.30, tr 0.4   1.30  5.76     0.22  GND           0.17  
+C5.1     +3V3              0.95x1.35   100%   +0.06  tr 0.6/0.6/0.4h/0.4h                 1.22  1.17     0.32  GND           0.14  
+C5.2     GND               0.95x1.35   100%   +0.05  3 spokes 0.30/0.30/0.30, tr 0.4      1.00  3.57     0.12  GND           0.08  
+C6.1     +3V3              0.53x0.55   100%   +0.04  tr 0.4h                              0.80  0.90     1.06  GND           0.10  
+C6.2     GND               0.53x0.55   100%   +0.04  3 spokes 0.20/0.20/0.20, tr 0.3h     0.70  2.70     0.26  GND           0.21  
+C7.1     +3V3              0.54x0.60   100%   +0.04  tr 0.4/0.2h/0.2h                     0.81  0.98     0.64  GND           0.15  
+C7.2     GND               0.54x0.60   100%   +0.02  tr 0.2/0.2h/0.2h                     0.40  3.26     0.20  GND           0.15  
+C8.1     +3V3_SENS         0.53x0.55   100%   +0.01  tr 0.2h                              0.20  0.30        -                      
+C8.2     GND               0.53x0.55   100%   +0.01  tr 0.2h                              0.20  0.31        -                      
+C9.1     +3V3_SENS         0.95x1.35   100%   +0.04  tr 0.4h/0.3h/0.3h                    1.01  1.13        -                      
+C9.2     GND               0.95x1.35   100%   +0.04  tr 0.4h/0.3h/0.3h                    0.72  0.77        -                      
+C10.1    +3V3_SENS         0.53x0.55   100%   +0.04  tr 0.3h/0.2h/0.2h                    0.70  0.72     0.53  +3V3_SENS     0.48  U6 0.38
+C10.2    GND               0.53x0.55   100%   +0.02  tr 0.3h/0.3h                         0.34  0.86     0.97  GND           0.25  U6 0.38
+C11.1    /SGP_VDD          0.54x0.60   100%   +0.02  tr 0.3h                              0.30  0.30     0.53  +3V3_SENS     0.48  
+C11.2    GND               0.54x0.60   100%   +0.04  tr 0.4/0.4/0.4/0.3h                  0.71  1.20     0.73  /I2C_SDA      0.26  
+C12.1    +3V3_SENS         0.54x0.60   100%   +0.02  tr 0.4/0.4                           0.43  0.47     0.17  +3V3_SENS     0.12  
+C12.2    GND               0.54x0.60   100%   +0.02  tr 0.4/0.4                           0.41  0.54     1.12  +3V3_SENS     0.12  
+C13.1    +3V3_SENS         0.53x0.55   100%   +0.01  tr 0.2                               0.23  0.43     0.67  GND           0.27  
+C13.2    GND               0.53x0.55   100%   +0.02  tr 0.2h/0.2h                         0.40  0.43     0.33  GND           0.27  
+C14.1    +3V3_SENS         0.53x0.55   100%   +0.01  tr 0.2h                              0.23  0.91     1.94  /I2C_SCL      0.35  
+C14.2    GND               0.53x0.55   100%   +0.01  tr 0.2h                              0.20  0.33        -                      
+C17.1    +3V3              0.76x0.85   100%   +0.01  tr 0.3h                              0.30  0.81     0.45  GND           0.40  
+C17.2    GND               0.76x0.85   100%   +0.04  3 spokes 0.20/0.20/0.20, tr 0.3h     0.70  2.37     0.35  GND           0.30  
+C18.1    /EPD_VDD          0.76x0.85   100%   +0.01  tr 0.2h                              0.20  0.22     0.60  /EPD_VDD      0.38  
+C18.2    GND               0.76x0.85   100%   +0.02  tr 0.2h/0.2h/0.2h                    0.45  1.97     0.45  GND           0.40  
+C19.1    /EPD_VSH1         0.76x0.85   100%   +0.01  tr 0.2h                              0.20  0.59     1.08  GND           0.30  
+C19.2    GND               0.76x0.85   100%   +0.01  tr 0.2h                              0.20  4.76     0.40  GND           0.35  
+C20.1    /EPD_VSH2         0.76x0.85   100%   +0.01  tr 0.2h                              0.20  0.23     0.17  +3V3          0.12  
+C20.2    GND               0.76x0.85   100%   +0.01  tr 0.2                               0.20  1.65     0.17  GND           0.12  
+C21.1    /EPD_VSL          0.76x0.85   100%   +0.01  tr 0.2h                              0.20  0.20     0.40  /EPD_VSL      0.35  
+C21.2    GND               0.76x0.85   100%   +0.01  tr 0.2                               0.20  2.62     0.20  GND           0.15  
+C22.1    /EPD_VGH          0.76x0.85   100%   +0.01  tr 0.2h                              0.20  0.20     1.14  /EPD_VSH1     1.09  
+C22.2    GND               0.76x0.85   100%   +0.01  tr 0.2                               0.20  2.47     0.20  GND           0.15  
+C23.1    /EPD_VGL          0.76x0.85   100%   +0.01  tr 0.2h                              0.20  0.20     1.14  /EPD_VCOM     0.35  
+C23.2    GND               0.76x0.85   100%   +0.01  tr 0.2                               0.20  2.62     0.20  GND           0.15  
+C24.1    /EPD_VCOM         0.76x0.85   100%   +0.01  tr 0.2h                              0.20  0.22     0.40  /EPD_VCOM     0.35  
+C24.2    GND               0.76x0.85   100%   +0.01  tr 0.2                               0.20  2.93     0.20  GND           0.15  
+C25.1    /EPD_3V3F         0.95x1.35   100%   +0.04  tr 0.4h/0.4h                         1.00  1.26     0.31  /EPD_3V3F     0.20  
+C25.2    GND               0.95x1.35   100%   +0.06  3 spokes 0.30/0.30/0.30, tr 0.4h/0.4h/0.4h   1.26  4.22     0.22  GND           0.17  
+C26.1    /EPD_SW           0.95x1.35   100%   +0.01  tr 0.3h                              0.30  1.00        -                      
+C26.2    /EPD_PUMP         0.95x1.35   100%   +0.01  tr 0.3h                              0.30  1.08        -                      
+C27.1    /EPD_VGH          0.76x0.85   100%   +0.03  tr 0.3h/0.2                          0.50  0.51     0.93  GND           0.12  
+C27.2    GND               0.76x0.85   100%   +0.04  3 spokes 0.20/0.20/0.20, tr 0.3h     0.70  2.42     0.17  GND           0.12  
+C28.1    /EPD_VGL          0.76x0.85   100%   +0.01  tr 0.3h                              0.30  0.66     0.61  /EPD_VGL      0.32  
+C28.2    GND               0.76x0.85   100%   +0.03  2 spokes 0.20/0.20, tr 0.3h          0.50  2.13     0.37  GND           0.33  
+C30.1    +3V3_SENS         0.53x0.55   100%   +0.03  tr 0.3h/0.3h/0.2h/0.2h               0.61  0.86     0.41  /MIC_SCK      0.15  
+C30.2    GND               0.53x0.55   100%   +0.02  tr 0.3h                              0.30  0.34     1.32  /MIC_SCK      0.15  
+C31.1    +3V3_SENS         0.53x0.55   100%   +0.02  tr 0.2h/0.2h                         0.40  0.66     0.42  GND           0.25  
+C31.2    GND               0.53x0.55   100%   +0.02  tr 0.4                               0.40  0.62     0.30  GND           0.25  
+C32.1    /CC_SENSE         0.53x0.55   100%   +0.01  tr 0.2h                              0.20  0.13     0.27  /CC_SENSE     0.23  
+C32.2    GND               0.53x0.55   100%   +0.02  tr 0.3h                              0.30  3.50     0.25  GND           0.21  
+C34.1    +5V               0.53x0.55   100%   +0.03  tr 0.4h/0.3h                         0.69  0.73     1.04  GND           0.42  
+C34.2    GND               0.53x0.55   100%   +0.02  tr 0.3h                              0.30  3.84     0.47  GND           0.42  
+C35.1    /RADAR_5V         0.95x1.35   100%   +0.01  tr 0.3h                              0.30  0.30     1.67  /RADAR_5V     1.30  
+C35.2    GND               0.95x1.35   100%   +0.02  tr 0.4h                              0.40  0.40        -                      
+C37.1    +5V               0.53x0.55   100%   +0.04  tr 0.4h/0.3h                         0.70  0.70     0.73  GND           0.08  
+C37.2    GND               0.53x0.55   100%   +0.04  3 spokes 0.20/0.20/0.20, tr 0.3h/0.3h   0.80  1.80     0.13  GND           0.08  L1 0.32
+C38.1    /BUCK_BST         0.53x0.55   100%   +0.02  tr 0.25h/0.25h                       0.30  0.28     0.37  GND           0.12  
+C38.2    /BUCK_SW          0.53x0.55   100%   +0.02  tr 0.25h/0.25h                       0.30  0.56     0.91  GND           0.12  
+C39.1    /BUCK_SS          0.53x0.55   100%   +0.01  tr 0.25h                             0.26  0.28     0.57  GND           0.12  
+C39.2    GND               0.53x0.55   100%   +0.02  2 spokes 0.20/0.20, tr 0.2           0.40  1.85     0.17  GND           0.12  
+C40.1    +3V3              0.54x0.60   100%   +0.04  tr 0.4h/0.3h                         0.70  0.69     0.74  GND           0.35  
+C40.2    GND               0.54x0.60   100%   +0.03  tr 0.3h/0.2h/0.2h                    0.57  2.13     0.40  GND           0.35  
+C41.1    /RADAR_3V3        0.54x0.60   100%   +0.04  tr 0.4h/0.3h                         0.70  0.74     1.43  GND           0.42  
+C41.2    GND               0.54x0.60   100%   +0.02  tr 0.4h                              0.40  3.47     0.47  GND           0.42  
+C42.1    /VBUS             0.88x1.20   100%   +0.06  tr 0.6h/0.4h/0.4h                    1.11  1.77     0.93  /VBUS         0.17  
+C42.2    /IN_PAIR          0.88x1.20   100%   +0.02  tr 0.4h                              0.40  0.40     0.22  /VBUS         0.17  J1 0.41
+C43.1    /SLEW_CAP         0.53x0.55   100%   +0.01  tr 0.2h                              0.21  0.25     0.47  GND           0.12  
+C43.2    GND               0.53x0.55   100%   +0.01  tr 0.2h                              0.21  2.24     1.29  GND           0.97  
+C44.1    +5V               0.95x1.35   100%   +0.05  tr 0.5h/0.5h/0.4h/0.4h               1.05  1.11     0.40  +5V           0.22  
+C44.2    GND               0.95x1.35   100%   +0.04  3 spokes 0.30/0.30/0.30, tr 0.3h     0.90  3.12     0.17  GND           0.12  
+C45.1    /USB_DAMP         0.88x1.20   100%   +0.02  tr 0.4h                              0.40  0.40        -                      
+C45.2    /DAMP_PAIR        0.88x1.20   100%   +0.02  tr 0.4h                              0.40  0.49        -                      
+C46.1    /IN_PAIR          0.88x1.20   100%   +0.02  tr 0.4h                              0.40  0.40        -                      J1 0.41
+C46.2    GND               0.88x1.20   100%   +0.03  tr 0.4h/0.4h                         0.53  4.25     0.23  GND           0.17  
+C47.1    /DAMP_PAIR        0.88x1.20   100%   +0.02  tr 0.4h                              0.40  0.49        -                      
+C47.2    GND               0.88x1.20   100%   +0.02  tr 0.4h                              0.40  4.82     0.23  GND           0.18  
+C48.1    /EN               0.53x0.55   100%   +0.02  tr 0.2h/0.2h/0.2h                    0.42  0.82     0.83  /MIC_SCK_MCU  0.15  U4 0.18
+C48.2    GND               0.53x0.55   100%   +0.03  1 spoke 0.20, tr 0.3h                0.53  0.82     0.19  GND           0.14  
+C49.1    /BOARD_ID         0.53x0.55   100%   +0.01  tr 0.2h/0.2h                         0.27  0.26     1.22  GND           0.24  U4 0.38
+C49.2    GND               0.53x0.55   100%   +0.01  tr 0.2h                              0.20  2.84     0.29  GND           0.24  U4 0.38
+C50.1    /IN_TIMER         0.40x0.50   100%   +0.01  tr 0.2h                              0.20  0.25     0.61  GND           0.19  
+C50.2    GND               0.40x0.50   100%   +0.01  tr 0.2h                              0.24  1.54     0.67  GND           0.12  
+D1.1     Net-(D1-BK)       0.55x0.40   100%   +0.01  tr 0.2h                              0.20  0.20        -                      
+D1.2     Net-(D1-RK)       0.70x0.50   100%   +0.01  tr 0.2h                              0.26  0.24        -                      
+D1.3     Net-(D1-GK)       0.55x0.40   100%   +0.01  tr 0.2h                              0.20  0.23        -                      
+D1.4     +3V3              0.55x0.40   100%   +0.01  tr 0.2h/0.2h                         0.20  0.45        -                      
+D1.5     +3V3              0.70x0.50   100%   +0.02  tr 0.2h                              0.40  0.69        -                      
+D1.6     +3V3              0.55x0.40   100%   +0.02  tr 0.2/0.2h/0.2                      0.44  0.68        -                      
+D2.1     /EPD_VGH          0.91x1.22   100%   +0.01  tr 0.3h                              0.30  0.31     1.01  GND           0.17  
+D2.2     /EPD_SW           0.91x1.22   100%   +0.01  tr 0.3h                              0.30  1.02     1.82  GND           0.19  
+D3.1     GND               0.91x1.22   100%   +0.02  tr 0.4h                              0.40  4.43     0.29  GND           0.24  
+D3.2     /EPD_PUMP         0.91x1.22   100%   +0.01  tr 0.3h                              0.30  0.44     1.81  GND           1.76  
+D4.1     /EPD_PUMP         0.91x1.22   100%   +0.01  tr 0.3h                              0.30  0.31     1.88  GND           0.18  
+D4.2     /EPD_VGL          0.91x1.22   100%   +0.01  tr 0.3h                              0.30  0.60     0.37  /EPD_VGL      0.32  
+D5.1     +5V               0.91x1.22   100%   +0.03  tr 0.5h                              0.50  0.56     0.29  GND           0.12  
+D5.2     GND               0.91x1.22   100%   +0.06  4 spokes 0.30/0.30/0.30/0.30, tr 0.3h   1.20  5.87     0.26  GND           0.21  
+L2.1     /EPD_3V3F         1.10x3.70   100%   +0.02  tr 0.4h                              0.40  0.85     0.25  /EPD_3V3F     0.20  
+L2.2     /EPD_SW           1.10x3.70   100%   +0.01  tr 0.3h                              0.30  0.30     0.55  GND           0.50  
+R1.1     /CC1              0.45x0.50   100%   +0.02  tr 0.2h/0.2h/0.2h                    0.44  0.45     0.66  /USB_DP       0.62  J1 0.30
+R1.2     GND               0.45x0.50   100%   +0.03  2 spokes 0.20/0.20, tr 0.2h          0.61  1.83     0.37  GND           0.32  
+R2.1     /CC2              0.45x0.50   100%   +0.02  tr 0.2h/0.2h                         0.41  0.39     0.34  /CC2          0.14  
+R2.2     GND               0.45x0.50   100%   +0.01  1 spoke 0.20, tr 0.2                 0.23  1.28     0.20  /CC2          0.14  
+R3.1     +3V3              0.50x0.60   100%   +0.01  tr 0.2/0.2                           0.25  0.23     1.33  /USB_DN       0.23  
+R3.2     /BUCK_FB          0.50x0.60   100%   +0.03  tr 0.25h/0.25h                       0.50  0.66     1.45  /VBUS         0.11  
+R4.1     /BUCK_FB          0.50x0.60   100%   +0.01  tr 0.25h                             0.25  0.56     1.55  /VBUS         0.11  
+R4.2     GND               0.50x0.60   100%   +0.01  tr 0.25h                             0.25  2.99     1.79  GND           0.10  
+R6.1     +3V3              0.45x0.50   100%   +0.01  tr 0.2                               0.20  1.59     0.33  GND           0.14  
+R6.2     /EN               0.45x0.50   100%   +0.01  tr 0.2h/0.2h                         0.24  0.21     0.32  GND           0.14  
+R7.1     +3V3              0.45x0.50   100%   +0.01  tr 0.2                               0.23  0.32     0.33  +3V3          0.28  
+R7.2     /BOOT             0.45x0.50   100%   +0.02  tr 0.2/0.2h                          0.40  0.40     0.36  +3V3          0.28  
+R8.1     +3V3              0.45x0.50   100%   +0.01  tr 0.2                               0.20  1.29     1.60  /MIC_SCK_MCU  0.45  
+R8.2     /EPD_RST          0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.20     1.11  /SENS_EN      0.25  
+R9.1     /LED_R            0.45x0.50   100%   +0.01  tr 0.2                               0.20  0.20        -                      
+R9.2     Net-(D1-RK)       0.45x0.50   100%   +0.01  tr 0.2h                              0.22  0.22     1.66  GND           0.55  
+R10.1    /LED_G            0.45x0.50   100%   +0.01  tr 0.2                               0.20  0.20     1.44  GND           0.55  
+R10.2    Net-(D1-GK)       0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.23     0.60  GND           0.55  
+R11.1    /LED_B            0.45x0.50   100%   +0.01  tr 0.2                               0.20  0.20     1.43  GND           1.20  
+R11.2    Net-(D1-BK)       0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.20     1.68  GND           1.20  
+R12.1    +3V3_SENS         0.45x0.50   100%   +0.02  tr 0.2/0.2                           0.40  0.76     1.25  /I2C_SDA      0.25  
+R12.2    /I2C_SDA          0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.27     0.30  /I2C_SDA      0.25  
+R13.1    +3V3_SENS         0.45x0.50   100%   +0.02  tr 0.2/0.2                           0.40  0.45     1.35  /I2C_SCL      0.35  
+R13.2    /I2C_SCL          0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.19     0.40  /I2C_SCL      0.35  
+R14.1    +3V3_SENS         0.45x0.50   100%   +0.01  tr 0.2/0.2                           0.20  0.41     0.66  +3V3_SENS     0.23  
+R14.2    /SGP_VDD          0.45x0.50   100%   +0.01  tr 0.2                               0.38  0.26     1.58  +3V3_SENS     0.23  
+R15.1    /RADAR_EN         0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.48     0.42  GND           0.17  
+R15.2    GND               0.45x0.50   100%   +0.01  tr 0.2h                              0.20  2.26     0.29  GND           0.17  
+R18.1    /EPD_GDR          0.90x0.80   100%   +0.03  tr 0.2h/0.2h/0.2h/0.2h               0.55  0.65     0.85  /EPD_RESE     0.20  
+R18.2    GND               0.90x0.80   100%   +0.04  3 spokes 0.20/0.20/0.20, tr 0.3h     0.70  3.35     0.74  GND           0.69  J5 0.35
+R19.1    /EPD_RESE         0.95x1.45   100%   +0.03  tr 0.3h/0.2h/0.2h                    0.58  0.64     0.20  GND           0.15  
+R19.2    GND               0.95x1.45   100%   +0.05  3 spokes 0.30/0.30/0.30, tr 0.3h/0.3h   0.90  3.00     0.21  GND           0.15  
+R20.1    +3V3              0.45x0.50   100%   +0.01  tr 0.2                               0.20  0.36     0.64  GND           0.25  
+R20.2    /EPD_CS           0.45x0.50   100%   +0.01  tr 0.2h                              0.21  0.22     0.63  GND           0.58  
+R21.1    /SENS_EN          0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.20     0.30  /SENS_EN      0.25  
+R21.2    GND               0.45x0.50   100%   +0.02  tr 0.3h                              0.30  3.46     0.34  GND           0.21  
+R22.1    /BOARD_ID         0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.20     1.21  GND           0.12  
+R22.2    /IN_LIM           0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.31     1.55  GND           0.12  
+R25.1    /MIC_SD_SRC       0.45x0.50   100%   +0.02  tr 0.2h/0.2h                         0.40  0.49     0.50  /MIC_SD       0.45  
+R25.2    GND               0.45x0.50   100%   +0.02  tr 0.2h/0.2h                         0.40  0.43     0.42  GND           0.37  
+R26.1    /CC1              0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.16     0.40  /CC1          0.35  
+R26.2    /CC_SENSE         0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.51     0.49  /CC_SENSE     0.43  
+R27.1    /CC2              0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.16     0.40  /CC2          0.35  
+R27.2    /CC_SENSE         0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.51     0.49  /CC_SENSE     0.43  
+R28.1    /RADAR_ILIM       0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.20     0.82  /RADAR_EN     0.21  J6 0.40
+R28.2    GND               0.45x0.50   100%   +0.01  tr 0.2h                              0.20  2.40     0.26  /RADAR_EN     0.21  
+R29.1    /MIC_SCK_MCU      0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.18     0.50  /MIC_SCK_MCU  0.45  
+R29.2    /MIC_SCK          0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.18     0.50  /MIC_SCK      0.45  
+R30.1    /MIC_WS_MCU       0.45x0.50   100%   +0.01  tr 0.2h/0.2h                         0.25  0.22     0.60  /I2C_SCL      0.15  
+R30.2    /MIC_WS           0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.17     0.40  /MIC_WS       0.35  
+R32.1    /ILIM_3V3         0.45x0.50   100%   +0.02  tr 0.2h/0.2h/0.2h                    0.46  0.55     1.42  GND           0.47  
+R32.2    GND               0.45x0.50   100%   +0.01  tr 0.2h/0.2h                         0.20  2.83     0.52  GND           0.47  
+R33.1    /ILIM_3V3         0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.29     1.42  GND           0.47  
+R33.2    GND               0.45x0.50   100%   +0.01  tr 0.2h                              0.20  3.22     0.52  GND           0.47  
+R34.1    /UV_MID           0.50x0.60   100%   +0.01  tr 0.2h/0.2h                         0.20  0.38     0.47  /VBUS         0.11  
+R34.2    /IN_UV            0.50x0.60   100%   +0.01  tr 0.2h                              0.20  0.35     1.34  /VBUS         0.11  
+R35.1    /IN_UV            0.50x0.60   100%   +0.02  tr 0.2h/0.2h                         0.41  0.57     0.80  GND           0.10  
+R35.2    GND               0.50x0.60   100%   +0.01  tr 0.2                               0.20  1.89     0.16  GND           0.10  
+R36.1    /VBUS             0.45x0.50   100%   +0.01  tr 0.2h                              0.21  0.22     0.23  /VBUS         0.11  
+R36.2    /IN_OV            0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.25     1.11  /CC2          0.14  
+R37.1    /IN_OV            0.45x0.50   100%   +0.02  tr 0.2h/0.2h                         0.41  0.47     1.15  GND           0.15  
+R37.2    GND               0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.75     0.20  GND           0.15  
+R38.1    +5V               0.50x0.60   100%   +0.01  tr 0.2h/0.2h                         0.23  0.12     0.20  +5V           0.15  
+R38.2    /PG_SENSE         0.50x0.60   100%   +0.01  tr 0.2h                              0.20  0.35     0.20  +5V           0.15  
+R39.1    /PG_SENSE         0.50x0.60   100%   +0.02  tr 0.2h/0.2h                         0.40  0.53     0.65  GND           0.15  
+R39.2    GND               0.50x0.60   100%   +0.01  tr 0.2h                              0.20  1.26     0.20  GND           0.15  
+R40.1    +5V               0.45x0.50   100%   +0.01  tr 0.2                               0.20  0.23     0.45  /BUCK_EN      0.30  
+R40.2    /BUCK_EN          0.45x0.50   100%   +0.02  tr 0.2h/0.2h/0.2h                    0.46  0.44     0.86  GND           0.60  
+R41.1    /BUCK_EN          0.45x0.50   100%   +0.02  tr 0.2h/0.2h/0.2h                    0.47  0.43     0.53  +5V           0.15  
+R41.2    GND               0.45x0.50   100%   +0.01  tr 0.2h                              0.21  0.91     0.20  +5V           0.15  
+R42.1    /IN_LIM           0.45x0.50   100%   +0.02  tr 0.2h/0.2h                         0.41  0.53     0.84  GND           0.12  
+R42.2    GND               0.45x0.50   100%   +0.01  tr 0.2h                              0.23  2.42     0.17  GND           0.12  
+R43.1    /IN_SLEW          0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.25     0.24  GND           0.19  
+R43.2    /SLEW_CAP         0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.25     0.86  GND           0.12  
+R44.1    /VBUS             0.50x0.60   100%   +0.01  tr 0.2h/0.2h                         0.25  0.24     0.54  /USB_DN       0.23  
+R44.2    /UV_MID           0.50x0.60   100%   +0.01  tr 0.2h                              0.20  0.38     0.16  /VBUS         0.11  
+R45.1    /VBUS             0.95x1.45   100%   +0.05  tr 0.4h/0.4h/0.4h                    0.96  1.10     0.27  +5V           0.22  
+R45.2    /USB_DAMP         0.95x1.45   100%   +0.02  tr 0.4h                              0.40  0.59     0.67  +5V           0.22  
+R46.1    /VBUS             0.95x1.45   100%   +0.02  tr 0.4h                              0.40  0.59     0.43  GND           0.17  
+R46.2    /USB_DAMP         0.95x1.45   100%   +0.04  tr 0.4h/0.4h                         0.80  0.99        -                      
+R47.1    /MIC_SD           0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.20     0.60  /MIC_SD       0.45  
+R47.2    /MIC_SD_SRC       0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.28     0.92  /MIC_SD       0.45  
+R51.1    /RADAR_RX_MCU     0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.23     0.67  +3V3          0.28  
+R51.2    /RADAR_RX         0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.14     0.24  /RADAR_RX     0.19  
+R52.1    /RADAR_TX_MCU     0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.23     1.01  /RADAR_RX     0.19  
+R52.2    /RADAR_TX         0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.13     0.25  /RADAR_TX     0.20  
+R53.1    /EN               0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.20     1.04  GND           0.70  
+R53.2    /RESET            0.45x0.50   100%   +0.01  tr 0.2h                              0.20  0.20     0.75  GND           0.70  
+U2.1     GND               0.67x0.30   100%   +0.03  solid pour, tr 0.25h                 1.61  2.63     1.71  GND           0.08  
+U2.2     /BUCK_EN          0.67x0.30   100%     pad  tr 0.2h                              0.20  0.28     1.21  GND           0.08  
+U2.3     +5V               0.67x0.30   100%   +0.01  tr 0.3h                              0.30  0.39     0.72  GND           0.08  
+U2.4     GND               0.67x0.30   100%   +0.03  solid pour, tr 0.3h                  1.32  1.14     0.23  GND           0.08  
+U2.5     /BUCK_SW          0.67x0.30   100%   +0.02  tr 0.5h/0.3h/0.25h                   0.75  0.87     1.39  GND           0.08  
+U2.6     /BUCK_BST         0.67x0.30   100%   +0.01  tr 0.25h                             0.25  0.37     1.50  GND           0.12  
+U2.7     /BUCK_SS          0.67x0.30   100%   +0.01  tr 0.25h/0.25h                       0.30  0.31     1.45  GND           0.12  
+U2.8     /BUCK_FB          0.67x0.30   100%   +0.01  tr 0.25h                             0.25  0.26     1.50  GND           0.12  
+U5.1     /I2C_SDA          0.50x0.30   100%   +0.01  tr 0.2                               0.21  0.22        -                      
+U5.2     /I2C_SCL          0.50x0.30   100%   +0.01  tr 0.2                               0.21  0.22        -                      
+U5.3     +3V3_SENS         0.50x0.30   100%   +0.01  tr 0.2h                              0.35  0.59        -                      
+U5.4     GND               0.50x0.30   100%   +0.01  tr 0.2h                              0.35  0.60        -                      
+U6.6     GND               0.80x1.50    57%   +0.06  tr 0.3h/0.3                          0.60  0.65        -                      
+U6.7     +3V3_SENS         0.80x1.50    57%   +0.06  tr 0.3h/0.3h                         0.60  0.78     1.98  /I2C_SCL      0.50  
+U6.9     /I2C_SCL          0.80x1.50    57%   +0.02  tr 0.2h                              0.20  0.20     0.60  /I2C_SCL      0.50  
+U6.10    /I2C_SDA          0.80x1.50    57%   +0.02  tr 0.2h                              0.20  0.14     0.30  /I2C_SDA      0.20  
+U6.19    +3V3_SENS         0.80x1.50    57%   +0.06  tr 0.3h/0.3h                         0.60  0.79     1.11  +3V3_SENS     0.48  
+U6.20    GND               0.80x1.50    57%   +0.10  tr 0.4/0.3                           1.00  1.39     1.87  GND           0.25  
+U6.21    GND               4.80x4.80 4x 55%   +0.10  tr 0.4/0.4/0.3/0.3                   2.14  2.09     1.64  /I2C_SDA      0.20  
+U7.1     /SGP_VDD          0.55x0.40   100%   +0.03  tr 0.3h/0.2/0.2                      0.57  0.54     1.26  +3V3_SENS     0.48  
+U7.2     GND               0.55x0.40   100%   +0.03  tr 0.3h/0.25h                        0.55  1.52     0.92  /I2C_SDA      0.26  
+U7.3     /I2C_SDA          0.55x0.40   100%   +0.01  tr 0.2h                              0.24  0.16     0.30  /I2C_SDA      0.26  
+U7.4     GND               0.55x0.40   100%   +0.03  tr 0.4/0.25                          0.65  1.19     0.94  +3V3_SENS     0.23  
+U7.5     +3V3_SENS         0.55x0.40   100%   +0.02  tr 0.4                               0.40  0.51     0.35  +3V3_SENS     0.23  
+U7.6     /I2C_SCL          0.55x0.40   100%   +0.01  tr 0.2h                              0.20  0.16     0.28  +3V3_SENS     0.23  
+U7.7     GND               1.25x1.70    93%   +0.03  tr 0.25h/0.25                        0.50  0.71     0.70  /I2C_SCL      0.35  
+U8.1     +3V3_SENS         0.33x0.30   100%   +0.03  tr 0.15                              0.15  0.48     0.83  /I2C_SCL      0.35  
+U8.2     /I2C_SCL          0.33x0.30   100%   +0.03  tr 0.15                              0.15  0.15     0.77  /I2C_SCL      0.35  
+U8.3     GND               0.30x0.33   100%   +0.03  tr 0.15                              0.15  0.17     0.44  GND           0.20  
+U8.4     /I2C_SDA          0.30x0.33   100%   +0.03  tr 0.15                              0.15  0.15     0.67  GND           0.20  
+U8.5     +3V3_SENS         0.30x0.33   100%   +0.03  tr 0.15                              0.15  0.70     1.06  GND           0.20  
+U8.6     +3V3_SENS         0.33x0.30   100%   +0.03  tr 0.15                              0.15  0.48     1.58  GND           0.20  
+U8.7     GND               0.33x0.30   100%   +0.03  tr 0.15                              0.15  0.61     1.94  GND           0.20  
+U8.8     GND               0.30x0.33   100%   +0.03  tr 0.15                              0.15  0.99        -                      
+U8.9     GND               0.30x0.33   100%   +0.03  tr 0.15                              0.15  0.64     1.74  /I2C_SCL      0.35  
+U8.10    +3V3_SENS         0.30x0.33   100%   +0.03  tr 0.15                              0.15  0.68     1.30  /I2C_SCL      0.35  
+U11.1    /MIC_WS           0.60x0.52    51%   +0.01  tr 0.2h                              0.20  0.12     0.20  /MIC_WS       0.15  
+U11.2    GND               0.60x0.52    51%   +0.01  tr 0.2h/0.2h                         0.25  0.52     0.44  /MIC_WS       0.15  
+U11.3    GND               0.30x0.30 4x 59%   +0.01  tr 0.3h/0.3h/0.2h                    0.88  1.05     1.00  /MIC_SCK      0.15  
+U11.4    /MIC_SCK          0.60x0.52    51%   +0.01  tr 0.2h                              0.20  0.12     0.20  /MIC_SCK      0.15  
+U11.5    +3V3_SENS         0.60x0.52    51%   +0.01  tr 0.3h                              0.30  0.31     0.42  GND           0.37  
+U11.6    /MIC_SD_SRC       0.60x0.52    51%   +0.01  tr 0.2h                              0.20  0.20     1.10  /MIC_WS       0.15  
+U12.1    GND               0.85x0.79   100%   +0.03  tr 0.2h/0.2h                         0.91  0.91     1.08  GND           0.24  
+U12.2    /I2C_SDA          0.79x0.85   100%   +0.01  tr 0.2h                              0.20  0.12     0.21  /I2C_SDA      0.16  
+U12.3    d-(U12-INT-Pad3)  0.79x0.85   100%     pad  nothing                              0.00  0.00     0.63  /I2C_SDA      0.16  
+U12.4    GND               0.85x0.79   100%   +0.01  tr 0.2h/0.2h                         0.24  0.23     1.48  /I2C_SCL      0.44  
+U12.5    /I2C_SCL          0.79x0.85   100%   +0.01  tr 0.2h/0.2h                         0.28  0.20     0.48  /I2C_SCL      0.44  
+U12.6    +3V3_SENS         0.79x0.85   100%   +0.01  tr 0.2h                              0.20  0.46     0.29  GND           0.24  
+U13.1    /RADAR_5V         0.45x0.30   100%   +0.02  tr 0.3h                              0.30  0.37     1.05  GND           1.00  
+U13.2    /RADAR_ILIM       0.45x0.30   100%   +0.01  tr 0.2h                              0.20  0.20     0.84  /RADAR_EN     0.21  
+U13.3    3-~{FAULT}-Pad3)  0.45x0.30   100%     pad  nothing                              0.00  0.00     0.33  /RADAR_EN     0.21  
+U13.4    /RADAR_EN         0.45x0.30   100%   +0.01  tr 0.2h                              0.20  0.28        -                      
+U13.5    GND               0.45x0.30   100%   +0.01  tr 0.2h                              0.20  1.62        -                      
+U13.6    +5V               0.45x0.30   100%   +0.02  tr 0.3h                              0.30  1.13     1.85  GND           1.00  
+U13.7    GND               1.00x1.60 2x 87%   +0.03  tr 0.5h/0.2h                         0.70  2.42     0.96  /RADAR_EN     0.21  
+U14.1    /RADAR_3V3        0.45x0.30   100%   +0.02  tr 0.3h                              0.30  0.34     1.51  GND           0.50  
+U14.2    /ILIM_3V3         0.45x0.30   100%   +0.01  tr 0.2h                              0.20  0.31     1.48  GND           0.60  
+U14.3    4-~{FAULT}-Pad3)  0.45x0.30   100%     pad  nothing                              0.00  0.00     0.93  GND           0.60  
+U14.4    /SENS_EN          0.45x0.30   100%   +0.01  tr 0.2h/0.2h                         0.25  0.25     0.85  /SENS_EN      0.80  
+U14.5    GND               0.45x0.30   100%   +0.02  tr 0.2h/0.2h                         0.40  1.81     1.20  GND           0.50  
+U14.6    +3V3              0.45x0.30   100%   +0.02  tr 0.3h                              0.30  0.40     0.55  GND           0.50  
+U14.7    GND               1.00x1.60 2x 87%   +0.03  tr 0.5h/0.2h                         0.70  4.24     0.63  GND           0.50  
+U15.1    /IN_UV            0.15x0.15    93%     pad  tr 0.2h/0.2h                         0.24  0.27     0.76  /BUCK_EN      0.53  
+U15.2    /IN_OV            0.60x0.25   100%   +0.01  tr 0.2h/0.2h                         0.23  0.25     0.57  /BUCK_EN      0.53  
+U15.3    /BUCK_EN          0.60x0.25   100%   +0.01  tr 0.2h                              0.20  0.20     0.56  /BUCK_EN      0.53  
+U15.4    /PG_SENSE         0.15x0.15    93%     pad  tr 0.2h                              0.20  0.20     0.71  /BUCK_EN      0.53  
+U15.5    /VBUS             0.30x2.40 2x 82%   +0.01  tr 0.3h                              0.30  0.81     0.54  +5V           0.15  
+U15.6    +5V               0.30x2.40 2x 82%   +0.02  tr 0.3h                              0.60  1.11     0.45  +5V           0.15  
+U15.7    /IN_SLEW          0.15x0.15    93%     pad  tr 0.2h                              0.20  0.31     0.40  GND           0.19  
+U15.8    GND               0.60x0.25   100%   +0.01  tr 0.2h                              0.20  0.61     0.25  GND           0.19  
+U15.9    /IN_LIM           0.60x0.25   100%   +0.01  tr 0.2h/0.2h                         0.25  0.21     0.32  GND           0.19  
+U15.10   /IN_TIMER         0.15x0.15    93%     pad  tr 0.2h/0.2h                         0.25  0.29     0.55  +5V           0.15  
+Parts whose pads differ clearly: 31
+   C1: pad 2 has 0.064 mm2 of copper exposed beyond the land, the other not
+   C3: pad 2 only is 0.36 mm from J5's courtyard
+   C5: a via 0.12 mm from pad 2 only
+   C7: pad 1 has 0.040 mm2 of copper exposed beyond the land, the other not
+   C10: pad 1 has 0.035 mm2 of copper exposed beyond the land, the other not
+   C11: pad 2 has 0.036 mm2 of copper exposed beyond the land, the other not
+   C17: pad 2 has 0.035 mm2 of copper exposed beyond the land, the other not
+   C18: pad 2 has 0.023 mm2 of copper exposed beyond the land, the other not
+   C30: pad 1 has 0.032 mm2 of copper exposed beyond the land, the other not
+   C34: pad 1 has 0.033 mm2 of copper exposed beyond the land, the other not
+   C37: a via 0.13 mm from pad 2 only; pad 2 only is 0.32 mm from L1's courtyard
+   C42: pad 1 takes 1.11 mm of copper (tr 0.6h/0.4h/0.4h), pad 2 0.40 mm (tr 0.4h); pad 1 has 0.057 mm2 of copper exposed beyond the land, the other not; pad 2 only is 0.41 mm from J1's courtyard
+   C46: pad 1 only is 0.41 mm from J1's courtyard
+   C48: pad 1 only is 0.18 mm from U4's courtyard
+   D5: pad 2 has 0.060 mm2 of copper exposed beyond the land, the other not
+   R1: pad 1 only is 0.30 mm from J1's courtyard
+   R3: pad 2 has 0.025 mm2 of copper exposed beyond the land, the other not
+   R18: pad 2 only is 0.35 mm from J5's courtyard
+   R28: pad 1 only is 0.40 mm from J6's courtyard
+   R32: pad 1 has 0.023 mm2 of copper exposed beyond the land, the other not
+   R35: pad 1 has 0.021 mm2 of copper exposed beyond the land, the other not
+   R37: pad 1 has 0.021 mm2 of copper exposed beyond the land, the other not
+   R40: pad 2 has 0.023 mm2 of copper exposed beyond the land, the other not
+   R41: pad 1 has 0.023 mm2 of copper exposed beyond the land, the other not
+   R45: pad 1 has 0.047 mm2 of copper exposed beyond the land, the other not
+   U2: pad 1 takes 1.61 mm of copper, the part's median is 0.30; pad 1 joins the pour (solid pour, tr 0.25h); pad 1: 0.032 mm2 of its net's copper exposed beyond the land, the part's median 0.008; pad 4 takes 1.32 mm of copper, the part's median is 0.30; pad 4 joins the pour (solid pour, tr 0.3h); pad 4: 0.032 mm2 of its net's copper exposed beyond the land, the part's median 0.008; pad 5: 0.019 mm2 of its net's copper exposed beyond the land, the part's median 0.008
+   U6: pad 9: 0.020 mm2 of its net's copper exposed beyond the land, the part's median 0.060; pad 10: 0.020 mm2 of its net's copper exposed beyond the land, the part's median 0.060; pad 20: 0.100 mm2 of its net's copper exposed beyond the land, the part's median 0.060
+   U7: pad 3: 0.014 mm2 of its net's copper exposed beyond the land, the part's median 0.026; pad 6: 0.010 mm2 of its net's copper exposed beyond the land, the part's median 0.026
+   U12: pad 1 takes 0.91 mm of copper, the part's median is 0.24; pad 1: 0.026 mm2 of its net's copper exposed beyond the land, the part's median 0.014; pad 3: 0.000 mm2 of its net's copper exposed beyond the land, the part's median 0.014
+   U13: pad 3: 0.000 mm2 of its net's copper exposed beyond the land, the part's median 0.010
+   U14: pad 3: 0.000 mm2 of its net's copper exposed beyond the land, the part's median 0.016
+
+Vias within 0.5 mm of a land of the leadless parts (gap copper to copper, mm)
+pad      pad net                  via at  via net             gap   dam
+U2.4     GND                37.20, 15.95  GND                0.23  0.08
+U6.10    /I2C_SDA          105.00, 11.00  /I2C_SDA           0.30  0.20
+U7.6     /I2C_SCL          122.30,  8.80  +3V3_SENS          0.28  0.23
+U7.3     /I2C_SDA          118.35, 10.60  /I2C_SDA           0.30  0.26
+U7.5     +3V3_SENS         122.30,  8.80  +3V3_SENS          0.35  0.23
+U7.6     /I2C_SCL          121.45,  7.60  /I2C_SCL           0.40  0.35
+U8.3     GND               106.20, 26.60  GND                0.44  0.20
+U11.1    /MIC_WS           111.10, 27.20  /MIC_WS            0.20  0.15
+U11.4    /MIC_SCK          114.50, 28.00  /MIC_SCK           0.20  0.15
+U11.5    +3V3_SENS         114.50, 26.40  GND                0.42  0.37
+U11.2    GND               111.10, 27.20  /MIC_WS            0.44  0.15
+U11.5    +3V3_SENS         114.50, 28.00  /MIC_SCK           0.45  0.15
+U12.2    /I2C_SDA          120.85,  3.05  /I2C_SDA           0.21  0.16
+U12.6    +3V3_SENS         117.00,  4.00  GND                0.29  0.24
+U12.5    /I2C_SCL          116.60,  1.00  /I2C_SCL           0.48  0.44
+U13.3    3-~{FAULT}-Pad3)   76.80, 28.70  /RADAR_EN          0.33  0.21
+U15.8    GND                43.50, 24.80  GND                0.25  0.19
+U15.9    /IN_LIM            43.50, 24.80  GND                0.32  0.19
+U15.7    /IN_SLEW           43.50, 24.80  GND                0.40  0.19
+U15.6    +5V                42.00, 22.70  +5V                0.45  0.15
+
+Ground pads of the supply paths: how each enters the pours (top layer; vias: pour-joined ground vias
+ whose copper lies within 1 mm of the pad)
+  U6.21    no pour                            tracks 0.4/0.4/0.3/0.3    0 via(s)   (the pour does not touch this pad)
+  U3.2     solid pour                         tracks 0.4/0.2            2 via(s)
+  U7.2     no pour                            tracks 0.3h/0.25h         0 via(s)   (the pour does not touch this pad)
+  U5.4     no pour                            tracks 0.2h               0 via(s)   (the pour does not touch this pad)
+  C30.2    no pour                            tracks 0.3h               0 via(s)   (the pour does not touch this pad)
+  U11.3    no pour                            tracks 0.3h/0.3h/0.2h     0 via(s)   (the pour does not touch this pad)
+  U14.5    no pour                            tracks 0.2h/0.2h          0 via(s)   (the pour does not touch this pad)
+  U14.7    no pour                            tracks 0.5h/0.2h          2 via(s)   (the pour does not touch this pad)
+  C40.2    no pour                            tracks 0.3h/0.2h/0.2h     1 via(s)   (the pour does not touch this pad)
+  C41.2    no pour                            tracks 0.4h               1 via(s)   (the pour does not touch this pad)
+  J1.A1    solid pour                         tracks 0.4                1 via(s)
+  J1.B1    solid pour                         tracks 0.4                1 via(s)
+  C46.2    no pour                            tracks 0.4h/0.4h          1 via(s)   (the pour does not touch this pad)
+  C47.2    no pour                            tracks 0.4h               1 via(s)   (the pour does not touch this pad)
+  U2.4     solid pour                         tracks 0.3h               1 via(s)
+  C37.2    3 spoke(s) 0.20/0.20/0.20          tracks 0.3h/0.3h          2 via(s)
+  C1.2     no pour                            tracks 0.3h/0.3h/0.3h/0.25h/0.25h 2 via(s)   (the pour does not touch this pad)
+  C2.2     3 spoke(s) 0.30/0.30/0.30          tracks 0.4h               2 via(s)
+  C5.2     3 spoke(s) 0.30/0.30/0.30          tracks 0.4                2 via(s)
+  C3.2     3 spoke(s) 0.20/0.20/0.20          tracks 0.2/0.2            1 via(s)
+  C4.2     4 spoke(s) 0.30/0.30/0.30/0.30     tracks 0.4                1 via(s)
+  U13.5    no pour                            tracks 0.2h               0 via(s)   (the pour does not touch this pad)
+  U13.7    no pour                            tracks 0.5h/0.2h          0 via(s)   (the pour does not touch this pad)
+  C34.2    no pour                            tracks 0.3h               1 via(s)   (the pour does not touch this pad)
+  C35.2    no pour                            tracks 0.4h               0 via(s)   (the pour does not touch this pad)
+  J6.6     4 spoke(s) 0.30/0.30/0.30/0.30     tracks -                  0 via(s)
+  J6.9     no pour                            tracks 0.4h               0 via(s)   (the pour does not touch this pad)
+  R19.2    3 spoke(s) 0.30/0.30/0.30          tracks 0.3h/0.3h          2 via(s)
+  C25.2    3 spoke(s) 0.30/0.30/0.30          tracks 0.4h/0.4h/0.4h     2 via(s)
+  D3.1     no pour                            tracks 0.4h               1 via(s)   (the pour does not touch this pad)
+  C27.2    3 spoke(s) 0.20/0.20/0.20          tracks 0.3h               1 via(s)
+  C28.2    2 spoke(s) 0.20/0.20               tracks 0.3h               2 via(s)
+
+The long edges (the assembly rails' edges): copper nearer than 1.0 mm
+  pad   SW1.SH GND                          0.40 mm (2)
+  pad   SW2.SH GND                          0.40 mm (2)
+  pad   TP12.1 /MIC_SCK                     0.90 mm (1)
+  pour  GND B.Cu                            1.00 mm (1)
+  pour  GND F.Cu                            1.00 mm (1)
+  track /I2C_SCL                            0.90 mm (4)
+  track /MIC_SCK                            0.70 mm (6)
+  track /RADAR_RX                           0.90 mm (3)
+  track GND                                 0.70 mm (7)
+  via   /I2C_SCL                            0.70 mm (1)
+Two-terminal parts within 6.0 mm of a long edge, nearest first (a part lying across the edge
+ is bent along its length when a rail is snapped off; one lying along it is not)
+  R46  R_0805_2012Metric       1.77 mm   along the edge
+  C45  C_0805_2012Metric       1.90 mm   along the edge
+  C47  C_0805_2012Metric       1.90 mm   along the edge
+  C34  C_0402_1005Metric       2.32 mm   along the edge
+  R29  R_0402_1005Metric       2.45 mm   along the edge
+  C31  C_0402_1005Metric       2.78 mm   along the edge
+  C46  C_0805_2012Metric       3.70 mm   along the edge
+  R15  R_0402_1005Metric       3.76 mm   across
+  C5   C_0805_2012Metric       3.77 mm   along the edge
+  R45  R_0805_2012Metric       3.82 mm   along the edge
+  R32  R_0402_1005Metric       3.83 mm   across
+  R33  R_0402_1005Metric       3.83 mm   across
+  C30  C_0402_1005Metric       3.87 mm   across
+  C4   C_0805_2012Metric       3.92 mm   along the edge
+  R6   R_0402_1005Metric       4.57 mm   across
+  D3   D_SOD-123               4.59 mm   along the edge
+  D4   D_SOD-123               4.59 mm   along the edge
+  R8   R_0402_1005Metric       4.60 mm   across
+  R10  R_0402_1005Metric       4.68 mm   across
+  R11  R_0402_1005Metric       4.68 mm   across
+  R9   R_0402_1005Metric       4.68 mm   across
+  R7   R_0402_1005Metric       4.74 mm   across
+  C40  C_0402_1005Metric       4.77 mm   across
+  C28  C_0603_1608Metric       4.77 mm   along the edge
+  C35  C_0805_2012Metric       4.82 mm   along the edge
+  C10  C_0402_1005Metric       5.01 mm   across
+  R51  R_0402_1005Metric       5.10 mm   across
+  R52  R_0402_1005Metric       5.10 mm   across
+  C21  C_0603_1608Metric       5.50 mm   across
+  C22  C_0603_1608Metric       5.50 mm   across
+  C23  C_0603_1608Metric       5.50 mm   across
+  C24  C_0603_1608Metric       5.50 mm   across
+  C48  C_0402_1005Metric       5.62 mm   across
+  C26  C_0805_2012Metric       5.62 mm   across
+  R30  R_0402_1005Metric       5.65 mm   along the edge
+  C32  C_0402_1005Metric       5.77 mm   along the edge
+  R21  R_0402_1005Metric       5.80 mm   along the edge
+  R28  R_0402_1005Metric       5.85 mm   along the edge
+  C42  C_0805_2012Metric       5.90 mm   along the edge
+  C6   C_0402_1005Metric       5.98 mm   along the edge
+
+Labels on the back (41): what lies in each or within 0.3 mm of it
+  S/N   at   8.20 /  3.00   clear
+  RST   at  22.73 / 12.15   clear
+  CC    at  26.50 / 24.83   clear
+  BOOT  at  29.20 /  3.62   clear
+  CUR   at  34.59 /  8.45   clear
+  BCK   at  38.29 / 30.25   clear
+  USB   at  38.94 / 27.60   clear
+  5V    at  39.82 / 18.92   via 0.02 mm (GND)
+  PG    at  40.80 / 13.62   clear
+  SD    at  44.14 / 29.45   clear
+  BSY   at  44.29 / 20.80   clear
+  CS    at  44.54 / 14.15   clear
+  GND   at  45.80 / 23.62   clear
+  WS    at  47.44 / 28.65   clear
+  SCK   at  48.80 / 14.92   clear
+  DC    at  48.94 / 18.70   clear
+  D3V   at  49.19 / 23.80   clear
+  SDA   at  50.46 / 27.85   clear
+  SDI   at  51.40 / 12.75   via 0.25 mm (GND)
+  SH1   at  52.24 /  6.05   clear
+  DRS   at  53.70 / 18.33   clear
+  VGH   at  53.84 / 11.20   clear
+  SCL   at  53.89 / 27.05   clear
+  VSL   at  55.51 /  6.05   clear
+  DSN   at  56.82 / 24.77   clear
+  VGL   at  57.09 / 11.20   clear
+  SEN   at  57.39 / 29.80   clear
+  COM   at  58.54 /  6.05   clear
+  D1V   at  60.89 /  9.85   clear
+  GND   at  61.20 /  1.82   clear
+  GND   at  62.10 / 22.23   clear
+  3V3   at  62.20 / 16.42   clear
+  SH2   at  63.20 / 19.92   clear
+  REN   at  67.77 / 20.33   clear
+  S3V   at  68.47 / 30.02   clear
+  RTX   at  88.81 / 10.83   clear
+  R5V   at  91.09 / 26.15   clear
+  RRX   at  92.74 /  6.25   clear
+  Rev 2.0 at 107.36 / 13.85   clear
+  Up    at 108.07 /  7.80   clear
+  ClimaSense at 109.35 / 10.65   clear
+
+Silkscreen to the solder mask openings (272 items; JLCPCB: at least 0.15 mm): the 5 nearest
+   0.151 mm  C1     Line         at  39.49 / 19.44   nearest C1.2
+   0.151 mm  C2     Line         at  34.35 /  8.27   nearest C2.2
+   0.151 mm  C2     Line         at  34.35 /  9.73   nearest C2.2
+   0.151 mm  C25    Line         at  51.10 / 20.66   nearest C25.1
+   0.151 mm  C25    Line         at  51.10 / 22.13   nearest C25.1
+
+Via drills nearer than 0.35 mm to a land of the leadless parts: none

@@ -1,0 +1,554 @@
+=== Design Analysis ===
+
+--- assembly ---
+  [1] INFO FD-001: No fiducials on B.Cu (32 SMD components) (finest pad dim 1.00mm — coarse pitch only)
+      Detail: B.Cu has 0 fiducial(s) but 32 SMD components. Assembly machines need >= 3 fiducials for accurate placement.
+      Fix:    Add fiducial markers for pick-and-place alignment (3 per side with SMD).
+      Stages: pre_fab
+  [2] ERROR FD-001: No fiducials on F.Cu (117 SMD components) (finest pad dim 0.10mm — BGA/fine-pitch QFN present)
+      Detail: F.Cu has 0 fiducial(s) but 117 SMD components. Assembly machines need >= 3 fiducials for accurate placement.
+      Fix:    Add fiducial markers for pick-and-place alignment (3 per side with SMD).
+      Stages: pre_fab
+  [3] INFO OR-001: Orientation: 37 passives on F.Cu deviate from 0 deg majority
+      Detail: 37 of 91 passives on F.Cu are not at the majority 0 deg orientation.
+      Fix:    Align passive component orientations for consistent pick-and-place.
+      Stages: layout
+
+--- copper_integrity ---
+  [4] INFO CP-002: No opposite-layer copper under D3
+      Detail: Component D3 has no copper zone on the opposite layer.
+      Component: D3
+      Stages: layout
+  [5] INFO CP-002: No opposite-layer copper under D4
+      Detail: Component D4 has no copper zone on the opposite layer.
+      Component: D4
+      Stages: layout
+  [6] INFO CP-002: No opposite-layer copper under FH1
+      Detail: Component FH1 has no copper zone on the opposite layer.
+      Component: FH1
+      Stages: layout
+  [7] INFO CP-002: No opposite-layer copper under FH2
+      Detail: Component FH2 has no copper zone on the opposite layer.
+      Component: FH2
+      Stages: layout
+  [8] INFO CP-002: No opposite-layer copper under H1
+      Detail: Component H1 has no copper zone on the opposite layer.
+      Component: H1
+      Stages: layout
+  [9] INFO CP-002: No opposite-layer copper under H2
+      Detail: Component H2 has no copper zone on the opposite layer.
+      Component: H2
+      Stages: layout
+  [10] INFO CP-002: No opposite-layer copper under H3
+      Detail: Component H3 has no copper zone on the opposite layer.
+      Component: H3
+      Stages: layout
+  [11] INFO CP-002: No opposite-layer copper under H4
+      Detail: Component H4 has no copper zone on the opposite layer.
+      Component: H4
+      Stages: layout
+  [12] INFO CP-002: No opposite-layer copper under J6
+      Detail: Component J6 has no copper zone on the opposite layer.
+      Component: J6
+      Stages: layout
+  [13] INFO CP-002: No opposite-layer copper under TP1
+      Detail: Component TP1 has no copper zone on the opposite layer.
+      Component: TP1
+      Stages: layout
+  [14] INFO CP-002: No opposite-layer copper under TP10
+      Detail: Component TP10 has no copper zone on the opposite layer.
+      Component: TP10
+      Stages: layout
+  [15] INFO CP-002: No opposite-layer copper under TP11
+      Detail: Component TP11 has no copper zone on the opposite layer.
+      Component: TP11
+      Stages: layout
+  [16] INFO CP-002: No opposite-layer copper under TP14
+      Detail: Component TP14 has no copper zone on the opposite layer.
+      Component: TP14
+      Stages: layout
+  [17] INFO CP-002: No opposite-layer copper under TP16
+      Detail: Component TP16 has no copper zone on the opposite layer.
+      Component: TP16
+      Stages: layout
+  [18] INFO CP-002: No opposite-layer copper under TP17
+      Detail: Component TP17 has no copper zone on the opposite layer.
+      Component: TP17
+      Stages: layout
+  [19] INFO CP-002: No opposite-layer copper under TP18
+      Detail: Component TP18 has no copper zone on the opposite layer.
+      Component: TP18
+      Stages: layout
+  [20] INFO CP-002: No opposite-layer copper under TP19
+      Detail: Component TP19 has no copper zone on the opposite layer.
+      Component: TP19
+      Stages: layout
+  [21] INFO CP-002: No opposite-layer copper under TP2
+      Detail: Component TP2 has no copper zone on the opposite layer.
+      Component: TP2
+      Stages: layout
+  [22] INFO CP-002: No opposite-layer copper under TP20
+      Detail: Component TP20 has no copper zone on the opposite layer.
+      Component: TP20
+      Stages: layout
+  [23] INFO CP-002: No opposite-layer copper under TP21
+      Detail: Component TP21 has no copper zone on the opposite layer.
+      Component: TP21
+      Stages: layout
+  [24] INFO CP-002: No opposite-layer copper under TP22
+      Detail: Component TP22 has no copper zone on the opposite layer.
+      Component: TP22
+      Stages: layout
+  [25] INFO CP-002: No opposite-layer copper under TP24
+      Detail: Component TP24 has no copper zone on the opposite layer.
+      Component: TP24
+      Stages: layout
+  [26] INFO CP-002: No opposite-layer copper under TP25
+      Detail: Component TP25 has no copper zone on the opposite layer.
+      Component: TP25
+      Stages: layout
+  [27] INFO CP-002: No opposite-layer copper under TP26
+      Detail: Component TP26 has no copper zone on the opposite layer.
+      Component: TP26
+      Stages: layout
+  [28] INFO CP-002: No opposite-layer copper under TP27
+      Detail: Component TP27 has no copper zone on the opposite layer.
+      Component: TP27
+      Stages: layout
+  [29] INFO CP-002: No opposite-layer copper under TP28
+      Detail: Component TP28 has no copper zone on the opposite layer.
+      Component: TP28
+      Stages: layout
+  [30] INFO CP-002: No opposite-layer copper under TP29
+      Detail: Component TP29 has no copper zone on the opposite layer.
+      Component: TP29
+      Stages: layout
+  [31] INFO CP-002: No opposite-layer copper under TP3
+      Detail: Component TP3 has no copper zone on the opposite layer.
+      Component: TP3
+      Stages: layout
+  [32] INFO CP-002: No opposite-layer copper under TP31
+      Detail: Component TP31 has no copper zone on the opposite layer.
+      Component: TP31
+      Stages: layout
+  [33] INFO CP-002: No opposite-layer copper under TP4
+      Detail: Component TP4 has no copper zone on the opposite layer.
+      Component: TP4
+      Stages: layout
+  [34] INFO CP-002: No opposite-layer copper under TP5
+      Detail: Component TP5 has no copper zone on the opposite layer.
+      Component: TP5
+      Stages: layout
+  [35] INFO CP-002: No opposite-layer copper under TP6
+      Detail: Component TP6 has no copper zone on the opposite layer.
+      Component: TP6
+      Stages: layout
+  [36] INFO CP-002: No opposite-layer copper under TP7
+      Detail: Component TP7 has no copper zone on the opposite layer.
+      Component: TP7
+      Stages: layout
+  [37] INFO CP-002: No opposite-layer copper under TP9
+      Detail: Component TP9 has no copper zone on the opposite layer.
+      Component: TP9
+      Stages: layout
+  [38] INFO CP-002: No opposite-layer copper under U11
+      Detail: Component U11 has no copper zone on the opposite layer.
+      Component: U11
+      Stages: layout
+  [39] INFO CP-002: No opposite-layer copper under U12
+      Detail: Component U12 has no copper zone on the opposite layer.
+      Component: U12
+      Stages: layout
+  [40] INFO CP-002: No opposite-layer copper under U5
+      Detail: Component U5 has no copper zone on the opposite layer.
+      Component: U5
+      Stages: layout
+  [41] INFO CP-002: No opposite-layer copper under U6
+      Detail: Component U6 has no copper zone on the opposite layer.
+      Component: U6
+      Stages: layout
+  [42] INFO CP-002: No opposite-layer copper under U7
+      Detail: Component U7 has no copper zone on the opposite layer.
+      Component: U7
+      Stages: layout
+  [43] INFO CP-002: No opposite-layer copper under U8
+      Detail: Component U8 has no copper zone on the opposite layer.
+      Component: U8
+      Stages: layout
+
+--- current_capacity ---
+  [44] WARNING CC-002: Narrow signal: /I2C_SCL min 0.15mm
+      Detail: Signal net /I2C_SCL has narrow traces: min 0.15mm across 35 segments.
+      Fix:    Widen trace or verify signal integrity requirements.
+      Stages: layout, pre_fab
+  [45] WARNING CC-002: Narrow signal: /I2C_SDA min 0.15mm
+      Detail: Signal net /I2C_SDA has narrow traces: min 0.15mm across 45 segments.
+      Fix:    Widen trace or verify signal integrity requirements.
+      Stages: layout, pre_fab
+  [46] INFO CC-DET: Power net +3V3: 0.2mm min trace
+      Detail: Power/ground net +3V3: min trace 0.2mm, max 0.6mm, 90 segments.
+      Stages: layout, pre_fab
+  [47] INFO CC-DET: Power net +3V3_SENS: 0.15mm min trace
+      Detail: Power/ground net +3V3_SENS: min trace 0.15mm, max 0.6mm, 108 segments.
+      Stages: layout, pre_fab
+  [48] INFO CC-DET: Power net +5V: 0.2mm min trace
+      Detail: Power/ground net +5V: min trace 0.2mm, max 0.6mm, 47 segments.
+      Stages: layout, pre_fab
+  [49] INFO CC-DET: Power net /EPD_VDD: 0.2mm min trace
+      Detail: Power/ground net /EPD_VDD: min trace 0.2mm, max 0.2mm, 5 segments.
+      Stages: layout, pre_fab
+  [50] INFO CC-DET: Power net /SGP_VDD: 0.2mm min trace
+      Detail: Power/ground net /SGP_VDD: min trace 0.2mm, max 0.3mm, 11 segments.
+      Stages: layout, pre_fab
+  [51] INFO CC-DET: Power net /VBUS: 0.2mm min trace
+      Detail: Power/ground net /VBUS: min trace 0.2mm, max 0.7mm, 28 segments.
+      Stages: layout, pre_fab
+  [52] INFO CC-DET: Power net GND: 0.15mm min trace
+      Detail: Power/ground net GND: min trace 0.15mm, max 0.6mm, 233 segments.
+      Stages: layout, pre_fab
+
+--- dfm ---
+  [53] INFO DFM-001: Board size 127.0x34.0mm exceeds 100x100mm pricing threshold
+      Detail: Board size 127.0x34.0mm exceeds the 100x100mm threshold, resulting in higher fabrication pricing at JLCPCB.
+      Fix:    Board size 127.0x34.0mm exceeds 100x100mm — higher fabrication pricing tier at JLCPCB
+      Stages: layout
+  [54] INFO TB-001: C10 (0402) tombstoning risk: medium
+      Detail: C10 (0402, 100nF) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: C10
+      Stages: layout
+  [55] INFO TB-001: C11 (0402) tombstoning risk: medium
+      Detail: C11 (0402, 1uF) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: C11
+      Stages: layout
+  [56] INFO TB-001: C12 (0402) tombstoning risk: medium
+      Detail: C12 (0402, 1uF) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: C12
+      Stages: layout
+  [57] INFO TB-001: C13 (0402) tombstoning risk: medium
+      Detail: C13 (0402, 100nF) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: C13
+      Stages: layout
+  [58] INFO TB-001: C14 (0402) tombstoning risk: medium
+      Detail: C14 (0402, 100nF) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: C14
+      Stages: layout
+  [59] INFO TB-001: C30 (0402) tombstoning risk: medium
+      Detail: C30 (0402, 100nF) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: C30
+      Stages: layout
+  [60] INFO TB-001: C31 (0402) tombstoning risk: medium
+      Detail: C31 (0402, 100nF) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: C31
+      Stages: layout
+  [61] INFO TB-001: C32 (0402) tombstoning risk: medium
+      Detail: C32 (0402, 100nF) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: C32
+      Stages: layout
+  [62] INFO TB-001: C34 (0402) tombstoning risk: medium
+      Detail: C34 (0402, 100nF/50V) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: C34
+      Stages: layout
+  [63] INFO TB-001: C37 (0402) tombstoning risk: medium
+      Detail: C37 (0402, 100nF/50V) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk; pad 2 has 2 nearby vias vs 0 on other pad — thermal asymmetry
+      Component: C37
+      Stages: layout
+  [64] INFO TB-001: C39 (0402) tombstoning risk: medium
+      Detail: C39 (0402, 10nF/50V) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: C39
+      Stages: layout
+  [65] INFO TB-001: C40 (0402) tombstoning risk: medium
+      Detail: C40 (0402, 1uF) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: C40
+      Stages: layout
+  [66] INFO TB-001: C41 (0402) tombstoning risk: medium
+      Detail: C41 (0402, 1uF) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: C41
+      Stages: layout
+  [67] INFO TB-001: C43 (0402) tombstoning risk: medium
+      Detail: C43 (0402, 10nF/50V) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: C43
+      Stages: layout
+  [68] INFO TB-001: C48 (0402) tombstoning risk: medium
+      Detail: C48 (0402, 10nF/50V) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: C48
+      Stages: layout
+  [69] INFO TB-001: C49 (0402) tombstoning risk: medium
+      Detail: C49 (0402, 100nF) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: C49
+      Stages: layout
+  [70] INFO TB-001: C50 (0402) tombstoning risk: medium
+      Detail: C50 (0402, 1nF/50V) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: C50
+      Stages: layout
+  [71] INFO TB-001: C6 (0402) tombstoning risk: medium
+      Detail: C6 (0402, 100nF) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk; pad 2 has 2 nearby vias vs 0 on other pad — thermal asymmetry
+      Component: C6
+      Stages: layout
+  [72] INFO TB-001: C7 (0402) tombstoning risk: medium
+      Detail: C7 (0402, 1uF) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk; pad 2 has 2 nearby vias vs 0 on other pad — thermal asymmetry
+      Component: C7
+      Stages: layout
+  [73] INFO TB-001: C8 (0402) tombstoning risk: medium
+      Detail: C8 (0402, 100nF) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: C8
+      Stages: layout
+  [74] INFO TB-001: R1 (0402) tombstoning risk: medium
+      Detail: R1 (0402, 5.1k) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: R1
+      Stages: layout
+  [75] INFO TB-001: R15 (0402) tombstoning risk: medium
+      Detail: R15 (0402, 100k) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk; pad 2 has 2 nearby vias vs 0 on other pad — thermal asymmetry
+      Component: R15
+      Stages: layout
+  [76] INFO TB-001: R2 (0402) tombstoning risk: medium
+      Detail: R2 (0402, 5.1k) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk; pad 2 has 3 nearby vias vs 2 on other pad — thermal asymmetry
+      Component: R2
+      Stages: layout
+  [77] INFO TB-001: R21 (0402) tombstoning risk: medium
+      Detail: R21 (0402, 100k) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: R21
+      Stages: layout
+  [78] INFO TB-001: R25 (0402) tombstoning risk: medium
+      Detail: R25 (0402, 100k) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: R25
+      Stages: layout
+  [79] INFO TB-001: R28 (0402) tombstoning risk: medium
+      Detail: R28 (0402, 330k) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk; pad 2 has 2 nearby vias vs 0 on other pad — thermal asymmetry
+      Component: R28
+      Stages: layout
+  [80] INFO TB-001: R32 (0402) tombstoning risk: medium
+      Detail: R32 (0402, 330k) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: R32
+      Stages: layout
+  [81] INFO TB-001: R33 (0402) tombstoning risk: medium
+      Detail: R33 (0402, 1M) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: R33
+      Stages: layout
+  [82] INFO TB-001: R35 (0402) tombstoning risk: medium
+      Detail: R35 (0402, 150k) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk; pad 2 has 2 nearby vias vs 0 on other pad — thermal asymmetry
+      Component: R35
+      Stages: layout
+  [83] INFO TB-001: R36 (0402) tombstoning risk: medium
+      Detail: R36 (0402, 43k) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 1 has 2 nearby vias vs 0 on other pad — thermal asymmetry
+      Component: R36
+      Stages: layout
+  [84] INFO TB-001: R37 (0402) tombstoning risk: medium
+      Detail: R37 (0402, 10k) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: R37
+      Stages: layout
+  [85] INFO TB-001: R38 (0402) tombstoning risk: medium
+      Detail: R38 (0402, 26.1k) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 1 has 2 nearby vias vs 1 on other pad — thermal asymmetry
+      Component: R38
+      Stages: layout
+  [86] INFO TB-001: R39 (0402) tombstoning risk: medium
+      Detail: R39 (0402, 10k) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: R39
+      Stages: layout
+  [87] INFO TB-001: R4 (0402) tombstoning risk: medium
+      Detail: R4 (0402, 150R) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: R4
+      Stages: layout
+  [88] INFO TB-001: R41 (0402) tombstoning risk: medium
+      Detail: R41 (0402, 33k) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: R41
+      Stages: layout
+  [89] INFO TB-001: R42 (0402) tombstoning risk: medium
+      Detail: R42 (0402, 1.65k) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 connected to zone net (GND), other pad is signal-only — thermal asymmetry; pad 2 is GND (likely ground pour), other pad is signal — thermal asymmetry risk
+      Component: R42
+      Stages: layout
+  [90] INFO TB-001: R51 (0402) tombstoning risk: medium
+      Detail: R51 (0402, 330R) has medium tombstoning risk due to thermal asymmetry between pads.
+      Fix:    pad 2 has 2 nearby vias vs 0 on other pad — thermal asymmetry
+      Component: R51
+      Stages: layout
+  [91] WARNING VP-001: Via in pad: TP1:1 (exposed by the pad's mask opening)
+      Detail: Via at (139.6, 86.4) inside SMD pad TP1:1. The pad's mask opening exposes it whatever its tenting — solder may wick through.
+      Fix:    Fill and cap via in TP1:1.
+      Component: TP1
+      Stages: layout
+  [92] WARNING VP-001: Via in pad: TP11:1 (exposed by the pad's mask opening)
+      Detail: Via at (149.8, 77.5) inside SMD pad TP11:1. The pad's mask opening exposes it whatever its tenting — solder may wick through.
+      Fix:    Fill and cap via in TP11:1.
+      Component: TP11
+      Stages: layout
+  [93] WARNING VP-001: Via in pad: TP17:1 (exposed by the pad's mask opening)
+      Detail: Via at (153.6, 68.4) inside SMD pad TP17:1. The pad's mask opening exposes it whatever its tenting — solder may wick through.
+      Fix:    Fill and cap via in TP17:1.
+      Component: TP17
+      Stages: layout
+  [94] WARNING VP-001: Via in pad: TP18:1 (exposed by the pad's mask opening)
+      Detail: Via at (155.2, 70.0) inside SMD pad TP18:1. The pad's mask opening exposes it whatever its tenting — solder may wick through.
+      Fix:    Fill and cap via in TP18:1.
+      Component: TP18
+      Stages: layout
+  [95] WARNING VP-001: Via in pad: TP19:1 (exposed by the pad's mask opening)
+      Detail: Via at (156.8, 68.4) inside SMD pad TP19:1. The pad's mask opening exposes it whatever its tenting — solder may wick through.
+      Fix:    Fill and cap via in TP19:1.
+      Component: TP19
+      Stages: layout
+  [96] WARNING VP-001: Via in pad: TP20:1 (exposed by the pad's mask opening)
+      Detail: Via at (158.4, 70.0) inside SMD pad TP20:1. The pad's mask opening exposes it whatever its tenting — solder may wick through.
+      Fix:    Fill and cap via in TP20:1.
+      Component: TP20
+      Stages: layout
+  [97] WARNING VP-001: Via in pad: TP21:1 (exposed by the pad's mask opening)
+      Detail: Via at (160.0, 68.4) inside SMD pad TP21:1. The pad's mask opening exposes it whatever its tenting — solder may wick through.
+      Fix:    Fill and cap via in TP21:1.
+      Component: TP21
+      Stages: layout
+  [98] WARNING VP-001: Via in pad: TP22:1 (exposed by the pad's mask opening)
+      Detail: Via at (152.5, 78.9) inside SMD pad TP22:1. The pad's mask opening exposes it whatever its tenting — solder may wick through.
+      Fix:    Fill and cap via in TP22:1.
+      Component: TP22
+      Stages: layout
+  [99] WARNING VP-001: Via in pad: TP26:1 (exposed by the pad's mask opening)
+      Detail: Via at (171.6, 80.9) inside SMD pad TP26:1. The pad's mask opening exposes it whatever its tenting — solder may wick through.
+      Fix:    Fill and cap via in TP26:1.
+      Component: TP26
+      Stages: layout
+  [100] WARNING VP-001: Via in pad: TP27:1 (exposed by the pad's mask opening)
+      Detail: Via at (162.0, 80.5) inside SMD pad TP27:1. The pad's mask opening exposes it whatever its tenting — solder may wick through.
+      Fix:    Fill and cap via in TP27:1.
+      Component: TP27
+      Stages: layout
+  [101] WARNING VP-001: Via in pad: TP28:1 (exposed by the pad's mask opening)
+      Detail: Via at (192.4, 88.5) inside SMD pad TP28:1. The pad's mask opening exposes it whatever its tenting — solder may wick through.
+      Fix:    Fill and cap via in TP28:1.
+      Component: TP28
+      Stages: layout
+  [102] WARNING VP-001: Via in pad: TP3:1 (exposed by the pad's mask opening)
+      Detail: Via at (172.3, 90.6) inside SMD pad TP3:1. The pad's mask opening exposes it whatever its tenting — solder may wick through.
+      Fix:    Fill and cap via in TP3:1.
+      Component: TP3
+      Stages: layout
+  [103] WARNING VP-001: Via in pad: TP30:1 (exposed by the pad's mask opening)
+      Detail: Via at (160.9, 82.88) inside SMD pad TP30:1. The pad's mask opening exposes it whatever its tenting — solder may wick through.
+      Fix:    Fill and cap via in TP30:1.
+      Component: TP30
+      Stages: layout
+  [104] WARNING VP-001: Via in pad: TP31:1 (exposed by the pad's mask opening)
+      Detail: Via at (149.6, 82.6) inside SMD pad TP31:1. The pad's mask opening exposes it whatever its tenting — solder may wick through.
+      Fix:    Fill and cap via in TP31:1.
+      Component: TP31
+      Stages: layout
+  [105] WARNING VP-001: Via in pad: TP5:1 (exposed by the pad's mask opening)
+      Detail: Via at (147.6, 75.5) inside SMD pad TP5:1. The pad's mask opening exposes it whatever its tenting — solder may wick through.
+      Fix:    Fill and cap via in TP5:1.
+      Component: TP5
+      Stages: layout
+  [106] WARNING VP-001: Via in pad: TP6:1 (exposed by the pad's mask opening)
+      Detail: Via at (150.2, 73.3) inside SMD pad TP6:1. The pad's mask opening exposes it whatever its tenting — solder may wick through.
+      Fix:    Fill and cap via in TP6:1.
+      Component: TP6
+      Stages: layout
+  [107] WARNING VP-001: Via in pad: TP7:1 (exposed by the pad's mask opening)
+      Detail: Via at (145.4, 76.5) inside SMD pad TP7:1. The pad's mask opening exposes it whatever its tenting — solder may wick through.
+      Fix:    Fill and cap via in TP7:1.
+      Component: TP7
+      Stages: layout
+
+--- placement ---
+  [108] WARNING PM-002: C8 is 0.54mm from board edge
+      Detail: Component C8 on F.Cu is only 0.54mm from the board edge, risking damage during depaneling or handling.
+      Fix:    Move C8 further from board edge (currently 0.54mm, recommend >= 1.0mm)
+      Component: C8
+      Stages: layout
+  [109] INFO PM-002: H1 is 0.05mm from board edge (edge-mount footprint — by-design at board edge)
+      Detail: Component H1 on F.Cu is only 0.05mm from the board edge, risking damage during depaneling or handling.
+      Fix:    Move H1 further from board edge (currently 0.05mm, recommend >= 1.0mm)
+      Component: H1
+      Stages: layout
+  [110] INFO PM-002: H2 is 0.05mm from board edge (edge-mount footprint — by-design at board edge)
+      Detail: Component H2 on F.Cu is only 0.05mm from the board edge, risking damage during depaneling or handling.
+      Fix:    Move H2 further from board edge (currently 0.05mm, recommend >= 1.0mm)
+      Component: H2
+      Stages: layout
+  [111] INFO PM-002: J1 courtyard overhangs board edge by 0.95mm
+      Detail: Component J1 on F.Cu has a courtyard extending 0.95mm past the board outline. If not intentional (castellated or edge-mount part), it will collide with the edge.
+      Fix:    Verify the overhang on J1 is intentional; if not, place it inside the outline.
+      Component: J1
+      Stages: layout
+  [112] ERROR PM-002: SW1 courtyard overhangs board edge by 0.4mm
+      Detail: Component SW1 on F.Cu has a courtyard extending 0.4mm past the board outline. If not intentional (castellated or edge-mount part), it will collide with the edge.
+      Fix:    Verify the overhang on SW1 is intentional; if not, place it inside the outline.
+      Component: SW1
+      Stages: layout
+  [113] ERROR PM-002: SW2 courtyard overhangs board edge by 0.4mm
+      Detail: Component SW2 on F.Cu has a courtyard extending 0.4mm past the board outline. If not intentional (castellated or edge-mount part), it will collide with the edge.
+      Fix:    Verify the overhang on SW2 is intentional; if not, place it inside the outline.
+      Component: SW2
+      Stages: layout
+  [114] ERROR PM-002: TP12 is 0.4mm from board edge
+      Detail: Component TP12 on B.Cu is only 0.4mm from the board edge, risking damage during depaneling or handling.
+      Fix:    Move TP12 further from board edge (currently 0.4mm, recommend >= 1.0mm)
+      Component: TP12
+      Stages: layout
+  [115] WARNING PM-002: U12 is 0.77mm from board edge
+      Detail: Component U12 on F.Cu is only 0.77mm from the board edge, risking damage during depaneling or handling.
+      Fix:    Move U12 further from board edge (currently 0.77mm, recommend >= 1.0mm)
+      Component: U12
+      Stages: layout
+  [116] INFO PM-002: U4 is 0.05mm from board edge (RF module antenna at board edge — verify antenna clearance, not a body collision)
+      Detail: Component U4 on F.Cu is only 0.05mm from the board edge, risking damage during depaneling or handling.
+      Fix:    Move U4 further from board edge (currently 0.05mm, recommend >= 1.0mm)
+      Component: U4
+      Stages: layout
+
+--- testability ---
+  [117] WARNING TE-001: Test point coverage: 26/84 nets (31%)
+      Detail: 26 of 84 signal nets have test points (31% coverage).
+      Fix:    Add test points to improve ICT/flying probe coverage.
+      Stages: pre_fab
+
+--- thermal ---
+  [118] INFO TS-DET: Zone stitching: GND 169 vias
+      Detail: Zone stitching on net GND: 169 vias across layers ['B.Cu', 'F.Cu'].
+      Stages: layout
+  [119] WARNING TV-001: Thermal vias: U6 none (0/9 min)
+      Detail: Thermal pad on U6 pad 21: none (0 vias, 9 recommended).
+      Fix:    Add thermal vias under U6 (need 9, have 0).
+      Component: U6
+      Stages: layout
+  [120] WARNING TV-001: Thermal vias: U7 none (0/5 min)
+      Detail: Thermal pad on U7 pad 7: none (0 vias, 5 recommended).
+      Fix:    Add thermal vias under U7 (need 5, have 0).
+      Component: U7
+      Stages: layout
+
+Total: 120 (4 errors, 24 warnings, 92 info)

@@ -1,0 +1,22 @@
+@audit
+C068 | yes | confirmed | Rise at most 136 ns by this verifier, 95 to 150 ns by the clean layout review, claimed 130 to 190 ns, limit 300 ns; the module's falling edge may be faster than 12 ns (F267) | two reviewers with their own capacitance estimates
+C069 | yes | confirmed | Worst low 0.67 V against 0.81 V, high 3.25 V against 2.52 V; the light sensor's low level is not published | thresholds from each sheet; clean-layout C2
+C070 | yes | confirmed | Five different addresses, all sensors take 275 kHz | none needed: shown at the first bus scan
+C071 | no | confirmed | A full supply cycle recovers a stuck sensor; storing of the CO2 history during a cut is not shown | -
+C072 | yes | confirmed | No steady path; a few milliamperes for a short time at unplugging, no limit published for the module and the microphone (F267) | two code paths and the driver source
+C073 | yes | confirmed | 80 and 107 mohm, 5 mV apart; unused pads without a net | none needed; claims-03 finds 15 and 20.5 mV at 205 mA
+C074 | no | confirmed | Nothing written to the sensor's memory; self-calibration handled as the maker says | -
+C075 | yes | confirmed | Part for part Sensirion's figure 6 | clean-bom C11, C12, R14
+C076 | yes | confirmed as accepted risk | 1.4 to 2.3 W in a hard short, as claimed; a partial short stays unnoticed. Cold check P7 and the hold on unattended use stand (F265) | current limit and Ohm's law give the same current
+C077 | yes | confirmed | 9.0 to 9.5 s in every normal path, up to 19.5 s after a crash, as claimed (F266) | firmware path and driver source
+C078 | no | confirmed with limits | Gas indices with standard compensation and pressure are published without a flag (F268) | -
+C079 | no | confirmed | No straight ray reaches the gas sensor, nearest path 0.23 mm beside it; brightness by reflection is not known (F268) | -
+C080 | yes | confirmed | I2C at 0x47, INT on ground never enabled (F226) | footprints-2 and circuit read the same firmware writes
+C081 | yes | confirmed | Wiring, address, both settings in one write; status read touches one register past the map (F268) | none needed: firmware only
+@findings
+F265 | B | A short behind R14 (C11 or inside the gas sensor) puts 1.4 to 2.3 W into the 0402 resistor; a partial short stays unnoticed | claims-05 C076 | accepted risk (decision log, supervised use only)
+F266 | B, firmware | After a crash during the gas sensor's conditioning the heater can stay on for up to 19.5 s, Sensirion allows 10 s | claims-05 C077 | F95
+F267 | C | Falling edges on I2C perhaps faster than 12 ns; small currents into unpowered pins while the supply collapses | claims-05 C068, C072 | -
+F268 | C | Reading quality: gas indices with standard compensation and pressure without a flag, 0.23 mm between the light path and the gas sensor, light sensor status read one register too far | claims-05 C078, C079, C081 | F21, F100
+@sources
+F226 | claims-05 C080

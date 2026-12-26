@@ -52,10 +52,11 @@ RES = {  # value -> (LCSC, MPN)
     "26.1k": ("C728557", "RT0402BRD0726K1L"),
     "33k": ("C25779", "0402WGF3302TCE"),
     "1.65k": ("C25869", "0402WGF1651TCE"),
-    "470R": ("C478872", "PTFR0402B470RP9"),
-    "150R": ("C2693064", "PTFR0402B150RP9"),
+    "383R": ("C852748", "RT0402BRD07383RL"),
+    "120R": ("C852502", "RT0402BRD07120RL"),
     "100R": ("C25076", "0402WGF1000TCE"),
     "330R": ("C25104", "0402WGF3300TCE"),
+    "750R": ("C25132", "0402WGF7500TCE"),
     "2.2k": ("C25879", "0402WGF2201TCE"),
     "4.7k": ("C25900", "0402WGF4701TCE"),
     "5.1k": ("C25905", "0402WGF5101TCE"),
@@ -84,7 +85,7 @@ RES = {  # value -> (LCSC, MPN)
     # 2023-12-04), the board's one 0603 resistor. Checked at JLCPCB on 2026-12-13: an extended part,
     # 11,800 in stock.
     "0.5R": ("C858654", "PT0603FR-7W0R5L"),
-    # Upper power-good divider resistor (R40). R3 now uses a precision 470 ohm part.
+    # Upper power-good divider resistor (R40). R3 now uses a precision 383 ohm part.
     "47k": ("C25792", "0402WGF4702TCE"),
 }
 RES_FOOTPRINT = {"0.5R": R0603, "1R": "Resistor_SMD:R_0805_2012Metric",
@@ -94,12 +95,16 @@ CAP = {  # value -> (footprint, LCSC, MPN)
     "100nF": (C0402, "C1525", "CL05B104KO5NNNC"),
     # Since 2026-12-13 (the USB input like Espressif's DevKit, docs/research/usb-input-simple.md): +5V is
     # the connector's VBUS and rings at plug-in to 14 V by the model, above C1525's 16 V less margin:
-    # the 100 nF on +5V (C34, C37) are Samsung's 25 V part. Checked at JLCPCB on 2026-12-13: an
-    # extended part, 143,812 in stock.
-    "100nF/25V": (C0402, "C155422", "CL05B104KA5NNNC"),
-    # the buck converter's soft start, C39 (TI asks 6.8 nF at least; 10 nF gives about 1 ms): an
-    # extended part, 84,292 in stock (2026-12-13)
-    "10nF": (C0402, "C318576", "CL05B103KA5NNNC"),
+    # the 100 nF on +5V (C34, C37) must stand more than 16 V. Since 2026-12-24 Samsung's 50 V X7R part
+    # (until then the 25 V CL05B104KA5NNNC, C155422, an extended part), and the 10 nF parts, the buck
+    # converter's soft start C39 (TI asks 6.8 nF at least; 10 nF gives about 1 ms) and U15's slew
+    # capacitor C43, its 50 V X7R sister (until then the 25 V CL05B103KA5NNNC, C318576, extended). Both
+    # are basic parts at JLCPCB, so two loading fees less per order (checked on 2026-12-24: 20.3 and
+    # 4.1 million in stock). Samsung's product pages of 2026-12-24 give both 1.00 x 0.50 x 0.50 mm, each
+    # +-0.05: the size, height and lands of the parts they replace.
+    "100nF/50V": (C0402, "C307331", "CL05B104KB54PNC"),
+    "10nF/50V": (C0402, "C15195", "CL05B103KB5NNNC"),
+    "1nF/50V": (C0402, "C1523", "0402B102K500NT"),
     "1uF": (C0402, "C52923", "CL05A105KA5NQNC"),
     "2.2uF": (C0402, "C12530", "CL05A225MQ5NSNC"),
     # (Samsung lists this 22 uF part as not recommended for new designs and names CL21A226MAYNNNE,
@@ -127,6 +132,17 @@ CAP = {  # value -> (footprint, LCSC, MPN)
     # Display's reference circuit draws it (docs/decisions.md, 2026-12-22).
     "10uF/25V": (C0603, "C96446", "CL10A106MA8NRNC"),
     "4.7uF/50V": (C0805, "C98192", "CL21A475KBQNNNE"),
+    # The two series pairs ahead of the breaker, C42/C46 and C45/C47 (2026-12-24, F59): meant to be TDK's
+    # crack-resistant type, 4.7 uF 50 V X7R 0805, a conductive resin layer in each termination that takes
+    # up board flexure. Both parts of a pair lie along the board, so one bend loads both, and with both
+    # cracked only the USB source limits the short. Proven: TDK's catalogue number C2012X7R1H475K125AE is
+    # soft termination (TDK, "Commercial grade, soft termination, C series", February 2023; none in stock at
+    # JLCPCB). NOT proven: that the order number below is the same part. Search extracts of TDK's product
+    # page ("Item Description C2012X7R1H475KT***S") and of two distributors say so, the pages themselves
+    # were refused, and the PDF at JLCPCB's record is TDK's general series. If it is a normal part, it is
+    # as good as the one before and only this benefit is missing. An extended part, 3,998 in stock at
+    # JLCPCB on 2026-12-24. The soft type's body is up to 2.45 x 1.50 x 1.50 mm.
+    ("4.7uF/50V", "soft"): (C0805, "C49296963", "C2012X7R1H475KT0A0S"),
 }
 
 
@@ -382,13 +398,17 @@ def build(lib: Library) -> Schematic:
     sch.label_at(*r_cc2.pos(1), "CC2", 0)
     sch.power_at(*r_cc2.pos(2), "GND", (0, 1))
 
-    # TI TPD2E2U06DCKR (2026-12-13, with the USB input like Espressif's DevKit): two diodes from the
+    # TI TPD2E2U06 in SC70-3 (2026-12-13, with the USB input like Espressif's DevKit): two diodes from the
     # data lines to ground, no supply pin, breakdown 6.5 to 8.5 V, 1.5 pF (SLLSEG9C, 6.5). It replaces
     # ST's USBLC6-2SC6Y, whose supply pin sat on +5V (2026-12-08 to 2026-12-13), which was then
-    # tied to raw VBUS and could ring above that part's 6 V. An extended part at JLCPCB, 1,378 in stock
-    # (2026-12-13).
-    u_esd = sch.add("Power_Protection:TPD2E2U06DCK", "U1", "TPD2E2U06DCKR", 109.22, 48.26,
-                    fields={"LCSC": "C1855726", "MPN": "TPD2E2U06DCKR"},
+    # tied to raw VBUS and could ring above that part's 6 V.
+    # Since 2026-12-24 its automotive version TPD2E2U06QDCKRQ1 (Norman): JLCPCB had run out of the
+    # plain one (C1855726: 1,378 on 2026-12-13, 27 on 2026-12-23, 0 on 2026-12-24) and had 1,821 of this one,
+    # also an extended part. TI's sheets (SLLSEJ9E against SLLSEG9C) give the same pins, the same package
+    # drawing DCK0003A (4220745/F), 5.5 V, 1.5 pF, 12.4 V at 5 A, 5.5 A / 75 W and 25 / 30 kV. It is
+    # moisture level 2 (one year out of the bag), the plain one level 1.
+    u_esd = sch.add("Power_Protection:TPD2E2U06DCK", "U1", "TPD2E2U06QDCKRQ1", 109.22, 48.26,
+                    fields={"LCSC": "C915089", "MPN": "TPD2E2U06QDCKRQ1"},
                     ref_at=(5.08, -7.62, "left"), value_at=(5.08, -5.08, "left"))
     sch.label(u_esd, "1", "USB_DN")
     sch.label(u_esd, "2", "USB_DP")
@@ -412,7 +432,7 @@ def build(lib: Library) -> Schematic:
     # - RT to ground: 1.2 MHz (1.0 to 1.35). EN controlled by the input switch PG;
     #   EN is rated 6 V and must never go to +5V.
     # - C1 22 uF and C37 100 nF at VIN (TI: 10 uF and 0.1 uF, 10.2.2.9); C38 100 nF from BST to SW;
-    #   C39 10 nF on SS (6.8 nF at least, about 1 ms); R3 470R over R4 150R on FB (0.8 V reference).
+    #   C39 10 nF on SS (6.8 nF at least, about 1 ms); R3 383R over R4 120R on FB (0.8 V reference).
     # - L1 Coilcraft XAL4020-222MEC, 2.2 uH (table 10-2 for 3.3 V at 1.2 MHz): saturation 5.6 A at 30 %
     #   drop against the part's 4.0 A limit, 38.7 mOhm at most (Doc 806-1).
     # - Output: C2 22 uF here and C5 10 uF at the module, about 20 uF in effect at 3.3 V: inside TI's
@@ -427,16 +447,16 @@ def build(lib: Library) -> Schematic:
     sch.power_at(152.4, vin[1], "+5V", (0, -1))
     c_in = cap("22uF", 152.4, vin[1] + 3.81)                 # C1
     sch.power_at(*c_in.pos(2), "GND", (0, 1))
-    c_hf = sch.add("Device:C", "C37", "100nF/25V", 162.56, vin[1] + 3.81, footprint=CAP["100nF/25V"][0],
-                   fields={"LCSC": CAP["100nF/25V"][1], "MPN": CAP["100nF/25V"][2]},
+    c_hf = sch.add("Device:C", "C37", "100nF/50V", 162.56, vin[1] + 3.81, footprint=CAP["100nF/50V"][0],
+                   fields={"LCSC": CAP["100nF/50V"][1], "MPN": CAP["100nF/50V"][2]},
                    ref_at=(3.81, -1.27, "left"), value_at=(3.81, 1.27, "left"))
     sch.power_at(*c_hf.pos(2), "GND", (0, 1))
     sch.power(u_buck, "4", "GND")
     sch.power(u_buck, "1", "GND")                            # RT: 1.2 MHz
     sch.label(u_buck, "2", "BUCK_EN")
     sch.label(u_buck, "7", "BUCK_SS")
-    c_ss = sch.add("Device:C", "C39", "10nF", 157.48, 66.04, footprint=CAP["10nF"][0],
-                   fields={"LCSC": CAP["10nF"][1], "MPN": CAP["10nF"][2]},
+    c_ss = sch.add("Device:C", "C39", "10nF/50V", 157.48, 66.04, footprint=CAP["10nF/50V"][0],
+                   fields={"LCSC": CAP["10nF/50V"][1], "MPN": CAP["10nF/50V"][2]},
                    ref_at=(3.81, -1.27, "left"), value_at=(3.81, 1.27, "left"))
     sch.label_at(*c_ss.pos(1), "BUCK_SS", 0)
     sch.power_at(*c_ss.pos(2), "GND", (0, 1))
@@ -464,15 +484,15 @@ def build(lib: Library) -> Schematic:
     sch.power_at(x_rail, out_y, "+3V3", (0, -1))
     sch.wire((x_rail, out_y), (x_rail + 12.7, out_y))
     sch.flag_at(x_rail + 12.7, out_y)
-    r_top = res("470R", x_fb, out_y + 3.81)                   # R3
-    r_bot = res("150R", x_fb, out_y + 11.43)                  # R4
+    r_top = res("383R", x_fb, out_y + 3.81)                   # R3
+    r_bot = res("120R", x_fb, out_y + 11.43)                  # R4
     sch.power_at(*r_bot.pos(2), "GND", (0, 1))
     sch.junction(*r_top.pos(2))
     sch.label_at(*r_top.pos(2), "BUCK_FB", 180)
     sch.label(u_buck, "8", "BUCK_FB")
     c_out = cap("22uF", x_cout, out_y + 3.81)                # C2
     sch.power_at(*c_out.pos(2), "GND", (0, 1))
-    sch.text(144.78, 68.58, "VOUT = 0.8 V x (1 + 470/150) = 3.31 V; RT to GND: 1.2 MHz; EN from U15 PG", size=1.27)
+    sch.text(144.78, 68.58, "VOUT = 0.8 V x (1 + 383/120) = 3.35 V; RT to GND: 1.2 MHz; EN from U15 PG", size=1.27)
 
     # ======================================================================
     # 3.3 V LDO (sensor rail)
@@ -561,14 +581,15 @@ def build(lib: Library) -> Schematic:
         # Since 2026-12-09 (Norman, the radar replaces the Qwiic port): IO19 receives the module's TX
         # (RADAR_TX), IO18 sends to its RX (RADAR_RX); the UART goes through the GPIO matrix, so the
         # two may be swapped in firmware. Until then QWIIC_SDA (IO19), QWIIC_SCL (IO18), QWIIC_EN (IO3).
+        # Since 2026-12-24 both lines pass a 330 ohm resistor beside the pins (R51, R52, drawn at the end).
         "18": "EPD_MOSI", "23": "EPD_SCK", "24": "EPD_CS", "25": "EPD_DC",
-        "16": "RADAR_RX", "17": "RADAR_TX", "26": "RADAR_EN",
+        "16": "RADAR_RX_MCU", "17": "RADAR_TX_MCU", "26": "RADAR_EN",
         # (Until 2026-12-07: MIC_SD IO0, MIC_SCK IO16, MIC_WS IO17; MOSI IO3, SCK IO18, DC IO4, RST IO5,
         # CS IO15, BUSY IO1; QWIIC_EN IO11, SENS_EN IO10, QWIIC_SDA IO19, QWIIC_SCL IO20.)
     }
     for pin, net in mcu_nets.items():
         sch.label(u_mcu, pin, net)
-    # IO2: board ID (2026-12-01, Norman), pulled to ground by R22, which is drawn at the end of
+    # IO2: board ID (2026-12-01, Norman), held low through R22 and R42; R22 is drawn at the end of
     # build() so that no other reference changes. Revision 1.0 leaves IO2 open.
     sch.label(u_mcu, "27", "BOARD_ID")
     sch.power(u_mcu, "2", "+3V3")
@@ -600,7 +621,7 @@ def build(lib: Library) -> Schematic:
     # seed; the board has been laid out anew since.
     sch.wire(n_en, (n_en[0] + 7.62, n_en[1]))
     sch.label_at(n_en[0] + 7.62, n_en[1], "EN", 0)
-    sch.label(sw_rst, "2", "EN")
+    sch.label(sw_rst, "2", "RESET")
     g1 = sw_rst.pos(1)
     sch.wire(g1, (g1[0], g1[1] + 3.81))
     sch.power_at(g1[0], g1[1] + 3.81, "GND", (0, 1))
@@ -725,7 +746,7 @@ def build(lib: Library) -> Schematic:
              "Boot: IO9 low at reset enters download mode (IO8 must be high).\\n"
              "USB D+/D- go straight to the ESP32-C6 USB Serial/JTAG controller.\\n"
              "IO11/IO7 use standard I2C. IO6 reads panel BUSY.\\n"
-             "IO2 is the board ID: R22 pulls it to ground (revision 1.0 leaves it open).", size=1.27)
+             "IO2 is the board ID and reads the input current: R22 to U15 (open on revision 1.0).", size=1.27)
 
     # ======================================================================
     # Sensors (I2C, powered from +3V3_SENS)
@@ -983,18 +1004,21 @@ def build(lib: Library) -> Schematic:
     # Board ID (2026-12-01, Norman): one firmware image serves every revision and has to know
     # which board it runs on before it touches a pin whose use differs (SENS_EN, BMP_INT). On 1.0
     # IO2 is open, so it reads high with the chip's internal pull-up; here R22 holds it low
-    # against that pull-up (about 45 kOhm: 0.3 V, below the 0.825 V input low limit even at a
-    # pull-up of 30 kOhm). Retain the 4.7k identification strap independently of the sensor bus.
+    # against that pull-up. Since 2026-12-25 (Norman) R22 goes to U15's ILM pin instead of ground, so that
+    # IO2 can also read the board's input current and trip U15 (below, C49 and C50). The path to ground is
+    # R22 + R42 = 6.35 kOhm: with the pull-up 0.12 x VDD typical, 0.19 x VDD at the worst (30 kOhm, 0.1 A,
+    # tolerances), against the input low limit of 0.25 x VDD; it still reads low down to a pull-up of 20 kOhm.
     # Drawn last so that it takes the next free number and no other reference changes; it sits
     # in the MCU section of the sheet.
     r_id = res("4.7k", 27.94, 195.58)
-    sch.power_at(*r_id.pos(2), "GND", (0, 1))
+    sch.label_at(*r_id.pos(2), "IN_LIM", 270)
     px, py = r_id.pos(1)
     sch.wire((px, py), (px, py - 2.54), (px + 2.54, py - 2.54))
     sch.label_at(px + 2.54, py - 2.54, "BOARD_ID", 0)
-    sch.text(20.32, 210.82,
-             "Board ID: IO2 low = revision 2.0 (R22); open on revision 1.0.\\n"
-             "Read with the internal pull-up before any other pin is set up.", size=1.27)
+    sch.text(20.32, 214.63,
+             "Board ID: IO2 low = revision 2.0 (R22 and R42 to ground); open on revision 1.0.\\n"
+             "Read with the internal pull-up before any other pin is set up. Then IO2 reads\\n"
+             "the input current from U15 (0.30 V per A). Driven high it switches U15 off.", size=1.27)
 
     # U10 (TI TPS25200, the protection switch between VBUS and +5V, 2026-12-06), its limit resistor R23,
     # its enable pull-up R24 and its input capacitor C29 are gone since 2026-12-13 (Norman: a USB input
@@ -1101,7 +1125,7 @@ def build(lib: Library) -> Schematic:
     r_rlim = res("330k", 287.02, 233.68)                       # R28
     sch.label_at(*r_rlim.pos(1), "RADAR_ILIM", 180)
     sch.power_at(*r_rlim.pos(2), "GND", (0, 1))
-    cap_between("100nF/25V", 220.98, 220.98, "+5V")           # C34 (25 V retained from the direct-input design)
+    cap_between("100nF/50V", 215.9, 220.98, "+5V")            # C34 (above 16 V since the direct-input design)
     j_r = sch.add("climasense:HLK-LD2412_LD2410S", "J6", "HLK-LD2412 or HLK-LD2410S", 345.44, 226.06,
                   in_bom=False, ref_at=(-12.7, -14.61, "left"), value_at=(-12.7, -12.07, "left"))
     sch.label(j_r, "1", "RADAR_TX")
@@ -1188,8 +1212,8 @@ def build(lib: Library) -> Schematic:
         sch.label(u, pin, signal)
     sch.power(u, "6", "+5V")
     sch.power(u, "8", "GND")
-    sch.nc(u, "10")  # open for the shortest overcurrent blanking
-    direct = cap("4.7uF/50V", 30.48, 360.68)
+    sch.label(u, "10", "IN_TIMER")  # C50 (2026-12-25); open until then, for the shortest blanking
+    direct = cap("4.7uF/50V", 30.48, 360.68, package="soft")
     sch.label_at(*direct.pos(1), "VBUS", 90)
     for x, rail, a, b, signal in (
             (129.54, "UV_MID", "196k", "150k", "IN_UV"),
@@ -1209,7 +1233,7 @@ def build(lib: Library) -> Schematic:
     sch.power_at(*limit.pos(2),"GND",(0,1))
     slew = res("100R",281.94,360.68)
     sch.label_at(*slew.pos(1),"IN_SLEW",90)
-    cd = cap("10nF",281.94,375.92)
+    cd = cap("10nF/50V",281.94,375.92)
     sch.wire(slew.pos(2),cd.pos(1))
     sch.label_at(*cd.pos(1),"SLEW_CAP",180)
     sch.power_at(*cd.pos(2),"GND",(0,1))
@@ -1229,33 +1253,94 @@ def build(lib: Library) -> Schematic:
         sch.wire(damping.pos(2), (x, 368.3))
     sch.wire((419.1, 368.3), (444.5, 368.3))
     sch.label_at(419.1, 368.3, "USB_DAMP", 180)
-    dc = cap("4.7uF/50V", 444.5, 375.92)
+    dc = cap("4.7uF/50V", 444.5, 375.92, package="soft")
     sch.wire((444.5, 368.3), dc.pos(1))
     # Keep both midpoints floating so a single capacitor short leaves a DC block.
     for first, second, name in (
-            (direct, cap("4.7uF/50V", 30.48, 375.92), "IN_PAIR"),
-            (dc, cap("4.7uF/50V", 444.5, 388.62), "DAMP_PAIR")):
+            (direct, cap("4.7uF/50V", 30.48, 375.92, package="soft"), "IN_PAIR"),
+            (dc, cap("4.7uF/50V", 444.5, 388.62, package="soft"), "DAMP_PAIR")):
         sch.wire(first.pos(2), second.pos(1))
         sch.label_at(*second.pos(1), name, 180)
         sch.power_at(*second.pos(2), "GND", (0, 1))
     sch.text(20.32, 393.7, "TP1 measures raw USB. U15 latches off on overload. R42 sets the nominal 2 A trip.", size=1.27)
     # See docs/research/rev-2.0-recovery.md for polarity, leakage and threshold margins.
     sch.power_at(*c_reset.pos(1), "+3V3", (0, -1))
-    discharge = sch.add("Device:D_Schottky", "D6", "PMEG3050EP", 463.55, 356.87, 270,
+    # D6 since 2026-12-24 PMEG3020EP (C513108; before PMEG3050EP, C50603, same SOD128 land, height and
+    # marking bar): warm, it leaks about two fifths as much. With three times the typical leakage a hot
+    # start lifts the 3.3 V rail over 3.6 V at about 67 C instead of 53 C. It drops about 26 mV more, so
+    # at switch-off the output stands up to 257 mV above the input at 15 C by the study's model with the
+    # typical curve (286 mV at 0 C); TI asks for at most 300. PMEG4050EP leaks far less and passes 300 mV
+    # in every case (docs/decisions.md, 2026-12-24).
+    discharge = sch.add("Device:D_Schottky", "D6", "PMEG3020EP", 463.55, 356.87, 270,
                         footprint="climasense:Nexperia_SOD128",
                         ref_at=(3.81,-1.27,"left"), value_at=(3.81,1.27,"left"),
-                        fields={"LCSC": "C50603", "MPN": "PMEG3050EP,115"})
+                        fields={"LCSC": "C513108", "MPN": "PMEG3020EP,115"})
     sch.power(discharge, "1", "+5V")
     sch.power(discharge, "2", "+3V3")
     reset = sch.add("climasense:TLV803EA30", "U16", "TLV803EA30DBZR", 514.35, 356.87,
                     fields={"LCSC": "C5218924", "MPN": "TLV803EA30DBZR"})
     sch.power(reset, "3", "+3V3")
     sch.power(reset, "1", "GND")
-    sch.label(reset, "2", "EN")
+    sch.label(reset, "2", "RESET")
     # R47 damps the data edge at U11. R25 stays on the source side, TP14 on the MCU side.
     data = res("100R", 260.35, 313.69, horizontal=True)
     sch.label_at(*data.pos(1), "MIC_SD", 180)
     sch.label_at(*data.pos(2), "MIC_SD_SRC", 0)
+
+    # R51 and R52 (2026-12-24, review finding F76): 330 ohm in each of the radar's serial lines, beside
+    # the processor's pins. RADAR_RX runs along the board's top edge behind the case's vents, and neither
+    # line has a surge part; the resistors limit what a discharge drives into IO18 and IO19, and to 10 mA
+    # what IO18 can feed into a module whose supply is off (3.3 V / 330 ohm; the firmware's rule stays).
+    # At 115200 baud a bit lasts 8.7 us; 330 ohm with 50 pF is 17 ns. The chip's weak pull-up (45 kohm
+    # typical) lifts a received low by 24 mV. 330 ohm is R9's part. R48 to R50 were parts of circuits
+    # that were studied or taken out again, so their numbers stay free.
+    counters["R"] = 50
+    for net, y in (("RADAR_RX", 248.92), ("RADAR_TX", 256.54)):
+        r = res("330R", 345.44, y, horizontal=True)
+        sch.label_at(*r.pos(1), net + "_MCU", 180)
+        sch.label_at(*r.pos(2), net, 0)
+
+    # C48 and R53 (2026-12-24, layout review of the review-fix run): 10 nF from EN to ground beside the
+    # module's pin, because EN is 50 mm of track from there to the reset switch, and 750 ohm between that
+    # track and the parts that pull it low, U16 and SW1. Without R53 the capacitor would drive well over
+    # U16's 20 mA (TLV803E, SLVSES2J p. 6, absolute maximum) at every power-down; with it the pulse is at
+    # most 3.43 V / 742 ohm = 4.6 mA, inside the 5 mA TI recommends (330 ohm and 10.4 mA until 2026-12-25). 10 nF, not the
+    # 100 nF first chosen (red team, same day): in a steep fall of the rail EN is low 15 to 21 us later than
+    # without a capacitor, with 100 nF and 330 ohm it was 74 to 138 us and the module ran on below its flash's 2.7 V
+    # (docs/research/rev-2.0-reset.py). EN is low at 0.26 V, 0.52 V with U16's full 0.3 V, against the
+    # module's limit of 0.25 x VDD, and rises to 0.75 x VDD in 0.10 to 0.18 ms after U16's 130 to 270 ms.
+    # Espressif's reference circuit has this resistor's place (R2 beside SW1, module data sheet v1.4,
+    # figure 9-1, drawn as 0 ohm). 10 nF is the part of C39 and C43.
+    reset_cap = cap("10nF/50V", 71.12, 114.30)
+    sch.label_at(*reset_cap.pos(1), "EN", 90)
+    sch.power_at(*reset_cap.pos(2), "GND", (0, 1))
+    assert counters["C"] == 48
+    r = res("750R", 345.44, 264.16, horizontal=True)
+    sch.label_at(*r.pos(1), "EN", 180)
+    sch.label_at(*r.pos(2), "RESET", 0)
+    assert counters["R"] == 53
+
+    # C49 and C50 (2026-12-25, Norman, after a to-scale picture): the processor reads the board's input
+    # current at U15's ILM pin through R22 and can trip U15 by driving IO2 high.
+    # - Reading. ILM sources 165 / 182 / 200 uA per A (TI SLVSFC9C 6.5, from 0.5 A up) into R42, 1.65 kOhm:
+    #   0.30 V per A. TI allows an ADC on ILM (8.2.1) but under 50 pF; R22 at U15 keeps the 56 mm of track
+    #   and C49 away from the pin. C49, 100 nF at IO2, is Espressif's capacitor for an ADC input
+    #   (hardware design guidelines, "ADC").
+    # - Trip. IO2 high puts 0.86 V on ILM without load, above the breaker's 0.61 V (0.54 to 0.66 V) and below
+    #   the 1.22 V of its fast trip up to about 1.6 A (1.3 A at the worst). By TI's figure 7-3 the timer then
+    #   sets the latch; table 7-3 calls an open ILM pin "not latched". To be tested on the first board.
+    # - C50, 1 nF at ITIMER: 0.46 to 1.6 ms (TI eq. 6) before an overcurrent trips. It rides through the
+    #   recharge peak after a short break of USB (1.6 to 3.4 A for 6 to 20 us, finding F248) and through a
+    #   glitch on IO2. TI's example has 2.2 nF, which JLCPCB lists in 0402 as extended parts only.
+    # - The limit stays 1.80 / 2.03 / 2.20 A with IO2 as an input. If IO2 is driven or shorted low R22 lies
+    #   parallel to R42: 2.4 / 2.7 / 3.0 A.
+    adc = cap("100nF", 45.72, 195.58)
+    sch.label_at(*adc.pos(1), "BOARD_ID", 90)
+    sch.power_at(*adc.pos(2), "GND", (0, 1))
+    blank = cap("1nF/50V", 266.7, 388.62)
+    sch.label_at(*blank.pos(1), "IN_TIMER", 90)
+    sch.power_at(*blank.pos(2), "GND", (0, 1))
+    assert counters["C"] == 50
 
     # Local probe pair for the display switch current, separate from total booster input.
     tp = sch.add("Connector:TestPoint", "TP29", "EPD_RESE", 444.50, 119.38,
@@ -1269,6 +1354,23 @@ def build(lib: Library) -> Schematic:
     tp = sch.add("Connector:TestPoint", "TP31", "EPD_3V3F", 474.98, 119.38,
                  footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
     sch.label(tp, "1", "EPD_3V3F")
+    # 5 V behind the USB breaker and the module's reset line on back pads (2026-12-24, review-fix, F32):
+    # until then +5V was measured on a capacitor's land and EN on the reset switch's.
+    tp = sch.add("Connector:TestPoint", "TP32", "+5V", 490.22, 119.38,
+                 footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
+    sch.power(tp, "1", "+5V")
+    tp = sch.add("Connector:TestPoint", "TP33", "EN", 505.46, 119.38,
+                 footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
+    sch.label(tp, "1", "EN")
+    # Bring-up from the back alone (2026-12-25, Norman: the board lies on its face then, no wires on the front): the
+    # board's current (0.30 V per A behind R22), the USB source's advertisement, BOOT, the enable of the sensor
+    # supply and the converter's enable, which U15's power-good releases. Until then they were reached on small parts' lands
+    # on the front (C49, C32, R7, R21, R41), C49 only with the panel off. No pad on U15's ILM pin itself: TI allows less than 50 pF there, and CUR shows the same voltage.
+    for i, (ref, net) in enumerate((("TP34", "BOARD_ID"), ("TP35", "CC_SENSE"), ("TP36", "BOOT"), ("TP37", "SENS_EN"),
+                                   ("TP38", "BUCK_EN"))):
+        tp = sch.add("Connector:TestPoint", ref, net, 505.46 + (i % 2) * 15.24, 132.08 + (i // 2) * 12.7,
+                     footprint="TestPoint:TestPoint_Pad_D1.0mm", in_bom=False)
+        sch.label(tp, "1", net)
     return sch
 
 

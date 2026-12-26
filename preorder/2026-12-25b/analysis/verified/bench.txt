@@ -1,0 +1,8 @@
+F490|C|Confirmed as geometry, not A but C, handling: only a bare tip lying across both pads does it, 1.9 mm is no tight gap. Insulated tip placed before the plug goes in, or read TP38 instead (2.06 V tells the same). C35 and TP28 carry the radar's 5 V, not this one. No change of the board
+F410|C|Partly confirmed, not A but C: the footprint is right, a mirrored module may be lost, the board is not; only IO19 sees a few mA at most. One line: antenna away from the board, label 5V at label 5V, TP28 to ground not a short before the radar is switched on
+F486|-|Uncertain, B: 42 to 50 C by estimate. The humidity sensor stands in its own chamber and does not show it: measure at the panel's back; a rise of at most 15 K allows a room of 35 C
+F487|C|Confirmed, C: X-ray of U11 is in the order; diode reading from TP12 and TP15 to TP3 0.4 to 0.8 V and alike on both boards, above 1 V or open on both means pad 5
+F489|-|Confirmed on paper, B, no change: the log's "signal" line does not prove right data. Quiet room 30 to 45 dBA, rises with speech, both units alike, at 16 and 48 kHz
+F491|-|Mechanism confirmed, effect uncertain, B, only with the LD2410S: Wi-Fi's steps lie in the same band. Trial with the module; if needed a resistor and capacitor in its lead, no ferrite
+F492|-|Distance confirmed, effect uncertain, B: raising the module makes it worse, the case front has to bulge by 2 to 4 mm. Thickness rejected as a fault
+F436|C|Confirmed, C, handling: 1.26 mm is the gap, not the pitch. Do not probe unless the picture is wrong

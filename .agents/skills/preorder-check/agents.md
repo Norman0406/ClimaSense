@@ -81,10 +81,20 @@ Common block, put at the top of every **blind** brief:
 > missing evidence separately from defects. Avoid unsupported chains of faults.
 > No quota. For every finding give a design anchor
 > (reference, pin, pad, net, file and line), the source (document, revision, page or figure, URL)
-> or the calculation, a priority (A: credible hazard, design or assembly failure, an absolute maximum is
-> passed, a pin, polarity, rotation or land is wrong; B: margin, yield, lifetime; C: quality and
-> consistency), and the smallest useful check or correction. Say also what you checked and found right, and what you
-> could not check. Write it to `<RESULT>`.
+> or the calculation, a priority by the rating rule below, the line "Before the order: yes" or
+> "Before the order: no" with the reason, and the smallest useful check or correction. Say also what
+> you checked and found right, and what you could not check. Write it to `<RESULT>`.
+>
+> Rating rule. **A**: a credible hazard; a design or assembly failure; an absolute maximum that is
+> passed; a pin, polarity, rotation or land that is wrong; or a requirement that a maker or the
+> assembler states as binding ("shall", "must", "do not", a specified limit) and that this board
+> breaks, even if the effect you calculate is small. A means: correct it before the order.
+> **B**: margin, yield or lifetime; a maker's recommendation or example that is not followed, with a
+> possible effect. **C**: quality, consistency, tidiness.
+
+The rating rule is one text for everybody (Norman, 2026-12-25). Paste it word for word into the
+briefs of the planter, the finding verifiers and the second look as well. If the planter and the
+reviewers rate by different rules, a fault that was found counts as missed.
 
 ## Source gatherer (phase 2), model M3
 > You collect the primary sources for a group of parts of a circuit board (ClimaSense revision 2.0).
@@ -107,7 +117,7 @@ Common block, put at the top of every **blind** brief:
 ## Planter (calibration), model M2
 > Each assigned specialist has a private copy of `<RUN>/clean/`. Modify only those
 > copies and the private key. Derive one distinct, consequential, demonstrable priority-A
-> fault per copy within that role's checklist scope, including separate footprint tests.
+> fault (by the rating rule below) per copy within that role's checklist scope, including separate footprint tests.
 > Choose anywhere in scope. Verify the original lacks that defect and the assigned reviewer
 > can establish it from supplied artefacts and accessible primary evidence. Update every
 > affected representation consistently, regenerating dependent outputs where needed.
@@ -115,6 +125,7 @@ Common block, put at the top of every **blind** brief:
 > the originals. Record role, opaque directory, original and changed hashes, exact change,
 > dependent files, failure mechanism, proof and detection criteria in `<RUN>/calibration/KEY.md`.
 > Report infeasible tests privately instead of substituting a weaker test.
+> <The common block's rating rule and its "Before the order" line, word for word.>
 
 Give the planter the role scopes and copy paths only, including in delta mode. Withhold
 the delta map, review history and expected design conclusions.
@@ -186,14 +197,28 @@ Keep the base verdicts and reasoning out of the verifier briefs.
 > the document, wrong pin, wrong calculation, a case that cannot happen, a fault already prevented
 > elsewhere. Verdict: **confirmed** (with anchor and source or calculation you checked yourself),
 > **rejected** (with the proof), or **uncertain** (what would settle it). Then give the priority
-> (A/B/C, definitions as in the finding) and whether the proposed fix is the smallest that solves it
+> (A/B/C by the rating rule below) and whether the proposed fix is the smallest that solves it
 > over all tolerances. Compare the risk of keeping the design with the new risks
 > of the proposed change. Identify safe, reversible tests where appropriate.
 > For safeguards, check the consequences without the fix and any new
 > failure paths it creates. Independently test whether normal operation remains
 > within limits and whether a simpler remedy preserves the maker's recommendations.
 > Write `<RUN>/findings/verify-<area>-<batch>.md`, one section per finding.
+> <The common block's rating rule, word for word.>
 > Findings: <each finding as written by its finder, with its ID, without your opinion>
+
+## Second look at the minor findings (phase 7), a model other than the finders'
+> Below are findings about a circuit board that a first reader rated as minor or did not follow up,
+> with the board's files in `<INPUT>`. The first ratings are left out on purpose. Answer one question for each:
+> does the board as described break a requirement that a maker or the assembler states as binding
+> ("shall", "must", "do not", a specified limit)? Open the maker's document yourself, quote the
+> sentence with document, revision and page, and check the place in the board's files. Answer
+> **yes** (quote, anchor, measured value against the limit), **no** (the sentence is a
+> recommendation or an example, or the board keeps it), or **open** (what would settle it). A
+> small effect is no reason for "no". Say also where a finding understates what you see.
+> Write `<RUN>/findings/second-look.md`, one row per finding.
+> <The common block's rating rule, word for word.>
+> Findings: <every C finding, cause in the finder's words, with its ID, without priority or verdict>
 
 The lead applies the review policy's prototype decision after blind verification.
 Preserve uncertainty in the evidence. A label alone never creates a hold or owner decision.

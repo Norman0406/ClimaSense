@@ -1,0 +1,7 @@
+What-If Analysis: R42 1.65k -> 1.65k
+
+Affected subcircuits: 1
+
+  voltage divider R22/R42:
+    ratio tolerance: 0.2579 .. 0.2618 (±0.8%)
+

@@ -1,0 +1,29 @@
+drawings        118   118  only in first 1, only in second 1
+     < ('PCB_TEXT', 7, 138.6988, 87.3747, 3.25, 1.6965, 'USB')
+     > ('PCB_TEXT', 7, 140.5623, 85.5969, 3.25, 1.6965, 'USB')
+footprints      163   163  only in first 0, only in second 0
+fp_graphics     938   937  only in first 2, only in second 1
+     < ('C42', 'PCB_SHAPE', 5, 139.8137, 88.16, 0.6725, 0.15)
+     < ('R45', 'PCB_SHAPE', 5, 143.8112, 88.64, 0.4159, 0.15)
+     > ('R45', 'PCB_SHAPE', 5, 143.6229, 88.64, 0.6041, 0.15)
+pads            484   484  only in first 0, only in second 0
+rule_areas        3     3  only in first 0, only in second 0
+tracks         1113  1115  only in first 4, only in second 6
+     < ('GND', ((141.08, 89.7), (141.33, 89.7)), 0.4, 0)
+     < ('+5V', ((139.7, 88.2), (143.55, 88.2)), 0.2, 2)
+     < ('+5V', ((143.55, 88.2), (143.65, 88.3)), 0.2, 2)
+     < ('+5V', ((136.6, 85.1), (139.7, 88.2)), 0.2, 2)
+     > ('GND', ((140.15, 88.77), (141.08, 89.7)), 0.4, 0)
+     > ('GND', ((140.15, 88.3), (140.15, 88.77)), 0.4, 0)
+     > ('+5V', ((143.65, 87.9), (143.65, 88.3)), 0.4, 0)
+     > ('+5V', ((138.9, 87.4), (143.15, 87.4)), 0.2, 2)
+vias            271   272  only in first 1, only in second 2
+     < ('+5V', (143.65, 88.3), 0.6, 0.3)
+     > ('GND', (140.15, 88.3), 0.6, 0.3)
+     > ('+5V', (143.65, 87.9), 0.6, 0.3)
+zone_fill         2     2  only in first 2, only in second 2
+     < ('GND', 'GND top', 0, 1689.727, 34)
+     < ('GND', 'GND bottom', 2, 2007.181, 9)
+     > ('GND', 'GND top', 0, 1689.591, 34)
+     > ('GND', 'GND bottom', 2, 2007.195, 9)
+DIFFERENCES 22

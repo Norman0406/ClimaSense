@@ -1,0 +1,15 @@
+schematic.json exit 0
+schematic exit 0
+pcb.json exit 0
+pcb exit 0
+cross_analysis.json exit 0
+cross_analysis exit 0
+emc.json exit 0
+emc exit 0
+thermal.json exit 0
+thermal exit 0
+gerber.json exit 0
+gerber exit 0
+cross_verify.json exit 0
+fab_release_gate.json exit 0
+fab_release_gate exit 0

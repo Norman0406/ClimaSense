@@ -1,0 +1,361 @@
+#### clean-circuit.md:617-702
+617	## 6. Datasheet register (every distinct datasheet finding)
+619	"Match" means the design meets the item. "Gap" means it could not be verified. "Rejected" means an option was considered and not required.
+621	| Part | Item and conditions | Value | Design | Result | Source |
+622	|---|---|---|---|---|---|
+623	| TPS62932 | VFB, TJ 0–85 °C | 788 / 800 / 812 mV | VOUT 3.298–3.409 V | match | SLUSEA4D (Aug 2022) p. 6 |
+624	| TPS62932 | VIN UVLO rising / falling | 3.4–3.8 / 3.1–3.5 V | PG cuts EN at +5V ≥ 3.93 V | match | p. 6 |
+625	| TPS62932 | EN rising / falling; EN pull-up current | 1.21 / 1.28 V max; 1.1 min / 1.17 V; 0.7 µA | /BUCK_EN 1.79–2.06 V | match | p. 6 |
+626	| TPS62932 | fSW with RT = GND | 1000 / 1200 / 1350 kHz | RT pin 1 to GND | match | p. 7 |
+627	| TPS62932 | IHS limit; IPEAK_MIN | 2.8 / 3.4 / 4.0 A; 0.53 A | L1 Isat 7.1 A; PFM burst calculation | match; used in B-2 | p. 6–7 |
+628	| TPS62932 | ISS; Eq. 6; SS minimum | 4.5 / 5.5 / 6.5 µA; tSS = CSS × VREF / ISS; ≥ 6.8 nF | 10 nF → 1.23–1.78 ms | match | p. 4, 7, 22 |
+629	| TPS62932 | OVP | 112–118 % | Converter cannot sink current | note (C-2) | p. 7 |
+630	| TPS62932 | RFBB recommendation | 10 kΩ (RFBT 10–300 kΩ) | 120 Ω / 383 Ω | departure (C-2) | p. 19 |
+631	| TPS62932 | L and COUT for 3.3 V at 1.2 MHz | 2.2 µH; 30 µF typ, 10 µF min effective | 2.2 µH; about 30 µF | match | Table 10-2, p. 32 |
+632	| TPS62932 | CIN | 10 µF + 0.1 µF | 22 µF + 100 nF | match | p. 32 |
+633	| TPS62932 | Pre-biased start-up | supported | Warm restart | match | p. 16 |
+634	| TPS62932 | DRL land | 0.67 × 0.3 mm, 1.48 mm row spacing | identical | match | land example (package pages) |
+635	| TPS62933F | FCCM, sinks current (ILS_NOC 1.2–3.6 A) | — | not used | rejected as a requirement; option for B-2 | p. 7, Table 4-1 |
+636	| TPS259474L | EN/UVLO rising / falling | 1.183 / 1.20 / 1.223; 1.09 / 1.116 V | VBUS 4.34 V on, 3.94 V off | match | SLVSFC9C (May 2026) p. 9 |
+637	| TPS259474L | OVLO rising | 1.183 / 1.20 / 1.223 V | 6.36 V | match | p. 9 |
+638	| TPS259474L | PGTH rising / falling | 1.20 V; 1.09 / 1.116 V | +5V 4.33 V / 3.93–4.03 V | match | p. 10 |
+639	| TPS259474L | ILIM with RILM 1.65 kΩ | 1.800 / 2.028 / 2.200 A | peak about 0.7 A | match | p. 9 |
+640	| TPS259474L | Scalable fast trip; fixed fast trip | 201 % ILIM; 22.2 A | — | note (C-1) | p. 10 |
+641	| TPS259474L | GIMON, 0.5–5.5 A | 165 / 182 / 200 µA/A | TP34 monitor about 0.3 V/A | match (coarse) | p. 10 |
+642	| TPS259474L | ILM capacitance | < 50 pF | 100 nF behind 4.7 kΩ | departure (C-1) | p. 35, 43, 63 |
+643	| TPS259474L | ILM to MCU ADC | allowed | Driven by GPIO | partly outside TI's description (C-1) | p. 42 |
+644	| TPS259474L | IdVdt; Eq. 4; series resistor | 0.81 / 2.21 / 3.82 µA; CdVdt = 2000 / SR; 100 Ω for CdVdt > 10 nF | 10 nF + 100 Ω | match | p. 11, 30 |
+645	| TPS259474L | PG and PGTH abs max | 6.5 V | 2.06 V / 1.39 V | match | p. 7 |
+646	| TPS259474L | Reverse blocking threshold; leakage | −22 … −36 mV; 4.86 µA | Dip hold-up; TP2 case | match | p. 10 |
+647	| TPS259474L | L variant latch-off | — | IO2-high switch-off needs a replug | note (C-1) | Device comparison |
+648	| TPS259474L | RPW land | L-shaped corner pads; 0.28 × 1.06 mm | Custom pads plus paste apertures | match | land example |
+649	| TPS259474L | PG deglitch tPGA / tPGD | unreadable in extracted text | — | gap | p. 11 |
+650	| TLV803EA30 | DBZ pinout without a letter | 1 GND, 2 RESET, 3 VDD | same | match | SLVSES2J (May 2021) Fig. 5-1 p. 3, Fig. 6-1 p. 4 |
+651	| TLV803EA30 | VIT− accuracy; VHYS | ± 2 %; about 1.2 % (≤ 1.5 %) | 3.018–3.142 V; VIT+ ≤ 3.19 V | match; ≥ 0.156 / 0.11 V margin | p. 8 |
+652	| TLV803EA30 | tD (A); tPD_HL; tGI; VPOR | 130 / 200 / 270 ms; 30 / 50 µs; 10 µs; 0.7 V | — | match | p. 8–9 |
+653	| TLV803EA30 | DBZ land | 3 × 1.3 × 0.6 mm, 0.95 / 2.1 mm | identical | match | land example |
+654	| TPS25200 | Pinout DRV | 1 OUT … 6 IN, exposed pad | same | match | SLVSCJ0F (Jul 2025) p. 3 |
+655	| TPS25200 | IOS, Eq. 1 | — | 241 / 293 / 350 mA (330 kΩ); 331 / 390 / 454 mA (248 kΩ) | match | p. 4, 15 |
+656	| TPS25200 | VOVC clamp | 5.25 / 5.4 / 5.55 V | Protects LD2412 | match | p. 5 |
+657	| TPS25200 | EN on / off | ≤ 1.9 V / ≥ 0.6 V | GPIO with 100 kΩ pull-down | match | p. 4 |
+658	| TPS25200 | RDCHG; IREV disabled | 480–625 Ω; 3–5 µA | — | match | p. 4–5 |
+659	| TPS25200 | Abs max OUT, EN, ILIM, FAULT; IN | 7 V; 20 V | — | match | p. 3 |
+660	| TPS25200 | FAULT | open drain, optional | not connected | note (C-4) | p. 3 |
+661	| TPS25200 | DRV land | 0.45 × 0.3 mm, 1.95 mm; exposed pad 1.0 × 1.6 mm | identical | match | land example |
+662	| SGM2210-3.3 | Accuracy | ± 1 % at 25 °C; ± 1.5 % over temperature and load | 3.25–3.35 V | match | Rev A.1 (Dec 2021) p. 4 |
+663	| SGM2210-3.3 | Dropout | 80 / 95 mV at 100 mA; about 130 mV at 300 mA | ≥ 1.2 V headroom | match | p. 4 |
+664	| SGM2210-3.3 | ILIMIT; ISHORT | ≥ 550 mA (900); 600 mA | about 0.22 A peak | match | p. 4 |
+665	| SGM2210-3.3 | EN VIL / VIH; IEN | 0.4 / 1.3 V; ≤ 1 µA | R21 100 kΩ | match | p. 4 |
+666	| SGM2210-3.3 | RDIS | 95 Ω | — | match | p. 4 |
+667	| SGM2210-3.3 | Effective COUT | 1–22 µF | about 10 µF | match | p. 3 |
+668	| SGM2210-3.3 | Abs max EN, OUT | VIN + 0.3 V | D6 keeps it during power-down | match (C-2) | p. 3 |
+669	| ESP32-C6-WROOM-1 | VDD33 | 3.0–3.6 V; abs max 3.6 V | 3.29–3.42 V | match | v1.4 p. 26 |
+670	| ESP32-C6-WROOM-1 | tSTBL, tRST | ≥ 50 µs | 200 ms; 0.14 ms | match | p. 16 |
+671	| ESP32-C6-WROOM-1 | EN RC | 10 kΩ / 1 µF "usually", adjust to timing | 10 kΩ / 10 nF + supervisor | justified departure | §9 p. 40 |
+672	| ESP32-C6 | CHIP_PU VIH / VIL | 0.75 / 0.25 × VDD | — | match | v1.6 p. 65 |
+673	| ESP32-C6 | CHIP_PU low means powered down; chip reset loses memory | — | U16 | basis of B-1 | p. 28, 41, 68 |
+674	| ESP32-C6 | eFuse write | VDDPST2 ≤ 3.3 V | 3.35 V | C-3 | Table 5-2 note 3, p. 64 |
+675	| ESP32-C6 | Straps GPIO8/9/15, MTMS/MTDI | — | pull-ups and button | match | p. 33–35 |
+676	| ESP32-C6 | GPIO2 at reset | IE + WPU | ILM shift | note (C-1) | Table 2-1 p. 16 |
+677	| ESP32-C6 | Brownout detector threshold | not specified | — | gap | — |
+678	| GDEY0213B74 | Pin assignment | — | J5 map | match | Spec 2021-03-17 p. 7–8 |
+679	| GDEY0213B74 | Abs max VCI; logic inputs | −0.5…4.0 V; −0.5…VCI + 0.5 V | — | match | p. 9 |
+680	| GDEY0213B74 | VCI; VIH / VIL; current | 2.2–3.7 V; 0.8 / 0.2 × VCI; about 3.5 mA typ | — | match | p. 10 |
+681	| GDEY0213B74 | Reference circuit and parts table | — | §5.3 | match (+ F1) | p. 29 |
+682	| GDEY0213B74 | FPC: pin 1 position, width, thickness | 8.15 ± 0.3; 12.50; 0.30 ± 0.03 | — | match; thickness C-5 | p. 7 |
+683	| GDEY0213B74 | Full refresh after 5 partial or fast refreshes | — | kMaxPartials = 5 | match | p. 10 |
+684	| GDEY0213B74 | Operating flow incl. 0x0C | "typical" | 0x0C not sent (POR) | example; acceptable | p. 31 |
+685	| GDEY0213B74 | Life; update time | 1,000,000 times or 5 years; 3 s | — | used in B-1 | p. 25 |
+686	| SSD1680 | 0x0C POR; 0x10 BUSY high in sleep; flows | 8B / 9C / 96 / 0F | — | match | Rev 1.4 (Apr 2021), command table, Fig. 9-1/9-2 p. 39–40 |
+687	| Si1308EDL | VDS; VGS; VGS(th); RDS(on) | 30 V; ± 12 V; ≤ 1.5 V; 0.185 Ω at 2.5 V | GD minimums | match | Vishay 63399 Rev C p. 1–2 |
+688	| MBR0530T1G | VRRM; IF; IFSM; VF | 30 V; 0.5 A; 5.5 A; 0.375 / 0.43 V | GD minimums | match | onsemi MBR0530T1/D p. 1–2 |
+689	| MF-FSMF010X | Ihold / Itrip at 23 °C; Vmax; R; derating | 0.10 / 0.30 A; 15 V; 0.9–6 Ω; 0.06 A at 60 °C | 3.5 mA typ | match (net benefit) | Bourns MF-FSMF datasheet |
+690	| XAL4020-222 | L; DCR; Isat; Irms; land | 2.2 µH; 35.2 / 38.7 mΩ; 7.1 A; 6.7 A; 0.98 × 3.40 mm at 2.37 mm | identical land | match | Coilcraft Doc 806-1 (rev. 02/25/26) |
+691	| SWPA4030S470MT | Rating | maker datasheet not obtained | distributor about 0.72 A rated | gap | — |
+692	| PMEG3020EP | IR at 1.65 V up to temperature; VF | maker datasheet not obtained | — | gap (C-2) | Nexperia returned 403 |
+693	| Kinghelm 24P | Recommended FPC; ratings; durability | 0.30 ± 0.02; 0.5 A, 50 V; 20 cycles | GD 0.30 ± 0.03 | C-5; land match | Drawing 8.01A0 rev L |
+694	| Alps SKRTLBE010 | Terminal map | ①③ common, ② switched | pads | match | LCSC C127481 copy p. 1–4 |
+695	| HLK-LD2412 | Supply; IO | 5 V or 3.3 V, > 200 mA; 3.3 V IO | 5 V through U13 | match | Manual V1.01 p. 9, 15 |
+696	| HLK-LD2410S | Supply; ripple; current | 3.0–3.6 V; no spectral peak < 100 kHz; 0.1 mA avg | through U14 from the buck | B-2 | Manual V1.2 p. 27 (PDF 29) |
+697	| SCD41 | VDD; ripple; peak current; LDO | 2.4–5.5 V; ≤ 30 mV; 175 / 205 mA; advised | U3 | match | SCD4x v1.5 Table 4 |
+698	| SGP41 | VDD filter | 4.7 Ω + 1 µF (Fig. 6) | R14 / C11 | match | v1.0 (Dec 2021) |
+699	| SHT45 / BMP581 / VEML6031 / ICS-43434 | Supply ranges | see §5.4 | 3.25–3.35 V | match | SHT4x V1 (Oct 2020); BMP581 rev 1.13; VEML6031 Rev 1.4; DS-000069 v1.2 |
+701	---
+#### clean-circuit.md:756-807
+756	## 9. Sources (downloaded into `scratch/dl/<part>/`, part numbers and document names only)
+758	**TI**
+759	- https://www.ti.com/lit/ds/symlink/tps62932.pdf (SLUSEA4D)
+760	- https://www.ti.com/lit/ds/symlink/tps25947.pdf (SLVSFC9C)
+761	- https://www.ti.com/lit/ds/symlink/tlv803e.pdf (SLVSES2J)
+762	- https://www.ti.com/lit/ds/symlink/tps25200.pdf (SLVSCJ0F)
+764	**Espressif**
+765	- https://www.espressif.com/sites/default/files/documentation/esp32-c6_datasheet_en.pdf (v1.6)
+766	- https://www.espressif.com/sites/default/files/documentation/esp32-c6-wroom-1_wroom-1u_datasheet_en.pdf (v1.4)
+768	**Passives and discretes**
+769	- Coilcraft XAL4000: https://www.coilcraft.com/getmedia/6adcb47d-…/xal4000.pdf (Document 806-1, revised 02/25/26)
+770	- Vishay Si1308EDL: https://www.vishay.com/docs/63399/si1308edl.pdf
+771	- onsemi MBR0530: https://www.onsemi.com/download/data-sheet/pdf/mbr0530t1-d.pdf
+772	- Bourns MF-FSMF: https://www.bourns.com/docs/Product-Datasheets/mf-fsmf.pdf
+774	**Regulator, controller and connectors**
+775	- SG Micro SGM2210, LCSC-hosted copy: https://atta.szlcsc.com/upload/public/pdf/source/20220928/808BA7917380B7C92775D16A10930CC7.pdf (Rev A.1)
+776	- Solomon Systech SSD1680 Rev 1.4, Newhaven-hosted: https://support.newhavendisplay.com/hc/en-us/article_attachments/41741529119127
+777	- Kinghelm KH-FPC0.5-H2.0SMT-24P-QCHF: https://atta.szlcsc.com/upload/public/pdf/source/20220629/633C83565BE24A7B3CAFADDB9ED0C8B1.pdf (rev L)
+778	- Alps SKRTLBE010: https://atta.szlcsc.com/upload/public/pdf/source/20181204/C127481_0A1C13674ACF7C9D02B0902B46D7B7B6.pdf
+780	**Radar modules**
+781	- Hi-Link LD2412 V1.01: https://d.hlktech.net/download/HLK-LD2412/1/ (user manual V1.01)
+782	- LD2410S V1.2: https://www.elemon.com.ar/images/industry_news/11-HLK-LD2410S-User-manual-V1.2.pdf
+784	**Sensors**
+785	- Sensirion SCD4x v1.5, SparkFun-hosted: https://cdn.sparkfun.com/assets/9/7/5/7/0/Sensirion_SCD4x_Datasheet.pdf
+786	- SGP41: https://sensirion.com/media/documents/5FE8673C/61E96F50/Sensirion_Gas_Sensors_Datasheet_SGP41.pdf
+787	- SHT4x, LCSC copy: https://atta.szlcsc.com/upload/public/pdf/source/20210720/C2848306_34971E33C77B50764797513792751601.pdf
+788	- Bosch BMP581: https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp581-ds004.pdf
+789	- Vishay VEML6031: https://www.vishay.com/docs/80007/veml6031x00.pdf
+790	- TDK ICS-43434 v1.2, SparkFun-hosted: https://cdn.sparkfun.com/assets/a/9/c/9/1/DS-000069-ICS-43434-v1.2.pdf
+792	**Panel.** Good Display GDEY0213B74 specification 2021-03-17, supplied in `mechanical/`.
+794	**Refused or failed**
+795	- Nexperia PMEG3020EP (403, both URL forms)
+796	- Sunlord SWPA4030S (LCSC returned HTML; e2e returned 403)
+797	- Sensirion direct SHT4x and SCD4x URLs (404)
+798	- TDK direct (503)
+799	- Mouser (connection failed)
+801	**Scratch work**
+802	- Tools: `scratch/tools/` (render.py, crop.py, dl.sh, pageof.py, espage.py, fpcmp.py)
+803	- Renders: `scratch/render/`
+804	- DRC: `scratch/drc/drc.json`
+806	The supplied files were not changed.
+#### clean-footprints.md:228-267
+228	## 9. Datasheet findings
+230	"Match" means the board or order agrees. Sources are in section 12.
+232	| Part | Value and condition | Page | Status |
+233	|---|---|---|---|
+234	| D6 | pin 1 cathode, marking bar at the cathode | p. 1; SOD128 p. 2 | match |
+235	| D6 | VR 30 V, IF(AV) 2 A, IFSM 50 A (8 ms) | p. 2 | match; about 1.7 V reverse in use |
+236	| D6 | VF typ/max at 25 degC: 250/280 mV at 0.5 A, 275/310 at 1 A, 310/360 at 2 A | p. 4 Table 7 | used in C1 |
+237	| D6 | VF about 0.07 V at 1 mA, 25 degC (typical curve) | p. 5 Fig. 4 | used for the meter test |
+238	| D6 | IR 130 uA typ at 5 V, 25 degC; at 2 V about 0.1 mA at 25 degC and 5 to 6 mA at 85 degC (typical curves) | p. 4; p. 5 Fig. 5 | match for indoor use: this leaks from +5V into +3V3, but R3 + R4 alone draw 6.7 mA from +3V3, so it cannot lift the rail up to about 85 degC (typical values). **Gap:** no maximum at 5 V |
+239	| U16 | pinout without suffix: 1 GND, 2 /RESET, 3 VDD | p. 4 Fig. 6-1; p. 3 | match. Rejected: "R" (1 /RESET, 2 GND) and "V" (3 GND), Fig. 6-3, 6-4 |
+240	| U16 | "A30": 3.08 V, 200 ms; open drain, needs a pull-up | p. 3 Fig. 5-1; p. 26 Table 12-1; p. 18 | match, R6 10 k |
+241	| Q1 | 1 G, 2 S, 3 D | p. 1 | match |
+242	| Q1 | lands are the maker's "recommended minimum pads" | p. 10 | match; an example, no larger pattern required |
+243	| Q1, D2 to D4 | panel maker names Si1308EDL (30 V or more) and MBR0530 (30 V or more, 500 mA or more, 430 mV or less) | panel p. 29 | match; onsemi p. 2: 30 V, 0.5 A, 0.43 V at 0.5 A |
+244	| U1 | 1 IO1, 2 IO2, 3 GND | p. 3 | match; the two IO pins are equal |
+245	| U1 | mask: metal-defined preferred (0.07 max), mask-defined allowed | p. 19 | match; pin 3 uses the allowed option |
+246	| U2 | pin 1 RT to GND = 1.2 MHz | p. 3 | match |
+247	| U2 | pin 7 is SS on TPS62932, at least 6.8 nF required | p. 3; p. 29 | match, C39 10 nF. Rejected: TPS62933P and TPS62933O, power-good on pin 7 |
+248	| U2 | 2 oz copper recommended | p. 40 | departure: 1 oz. A recommendation, not a requirement; heat was not in my scope |
+249	| U3 | fixed version: pin 4 not connected | p. 3 | match. Rejected: adjustable version |
+250	| U3 | input 2.5 to 20 V, absolute maximum 22 V | p. 2 | match at 5 V |
+251	| U13, U14 | GND pin 5 "connect externally to PowerPAD" | p. 3 | match, 0.20 mm track |
+252	| U13, U14 | pad must be soldered | p. 28 note 3 | match, 80 % of TI's paste volume |
+253	| U13, U14 | pad needs a "wide and short" copper path to the plane | p. 21 | **departure**, C4 |
+254	| U13, U14 | vias under the pad optional | p. 29 | match, none used |
+255	| U13, U14 | IN 20 V; OUT, EN, ILIM, /FAULT 7 V absolute maximum | p. 3 | match |
+256	| U13, U14 | limit from TI's equations: R28 330 k gives 240/293/350 mA; R32 330 k with R33 1 M parallel gives 331/390/454 mA (min/typ/max) | p. 16-17 | calculated, used in C4 |
+257	| U13, U14 | 66.5 K/W; shutdown 135 degC in current limit, 155 degC otherwise | p. 4; p. 5, p. 12 | used in C4 |
+258	| D1 | pin numbers: Rev. 2 and 4 differ from Rev. 6 | see C2 | **conflict between revisions**, C2 |
+259	| D1 | suggested lands "for reference only" | Rev. 6 p. 8 | match |
+260	| D1 | reverse voltage limit 5 V | Rev. 6 p. 2 | match, 3.3 V at most even if turned |
+261	| D5 | VRRM 30 V; IFSM 5.5 A | p. 2 | match |
+262	| J1 | contact order, lands, pegs, slots; layout tolerance 0.05 | drawing Rev. A | match, small departures in 4.2 |
+263	| J1 | plug force up to 2.0 kgf, 5 A, 20 V, coplanarity 0.10 | drawing Rev. A | match. **Gap:** no board thickness, stencil or minimum slot fill given |
+264	| U4 | VDD33 absolute maximum 3.6 V | p. 26 Table 6-1 | used in C1 |
+265	| U4 | ground pad soldering "is not a must" | p. 40 | used in C3 |
+266	| U4 | nine squares, 12 vias | p. 44 Fig. 11-1 | match except hole size, C3 |
+#### clean-footprints.md:287-311
+287	## 12. Sources
+289	Parts:
+290	- PMEG3020EP, 1 January 2023, LCSC copy: https://datasheet.lcsc.com/datasheet/pdf/db3c26fb8168b3dcc21e766ca91fcf60.pdf?productCode=C513108
+291	- Nexperia SOD128 package, 14 June 2017, mirror: https://sigma.octopart.com/138897360/technical_drawing/Nexperia-PMEG4030EP.pdf
+292	- TLV803E, SLVSES2J, May 2021: https://www.ti.com/lit/ds/symlink/tlv803e.pdf
+293	- Si1308EDL, document 63399, S14-1997 Rev. C, 6 October 2014: https://www.vishay.com/docs/63399/si1308edl.pdf
+294	- TPD2E2U06-Q1, SLLSEJ9E, October 2022 (package drawing 4220745/F): https://www.ti.com/lit/ds/symlink/tpd2e2u06-q1.pdf
+295	- TPS62932, SLUSEA4D, August 2022: https://www.ti.com/lit/ds/symlink/tps62932.pdf
+296	- SGM2210, Rev. B.2, October 2025: https://www.sg-micro.com/rect/assets/6bb1abb1-c17e-4934-9e77-2645d4f07767/SGM2210.pdf
+297	- TPS25200, SLVSCJ0F, July 2025: https://www.ti.com/lit/ds/symlink/tps25200.pdf
+298	- MBR0530T1/D, Rev. 9, October 2024: https://www.onsemi.com/pdf/datasheet/mbr0530t1-d.pdf
+299	- Everlight 19-337, DSE-0002657, Rev. 2: https://static.mercateo.com/11/6996b3ad28464d939bc17e037ed63c99/pdf/19-337-R6GHBHC-A01-2T_eng_tds.pdf?v=324
+300	- same, Rev. 4: https://datasheet.chipsmall.com/19-337-R6GHBHC-A01-2T/196125.pdf
+301	- same, Rev. 6: https://static.chipdip.ru/lib/601/DOC012601422.pdf
+302	- HRO TYPE-C-31-M-12, drawing Rev. A, 8 December 2020, LCSC copy: https://datasheet.lcsc.com/datasheet/pdf/9e56b777c022540fcce7c7f67825f55e.pdf?productCode=C165948
+303	- ESP32-C6-WROOM-1, v1.4: https://documentation.espressif.com/esp32-c6-wroom-1_wroom-1u_datasheet_en.pdf
+304	- GDEY0213B74 specification: supplied, `mechanical/GDEY0213B74-specification-2021-03-17.pdf`
+306	JLCPCB (read 25 December 2026):
+307	- [J1] via covering, updated 10 November 2026: https://jlcpcb.com/help/article/pcb-via-covering
+308	- [J2] board capabilities: https://jlcpcb.com/capabilities/pcb-capabilities
+309	- [J3] placement file, updated 9 September 2026: https://jlcpcb.com/help/article/pick-place-file-for-pcb-assembly
+310	- [J4] PCB Assembly FAQs Part 2, updated 9 September 2026: https://jlcpcb.com/help/article/pcb-assembly-faqs-part-2
+#### final-assembly-c5.md:114-144
+114	## Datasheet findings, including matches, gaps and rejected options
+116	| Part | Value and source | Board | Result |
+117	|---|---|---|---|
+118	| U6 SCD41 | v1.7 (Apr 2025) p.24 Fig. 3-4: lands 0.8 x 1.5, centre 4.8, paste 4 x 1.8 squares; Ø0.6 mm around the relief hole **must** stay free of solder and flux | relief hole at (106.06, 10.44); nearest exposed copper 0.31, paste 0.57 mm from its centre; needed 0.30 | match |
+119	| U6 | same: MSL 1, 245 °C / 30 s, single reflow, no wash | ORDER.md says the same | match; peak see B2 |
+120	| U6 | older v1.5 (Jul 2023) states MSL 3 | – | rejected as superseded |
+121	| U7 SGP41 | v1.0 p.19 Fig. 18: pads 0.55 x 0.40, centre 1.25 x 1.70; stencil 125-150 µm recommended | stencil 100 µm; pad paste 0.605 x 0.455, centre 1.197 x 1.647 | lands match; paste volume equals 125 µm (0.0275 and 0.197 mm³), so no finding |
+122	| U5 SHT45 | V7.3 p.16 Fig. 17: pads 0.5 x 0.3, pitch 0.8 / 1.4; "There **shall be no copper** under the sensor other than at the pin pads"; centre pad not recommended | no track, via or pour under the body on either side; no centre pad | match |
+123	| U8 BMP581 | DS004-13 p.69: land = pad + 25 µm, no vias or traces under the part, no solder mask under the part | pads match; one 2.3 mm mask opening; only the pads' own tracks enter from outside | match |
+124	| U11 ICS-43434 | rev 1.2 p.17: lands 1:1; hole larger than the port, at least 0.5 mm recommended | lands match; 0.50 mm unplated hole, at the minimum | match; paste see B3 |
+125	| U12 VEML6031X00 | rev 1.4 p.12 | lands and pins 1-6 | match; MSL 2a, 4 weeks floor life |
+126	| U4 module | ESP32-C6-WROOM-1 v1.4 p.44 Fig. 11-1: nine 0.8 mm pads, vias in the 0.45 mm gaps | same pattern, twelve 0.3 mm vias, 0.075 mm hole edge to pad | match; via-wicking concern rejected because the maker draws it this way |
+127	| U15 | TI RPW0010A 4225183/A, land and 0.100 mm stencil example | lands and split paste | match |
+128	| U13, U14 | TI DRV0006A 4222173/D: stencil example for 0.125 mm | pad paste enlarged for 0.10 mm (0.0171 against 0.0169 mm³) | match |
+129	| U2 | TI DRL0008A 4224486/G | 0.67 x 0.30, 1.48 / 0.5 pitch | match |
+130	| U1 | TI DCK0003A 4220745/F | 0.95 x 0.40, 1.3 / 2.2 | match |
+131	| U16 | TI DBZ0003A 4214838/F; TLV803E SLVSES2J Fig. 6-1: pin 1 GND, 2 RESET, 3 VDD (no R or V suffix) | same | match |
+132	| U3 | SGM2210 p.14: 0.69 x 0.99, 0.95 / 2.59 | same | match |
+133	| D6 | Nexperia PMEG3020EP p.8 Fig. 15: lands 1.4 x 2.1, paste 1.2 x 1.9, centres 4.4 | same | match; the 0.24 mm difference to EasyEDA is EasyEDA's |
+134	| D1 | Everlight DSE-0002657 Rev. 6 p.8: pads 0.55 x 0.40 and 0.70 x 0.50 | same; cathodes B, R, G on the marked side | match. Rev. 2 (2010) shows other pads and pin numbers, same physical polarity |
+135	| L1 | Coilcraft 806-4: 0.98 x 3.4, centres 2.37, height 2.1 max | same | match; mark see C2 |
+136	| L2 | Sunlord SWPA (2022): gap 1.9, pad 1.1 x 3.7, height 3.0 max | same | match |
+137	| F1 | Bourns p.2 | different | see C1 |
+138	| J1 | HRO drawing: pegs, slots, 5.79 mm peg to board edge | edge at 33.99 of 34.00; pin order right | match |
+139	| J5 | Kinghelm drawing: 0.25 x 1.30 pads, 13.90 / 17.10 spans; film 0.30 ±0.03 | same; panel tail 0.30 ±0.03; pin 1 to pin 1 | match |
+140	| SW1, SW2 | Alps SKRTLBE010 drawing (LCSC copy) | lands match; copper-free area respected | match |
+141	| J6, LD2412 | V1.01 p.7-8: rows 26.20 mm apart, pitch 2.54, offsets 1.69 / 2.96; TX RX GND 3V3 and OUT GND 5V | same positions and nets, chip side up | match |
+142	| J6, LD2410S | V1.2 fig. 3-1 and 7-1: first hole 1.62 mm from the top; OT2, RX, OT1, GND, 3V3 downwards | same | match |
+143	| MLCC | Samsung catalogue 2512 p.44: avoid bending when cutting; no distance given | nearest capacitor to a tab window 4.2 mm | match; no numeric limit from the maker |
+#### final-bom-c5.md:317-378
+317	## 4. Datasheet findings: matches, gaps and rejected options
+319	**Matches:**
+321	- **GoodDisplay p. 29 reference (requirements in its parts table):**
+323	  | Part | Reference requires | Board |
+324	  |---|---|---|
+325	  | Capacitors | X5R/X7R ≥25 V, 0603/0805 | C17–C24, C27, C28 1 µF/50 V X5R 0603; C26 4.7 µF/50 V (ref. C3 4.7 µF/25 V); C25 4.7 µF/25 V (ref. C4) |
+326	  | R1 | 1 MΩ | R18 1 MΩ 1 % 0603 |
+327	  | R2 | 2.2 Ω, 1 %, ≥0.05 W | R19 2.2 Ω 1 % 0805, 0.5 W |
+328	  | D1–D3 | ≥30 V, ≥0.5 A, VF ≤430 mV | MBR0530 |
+329	  | Q1 | Si1308EDL | SI1308EDL-T1-GE3 |
+330	  | L1 | 47 µH, Io 500 mA | SWPA4030S470MT: 47 µH, 0.72 A rated, Isat 0.95 A |
+332	- **SGP41 v1.0:** the Fig. 6 supply filter matches: 4.7 Ω (R14) with 1 µF on VDD, 1 µF on VDDH, both from one supply
+333	  (+3V3_SENS), as p. 7 requires. MSL 1 (§2.6, p. 8).
+334	  Operating −10…50 °C recommended, −20…55 °C absolute (pp. 6–7). VDD and VDDH maximum 3.6 V against 3.3 V supplies.
+335	  §5.3 (p. 19) recommends a 125–150 µm stencil. The board uses 0.10 mm with U7 apertures of 0.605 × 0.455 mm on
+336	  0.55 × 0.40 mm pads (`hardware/pads.txt`), which gives the same paste volume as 0.125 mm on the pad. That meets the
+337	  recommendation in substance, so I did not count it as a finding. The EP is soldered (1.197 × 1.647 mm aperture on
+338	  1.25 × 1.70 mm), as p. 7 recommends for mechanical stability.
+339	- **SCD41:** v1.7 MSL 1. Single shot (firmware `scd41.cpp` line 164) is supported by SCD41 but not SCD40 (§3.11), so SCD40
+340	  is rejected as an alternative. Peak supply 175/205 mA fits SGM2210's 300 mA.
+341	- **SHT45-AD1B-R2:** address 0x44, 2,500-piece reel (SHT4x v7.3 Table 12, p. 22). MSL 1 (p. 15). No centre pad (p. 16).
+342	- **BMP581:** BST-BMP581-DS004-13. MSL 1, 260 °C, up to 3 reflows (p. 71).
+343	- **ICS-43434:** DS-000069 Rev 1.2. 260 °C (p. 9). Handling rules p. 18 (see C2). Sound hole at least 0.5 mm (p. 17); the
+344	  board has a 0.5 mm NPTH (`ORDER.md` line 40).
+345	- **VEML6031X00:** Vishay doc 80007 Rev 1.4. MSL 2a, 260 °C, −40…110 °C (pp. 1, 14). `ORDER.md` item 5 matches.
+346	- **ESP32-C6-WROOM-1-N8:** 8 MB flash is needed. `partitions.csv` places ota_1 at 0x400000 + 0x3E0000 and coredump at
+347	  0x7E0000 + 0x20000, and `sdkconfig.defaults` line 7 sets 8 MB. N4 is rejected; N16 (C5445014) has 0 stock. MSL 3,
+348	  168 h floor life; JLCPCB's record agrees.
+349	- **TI parts:** TPS259474LRPWR is Active, Level-2-260C-1 YEAR, latch-off "L" variant. TPS259474A is auto-retry and rejected
+350	  as an alternative. TPS25200DRVR, TPD2E2U06QDCKRQ1, TPS62932DRLR and TLV803EA30DBZR (3.08 V, Level-1) are Active in the TI
+351	  addenda.
+352	- **SGM2210-3.3:** pinout 1 IN, 2 GND, 3 EN, 4 NC, 5 OUT matches the nets. VIN 2.5–20 V; output ±1 %; COUT 1–22 µF
+353	  effective. +3V3_SENS carries about 11 µF nominal, which is within range. θJA 170 °C/W.
+354	- **Alps SKRTLBE010:** circuit diagram has terminals 1 and 3 common and 2 switched. Board: both pads "1" on GND and pad 2 on
+355	  /RESET. Land matches the recommended pattern: outer signal pads at ±1.225 mm, centre 0.6 mm, shell pads 1.3 × 0.9 mm at
+356	  ±1.85 mm, 1.95 mm row pitch. The "prohibited area of copper tracks" is covered by a footprint keepout on F.Cu and B.Cu, and
+357	  no track, via or fill lies in it (`scratch/scripts/swzone.py`).
+358	- **HRO TYPE-C-31-M-12:** 5 A, 20 V; −30…+80 °C; reflow 260 °C for 10 s. Recommended land matches the supplier record.
+359	- **Kinghelm FPC:** 50 V, 0.5 A, 0.3 mm FPC, −40…85 °C. Drawing note forbids closing the lock without an FPC, which supports
+360	  "leave J5 lock as delivered". The 20 mating cycles are ample for an owner-fitted panel.
+361	- **Everlight LED:** pin map (cathodes B, R, G on 1–3, anodes on 4–6) matches the nets and JLCPCB's symbol. LCSC's suggested
+362	  19-337C/RSBHGHC parts use a different colour order and are rejected.
+363	- **Coilcraft XAL4020-222:** 5.5 A, Isat 5.6 A, 35 mΩ. Buck ripple about 0.42 A at 1.2 MHz, well inside.
+364	- **Vishay CRCW…HP:** 0.5 W in 0805, pulse-proof. R45/R46 (VBUS snubber) and R19 are within rating.
+365	- **TDK C2012X7R1H475KT0A0S:** TDK MLCC catalog (May 2025), p. 2, explains that delivery codes differ from catalog codes in
+366	  the last 5 characters. The matching catalog part is C2012X7R1H475K125AC: 4.7 µF, 50 V, X7R, ±10 %, 0805, 1.25 mm.
+368	**Gaps:**
+370	- Everlight 19-337/R6GHBHC-A01/2T datasheet: the official URL returns 404, so MSL and reflow are unverified. JLCPCB's record
+371	  is blank.
+372	- Sunlord SWPA4030S470MT: no maker datasheet was retrievable (LCSC returned HTML). Values come from the JLCPCB record only.
+373	- Kinghelm FPC: no reflow limit is stated in the LCSC copy of its drawing.
+374	- No maker sheets were opened for the Samsung, UNI-ROYAL, Yageo and FH passives.
+376	**Rejected options:** SCD40 (no single shot); ESP32-C6-WROOM-1-N4 (flash too small); TPS259474A (auto-retry);
+377	19-337C LEDs (pinout); TLV803EA29 (2.93 V threshold, below the ESP32-C6's 3.0 V minimum).
+#### final-circuit-c5.md:67-95
+67	### 1.2 Power path, start-up and margins (sources in §3)
+68	| Quantity | Value | Basis |
+69	|---|---|---|
+70	| VBUS UVLO rising / falling | 4.28/4.34/4.42 V; 3.89/3.94/4.03 V | k = 150/542; TPS25947 EC 1.183/1.20/1.223 V, 1.076/1.09/1.116 V |
+71	| OVLO rising / falling | 6.27/6.36/6.48 V; 5.70/5.78/5.91 V | k = 10/53 |
+72	| PG on +5V rising / falling | 4.27/4.33/4.41 V; 3.88/3.93/4.03 V (falling min 3.88 V > buck VIN min 3.8 V) | k = 10/36.1 |
+73	| Circuit-breaker threshold | 1.80/2.03/2.20 A (EC at 1.65 kΩ); fast trip 2 × I_LIM; fixed 22.2 A | TPS25947 EC p9–10, Eq. 5 |
+74	| ITIMER blanking | 0.51/0.84/1.45 ms | 1 nF × 1.286–1.741 V / 2.5–1.2 µA |
+75	| +5V ramp | 0.2 V/ms, 25 ms to 5 V; inrush into ≈40 µF ≈ 8 mA | Eq. 4 with 10 nF |
+76	| BUCK_EN with PG released | 2.06 V at 5 V; 1.79 V at the PG threshold (EN on ≤ 1.28 V) | divider + TPS62932 EN |
+77	| +3V3 | 3.353 V nominal, 3.30–3.40 V (FB 788–812 mV); soft start 1.45 ms | 0.8 × (1 + 383/120) |
+78	| U16 reset | V_IT− 3.08 V ±2 % (3.02–3.14 V), V_IT+ ≤ 3.19 V, release after 130–270 ms; EN asserted level 0.23 V < 0.25 × VDD | TLV803E Table 12-1, §7.5, §7.6 |
+79	| Supervisor margin | ≥ 110 mV worst case (3.30 − 3.19 V), 273 mV typical | – |
+80	| RADAR_5V limit (U13) | 241/293/350 mA | TPS25200 Eq. 1, 330 kΩ |
+81	| RADAR_3V3 limit (U14) | 331/390/454 mA | Eq. 1, 248.1 kΩ |
+82	| CC_SENSE node | 0.5124 × V_CC (0.5074–0.5174 with 1 % parts; down to 0.497 when an e-marked cable puts Ra on CC2); Rd seen 4.93–5.03 kΩ | 105.1/205.1; Type-C Table 4-28 |
+83	| CC node per advertisement | Default 146–287 mV, 1.5 A 392–552 mV, 3 A 711–985 mV, against firmware windows 108–328 / 338–621 / 630–1078 mV: static margin ≥ 38 mV, ≥ 26 mV after the ±12 mV ADC error | scratch/calc/cc_windows.py (Type-C Table 4-27, §4.11.3.1.1, vOffset 0.25 V) |
+84	| VBUS input capacitance | ≈4.7 µF nominal, below the 10 µF attach limit | 2 × (4.7 µF series pair) |
+86	**Start-up sequence:**
+87	1. VBUS rises past UVLO, and U15 ramps +5V at 0.2 V/ms.
+88	2. PG asserts, and BUCK_EN goes high.
+89	3. +3V3 soft-starts in 1.45 ms.
+90	4. U16 holds EN low for 130–270 ms, then the ESP32 boots.
+91	5. The firmware reads BOARD_ID twice, parks the pins and starts the CC watch every 10 ms.
+92	6. After 200 ms it picks a power mode once (main/main.cpp:549–557).
+94	At reset, U3, U13 and U14 are held off by pull-downs. Straps: GPIO9 has an R7 10 kΩ pull-up (SPI boot) and SW2 pulls it low for download. GPIO8 has an R8 10 kΩ pull-up, so the invalid 0/0 combination cannot occur.
+#### final-circuit-c5.md:364-428
+364	## 3. Datasheet findings (matches, gaps, rejected options)
+366	| Part | Value / bound and condition | Source | Board | Result |
+367	|---|---|---|---|---|
+368	| U15 TPS259474LRPWR | Variant: circuit breaker, latch-off, PG/PGTH, adjustable OVLO | SLVSFC9C (Oct 2020, rev. May 2026), device table p4 | – | Match |
+369	| U15 | EN/UVLO and ILM "do not leave floating" | Pin functions p5–6 | Divider; R42 | Match |
+370	| U15 | Abs max: IN max(−15 V, VOUT − 21 V)…28 V; EN/UVLO, OVLO, PGTH, PG −0.3…6.5 V; SRIN(R) ≤ 100 V/µs; SRIN(F) ≤ 10 V/µs | §6.1 p7 | EN ≤ 6.5 V up to VBUS 23.5 V; OVLO ≤ 5.3 V at 28 V; rising ≈5 V/µs; falling at unplug ≈0.04 V/µs | Match in intended use. SRIN(F) during a hard +5V short (the input capacitors feed the fault for < 1 µs before the fast trip) was not assessed, because TI states no condition |
+371	| U15 | Note 2 to §6.1: a pull-up from VIN ≥ 350 kΩ "under conditions where IN can be exposed to reverse polarity"; §8.3 p60: < 10 µA through such pins | p7, p60 | EN/UVLO top 392 kΩ (≈7 µA at −5 V); OVLO top R36 43 kΩ (≈42 µA at −5 V) | Not counted: a USB-C sink with compliant cables cannot see reverse polarity, so this is misuse only. Option if wanted: R36 430 kΩ / R37 100 kΩ, which keeps the thresholds and a 9.4 µA string current |
+372	| U15 | R_ILM 549–6650 Ω; I_LIM 1.800/2.028/2.200 A at 1.65 kΩ, 0.850/1.007/1.150 A at 3.32 kΩ; G_IMON 165/182/200 µA/A; I_FLT 0.1 A with ILM open | §6.3 p8, EC p9–10 | 1.65 kΩ | Match; basis of F1 |
+373	| U15 | ITIMER 1.2/1.8/2.5 µA, ΔV 1.286/1.51/1.741 V | EC p10 | 1 nF/50 V → 0.51–1.45 ms | Match |
+374	| U15 | dVdt: C(pF) = 2000/SR; for C > 10 nF add 100 Ω | §7.3.5.1 Eq. 4 and Note | 10 nF/50 V + R43 100 Ω | Match |
+375	| U15 | Breaker opens after ITIMER above I_LIM (below 2 × I_LIM). ILM open: limit nearly zero. ILM shorted: detected as a fault | §7.3.5.2 p30, Notes 1–2 | Assembly defects on R42 are safe | Match; basis of F4 |
+376	| U15 | Fast trip at ISC = 2 × I_LIM and at IFT; restart in current limit after 30 µs; a persistent fault ends in TSD (latched for L) | §7.3.5.4 p34 | – | Used for the IO2-high levels (F1, F4) |
+377	| U15 | "TI recommends to keep parasitic capacitance on ILM pin below 50pF"; ILM may feed an MCU ADC | §7.3.6 p34, §8.1 p42–43 | ILM node 4.65 mm on F.Cu, R42 3.4 mm from pin 9 (≈1–2 pF); C49 100 nF sits behind R22 4.7 kΩ at the IO2 end (BOARD_ID 55.9 mm) | Match. Rejected as a defect: no capacitance on the ILM node itself. At high frequency R_ILM is 1.22 kΩ (τ 0.64 ms), so a trip just above I_LIM is delayed from 0.84 to ≈2 ms, which is harmless |
+378	| U15 | Divider string current "must" be ≥ 20 × pin leakage (0.1 µA EN/UVLO and OVLO, 1 µA PGTH) | §8.2.2 p44–45, EC | UVLO 8 µA at threshold; OVLO ≥ 80 µA; PGTH 120 µA | Match |
+379	| U15 | "The power supply must be rated higher than the set current limit" | §8.3 p60 | 1.5 A sources supported against 1.80–2.20 A | **F1 (A).** 2 A charger borderline, like TI's own §8.2 example; computer port accepted as an exception |
+380	| U15 | Input bypass ≥ 0.1 µF ceramic closest to IN and GND | §8.3 p60, §8.4.1 p62 | C42+C46 (2.35 µF); C42 pad ≈2.9 mm from IN pin 5 | Match |
+381	| U15 | Transients: Schottky OUT–GND; low-ESR ≥ 1 µF at OUT very close; C_IN rated ≥ 2 × VIN; TVS where transients exceed abs max; OUT–IN TVS for USB-C ports on OUT | §8.3.1 p60–61 | D5 MBR0530; C44 4.7 µF/50 V 2.65 mm from OUT; 50 V parts; OUT feeds internal +5V only | Match; OUT–IN TVS not applicable |
+382	| U15 | "Power-path connections must be as short as possible and must be sized to carry at least twice the full-load current"; R_ILM/C_ITIMER/C_dVdt traces "must be as short as possible" with no coupling to switching signals | §8.4.1 p62–63 | Power path 0.4–0.7 mm (0.3 mm only along the QFN pins), 1 oz: 0.4 mm carries 1.4 A (2 × 0.70 A) at ≈13 °C rise. IN_LIM 4.65 mm, IN_TIMER 1.24 mm, IN_SLEW 1.26 mm. Nearest switching net EPD_SW 5.7 mm, BUCK_SW > 6 mm | Match. A 2.2 A partial fault heats the 0.4 mm segments by ≈37 °C (≈11 °C after F1) |
+383	| U15 | True reverse-current blocking | p1 features | TP2 backfeed stays on board | Match |
+384	| U2 TPS62932 | PFM variant; pins RT/EN/VIN/GND/SW/BST/SS/FB; TPS62933F (FCCM) has the same pinout | SLUSEA4D (Aug 2022) Fig. 7-1, Table 7-1 p3–4 | Netlist and LCSC symbol | Match |
+385	| U2 | EN 1.21/1.28 V rising; VIN 3.8–30 V; UVLO 3.4–3.8 V rising, 3.1–3.5 V falling; FB 788–812 mV; I_HS limit 2.8–4.0 A | EC p6–8 | BUCK_EN 2.06 V; PG falling minimum 3.88 V | Match |
+386	| U2 | SS: "A minimum 6.8-nF ceramic capacitor must be connected" | Table 7-1 p4, §10.2.2.4 p29 | C39 10 nF | Match |
+387	| U2 | BST: "A 0.1-µF ceramic capacitor must be connected", X5R or better, ≥ 16 V | §10.2.2.5 p29 | C38 100 nF X7R 16 V | Match |
+388	| U2 | 3.3 V at 1.2 MHz: L 2.2 µH, C_OUT typ 30 µF (min 10 µF) | Table 10-2 p32 | 2.2 µH; ≈29 µF effective | Match |
+389	| U2 | C_IN 10 µF typical + 0.1 µF; "Use a 100-nF capacitor connected directly to the VIN and GND pins"; "Do not allow the output voltage to exceed the input voltage" | p32, §10.3 p38, p40 | C1 22 µF; C37 100 nF 1.2 mm from VIN/GND | Match |
+390	| U2 | VIN "must not be allowed to fall below the output voltage by more than 0.3 V"; Schottky as remedy | §11 p39 | D6 PMEG3020EP, +3V3 → +5V | Remedy implemented; D6 VF not verified (Nexperia datasheet refused). Gap |
+391	| U2 | R_FBB 10 kΩ recommended | §9.3.4 p19 | R4 120 Ω | F6 (C) |
+392	| L1 XAL4020-222MEC | Isat ≈5.6 A, Irms 4 A, DCR ≈35 mΩ | Search snippet only; Coilcraft PDF refused (403/404) | Above the 4.0 A maximum high-side limit | Plausible match; primary-source gap |
+393	| U3 SGM2210-3.3 | Pins IN/GND/EN/NC/OUT; C_IN 2.2 µF recommended; C_OUT effective 1.5–22 µF; EN < 0.4 V off / > 1.3 V on; RDIS 95 Ω typ; dropout 80/95 mV at 100 mA; ±1.5 %; reverse-current protection; 300 mA | SGM2210 Rev. B.2 (Oct 2025) p2, p3, p5 | C3 10 µF/25 V ≈1.6 mm from IN; ≈10 µF effective on +3V3_SENS; load ≤ 215 mA peak | Match |
+394	| U13/U14 TPS25200 | Pins OUT/ILIM/FAULT/EN/GND/IN; EN on ≤ 1.9 V, off ≥ 0.6 V, "cannot be left floating"; R_ILIM 33–1100 kΩ; Eq. 1 | SLVSCJ0F (Jul 2025) p3–4, p14–15 | 241/293/350 mA; 331/390/454 mA; EN pull-downs | Match |
+395	| U16 TLV803EA30DBZR | Open drain; delay A 130/200/270 ms; code 30 = 3.08 V ±2 %; hysteresis 0.9–1.5 %; DBZ pinout 1 GND, 2 RESET, 3 VDD | SLVSES2J (May 2021) Fig. 6-1 p4, §7.5 p8, §7.6 p9, Table 12-1 p26 | Pins as drawn | Match; margin ≥ 110 mV |
+396	| U1 TPD2E2U06 | Pins IO1/IO2/GND | SLLSEJ9E (Oct 2022) Table 5-1 p3 | D−/D+/GND | Match |
+397	| U4 ESP32-C6-WROOM-1 | 29-pin map (IO2 = pin 27, etc.); "Do not leave the EN pin floating" | WROOM-1 datasheet v1.4, Table 3-1 p11 | Netlist | Match |
+398	| U4 | Straps GPIO8/9/15/MTMS/MTDI; GPIO15 matters only with EFUSE_JTAG_SEL_ENABLE | ESP32-C6 datasheet v1.6 §3, Tables 3-1, 3-3, 3-7 (p33–36) | GPIO9 pull-up + BOOT; GPIO8 pull-up; GPIO15 = EPD_SCK floats at reset | Match with default eFuses. Do not burn JTAG_SEL_ENABLE |
+399	| U4 | Reset-time pulls: GPIO18–23 WPU; GPIO2/3/10/11 IE only | Table 2-1 p16–17 | LED off, rails off, radar backfeed ≈60 µA | Match |
+400	| U4 | t_STBL / t_RST ≥ 50 µs; V_IL ≤ 0.25 VDD; R_PU/R_PD 45 kΩ typical only | Table 2-15 p31, Table 5-4 p65 | Supervisor 130–270 ms; EN 0.23 V | Match. Departure: the module's RC example (10 kΩ / 1 µF, p40) is replaced by a supervisor plus 10 nF, which meets the intent better. Gap: no R_PU/R_PD limits |
+401	| U4 | ADC ATTEN1 0–1300 mV, ±12 mV; characterised "with an external 100 nF capacitor", DC input, 25 °C, Wi-Fi off | §5.5 p65, Table 5-6 p66 | C32 100 nF; windows ≤ 1078 mV | Match. Rejected: my earlier concern of clipping near 1.05 V |
+402	| U4 | Peak 354 mA TX; RX 78 mA; modem-sleep 14–38 mA | Tables 5-7, 5-8, 5-10 (p66–67) | Budget §1.4 | Used |
+403	| U4 | Antenna area guidance (soft) | WROOM v1.4 p44–45 | Rule areas: U4 (x 0.3–6.3, y 8–26, both layers) and board (x 0–6.9) | Present; RF performance outside my area |
+404	| J5 / GDEY0213B74 | 24-pin map (1, 4 NC "keep open"; BS1 low = 4-wire SPI; VDDIO to VCI) | Good Display spec 2021/03/17 p8 | Netlist J5 | Match |
+405	| GDEY0213B74 | VCI abs max 4.0 V; operating 2.2–3.7 V; 3.5 mA typ | p9–10 | 3.30–3.40 V | Match |
+406	| GDEY0213B74 | Full refresh after 5 consecutive partial refreshes (recommended) | p10 | refresh_policy.h:22 kMaxPartials = 5, hourly full | Match |
+407	| GDEY0213B74 | Reference circuit and "Requirements for spare part": caps 0603/0805 X5R/X7R ≥ 25 V; R 1 %, ≥ 0.05 W; MBR0530 ≥ 30 V, ≥ 500 mA, VF ≤ 430 mV; Si1308EDL ≥ 30 V, Vgs(th) ≤ 1.5 V, Rds(on) ≤ 400 mΩ; L 47 µH, Io 500 mA | p29 | C17–C24/C27/C28 1 µF/50 V, C25 4.7 µF/25 V, C26 4.7 µF/50 V; R18 1 MΩ 0603, R19 2.2 Ω 0805; Si1308EDL 0.185 Ω at 2.5 V (S14-1997 Rev. C); MBR0530 0.43 V (MBR0530T1/D Rev. 9) | Match |
+408	| F1 MF-FSMF010X-2 | I_hold 0.10 A (0.08 A at 40 °C), I_trip 0.30 A, R 0.90–6.00 Ω, ≤ 1.0 s at 0.5 A, 15 V | Bourns MF-FSMF datasheet | Added to the reference circuit. Normal ≈3.5 mA (≤ 20 mA charging, drop ≤ 0.12 V); a Q1 or EPD_SW short (≈1 A into R19) trips within ≈1 s | Net benefit; kept. Rule area "No copper under the fuse" present |
+409	| L2 SWPA4030S470MT | 47 µH, ≥ 500 mA required by Good Display | Only a distributor listing (720 mA, Isat 950 mA, 579 mΩ) | – | Primary-source gap |
+410	| U6 SCD41 | VDD 2.4–5.5 V; peak 175/205 mA at 3.3 V; ≤ 30 mV supply variation; LDO "which can handle the peak … must be chosen"; VDDH "must be connected to VDD close to the sensor"; VOL 0.66 V at 3 mA | SCD4x v1.7 (Apr 2025) Table 4 p4, §2.3 p5 | Separate 300 mA LDO; local VDD–VDDH trace; 20 pads + EP | Match |
+411	| U7 SGP41 | VDD/VDDH 1.7–3.6 V (abs max 3.6 V); VDD RC decoupling "must"; 1 µF on VDDH; conditioning "10 s must not be exceeded" | SGP41 v1.0 (Dec 2021) Table 2, §2.4, §2.5, §3.1 | R14 4.7 Ω / C11 1 µF; 9.5 s ISR cutoff; timer stopped at the first raw sample (sensor_task.cpp:522–587, 638) | Match |
+412	| U5 SHT45 | "There shall be no copper under the sensor other than at the pin pads" | SHT4x v7.3 (Jun 2026) §5.3 p16, §5.4 p17 | Rule area; F.Cu and B.Cu clear | Match (binding rule met) |
+413	| U8 BMP581 | "All VSS to GND"; INT to GND only while int_en stays disabled; SDO not floating (0x47 with SDO = 1); interface pins not high with VDDIO off | BST-BMP581-DS004-13 p15, Table 28 p46, §6.2 p46 | int_en never written; SDO/CSB to VDDIO; pull-ups on the switched rail; rule area "No tracks under the pressure sensor" | Match. Rejected: INT-to-GND conflict |
+414	| U12 VEML6031X00 | Pins GND/SDA/INT/GND/SCL/VDD; address 0x29 for X00; INT open drain | Vishay doc. 80007 Rev. 1.4 (18-Dec-2025) | INT not connected; devices.h:18 0x29; rule area under the centre strip | Match |
+415	| U11 ICS-43434 | Pins WS/LR/GND/SCK/VDD/SD (LCSC symbol) | TDK datasheet refused (HTTP 503) | Netlist | Pins match the supplier symbol only; datasheet gap |
+416	| D1 19-337/R6GHBHC-A01/2T | 1 −B, 2 −R, 3 −G, 4 +B, 5 +R, 6 +G | LCSC/EasyEDA symbol C264519 | Netlist | Match (Everlight datasheet not fetched) |
+417	| SW1/SW2 SKRTLBE010 | Terminals ①/③ common, ② switched; "Prohibited area of copper tracks" 2.0 × 1.2 mm; ratings 12 V DC / 50 mA max, 1 V / 10 µA min | Alps SKRT catalog (Update 2510) Drawing No. 2; spec KRT-701 (2017-07) | Rule areas "No tracks under the button" at y 0.4–1.6 (x 35.0–37.0 and 27.0–29.0), no copper inside (scratch/scripts/copper_exact.py); SW1 discharges C48 through R53 750 Ω: 4.4 mA peak | Match. The earlier ambiguity about the keep-out is resolved by measuring the drawing |
+418	| J6 HLK-LD2412 | Pins OUT/GND/+5V and TX/RX/GND/3V3, 2.54 mm pitch, rows 26.2 mm apart; supply capacity "must be greater than 200mA"; average 90 mA, peaks to 192 mA | LD2412 manual V1.01 (2024-04-18) p7–9, Table 2, Fig. 9 p15 | Pads 1–7, rows 26.2 mm; U13 ≥ 241 mA | Match. Gap: no stated upper supply limit (OVLO lets 6.27–6.48 V through) |
+419	| J6 HLK-LD2410S | 3V3 (3.0–3.6 V), GND, OT1 = TX, RX, OT2; ripple without spectral peaks below 100 kHz | LD2410S manual V1.04 (2024-08-23) Table 3-2 p6, §7 p16 | Pads 8–12 in this order; 3.30–3.40 V | Pins and voltage match; ripple condition unverified (no oscilloscope) |
+420	| J1 TYPE-C-31-M-12 | CC1 A5, CC2 B5, D± A6/B6/A7/B7, VBUS A4B9/B4A9 | LCSC symbol C165948 | Netlist | Match |
+421	| USB Type-C: Rp/Ip and Rd | Rp 56 kΩ/22 kΩ/10 kΩ to 4.75–5.5 V, 36/12/4.7 kΩ to 3.3 V, or 80/180/330 µA; sink Rd 5.1 kΩ ±10 % to detect advertisement, as the total equivalent resistance | Type-C R2.5 Tables 4-27, 4-28 p245 | Rd seen 4.93–5.03 kΩ | Match |
+422	| USB Type-C: vRd | Rd ±10 % example: vRd-USB 0.277–0.612 V, vRd-1.5 0.746–1.164 V, vRd-3.0 1.369–2.042 V. For this board (Rd 1 %, vOffset 0.25 V, §4.11.3.1.1): 0.295–0.555 / 0.791–1.066 / 1.437–1.903 V | Table 4-36 p254, equations p252 | Node 146–287 / 392–552 / 711–985 mV against windows 108–328 / 338–621 / 630–1078 mV | Match, static margin ≥ 38 mV. Rejected: my earlier 0–23 mV margin figure, which used ±10 % Rd |
+423	| USB Type-C: e-marked cables | Ra 0.8–1.2 kΩ (lower without VCONN) in the plug at the sink's unused CC pin | Table 4-29 p246, Figs. 4-42/4-43 p240 | Node factor 0.497 instead of 0.512 | Included above |
+424	| USB Type-C: sink power sub-states | "shall not transition until the new vRd has been stable for at least tRpValueChange" (10–20 ms); tSinkAdj ≤ 60 ms | §4.5.2.3.2.2/§4.5.2.3.3.2 p202; Tables 4-34 p250, 4-32 p247 | Firmware sheds on one poll | **F2 (A)** |
+425	| USB PD | Source_Capabilities repeated every 100–200 ms until GoodCRC; nCapsCount 50; after it, repeats every 0.1–5 s (R3.3); nRetryCount 2 (R2.0: 3); tReceive 0.9–1.1 ms; vSwing 1.05–1.2 V | PD R3.3 V1.0 §7.31.3.1 p238, §7.32.4 p253, p249–250, p115; PD R2.0 V1.3 p200–201 | No PD controller; CC only filtered by 51 kΩ/100 nF | Basis of F2 |
+427	---

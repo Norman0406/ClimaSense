@@ -1,0 +1,25 @@
+@audit
+C060|yes|confirmed|As Espressif's reference; 151 mV to the supervisor's limit before a droop that nobody has measured (F405)|none
+C061|yes|confirmed|Normal start and download mode right in every state|two tables of the data sheet
+C062|yes|confirmed|Nothing switches on by itself; at most 75 uA into parts without supply|none
+C063|yes|confirmed|Pin by pin equal|netlist, pads, parity
+C064|yes|confirmed|Low both times, revision 2.0; an open R22 is not seen (F404)|none
+C065|yes|confirmed|Over the air: lowest version and signature; over USB no barrier (F463)|none
+C066|yes|confirmed|No board and no copper below the antenna; arms and screws 1 to 3 mm beside it (F418)|Gerbers
+C067|no|confirmed|8 MB, partitions end at its limit|none
+C419|yes|confirmed with a gap|6.0 mm overhang, centre of gravity over the board, nothing presses on it in the case; strength of the joints not published|none
+C420|yes|confirmed with a gap|Espressif advises the cut-out; JLCPCB's general 2.5 mm from part to edge is not met there and at J1, its answer comes with the production files (F464)|none
+C421|yes|confirmed|1.9 mm of board around the holes, about 160 N static|none
+C422|no|confirmed|Inside JLCPCB's limits; two slots and the sensor cut are drawn with sharp corners, the mill rounds them (F465)|KiCad's rule check
+C423|yes|unproven|3 to 10 dB estimated loss from wall, panel and screws; only a comparison on the first unit shows it (F418)|none: needs the part
+C431|yes|confirmed|No eFuse is written; 3.29 to 3.41 V against 3.3 V allowed while writing (F462)|none
+@findings
+| F462 | B | The 3.3 V rail (3.29 to 3.41 V) is above Espressif's 3.3 V limit for writing the processor's eFuses: secure boot, flash encryption and hardware protection against old firmware must not be switched on with this board | claims-05 B2 | claim C431, condition of the decision on the 3.35 V rail | Lead: nothing writes eFuses; a rule for firmware and tools |  |
+| F463 | B, firmware | Over USB any older firmware can be installed; images below 0.20.0 drive other pins | claims-05 B4 | claim C065, accepted with the rule never to do it | Lead: known |  |
+| F464 | C | U4 hangs over the notch, JLCPCB's general rule asks for 2.5 mm from a part to the edge | claims-05 C1 | F-list of the notch, order notes item 5 | Lead: item 5 of the notes says it is intended; JLCPCB's answer comes with the production files, before payment is final |  |
+| F465 | C | Slots and the cut around U5 are drawn with sharp corners, the mill makes them round | claims-05 C3 | F112 of 23 December | Lead: fins of the case stay 0.6 mm clear |  |
+@sources
+F403|claims-05 B1
+F418|claims-05 B3
+F415|claims-05 C2
+F404|claims-05 C4

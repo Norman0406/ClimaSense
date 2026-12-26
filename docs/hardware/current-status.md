@@ -1,51 +1,144 @@
 # ClimaSense hardware status
 
-**Rev 2.0 · New candidate, not frozen · Not ordered**
+**Rev 2.0 · Checked and ready to prepare the order · Not ordered**
+
+**26 December, night - Pre-order check finished: ready to prepare the order.** For five PCBs, two assembled, as supervised prototypes.
+[Report](rev-2.0-preorder-check-2026-12-25b.md) · [evidence](rev-2.0-preorder-evidence-2026-12-25b.md) · [order steps](ordering.md#revision-20) · [table for the order](rev-2.0-preorder-check-2026-12-25b.md#for-norman-at-the-order)
+
+- **Frozen set:** commit `6eee0c509c468ae471bff742d7fd545022b02847`, files in `preorder/2026-12-25b/order/` of this repository. `remarks.txt` holds both remarks and the message for the chat; no PDF:
+
+  | File | SHA-256 |
+  |---|---|
+  | `climasense-2.0-gerbers.zip` | `bf54aaa613d2bc933b8654402b09ebb10a8636337318f41bf71bab01dbf701a5` |
+  | `climasense-2.0-bom.csv` | `9f706202171c5bdefa7b278bb9358076c4c65e88a27e655deb5bc3d66108a4f7` |
+  | `climasense-2.0-cpl.csv` | `07e3fab212d174983737c3b9b31ca0617f9b61046955b1d3a48b8a5201401022` |
+  | `remarks.txt` | `5b3fe8ad91a3cb48a7c0855a6499527587eea27651918a63c9a3dd8ffb41290e` |
+
+- **Not included:** ordering, payment, power on any board, unattended use.
+- **On order day:** stock first. On 25 December 186 of the CO₂ sensor (U6) and 192 of the push buttons (SW1, SW2) were left. After ordering, send the message and approve nothing before JLCPCB's clear answer to every point.
+- **Before the first charger test:** the new firmware, which judges a charger by three readings in a row. It is written on the branch `firmware-2.0-prep`, not yet built or run.
+- **Before the first print of the case:** the [list in the case page](rev-2.0-case.md).
+- **Before unattended use:** the [list in the bring-up page](rev-2.0-bring-up.md#before-unattended-use). The heat test may well fail; then unattended use needs a new revision.
+
+**25 December, evening - Last corrections of the pre-order check.** Small changes on the board, the order without a PDF, and the pages for bring-up and cold checks brought in line.
+Decisions: [layout](../decisions.md#rev-20-small-layout-corrections-on-25-december-2026) · [reset resistor](../decisions.md#rev-20-larger-reset-resistor-r53-on-25-december-2026) ·
+[order remarks](../decisions.md#rev-20-order-remarks-without-a-pdf-on-25-december-2026) · [chargers](../decisions.md#rev-20-no-fixed-charger-on-25-december-2026) ·
+[picture](../images/rev-2.0/preorder-2026-12-25b/last-corrections.png)
+
+- **Changed on the board:** one resistor in the reset line (R53, 750 Ω instead of 330), the solder lands of one small capacitor (C50), four ground holes that now stand beside the two buttons, round
+  corners in the milled slots. 58 part types, 117 parts, 271 vias. No part moved. The project's own checks pass, also for a board routed from scratch.
+- **Changed for the order:** both remarks say everything in JLCPCB's own fields. No PDF.
+- **Open:** the case program has not run with the changed outline; the case's fins keep clear of the round corners by calculation.
+
+**25 December, before that - The test pad `USB` stands away from the USB socket.** Norman's decision during the running pre-order check: a probe that slips at the old
+place could short the charger's 5 V to a leg of the socket. [Decision](../decisions.md#rev-20-usb-test-pad-away-from-the-sockets-legs-on-25-december-2026) ·
+[picture](../images/rev-2.0/tp1-move.png)
+
+- **Changed:** the place of one test pad (TP1) on the back, its name and 0.4 mm of track. Parts, vias, parts list and placement file are as before.
+  The project's own checks pass, also for a board routed from scratch.
+- **Open:** the case program has not run with the new place. By calculation its nearest support post stays 5 mm clear.
+
+**25 December, earlier - Shorter ground path for the USB input capacitors.** Norman's decision during the running pre-order check: one more ground via
+beside C42 and C46, and one back track 0.8 mm higher. [Decision](../decisions.md#rev-20-ground-return-of-the-input-capacitors-on-25-december-2026) ·
+[picture](../images/rev-2.0/input-ground-return.png)
+
+- **Changed:** copper only, and the place of the name `USB` on the back. 272 vias instead of 271. Parts, pads, parts list and placement file are as before.
+  The project's own checks pass, also for a board routed from scratch.
+
+**25 December, earlier - The 3.3 V supply is now 3.35 V.** Norman's decision during the running pre-order check: two resistors (R3, R4) are
+383 and 120 Ω instead of 470 and 150 Ω, so that the reset chip (U16) stands further from the supply it watches.
+[Decision](../decisions.md#rev-20-main-33-v-rail-raised-to-335-v-on-25-december-2026) · [numbers](../research/rev-2.0-recovery.md#higher-33-v-rail--25-december-2026)
+
+- **Changed:** the two parts and their four solder lands (0.05 mm shorter). Every other part, all tracks and vias and the placement file are as before.
+  The project's own checks pass.
+- **Bring-up:** the back pad `3V3` (TP2) now reads 3.30 to 3.41 V.
+
+**25 December, earlier - Five more test pads and clearer names on the back.** Norman's decision: the bring-up is done with the board face
+down, without wires on the front. [Decision](../decisions.md#rev-20-test-pads-for-bring-up-from-the-back-on-25-december-2026) ·
+[picture](../images/rev-2.0/board-bottom.png) · [all pads](rev-2.0.md#test-pads)
+
+- **Changed:** 37 test pads instead of 32, six new names, one via and 2.2 mm of track. No part moved; the parts list and the placement file are as before.
+  The project's own checks pass.
+- **Open:** the case program has not run with the notch and the new pad table.
+
+**25 December, earlier - The board is cut away under the antenna.** Norman's decision: a notch of 6.3 × 20 mm at the end with the
+processor module, as Espressif recommends. [Decision](../decisions.md#rev-20-board-cut-away-under-the-antenna-on-25-december-2026) ·
+[picture](../images/rev-2.0/antenna-notch.png)
+
+- The pre-order check that ran on 25 December was stopped for this change.
+- **Changed:** the outline, and the board's name, now on the back of the sensor island. Every part, track, via, pour, the parts list and the
+  placement file are as before. The project's own checks pass, also for a board routed from scratch.
+- **Open for the first board:** the Wi-Fi signal in the case at its place, as before.
+
+**25 December, earlier still - The processor can read and cut the board's current.** Norman decided this for unattended use, after the
+pre-order check of 24 December had finished. [Decision](../decisions.md#rev-20-input-current-reading-and-cut-off-on-25-december-2026) ·
+[picture](../images/rev-2.0/input-sense.png) · [facts](rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026)
+
+- The independent review of this change found no fault.
+- **Changed:** the resistor R22 now stands at the input switch (U15), two capacitors are new (C49, C50), R42 and C43 moved, one new
+  track. 57 part types, 117 parts. The project's own checks pass.
+- **Open for the first board:** whether U15 stays off after such a cut-off ([test](rev-2.0-bring-up.md#input-current-and-cut-off)).
+  It can be tested by wire without new firmware. The firmware for reading and cut-off does not exist yet.
+
+**25 December - Pre-order check of the board before this change.** For commit `5cc073e` only: five PCBs, two assembled, as
+supervised prototypes. [Report](rev-2.0-preorder-check-2026-12-24.md) ·
+[evidence](rev-2.0-preorder-evidence-2026-12-24.md) ·
+[order steps](ordering.md#revision-20)
+
+- **Its frozen set is replaced: do not order from it.** Commit `5cc073ee5f694cf27195cc1f164b2fde08414c78`, files in
+  `preorder/2026-12-24/order/` of this repository, with both remarks as text files:
+
+  | File | SHA-256 |
+  |---|---|
+  | `climasense-2.0-gerbers.zip` | `d6970437f93cfc039c0336feb242804086c7da5ee3bd46e647f39e80914833bd` |
+  | `climasense-2.0-bom.csv` | `373ac6c1fd517dd4af8b2f76e47940c161dde623cd3d6e53d45b9b4ed0353d69` |
+  | `climasense-2.0-cpl.csv` | `492ce8cb245ba2e84cc25066220be1b61bf4aade456ce5811cfad6c35b179ba6` |
+  | `climasense-2.0-order-notes.pdf` | `77831aed872e366028506aeda9b1f6c737ac9e427ffc9f93b375bf26c81a51e4` |
+
+- **Not included:** ordering, payment, power on any board, unattended use.
+- **New since 23 December:** the board changes of 24 December are now checked. The two order remarks were far too
+  long for JLCPCB's form; they are short now, and a two-page PDF carried the instructions
+  ([decision](../decisions.md#rev-20-order-remarks-shortened-instructions-in-a-pdf-on-25-december-2026), dropped the same evening).
+- **Warm restart accepted:** on 25 December Norman [accepted](../decisions.md#rev-20-warm-restart-accepted-for-the-supervised-tests-on-25-december-2026) the small
+  risk of a warm restart for the supervised tests. No special socket. After an hour of its first closed run each unit's chip may be at most
+  15 °C above the room, and cold check P4b looks for a leaky D6. Unattended use stays a later question.
+- **Before the boards arrive:** the [corrections to the instructions](rev-2.0-preorder-check-2026-12-24.md#corrections-to-the-instructions)
+  are in the pages since the evening of 25 December.
+- **On order day:** the [table for the order](rev-2.0-preorder-check-2026-12-24.md#for-norman-at-the-order). Look at U6, SW1,
+  SW2 and U5 first: on 24 December advance orders of others claimed all of JLCPCB's stock.
+- **Before unattended use:** the [list in the bring-up page](rev-2.0-bring-up.md#before-unattended-use). The heat test may
+  well fail; then unattended use needs a new revision.
+- **Firmware next**, each its own task, in the [order the report gives](rev-2.0-preorder-check-2026-12-24.md#firmware-work): source
+  detection by three readings before the first charger test, weakest drive on the sensor bus before the first flash.
+- The case program could not run. The case was checked against the board by the reviewers instead.
+
+**24 December, evening - Optional improvements on the board.** Norman asked for everything simple, cheap or cosmetic from
+the check's list, board only. [Report](rev-2.0-review-fix-2026-12-24.md) ·
+[decisions](../decisions.md#rev-20-board-changes-after-the-pre-order-check-on-24-december-2026). D6 leaks less when warm, U1 has a new
+number, four input capacitors are of TDK's crack-resistant type as far as search results show, three small resistors, one capacitor
+and two test pads were added, and 15 parts moved. R54, a resistor against D6's leakage, was built and taken out again the same evening
+([decision](../decisions.md#rev-20-load-r54-built-and-taken-out-again-on-24-december-2026)). This is the board of the set of 24 December.
+
+**24 December, morning - Earlier frozen set, superseded: do not order from it.** Commit
+`366d497f97480d55f29e5cefa8420926b5e57ec7`, files in `preorder/2026-12-23/order/`, hashes in the
+[report of that check](rev-2.0-preorder-check-2026-12-23.md#technical-evidence)
+([evidence](rev-2.0-preorder-evidence-2026-12-23.md)). It names a U1 (C1855726) that JLCPCB can hardly supply and the diode with
+the larger leakage.
+
+Everything below is history. Its holds and open points were settled or carried
+over by this report.
 
 **23 December - Stencil openings at the USB socket.** J1's four shell legs now
 get solder from our own paste layer; the hand-soldering step is dropped
 ([decision](../decisions.md#rev-20-usb-socket-stencil-openings-on-23-december-2026),
 [results](rev-2.0-system.md#blind-land-recheck--23-december-2026)). Copper, holes,
-mask, silkscreen and placement are unchanged. **The frozen set below no longer
-matches the design: do not order from it.** Before the order: commit, then a
-`preorder-check delta`, which freezes the new files.
+mask, silkscreen and placement did not change. These are the files frozen on 23 December, since replaced.
 
-| Candidate in `hardware/rev-2.0/fab/` | SHA-256 |
-|---|---|
-| `climasense-2.0-gerbers.zip` (another hash on every run) | `3d76385446b8e71fc44fc69b669073b2be7679a2afd9380157ef2ebe842dad47` |
-| `climasense-2.0-bom.csv` (only J1's footprint name differs) | `e453c2535804b05ff09c7a13af9b53353badb6da366d30c793e242a7ef3ae78b` |
-| `climasense-2.0-cpl.csv` (unchanged) | `02ffc2b36b7e9c30f31d21c29b57b8c4bfcc143239330a883a79dff8bd1d82e5` |
-
-**22 December - Pre-order check finished.** Five PCBs, two assembled, as
-supervised prototypes. [Report](rev-2.0-preorder-check-2026-12-19.md) ·
-[evidence](rev-2.0-preorder-evidence-2026-12-19.md) ·
-[order steps](ordering.md#revision-20)
-
-- **Frozen set, superseded on 23 December:** commit `50e761d298354ce2cb11dad841ca9596e3de9cae`, files in
-  `D:/Projekte/Hardware/climasense-preorder-2026-12-19/order/` (not its subfolder
-  `superseded-c24-2u2`, the old set):
-
-  | File | SHA-256 |
-  |---|---|
-  | `climasense-2.0-gerbers.zip` | `a431068d4a4024fc9e21d42be4d6d3265abbc120c464b08eab04ef87bdad1ac2` |
-  | `climasense-2.0-bom.csv` | `79b2c149ef14ec6eecf254e3d9356213e0cff9bcba92ae5ef916596ff394715a` |
-  | `climasense-2.0-cpl.csv` | `02ffc2b36b7e9c30f31d21c29b57b8c4bfcc143239330a883a79dff8bd1d82e5` |
-
-- **Not included:** ordering, payment, power on any board, unattended use.
-- **No decision is pending before the order.** Norman decided on 22 December:
-  R14 stays at the reference value, units run
-  [supervised until tested](../decisions.md#rev-20-heat-from-supply-faults-on-22-december-2026),
-  C24 goes back to 1 µF.
-- **On order day:** stock of all 55 lines (U15 had 48 left on 22 December), J1's
-  stencil openings in the production file, X-ray, drying, production file, placement preview.
-- **Before unattended use:** the [list in the bring-up page](rev-2.0-bring-up.md#before-unattended-use).
-  The heat test may well fail; then unattended use needs a new revision.
-- **Firmware next**, each its own task: gas sensor cutoff, display supply check,
-  source detection by three readings. Without the last one many 3 A USB-C
-  chargers may not work.
-
-Everything below is history. Its holds and open points were settled or carried
-over by this report.
+**22 December - Earlier frozen set, superseded: do not order from it.** Commit
+`50e761d298354ce2cb11dad841ca9596e3de9cae`, files in
+`D:/Projekte/Hardware/climasense-preorder-2026-12-19/order/`, hashes in the
+[report of that check](rev-2.0-preorder-check-2026-12-19.md#technical-evidence)
+([evidence](rev-2.0-preorder-evidence-2026-12-19.md)).
 
 **19 December, later - Pre-order check stopped; fuse kept.** The full Balanced check on `8990b20` stopped twice without a verdict: the first lead on its provider's usage limit in phase 4, the resumed one on Norman's word ("Stop it now") after phase 7 and the closing reproduction, with the red team, both whole-board loss reviews and the report open. Its run folder `../climasense-preorder-2026-12-19` holds the locked reports and 164 consolidated findings; none of priority A was confirmed as a design fault. Two order-remark findings were fixed afterwards (`c3ebd99`, `c987f0c`), so a later check is a delta on a new candidate. Norman kept the 0.1 A fuse after a margin calculation, its review, a comparison of alternatives and a multimeter reading on his own display board ([register](rev-2.0-system.md#display-fuse--19-december)).
 

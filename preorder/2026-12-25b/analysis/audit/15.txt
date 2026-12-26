@@ -1,0 +1,21 @@
+@audit
+C165|yes|confirmed with a gap|All openings release well (lowest ratio 0.78) and fit the makers; U11 has 75 % by decision (F426); JLCPCB reshapes the openings of parts the order does not name (F508)|Gerbers against the board's pads
+C166|yes|confirmed with a gap|Smallest mask dam 0.15 mm, JLCPCB needs 0.10; how exactly the mask is laid is not published|Gerbers against the board
+C167|yes|confirmed with a gap|240 +- 5 C reaches exactly the sensors' 245 C (F411); ramps and times are not published|none, needs the oven's record
+C168|yes|confirmed with a gap|One pass fits all parts, but only in a window of some seconds (F411)|none
+C169|yes|confirmed with a gap|Levels as stated; no drying limit in the order for U4, D1 and U11 (F422)|none
+C170|yes|confirmed with a gap|Washing, coating and rework are excluded; compressed air only at the microphone (F509)|none
+C171|yes|confirmed with a gap|Conveyed; the source of the microphone's 9.8 N was not found by the reviewer|none
+C172|no|confirmed|Packaging as the makers ask; recovery of 1 to 5 days belongs into the test plan|none
+C173|yes|confirmed with a gap|U6, U7, U8, U11 ordered; whether every board or a sample is imaged is not published|none
+C174|yes|confirmed with a gap|Shorts, diodes and resistors are found without power; open joints under the sensors and wrong parts of the same shape only under power|none
+C206|yes|confirmed|On the reel 40 to 45 C for 192 h, off it at most 110 C|none
+C207|yes|confirmed|U6 stays at about 60 to 85 C while J6 is soldered, 200 C allowed; the radar modules' limit is not published|geometry and heat calculation
+C434|yes|confirmed|Back pads bare and without paste, the parts on IO2 and the timer pin have paste|Gerbers against the board
+@findings
+| F508 | B, order | JLCPCB reshapes stencil openings of every part the order does not name: by its standard 0.1 mm more paste outside the lands of U5, narrower ones at U2, J5 and U4. Reviewer's change: all openings as in our paste layer, or name U5, U12, U4, U2, J5 too | claims-15 F3 | `ordering.md` (opening process standard; checked with the production file) | |  |
+| F509 | C, order | Sensirion forbids strong air blasts on the CO2 sensor U6; the order forbids air only at the microphone | claims-15 F6 | - | |  |
+@sources
+F411|claims-15 F1, F4
+F422|claims-15 F5
+F426|claims-15 F2 (B there)

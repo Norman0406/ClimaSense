@@ -1,0 +1,26 @@
+@audit
+C082 | yes | confirmed | Pins, land, left slot and pull-down right. C30 is 1.6 mm from the ring and 3.2 mm of track from pin 5, not 6.5 mm as an older page says; TDK asks for the pin first (F305) | supplier's footprint placed by the placement file, drill file: 0.001 mm
+C083 | yes | confirmed as accepted risk | Short by 0.40 V high and 0.35 V low on guaranteed values; the pin drives only 33 uA, so a real failure is unlikely (F304) | -
+C084 | yes | confirmed, one gap | About 80 ns to spare at 48 kHz, 400 ns at 16 kHz; Espressif publishes no input timing for I2S | -
+C085 | yes | confirmed by model | Rise 1.4 to 4.4 ns of 25 ns allowed, at most 0.09 V above the supply | second grid of the same model
+C086 | yes | confirmed | Clocks low before the rail goes off, high impedance after any reset. An open joint at pad 5 is another case (F295) | -
+C087 | yes | partly confirmed | No false edge at either receiver. The model lets WS dip to -0.44 to -0.51 V and the sensors' SDA to -1.2 V for about a nanosecond when the module pulls SDA low at full strength (F302) | second grid of the same model
+C088 | yes | confirmed | Hole and port concentric within 0.001 mm; the smallest drilled hole is 0.42 mm, TDK draws 0.5 mm, the port is 0.375 mm (F305) | drill file, supplier's footprint
+C089 | yes | partly confirmed | Land, mask and dam right; paste 75 % of TDK's area with gaps of 0.34 mm, a closed ring is likely but not assured (F204) | plotted paste layer
+C090 | no | confirmed | Resonance 8.5 to 8.9 kHz, flat below 2 kHz, about 4 dB high at 5 kHz (F305) | two simple formulas bracket it
+C184 | yes | partly confirmed | Without a radar or with the LD2410S 37 to 40 degC in a 35 degC room; with the LD2412 41 to 53 degC, so the panel's 50 degC can be reached (F303) | -
+C185 | yes | confirmed | 9 W below the input switch's limit, 10 to 15 W before it; case air 140 to 180 K above the room by a simpler model than the project's 45 to 100 K. The heat test decides | -
+C186 | no | confirmed in kind | 1 to 2 K without a radar, 3 to 6 %RH low, more than the page's estimate; not corrected in firmware (F241) | -
+C187 | no | confirmed | LD2412 0.5 to 2 K more at the humidity sensor, LD2410S nothing | -
+C188 | no | confirmed | Converter 60 to 72 degC, others 45 to 65 degC. In an older sheet U3's shutdown temperature lies above its maximum junction temperature (F306) | -
+@findings
+F302 | A by its finder | When the module pulls the sensor bus low at full drive strength, a simulation lets the microphone's WS input dip to about -0.5 V and the sensors' SDA pins to about -1.2 V for a nanosecond, below their -0.3 V limits | claims-06 A-1 | F267; clocks of the microphone run at strength 1, the bus at the default
+F303 | B | With the LD2412 in a closed case in a 35 degC room the inside may reach 41 to 53 degC, the panel and the gas sensor end at 50 degC | claims-06 B-3 | F104 of 23 December (uncertain, deferred)
+F304 | B | The microphone's guaranteed output levels miss the module's guaranteed input levels by 0.35 to 0.40 V | claims-06 B-1 | F101 of 23 December, accepted on 16 December
+F305 | C | Microphone quality: supply capacitor nearer to the ring than to pin 5, a drilled hole can end below TDK's 0.5 mm, the case channel lifts sound between 4 and 9 kHz | claims-06 C-1, C-2, C-3 | C30 moved on 24 December
+F306 | C | U3's thermal shutdown (155 degC) lies above its maximum junction temperature (150 degC): a lasting short on the sensor supply can age it | claims-06 C-5 | F66 of 23 December
+@sources
+F204 | claims-06 B-2
+F271 | claims-06 B-4
+F286 | claims-06 B-5
+F241 | claims-06 C-4

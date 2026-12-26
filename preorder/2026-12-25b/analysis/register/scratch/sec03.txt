@@ -1,0 +1,300 @@
+#### final-footprints-c5.md:331-451
+331	## 7. Datasheet findings, part by part
+333	"Match" means that the measured board value agrees. Links are in section 11.
+335	### 7.1 Power and protection
+337	| Part | Source | Maker | Board | Result |
+338	|---|---|---|---|---|
+339	| U1 TPD2E2U06QDCKRQ1 | SLLSEJ9E p. 3, Fig. 5-2 (top view) | 1, 2 = lines, 3 = GND | USB_DN, USB_DP, GND | match |
+340	| U1 | p. 18-20, DCK0003A 4220745/F | land 0.95 x 0.40, pitch 1.30, rows 2.20; example stencil 0.125 | same, paste 1:1 at 0.10; area ratio 1.45 | match; 20 % less paste, uncritical for leads |
+341	| U2 TPS62932DRLR | SLUSEA4D p. 3, Fig. 7-1 (top view) | 1 RT, 2 EN, 3 VIN, 4 GND, 5 SW, 6 BST, 7 SS, 8 FB; RT to GND = 1.2 MHz | same order, RT at GND | match |
+342	| U2 | p. 48-50, DRL0008A 4224486/G | land 0.67 x 0.30, pitch 0.50 | same; mask +0.025 | match |
+343	| U3 SGM2210-3.3XN5G/TR | SGMicro Dec 2021 p. 2, 3 | XN5G = SOT-23-5; 1 IN, 2 GND, 3 EN, 4 NC, 5 OUT | same | match |
+344	| U3 | p. 14 | land 0.99 x 0.69, pitch 0.95, rows 2.59 | same | match |
+345	| U13, U14 TPS25200DRVR | SLVSCJ0F p. 3, Fig. 4-1 (top view) | 1 OUT, 2 ILIM, 3 FAULT, 4 EN, 5 GND, 6 IN, pad GND | same, FAULT open | match |
+346	| U13, U14 | p. 28-30, DRV0006A 4222173/D | land 0.45 x 0.30, pad 1.0 x 1.6, two openings 1.0 x 0.7; stencil 0.125 | leads 0.495 x 0.345 at 0.10 = TI's volume; pad covered 87 % as TI | match, converted |
+347	| U13, U14 | same | vias in the pad optional | none | match |
+348	| U15 TPS259474LRPWR | SLVSFC9C p. 5, Fig. 5-1 (top view) | 1 EN/UVLO, 2 OVLO, 3 PG, 4 PGTH, 5 IN, 6 OUT, 7 DVDT, 8 GND, 9 ILM, 10 ITIMER | same | match |
+349	| U15 | p. 4, 38 | suffix 474L: adjustable OVLO, circuit breaker, latch-off; cleared by VIN at 0 V or EN/UVLO low | that part ordered; nothing on the board pulls EN/UVLO low | match; after a fault only unplugging restarts it |
+350	| U15 | p. 72-74, RPW0010A 4225183/A | example for a 0.100 stencil: corners 93 %, bars 82 %; mask at most +0.05 | same; mask +0.025, webs 0.15 | match; see B4 |
+351	| U16 TLV803EA30DBZR | SLVSES2J p. 3, 4, Fig. 5-1, 6-1 (top view) | no R or V after "30", so 1 GND, 2 RESET, 3 VDD; the last R means reel | same | match |
+352	| U16 | DBZ0003A 4214838 (8/2024) p. 2, 3 | land 1.30 x 0.60, pitch 1.90, rows 2.10 | same; mask +0.07 | match |
+353	| D2 to D5 MBR0530T1G | onsemi p. 4, case 425 issue H | land 0.91 x 1.22, centres 3.27 | same | match |
+354	| D2 to D5 | onsemi p. 1 | "DISCONTINUED" applies to NRVB0530T3G only | MBR0530T1G ordered | not affected |
+355	| D2 to D5, Q1 | SOLDERRM/D p. 10 | openings 1:1; stencil typically 0.008 in (0.20 mm) | 1:1 at 0.10 mm | match in area; half the example's volume, uncritical |
+356	| D2 to D5 | circuit | booster of the panel, clamp at +5V | D2 K=VGH A=SW; D3 K=GND A=PUMP; D4 K=PUMP A=VGL; D5 K=+5V A=GND | polarity right |
+357	| D6 PMEG3020EP | p. 2; p. 8, Fig. 15 | 1 = cathode; land 2.1 x 1.4, paste 1.9 x 1.2, centres 4.4 | same; K=+5V, A=+3V3 | match; see B3 |
+358	| D6 | JLCPCB record C513108 | larger land (SMAF) | our land is Nexperia's | conflict, ours follows the maker |
+359	| Q1 SI1308EDL | 63399 p. 1 (top view) | 1 G, 2 S, 3 D | GDR, RESE, SW | match |
+360	| Q1 | AN826, PDF p. 10 | pads 0.648 x 0.559, overall 2.438 x 1.803 | same | match; AN813 (PDF p. 8) refers to AN826 for the lands |
+361	| F1 MF-FSMF010X | Bourns p. 2, 3 | land; "Hand soldering is not recommended" | same land; reflow only | match |
+362	| L1 XAL4020-222MEC | Coilcraft 806-4 p. 4 | land 3.4 x 0.98, centres 2.37 | same | match; start-of-winding mark not verifiable |
+363	| L2 SWPA4030S470MT | Sunlord 2019/04/01 | land 3.7 x 1.1, centres 3.0 | same; revisions 2013 and 2015 equal | match |
+365	### 7.2 Module and sensors
+367	| Part | Source | Maker | Board | Result |
+368	|---|---|---|---|---|
+369	| U4 ESP32-C6-WROOM-1-N8 | v1.4 p. 10, 11, Fig. 3-1 (top view) | 29 pins | same | match |
+370	| U4 | p. 41, p. 44, Fig. 11-1 | land 0.90 x 1.50, nine squares 0.80 x 0.80, vias between them | same, paste 1:1, vias 0.075 from paste | match |
+371	| U4 | p. 46 | MSL 3, 168 h; single reflow | one pass ordered; MSL 3 not mentioned | gap in the text, see B1 |
+372	| U4 | p. 40 | soldering the ground pad "is not a must"; it helps cooling | soldered | match |
+373	| U4 | p. 47 | no ultrasonic welding or cleaning | none planned | met |
+374	| U5 SHT45-AD1B-R2 | V7.3 p. 1 | no membrane, no cover, address 0x44 | open sensor, washing forbidden in the order | match |
+375	| U5 | p. 17, Fig. 18 (transparent top view) | 1 SDA, 2 SCL, 3 VDD, 4 VSS | same | match |
+376	| U5 | p. 16, Fig. 17 | land 0.50 x 0.30; centre pad not to be soldered | same; no centre pad | match; JLCPCB's pad 5 is left out on purpose |
+377	| U5 | p. 16, binding: "There shall be no copper under the sensor other than at the pin pads." | none | none on front or back | met |
+378	| U5 | SHTxx handling V9 p. 5 | stand-off 50 to 75 µm | about 50 to 60 µm (0.0075 mm³ solder on 0.15 mm²) | met by estimate |
+379	| U5 | SHT design guide p. 8 | shield from heat radiation | open slit straight above | B6 |
+380	| U6 SCD41-D-R1 | v1.7 p. 5, Table 6 (top view) | 6, 20, 21 GND; 7 VDD, 19 VDDH together; 9 SCL, 10 SDA; other pads on floating lands | same | match |
+381	| U6 | p. 24, Fig. 3, 4; handling V2.0 p. 5 (binding) | land 1.50 x 0.80, pitch 1.25, pad 4.8 x 4.8; area around the relief hole between pads 10 and 11 free | same; free. Paste of pads 10 and 11 moved 0.125 away, same area | met |
+382	| U6 | SLUA271C p. 11 | 50 to 70 % of the pad covered | 56 % (4 x 1.8 x 1.8) | match |
+383	| U6 | p. 25, 26 | MSL 1; at most 245 °C in any part, below 30 s; one reflow; no wash; no vapour phase; no extra flux | first four in the order, last two not | C1 |
+384	| U6 | handling p. 2-4 | plastic nozzle below 4.4 mm, typically below 5 N, centre of the membrane; metallised bags, no pink or blue PE, foam or tape | `ORDER.md:28`, `:38`, `:42` | match |
+385	| U6 | design-in p. 4, sect. 1.5, Fig. 6 | protect from direct sunlight | four open slits straight above | B6 |
+386	| U6 | v1.7 p. 5, binding: supply without the sensor's load "must not vary by more than 30 mV"; own LDO recommended | | own LDO U3 for the sensors | LDO match; the 30 mV were not calculated here (supply is not my area) |
+387	| U7 SGP41-D-R4 | v1.0 p. 7, Table 6 (transparent top view) | 1 VDD, 2 VSS, 3 SDA, 4 to GND, 5 VDDH, 6 SCL | same, pad 7 GND | match |
+388	| U7 | p. 19, Fig. 18 | openings 0.55 x 0.40 and 1.05 x 1.50; stencil 125 to 150 µm | 0.605 x 0.455 and 1.197 x 1.647 at 100 µm: 0.0275 and 0.197 mm³, the maker's volume at 125 µm | match, converted |
+389	| U7 | SGPxx handling V1.2 p. 3, binding: stand-off 50 to 75 µm | | about 47 µm (centre) to 63 µm (contacts) of solder above the copper, the maker's own smallest volume | met by the maker's volume; not measurable before assembly |
+390	| U7 | p. 8, p. 19; handling p. 2 | MSL 1; 245 °C up to 30 s; no vapour phase or hand soldering; nozzle opening above 2 mm, middle 1.5 mm untouched, at most 4 N | `ORDER.md:28`, `:37`, `:41`, `:42` | match |
+391	| U7 | p. 7, binding: VDD "must be decoupled with an RC element" | 4.7 Ω, 1 µF | R14 4.7 Ω, C11 1 µF, 0.98 mm from U7 | met |
+392	| U7 | p. 8 | "should not be exposed to bright illumination" | closed front, hood, no slit above | met; the colour of the print is not stated |
+393	| U7 | p. 19 | lands not defined by the mask | same | match |
+394	| U8 BMP581 | DS004-13 p. 46, Fig. 23, Table 28 | 1 VDDIO, 2 SCK, 3 VSS, 4 SDI, 5 SDO, 6 CSB, 7 INT, 8, 9 VSS, 10 VDD | I²C: CSB and SDO high, address 0x47 as in the firmware | match in both views |
+395	| U8 | p. 46, note a; p. 50 | INT may go to GND only while the interrupt stays off (default 0x35 = off) | INT at GND; the driver never writes that register (`firmware/components/sensors/src/bmp58x.cpp:77-95`) | met; keep it so in later firmware |
+396	| U8 | p. 68, 69, Fig. 29, 30, 32 | contacts 0.25 x 0.275, land +25 µm per side | 0.30 x 0.325, gaps 0.20 | match |
+397	| U8 | Fig. 32 | common mask opening 2.2 x 2.2 | 2.3 x 2.3 | 0.05 larger per side, no effect |
+398	| U8 | mounting guide HS000-00 p. 5 | stencil at least 60 µm, no overprint, no vias or tracks under the part, MSL 1, rework not recommended | 100 µm, 1:1; only ten short exits of 0.15 mm | match |
+399	| U8 | p. 15, binding: "must be at least 50 µm" to the board | | about 59 µm of solder at full release plus about 40 µm of copper; no mask under the part | met by estimate |
+400	| U8 | DS004-13 p. 71 | solder at least 25 µm high after reflow | about 59 µm at full release | met by estimate |
+401	| U8 | mounting guide p. 10, binding: clearance above the lid at least 0.1 mm | | 6.55 mm to the case front | met |
+402	| U8 | p. 10, 14, 16 | away from board edges, push-buttons, anchor points and fast heating parts | slot edge 4.5 mm, bottom edge 8.1 mm, H4 16 mm, SW1 71 mm; no hot part near | match |
+403	| U8 | p. 11, binding: "shall not be exposed to direct light" | | open slit straight above | **not met by the case**, B6 |
+404	| U8 | DS004-13 p. 13 note a, p. 49, binding: supply ramps below 10 µs need 10 Ω in series | | about 40 µs (0.9 A typical limit of U3 into about 11 µF), no resistor | met by estimate |
+405	| U8 | p. 18 | at most 5 N, rubber collet, vacuum on the "shoulders" of the package | `ORDER.md:42`: closed middle of the lid | conflict, see section 8 |
+406	| U11 ICS-43434 | DS-000069 v1.2 p. 10, Fig. 3; p. 19, Fig. 15 (bottom view) | 1 WS, 2 L/R, 3 GND, 4 SCK, 5 VDD, 6 SD | same, L/R at GND | match |
+407	| U11 | p. 17, Fig. 13 | land 1:1 with the contacts, 0.600 x 0.522, ring 1.025 / 1.625 | same | match |
+408	| U11 | p. 17; AN-1003 p. 3 | hole at least 0.5 recommended, larger than the port (0.375); never below 0.25 | 0.50 unplated; 0.42 at JLCPCB's lower tolerance | match, at the lower end |
+409	| U11 | p. 17, Fig. 14; AN-1068 p. 1 (stencil 75 µm) | openings 0.500 x 0.422, ring in four parts | area reduced to 75 % for 100 µm, same volume | match, converted |
+410	| U11 | p. 18; AN-1068 p. 1, 3 | no vacuum or air at the port, no wash, no vapour phase | `ORDER.md:28`, `:42`; vapour phase missing, pick-up text unclear | C1 |
+411	| U11 | p. 9, Table 7 | ramp at most 1.25 °C/s recommended; "also compatible with the J-STD-020 profile" | below 3 °C/s ordered | match with J-STD-020 |
+412	| U12 VEML6031X00 | 80007 Rev 1.4 p. 6, Fig. 10; p. 12 (pinning top view) | 1 GND, 2 SDA, 3 INT, 4 GND, 5 SCL, 6 VDD | same, INT open | match |
+413	| U12 | p. 12 | land 0.85 x 0.79 | same | match |
+414	| U12 | p. 1, p. 14 | MSL 2a, 4 weeks; drying on the tape 192 h at 40 °C | `ORDER.md:37`: at most 45 °C | match |
+415	| D1 19-337 | Rev 6 p. 8 | land "just for reference only" | same | match |
+416	| D1 | p. 8 against older revisions | numbering differs, positions equal | wired by position: cathodes blue, red, green up; common +3V3 | match, conflict noted |
+417	| D1 | p. 11 | series resistors required; at most two reflows; do not warp the board afterwards | R9 330 Ω, R10 and R11 100 Ω; one pass | match; see B5 |
+419	### 7.3 Connectors, buttons, radar, panel
+421	| Part | Source | Maker | Board | Result |
+422	|---|---|---|---|---|
+423	| J1 TYPE-C-31-M-12 | HRO drawing, layout seen from the component side, ± 0.05 | contacts and pegs from the edge 5.79, 1.64, 0.50 | within 0.01 | match |
+424	| J1 | same, contacts from left to right | A1/B12 GND, A4/B9 VBUS, B8 open, A5 CC1, B7 DN, A6 DP, A7 DN, B6 DP, A8 open, B5 CC2, B4/A9 VBUS, B1/A12 GND | same | match |
+425	| J1 | same | slots | within 0.04 | match |
+426	| J1 | same | shell lands 0.90 x 2.00 and 0.90 x 1.70 | 1.0 x 2.1 and 1.0 x 1.8, overhang 0.44 | 0.05 larger per side, fine |
+427	| J1 | JLCPCB capabilities | ring at least 0.18, recommended 0.25; plated slot at least twice as long as wide | 0.20; 2.3 and 2.8 times | allowed; `ORDER.md:40` asks to keep it |
+428	| J1 | same drawing | legs 1.01 long | 1.6 mm board | see B2 |
+429	| J5 KH-FPC0.5-H2.0SMT-24P-QCHF | Kinghelm rev. L | contacts on both sides; land 0.25 x 1.30, pitch 0.50, anchors 1.60 x 2.80 | same | match |
+430	| J5 | same: do not close the lock without a flex | | `ORDER.md:28`: leave the lock as delivered | match |
+431	| J5 | same | flex 0.30 ± 0.02 x 12.50 ± 0.05 | tail 0.30 ± 0.03 | see B8 |
+432	| Panel GDEY0213B74 | specification p. 7, 8 | pin list; tail to the right | nets at J5 agree after one fold | match |
+433	| J6, HLK-LD2412 | manual V1.01 p. 7, Fig. 5; p. 8, Fig. 6 | 11 x 28, pitch 2.54, pin order | same | match |
+434	| J6, HLK-LD2410S | manual V1.2 and V1.3 p. 5, 7; p. 26, Fig. 7-1 | 1 3V3, 2 GND, 3 TX, 4 RX, 5 OT2, 3.0 to 3.6 V | same, on RADAR_3V3 | match |
+435	| SW1, SW2 SKRTLBE010 | Alps drawing | land and area to keep free of copper | same, area empty | match |
+436	| SW1, SW2 | Alps product page, circuit | terminals 1 and 3 joined; pressing connects 2 | outer lands GND, middle land RESET or BOOT | match |
+437	| SW1, SW2 | KRT-701 p. 4, 5 | paste 0.10 to 0.15 mm; reflow only, at most twice; no washing | 0.10 mm, one pass, no wash | match; see B1 |
+439	### 7.4 Resistors and capacitors
+441	| Part | Source | Result |
+442	|---|---|---|
+443	| Uniroyal 0402 (R1, R2, R6 to R15 and others) | Uniroyal 0402WGF | land 0.50 x 0.45, match |
+444	| Yageo RT0402 (R3, R4, R34, R35, R38, R39, R44), RC0603 (R18) | Mounting V.10 p. 4, Table 1 | land 0.60 x 0.50 and 0.80 x 0.90, match |
+445	| Vishay CRCW0805-HP (R19, R45, R46) | doc 20043 p. 9 | land 1.45 x 0.95, match |
+446	| Samsung capacitors | MLCC manual p. 32 | longer than the table, see C2 |
+447	| Samsung capacitors | p. 31, sect. 5-1, binding: a fuse or similar against a short in the capacitor | U15 for all capacitors behind it; at VBUS only the series pairs C42/C46 and C45/C47. Partial shorts: B5 |
+448	| Samsung capacitors | p. 19, sect. 4-1-3 | "as far from the screw holes as possible": C5 stands 4.36 mm from H2. Tighten that screw gently |
+449	| Fenghua 0402B102K500NT (C50) | Fenghua land table | inside the range |
+450	| TDK C2012X7R1H475KT0A0S (C42, C45 to C47) | land table not readable, product.tdk.com refuses | gap. Board: pad 0.88 x 1.20, gap 0.98, plausible for 0805 |
+#### final-footprints-c5.md:452-481
+452	## 8. Rejected options and conflicts between sources
+454	| Option or conflict | Decision and reason |
+455	|---|---|
+456	| U11 openings look 25 % smaller than Fig. 14 | Rejected as a finding. AN-1068 gives 75 µm for this family; 100 µm with 75 % area prints the same volume |
+457	| U11 force: `ORDER.md:42` allows 9.8 N, AN-1068 at most 800 g (7.8 N) for sister types | The newer AN-100 bans only more than 1 kg (seen as a search extract only). 7.8 N satisfies both (text in C1) |
+458	| U8 pick-up: Bosch says "shoulders", the order says middle of the lid | The BMP581 lid is closed in the middle. Its two holes stand 0.47 and 0.64 mm from the centre (p. 68, Fig. 29). The order's text is reasonable |
+459	| JLCPCB's changes of openings (for example 0.24 mm at 0.5 mm pitch) | Not wanted. `ORDER.md:28` orders the openings as drawn, as JLCPCB's [opening standard](https://jlcpcb.com/help/article/opening-process-standard-of-stencil) allows |
+460	| JLCPCB terms, sect. 2 item 1: lands must follow IPC-7351B, medium or low density | Not raised. The standard was not readable; our lands follow the makers, and JLCPCB's own library uses nearly the same |
+461	| JLCPCB 0.25 mm width and gap for tracks without mask | The limit stands under "trace coils". The ten 0.15 mm exits at U8 are exposed for only 0.225 mm, and the pads stand 0.20 mm apart |
+462	| JLCPCB 0.45 mm copper ring at unplated holes | At U11 the copper already stands 0.267 mm from the hole, so the 0.2 mm film margin exists |
+463	| Alps: no through hole under or beside the switch (KRT-701 p. 4, 5) | Applies to flow and dip soldering. The nearest via hole stands 0.35 mm from SW2's land (net BOOT, inside TP36), the others at least 0.67 mm; all are covered by mask on the switch side. Never wave-solder this board |
+464	| Covers on the ports of U8 and U11 during assembly | Recommended by Bosch (p. 11) but rejected: tape gas harms the open sensors, and the board is not washed |
+465	| JLCPCB's centre pad at U5 | Rejected, against Sensirion's advice and the copper ban |
+466	| Vishay note 80201 names "VDD (pin 4)" | An error in the note. Its own figure and the datasheet say pin 6 |
+467	| Bosch Fig. 32 draws a chamfer at the bottom centre pad | No effect, the land is symmetric |
+468	| JLCPCB's article: snap tabs with "steady downward pressure" | Conflicts with Samsung's ban on bending. I follow Samsung (B5) |
+469	| SLUA271C: 50 to 70 % paste on the thermal pad | U7 (91 %) and U13/U14 (87 %) are higher because their own makers show it that way |
+470	| SLUA271C p. 6: pad "must be a minimum 0,05 mm" wider than the terminal | Its Fig. 3-3 limits this to pitches above 0.65 mm, and TI's own package drawings (DRV0006A, RPW0010A) show 1:1. The board follows the drawings |
+471	| Bags: SGPxx handling p. 2 "preferably under vacuum", SCD4x handling p. 2 "should not be evacuated" | The order says no vacuum (`ORDER.md:38`). Right: the maker advises against vacuum for U6, while for U7 vacuum is only a preference |
+473	**Notes outside my area**
+475	- MIC_SCK runs 0.70 mm from the bottom edge across the tab stretches. With holes 0.4 mm inside, 0.3 mm remain; JLCPCB's article advises 1.5 mm.
+476	- The case STEP has a frame foot at FH1 0.25 mm from the pads of R30.
+477	- Standard PCBA needs at least 70 x 70 mm, so the rails will be about 18 mm wide each. JLCPCB chooses the method.
+478	- InvenSense's product page marks the ICS-43434 as end of life (search extract only). This matters for later batches.
+479	- PETG is on neither list of the SGP4x design-in guide (p. 2: ABS, PC, PTFE, PEEK and metals recommended; PA, POM and PMMA not). Let the printed parts air out before the board goes in.
+480	- U12 looks through 0.5 mm of printed PETG, while Vishay wants a window "completely transmissive to visible light" (80201 p. 3) and U7 beside it wants no bright light. The colour of the print is not stated. The light reading needs a correction factor from a comparison.
+#### final-footprints-c5.md:504-521
+504	## 11. Sources
+506	All read on 2026-12-25.
+508	- **JLCPCB:** [assembly terms](https://jlcpcb.com/help/article/terms-and-conditions-of-jlcpcb-assembly-service), [assembly capabilities](https://jlcpcb.com/capabilities/pcb-assembly-capabilities), [board capabilities](https://jlcpcb.com/capabilities/Capabilities), [stencils](https://jlcpcb.com/capabilities/pcb-stencil-manufacturing), [opening standard](https://jlcpcb.com/help/article/opening-process-standard-of-stencil), [spacing](https://jlcpcb.com/help/article/minimum-spacing-for-smd-components), [rails](https://jlcpcb.com/help/article/how-to-add-edge-rails-fiducials-for-pcb-assembly-order), [assembly questions](https://jlcpcb.com/help/article/pcb-assembly-faqs), [pin in paste](https://jlcpcb.com/blog/pin-in-paste-through-hole-reflow-stencil-guide), [mouse bites](https://jlcpcb.com/blog/pcb-mouse-bites)
+509	- **Texas Instruments:** [TPD2E2U06-Q1 SLLSEJ9E](https://www.ti.com/lit/ds/symlink/tpd2e2u06-q1.pdf), [TPS62932 SLUSEA4D](https://www.ti.com/lit/ds/symlink/tps62932.pdf), [TPS25947 SLVSFC9C](https://www.ti.com/lit/ds/symlink/tps25947.pdf), [TPS25200 SLVSCJ0F](https://www.ti.com/lit/ds/symlink/tps25200.pdf), [TLV803E SLVSES2J](https://www.ti.com/lit/ds/symlink/tlv803e.pdf), [DBZ0003A 4214838](https://www.ti.com/lit/ml/mpds108g/mpds108g.pdf), [QFN/SON attachment SLUA271C](https://www.ti.com/lit/an/slua271c/slua271c.pdf)
+510	- **Sensirion:** [SCD4x v1.7](https://sensirion.com/media/documents/48C4B7FB/67FE0194/CD_DS_SCD4x_Datasheet_D1.pdf), [SCD4x handling V2.0](https://sensirion.com/media/documents/170361AA/67AB03AA/Sensirion_CO2_AN_SCD4x_Handling_Instructions.pdf), [SCD4x design-in](https://sensirion.com/media/documents/0D0C9129/623B1183/Sensirion_CO2_Sensors_SCD4x_design-in_guide.pdf), [SHT4x V7.3](https://sensirion.com/media/documents/33FD6951/6A7C10A0/HT_DS_Datasheet_SHT4x_V7.3.pdf), [SHTxx handling V9](https://sensirion.com/media/documents/6D95AA80/6840311F/HT_Handling_Instructions_SHTxx.pdf), [SHT design guide V2](https://sensirion.com/media/documents/FC5BED84/662B494D/Sensirion_Humidity_Temperature_Design_Guide.pdf), [SGP41 v1.0](https://sensirion.com/media/documents/5FE8673C/61E96F50/Sensirion_Gas_Sensors_Datasheet_SGP41.pdf), [SGPxx handling V1.2](https://sensirion.com/media/documents/C16AA7D5/6440F28E/GAS_AN_SGPxx_HandlingAndAssemblyInstructions_D1.pdf), [SGP4x design-in](https://sensirion.com/media/documents/C87B1A6C/616452A3/Sensirion_Gas_Sensors_Datasheet_GAS_SGP4x_Design-In_Guide_D1.pdf)
+511	- **Bosch:** [BMP581 DS004-13](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp581-ds004.pdf), [BMP5xy mounting guide HS000-00](https://www.bosch-sensortec.com/media/boschsensortec/downloads/handling_soldering_mounting_instructions/bst-bmp5xy-hs000.pdf)
+512	- **Microphone:** [ICS-43434 DS-000069 v1.2](https://datasheet.lcsc.com/datasheet/pdf/71ad5077f354aad3d252d8bdaf2401d5.pdf?productCode=C5656610), [AN-1003 Rev. A](http://www.t-es-t.hu/download/analog/an1003.pdf), [AN-1068 Rev. A](http://www.t-es-t.hu/download/analog/an1068.pdf). Search extracts only, files not reachable: [AN-100](https://www.cdiweb.com/datasheets/invensense/MEMS-Microphone-Handling-Guide.pdf), [solder reflow note](https://www.cdiweb.com/datasheets/invensense/Solder-Reflow.pdf), [product page](https://invensense.tdk.com/products/ics-43434/)
+513	- **Vishay:** [VEML6031X00 80007](https://www.vishay.com/docs/80007/veml6031x00.pdf), [design note 80201](https://www.vishay.com/docs/80201/designingveml6031x00.pdf), [SI1308EDL 63399 with AN813 and AN826](https://www.vishay.com/docs/63399/si1308edl.pdf), [CRCW-HP 20043](https://www.vishay.com/docs/20043/crcwhpe3.pdf)
+514	- **Module:** [ESP32-C6-WROOM-1 v1.4](https://documentation.espressif.com/esp32-c6-wroom-1_wroom-1u_datasheet_en.pdf)
+515	- **Diodes, LED, fuse, inductors:** [MBR0530T1](https://www.onsemi.com/pdf/datasheet/mbr0530t1-d.pdf), [onsemi SOLDERRM/D](https://www.onsemi.com/pub/collateral/solderrm-d.pdf), [PMEG3020EP](https://datasheet.lcsc.com/datasheet/pdf/db3c26fb8168b3dcc21e766ca91fcf60.pdf?productCode=C513108), Everlight 19-337 [Rev 6](https://static.chipdip.ru/lib/601/DOC012601422.pdf) and [Rev 2](https://static.mercateo.com/11/6996b3ad28464d939bc17e037ed63c99/pdf/19-337-R6GHBHC-A01-2T_eng_tds.pdf?v=324), [MF-FSMF](https://www.bourns.com/docs/product-datasheets/mffsmf.pdf), [XAL40xx 806-4](https://www.coilcraft.com/getmedia/6adcb47d-8b55-416c-976e-1e22e0d2848c/xal4000.pdf), Sunlord SWPA [2019](https://atta.szlcsc.com/upload/public/pdf/source/20260722/2E1AF3DDC73E718387934E6B7AB7AF01.pdf), [older 1](https://static.chipdip.ru/lib/172/DOC013172777.pdf), [older 2](https://static.chipdip.ru/lib/173/DOC013173912.pdf)
+516	- **Regulator, connectors, buttons:** [SGM2210](https://datasheet.lcsc.com/datasheet/pdf/d589a34f01b8bb9352bea60f52593223.pdf?productCode=C5151474), [HRO TYPE-C-31-M-12](https://datasheet.lcsc.com/datasheet/pdf/9e56b777c022540fcce7c7f67825f55e.pdf?productCode=C165948), [Kinghelm KH-FPC0.5-H2.0SMT](https://datasheet.lcsc.com/datasheet/pdf/2e1efaabd2d3a1b6acc9b70b33942154.pdf?productCode=C3249999), [SKRTLBE010 drawing](https://datasheet.lcsc.com/datasheet/pdf/2cd7beb694b182a0ce829cb0c7eff26c.pdf?productCode=C127481), [Alps KRT-701](https://tech.alpsalpine.com/cms.media/product_spec_skrtlbe010_en_811f572771.pdf), [Alps product page](https://tech.alpsalpine.com/e/products/detail/SKRTLBE010/)
+517	- **Radar:** HLK-LD2412 manual V1.01 and HLK-LD2410S manual V1.3 from the maker's [download page](https://www.hlktech.net/index.php?id=1199); [HLK-LD2410S V1.2](https://www.elemon.com.ar/images/industry_news/11-HLK-LD2410S-User-manual-V1.2.pdf)
+518	- **Resistors, capacitors:** [Uniroyal 0402](https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C25744), [Yageo mounting V.10](https://yageogroup.com/content/Resource%20Library/Product%20Guide-Catalog/yageo_PYu-R_Mount_10_19050818_343.pdf), [Samsung CL05A105KA5NQNC with MLCC manual](https://datasheet.octopart.com/CL05A105KA5NQNC-Samsung-Electro-Mechanics-datasheet-148801810.pdf), [Fenghua 0402](https://datasheet.lcsc.com/datasheet/pdf/09fe2daf22580a99fa7fea93ccb20fb7.pdf?productCode=C1523), [TDK C2012](https://datasheet.lcsc.com/datasheet/pdf/2579435632603beb889b4c10c7caa0cd.pdf?productCode=C49296963)
+520	No supplied file was changed. My scripts, downloads and pictures are in `scratch/`.
+#### final-layout-c5.md:366-391
+366	## 5. Datasheet comparison summary
+368	- **TPS6293x (SLUSEA4D):**
+369	  - RT = GND gives 1.2 MHz: match.
+370	  - SS capacitor ≥ 6.8 nF: C39 = 10 nF, match.
+371	  - BST 100 nF: C38, match.
+372	  - Input 0.1 µF close to the pins: match.
+373	  - Bulk input GND not direct: F3.
+374	- **TPS25947 (SLVSFC9C):**
+375	  - R_ILM 1.65 k gives 2.03 A: match.
+376	  - ILM capacitance < 50 pF: met (§3).
+377	- **ESP32-C6-WROOM-1 v1.4:**
+378	  - Antenna area over the notch: match.
+379	  - 22 µF + 0.1 µF at 3V3: match.
+380	  - VIH/VIL 0.75/0.25 VDD: used in F1.
+381	  - EN RC "usually" 10 k / 1 µF: the board has 10 k / 10 nF plus the U16 supervisor through R53. This is a departure
+382	    from the example, not from a requirement. The power-up timing belongs to the circuit reviewer and was not
+383	    checked by me.
+384	- **SCD4x v1.7:**
+385	  - VDD/VDDH joined close: match.
+386	  - Separate LDO recommended: U3 is shared with the other sensors only, which is acceptable.
+387	  - < 30 mV supply variation: met.
+388	  - Keep-free circle: respected.
+389	  - Self-heating: SCD41 is in low-power mode by default.
+390	- **JLCPCB capabilities page (fetched 2026-12-25):** limits as listed in §3. F4 and F5 refer to it.
+#### final-layout.md:69-93
+69	## 3. Datasheet comparison
+71	| Part | Maker's statement (source) | Board | Verdict |
+72	|---|---|---|---|
+73	| U2 TPS62932 | RT to GND = 1.2 MHz (SLUSEA4D p.3, Table 9-1 p.20) | RT on GND | Match |
+74	| U2 | Parts on one layer; 0.1 µF at VIN/GND; input loop small (§12.1 p.40) | C37 about 1.2 mm away, C1 behind it, same layer, GND vias at (37.2, 15.95), (37.9, 15.3) | Match |
+75	| U2 | SW short and wide; BST and FB tracks over 10 mil | SW 0.5 mm, about 2 mm long; BST and FB 0.25 mm, FB about 2.3 mm | Match (10 mil = 0.254 mm) |
+76	| U2 | 2 oz copper recommended (§12.1 p.40) | 1 oz | Departure, accepted: load well below the 2 A rating, drops calculated below. Changing the stack-up is not justified |
+77	| U15 TPS25947 | RILM 1.65 k: 1.800 / 2.028 / 2.200 A (SLVSFC9C p.9); 3334/R (p.45) | R42 1.65 k | Match |
+78	| U15 | RILM, timer and dVdt parts close; quiet ground island (§8.4.1 p.62-63, Fig 8-22) | About 4 mm; U15.8 and C43.2 on a local island with its own via | Match. R42.2 and C50.2 use a neighbouring island; difference 0.03 mV at 1 A |
+79	| U15 | ILM sensitive to capacitance (§7.3.6 p.34-35) | R22 4.7 k separates the 56 mm `/BOARD_ID` line and C49 | Match |
+80	| U15 | Power paths for at least twice full load (§8.4.1) | Right VBUS leg yes; left leg 0.4 mm | Met at the estimated load, not at 2 A. See section 4 |
+81	| U13 TPS25200 | 0.1 µF at IN; RILIM tracks short; pad to ground plane (§8.4.1 p.21) | As advised | Match |
+82	| U1 TPD2E2U06-Q1 | As close to the connector as possible (SLLSEJ9E §10.1 p.12) | In the line; D- stub 0.6 mm | Match in substance |
+83	| U4 module | 15 mm clearance in the housing | About 6 mm to the panel | Gap, B1 |
+84	| U4 | 10 µF class plus 0.1 µF at 3V3 (Espressif guidelines) | C5 22 µF, C6 100 nF | Match |
+85	| U6 SCD41 | Peak 205 mA at 3.3 V; supply without the sensor's load may vary by 30 mV at most; separate LDO recommended (datasheet v1.7 Table 4 p.4, p.5) | Shares U3 with the other sensors; copper drop from other loads is a few mV | Copper part met; LDO part to be measured (section 5) |
+86	| U5 SHT45 | No copper under the sensor except pin pads (V7.3 p.16) | Rule area present, no copper | Match |
+87	| U7 SGP41 | VDDH and VDD from one supply with RC and 1 µF (datasheet §2) | C12 1 µF, R14/C11 | Match |
+88	| U7 with U5 | 2 cm and slits (guide p.4) | 10.3 mm and slits | Gap, B2 |
+89	| U11 ICS-43434 | Capacitor close to the supply pin (DS-000069 v1.2 p.15-17) | C30, one layer, no via in the loop | Match |
+90	| Any | Teardrops | Off; no source I read asks for them | Right as it is |
+92	Document links: TI `https://www.ti.com/lit/ds/symlink/` + `tps62932.pdf`, `tps25947.pdf`, `tps25200.pdf`, `tpd2e2u06-q1.pdf`; Sensirion [SCD4x](https://sensirion.com/media/documents/48C4B7FB/67FE0194/CD_DS_SCD4x_Datasheet_D1.pdf), [SHT4x](https://sensirion.com/media/documents/33FD6951/6A7C10A0/HT_DS_Datasheet_SHT4x_V7.3.pdf), [SGP41](https://sensirion.com/media/documents/5FE8673C/61E96F50/Sensirion_Gas_Sensors_Datasheet_SGP41.pdf).
+#### loss-assembly.md:477-519
+477	## 9. Datasheet findings (part, item, value or bound, conditions, board, result, source)
+479	| Part | Item | Maker value or bound (conditions) | Board | Result | Source |
+480	|---|---|---|---|---|---|
+481	| U15 TPS259474L | Pinout RPW0010A | 1 EN/UVLO, 2 OVLO, 3 PG, 4 PGTH, 5 IN, 6 OUT, 7 dVdt, 8 GND, 9 ILM, 10 ITIMER | Same (`pads.txt:625`) | Match | TI SLVSFC9C (rev. May 2026), pin table |
+482	| U15 | ILIM | 1.800/2.028/2.200 A at RILM 1.65 kΩ; recommended range 549-6650 Ω | R42 1.65 kΩ | Match | SLVSFC9C, Electrical Characteristics |
+483	| U15 | OVLO / UVLO | VOV(R) 1.183-1.223 V; VUV(R) about 1.2 V | 6.27-6.48 V / 4.34 V | Match | SLVSFC9C |
+484	| U15 | ILM loading | "parasitic capacitive loading on the ILM pin is < 50 pF for stable operation" | Direct node is 4.65 mm of F.Cu plus 3 pads (a few pF). C49 100 nF sits behind R22 4.7 kΩ, so above about 340 Hz the pin sees 1.22 kΩ resistive. | Met. Side effect: for less than 1 ms after a step the thresholds are about 1.35x higher. The fixed 22.2 A fast-trip is unaffected. Harmless. | SLVSFC9C §7.3.6 Note, p. 35 |
+485	| U15 | ILM single-point faults | ILM open: 0.1 A breaker; ILM shorted: 1.1-2.1 A | n/a | Fail-safe | SLVSFC9C Electrical Characteristics |
+486	| U15 | CdVdt series R | Series R needed for large CdVdt | 10 nF with R43 100 Ω | Match | SLVSFC9C |
+487	| U15 | IN absolute maximum | 28 V | n/a | OK | SLVSFC9C p. 1 |
+488	| U2 TPS62932 | VFB | 784-816 mV (−40 to 150 °C); 788-812 mV (0-85 °C) | 383 Ω / 120 Ω, 0.1 % | VOUT 3.296-3.410 V | TI SLUSEA4D (Aug 2022), Electrical Characteristics |
+489	| U2 | RFBB | 10 kΩ recommended | 120 Ω | Departure with no effect (§8) | SLUSEA4D p. 19 |
+490	| U2 | L, C, SS, D6 per TI | Per design tables | XAL4020-222 (2.2 µH), SS 10 nF, PMEG3020EP from VOUT to VIN | Match | SLUSEA4D; Coilcraft XAL4000 |
+491	| U16 TLV803EA30 | VIT−, accuracy, hysteresis, delay, glitch | 3.08 V ±2 %; 0.9-1.5 %; 130-270 ms; 10 µs at 5 % | +3V3 | Margin 0.154 V | TI SLVSES2J (May 2021): EC table; nomenclature §12.1.1 |
+492	| U13/U14 TPS25200 | Pinout, limit | Current limit set by RILIM | 241/293/350 mA and 331/390/454 mA; FAULT not connected | Match | TI SLVSCJ0F (Jul 2025) |
+493	| U1 TPD2E2U06 | Pinout SC70 | IO1, IO2, GND | GND toward J1 | Match | TI SLLSEJ9E (Oct 2022) |
+494	| U3 SGM2210-3.3 | Pins, limits | IN/OUT/EN/GND; ILIMIT ≥550 mA; COUT 1.5-22 µF effective; EN VIL 0.4 V / VIH 1.3 V; θJA 166.6 °C/W | About 11 µF; EN from SENS_EN | Match | SG Micro SGM2210 Rev. B.2 (Oct 2025) |
+495	| U4 ESP32-C6-WROOM-1-N8 | Pins, land, antenna, reflow | Pin table and land pattern; antenna keep-out; peak 235-250 °C, above 217 °C for 60-90 s (recommended); MSL 3 | Pins and land match; antenna over the notch | Match, except reflow window (B1) | Espressif WROOM-1 datasheet v1.4, §12.3 Fig. 12-1 p. 46 |
+496	| U4 chip | Reset states, ADC | GPIO2 input with no pull; IO16 has pull-up and output enabled; ATTEN1 0-1300 mV | IO2 = BOARD_ID; IO16 = EPD D/C | Harmless | Espressif ESP32-C6 datasheet v1.6, pin and ADC tables |
+497	| U6 SCD41 | Pinout | 6 GND, 7 VDD, 9 SCL, 10 SDA, 19 VDDH, 20/21 GND; DNC pins floating | Same | Match | Sensirion SCD4x v1.7, Table 6 |
+498	| U6 | Land pattern | Pads 1.5 x 0.8, centre 4.8; paste 1.25 x 0.55 and 4 x 1.8; mask 1.7 x 1.0 and 5 x 5; ⌀0.6 keep-free hole | Same; keep-free area clear | Match | SCD4x v1.7, Fig. 4 |
+499	| U6 | Supply | 2.4-5.5 V; peak 205 mA at 3.3 V; ripple below 30 mV; separate LDO recommended | U3 SGM2210 | Match | SCD4x v1.7 |
+500	| U6 | Soldering | ≤245 °C at any time in any part; above 220 °C for less than 60 s; reflow once; no flux or washing | In the order remark | Pending JLC confirmation (M1, B1) | SCD4x v1.7, §4.5 p. 26 |
+501	| U5 SHT45 | Pins, land, copper | 1 SDA, 2 SCL, 3 VDD, 4 VSS; 0.5 x 0.3 pads; no copper under the body | Same | Match | Sensirion SHT4x V7.3 (Jun 2026), Fig. 17/18 |
+502	| U7 SGP41 | Pins, decoupling, soldering | 1 VDD, 2 VSS, 3 SDA, 4 GND, 5 VDDH, 6 SCL; RC on VDD; TP 245 °C recommended | R14 4.7 Ω + C11 1 µF; die pad to GND | Match | Sensirion SGP41 v1.0 (Dec 2021), §5.4 p. 19 |
+503	| U8 BMP581 | Pins, I2C, INT, VDDIO-off rule | Pins 1-10; CSB to VDDIO in I2C; INT to GND only with interrupt disabled; no interface pin high when VDDIO is off | Address 0x47; INT disabled; pull-ups switched | Match | Bosch BST-BMP581-DS004-13 |
+504	| U11 ICS-43434 | Pins, land, hole, paste | 1 WS, 2 L/R, 3 GND, 4 SCK, 5 VDD, 6 SD (100 kΩ pull-down); hole at least 0.5 mm; paste per Fig. 14 | L/R to GND; R25 100 kΩ; NPTH 0.5; pad paste 0.439 x 0.361 against 0.500 x 0.422 suggested (75 %) | Match (paste slightly reduced, no rating) | TDK DS-000069 Rev 1.1 (Farnell copy), Fig. 13/14 |
+505	| U12 VEML6031X00 | Pins, INT, MSL | 1 GND, 2 SDA, 3 INT, 4 GND, 5 SCL, 6 VDD (2.5-3.6 V); MSL 2a | INT not connected (disabled by default) | Match | Vishay doc. 80007, Rev. 1.4 (Dec 2025) |
+506	| D1 19-337/R6GHBHC | Polarity | Cathodes 2, 4, 6 on the marked side; VR 5 V; IF 25 mA | Cathodes left (B−, R−, G−); about 4-5 mA | Match | Everlight DSE-0002657 Rev. 6, package drawing |
+507	| Q1 Si1308EDL | Pins, ratings | 1 G, 2 S, 3 D; VDS 30 V; VGS ±12 V | GDR / RESE / SW | Match | Vishay doc. 63399 Rev. C |
+508	| D2-D5 MBR0530 | Rating | 30 V, 0.5 A; pin 1 is the cathode | Reverse voltage at most about 20 V | Match | onsemi MBR0530T1/D Rev. 9 |
+509	| L2 SWPA4030S470MT | Current | Panel reference "Io 500 mA" | LCSC C54731 lists 720 / 950 mA | OK (parts data) | GDEY0213B74 spec p. 29; LCSC listing |
+510	| EPD circuit | Topology, parts | C X5R/X7R ≥25 V; R 1 %; MBR0530; Si1308EDL; VCI absolute maximum 4.0 V | 1 µF/50 V and 4.7 µF/25-50 V; R18 1 MΩ 1 %; R19 2.2 Ω 1 % | Match | GDEY0213B74 spec 2021-03-17, p. 8 pin table, p. 29 |
+511	| J5 panel pins | 24 pins | Pin table p. 8; BS1 low means 4-wire SPI | BS1 to GND; 1, 4, 6, 7, 19 not connected | Match; the fold keeps pin 1 on pad 1 | Spec p. 7/8 |
+512	| F1 MF-FSMF010X | Rating | Hold 0.10 A, trip 0.30 A, 9 V maximum, R 0.90-6.00 Ω | EPD_3V3F | Match | Bourns MF-FSMF Rev. K |
+513	| SW1/SW2 SKRTLBE010 | Land, keep-out, reflow | 0.75/0.6/0.75 x 1.8 terminals; mounting pads 1.3 x 0.9; 2.0 x 1.2 copper keep-out; 260 °C for 3 s, 2 passes maximum, no solvent | Same; keep-out clear | Match | Alps catalog Update 2510, Drawing No. 2 |
+514	| J6 HLK-LD2410S | J2 pins | 1 3V3 (3.0-3.6 V), 2 GND, 3 OT1/TX, 4 RX, 5 OT2; 2.54 mm pitch | Pads 8-12 | Match | HLK-LD2410S manual V1.2 (mirror), Table 3-2, Fig. 7-1 |
+515	| J6 HLK-LD2412 | Pins | No maker document | Pads 1-7 | Gap (M3) | none |
+516	| J1, J5, D6 | Maker drawings | Not obtained | Supplier records only | Gap (B3, M2, M4) | none |
+517	| Rejected option | Re-reflowing U4 for rework | Forbidden by Sensirion's "reflow once" for U6 | n/a | Rejected; only local hot air | SCD4x §4.5 |
+518	| Rejected option | Moving tabs onto the ground-only stretches alone | Tab spacing at most 60 mm (`ORDER.md:35`) | n/a | Keep the stretches and limit hole depth instead | ORDER.md |
+#### loss-assembly.md:539-576
+539	## 11. Sources (URLs; requests carried part numbers or document names only)
+541	- **TI**:
+542	  - https://www.ti.com/lit/ds/symlink/tps25947.pdf
+543	  - https://www.ti.com/lit/ds/symlink/tps62932.pdf
+544	  - https://www.ti.com/lit/ds/symlink/tps25200.pdf
+545	  - https://www.ti.com/lit/ds/symlink/tlv803e.pdf
+546	  - https://www.ti.com/lit/ds/symlink/tpd2e2u06-q1.pdf
+547	- **Espressif**:
+548	  - https://www.espressif.com/sites/default/files/documentation/esp32-c6-wroom-1_wroom-1u_datasheet_en.pdf
+549	  - https://www.espressif.com/sites/default/files/documentation/esp32-c6_datasheet_en.pdf
+550	- **Sensirion**:
+551	  - https://sensirion.com/resource/datasheet/scd4x
+552	  - https://sensirion.com/media/documents/33FD6951/6A7C10A0/HT_DS_Datasheet_SHT4x_V7.3.pdf
+553	  - https://sensirion.com/media/documents/5FE8673C/61E96F50/Sensirion_Gas_Sensors_Datasheet_SGP41.pdf
+554	- **Bosch**: https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp581-ds004.pdf
+555	- **TDK**: ICS-43434 Rev 1.1, Farnell copy, https://www.farnell.com/datasheets/2632666.pdf
+556	- **Vishay**:
+557	  - https://www.vishay.com/docs/80007/veml6031x00.pdf
+558	  - https://www.vishay.com/docs/63399/si1308edl.pdf
+559	- **Other makers**:
+560	  - onsemi: https://www.onsemi.com/download/data-sheet/pdf/mbr0530t1-d.pdf
+561	  - Bourns: https://www.bourns.com/docs/Product-Datasheets/mf-fsmf.pdf
+562	  - Coilcraft: https://www.coilcraft.com/getmedia/6adcb47d-8b55-416c-976e-1e22e0d2848c/xal4000.pdf
+563	  - SG Micro: https://www.sg-micro.com/rect/assets/6bb1abb1-c17e-4934-9e77-2645d4f07767/SGM2210.pdf
+564	  - Everlight DSE-0002657 Rev. 6 (copy): https://static.chipdip.ru/lib/601/DOC012601422.pdf
+565	  - Alps:
+566	    - https://tech.alpsalpine.com/cms.media/product_catalog_ta_02_skrt_en_01ec237785.pdf
+567	    - https://tech.alpsalpine.com/cms.media/product_spec_skrtlbe010_en_811f572771.pdf
+568	  - HLK-LD2410S V1.2 (mirror): https://www.elemon.com.ar/images/industry_news/11-HLK-LD2410S-User-manual-V1.2.pdf
+569	- **JLCPCB**:
+570	  - https://jlcpcb.com/capabilities/pcb-capabilities
+571	  - https://jlcpcb.com/blog/mouse-bite-panelization-guide
+572	  - https://jlcpcb.com/help/answers/detail/861-Regarding-the-Minimum-NPTH-Diameter
+573	  - https://jlcpcb.com/partdetail/3812908-KH_FPC0_5_H2_0SMT_24PQCHF/C3249999
+574	  - LCSC C54731 listing: https://www.lcsc.com/product-detail/Power-Inductors_Sunlord-SWPA4030S470MT_C54731.html
+575	- **Panel**: `mechanical/GDEY0213B74-specification-2021-03-17.pdf` (supplied)
+#### loss-operation.md:160-187
+160	### Finding 2 (A by the letter): U15's current limit is above the rating of two supported sources
+162	**Where.** U15.9, net `/IN_LIM`, R42 1.65 kΩ (`hardware/nets.csv:186-188`, `hardware/parts.csv:95`, `fab/climasense-2.0-bom.csv:43`).
+163	Supported sources: `CONTEXT.md:31-33` (5 V / 2 A charger, USB-C 1.5 A).
+165	**Source.** TI TPS25947, SLVSFC9C (Oct 2020, revised May 2026), https://www.ti.com/lit/ds/symlink/tps25947.pdf:
+167	- p. 60: "The power supply must be rated higher than the set current limit to avoid voltage droops during overcurrent and short-circuit conditions."
+168	- p. 9: with 1.65 kΩ the threshold is 1.800 / 2.028 / 2.200 A.
+170	So a 2 A charger can be, and a 1.5 A source always is, rated below the limit. A 3 A source complies.
+172	**What would fail.** Nothing in normal use: the unit needs at most about 0.85 A. The rule matters only when a fault draws more than the source can
+173	give and less than U15's limit. Then the source limits first, VBUS sinks, U15 switches off below 3.89 to 4.03 V and tries again without latching.
+174	The effect is a contained loss of function in one unit. The fault receives less power than from a 3 A source, so there is no added hazard.
+176	**Evidence against.** TI's stated purpose is to avoid droop during a fault. A droop during a fault is acceptable here. USB sources limit their own
+177	output current.
+179	**Can a prototype test catch it?** The effect needs a fault, so ordinary tests do not show it. Measuring the real peak input current (section 11)
+180	shows how far the limit could be lowered.
+182	Before the order: yes, but only as a decision. The sentence is binding, so either follow it or record why not. No order file has to change.
+184	**Smallest correction.** Ask for "5 V, 2.4 A or more" in the charger setting and in `CONTEXT.md:31`; that meets the rule for this source without a
+185	hardware change. For the 1.5 A source record the deviation with the reasons above. Lowering the limit by a higher R42 is possible later by BOM or
+186	by hand, but only together with R22 (finding 5), and it raises the risk of false latch-off. I do not recommend it before the current is measured.

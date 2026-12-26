@@ -1,0 +1,6 @@
+142 parts, 69 nets, sha256 75c245eb3e7e22c73bb89ad192b11b55cadbf779a435ceda2e041d722e06fcee
+gen_schematic.py sha256 df522d3c97d17bac2ee27112bddf16d7e609994310fa9609c10687d33ecce047
+rendered repro\render\climasense.kicad_sch
+75c245eb3e7e22c73bb89ad192b11b55cadbf779a435ceda2e041d722e06fcee *<repo>/hardware/rev-2.0/build/expected_netlist.json
+schematic lines differing from the committed one, uuids and line endings aside:
+578

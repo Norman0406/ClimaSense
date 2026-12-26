@@ -1,0 +1,7 @@
+What-If Analysis: R40 47k -> 47k, R41 33k -> 33k
+
+Affected subcircuits: 1
+
+  voltage divider R40/R41:
+    ratio tolerance: 0.4077 .. 0.4174 (±1.1%)
+

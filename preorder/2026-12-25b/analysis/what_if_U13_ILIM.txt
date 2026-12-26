@@ -1,0 +1,5 @@
+No subcircuits reference R28
+What-If Analysis: R28 330k -> 330k
+
+Affected subcircuits: 0
+  No subcircuits reference the changed component(s).

@@ -68,7 +68,7 @@ def pin_check(pads):
     fields = ("mic_sck mic_sd epd_busy i2c_sens_scl mic_ws cc_sense epd_rst sens_en i2c_sens_sda "
               "usb_dn usb_dp button radar_tx radar_rx epd_mosi led_g led_r led_b epd_sck epd_cs epd_dc radar_en id").split()
     nets = ("MIC_SCK_MCU MIC_SD EPD_BUSY I2C_SCL MIC_WS_MCU CC_SENSE EPD_RST SENS_EN I2C_SDA "
-            "USB_DN USB_DP BOOT RADAR_RX RADAR_TX EPD_MOSI LED_G LED_R LED_B EPD_SCK EPD_CS EPD_DC RADAR_EN BOARD_ID").split()
+            "USB_DN USB_DP BOOT RADAR_RX_MCU RADAR_TX_MCU EPD_MOSI LED_G LED_R LED_B EPD_SCK EPD_CS EPD_DC RADAR_EN BOARD_ID").split()
     text = (ROOT / "firmware/components/board/include/board/pins.h").read_text(encoding="utf8")
     block = text.split("PinMap kPinsRev2_0{")[1].split("};")[0]
     cfg = {k: int(v) for k, v in re.findall(r"\.(\w+)\s*=\s*(\d+)", block)}
@@ -83,14 +83,17 @@ def pin_check(pads):
 def check_roles(by_ref):
     # Electrical assumptions used in the register, independent of vendor and package.
     for ref, value, pair in (
-        ("R3", "470R", "+3V3 BUCK_FB"), ("R4", "150R", "BUCK_FB GND"),
+        ("R3", "383R", "+3V3 BUCK_FB"), ("R4", "120R", "BUCK_FB GND"),
         ("R12", "2.2k", "+3V3_SENS I2C_SDA"), ("R13", "2.2k", "+3V3_SENS I2C_SCL"),
         ("R14", "4.7R", "+3V3_SENS SGP_VDD"), ("C11", "1uF", "SGP_VDD GND"),
         ("R15", "100k", "RADAR_EN GND"), ("R20", "100k", "+3V3 EPD_CS"),
-        ("R21", "100k", "SENS_EN GND"), ("R22", "4.7k", "BOARD_ID GND"),
+        ("R21", "100k", "SENS_EN GND"), ("R22", "4.7k", "BOARD_ID IN_LIM"),
+        ("C49", "100nF", "BOARD_ID GND"), ("C50", "1nF/50V", "IN_TIMER GND"),
         ("R25", "100k", "MIC_SD_SRC GND"), ("R47", "100R", "MIC_SD MIC_SD_SRC"),
         ("R29", "100R", "MIC_SCK_MCU MIC_SCK"),
-        ("R30", "100R", "MIC_WS_MCU MIC_WS"), ("R38", "26.1k", "+5V PG_SENSE"),
+        ("R30", "100R", "MIC_WS_MCU MIC_WS"), ("R51", "330R", "RADAR_RX_MCU RADAR_RX"),
+        ("R52", "330R", "RADAR_TX_MCU RADAR_TX"), ("R38", "26.1k", "+5V PG_SENSE"),
+        ("R6", "10k", "+3V3 EN"), ("C48", "10nF/50V", "EN GND"), ("R53", "750R", "EN RESET"),
         ("R39", "10k", "PG_SENSE GND"), ("R40", "47k", "+5V BUCK_EN"),
         ("R41", "33k", "BUCK_EN GND"), ("R42", "1.65k", "IN_LIM GND"),
         ("R45", "1R", "VBUS USB_DAMP"), ("R46", "1R", "VBUS USB_DAMP"),
@@ -110,10 +113,10 @@ def compare_options():
         limit = 1500 if module == "bare" else power["trips"][1650][0]/1.016
         for added in (0, 5.4):  # extra mA on main, receiver plus divider sensitivity
             ceilings = []
-            for v in (3.3857, 3.463):
+            for v in (3.434, 3.463):
                 for vin, eff, bias in ((4.25, .82, 0), (3.868, .80, 10)):
                     demand = power["demand"]("provisioning", module, vin, v, eff)
-                    overhead = v/(.620*.9975) + .0012 + added
+                    overhead = v/(.503*.9975) + .0012 + added
                     ceilings.append(500 + (limit-demand-bias)*vin*eff/v - overhead)
             print(module, "extra mA", added, "worst screened display allowance mA", round(min(ceilings), 2))
 

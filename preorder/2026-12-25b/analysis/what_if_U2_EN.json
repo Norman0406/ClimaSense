@@ -1,0 +1,45 @@
+{
+  "changes": {
+    "R40": {
+      "before": 47000.0,
+      "after": 47000.0,
+      "before_str": "47k",
+      "after_str": "47k",
+      "unit": "ohms"
+    },
+    "R41": {
+      "before": 33000.0,
+      "after": 33000.0,
+      "before_str": "33k",
+      "after_str": "33k",
+      "unit": "ohms"
+    }
+  },
+  "affected_subcircuits": [
+    {
+      "type": "voltage_dividers",
+      "label": "voltage divider R40/R41",
+      "components": [
+        "R40",
+        "R41"
+      ],
+      "delta": [],
+      "before": {},
+      "after": {},
+      "tolerance": [
+        {
+          "field": "ratio",
+          "nominal": 0.4125,
+          "worst_low": 0.407662,
+          "worst_high": 0.417355,
+          "spread_pct": 2.3
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "components_changed": 2,
+    "subcircuits_affected": 1,
+    "spice_verified": false
+  }
+}

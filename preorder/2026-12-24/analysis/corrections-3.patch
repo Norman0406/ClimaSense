@@ -1,0 +1,159 @@
+diff --git a/docs/hardware/ordering.md b/docs/hardware/ordering.md
+index e11d635..cc135e1 100644
+--- a/docs/hardware/ordering.md
++++ b/docs/hardware/ordering.md
+@@ -117,11 +117,11 @@ the current BOM, board and placement file before payment.
+ **Display fuse F1 on order day (since 2026-12-19).** The BOM line must be C210355, Bourns MF-FSMF010X-2, an extended part (15,742 in JLCPCB's index on 19 December). No substitute: not C210356 (MF-FSMF020X-2, the 0.2 A part of the same series and body, marking "I") and no other maker's 0603 fuse, whose trip current and resistance decide whether a display fault is interrupted ([register](rev-2.0-system.md#display-fuse--19-december)). If it is out of stock or offered with a replacement, do not pay; the choice goes back to engineering. In the placement preview F1 stands upright between D2 and R19, left of the ribbon socket; it has no polarity.
+ 
+ 1. Select the Gerber ZIP, BOM and CPL together from the **frozen set** in [current status](current-status.md). They are in the check's run folder (`preorder/<run>/order/` in this repository, for every check after 2026-12-23), not in `hardware/rev-2.0/fab/`: the ZIP there gets another hash with every new export. Check SHA-256 of the four actual attachments (these three and the order notes, a PDF) against that review. Stop at any mismatch. Counts alone cannot identify them. The present board has **56 BOM lines and 115 top placements** (the set frozen on 23 December: 55 and 111). The order notes belong to the present board only: never attach them to the set of 23 December, whose U1 is another part at another angle. Take the frozen PDF, do not write it again on order day: every run gives another hash. Match every designator once across the BOM and CPL. Check every line for two assemblies (230 placements in total), including four fitted TPS25200 switches (U13 and U14) and two CO₂ sensors (U6, C3659362). Allow for spares, actual assembly losses and minimum order quantities as described below.
+-2. Select Standard assembly, top only, two of five, a uniform 0.10 mm stencil and manual confirmation of both production data and placement. Disable automatic approval. Enter the two short remarks below and attach the order notes (`climasense-2.0-order-notes.pdf`, two pages, from the frozen set) to the assembly remark with "Attach". The order page takes no attachment for the PCB remark, so that remark carries the tab positions itself. **Stop** if the assembly remark takes no PDF.
++2. Select Standard assembly, top only, two of five, a uniform 0.10 mm stencil and manual confirmation of both production data and placement. Disable automatic approval. Leave JLCPCB's depaneling service off: the rails are cut at home. Enter the two short remarks below and attach the order notes (`climasense-2.0-order-notes.pdf`, two pages, from the frozen set) to the assembly remark with "Attach". The order page takes no attachment for the PCB remark, so that remark carries the tab positions itself and points to the PDF. **Stop** if the assembly remark takes no PDF.
+ 3. Before payment, resolve [USB socket assembly](#usb-socket-assembly) and the [pressure sensor clearance](#pressure-sensor-clearance) and check the Gerbers and first placement preview. Establish Sensirion product number **3.000.960** for C3659362 from the label or an unambiguous supplier answer. Check the cap marking as described below. Resolve stock, price, advance terms and any required later stop before committing funds.
+    - **X-ray:** confirm that U6, U7, U8 and U11 will be X-rayed. If JLCPCB refuses, stop until Norman has decided whether the sensor tests alone are enough.
+    - **Packing:** JLCPCB's assembly terms (5.8) take packing wishes after the order. Paste this into the order chat, in the same message as the question on drying: "Please pack the assembled boards in metallised shielding ESD bags: no pink or blue polyethylene bags, no bubble foil or foam on the boards, no adhesive tape inside, no vacuum."
+-   - **Remarks and notes arrived:** read both remarks back to their last word in the order's details and open the attached PDF there. Ask in the same chat message: "Please confirm that you have read the attached PDF climasense-2.0-order-notes.pdf (2 pages) and can follow every point. If not, which one?" Approve neither production file nor placement before the answer. **Stop** if a point is refused or the production file differs from the notes. If JLCPCB takes no tab positions from the remark or the PDF, the rails have to be drawn into the Gerber files: back to engineering.
++   - **Remarks and notes arrived:** read both remarks back to their last word in the order's details and open the attached PDF there. Ask in the same chat message: "Please confirm that you have read the attached PDF climasense-2.0-order-notes.pdf (2 pages) and can follow every point. If not, which one? Please place the tabs only inside the given stretches. Tracks run 0.7 to 0.9 mm inside the edge there by design. If you want to move a tab, please ask first." Approve neither production file nor placement before the answer. **Stop** if a point is refused or the production file differs from the notes. If JLCPCB takes no tab positions from the remark or the PDF, the rails have to be drawn into the Gerber files: back to engineering.
+    - **Drying:** leave "Bake Components" at No. Ask in the order chat whether U6, U7 or U12 will be dried, and at what temperature. Stop above 70 °C for U6 or U7 (the maker's storage limit), or above 45 °C for U12 on its tape: Vishay names 192 hours at 40 °C for that. Off the tape its limit is the storage maximum of 110 °C. If the answer does not say whether U12 is on its tape, 45 °C applies. The acceptance of 13 December names the SCD41 only. U6 and U7 need no drying: Sensirion's current datasheets (SCD4x 1.7, section 4.4; SGP41 1.0) rate both at MSL 1. U12 is MSL 2a, with four weeks of floor life below 30 °C and 60 % humidity.
+ 4. Compare the returned production data before production release. Check the engineer's final placement picture before approving assembly. Stop for any discrepancy. Leave J6 empty for Norman.
+ 
+@@ -315,7 +315,7 @@ first-power clearance is in place.
+   - "Remove Mark" (no marking at all) would also be free on two layers; with neither option, the order number goes on the rails or anywhere on the board.
+ - **PCB remark** (replaces revision 1.0's; "the remark" in the notes below means the two short remarks together with the order notes):
+ 
+-  > 2 long-edge rails with fiducials+tooling holes, mouse bites, NO V-cut. Tabs ONLY (mm from left, top view): top 7-24,40-48,78-97; bottom 18-28,57-68,85-92,103-109 (must). Mask as drawn. 0.5mm hole NPTH
++  > Rails on long edges only, mouse bites, NO V-cut. Tabs only within (mm from left): top 7-24,40-48,78-97; bottom 18-26,57-68,85-92,103-109 (1 tab must). Mask as drawn. 0.5mm hole NPTH. See PDF at PCBA
+ 
+ Why, from JLCPCB's pages as read on 2026-12-04 (sources in the pre-order check):
+ 
+@@ -324,11 +324,11 @@ Why, from JLCPCB's pages as read on 2026-12-04 (sources in the pre-order check):
+   - top 24–40: protect both overhanging buttons, their frames and ground connections;
+   - top 48–78 (48–69 until 2026-12-24): C40 (0402 on +3V3, x 72, 4.77 mm from the edge, across it), the 3.3 V radar switch U14 and its resistors R32 and R33 (3.83 mm), and the display's four 0603 capacitors C21 to C24 (x 54.7 to 60.5, 5.5 mm from the edge, across it; until 2026-12-24 also C17 to C19 from x 49.9, which now stand beside J5, 11.6 mm and more from the edge) and FH2 (x 66.5, 2.9 mm);
+   - bottom 45–57: C26 (0805, 5.55 mm, across) and C28 (0603, 4.72 mm), C45 and C47 (0805, 1.9 mm, along the edge);
+-  - bottom 28–57 remains one continuous no-tab stretch for the USB connector, the `+5V` tracks and C26. C36 and R31 were removed on 2026-12-13.
++  - bottom 26–57 (28–57 until 2026-12-25, which reached over the copper ring of the USB connector's front leg and left 0.6 mm to its shell for cutting and filing) is one continuous no-tab stretch for the USB connector, the `+5V` tracks and C26. C36 and R31 were removed on 2026-12-13.
+   - bottom 68–85 (68–72 and 74–85 until 2026-12-24; a tab of 5 mm never fitted into the 2 mm between): U3, C4 (0805, 3.93 mm), C34 (0402 on +5V at U13) and U13, 76–82 before: a tab at 82 stood 2.3 mm from C34. C34 lay 1.32 mm from the edge with its axis across it; since the same review's board change (Norman, after a to-scale picture) it lies along the edge, 2.29 mm from it.
+   - bottom 92–103 (92–99 until 2026-12-24): the lower end of the milled slot with its 3 mm bridge and the microphone's three tracks, and C35 (0805, 22 µF on the radar's 5 V, added in the same change; 4.77 mm from the edge, along it), as C28 at 4.72 mm.
+   - top 97–127 since 2026-12-24, for the slot's upper end and its 3 mm bridge; 103–127 one stretch since the pre-order check of 2026-12-12 (blind assembly review): the 2 mm left open between 112 and 114 lay above the SCD41's right-hand pins (U6's lands 19 and 20 at x 113, its body's corner at x 114.05, 2.45 mm from the edge) and beside C10 (0402, x 115, across the edge), where the remark's own reason, sensors and capacitors near a tab, forbids one; a tab would not have fitted into 2 mm anyway.
+-  - Left open for tabs since the [pre-order check of 2026-12-23](rev-2.0-preorder-check-2026-12-23.md): top 7–24, 40–48, 78–97; bottom 18–28, 57–68, 85–92, 103–109 (until then also top 69–78 and 97–103, bottom 72–74, 99–103 and 117–120). JLCPCB recommends a set every 50 to 60 mm, which fits. The tab at 103–109 stays because the last 35 mm with the finest paste prints would otherwise hang on the three slot bridges. Cut it, never snap it: U8 is about 8 mm away. Along the open stretches the microphone's clock runs 0.7 mm inside the bottom edge (x 18 to 115) and the radar's RX 0.9 mm inside the top edge (x 41 to 87): follow the supported cutting procedure below. The remark names both tracks since the pre-order check of 2026-12-12 (blind assembly review): it asks for holes that reach into the board, and a 0.5 to 0.8 mm hole centred on or inside the outline comes within 0.3 mm of the clock or nearer; JLCPCB's capability is 0.2 mm from an unplated hole to a track. Since 2026-12-22 the remark gives the distance in figures (pre-order check, finding CLB2): "reach into the board edge" could be read as holes wholly inside the outline, which leaves 0.1 mm to the microphone's clock, on every open stretch of the bottom edge from 22 to 114 mm. Holes of 0.5 to 0.8 mm centred on the outline leave 0.45 to 0.30 mm. Measure it on the production file.
++  - Left open for tabs since the [pre-order check of 2026-12-23](rev-2.0-preorder-check-2026-12-23.md): top 7–24, 40–48, 78–97; bottom 18–26 (18–28 until 2026-12-25), 57–68, 85–92, 103–109 (until 23 December also top 69–78 and 97–103, bottom 72–74, 99–103 and 117–120). JLCPCB recommends a set every 50 to 60 mm, which fits. The tab at 103–109 stays because the last 35 mm with the finest paste prints would otherwise hang on the three slot bridges. Cut it, never snap it: U8 is about 8 mm away. Along the open stretches the microphone's clock runs 0.7 mm inside the bottom edge (x 18 to 115) and the radar's RX 0.9 mm inside the top edge (x 41 to 87): follow the supported cutting procedure below. The remark names both tracks since the pre-order check of 2026-12-12 (blind assembly review): it asks for holes that reach into the board, and a 0.5 to 0.8 mm hole centred on or inside the outline comes within 0.3 mm of the clock or nearer; JLCPCB's capability is 0.2 mm from an unplated hole to a track. Since 2026-12-22 the remark gives the distance in figures (pre-order check, finding CLB2): "reach into the board edge" could be read as holes wholly inside the outline, which leaves 0.1 mm to the microphone's clock, on every open stretch of the bottom edge from 22 to 114 mm. Holes of 0.5 to 0.8 mm centred on the outline leave 0.45 to 0.30 mm. Measure it on the production file.
+ - **The remark's distances since the radar (2026-12-10):** everything from the slot on lies 24 mm further right; the island's two top-edge stretches and the microphone's moved by 24 mm, the Qwiic connector's stretch went with it (the top edge's first stretch is the buttons' alone, 25 to 39 mm), and the bottom edge has a new one, 74 to 85 mm (76 to 82 until the risk review's board change), for the radar's switch U13 and its 0402 capacitor C34, which lies along the edge, 2.29 mm from it (corrected 2026-12-12, was "whose land ends 1.3 mm from the edge", the capacitor before it was turned).
+ - Standard assembly needs a panel of at least 70 × 70 mm, so JLCPCB adds two rails of 18 mm to the long edges (127 × 70 mm since the radar, 103 × 70 mm before; revision 1.0's panel was 75 × 70 mm), the edges the connector and the buttons hang over.
+ - **Before releasing assembly data**, check the [Rev 2.0 engineering limits](../research/rev-2.0-hardware-followup.md). Do not release unresolved geometry or electrical issues to CAM. Confirm a 0.10 mm production stencil, actual cuts and process windows before any irreversible commitment. Reject a blanket 0.12 mm change.
+@@ -337,14 +337,14 @@ Why, from JLCPCB's pages as read on 2026-12-04 (sources in the pre-order check):
+ - Where the tabs go is JLCPCB's choice. The remark keeps them away from the buttons (top, 24 to 40 mm; with the Qwiic connector 25 to 47 until 2026-12-09), from the CO2 sensor, whose lands start 2.4 mm from the top edge of the sensor island, and from the light sensor U12 and its capacitor C31, whose lands start 1.0 and 2.7 mm from the top edge, with C10 below them (one stretch, top 103 to 127 mm, since the pre-order check of 2026-12-12; before, 79 to 88 and 90 to 98 mm, 103 to 112 and 114 to 122 since the radar), and from the USB connector (corrected 2026-12-12: the stretches as in the remark above). A ceramic capacitor next to a tab can crack when the rail is broken off.
+ - The buttons do not collide with a rail: their underside is 0.7 mm above the board. (This page said until 2026-12-04 that a rail would hold them pressed.)
+ - **Before production release** go through this list on the production file. Stop and ask on any difference.
+-  - Rails on the two long edges, no V-cut, no rail on a short edge. Tooling holes and fiducials are there, only in the rails, none on the board. By its guide JLCPCB adds nothing to a described panel that was not asked for. JLCPCB's panels are at least 70 mm wide, so the rails may be wider than usual. That is fine.
+-  - No tab in any of the 9 stretches outside the seven of the PCB remark: top 0–7, 24–40, 48–78, 97–127 mm; bottom 0–18, 28–57, 68–85, 92–103, 109–127 mm. Ask to move any tab that stands there. One tab at 103–109 mm of the bottom edge. Measure every tab: by its [mouse-bite guide](https://jlcpcb.com/blog/mouse-bite-panelization-guide) JLCPCB adjusts the positions of a panel that is only described in words or a drawing. This look at the production file is what protects the capacitors, not the remark.
++  - Rails on the two long edges, no V-cut, no rail on a short edge. Tooling holes and fiducials are there, only in the rails, none on the board: the form says that JLCPCB adds them by default when the design has none, its mouse-bite guide leaves them to the customer when a panel is only described. JLCPCB's panels are at least 70 mm wide, so the rails may be wider than usual. That is fine.
++  - No tab in any of the 9 stretches outside the seven of the PCB remark: top 0–7, 24–40, 48–78, 97–127 mm; bottom 0–18, 26–57, 68–85, 92–103, 109–127 mm. Ask to move any tab that stands there. One tab at 103–109 mm of the bottom edge. Measure every tab: at least 5 mm long ([JLCPCB's minimum](https://jlcpcb.com/capabilities/Capabilities) with mouse bites) and wholly inside its stretch. By its [mouse-bite guide](https://jlcpcb.com/blog/mouse-bite-panelization-guide) JLCPCB adjusts the positions of a panel that is only described in words or a drawing. This look at the production file is what protects the capacitors, not the remark.
+   - No hole edge more than 0.40 mm inside the outline, at least 0.30 mm from copper.
+ - Verify routed tabs outside the excluded stretches. Check the mask against the approved films and remark, including one 2.30 mm square at U8, dams between J5 contacts, and the intentional 1:1 exceptions at U1.3 and U3.2 (on the frozen set also C6.1). The current U2 and U15 artwork has 0.025 mm expansion and 0.15 mm dams; the extra exposed ground at U2 pins 1 and 4 is a check at order (process check, [register](rev-2.0-system.md)). Expansion as drawn, per side: 0.05 mm on chip resistors and capacitors, D1 to D5, F1, L1, L2, Q1, the 24 contacts of J5, U1, U3, U5, U7 and U11 to U14; 0.025 mm at U2 and U15; 0.07 mm at U16; 0.10 mm at D6 and U6; none at J1, SW1, SW2, U4 and J5's two anchors. Stop if the 0.15 mm dams at U15 are lost or any opening is resized. Check the readable serial number and prefix in the 2 × 10 mm rear field on the qrb layer.
+ 
+ #### Supported rail removal
+ 
+-- **The rails** should stay attached for supported cutting unless the supplier confirms an equivalent low-stress method. Support the board and slotted island flat. Cut the tab at 103–109 mm of the bottom edge first, while the other tabs still hold the board: it sits on the sensor island. The microphone (U11) is the nearest part, about 2 mm past it toward the board's end (its capacitor C30 stands about 5.4 mm past it and 3.9 mm from the edge since 2026-12-24), and the pressure sensor (U8) is 8 mm away: file with strokes toward the module end. Cut each routed tab free at the rail and trim the stub flush without twisting or cutting into the board. Keep the back in view at the bottom edge: the microphone's clock runs there 0.7 mm inside the edge. Stop if the edge tracks or parts could be damaged. Keep dust off the open sensors and the microphone port while cutting and filing, with the board held so that it falls away from them; no tape on the sensors, no blown air. Check the 0.3 mm case allowance.
++- **The rails** should stay attached for supported cutting unless the supplier confirms an equivalent low-stress method. Support the board and slotted island flat. Cut the tab at 103–109 mm of the bottom edge first, while the other tabs still hold the board: it sits on the sensor island. The microphone (U11) is the nearest part, about 2 mm past it toward the board's end (its capacitor C30 stands about 5.4 mm past it and 3.9 mm from the edge since 2026-12-24), and the pressure sensor (U8) is 8 mm away: file with strokes toward the module end. Cut each routed tab free at the rail and trim the stub flush without twisting or cutting into the board. Never cut or file past the outline: the microphone's clock runs on the back 0.7 mm inside the bottom edge, the radar's receive line on the front 0.9 mm inside the top edge. Stop if the edge tracks or parts could be damaged. Keep dust off the open sensors and the microphone port while cutting and filing, with the board held so that it falls away from them; no tape on the sensors, no blown air. Check the 0.3 mm case allowance.
+ - The microphone (U11) sits on top of the sensor island with its port through the board. TDK AN-100 Rev 1.5 p4 warns against manual snapping. Do not score, snap or bend the assembled panel.
+ 
+ ### Assembly options
+@@ -361,7 +361,7 @@ Why, from JLCPCB's pages as read on 2026-12-04 (sources in the pre-order check):
+ - Accept the standard profile warning for the specified current U6 and U7 under the [13 December decision](../decisions.md#revision-20-jlcpcbs-reflow-profile-and-drying-taken-as-they-are). Stop on contrary evidence or a changed process.
+ 
+   **Meaning of the profile warning.** Retain the agreed standard process and apply the limits in the remark. The actual SCD4x datasheet v1.7 p26 Table 41 requires average rise <3 °C/s, peak ≤245 °C including the cap, peak duration <30 s, time above 220 °C <60 s and cooling magnitude <4 °C/s above 220 °C. The accepted warning and standard moisture handling apply within the recorded scope. No new profile record is required. Reopen on a different article or specific evidence of a violation. Support the board when separating the routed tabs. Avoid bending the sensor island.
+-- **The form's limits.** JLCPCB's order page takes 200 characters as PCB remark and 500 as assembly remark, and up to three files of 10 MB with the assembly remark (read in the page's script on 25 December 2026). Until then this page said that no limit was published, and the remarks had grown to 2,399 and 4,229 characters: the form would have cut them, and most rules for the sensors with them. Everything longer now stands in the **[order notes](../../hardware/rev-2.0/fab/climasense-2.0-order-notes.pdf)**. `python hardware/rev-2.0/tools/gen_order_notes.py` writes them from the board, the placement file and the list of tab stretches above, and stops if a remark is too long or the PCB remark names other stretches. Run it again after a change to any of them, and freeze the PDF with the order files. The former long remarks: `git show f6cc6ee:docs/hardware/ordering.md`.
++- **The form's limits.** JLCPCB's order page takes 200 characters as PCB remark and 500 as assembly remark, and up to three files of 10 MB with the assembly remark (read in the page's script on 25 December 2026). Until then this page said that no limit was published, and the remarks had grown to 2,399 and 4,229 characters: the form would have cut them, and most rules for the sensors with them. Everything longer now stands in the **[order notes](../../hardware/rev-2.0/fab/climasense-2.0-order-notes.pdf)**. `python hardware/rev-2.0/tools/gen_order_notes.py` writes them from the board, the placement file and the list of tab stretches above, and stops if a remark is too long or the PCB remark does not name exactly these stretches. Run it again after a change to any of them, and freeze the PDF with the order files. The former long remarks: `git show f6cc6ee:docs/hardware/ordering.md`.
+ 
+ Why the rework, nozzle and packaging sentences (2026-12-09, risk review, BOM pass): the X-ray the remark asks for invites a rework when it finds a fault, and the makers of three sensors forbid or advise against it. Sensirion's SCD4x datasheet (1.7, section 4.5): no extra flux, no second reflow; Sensirion's SGPxx handling instructions (1.2, November 2020): no manual soldering, a nozzle opening over 2 mm that stays off the sensor's centre 1.5 mm, at most 4 N when placing; Bosch's BMP5xy handling instructions (BST-BMP5xy-HS000-00): "Re-work is generally not recommended", a low-stress nozzle, a rubber collet, at most 5 N. A report lets us decide per board. Packaging: Sensirion's SGPxx instructions say not to use antistatic polyethylene bags ("light blue, pink or rose color") and to be careful with bubble foil and foam, its SHTxx instructions (9, June 2025) name metal-in shielding bags, paper or cardboard instead; such plastics outgas and offset the humidity and gas sensors. The SHT45 is left out of the rework sentence: Sensirion allows a rework of up to five seconds at 350 °C.
+ 
+diff --git a/docs/hardware/rev-2.0-case.md b/docs/hardware/rev-2.0-case.md
+index 13e4986..c4a29c0 100644
+--- a/docs/hardware/rev-2.0-case.md
++++ b/docs/hardware/rev-2.0-case.md
+@@ -157,7 +157,7 @@ The script's tables follow the board of 2026-12-07 (commit `3955173`): FH1 at 15
+ - **Light path to U12:** 4.6 mm (y) by about 4 mm (x), 6.4 mm tall, free of parts and bare copper: room for a light guide up to 3.4 mm across or the placement study's wedge. **The wedge drawn 2026-12-08** ("Light sensor" above).
+ - **Microphone funnel:** the port lies in the bottom wall's vent column at x 88.8 (112.8 since the radar); a corridor 2.0 mm wide free of any copper runs from the port to y 32.7, 4.0 mm free of bare copper to the edge (corrected 2026-12-12: on today's board the corridor is not free of copper, with a ground via at 112.8 / 32.1 and tracks on both layers, the I²S lines on the back at y 32.4 to 33.2; the widest copper-free path on the back is 1.36 mm, which matters only for a flat seal of the channel); the path is about 7 mm (quarter wave about 12 kHz). **Drawn 2026-12-08** ("Microphone" above).
+ - **FH1:** no metal screw head from the back: three of the lines to the island pass 1.4 mm from it under mask.
+-- **Partition fins** 0.6 mm (0.8 leaves no air in the worst case), and the rails' stubs: JLCPCB's mouse bites reach into the edge.
++- **Partition fins** 0.6 mm (0.8 leaves no air in the worst case), and the rails' stubs: the order notes ask for the holes on the outline. File flush what stands out; the case leaves 0.3 mm.
+ - **SCD41 under the grille:** 6.3 ± 0.5 mm under a 7.0 mm grille leaves 0.15 mm in the worst case; a front 7.8 mm above the board if the real part is tall.
+ - **USB-C:** the shell ends 0.40 ± 0.10 mm past the board edge; the largest USB-C grip fits the 13.0 × 7.2 mm opening with 0.33 mm each side.
+ 
+diff --git a/docs/hardware/rev-2.0-system.md b/docs/hardware/rev-2.0-system.md
+index e173ba3..804b7b6 100644
+--- a/docs/hardware/rev-2.0-system.md
++++ b/docs/hardware/rev-2.0-system.md
+@@ -2501,7 +2501,8 @@ those below are the earlier board's.
+ - **Socket load.** C42/C46 run parallel to the bottom edge, 0.88/0.91 from
+   J1 shell lands. Support the socket area and avoid cable leverage. C45/C47
+   now run parallel, both 1.825 from the edge (1.625 with 0.20 inward routing).
+-  Keep the [28–57 no-tab span and supported cutting](ordering.md). Nearest
++  Keep the [no-tab span](ordering.md) (28–57, since 25 December 2026 26–57) and
++  supported cutting. Nearest
+   permitted tab regions start about 7.64/4.23 away respectively before tolerances.
+   Verify the actual panel. No snapping or scoring.
+ - **Shared bend.** Each pair has parallel axes at 2.20 or 3.60 centre spacing.
+diff --git a/docs/hardware/rev-2.0-unpowered.md b/docs/hardware/rev-2.0-unpowered.md
+index a58b776..dff715a 100644
+--- a/docs/hardware/rev-2.0-unpowered.md
++++ b/docs/hardware/rev-2.0-unpowered.md
+@@ -61,7 +61,8 @@ It is one of the conditions of first-power clearance in step 3 of bring-up.
+ Use the actual meter manual. [Fluke's resistance guidance](https://media.fluke.com/e76c91b6-f364-48ea-9c09-b10800bed531_original%20file.pdf#page=28)
+ illustrates lead resistance and discharge precautions. It does not qualify your meter.
+ 
+-For each Setup and F3 inspection row, use the two status columns and identify
++For each Setup and F3 inspection row, and for P4a and P6c where they are done
++by eye, use the two status columns and identify
+ each board's supporting record in Notes. Leave resistance fields blank for
+ inspection-only rows. Keep uncertain or inaccessible contacts unresolved.
+ 
+diff --git a/hardware/rev-2.0/tools/gen_order_notes.py b/hardware/rev-2.0/tools/gen_order_notes.py
+index 4221190..8ce0563 100644
+--- a/hardware/rev-2.0/tools/gen_order_notes.py
++++ b/hardware/rev-2.0/tools/gen_order_notes.py
+@@ -51,8 +51,9 @@ def check_remarks(text):
+         print(f"{name}: {len(m[1])} of {limit} characters")
+         remarks[name] = m[1]
+     green = {k: ",".join(f"{a}-{b}" for a, b in gaps(v)) for k, v in stretches(text).items()}
+-    if f"top {green['top']}; bottom {green['bottom']}" not in remarks["PCB remark"]:
+-        sys.exit(f"PCB remark: names other tab stretches than top {green['top']}; bottom {green['bottom']}")
++    want, pcb = f"top {green['top']}; bottom {green['bottom']}", remarks["PCB remark"]
++    if want not in pcb or re.search(r"\d+-\d+", pcb.replace(want, "")):
++        sys.exit(f"PCB remark: must name exactly these tab stretches: {want}")
+ 
+ 
+ def layer(name, colour, folder):
+@@ -81,8 +82,8 @@ def panel(art, red):
+     s = ['<svg viewBox="-6 -25 139 84" width="182mm" xmlns="http://www.w3.org/2000/svg" font-family="Arial">',
+          f'<rect x="0" y="-20" width="{W}" height="18" fill="#eee" stroke="#999" stroke-width=".2"/>',
+          f'<rect x="0" y="{H + 2}" width="{W}" height="18" fill="#eee" stroke="#999" stroke-width=".2"/>',
+-         label(W / 2, -14, "rail (yours): tooling holes and fiducials here only", 2.8),
+-         label(W / 2, H + 16.5, "rail (yours): tooling holes and fiducials here only", 2.8),
++         label(W / 2, -14, "rail, yours: with your tooling holes and fiducials", 2.8),
++         label(W / 2, H + 16.5, "rail, yours: with your tooling holes and fiducials", 2.8),
+          art]
+     for edge, y in (("top", -1.0), ("bottom", H + 1.0)):
+         ty = y - 2.0 if edge == "top" else y + 3.7
+@@ -96,7 +97,7 @@ def panel(art, red):
+                 s.append(label((a + b) / 2, ty + 3.2, "ONE TAB MUST BE HERE", 2.5, "#007030", weight="bold"))
+     for x, y, t in ((13, 18, "U4"), (32.8, 30.5, "J1"), (28, 5.6, "SW2"), (36, 5.6, "SW1"), (66.2, 17.5, "J5"),
+                     (88, 17.5, "J6 empty"), (109, 8.2, "U6"), (120.3, 12.8, "U7"), (107, 28.8, "U8"),
+-                    (115.8, 30.2, "U11"), (29.2, 22.2, "U1"), (39.3, 18.3, "U2"), (45.2, 25.6, "U15"), (74.2, 29.4, "U3")):
++                    (115.8, 30.2, "U11"), (28.8, 21.8, "U1"), (39.8, 17.8, "U2"), (36.8, 25.7, "U15"), (69.7, 32.7, "U3")):
+         s.append(f'<text x="{x}" y="{y}" font-size="2.6" font-weight="bold" fill="#0030a0" text-anchor="middle" '
+                  f'stroke="#fff" stroke-width=".7" paint-order="stroke">{t}</text>')
+     s.append(label(0, -21.5, "0 mm = end with the large module U4", 2.5, anchor="start"))
+@@ -139,10 +140,11 @@ def html(art, red):
+ SW1 and SW2 by up to 0.7 mm (top). Join the rails with routed slots and mouse-bite tabs. One board per panel; the rails may be as wide as you
+ need for your smallest panel (70 × 70 mm).</li>
+ <li><b>Tabs only in the <span class="green">green</span> stretches</b>, in mm from the U4 end: top {green["top"]}; bottom {green["bottom"]}.
+-No tab in a <span class="red">red</span> stretch. <b>One tab must be at {MUST[0]}–{MUST[1]} mm of the bottom edge</b>: it holds the sensor end.</li>
++No tab in a <span class="red">red</span> stretch. <b>One tab must be at {MUST[0]}–{MUST[1]} mm of the bottom edge</b>: it holds the sensor end.
++The tracks near the edge there are intended: please do not move a tab out of the green stretches, ask us instead.</li>
+ <li>Mouse-bite holes: on the board outline, no hole edge more than 0.40 mm inside the outline, at least 0.30 mm from any hole edge to copper
+ (tracks run 0.7 mm inside the edges). Holes of 0.60 mm centred on the outline are fine. We cut the tabs and trim the stubs ourselves.</li>
+-<li>Tooling holes and fiducials in the rails only, none on the board. The holes and milled slots inside the board are intentional.</li>
++<li>Please add tooling holes and fiducials to the rails, none on the board. The holes and milled slots inside the board are intentional.</li>
+ <li><b>Solder mask openings exactly as in our Gerber files</b>, neither larger nor smaller. Keep the 0.15 mm dams at U2 and U15.
+ Intentional: U8 has one opening of 2.30 × 2.30 mm over all ten pads (no mask under the part). The openings of J1, SW1, SW2, U4,
+ the two anchors of J5, U1 pin 3 and U3 pin 2 are as large as the pads.</li>

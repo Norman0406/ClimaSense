@@ -1,0 +1,45 @@
+{
+  "changes": {
+    "R47": {
+      "before": 100.0,
+      "after": 100.0,
+      "before_str": "100R",
+      "after_str": "100",
+      "unit": "ohms"
+    },
+    "R25": {
+      "before": 100000.0,
+      "after": 100000.0,
+      "before_str": "100k",
+      "after_str": "100k",
+      "unit": "ohms"
+    }
+  },
+  "affected_subcircuits": [
+    {
+      "type": "voltage_dividers",
+      "label": "voltage divider R47/R25",
+      "components": [
+        "R47",
+        "R25"
+      ],
+      "delta": [],
+      "before": {},
+      "after": {},
+      "tolerance": [
+        {
+          "field": "ratio",
+          "nominal": 0.999001,
+          "worst_low": 0.998981,
+          "worst_high": 0.999021,
+          "spread_pct": 0.0
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "components_changed": 2,
+    "subcircuits_affected": 1,
+    "spice_verified": false
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "changes": {
+    "R9": {
+      "before": 330.0,
+      "after": 330.0,
+      "before_str": "330R",
+      "after_str": "330",
+      "unit": "ohms"
+    },
+    "R10": {
+      "before": 100.0,
+      "after": 100.0,
+      "before_str": "100R",
+      "after_str": "100",
+      "unit": "ohms"
+    },
+    "R11": {
+      "before": 100.0,
+      "after": 100.0,
+      "before_str": "100R",
+      "after_str": "100",
+      "unit": "ohms"
+    }
+  },
+  "affected_subcircuits": [],
+  "summary": {
+    "components_changed": 3,
+    "subcircuits_affected": 0,
+    "spice_verified": false
+  }
+}

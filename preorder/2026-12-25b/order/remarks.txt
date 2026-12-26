@@ -1,0 +1,29 @@
+PCB remark (199 of 200 characters)
+
+Rails long edges only, NO V-cut. Mouse-bite tabs only (mm from notched end) top 7-24,40-48,78-97; bottom 18-26,57-68,85-92,103-109 (1 tab here). Holes max 0.4mm inside edge. Notch open. Mask as drawn
+
+PCBA remark (498 of 500 characters), nothing attached
+
+Open sensors: no washing, cleaning or coating; no air on U5/U6/U11. Do not bake U6/U7. Stencil 0.10 mm, openings of all U parts, J1, J5, D1, D6 exactly as our paste layer. ONE reflow pass, U6/U7 max 245 C. X-ray U6-U8 U11 U15 each board; NO rework of these, ask us. Leave J5 lock as delivered. J1 flat, solder on all 4 shell legs; ask before hand soldering. U1: single pin points to J1. U3: side with 3 pins faces SW1/SW2 edge. Parts near edges/slots intended. Metallised ESD bags, no foam or tape.
+
+Message for the order chat, right after the order
+
+Please answer these points before production:
+1. Have you read the PCB remark and the assembly remark to the end, and can you follow every sentence? If not, which one?
+2. The notch in the short edge at 0 mm, under the antenna end of U4 (6.3 x 20.0 mm, 7 to 27 mm from the top edge), is intentional. Will you mill it exactly as drawn, with no bridge, tab or rail in it?
+3. Please place the tabs only inside the stretches named in the PCB remark, neighbouring tabs on a long edge at most 60 mm apart. One tab must stand at 103 to 109 mm of the bottom edge. The numbers are mm along the long edge, counted from the short edge with the notch (0 mm is the outer edge of the board, not the inner side of the notch). Seen from the component side with the notch at the left, "top" is the upper long edge (SW1, SW2), "bottom" the lower one (J1).
+   "Holes max 0.4mm inside edge" means: mouse-bite holes of 0.5 to 0.8 mm centred on the outline are fine, but no hole may reach more than 0.40 mm inside the outline or come closer than 0.30 mm to copper. Tracks run 0.7 to 0.9 mm inside the edge there by design. If you want to move a tab, please ask first. The two rails may be as wide as your 70 mm minimum needs.
+4. Some parts stand closer than 2.5 mm to a milled slot, to the notch or to a short edge, on purpose: U4 0.3 mm (its antenna end reaches over the notch), C8 0.75 mm, R13 1.6, D1 1.7, C9 2.0, C6 2.3, U5 and U6 2.45 mm. J1, SW1 and SW2 overhang the long edges. Please do not move any of them, and do not shift J1 to match a library footprint: its two pegs locate it. U5 has no centre pad on our board, on purpose. J6 stays empty. Leave the lock of J5 as delivered.
+5. Please do not bake U6 and U7: both are MSL 1 and need no drying (do not store or dry them above 70 C, not even briefly). Sensirion changed the SCD41 (U6) from MSL 3 to MSL 1 in 2024; your part page and an older reel label may still say 3. Have the parts in your stock been baked before? U12 is MSL 2a, not 3: if you must dry it on its tape, at most 45 C. Will you dry any of these three, and how? Before anything is mounted, please send us a photo of the label on the reel of U6 (C3659362): it must show Sensirion product number 3.000.960 (SCD41-D-R1).
+6. Please pack the assembled boards in metallised shielding ESD bags: no pink or blue polyethylene bags, no bubble foil or foam on the boards, no adhesive tape inside, no vacuum.
+7. Please confirm these points, or tell us which one you cannot do:
+   Board: the 0.5 mm hole under U11 stays unplated (it is in the NPTH drill file). The 0.20 mm copper rings at the shell legs of J1 stay as drawn. The vias inside the round test pads on the back stay open, as in our mask layer; all other vias are tented. Tooling holes and fiducials only in the rails.
+   Stencil 0.10 mm, openings exactly as our paste layer for the parts named in the assembly remark.
+   Reflow in a convection oven, one pass, no extra flux. Limits at U6 and U7: at most 245 C everywhere, also on the cap of U6; less than 30 s at the peak, less than 60 s above 220 C, heating below 3 C/s, cooling below 4 C/s. Limit at SW1 and SW2: at most 40 s above 230 C. Please aim for a peak of 235 to 245 C and about 60 s above 217 C (U4 needs it). If not everything fits, the limits at U6 and U7 come first. Which peak, times and preheat will you set, and where on the board do you measure them?
+   Pick-up: U6 at the centre of its white membrane, plastic-faced nozzle below 4.4 mm outer diameter, at most 5 N. U7: nozzle opening over 2 mm, nothing on the middle 1.5 mm, at most 4 N. U8: on the closed middle of the lid, not on its two small holes, with a rubber collet if you have one, at most 5 N, low acceleration. U11: normal vacuum pick-up on its flat lid is fine; no air into and no vacuum on the hole in its underside or the 0.5 mm hole in the board, at most 7.8 N.
+   Polarity: the bands of D5 and D6 point to the bottom edge (J1), the band of D2 to the top edge, the bands of D3 and D4 to the right. U1 and U3 as in the assembly remark.
+8. Before you ship, please send us for both boards, each picture with the board's number:
+   the X-ray pictures of U6, U7, U8, U11 and U15, and if you can also of U13, U14, U2 and L2, whose joints lie underneath;
+   photos, sharp enough to judge each solder joint, of U15 (both rows), U2, J5, R43 and C43, and of the four shell legs of J1, taken obliquely from the left and from the right;
+   the feeder list or a photo of the reel labels for U2, R3, R4, R18, R22, R42, R43, R53 and C50.
+   Can you do this? If something costs extra, please tell us the price first.

@@ -20,7 +20,8 @@ stale file cannot go unnoticed. Written for the pre-order check of 2026-12-04.
 4. Drill files: one plated 0.3 mm hole per via, one plated round hole per plated pad with a round
    hole (the radar's J6, twelve of 1.1 mm; 1.0 mm from 2026-12-09 to 2026-12-12), the USB connector's four plated
    slots, the unplated holes of the board, nothing else.
-5. Outline: the board's size, BOARD_SIZE.
+5. Outline: the board's size, BOARD_SIZE, and every line and arc of the file against the board's
+   outline, slots and notches (since 2026-12-25, when the board was cut away under the antenna).
 6. Parts list: every placed part once, each line with its JLCPCB number; no test pad, no hole.
 7. Placement file: every part of the parts list once, on the top side. JLCPCB's own footprint
    of each part number (EasyEDA data, one <LCSC>.json per number in hardware/rev-2.0/jlc/, a
@@ -33,7 +34,8 @@ stale file cannot go unnoticed. Written for the pre-order check of 2026-12-04.
    on ours: their anchors are not their centres. The unplated holes of JLCPCB's drawing (a
    connector's pegs) must land on unplated holes of ours of the same part, and
    count like pads (2026-12-11). One part is judged by its holes alone, the USB connector: its
-   lands are its maker's on our board and JLCPCB's own on JLCPCB's drawing (JLC_OWN_LANDS).
+   lands are its maker's on our board and JLCPCB's own on JLCPCB's drawing (JLC_OWN_LANDS). D6's two
+   lands stand further apart on ours, by the exact amount written in JLC_OWN_SPACING.
 
 When a direct record is missing, jlc/jlcsearch/<LCSC>.json may hold the original
 response from https://jlcsearch.tscircuit.com/api/easyeda_components/<LCSC>.
@@ -66,18 +68,19 @@ TOL = 0.002                      # mm; Gerber coordinates have six decimals, the
 # segment or a rounded corner where a sharp one is drawn (0.05 mm radius: 0.02 mm) differ by more.
 SHAPE_TOL = 0.01
 # Placement: JLCPCB's pad centres against ours (added 2026-12-08, second pre-order check: the check
-# passed U11 shifted by 0.25 mm). Measured on right files: one pad up to 0.163 mm off (U3 and U9;
-# 0402 parts 0.077, their pads spaced otherwise), a part's mean
-# up to 0.033 mm (U3, U9; Q1 0.029, J1 0.027, all others 0.011 or less). The limits lie above those;
+# passed U11 shifted by 0.25 mm). Measured on the right files of 2026-12-24: one pad up to 0.195 mm off
+# (U3, 0.005 mm below the limit), a part's mean up to 0.050 mm (U1, which has its own entry below). Parts
+# with an entry in JLC_OWN_LANDS or JLC_OWN_SPACING are judged by that. The limits lie above those;
 # 0.05 mm is the review's limit for a change of a part's offset.
 PLACE_TOL = 0.2
 SHIFT_TOL = 0.05
 # A part number whose pads are spread otherwise than ours and unevenly between its rows, so that the mean
 # of its pads' offsets is not zero although the two origins coincide: the mean's limit for it.
-# C1855726 (U1, TI TPD2E2U06 in SC70-3, 2026-12-13): JLCPCB's drawing has its rows 1.90 mm apart, TI's lands
+# C915089 (U1, TI TPD2E2U06QDCKRQ1 in SC70-3, 2026-12-24; its plain version C1855726 before, drawn with the
+# same spacing a quarter turn otherwise): JLCPCB's drawing has its rows 1.90 mm apart, TI's lands
 # (DCK0003A) are 2.20 mm apart, both origins midway between the rows; with two pads in one row and one in
 # the other the mean is (2 x 0.15 - 0.15) / 3 = 0.050 mm towards the single pad.
-SHIFT_TOL_OF = {"C1855726": 0.06}
+SHIFT_TOL_OF = {"C915089": 0.06}
 
 # JLCPCB's footprints number some pads differently from ours: (LCSC, their number) -> our number
 JLC_PAD_NAMES = {
@@ -98,6 +101,12 @@ JLC_EXTRA_PADS = {("C5221601", "5")}    # SHT45: KiCad's footprint leaves the ce
 # land is no measure of the part's place: the pads named here are (the shell's legs), and the pegs.
 # A land of JLCPCB's must still lie on our land of its name, and off it by exactly this (0.01 mm).
 JLC_OWN_LANDS = {"C165948": (("SH",), (0.0, -0.198))}
+# D6 (C513108, PMEG3020EP), since 2026-12-24: our two lands are Nexperia's for SOD128, 2.20 mm from the part's
+# middle; JLCPCB draws this part number with its general SMAF lands, 1.96 mm from the middle (the same package under
+# C50603 has them at 2.20). Both of JLCPCB's lands lie 0.240 mm further in, one to each side, so the part's middle
+# and its direction are the same. That is over PLACE_TOL, which stays: each land named here must lie off ours by
+# exactly this (JLCPCB's drawing's frame, 0.01 mm), so a shifted or turned part still fails.
+JLC_OWN_SPACING = {"C513108": {"1": (0.240, 0.0), "2": (-0.240, 0.0)}}
 # TLV75533PDBVR (C404027) is laid over our pads like every other part since 2026-12-13: the file carries the
 # rotation the EasyEDA drawing of the part number fits again (gen_fab.py's docstring). Until then a table here,
 # JLC_TWO_DRAWINGS, judged it by the quarter turn JLCPCB's engineer added in the revision 1.0 order.
@@ -127,7 +136,9 @@ parts = [dict(ref=f.GetReference(), dnp=f.IsDNP(), no_bom=bool(f.GetAttributes()
               x=f.GetPosition().x * MM, y=f.GetPosition().y * MM, rot=f.GetOrientationDegrees(), back=f.IsFlipped(),
               footprint=str(f.GetFPID().GetLibItemName())) for f in b.GetFootprints()]
 bb = b.GetBoardEdgesBoundingBox()
-json.dump(dict(vias=vias, parts=parts, edge=[bb.GetLeft() * MM, bb.GetTop() * MM, bb.GetRight() * MM, bb.GetBottom() * MM]), sys.stdout)
+cuts = [[d.GetShape() == pcbnew.SHAPE_T_ARC, *(v * MM for p in (d.GetStart(), d.GetEnd()) for v in (p.x, p.y))]
+        for d in b.GetDrawings() if d.GetLayer() == pcbnew.Edge_Cuts]
+json.dump(dict(vias=vias, parts=parts, cuts=cuts, edge=[bb.GetLeft() * MM, bb.GetTop() * MM, bb.GetRight() * MM, bb.GetBottom() * MM]), sys.stdout)
 '''
 
 problems = []
@@ -297,6 +308,25 @@ def gerber_flashes(path):
     return flashes, regions
 
 
+def outline_pieces(path):
+    """The lines and arcs drawn in the outline file: {(is an arc, its two ends), ...}, in mm on the KiCad sheet."""
+    pieces, x, y, arc = set(), 0.0, 0.0, False
+    for line in path.read_text(encoding="utf-8").splitlines():
+        m = re.fullmatch(r"(?:G0?([123]))?(?:X(-?\d+))?(?:Y(-?\d+))?(?:I-?\d+)?(?:J-?\d+)?(?:D0?([123]))?\*", line)
+        if not m or line.startswith("G04"):
+            continue
+        arc = arc if m[1] is None else m[1] != "1"
+        to = (x if m[2] is None else int(m[2]) * 1e-6, y if m[3] is None else -int(m[3]) * 1e-6)
+        if m[4] == "1":
+            pieces.add(outline_piece(arc, x, y, *to))
+        x, y = to
+    return pieces
+
+
+def outline_piece(arc, x0, y0, x1, y1):
+    return bool(arc), *sorted(((round(x0, 3), round(y0, 3)), (round(x1, 3), round(y1, 3))))
+
+
 def deviation(rings_a, rings_b):
     """Largest distance from a corner of one outline to the other outline, both ways (mm)."""
     def edges(rings):
@@ -429,6 +459,14 @@ def check_gerbers(pads, rest):
         problem(f"the outline is not {BOARD_SIZE[0]} x {BOARD_SIZE[1]} mm")
     if not (g / "climasense-Edge_Cuts.gm1").exists():
         problem("no outline file")
+    else:
+        drawn = outline_pieces(g / "climasense-Edge_Cuts.gm1")
+        want = {outline_piece(*c) for c in rest["cuts"]}
+        for what, extra in (("missing in the file", want - drawn), ("not on the board", drawn - want)):
+            for arc, a, b in sorted(extra):
+                problem(f"outline: {'arc' if arc else 'line'} {a} to {b} is {what}")
+        if drawn == want:
+            print(f"  outline: all {len(want)} lines and arcs of the board's edge, slots and notches")
 
 
 # 103 x 34 mm until 2026-12-09, when the board grew by 24 mm for the radar module (docs/decisions.md,
@@ -616,6 +654,12 @@ def check_parts(pads, rest, jlc):
                 if math.hypot(bx - near["x"] - ex, by - near["y"] - ey) > 0.01:
                     problem(f"placement: {ref} ({number}): JLCPCB's land {num} lies {bx - near['x']:+.3f} / {by - near['y']:+.3f} mm "
                             f"from ours; {ex:+.3f} / {ey:+.3f} with the part in its place (JLC_OWN_LANDS)")
+            elif num in JLC_OWN_SPACING.get(number, {}):
+                ex, ey = turn(JLC_OWN_SPACING[number][num], rot)
+                if math.hypot(bx - near["x"] - ex, by - near["y"] - ey) > 0.01:
+                    problem(f"placement: {ref} ({number}): JLCPCB's land {num} lies {bx - near['x']:+.3f} / {by - near['y']:+.3f} mm "
+                            f"from ours; {ex:+.3f} / {ey:+.3f} with the part in its place (JLC_OWN_SPACING)")
+                shifts.setdefault(ref, []).append((bx - near["x"], by - near["y"]))     # the part's mean is judged as always
             # a ring's pieces lie off its anchor on purpose, on JLCPCB's drawing as on ours
             elif near["shape"] != "custom":
                 offsets[ref] = max(offsets.get(ref, 0.0), d)
@@ -671,6 +715,11 @@ def check_parts(pads, rest, jlc):
         if there:
             print(f"  placement: {', '.join(there)} ({number}) judged by its pegs and the pads {', '.join(seat)}; its lands are the maker's, "
                   f"{math.hypot(ex, ey):.3f} mm from those of JLCPCB's drawing, as stated in JLC_OWN_LANDS")
+    for number, lands in JLC_OWN_SPACING.items():
+        there = [r for r in refs if lcsc[r] == number and number not in no_file]
+        if there:
+            print(f"  placement: {', '.join(there)} ({number}): JLCPCB's lands stand closer together than the maker's on our board, "
+                  f"{', '.join(f'{n}: {math.hypot(*v):.3f} mm' for n, v in lands.items())}, as stated in JLC_OWN_SPACING")
     for number, note in JLC_SECOND_DRAWING.items():
         there = sorted(r["Designator"] for r in cpl if lcsc[r["Designator"]] == number)
         failed = number in no_file or any(p.startswith("placement") and f"({number}" in p for p in problems)

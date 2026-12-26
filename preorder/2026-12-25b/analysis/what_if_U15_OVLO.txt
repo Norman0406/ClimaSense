@@ -1,0 +1,7 @@
+What-If Analysis: R36 43k -> 43k, R37 10k -> 10k
+
+Affected subcircuits: 1
+
+  voltage divider R36/R37:
+    ratio tolerance: 0.1856 .. 0.1918 (±1.6%)
+

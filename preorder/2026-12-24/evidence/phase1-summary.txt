@@ -1,0 +1,9 @@
+repro of f6cc6ee, 2026-12-24 21:09
+gen_pcb exit 0 in 74 s
+check_pcb exit 0 in 5 s
+audit_pcb exit 0 in 9 s
+gen_fab exit 0 in 7 s
+compare-board exit 0 in 1 s
+compare-gerbers exit 0 in 0 s
+CPL identical
+done

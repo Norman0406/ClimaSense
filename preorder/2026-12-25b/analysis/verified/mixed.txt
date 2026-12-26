@@ -1,0 +1,6 @@
+F401|A, firmware|Confirmed, A for the firmware, the order is not affected: a unit on a USB-C charger with several offers can restart or stay stuck, also without a radar; it fails towards loads off, nothing is damaged. Two equal polls are not enough, three are. Test with several such 3 A chargers, read the withdrawal over MQTT or the portal, not over USB
+F402|-|Confirmed as a gap in TI's text, B, no change of the board: the block diagram supports the switch-off at normal load; above about 1.6 A it is not assured (F446). The test image may raise IO2 only on command, never at start
+F411|-|Confirmed as a narrow margin, B (low), nothing to change: the windows overlap. Look at U4's edge joints, run the SCD41's self-test
+F413|-|Little solder confirmed, harm not shown, B: look at all four joints before the first cable, add solder only where a leg is not wetted or the shell moves, then TP1 to ground. The maker's drawing (Rev. A) gives the slots as built
+F414|-|Confirmed as a missing check, B: ohm reading TP1 to TP32 before the first power finds the bridge; U15 on the X-ray line optional
+F418|-|Confirmed, B (range), no hazard: nylon screws at H1 and H2, compare RSSI. New: Espressif's figure asks for 15 mm without board on the side away from the feed, here the arm of H2 begins after 1 mm

@@ -1,0 +1,1 @@
+F285|B|U8: each land has a track stub inside the common mask opening, which draws solder away: body about 49 um above the board by one calculation, 31 to 53 um by others, Bosch asks for 50 um||

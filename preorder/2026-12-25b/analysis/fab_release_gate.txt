@@ -1,0 +1,42 @@
+============================================================
+FABRICATION RELEASE GATE — WARN — Review warnings before ordering
+============================================================
+
+  9 pass  3 warn  0 fail  0 skip
+
+  Trust: LOW — 64% deterministic, 36% heuristic (266 findings)
+  Provenance: 21.1% of findings carry detector provenance
+
+--- ROUTING ---
+  [PASS] All nets routed (88/88)
+
+--- BOM ---
+  [PASS] All components have MPNs (117/117)
+  [PASS] All components have footprints assigned
+
+--- DFM ---
+  [WARN] Standard fab tier; 18 DFM warning(s): VP-001
+         dfm_tier: standard
+         violations: {'rule_id': 'VP-001', 'summary': "Via in pad: TP1:1 (exposed by the pad's mask opening)"}, {'rule_id': 'VP-001', 'summary': "Via in pad: TP11:1 (exposed by the pad's mask opening)"}, {'rule_id': 'VP-001', 'summary': "Via in pad: TP17:1 (exposed by the pad's mask opening)"}, {'rule_id': 'VP-001', 'summary': "Via in pad: TP18:1 (exposed by the pad's mask opening)"}, {'rule_id': 'VP-001', 'summary': "Via in pad: TP19:1 (exposed by the pad's mask opening)"}
+
+--- DOCUMENTATION ---
+  [PASS] Revision marking found
+  [PASS] Board name found on silkscreen
+
+--- CONSISTENCY ---
+  [PASS] Schematic (155 placeable) matches PCB (155 footprints; 8 board-only not counted)
+  [PASS] Net counts match (88)
+
+--- GERBERS ---
+  [PASS] All expected layers present
+  [PASS] Layer coordinate ranges consistent
+
+--- THERMAL ---
+  [WARN] 1 warning-severity thermal finding(s)
+         warning_count: 1
+
+--- EMC ---
+  [WARN] EMC score 20.5/100 — 26 error finding(s) (advisory)
+         emc_risk_score: 20.5
+         error_count: 26
+

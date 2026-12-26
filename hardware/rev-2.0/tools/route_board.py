@@ -2256,7 +2256,19 @@ def run(board, origin, geo, log=print):
         return VECTOR2I(FromMM(ox + x), FromMM(oy + y))
 
     kicad_net = {name: board.FindNet(name) for name in net_id}
+    # A piece that lies on another of the same ends, width, layer and net is written once (2026-12-24, review
+    # finding F31): the router's way along a hand-drawn piece, or one split at a grid point, left up to five.
+    written = set()
+
+    def twin(a, b, layer, w, net):
+        key = (layer, w, net, frozenset(((a.x, a.y), (b.x, b.y))))
+        if key in written:
+            return True
+        written.add(key)
+        return False
     for x1, y1, x2, y2, layer, width, net, (sx, sy, ex_, ey_, w) in kept_tracks:     # exactly as they were
+        if twin(VECTOR2I(sx, sy), VECTOR2I(ex_, ey_), layer, w, net):
+            continue
         t = pcbnew.PCB_TRACK(board)
         t.SetStart(VECTOR2I(sx, sy))
         t.SetEnd(VECTOR2I(ex_, ey_))
@@ -2277,6 +2289,8 @@ def run(board, origin, geo, log=print):
         v.SetNet(kicad_net[net_name[net]])
         board.Add(v)
     for x1, y1, x2, y2, layer, width, net in tracks:
+        if twin(P(x1, y1), P(x2, y2), layer, FromMM(width), net):
+            continue
         t = pcbnew.PCB_TRACK(board)
         t.SetStart(P(x1, y1))
         t.SetEnd(P(x2, y2))
@@ -2327,6 +2341,13 @@ def run(board, origin, geo, log=print):
 
     ax = geo["antenna_x"]
     zone([(0, 0), (ax, 0), (ax, H), (0, H)], name="Antenna keep-out")
+    # The rule area leaves pads and footprints allowed, since U4 itself and the mounting holes H1 and H2 lie in
+    # it. No copper pad may (2026-12-24, F34): checked here.
+    for fp in board.GetFootprints():
+        for pad in fp.Pads():
+            copper = pad.GetAttribute() != pcbnew.PAD_ATTRIB_NPTH and (pad.IsOnLayer(pcbnew.F_Cu) or pad.IsOnLayer(pcbnew.B_Cu))
+            if copper and pcbnew.ToMM(pad.GetBoundingBox().GetLeft()) - origin[0] < ax:
+                raise SystemExit(f"{fp.GetReference()}.{pad.GetNumber()} lies in the antenna's copper-free area (x below {ax} mm)")
     for x0, y0, x1, y1, *name in geo.get("copper_free_top", ()):      # an area may carry its own name
         z = zone([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], name=name[0] if name else "No copper under the inductor")
         top_only = pcbnew.LSET()

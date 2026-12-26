@@ -1,0 +1,276 @@
+=== Design Analysis ===
+
+--- certification ---
+  [1] INFO CERT-001: Wireless module detected: U4
+      Detail: FCC Part 15: Wireless module detected: U4
+      Stages: schematic
+
+--- component_derating ---
+  [2] INFO VD-004: C17 (1uF/50V) is over-designed for +3V3 (50V on 3.3V rail)
+      Detail: 50V-rated capacitor on a 3.3V rail — margin 93.4%.
+      Fix:    Consider 10V rating — 50V is significantly over-designed for a 3.3V rail
+      Stages: schematic
+  [3] INFO VD-004: C34 (100nF/50V) is over-designed for +5V (50V on 5.0V rail)
+      Detail: 50V-rated capacitor on a 5.0V rail — margin 90.0%.
+      Fix:    Consider 16V rating — 50V is significantly over-designed for a 5.0V rail
+      Stages: schematic
+  [4] INFO VD-004: C37 (100nF/50V) is over-designed for +5V (50V on 5.0V rail)
+      Detail: 50V-rated capacitor on a 5.0V rail — margin 90.0%.
+      Fix:    Consider 16V rating — 50V is significantly over-designed for a 5.0V rail
+      Stages: schematic
+  [5] INFO VD-004: C4 (4.7uF/50V) is over-designed for +3V3_SENS (50V on 3.3V rail)
+      Detail: 50V-rated capacitor on a 3.3V rail — margin 93.4%.
+      Fix:    Consider 10V rating — 50V is significantly over-designed for a 3.3V rail
+      Stages: schematic
+  [6] INFO VD-004: C42 (4.7uF/50V) is over-designed for VBUS (50V on 5.0V rail)
+      Detail: 50V-rated capacitor on a 5.0V rail — margin 90.0%.
+      Fix:    Consider 16V rating — 50V is significantly over-designed for a 5.0V rail
+      Stages: schematic
+  [7] INFO VD-004: C44 (4.7uF/50V) is over-designed for +5V (50V on 5.0V rail)
+      Detail: 50V-rated capacitor on a 5.0V rail — margin 90.0%.
+      Fix:    Consider 16V rating — 50V is significantly over-designed for a 5.0V rail
+      Stages: schematic
+  [8] INFO VD-004: C9 (4.7uF/50V) is over-designed for +3V3_SENS (50V on 3.3V rail)
+      Detail: 50V-rated capacitor on a 3.3V rail — margin 93.4%.
+      Fix:    Consider 10V rating — 50V is significantly over-designed for a 3.3V rail
+      Stages: schematic
+
+--- connectors ---
+  [9] INFO CG-AUD: Connector J5: 6:1 signal-to-ground ratio
+      Detail: J5: 6 signal pins per ground pin (recommended: ≤3 for EMI control)
+      Fix:    Add more ground pins (target ≤3 signal pins per ground).
+      Component: J5
+      Stages: schematic
+
+--- decoupling ---
+  [10] INFO DC-DET: Decoupling on +5V
+      Detail: Decoupling capacitors on power rail +5V
+      Stages: schematic, layout
+  [11] INFO DC-DET: Decoupling on +3V3_SENS
+      Detail: Decoupling capacitors on power rail +3V3_SENS
+      Stages: schematic, layout
+  [12] INFO DC-DET: Decoupling on SGP_VDD
+      Detail: Decoupling capacitors on power rail SGP_VDD
+      Stages: schematic, layout
+  [13] INFO DC-DET: Decoupling on +3V3
+      Detail: Decoupling capacitors on power rail +3V3
+      Stages: schematic, layout
+  [14] INFO DC-DET: Decoupling on EPD_VDD
+      Detail: Decoupling capacitors on power rail EPD_VDD
+      Stages: schematic, layout
+  [15] INFO DO-DET: IC U15 missing decoupling on VBUS
+      Detail: IC power pin(s) without decoupling capacitors
+      Component: U15
+      Stages: schematic
+
+--- decoupling_coverage ---
+  [16] INFO DO-DET: Decoupling coverage on +5V
+      Detail: Decoupling frequency coverage for rail +5V
+      Stages: schematic
+  [17] INFO DO-DET: Decoupling coverage on +3V3_SENS
+      Detail: Decoupling frequency coverage for rail +3V3_SENS
+      Stages: schematic
+  [18] INFO DO-DET: Decoupling coverage on SGP_VDD
+      Detail: Decoupling frequency coverage for rail SGP_VDD
+      Stages: schematic
+  [19] INFO DO-DET: Decoupling coverage on +3V3
+      Detail: Decoupling frequency coverage for rail +3V3
+      Stages: schematic
+  [20] INFO DO-DET: Decoupling coverage on EPD_VDD
+      Detail: Decoupling frequency coverage for rail EPD_VDD
+      Stages: schematic
+
+--- discrete_semiconductors ---
+  [21] INFO TR-DET: Transistor Q1 mosfet
+      Detail: Transistor circuit (mosfet) detected
+      Stages: schematic
+
+--- i2c_bus ---
+  [22] INFO DO-DET: I2C SCL bus on I2C_SCL
+      Detail: I2C SCL bus detected with 6 device(s)
+      Stages: schematic
+  [23] INFO DO-DET: I2C SDA bus on I2C_SDA
+      Detail: I2C SDA bus detected with 6 device(s)
+      Stages: schematic
+
+--- lifecycle ---
+  [24] INFO LC-007: Lifecycle audit not run — --lifecycle flag not passed
+      Detail: Component lifecycle / obsolescence audit was not run this session. Reason: --lifecycle flag not passed (run with --lifecycle to query DigiKey / Mouser / LCSC / element14 for obsolescence + operating-temp coverage; requires network + API keys). The review cannot report active / NRND / EOL / obsolete status, last-time-buy windows, or operating-temperature coverage for any BOM part. Treat the lifecycle section of the report as 'not performed'.
+      Fix:    Run with --lifecycle (requires DIGIKEY_CLIENT_ID / MOUSER_SEARCH_API_KEY / ELEMENT14_API_KEY env vars; LCSC needs no auth) to populate this section. If intentionally skipped, note it explicitly in the report's 'Not Performed' section.
+      Stages: schematic
+
+--- passive_filters ---
+  [25] INFO LC-DET: LC filter at 10708.34Hz
+      Detail: LC filter or resonant network detected
+      Stages: schematic
+  [26] INFO LC-DET: LC filter at 10708.34Hz
+      Detail: LC filter or resonant network detected
+      Stages: schematic
+  [27] INFO RC-DET: RC filter R43/C43 at 159154.94Hz
+      Detail: low-pass RC filter
+      Stages: schematic
+  [28] INFO RC-DET: RC filter R53/C48 at 48228.77Hz
+      Detail: low-pass RC filter
+      Stages: schematic
+  [29] INFO RC-DET: RC filter R6/C48 at 1591.55Hz
+      Detail: low-pass RC filter
+      Stages: schematic
+
+--- power ---
+  [30] WARNING RS-001: EPD_VDD has no declared source
+      Detail: Net EPD_VDD is named like a power rail (no power_in pin on it) but has no power_out pin, no PWR_FLAG, no regulator output mapping, and no bridged solder jumper path to a sourced net.
+      Fix:    Add a PWR_FLAG to declare the rail as externally powered (e.g. from a connector) or trace the rail back to a regulator output. If the source lives on another sheet, promote the net name to a global label.
+      Stages: schematic
+
+--- power_integrity ---
+  [31] INFO FS-001: Regulator U2: feedback divider impedance too low (114R)
+      Detail: Feedback divider for U2 has parallel impedance of 114 ohms. Low impedance wastes quiescent current.
+      Fix:    Increase divider resistors to achieve >1000 ohm parallel impedance.
+      Stages: schematic
+  [32] INFO PS-001: Regulator U2: PG status unknown for TPS62932DRLR (no datasheet extraction)
+      Detail: Regulator U2 (TPS62932DRLR) supplies +3V3 to U4 but PG status is unknown. Run sync_datasheets to verify.
+      Fix:    Run sync_datasheets to verify whether TPS62932DRLR has a PG pin.
+      Stages: schematic
+
+--- power_management ---
+  [33] INFO PR-DET: Regulator U15 LDO
+      Detail: Power regulator (LDO) detected
+      Component: U15
+      Stages: schematic
+  [34] INFO PR-DET: Regulator U2 switching
+      Detail: Power regulator (switching) detected
+      Component: U2
+      Stages: schematic
+  [35] INFO PR-DET: Regulator U3 LDO
+      Detail: Power regulator (LDO) detected
+      Component: U3
+      Stages: schematic
+
+--- protection ---
+  [36] INFO EP-AUD: ESD audit J1 (usb): partial coverage
+      Detail: ESD protection audit for usb connector J1: partial coverage.
+      Stages: schematic
+  [37] INFO EP-AUD: ESD audit J5 (header): none coverage
+      Detail: ESD protection audit for header connector J5: none coverage.
+      Stages: schematic
+  [38] INFO EP-AUD: ESD audit J6 (generic): none coverage
+      Detail: ESD protection audit for generic connector J6: none coverage.
+      Stages: schematic
+  [39] INFO PD-DET: Protection D5 reverse_polarity
+      Detail: Protection device (reverse_polarity) on +5V
+      Component: D5
+      Stages: schematic
+  [40] INFO PD-DET: Protection D6 reverse_polarity
+      Detail: Protection device (reverse_polarity) on +5V
+      Component: D6
+      Stages: schematic
+  [41] INFO PD-DET: Protection F1 fuse
+      Detail: Fuse/polyfuse protection on EPD_3V3F
+      Component: F1
+      Stages: schematic
+  [42] INFO PD-DET: Protection U1 esd_ic
+      Detail: IC-based ESD protection device detected
+      Component: U1
+      Stages: schematic
+
+--- regulator_caps ---
+  [43] INFO DO-DET: Regulator U15 missing capacitors
+      Detail: Regulator missing input or output capacitors
+      Component: U15
+      Stages: schematic
+
+--- regulator_voltage ---
+  [44] INFO DO-DET: Regulator U2 estimated Vout=3.307V
+      Detail: Regulator output voltage estimated from feedback divider
+      Component: U2
+      Stages: schematic
+  [45] INFO DO-DET: Regulator U3 estimated Vout=3.3V
+      Detail: Regulator output voltage estimated from feedback divider
+      Component: U3
+      Stages: schematic
+
+--- reset_pin ---
+  [46] INFO DO-DET: Reset pin on U16 (~{RESET})
+      Detail: Reset pin configuration for U16
+      Component: U16
+      Stages: schematic
+
+--- sensors ---
+  [47] INFO SI-DET: Sensor U5 (SHT45-AD1B) [environmental/i2c]
+      Detail: Detected environmental sensor IC U5.
+      Component: U5
+      Stages: schematic
+  [48] INFO SI-DET: Sensor U8 (BMP581) [environmental/None]
+      Detail: Detected environmental sensor IC U8.
+      Component: U8
+      Stages: schematic
+
+--- signal_integrity ---
+  [49] WARNING PU-001: U4 pin IO6/LP_SDA (EPD_BUSY) missing pull-up resistor
+      Detail: Pin IO6/LP_SDA on U4 (ESP32-C6-WROOM-1-N8) is connected to net EPD_BUSY but has no pull-up resistor. This pin type typically requires an external pull-up to a power rail for correct operation.
+      Fix:    Add a 4.7k-10k pull-up resistor from EPD_BUSY to the appropriate power rail.
+      Stages: schematic
+  [50] ERROR VM-001: Net RADAR_EN: 5.0V / 3.3V domain crossing without level shifter
+      Detail: Net RADAR_EN connects ICs in 5.0V and 3.3V domains. The 5.0V output may exceed the 3.3V input absolute maximum rating of 3.6V, risking damage.
+      Fix:    Add a level shifter between the 5.0V and 3.3V domains on net RADAR_EN, or verify that the connected ICs have tolerant inputs.
+      Stages: schematic
+
+--- switching_regulator ---
+  [51] INFO DO-DET: Switching regulator U2
+      Detail: Switching regulator with inductor L1
+      Component: U2
+      Stages: schematic
+
+--- usb_compliance ---
+  [52] WARNING UC-002: No ESD/TVS protection on VBUS at J1
+      Detail: USB connector J1: no TVS diode or ESD array found on the VBUS net. VBUS is exposed to external ESD/surge events.
+      Fix:    Add a TVS diode or ESD array on VBUS at J1.
+      Stages: schematic
+  [53] WARNING UC-003: CC2 missing 5.1k pull-down at J1
+      Detail: USB-C sink J1: CC2 has no 5.1k pull-down to GND and no PD controller was found. A source will not present VBUS.
+      Fix:    Add a 5.1k pull-down on CC2 (or a PD controller) at J1.
+      Stages: schematic
+
+--- usb_data ---
+  [54] INFO DO-DET: USB data line USB_DAMP
+      Detail: USB data net USB_DAMP detected
+      Stages: schematic
+  [55] INFO DO-DET: USB data line USB_DN
+      Detail: USB data net USB_DN detected
+      Stages: schematic
+  [56] INFO DO-DET: USB data line USB_DP
+      Detail: USB data net USB_DP detected
+      Stages: schematic
+
+--- voltage_dividers ---
+  [57] INFO VD-DET: Voltage divider R26/R1
+      Detail: Resistive voltage divider detected
+      Stages: schematic
+  [58] INFO VD-DET: Voltage divider R27/R2
+      Detail: Resistive voltage divider detected
+      Stages: schematic
+  [59] INFO VD-DET: Voltage divider R47/R25
+      Detail: Resistive voltage divider detected
+      Stages: schematic
+  [60] INFO VD-DET: Voltage divider R3/R4
+      Detail: Resistive voltage divider detected
+      Stages: schematic
+  [61] INFO VD-DET: Voltage divider R34/R35
+      Detail: Resistive voltage divider detected
+      Stages: schematic
+  [62] INFO VD-DET: Voltage divider R36/R37
+      Detail: Resistive voltage divider detected
+      Stages: schematic
+  [63] INFO VD-DET: Voltage divider R38/R39
+      Detail: Resistive voltage divider detected
+      Stages: schematic
+  [64] INFO VD-DET: Voltage divider R40/R41
+      Detail: Resistive voltage divider detected
+      Stages: schematic
+
+--- wireless ---
+  [65] INFO WL-001: wifi/ble module U4 (ESP32-C6-WROOM-1-N8)
+      Detail: Detected wifi_ble wireless module U4 (ESP32-C6-WROOM-1-N8).
+      Stages: schematic, bring_up
+
+Total: 65 (1 error, 4 warnings, 60 info)

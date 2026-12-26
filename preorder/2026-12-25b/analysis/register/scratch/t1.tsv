@@ -1,0 +1,30 @@
+P_vfb	784|792.{0,4}808
+P_rfbt	300 k|RFBT
+P_enfall	1\.17|1\.1 V min|0\.7 µA
+P_ss68	6\.8 ?nF|6\.8-nF
+P_bst	BST
+P_cin100	directly to the VIN|100-nF|100 nF capacitor connected
+P_vout	exceed the input
+P_2oz	2 ?oz
+P_toff	140 ns|112\.2|60\.2 ?°|Dmax|98 ?%
+P_165	165 ?°C
+P_933	62933F|FCCM
+P_step	200 mV|Bode
+P_prebias	[Pp]re-?bias
+P_imax	5\.5 A
+P_pm10	±10 ?%.{0,40}(limit|ILIM)|ILIM.{0,40}±10
+P_float	floating
+P_1076	1\.076
+P_1007	1\.007|3\.32 k
+P_222	22\.2|201 ?%
+P_idvdt	3\.82|IdVdt|2000 ?/
+P_400us	400 µs|90 µs
+P_rcb	4\.86|−36 mV|-36 mV
+P_rth	41\.7
+P_20x	20 ?×|20 times
+P_usbcports	USB-C ports|OUT-IN|OUT–IN
+P_noisy	noisy|shortest possible
+P_citimer	VIN ?\+ ?5|CITIMER|≥ ?4 V
+P_out08	0\.8 V for|< ?1 µs
+P_067	0\.67 ?(to|-|–) ?1
+P_hbm	2 ?kV|HBM

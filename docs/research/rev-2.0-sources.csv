@@ -1,7 +1,8 @@
 refs,file,source,pages,sha256,url
 D1,Everlight-19-337.pdf,Maker,13,20990b41beab81cbc0da25070fe15e00f4e491f6b905b12110f1e118559cee8e,https://en.everlight.com/wp-content/uploads/2021/02/19-337-R6GHBHC-A01-2T.pdf
 D2 D3 D4 D5,MBR0530T1.pdf,Maker,5,bdb4bc1d08be2d1523de26b2ae1f0b6fdfce7e2922d29a0fed7f0d71e402abb7,https://www.onsemi.com/pdf/datasheet/mbr0530t1-d.pdf
-D6,PMEG3050EP.pdf,Mirror,12,35c7ba4dff4c4e4c39da084178751e30af87fbdc4faf1d3164b67940ace4ce39,https://assets.nexperia.com/documents/data-sheet/PMEG3050EP.pdf
+D6,PMEG3020EP.pdf,Mirror,12,e7de6323e57bac110cf05094f92e93e5cbeb8dcad7b9e6036b8f38e455ac22c9,https://datasheet.lcsc.com/datasheet/pdf/db3c26fb8168b3dcc21e766ca91fcf60.pdf?productCode=C513108
+D6 until 24 December 2026,PMEG3050EP.pdf,Mirror,12,35c7ba4dff4c4e4c39da084178751e30af87fbdc4faf1d3164b67940ace4ce39,https://assets.nexperia.com/documents/data-sheet/PMEG3050EP.pdf
 J1,HRO-revA.pdf,Mirror,2,a035e379fcb676bccde9f09645c3ef1703b3f4b6d19b3efd57262fdbfa9d329a,https://www.hestore.hu/prod_getfile.php?id=21618
 J1,USB-Type-C-2.5.pdf,Standard index,442,6636cd61387a2f78b0fa96c8ea86ccc0f39ec59f98821cdb57b206d31445a328,https://www.usb.org/document-library/usb-type-cr-cable-and-connector-specification-release-25
 J5,GDEY0213B74.pdf,Maker,37,8e9cff4cebe80809db23c8779c9abfdb8a0fae708ad35708f0e543e12bed1038,https://v4.cecdn.yun300.cn/100001_1909185147/GDEY0213B74.pdf
@@ -14,7 +15,8 @@ L2,SWPA4030S.pdf,Mirror,17,b8dce93b47f4127c607e3cd0080f25ce32798f2d4dc17d7fb8063
 Q1,Si1308EDL.pdf,Maker,11,a86d6f766f259d8b170a01081f577055f37b527257a0f9af497c8f2c33625c9a,https://www.vishay.com/docs/63399/si1308edl.pdf
 SW1 SW2,SKRT.pdf,Maker,2,3ad21dbfcd7187004bc327875b978ca90d118e825a36a69540f0043aec83ffce,https://tech.alpsalpine.com/cms.media/product_catalog_ta_02_skrt_en_01ec237785.pdf
 SW1 SW2,SKRTLBE010.pdf,Maker,6,54c3a8b04460904608fabb655dd99a0e6322baef5d88bb96525ea2f5523157c7,https://tech.alpsalpine.com/cms.media/product_spec_skrtlbe010_en_811f572771.pdf
-U1,tpd2e2u06.pdf,Maker,23,a133b86ea3d3c3d34667339b92d3b5e98d541d10e9775d63e7cdfa153794f4ed,https://www.ti.com/lit/ds/symlink/tpd2e2u06.pdf
+U1,tpd2e2u06-q1.pdf,Maker,24,dca8b4e0bc48d8fceac96882eb49bd629c3c627ee259196ec19a42a115b1a0c6,https://www.ti.com/lit/ds/symlink/tpd2e2u06-q1.pdf
+U1 until 24 December 2026,tpd2e2u06.pdf,Maker,23,a133b86ea3d3c3d34667339b92d3b5e98d541d10e9775d63e7cdfa153794f4ed,https://www.ti.com/lit/ds/symlink/tpd2e2u06.pdf
 U11,AN-100.pdf,Archive,13,27b580b89a239a98f545cd0f3676b60052d69518fdee49348a9661ac74c0ece0,https://d17t6iyxenbwp1.cloudfront.net/s3fs-public/2026-03/AN-100-00-MEMS-Microphone-Handling-and-Assembly-Guide-v1.5_3.pdf
 U11,AN-1003.pdf,Archive,11,5e64b5a04ed9fea9a24c49808b8b4f626015b87a19bce57ce03b455d5404cb90,https://d17t6iyxenbwp1.cloudfront.net/s3fs-public/2026-03/AN-1003%20%E2%80%93%20Recommendations%20for%20Mounting%20and%20Connecting%20InvenSense%20MEMS%20Microphones_1.pdf
 U11,AN-1124.pdf,Archive,5,58421f657cc0d3eb5d59d3b4915a0f04c3ccc57a9f163b130dab6b8c35df2c4f,https://d17t6iyxenbwp1.cloudfront.net/s3fs-public/2026-03/AN-1124%20Recommendations-for-Sealing-InvenSense-Bottom-Port_0.pdf
@@ -24,7 +26,11 @@ U12,designingveml6031x00.pdf,Maker,18,e1eef148d96e8ef5ce712a0e3bcec5218a50a2d6cf
 U12,sensorboardguideveml6031x00.pdf,Maker,6,a3cd3144bff4bcd41ba2f02b4c442f70cdcfe46318ba8dfb87214495e0c26a06,https://www.vishay.com/docs/80303/sensorboardguideveml6031x00.pdf
 U13 U14,SLUA271C.pdf,Maker,21,4693fd4df14f57f67088d881b9509a56db4a084a333caac53f81bc5c800b23ce,https://www.ti.com/lit/an/slua271c/slua271c.pdf
 U13 U14,tps25200.pdf,Maker,31,a73f82cc605addc515814fa83c1e629c2d7478a2d8cfd738c52d6d4810e6dd03,https://www.ti.com/lit/ds/symlink/tps25200.pdf
+C50,Fenghua-0402B102K500NT.pdf,Mirror,30,705023d3be0454148a96fc2715d249a32d8ff442e70b64d1116d3490ed1d8136,https://www.lcsc.com/datasheet/C1523.pdf
 U15,tps25947.pdf,Maker,75,8f96de389903091650d4f462dcfad3210071c3ae7093623a7978f34baf8a65b4,https://www.ti.com/lit/ds/symlink/tps25947.pdf
+U15,slvuc01.pdf,Maker,30,9b23d531a91db1370bab9fd02568d9ae6be5d2c64c93f1c9141b7ebb930e07e0,https://www.ti.com/lit/ug/slvuc01/slvuc01.pdf
+U15,tps25946.pdf,Maker,48,8a0de8318b4fb1fcbdeb1369cb19c785e71352683463e4fca7052231e4b23f56,https://www.ti.com/lit/ds/symlink/tps25946.pdf
+U15,tps25948.pdf,Maker,67,7259b8c694b939b0cdc05821eb4aa8772ca69213635bc2f139ac5d037c648584,https://www.ti.com/lit/ds/symlink/tps25948.pdf
 U16,tlv803e.pdf,Maker,52,63952e401ebc990645372b4c55ca3a5235da84aa004d68fd91d1d9c42bf96a18,https://www.ti.com/lit/ds/symlink/tlv803e.pdf
 U17?,TLV3501.pdf,Proposal,33,fcfbeffce874629849fe7b2324fa40731a41453b587b8f50782f0ff42311b946,https://www.ti.com/lit/ds/symlink/tlv3501.pdf
 U2,tps62932.pdf,Maker,51,16ec2eac43c7374eb9e7edd7df7bdb24de6862f695e1582c68716ced4820e5f6,https://www.ti.com/lit/ds/symlink/tps62932.pdf

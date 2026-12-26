@@ -1,0 +1,21 @@
+@audit
+C122|yes|confirmed with a gap|Lands as Bosch's; a track stub of about 0.2 mm inside the common opening at each land (F425)|Gerbers
+C123|yes|confirmed with a gap|32 to 55 um of solder, 72 to 95 um under the body: minima met, small margin; cannot be shown without parts|volume by Bosch's stencil rule
+C124|yes|confirmed|All ten neighbours could bridge: two of the bridges short the sensor supply (held by the regulator's limit), four stop the bus, four do nothing|neighbours from the Gerbers
+C125|yes|confirmed with a gap|Fits Sensirion's land, 40 to 65 um; no minimum published|Gerbers
+C126|yes|confirmed|Lands and mask fit, paste of the same volume as Sensirion's|Gerbers
+C127|yes|confirmed with a gap|44 to 49 um of 50 to 75 um asked, 35 to 45 um over two ground tracks (F498); as accepted|volume of Sensirion's own stencil
+C128|yes|confirmed|As Sensirion's drawing and stencil, angle right|Gerbers
+C129|yes|confirmed|Paste keeps 0.27 mm from the vent's keep-free circle, 0.07 mm at worst|calculation of the worst case
+C130|yes|confirmed|As TI's land and stencil|Gerbers
+C131|yes|confirmed|As TI's; 80 % of TI's paste volume under the pad, enough|Gerbers
+C132|yes|confirmed|As TI's|Gerbers
+C133|yes|confirmed|As Vishay's; light window of the case not judged|Gerbers
+C134|yes|confirmed with a gap|As Espressif's; 0.075 mm of mask between the vias and the solder openings (F468)|Gerbers
+C135|yes|confirmed|D5, D6, U16, U3 and U1 right in land, function and polarity; D6 against a sister part's sheet|JLCPCB's records
+@findings
+| F498 | B | The gap under the gas sensor U7 comes out at 44 to 49 um, 35 to 45 um over two short ground tracks, Sensirion asks for 50 to 75 um | claims-11 B-2 | F224, F284 of 24 December (confirmed there: paste volume equals Sensirion's recipe, no effect found, no change), claim C127 accepted | Lead: no new fact; X-ray for bridges and voids is in the order |  |
+| F499 | C | U7's pin paste ends 0.02 mm before the mask edge | claims-11 C-2 | F224 | Same volume as Sensirion's; next layout |  |
+@sources
+F468|claims-11 B-1 (B there)
+F425|claims-11 C-1

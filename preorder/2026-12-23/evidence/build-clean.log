@@ -1,0 +1,27 @@
+exports written: <repo>\preorder\2026-12-23\clean
+ 
+schematic note: 'Board ID: IO2 low = revision 2.0 (R22); open on revision 1.0' -> 'BOARD ID'
+schematic note: 'VOUT = 0.8 V x (1 + 470/150) = 3.31 V; RT to GND: 1.2 MHz; E' -> '3V3 CONVERTER'
+schematic note: 'SENS_EN (IO10) is pulled low by R21: sensors are off until t' -> 'SENSOR RAIL ENABLE'
+schematic note: 'U11: SD is high impedance outside its half frame: R25 pulls ' -> ''
+schematic note: 'Active low: drive the GPIO low to light a colour.' -> 'STATUS LED'
+schematic note: 'TP1 measures raw USB. U15 latches off on overload. R42 sets ' -> 'USB INPUT'
+schematic note: 'J6: fit ONE module by hand, the LD2412 (pins 1-7) or the LD2' -> 'RADAR MODULE (ONE FITTED BY HAND)'
+schematic note: 'SENS_EN switches U3 and U14 together. Only U14 supplies J6 p' -> 'RADAR 3V3 SWITCH'
+schematic note: 'USB INPUT PROTECTION - POWER GOOD ENABLES THE 3V3 CONVERTER' -> 'USB INPUT PROTECTION'
+descr 148, tags 148
+descr 1, tags 1
+descr 1, tags 1
+descr 1, tags 1
+descr 1, tags 1
+descr 1, tags 1
+descr 1, tags 1
+descr 1, tags 1
+descr 1, tags 1
+descr 1, tags 1
+descr 1, tags 1
+descr 1, tags 1
+descr 1, tags 1
+descr 1, tags 1
+descr 1, tags 1
+case constant skipped: OUT = Path(__file__).resolve().parent (NameError)

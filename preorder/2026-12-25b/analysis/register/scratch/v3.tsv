@@ -1,0 +1,17 @@
+D5c	final-bom-c5,claims-verified-02	Isat|I_sat
+RJA2	claims-verified-07,blind-layout,final-layout	41\.7|74\.5|RDSON|76 ?m|165 ?°C
+ILIM	blind-layout,blind-circuit	98322|96754
+PAD	clean-footprints,second-look,final-layout	PowerPAD|0\.1 ?µF at|at IN
+IREV	clean-circuit,verified-power,claims-verified-07,verified-board,claims-verified-14	IREV|deglitch|foldback|590 ?/ ?647|590.{0,8}710
+TLV	clean-circuit,blind-assembly,claims-verified-05	VPOR|4214838|350 ?nA
+D6	final-assembly-c5,final-footprints-c5	IFSM|0\.07 ?V|1\.4 . 2\.1|1\.2 . 1\.9
+MBR	claims-verified-08,final-footprints-c5	206|1000 ?V/|0\.375|NRVB|0\.008
+SAM	final-footprints-c5,verified-board	bending or twisting|screw holes as possible|within 5 ?mm|49088|minimi[sz]e
+BOURNS	blind-assembly,claims-verified-14,final-footprints-c5	solvent|ultrasonic|SWPA4026
+SCDa	final-circuit-c5,loss-operation,clean-bom	handle the peak|close to the sensor|same power supply|RC element
+SCDb	second-look,final-bom-c5,verified-firmware,claims-verified-13,claims-verified-15,final-footprints-c5	drive SDA|SCD40|weekly basis|set correctly|70.000|6\.8 ?mm|pink|evacuat|cured|accelerate sensor
+SGPa	final-bom-c5,second-look,final-footprints-c5,verified-late1	-20 ?\.\.|−20|Board wash|PEEK|sufficient
+SHT	loss-operation,final-footprints-c5	75 ?mA|390 ?Ω|heated air
+BMP	second-look,final-footprints-c5,verified-firmware,claims-verified-11	10 ?Ω in series|below 10 ?µs|0x7F7F|125 ?kPa|stencil|fast heating|not recommended
+ICS	claims-verified-07	tSCP|tWSH|tSDV|strongly recommended|18\.75|6\.25
+ICS2	final-bom-c5,final-footprints-c5,blind-assembly,claims-verified-15	pickup tool|vacuum tool|1\.25 ?°C|3 ?°C/s

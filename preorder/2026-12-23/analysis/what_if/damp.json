@@ -1,0 +1,24 @@
+{
+  "changes": {
+    "R45": {
+      "before": 1.0,
+      "after": 1.0,
+      "before_str": "1R",
+      "after_str": "1",
+      "unit": "ohms"
+    },
+    "R46": {
+      "before": 1.0,
+      "after": 1.0,
+      "before_str": "1R",
+      "after_str": "1",
+      "unit": "ohms"
+    }
+  },
+  "affected_subcircuits": [],
+  "summary": {
+    "components_changed": 2,
+    "subcircuits_affected": 0,
+    "spice_verified": false
+  }
+}

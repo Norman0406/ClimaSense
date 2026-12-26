@@ -1,0 +1,22 @@
+== F_Cu.gtl
+points 1862 / 1863  area 218.6518 / 218.6518 mm2  largest distance 0.000000 mm at 56.92, 19.06
+points 367 / 383  area 8.3682 / 8.4414 mm2  largest distance 0.050000 mm at 37.68, 19.30
+points 283 / 282  area 10.2869 / 10.2869 mm2  largest distance 0.000000 mm at 18.98, 28.71
+points 269 / 270  area 23.6511 / 23.6511 mm2  largest distance 0.000000 mm at 57.21, 13.06
+points 265 / 266  area 13.5834 / 13.5834 mm2  largest distance 0.000000 mm at 33.26, 19.31
+points 163 / 164  area 3.7761 / 3.7761 mm2  largest distance 0.000000 mm at 62.73, 20.90
+== B_Cu.gbl
+regions only first 1 only second 1
+points 1513 / 1514  area 608.7060 / 608.7060 mm2  largest distance 0.000000 mm at 44.73, 1.07
+== F_Mask.gts
+regions only first 0 only second 0
+== B_Mask.gbs
+regions only first 0 only second 0
+== F_Paste.gtp
+regions only first 0 only second 0
+== F_Silkscreen.gto
+regions only first 0 only second 0
+== B_Silkscreen.gbo
+regions only first 0 only second 0
+== Edge_Cuts.gm1
+regions only first 0 only second 0

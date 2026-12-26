@@ -1,0 +1,38 @@
+@audit
+C145|no|refuted in part|A plug body of the largest size (12.35 x 6.5 mm) touches the lower edge of the opening (-0.02 mm; -0.23 mm with release 2.5 of the standard, `rev-2.0-case.md`); ordinary plugs fit, J1 clears the bracket by 0.29 mm (F510)|case mesh and dimension table
+C146|no|cannot be shown without parts|Three sources put the button's tip 0.15 mm past the edge, 0.01 mm behind it or 0.5 mm past it; the case can hold RESET pressed or give BOOT too little travel (F511)|mesh and dimension table; tip itself has no second source
+C147|no|confirmed|No part, test pad or open copper is touched; least room 0.29 to 0.30 mm at J1 and U4 under the bracket (F513); radar 1.9 mm in front, 3.5 mm for its pins behind|two mesh methods
+C148|yes|confirmed|6.8 mm at most (Sensirion v1.7 fig. 3) under 7.3 mm: 0.5 mm nominal, 0.2 to 0.4 mm after solder and print|section and height map
+C149|no|confirmed|Supports stand under the bracket feet with 0.1 mm play, nothing bends the board; pins at H3 and H4 stay 1.9 mm from copper|dimension table and mesh
+C150|no|confirmed with a gap|Screws clamp shell on shell, copper 3.5 mm away; metal heads stand near the antenna (F418, nylon screws planned)|copper raster and drawn keep-out
+C151|no|refuted|Two grille slots lie right above U8: direct light reaches its lid, Bosch: "shall not" (F512)|dimension table and ray map
+C152|no|confirmed with a gap|0.3 mm room all round, openings in line; open points as F510 and F511|height maps and outline raster
+C153|no|confirmed with a gap|PETG is not in Sensirion's list of good materials, nor in that of bad ones (F514); packing request fits the maker's advice|none
+C175|yes|confirmed|All 57 lines, 117 places; copper, mask, paste, outline and drill files made anew equal the order files|netlist
+C176|yes|confirmed|Every rating at least 2.5 times its rail; converter output about 22 to 28 uF effective against 10 uF least and 30 uF typical (TI table 10-2)|nets checked twice; bias curves not reachable
+C177|yes|confirmed|Pin 1 right for all 25 parts laid over JLCPCB's drawings|drawings in the order PDF for U1 and U3
+C178|yes|confirmed with a gap|Only sizes of lands differ; D6 0.24 mm, U5 without centre pad is right. TI's page for U15, HRO's for J1 and Nexperia's for D6 not read by this reviewer (read by others: footprint reviews)|pad by pad against the makers' sheets it could get
+C179|yes|confirmed|SCD41-D-R1 = 3.000.960, 245 C for less than 30 s, one reflow, MSL1 (v1.7 pp. 25 to 27)|order PDF
+C180|yes|confirmed|Look-alikes exist; "no substitutes" and the manual confirmation stand in the order; compare every number there|supplier records
+C181|no|cannot be shown without parts|Live stock refused to scripts; to be read on the order page on the day (F424)|none
+C182|yes|confirmed with a gap|198 and 476 characters; no limit published; reflow, washing and packing stand only in remark and PDF, which the confirmation pictures do not show|two JLCPCB pages
+C183|yes|confirmed with a gap|All options set; the 70 mm minimum is met by rails of 18 mm that JLCPCB adds, as `ordering.md` says; to be seen in the production file|none
+C432|yes|confirmed with a gap|Nothing is soldered before the approval; after the start of board production no cancellation. Not shown: whether the placement picture always comes before the bare boards are made|three JLCPCB pages
+@findings
+| F510 | B, case | The lower edge of the USB opening in the case is level with the board's underside: a cable with the largest plug body the standard allows may not go fully in | claims-13 F1 | `rev-2.0-case.md`, "Cable" and "For the next print" | Lead: known, not part of the board order; lower the edge by 0.6 mm before the first print |  |
+| F511 | B, case | The place of the buttons' tips is uncertain by up to 0.5 mm: the closed case can hold RESET pressed or give BOOT too little travel | claims-13 F3 | `rev-2.0-case.md`, "RESET" and "The BOOT tab's nub" | Lead: known, not part of the board order; relief of 0.3 mm opposite RESET, try the tab on a real board |  |
+| F512 | B, case | Two slots of the front grille lie right above the pressure sensor U8, Bosch wants no direct light on its lid | claims-13 F4 | `rev-2.0-case.md`, "For the next print"; F21 | Lead: known, not part of the board order; close the grille over 8 x 8 mm there before the first print |  |
+| F513 | C, case | Only 0.29 to 0.30 mm between the bracket and the module U4 and the USB socket J1 | claims-13 F2 | - | Lead: more than print and solder take; look at it at the first fitting |  |
+| F514 | C, case | PETG is not in Sensirion's list of recommended materials near the gas sensor; the foam is not named | claims-13 F9 | `rev-2.0-case.md` (ABS or PC advised) | Lead: air the case before use, compare with a reference |  |
+@sources
+F411|claims-13 F8
+F415|claims-13 F11 (rest of a tab may touch the wall, 0.3 mm room: file it flat)
+F417|layout-test-2-repeat C3
+F418|claims-13 F7, layout-test-2-repeat B2
+F419|layout-test-2-repeat C7
+F420|layout-test-2-repeat C5, C6
+F431|claims-13 F6
+F441|claims-13 F10
+F479|layout-test-2-repeat C4
+F497|layout-test-2-repeat C2
+F507|layout-test-2-repeat C1

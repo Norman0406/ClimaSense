@@ -1,0 +1,23 @@
+commit 6eee0c5, 2026-12-25 21:11
+expected_netlist exit 0 in 4 s
+check_schematic exit 0 in 10 s
+gen_pcb exit 0 in 135 s
+check_pcb exit 0 in 8 s
+audit_pcb exit 0 in 11 s
+gen_fab exit 0 in 12 s
+check_fab exit 0 in 3 s
+list_pads exit 0 in 1 s
+gen_images exit 0 in 15 s
+compare_repro exit 0 in 1 s
+kept_check_schematic exit 0 in 10 s
+kept_gen_pcb exit 0 in 92 s
+kept_compare_board exit 0 in 1 s
+kept_check_pcb exit 0 in 7 s
+kept_audit_pcb exit 0 in 10 s
+kept_gen_fab exit 0 in 10 s
+kept_check_fab exit 0 in 3 s
+kept_compare_gerbers exit 0 in 0 s
+kept_compare_bom exit 0 in 0 s
+kept_compare_cpl exit 0 in 0 s
+kept_check_order_remarks exit 0 in 0 s
+done

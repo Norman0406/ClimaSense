@@ -1,0 +1,53 @@
+{
+  "changes": {
+    "R34": {
+      "before": 196000.0,
+      "after": 196000.0,
+      "before_str": "196k",
+      "after_str": "196k",
+      "unit": "ohms"
+    },
+    "R35": {
+      "before": 150000.0,
+      "after": 150000.0,
+      "before_str": "150k",
+      "after_str": "150k",
+      "unit": "ohms"
+    },
+    "R44": {
+      "before": 196000.0,
+      "after": 196000.0,
+      "before_str": "196k",
+      "after_str": "196k",
+      "unit": "ohms"
+    }
+  },
+  "affected_subcircuits": [
+    {
+      "type": "voltage_dividers",
+      "label": "voltage divider R34/R35",
+      "components": [
+        "R34",
+        "R44",
+        "R35"
+      ],
+      "delta": [],
+      "before": {},
+      "after": {},
+      "tolerance": [
+        {
+          "field": "ratio",
+          "nominal": 0.276753,
+          "worst_low": 0.276353,
+          "worst_high": 0.277153,
+          "spread_pct": 0.3
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "components_changed": 3,
+    "subcircuits_affected": 1,
+    "spice_verified": false
+  }
+}

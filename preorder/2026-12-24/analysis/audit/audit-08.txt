@@ -1,0 +1,31 @@
+@audit
+C105 | no | confirmed, thin margin | Peak 0.13 to 0.4 V, bound 0.66 V, against 0.66 V; 0.33 to 0.8 V claimed for 1 to 2 ns (F282) | bound with full coupling
+C106 | yes | confirmed with a difference | Sequence as the maker's flow without 0x0C. A controller that hangs in the middle of a refresh can keep its high voltages until the supply is cut: the firmware gives no reset pulse (F281) | every exit of the update routine traced; claims-07 reads the same sequence
+C107 | yes | confirmed with a difference | Missing panel or stuck BUSY neither blocks the start nor leaves the booster on; a hung controller is C106's case (F281) | R18 holds Q1 off without a panel
+C108 | no | confirmed | 1.9 years at 60 s, 5.7 years at 180 s; the maker asks for 180 s (F277) | two numbers of the maker
+C109 | no | confirmed with a difference | Nominal tail 2.1 mm deep; shortest tail 1.6 mm by this path against 0 to 0.2 mm short as claimed; contact still made (F278) | model geometry against the dimension file
+C110 | yes | confirmed as accepted risk | Fingers 0.25 against 0.35 mm, width and thickness tolerances wider than J5's maker asks (F222) | footprints-2 C1, claims-07
+C111 | no | confirmed | Glass free by 0.25 mm nominal, 0.15 mm at worst; frame not conductive (F282) | dimension file against the case model
+C112 | yes | confirmed | Every pin of both modules, 26.2 mm between rows, holes at the drawn places | drill file and silkscreen; footprints-2
+C113 | no | confirmed with a gap | Pins leave from the back of the LD2410S, antenna outward; fitted height not published | envelope against pad positions
+C114 | yes | confirmed as accepted risk | A mirrored LD2412, a flipped LD2410S and an LD2410C fit and are damaged; the board survives (F279) | silkscreen against module names
+C115 | no | confirmed | 1.02 mm at worst against 0.905 mm diagonal of a 0.64 mm pin | drill file and pad list
+C116 | yes | confirmed in part, ripple unproven | Limits 238 and 331 mA at least against 191.7 mA; ripple about 9 mV at 35 to 100 kHz (F280) | clean-bom B1 for the limits; none for the ripple
+C117 | yes | confirmed | No drive while a supply is off, about 60 uA at reset | firmware paths and the reset table
+C118 | no | confirmed | Edge about 11 ns of a bit of 8.7 us; the modules' thresholds are not published | -
+C119 | no | confirmed as accepted risk | No surge part on the lines, exposure while fitting (F282) | -
+C120 | no | confirmed | 5 V radar needs settings, a strong source and a command; the 3.3 V radar follows the sensor supply (F215) | claims-04 F4
+C121 | no | confirmed as accepted risk | 0.9 mm front is thin enough; antenna 1.6 to 1.9 mm behind it instead of 6.2 mm; range to be tested (F283) | dimension file against the case model
+@findings
+F276 | B | The four shell legs of J1 get only 13 to 14 % solder fill, and JLCPCB cuts no opening for hole pads unless the remark is followed | clean-footprints 2 | F04, decision of 23 December
+F277 | B, firmware | Panel refreshed every 60 s: the rated million refreshes last 1.9 years, the maker asks for 180 s between updates | claims-08 B1 | F69
+F278 | B | The shortest panel tail (14.0 mm) goes only about 1.6 mm into J5 instead of 2.1 mm unless the fold is pulled tighter | claims-08 B3 | -
+F279 | B | J6 accepts a mirrored LD2412, a flipped LD2410S or a foreign LD2410C; the module is lost, the board survives | claims-08 B4 | F74, accepted risk
+F280 | B | At light load U2 pulses at about 35 to 100 kHz, where Hi-Link wants no peak on the LD2410S supply | claims-08 B5 | F75
+F281 | C, firmware | No reset pulse to a hung display controller, forced full refreshes without a limit, IO18 and IO19 float without a radar | claims-08 C1, C2, C6 | -
+F282 | C | Panel frame not conductive, no surge part on the radar lines, thin crosstalk margin on the display lines | claims-08 C3, C4, C5 | F72, F76, F77
+F283 | B | Radar antenna 1.6 to 1.9 mm behind the front, Hi-Link asks for 6.2 mm or more | claims-08 B6 | F10, decision of 9 December
+@sources
+F222 | claims-08 B2
+F227 | clean-footprints 1 (as B: 0.075 mm from hole to opening, harmless)
+F239 | clean-footprints 3 (D1's pin numbers follow Rev. 2, Rev. 6 numbers them differently)

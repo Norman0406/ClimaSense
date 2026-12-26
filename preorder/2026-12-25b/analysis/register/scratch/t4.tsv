@@ -1,0 +1,31 @@
+C_vddh	VDDH
+C_dnc	DNC|[Ff]loating pads?
+C_245	245 ?°?C.{0,80}(any|anywhere|cap)
+H_slew	V/ms
+H_v65	SHT4x V
+G_10s	10 s must|must not be exceeded
+V_temp	−40 to (\+)?110|−40..110|110 ?°C
+V_dry	192 h|40 ?°C.{0,30}(drying|dry)
+V_255	255 ?°?C
+V_land	0\.79|0\.85 ?× ?0\.79
+V_addr	0x29
+V_trans	transmissive
+V_dust	dust
+V_int	open.drain.{0,30}INT|INT.{0,30}open.drain
+D1_bake	60 ?± ?5|24 h
+D1_pd	95 mW|60 mW
+D1_vf	1\.7.{0,6}2\.4|2\.7.{0,6}3\.8
+D1_warp	[Ww]arp
+D1_ref	reference only
+U1_75	75 W|IEC 61000
+I_volt	VOH|V_OH|0\.65 ?(×)? ?VDD
+I_tim	303|75 ns|tSCP
+I_100k	100 ?kΩ.{0,40}SD|SD.{0,40}100 ?kΩ
+I_pick	excessive force|lid surface|bottom side
+I_ramp	1\.25 ?°C
+I_eol	end of life|discontinu
+I_an1068	AN-1068
+I_modes	18\.75|51\.6
+I_ultra	ultrasonic
+L_ripple	must not (vary|be greater)|30 mV
+S4_materials	design-in

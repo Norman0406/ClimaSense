@@ -1,0 +1,22 @@
+@audit
+C102|yes|confirmed with a gap|Open contacts cost the picture; with pin 3 (current sense) or 21 (VGH) open the display's own parts can be overstressed until F1 opens within about 1 s; the controller's maker does not say how it regulates|nets from two files
+C103|yes|confirmed|0 V guaranteed margin for a high level to the panel, 0.33 V low, 0.50 V for BUSY; real margin very likely 0.6 V|none
+C104|yes|confirmed with a gap|All write times kept at least twice over; the hold time of the select line is not guaranteed by a setting|lengths measured again
+C105|no|confirmed|Crosstalk 0.1 to 0.2 V, overshoot 0.35 V (estimates; the project's own are higher and hold as well)|none
+C106|yes|refined|Sequence as both makers ask; after a refresh that never ends the high voltage can stay on (F281)|two makers' documents
+C107|yes|confirmed|A missing or dead panel never starts the boost circuit; start-up waits at most 18.5 s|two paths in the program
+C108|no|confirmed|1.9 years at 60 s, 116 days at 10 s (F277)|two paths in the program
+C109|no|confirmed with a gap|Fits with 0.7 mm to spare; in the worst corner up to 1.4 mm short with an assumed exit height (F428)|drawing against board
+C110|yes|confirmed with a gap|Nominal sizes fit; the panel's tolerances are wider than the socket maker asks for (F222 of 24 December)|four sources for the lands
+C111|no|confirmed with a gap|Window and clearances fit; load on the glass not checked, the case files could not be opened|none
+C307|yes|refined|About 27,000 full refreshes a day can be forced; electrically harmless, the panel would be worn out in 37 days (F281)|rate against the panel's sheet
+C308|yes|confirmed|After 16 s the display is left alone; its high voltage can stay on without a time limit. Board parts carry that, the panel may suffer|none
+C309|yes|confirmed|Controller finishes by itself; the next start can cut a refresh short, seen as ghosting (F296)|none
+C310|no|confirmed|Allowed; at most 35 uA; clock and data float|none
+@findings
+| F483 | B, firmware | Panel wear: 60 s refresh interval uses up the rated million refreshes in 1.9 years, forced refreshes in as little as 37 days; after a refresh that never ends the high voltage can stay on until a restart | claims-09 A2a, A2b, A3 | F277, F281 of 24 December | Lead: done on branch firmware-2.0-prep (7bad907: 180 s default, forced ones 180 s apart, one reset after a hang; not run) |  |
+| F484 | C | Guaranteed margin of the high level from the module to the panel is 0 V (both limits 2.64 V). Reviewer's check: TP11 reads 3.0 V or more after a refresh | claims-09 A1 (B there) | claim C103 | A CMOS input draws nothing, so the real level is near 3.3 V; reading can be added to the bring-up page |  |
+| F485 | C, firmware | A restart can cut a refresh short; clock and data to the panel float while no display runs; the hold time of the select line rests on a default setting | claims-09 A6, A7, C104 | F296 of 24 December | Lead: clock and data are held low on the branch (37c99f1); the wait before a restart was rejected on 24 December |  |
+@sources
+F428|claims-09 A4 (B there)
+F427|claims-09 A5 (B there)

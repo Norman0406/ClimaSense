@@ -1,0 +1,29 @@
+@audit
+C049 | yes | confirmed | About 20 mm, 0.4 mm of difference, full speed; five vias on D+ and gaps in the return copper depart from Espressif's advice (F263) | board endpoints read again from the ordered Gerbers
+C050 | yes | confirmed | Pins 1, 2, 3 on D-, D+, ground; 5.5 V stand-off, 1.5 pF, 25 kV contact. The angle in the assembler's own data stays a look at the placement preview (F264) | supplier drawing, `ev/lead/place.txt`
+C051 | yes | confirmed | 4.93 to 5.03 kohm inside 4.59 to 5.61 kohm; no rail can be powered from CC | closed form and network solution; clean-bom R1, R2
+C052 | yes | confirmed | 157 to 290, 412 to 554, 757 to 987 mV inside the firmware's windows, at least 38 mV left | `analysis/CORNERS.md` (10 mV left at 0.61 V with the wider voltage limits), clean-bom
+C053 | yes | confirmed with a gap | About +-15 mV known error against 38 mV; error with the radio on is not published | none: needs the board
+C054 | yes | confirmed as accepted risk | One open or shorted part of R1, R2, R26, R27 reads one class too high in one plug direction (F258) | solver and hand calculation; cold check S1 exists
+C055 | yes | confirmed as open firmware fault | Dips to 490 to 620 mV for 0.5 to 9.3 ms, one poll is enough to shed (F201), third finding of it in this run | none in hardware; pre-mortem A1 found it separately
+C056 | no | confirmed | 21 to 31 ms against 60 ms; a flash erase can pass it (F202) | -
+C057 | yes | confirmed as accepted risk | 7 to 19 uA into the unpowered pin, no published limit | solver and hand calculation; lead's figure of 23 December 10 to 20 uA
+C058 | no | confirmed as accepted risk | 14 to 22 mA against 2.5 mA in suspend (F262) | -
+C059 | yes | confirmed | Both paths work; test pads only with the case open | reset table against board nets
+C189 | yes | confirmed | Order as claimed; the first CO2 measurement can meet Wi-Fi's start, inside every supported source | none: read from the code
+C190 | yes | confirmed with a difference | Two polls to lower as claimed, but a single differing poll already sheds (F201); no stuck state with loads on | none: traced by hand; pre-mortem reads the same
+C191 | yes | confirmed as accepted risk | Corrupt values fall back to safe ones; a stale or remotely set USB-A option grants all loads (F260); LD2410S follows the sensor rail (F215) | clean-bom and circuit C3
+C192 | yes | confirmed | U16 acts before the chip's detector, the history is lost, endless loop on a weak source (F259) | reset table and driver source
+C193 | yes | confirmed | Safe within microseconds after a restart; a crash keeps the loads for about 0.2 to 2 s while the dump is written (F261) | reset table and driver source
+@findings
+F258 | B | One open or shorted part of R1, R2, R26, R27 makes the firmware read the source one class too high in one plug direction | claims-04 F2 | F79
+F259 | B, firmware | On a weak source U16 resets the chip first, the power history is lost and the lockout never engages: endless restarts with display refreshes | claims-04 F3 | F01
+F260 | B, firmware | The option for a dedicated USB-A charger, set by an old value or through MQTT without encryption, lets all loads run on any source that is no computer | claims-04 F4 | F14
+F261 | C | A crash leaves the loads on while the memory dump is written (0.2 to 2 s) and clears the power history | claims-04 F6 | -
+F262 | C | 14 to 22 mA from a suspended computer port, 2.5 mA allowed | claims-04 F7 | -
+F263 | C | USB data lines: no 90 ohm pair, five vias on D+, gaps in the return copper | claims-04 F8 | F35
+F264 | C | U1's direction depends on the assembler's own drawing: confirm in the placement preview | claims-04 F9 | RF
+@sources
+F201 | claims-04 F1
+F202 | claims-04 F5
+F215 | claims-04 F4

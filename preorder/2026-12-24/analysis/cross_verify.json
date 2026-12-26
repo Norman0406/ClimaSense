@@ -1,0 +1,264 @@
+{
+  "cross_verify_version": 1,
+  "schematic_file": "",
+  "pcb_file": "",
+  "component_matching": {
+    "schematic_count": 148,
+    "pcb_count": 156,
+    "matched": 148,
+    "orphans": [
+      {
+        "ref": "FH1",
+        "pcb_value": "frame",
+        "status": "fail",
+        "message": "FH1 in PCB but not in schematic (stale placement?)"
+      },
+      {
+        "ref": "FH2",
+        "pcb_value": "frame",
+        "status": "fail",
+        "message": "FH2 in PCB but not in schematic (stale placement?)"
+      },
+      {
+        "ref": "H1",
+        "pcb_value": "M3",
+        "status": "fail",
+        "message": "H1 in PCB but not in schematic (stale placement?)"
+      },
+      {
+        "ref": "H2",
+        "pcb_value": "M3",
+        "status": "fail",
+        "message": "H2 in PCB but not in schematic (stale placement?)"
+      },
+      {
+        "ref": "H3",
+        "pcb_value": "M3",
+        "status": "fail",
+        "message": "H3 in PCB but not in schematic (stale placement?)"
+      },
+      {
+        "ref": "H4",
+        "pcb_value": "M3",
+        "status": "fail",
+        "message": "H4 in PCB but not in schematic (stale placement?)"
+      },
+      {
+        "ref": "PNL1",
+        "pcb_value": "GDEY0213B74",
+        "status": "fail",
+        "message": "PNL1 in PCB but not in schematic (stale placement?)"
+      },
+      {
+        "ref": "PNL2",
+        "pcb_value": "FPC tail",
+        "status": "fail",
+        "message": "PNL2 in PCB but not in schematic (stale placement?)"
+      }
+    ],
+    "missing": [],
+    "value_mismatches": [],
+    "reference_mismatches": [],
+    "dnp_conflicts": []
+  },
+  "power_trace_analysis": [
+    {
+      "regulator_ref": "U15",
+      "output_rail": "+5V",
+      "topology": "LDO",
+      "estimated_vout": null,
+      "min_trace_width_mm": 0.2,
+      "max_trace_width_mm": 0.6,
+      "total_length_mm": 86.5,
+      "track_count": 47,
+      "status": "pass"
+    },
+    {
+      "regulator_ref": "U2",
+      "output_rail": "+3V3",
+      "topology": "switching",
+      "estimated_vout": 3.307,
+      "min_trace_width_mm": 0.2,
+      "max_trace_width_mm": 0.6,
+      "total_length_mm": 190.8,
+      "track_count": 90,
+      "status": "warning",
+      "message": "+3V3: minimum trace width 0.20mm is narrow for a power rail (switching \u2014 higher current demand)"
+    },
+    {
+      "regulator_ref": "U3",
+      "output_rail": "+3V3_SENS",
+      "topology": "LDO",
+      "estimated_vout": 3.3,
+      "min_trace_width_mm": 0.15,
+      "max_trace_width_mm": 0.6,
+      "total_length_mm": 175.3,
+      "track_count": 108,
+      "status": "warning",
+      "message": "+3V3_SENS: minimum trace width 0.15mm is narrow for a power rail"
+    }
+  ],
+  "decoupling_placement": [
+    {
+      "ic_ref": "+5V",
+      "cap_ref": "C34",
+      "cap_value": "100nF/50V",
+      "status": "info",
+      "message": "C34 or +5V not found in PCB placement"
+    },
+    {
+      "ic_ref": "+5V",
+      "cap_ref": "C37",
+      "cap_value": "100nF/50V",
+      "status": "info",
+      "message": "C37 or +5V not found in PCB placement"
+    },
+    {
+      "ic_ref": "+5V",
+      "cap_ref": "C1",
+      "cap_value": "22uF",
+      "status": "info",
+      "message": "C1 or +5V not found in PCB placement"
+    },
+    {
+      "ic_ref": "+5V",
+      "cap_ref": "C3",
+      "cap_value": "10uF/25V",
+      "status": "info",
+      "message": "C3 or +5V not found in PCB placement"
+    },
+    {
+      "ic_ref": "+5V",
+      "cap_ref": "C44",
+      "cap_value": "4.7uF/50V",
+      "status": "info",
+      "message": "C44 or +5V not found in PCB placement"
+    },
+    {
+      "ic_ref": "+3V3_SENS",
+      "cap_ref": "C14",
+      "cap_value": "100nF",
+      "status": "info",
+      "message": "C14 or +3V3_SENS not found in PCB placement"
+    },
+    {
+      "ic_ref": "+3V3_SENS",
+      "cap_ref": "C8",
+      "cap_value": "100nF",
+      "status": "info",
+      "message": "C8 or +3V3_SENS not found in PCB placement"
+    },
+    {
+      "ic_ref": "+3V3_SENS",
+      "cap_ref": "C9",
+      "cap_value": "4.7uF/50V",
+      "status": "info",
+      "message": "C9 or +3V3_SENS not found in PCB placement"
+    },
+    {
+      "ic_ref": "+3V3_SENS",
+      "cap_ref": "C4",
+      "cap_value": "4.7uF/50V",
+      "status": "info",
+      "message": "C4 or +3V3_SENS not found in PCB placement"
+    },
+    {
+      "ic_ref": "+3V3_SENS",
+      "cap_ref": "C30",
+      "cap_value": "100nF",
+      "status": "info",
+      "message": "C30 or +3V3_SENS not found in PCB placement"
+    },
+    {
+      "ic_ref": "+3V3_SENS",
+      "cap_ref": "C12",
+      "cap_value": "1uF",
+      "status": "info",
+      "message": "C12 or +3V3_SENS not found in PCB placement"
+    },
+    {
+      "ic_ref": "+3V3_SENS",
+      "cap_ref": "C10",
+      "cap_value": "100nF",
+      "status": "info",
+      "message": "C10 or +3V3_SENS not found in PCB placement"
+    },
+    {
+      "ic_ref": "+3V3_SENS",
+      "cap_ref": "C31",
+      "cap_value": "100nF",
+      "status": "info",
+      "message": "C31 or +3V3_SENS not found in PCB placement"
+    },
+    {
+      "ic_ref": "+3V3_SENS",
+      "cap_ref": "C13",
+      "cap_value": "100nF",
+      "status": "info",
+      "message": "C13 or +3V3_SENS not found in PCB placement"
+    },
+    {
+      "ic_ref": "SGP_VDD",
+      "cap_ref": "C11",
+      "cap_value": "1uF",
+      "status": "info",
+      "message": "C11 or SGP_VDD not found in PCB placement"
+    },
+    {
+      "ic_ref": "+3V3",
+      "cap_ref": "C6",
+      "cap_value": "100nF",
+      "status": "info",
+      "message": "C6 or +3V3 not found in PCB placement"
+    },
+    {
+      "ic_ref": "+3V3",
+      "cap_ref": "C40",
+      "cap_value": "1uF",
+      "status": "info",
+      "message": "C40 or +3V3 not found in PCB placement"
+    },
+    {
+      "ic_ref": "+3V3",
+      "cap_ref": "C7",
+      "cap_value": "1uF",
+      "status": "info",
+      "message": "C7 or +3V3 not found in PCB placement"
+    },
+    {
+      "ic_ref": "+3V3",
+      "cap_ref": "C5",
+      "cap_value": "22uF",
+      "status": "info",
+      "message": "C5 or +3V3 not found in PCB placement"
+    },
+    {
+      "ic_ref": "+3V3",
+      "cap_ref": "C17",
+      "cap_value": "1uF/50V",
+      "status": "info",
+      "message": "C17 or +3V3 not found in PCB placement"
+    },
+    {
+      "ic_ref": "+3V3",
+      "cap_ref": "C2",
+      "cap_value": "22uF",
+      "status": "info",
+      "message": "C2 or +3V3 not found in PCB placement"
+    },
+    {
+      "ic_ref": "EPD_VDD",
+      "cap_ref": "C18",
+      "cap_value": "1uF/50V",
+      "status": "info",
+      "message": "C18 or EPD_VDD not found in PCB placement"
+    }
+  ],
+  "summary": {
+    "total_checks": 3,
+    "pass": 1,
+    "warning": 2,
+    "fail": 8,
+    "info": 22
+  }
+}

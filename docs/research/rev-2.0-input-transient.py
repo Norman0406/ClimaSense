@@ -12,7 +12,9 @@ CAP_4U7 = [4.7, 4.71541, 4.69584, 4.59938, 4.46617, 4.27985, 4.06959, 3.8539, 3.
 BIAS = np.arange(0, 20.1, .5)
 # Equal initially discharged parts in each string. Independent branch corners.
 DIRECT = np.interp(BIAS / 2, BIAS, CAP_4U7) / 2
-DAMPED = DIRECT.copy()  # C42/C46 and C45/C47 all use C98192.
+DAMPED = DIRECT.copy()  # C42/C46 and C45/C47 all used C98192 (Samsung, X5R) here.
+# Since 24 December 2026 they are C49296963 (TDK, same value, voltage and tolerance, X7R). Its bias curve was not
+# read; each part sees half the input voltage, 2.75 V at most, on a 50 V rating.
 
 
 def attach_charge():

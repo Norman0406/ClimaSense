@@ -1,0 +1,564 @@
+============================================================
+EMC PRE-COMPLIANCE RISK ANALYSIS
+============================================================
+
+Target standard: cispr-class-b
+EMC risk score:  20.5/100
+
+Total findings:     73
+Categories checked: 8
+  error:       26
+  warning:     31
+  info:        16
+
+------------------------------------------------------------
+Ground Plane Integrity
+------------------------------------------------------------
+  [error] GP-001: Signal has major reference plane gap
+    Net /USB_DAMP has 0% reference plane coverage over 4.4mm of routing. R
+      eturn current must detour around the gap, creating a loop antenna.
+    Nets: /USB_DAMP
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [error] GP-001: Signal has major reference plane gap
+    Net /MIC_SD_SRC has 0% reference plane coverage over 2.6mm of routing.
+       Return current must detour around the gap, creating a loop antenna.
+    Nets: /MIC_SD_SRC
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [error] GP-001: Signal has major reference plane gap
+    Net /I2C_SCL has 36% reference plane coverage over 194.9mm of routing.
+       Return current must detour around the gap, creating a loop antenna.
+    Nets: /I2C_SCL
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [error] GP-001: Signal has major reference plane gap
+    Net /I2C_SDA has 42% reference plane coverage over 213.2mm of routing.
+       Return current must detour around the gap, creating a loop antenna.
+    Nets: /I2C_SDA
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [error] GP-001: Signal has significant reference plane gap
+    Net /RADAR_TX_MCU has 50% reference plane coverage over 2.3mm of routi
+      ng. Return current must detour around the gap, creating a loop antenna
+      .
+    Nets: /RADAR_TX_MCU
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [error] GP-001: Signal has significant reference plane gap
+    Net /RADAR_RX_MCU has 50% reference plane coverage over 2.1mm of routi
+      ng. Return current must detour around the gap, creating a loop antenna
+      .
+    Nets: /RADAR_RX_MCU
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [error] GP-001: Signal has significant reference plane gap
+    Net /EPD_PUMP has 50% reference plane coverage over 4.8mm of routing. 
+      Return current must detour around the gap, creating a loop antenna.
+    Nets: /EPD_PUMP
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [error] GP-001: Signal has significant reference plane gap
+    Net /DAMP_PAIR has 50% reference plane coverage over 1.7mm of routing.
+       Return current must detour around the gap, creating a loop antenna.
+    Nets: /DAMP_PAIR
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [error] GP-001: Signal has significant reference plane gap
+    Net /RADAR_RX has 54% reference plane coverage over 93.7mm of routing.
+       Return current must detour around the gap, creating a loop antenna.
+    Nets: /RADAR_RX
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [error] GP-001: Signal has significant reference plane gap
+    Net /CC_SENSE has 65% reference plane coverage over 19.4mm of routing.
+       Return current must detour around the gap, creating a loop antenna.
+    Nets: /CC_SENSE
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [error] GP-001: Signal has significant reference plane gap
+    Net /EPD_VGH has 67% reference plane coverage over 32.9mm of routing. 
+      Return current must detour around the gap, creating a loop antenna.
+    Nets: /EPD_VGH
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [error] GP-001: Signal has significant reference plane gap
+    Net /MIC_SD has 70% reference plane coverage over 111.8mm of routing. 
+      Return current must detour around the gap, creating a loop antenna.
+    Nets: /MIC_SD
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [error] GP-001: Signal has significant reference plane gap
+    Net /EPD_VGL has 71% reference plane coverage over 38.9mm of routing. 
+      Return current must detour around the gap, creating a loop antenna.
+    Nets: /EPD_VGL
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [error] GP-001: Signal has significant reference plane gap
+    Net /MIC_SCK has 72% reference plane coverage over 100.3mm of routing.
+       Return current must detour around the gap, creating a loop antenna.
+    Nets: /MIC_SCK
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [error] GP-001: Signal has significant reference plane gap
+    Net /EPD_VSL has 78% reference plane coverage over 9.9mm of routing. R
+      eturn current must detour around the gap, creating a loop antenna.
+    Nets: /EPD_VSL
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [error] GP-001: Signal has significant reference plane gap
+    Net /CC2 has 78% reference plane coverage over 12.6mm of routing. Retu
+      rn current must detour around the gap, creating a loop antenna.
+    Nets: /CC2
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [error] GP-001: Signal has significant reference plane gap
+    Net /MIC_WS has 79% reference plane coverage over 106.7mm of routing. 
+      Return current must detour around the gap, creating a loop antenna.
+    Nets: /MIC_WS
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [error] GP-001: Signal has significant reference plane gap
+    Net /EPD_BUSY has 79% reference plane coverage over 61.0mm of routing.
+       Return current must detour around the gap, creating a loop antenna.
+    Nets: /EPD_BUSY
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [error] GP-001: Signal has significant reference plane gap
+    Net /RADAR_TX has 79% reference plane coverage over 96.3mm of routing.
+       Return current must detour around the gap, creating a loop antenna.
+    Nets: /RADAR_TX
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [warning] GP-001: Signal has partial reference plane gap
+    Net /RADAR_3V3 has 80% reference plane coverage over 26.8mm of routing
+      . Return current must detour around the gap, creating a loop antenna.
+    Nets: /RADAR_3V3
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [warning] GP-001: Signal has partial reference plane gap
+    Net /BUCK_EN has 83% reference plane coverage over 22.0mm of routing. 
+      Return current must detour around the gap, creating a loop antenna.
+    Nets: /BUCK_EN
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [warning] GP-001: Signal has partial reference plane gap
+    Net /IN_UV has 83% reference plane coverage over 6.1mm of routing. Ret
+      urn current must detour around the gap, creating a loop antenna.
+    Nets: /IN_UV
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [warning] GP-001: Signal has partial reference plane gap
+    Net /RADAR_5V has 89% reference plane coverage over 18.6mm of routing.
+       Return current must detour around the gap, creating a loop antenna.
+    Nets: /RADAR_5V
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [error] GP-001: Signal has partial reference plane gap
+    Net /USB_DP has 90% reference plane coverage over 24.9mm of routing. R
+      eturn current must detour around the gap, creating a loop antenna.
+    Nets: /USB_DP
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [warning] GP-001: Signal has partial reference plane gap
+    Net /EPD_RESE has 91% reference plane coverage over 8.9mm of routing. 
+      Return current must detour around the gap, creating a loop antenna.
+    Nets: /EPD_RESE
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [error] GP-001: Signal has partial reference plane gap
+    Net /MIC_SCK_MCU has 92% reference plane coverage over 12.8mm of routi
+      ng. Return current must detour around the gap, creating a loop antenna
+      .
+    Nets: /MIC_SCK_MCU
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [warning] GP-001: Signal has partial reference plane gap
+    Net /EPD_DC has 93% reference plane coverage over 66.8mm of routing. R
+      eturn current must detour around the gap, creating a loop antenna.
+    Nets: /EPD_DC
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [warning] GP-001: Signal has partial reference plane gap
+    Net /EPD_RST has 93% reference plane coverage over 73.2mm of routing. 
+      Return current must detour around the gap, creating a loop antenna.
+    Nets: /EPD_RST
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [warning] GP-001: Signal has partial reference plane gap
+    Net /SENS_EN has 94% reference plane coverage over 84.9mm of routing. 
+      Return current must detour around the gap, creating a loop antenna.
+    Nets: /SENS_EN
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+  [warning] GP-001: Signal has partial reference plane gap
+    Net /EPD_MOSI has 95% reference plane coverage over 55.7mm of routing.
+       Return current must detour around the gap, creating a loop antenna.
+    Nets: /EPD_MOSI
+    → Route this signal to avoid ground plane gaps, or fill the void. If a split is intentional, add a bridge capacitor across the gap.
+
+------------------------------------------------------------
+I/O Interface Filtering
+------------------------------------------------------------
+  [info] IO-001: No EMC filtering near PNL2
+    Connector PNL2 (FPC tail) has no ferrite bead, CM choke, or ESD protec
+      tion within 25mm. Unfiltered I/O cables are the dominant source of rad
+      iated emissions — common-mode current as low as 5 µA can exceed FCC Cl
+      ass B.
+    Components: PNL2
+    → Add a ferrite bead (e.g., BLM18AG601SN1D, 600Ω@100MHz) on signal lines near PNL2. Add ESD/TVS protection for external interfaces.
+
+  [info] IO-001: No EMC filtering near J6
+    Connector J6 (HLK-LD2412 or HLK-LD2410S) has no ferrite bead, CM choke
+      , or ESD protection within 25mm. Unfiltered I/O cables are the dominan
+      t source of radiated emissions — common-mode current as low as 5 µA ca
+      n exceed FCC Class B.
+    Components: J6
+    → Add a ferrite bead (e.g., BLM18AG601SN1D, 600Ω@100MHz) on signal lines near J6. Add ESD/TVS protection for external interfaces.
+
+  [info] IO-001: No EMC filtering near J5
+    Connector J5 (GDEY0213B74) has no ferrite bead, CM choke, or ESD prote
+      ction within 25mm. Unfiltered I/O cables are the dominant source of ra
+      diated emissions — common-mode current as low as 5 µA can exceed FCC C
+      lass B.
+    Components: J5
+    → Add a ferrite bead (e.g., BLM18AG601SN1D, 600Ω@100MHz) on signal lines near J5. Add ESD/TVS protection for external interfaces.
+
+  [info] IO-002: Insufficient ground pins on J5
+    J5 (GDEY0213B74) has 3 ground pin(s) for 19 signal pins. Recommended: 
+      at least 5 ground pins for adequate return current path and cable shie
+      lding.
+    Components: J5
+    → Ensure J5 has sufficient ground pins. For high-speed interfaces, ground pins should be distributed among signal pins, not grouped at one end.
+
+------------------------------------------------------------
+Clock Routing Quality
+------------------------------------------------------------
+  [warning] CK-002: Long clock trace: /MIC_SCK
+    Clock net /MIC_SCK is 100mm long. Long clock traces act as antennas an
+      d radiate harmonics more effectively.
+    Nets: /MIC_SCK
+    → Minimize clock trace length. Place clock source close to destination.
+
+  [warning] CK-003: Clock /EPD_SCK routed near connector J5
+    Clock net /EPD_SCK passes within 7.9mm of connector J5. Clock harmonic
+      s can couple to attached cables via proximity, increasing radiated emi
+      ssions.
+    Components: J5
+    Nets: /EPD_SCK
+    → Route /EPD_SCK away from J5, or add ground guard traces between the clock and connector.
+
+  [warning] CK-003: Clock /EPD_SCK routed near connector PNL1
+    Clock net /EPD_SCK passes within 7.6mm of connector PNL1. Clock harmon
+      ics can couple to attached cables via proximity, increasing radiated e
+      missions.
+    Components: PNL1
+    Nets: /EPD_SCK
+    → Route /EPD_SCK away from PNL1, or add ground guard traces between the clock and connector.
+
+  [warning] CK-003: Clock /MIC_SCK routed near connector J1
+    Clock net /MIC_SCK passes within 2.7mm of connector J1. Clock harmonic
+      s can couple to attached cables via proximity, increasing radiated emi
+      ssions.
+    Components: J1
+    Nets: /MIC_SCK
+    → Route /MIC_SCK away from J1, or add ground guard traces between the clock and connector.
+
+------------------------------------------------------------
+Emission Estimates
+------------------------------------------------------------
+  [info] EE-001: Board cavity resonance frequencies
+    Board (127×34mm, εr=4.4) cavity resonances: (1,0) at 563 MHz; (2,0) at
+       1125 MHz; (3,0) at 1688 MHz; (0,1) at 2102 MHz; (1,1) at 2176 MHz. PD
+      N impedance spikes at these frequencies. Ensure adequate decoupling at
+       and around these frequencies.
+    → Add decoupling capacitors with SRF near these frequencies.
+
+  [info] EE-002: U2 harmonic envelope
+    U2 (TPS62932DRLR) switching at 2.20 MHz, duty ≈50%. Harmonic envelope:
+       flat to 1.4 MHz, -20 dB/dec to 32 MHz, -40 dB/dec above. Harmonics ex
+      tend into FCC test range starting at 13th harmonic.
+    Components: U2
+    → Minimize the hot loop area (input cap → high-side switch → inductor → low-side switch → input cap). Every halving of loop area reduces emissions by 6 dB.
+
+------------------------------------------------------------
+Board Edge Analysis
+------------------------------------------------------------
+  [warning] BE-002: Incomplete ground pour at board edges
+    Ground pour covers ~33% of the board perimeter (70/104 sample points l
+      ack nearby ground zone). A continuous ground guard ring around the boa
+      rd perimeter reduces edge radiation. (Note: uses bounding box approxim
+      ation.)
+    → Add ground pour on outer layers extending to within 2mm of all board edges, connected by stitching vias.
+
+------------------------------------------------------------
+Return Path Analysis
+------------------------------------------------------------
+  [info] RP-001: Missing stitching via at layer transition: /EPD_RST
+    Net /EPD_RST has 6 layer transition(s) across B.Cu, F.Cu. 5 transition
+      (s) have no ground stitching via within 1.0mm. The return current must
+       find an alternate path, creating a loop antenna.
+    Nets: /EPD_RST
+    → Add a ground stitching via within 1.0mm of each signal via. Place the ground via adjacent to the signal via on the same pad cluster.
+
+  [warning] RP-001: Missing stitching via at layer transition: /I2C_SCL
+    Net /I2C_SCL has 6 layer transition(s) across B.Cu, F.Cu. 6 transition
+      (s) have no ground stitching via within 1.0mm. The return current must
+       find an alternate path, creating a loop antenna.
+    Nets: /I2C_SCL
+    → Add a ground stitching via within 1.0mm of each signal via. Place the ground via adjacent to the signal via on the same pad cluster.
+
+  [warning] RP-001: Missing stitching via at layer transition: /I2C_SDA
+    Net /I2C_SDA has 6 layer transition(s) across B.Cu, F.Cu. 6 transition
+      (s) have no ground stitching via within 1.0mm. The return current must
+       find an alternate path, creating a loop antenna.
+    Nets: /I2C_SDA
+    → Add a ground stitching via within 1.0mm of each signal via. Place the ground via adjacent to the signal via on the same pad cluster.
+
+  [error] RP-001: Missing stitching via at layer transition: /USB_DP
+    Net /USB_DP has 5 layer transition(s) across B.Cu, F.Cu. 5 transition(
+      s) have no ground stitching via within 1.0mm. The return current must 
+      find an alternate path, creating a loop antenna.
+    Nets: /USB_DP
+    → Add a ground stitching via within 1.0mm of each signal via. Place the ground via adjacent to the signal via on the same pad cluster.
+
+  [warning] RP-001: Missing stitching via at layer transition: /BOARD_ID
+    Net /BOARD_ID has 4 layer transition(s) across B.Cu, F.Cu. 4 transitio
+      n(s) have no ground stitching via within 1.0mm. The return current mus
+      t find an alternate path, creating a loop antenna.
+    Nets: /BOARD_ID
+    → Add a ground stitching via within 1.0mm of each signal via. Place the ground via adjacent to the signal via on the same pad cluster.
+
+  [info] RP-001: Missing stitching via at layer transition: /BUCK_EN
+    Net /BUCK_EN has 4 layer transition(s) across B.Cu, F.Cu. 2 transition
+      (s) have no ground stitching via within 1.0mm. The return current must
+       find an alternate path, creating a loop antenna.
+    Nets: /BUCK_EN
+    → Add a ground stitching via within 1.0mm of each signal via. Place the ground via adjacent to the signal via on the same pad cluster.
+
+  [warning] RP-001: Missing stitching via at layer transition: /EPD_BUSY
+    Net /EPD_BUSY has 4 layer transition(s) across B.Cu, F.Cu. 4 transitio
+      n(s) have no ground stitching via within 1.0mm. The return current mus
+      t find an alternate path, creating a loop antenna.
+    Nets: /EPD_BUSY
+    → Add a ground stitching via within 1.0mm of each signal via. Place the ground via adjacent to the signal via on the same pad cluster.
+
+  [warning] RP-001: Missing stitching via at layer transition: /RADAR_EN
+    Net /RADAR_EN has 4 layer transition(s) across B.Cu, F.Cu. 4 transitio
+      n(s) have no ground stitching via within 1.0mm. The return current mus
+      t find an alternate path, creating a loop antenna.
+    Nets: /RADAR_EN
+    → Add a ground stitching via within 1.0mm of each signal via. Place the ground via adjacent to the signal via on the same pad cluster.
+
+  [info] RP-001: Missing stitching via at layer transition: /SENS_EN
+    Net /SENS_EN has 4 layer transition(s) across B.Cu, F.Cu. 3 transition
+      (s) have no ground stitching via within 1.0mm. The return current must
+       find an alternate path, creating a loop antenna.
+    Nets: /SENS_EN
+    → Add a ground stitching via within 1.0mm of each signal via. Place the ground via adjacent to the signal via on the same pad cluster.
+
+  [info] RP-001: Missing stitching via at layer transition: /CC_SENSE
+    Net /CC_SENSE has 3 layer transition(s) across B.Cu, F.Cu. 2 transitio
+      n(s) have no ground stitching via within 1.0mm. The return current mus
+      t find an alternate path, creating a loop antenna.
+    Nets: /CC_SENSE
+    → Add a ground stitching via within 1.0mm of each signal via. Place the ground via adjacent to the signal via on the same pad cluster.
+
+  [info] RP-001: Missing stitching via at layer transition: /EPD_DC
+    Net /EPD_DC has 3 layer transition(s) across B.Cu, F.Cu. 2 transition(
+      s) have no ground stitching via within 1.0mm. The return current must 
+      find an alternate path, creating a loop antenna.
+    Nets: /EPD_DC
+    → Add a ground stitching via within 1.0mm of each signal via. Place the ground via adjacent to the signal via on the same pad cluster.
+
+  [warning] RP-001: Missing stitching via at layer transition: /CC1
+    Net /CC1 has 2 layer transition(s) across B.Cu, F.Cu. 2 transition(s) 
+      have no ground stitching via within 1.0mm. The return current must fin
+      d an alternate path, creating a loop antenna.
+    Nets: /CC1
+    → Add a ground stitching via within 1.0mm of each signal via. Place the ground via adjacent to the signal via on the same pad cluster.
+
+  [warning] RP-001: Missing stitching via at layer transition: /CC2
+    Net /CC2 has 2 layer transition(s) across B.Cu, F.Cu. 2 transition(s) 
+      have no ground stitching via within 1.0mm. The return current must fin
+      d an alternate path, creating a loop antenna.
+    Nets: /CC2
+    → Add a ground stitching via within 1.0mm of each signal via. Place the ground via adjacent to the signal via on the same pad cluster.
+
+  [warning] RP-001: Missing stitching via at layer transition: /EN
+    Net /EN has 2 layer transition(s) across B.Cu, F.Cu. 2 transition(s) h
+      ave no ground stitching via within 1.0mm. The return current must find
+       an alternate path, creating a loop antenna.
+    Nets: /EN
+    → Add a ground stitching via within 1.0mm of each signal via. Place the ground via adjacent to the signal via on the same pad cluster.
+
+  [warning] RP-001: Missing stitching via at layer transition: /EPD_CS
+    Net /EPD_CS has 2 layer transition(s) across B.Cu, F.Cu. 2 transition(
+      s) have no ground stitching via within 1.0mm. The return current must 
+      find an alternate path, creating a loop antenna.
+    Nets: /EPD_CS
+    → Add a ground stitching via within 1.0mm of each signal via. Place the ground via adjacent to the signal via on the same pad cluster.
+
+  [warning] RP-001: Missing stitching via at layer transition: /EPD_MOSI
+    Net /EPD_MOSI has 2 layer transition(s) across B.Cu, F.Cu. 2 transitio
+      n(s) have no ground stitching via within 1.0mm. The return current mus
+      t find an alternate path, creating a loop antenna.
+    Nets: /EPD_MOSI
+    → Add a ground stitching via within 1.0mm of each signal via. Place the ground via adjacent to the signal via on the same pad cluster.
+
+  [error] RP-001: Missing stitching via at layer transition: /EPD_SCK
+    Net /EPD_SCK has 2 layer transition(s) across B.Cu, F.Cu. 2 transition
+      (s) have no ground stitching via within 1.0mm. The return current must
+       find an alternate path, creating a loop antenna.
+    Nets: /EPD_SCK
+    → Add a ground stitching via within 1.0mm of each signal via. Place the ground via adjacent to the signal via on the same pad cluster.
+
+  [warning] RP-001: Missing stitching via at layer transition: /EPD_VGH
+    Net /EPD_VGH has 2 layer transition(s) across B.Cu, F.Cu. 2 transition
+      (s) have no ground stitching via within 1.0mm. The return current must
+       find an alternate path, creating a loop antenna.
+    Nets: /EPD_VGH
+    → Add a ground stitching via within 1.0mm of each signal via. Place the ground via adjacent to the signal via on the same pad cluster.
+
+  [warning] RP-001: Missing stitching via at layer transition: /EPD_VGL
+    Net /EPD_VGL has 2 layer transition(s) across B.Cu, F.Cu. 2 transition
+      (s) have no ground stitching via within 1.0mm. The return current must
+       find an alternate path, creating a loop antenna.
+    Nets: /EPD_VGL
+    → Add a ground stitching via within 1.0mm of each signal via. Place the ground via adjacent to the signal via on the same pad cluster.
+
+  [error] RP-001: Missing stitching via at layer transition: /MIC_SCK
+    Net /MIC_SCK has 2 layer transition(s) across B.Cu, F.Cu. 2 transition
+      (s) have no ground stitching via within 1.0mm. The return current must
+       find an alternate path, creating a loop antenna.
+    Nets: /MIC_SCK
+    → Add a ground stitching via within 1.0mm of each signal via. Place the ground via adjacent to the signal via on the same pad cluster.
+
+  [error] RP-001: Missing stitching via at layer transition: /MIC_SCK_MCU
+    Net /MIC_SCK_MCU has 2 layer transition(s) across B.Cu, F.Cu. 2 transi
+      tion(s) have no ground stitching via within 1.0mm. The return current 
+      must find an alternate path, creating a loop antenna.
+    Nets: /MIC_SCK_MCU
+    → Add a ground stitching via within 1.0mm of each signal via. Place the ground via adjacent to the signal via on the same pad cluster.
+
+  [warning] RP-001: 21+ nets missing stitching vias (truncated)
+    More than 20 nets have layer transitions without nearby ground stitchi
+      ng vias. Review via placement board-wide.
+    → Add ground stitching vias at all signal layer transitions.
+
+------------------------------------------------------------
+Crosstalk / Signal Integrity
+------------------------------------------------------------
+  [info] XT-001: Close trace spacing: /I2C_SDA / /MIC_WS
+    Nets /I2C_SDA and /MIC_WS run parallel for ~42mm on B.Cu within 0.5mm 
+      spacing (3H rule requires ≥0.6mm for <3% crosstalk, H=0.20mm). 
+    Nets: /I2C_SDA, /MIC_WS
+    → Increase spacing to ≥0.6mm (3× dielectric height) or insert a ground guard trace between them.
+
+  [info] XT-001: Close trace spacing: /I2C_SCL / /SENS_EN
+    Nets /I2C_SCL and /SENS_EN run parallel for ~32mm on B.Cu within 0.5mm
+       spacing (3H rule requires ≥0.6mm for <3% crosstalk, H=0.20mm). 
+    Nets: /I2C_SCL, /SENS_EN
+    → Increase spacing to ≥0.6mm (3× dielectric height) or insert a ground guard trace between them.
+
+  [warning] XT-001: Close trace spacing: /EPD_MOSI / /EPD_SCK
+    Nets /EPD_MOSI and /EPD_SCK run parallel for ~18mm on B.Cu within 0.5m
+      m spacing (3H rule requires ≥0.6mm for <3% crosstalk, H=0.20mm). 
+    Nets: /EPD_MOSI, /EPD_SCK
+    → Increase spacing to ≥0.6mm (3× dielectric height) or insert a ground guard trace between them.
+
+  [info] XT-001: Close trace spacing: /EPD_CS / /EPD_DC
+    Nets /EPD_CS and /EPD_DC run parallel for ~15mm on B.Cu within 0.5mm s
+      pacing (3H rule requires ≥0.6mm for <3% crosstalk, H=0.20mm). 
+    Nets: /EPD_CS, /EPD_DC
+    → Increase spacing to ≥0.6mm (3× dielectric height) or insert a ground guard trace between them.
+
+  [warning] XT-001: Close trace spacing: /EPD_CS / /EPD_SCK
+    Nets /EPD_CS and /EPD_SCK run parallel for ~14mm on B.Cu within 0.5mm 
+      spacing (3H rule requires ≥0.6mm for <3% crosstalk, H=0.20mm). 
+    Nets: /EPD_CS, /EPD_SCK
+    → Increase spacing to ≥0.6mm (3× dielectric height) or insert a ground guard trace between them.
+
+  [info] XT-001: Close trace spacing: /MIC_SD / /MIC_WS
+    Nets /MIC_SD and /MIC_WS run parallel for ~6mm on B.Cu within 0.5mm sp
+      acing (3H rule requires ≥0.6mm for <3% crosstalk, H=0.20mm). 
+    Nets: /MIC_SD, /MIC_WS
+    → Increase spacing to ≥0.6mm (3× dielectric height) or insert a ground guard trace between them.
+
+  [info] XT-001: Close trace spacing: /RADAR_RX / /RADAR_TX
+    Nets /RADAR_RX and /RADAR_TX run parallel for ~6mm on B.Cu within 0.5m
+      m spacing (3H rule requires ≥0.6mm for <3% crosstalk, H=0.20mm). 
+    Nets: /RADAR_RX, /RADAR_TX
+    → Increase spacing to ≥0.6mm (3× dielectric height) or insert a ground guard trace between them.
+
+------------------------------------------------------------
+Switching Regulator EMC
+------------------------------------------------------------
+  [error] SW-001: U2 harmonics in 30-88 MHz band
+    U2 (TPS62932DRLR) switching at 2.2 MHz has 27 harmonics in the 30-88 M
+      Hz band (harmonics 14-40). Envelope rolloff at 32 MHz (-40 dB/decade a
+      bove).
+    Components: U2
+    → Minimize switching loop area for U2. Place input cap as close as possible. Consider spread-spectrum modulation if available.
+
+  [warning] SW-001: U2 harmonics in 88-216 MHz band
+    U2 (TPS62932DRLR) switching at 2.2 MHz has 59 harmonics in the 88-216 
+      MHz band (harmonics 40-98). Envelope rolloff at 32 MHz (-40 dB/decade 
+      above).
+    Components: U2
+    → Minimize switching loop area for U2. Place input cap as close as possible. Consider spread-spectrum modulation if available.
+
+  [warning] SW-001: U2 harmonics in 216-960 MHz band
+    U2 (TPS62932DRLR) switching at 2.2 MHz has 338 harmonics in the 216-96
+      0 MHz band (harmonics 99-436). Envelope rolloff at 32 MHz (-40 dB/deca
+      de above).
+    Components: U2
+    → Minimize switching loop area for U2. Place input cap as close as possible. Consider spread-spectrum modulation if available.
+
+------------------------------------------------------------
+Highest-Risk Nets
+------------------------------------------------------------
+  /MIC_SCK: score 77.5/100 (4 findings: CK-002, CK-003, GP-001, RP-001)
+  /EPD_SCK: score 79.0/100 (5 findings: CK-003, RP-001, XT-001)
+  /USB_DP: score 82.0/100 (2 findings: GP-001, RP-001)
+  /MIC_SCK_MCU: score 82.0/100 (2 findings: GP-001, RP-001)
+  /I2C_SCL: score 91.0/100 (3 findings: GP-001, RP-001, XT-001)
+
+============================================================
+PRE-COMPLIANCE TEST PLAN
+============================================================
+
+Frequency band priority:
+  [LOW] 30-230 MHz: 1 emission source(s)
+    - U2 (TPS62932DRLR) harmonics 14-104
+  [LOW] 230-1000 MHz: 1 emission source(s)
+    - U2 (TPS62932DRLR) harmonics 105-454
+
+Interface risk ranking:
+  PNL2 (unknown): risk 5/10 — No EMC filtering detected
+  J6 (unknown): risk 5/10 — No EMC filtering detected
+  J5 (unknown): risk 5/10 — No EMC filtering detected
+  PNL1 (unknown): risk 3/10 — General I/O
+  J1 (unknown): risk 3/10 — General I/O
+
+Suggested near-field probe points:
+  L1 at (135.3, 73.2)mm — Switching inductor — highest dI/dt source
+  L2 at (151.1, 85.0)mm — Switching inductor — highest dI/dt source
+  PNL2 at (171.7, 76.8)mm — Unfiltered I/O — cable radiation risk
+  J6 at (188.0, 77.0)mm — Unfiltered I/O — cable radiation risk
+  J5 at (166.2, 76.8)mm — Unfiltered I/O — cable radiation risk
+
+------------------------------------------------------------
+Regulatory Coverage (market: eu)
+------------------------------------------------------------
+  EN 55032 Class B (CISPR 32) (radiated): minimal
+    Design rule checks identify common radiation sources. Cannot predict absolute emission levels.
+  EN 55032 Class B (CISPR 32) (conducted): partial
+    Switching harmonic analysis and decoupling checks. EMI filter verification not yet implemented.
+  IEC 61000-4-2 (esd): partial
+    Checks for ESD/TVS presence near connectors. Does not verify protection path routing or clamping voltage.
+  IEC 61000-4-4 (eft): lab_only
+    EFT/burst immunity requires lab testing. Input filtering checks (DC-001, IO-001) provide indirect coverage.
+  IEC 61000-4-5 (surge): lab_only
+    Surge immunity requires lab testing. TVS/MOV placement checks provide indirect coverage.
+

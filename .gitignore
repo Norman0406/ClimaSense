@@ -57,6 +57,7 @@ hardware/*/jlc/
 /preorder/*/datasheets/*
 !/preorder/*/datasheets/*.md
 /preorder/**/*.pdf
+!/preorder/*/order/*.pdf
 
 # --- Claude Code ---
 # Agent worktrees are temporary checkouts.

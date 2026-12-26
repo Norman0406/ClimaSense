@@ -1,0 +1,22 @@
+@audit
+C068|yes|confirmed|At most 145 ns of 300 ns at 275 kHz; the fall may be faster than the 12 ns of the I2C standard|length from the Gerbers
+C069|yes|confirmed with a gap|All levels hold; Vishay gives no output level for the light sensor|none
+C070|yes|confirmed|Five different addresses, each as in the firmware|JLCPCB's records
+C071|no|confirmed|50 ms time limits, recovery by switching the supply|two paths in the program
+C072|yes|confirmed with a gap|No feeding through signal lines in any state; no rating published for the gas sensor|discharge times
+C073|yes|confirmed|Joined, 14 mV drop; the two supply pins 13 mm apart, 4 mV between them|Sensirion's figure 4, JLCPCB's record
+C074|no|confirmed with a gap|Settings valid, no wear of the memory; whether the self-calibration survives frequent restarts is not published|command codes
+C075|yes|confirmed|As Sensirion's figure 6, at most 34 mV|figure compared
+C076|yes|confirmed|2.3 W hard, about 0.6 W with a partial short of 5 ohm, not noticed (F458)|load line
+C077|yes|confirmed|9.5 s on every path but a crash in the last second, up to about the crash handler's 10 s more (F459)|ESP-IDF sources
+C078|no|refined|New: after a reset of its own the BMP581 delivers its reset value, 1305.6 hPa, and the firmware publishes it and hands it to the CO2 sensor (F460); default or old compensation values carry no flag|register table
+C079|no|confirmed|No direct line of sight to the gas sensor in the case model; light through the plastic not covered|ray trace with a control point
+C080|yes|confirmed|INT on ground is safe with this firmware|search for register writes
+C081|yes|confirmed|Wiring and start-up settings right|register table as picture
+C210|yes|confirmed|Both lines inputs without pull before the supply goes off, on every path|reset table
+C305|no|confirmed|275 kHz everywhere, probes included; allowed|divider calculated again
+@findings
+| F458 | B | A partial short of about 5 ohm behind R14 (C11 or U7) turns about 0.6 W into heat there and 0.6 W in R14 without a sign. Reviewer's check: resistance of the sensor supply and of C11 to ground before the first power | claims-06 F3 | claim C076, accepted; not for unattended use without the firmware's cut-off | Lead: known; branch firmware-2.0-prep keeps the supply off once the gas sensor stops answering (1bbeec8, not run) |  |
+| F459 | B, firmware | A crash in the last second of the gas sensor's start-up heating can keep its heater on past Sensirion's 10 s | claims-06 F1 | claim C077, known | Lead: harms that sensor only, needs a crash within about 1 s after a power-up |  |
+| F460 | B, firmware | If the pressure sensor (U8) restarts by itself, its reset value 1305.6 hPa is published as a reading and used to correct CO2 | claims-06 F2 | new | A wrong number, no damage; firmware work |  |
+| F461 | C, firmware | Index and CO2 values worked out with default or old humidity, temperature or pressure carry no flag; whether the CO2 sensor's self-calibration survives frequent restarts is not published | claims-06 F4 | claim C078 | |  |

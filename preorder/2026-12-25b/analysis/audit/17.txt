@@ -1,0 +1,25 @@
+@audit
+C401|no|confirmed|0.300 V/A, 0.272 to 0.330, valid from 0.5 A; 0.263 with the pull-down of today's firmware (F406)|data sheet equation only
+C402|yes|confirmed with a gap|Same two levels (about 2.7 and 5.5 A for less than 0.6 ms); TI publishes no loop data, so stability with the branch behind R22 is not provable on paper (F403)|connections from the Gerbers
+C403|yes|confirmed|4.65 mm on ILM, 55.9 mm behind R22; 16 uV per 3.3 V edge; effect of the radio on the reading not simulated|Gerber and drill file alone
+C404|yes|confirmed with a gap|No state drives IO2; the ESP-IDF sources of restart and panic were not read|none
+C405|yes|confirmed with a gap|At most 0.6 V and 0.13 mA into the unpowered pin; Espressif gives no injection rating|none
+C406|yes|confirmed|Reads low twice with every single fault (F404)|simulation and closed form
+C407|yes|confirmed|4.7 kohm is right for a trip without load (up to 5.6 k worst, 6.3 k); no value latches at every load, the verifier wants 7.1 k or more for that. Same conflict the project describes|none
+C408|yes|confirmed|Same faults; all but an open C49 show between TP34 and ground, 6.35 kohm|none
+C409|yes|confirmed|1.7 to 2.1 A against at most 0.2 A at that moment|none
+C410|yes|confirmed, test open|Latches without load by TI's figure 7-3 and table 7-3; TI does not describe the use (F402)|none: needs the part
+C411|yes|refined|Crossing 1.57 A typical, 0.8 A worst (project 1.66 and 0.81). New: the rails collapse within about 0.1 ms, so the unit restarts and the firmware would repeat it (F446)|none: needs the part
+C412|yes|confirmed|Test by wire harmless; 5 V on TP34 instead of 3.3 V would exceed IO2's rating|none
+C413|yes|confirmed with a gap|Microamperes into the unpowered module, no rating published|none
+C414|yes|confirmed|No damage; settings and update survive; the picture may be disturbed|none
+C415|yes|confirmed|BOOT held while plugging in; IO2 is no strapping pin|none
+C416|yes|confirmed|Up to 5.5 A for less than 2.7 ms, harmless|none
+C417|no|confirmed|Part right; land smaller than the board's other 0402 lands (F442)|JLCPCB's drawing and KiCad's library
+@findings
+| F446 | B, firmware | Above about 1.6 A (typical; 0.8 A worst) the switch-off through IO2 does not latch: the fast trip restarts the switch, the board loses its supply within about 0.1 ms and starts again, so the unit would cycle instead of staying off | claims-17 F1 | claim C411, condition of the decision of 25 December | Lead: known crossing; the test with a wire is in the bring-up without load, the verifier adds loads of 1.1 and 1.85 A at TP32 |  |
+@sources
+F402|claims-17 F2
+F404|claims-17 F3
+F406|claims-17 F4
+F442|claims-17 F6

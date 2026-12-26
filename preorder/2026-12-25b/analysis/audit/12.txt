@@ -1,0 +1,24 @@
+@audit
+C136|yes|confirmed with a gap|L1, L2, R19, R45, R46 and F1 exactly as their makers draw them; no maker drawing found for 72 small chip parts, their lands are symmetric and evenly connected|Gerbers against the board
+C137|yes|confirmed|155 parts and 412 pins equal, smallest distance 0.15 mm, polarities right|own polygon check, Gerbers exported again
+C138|no|confirmed with a gap|No open via in a pad; two ground vias beside C5 and C37 leave 0.075 and 0.082 mm of mask (F502), U4 as F468|mask openings from the Gerbers
+C139|yes|confirmed with a gap|J5 as JLCPCB's record, pin 1 right; Kinghelm's drawing and the flatness of the contacts not obtained|two records, perhaps of one origin
+C140|yes|confirmed|Lands and functions as Alps; the copper called forbidden there lies outside Alps' area (F501, rejected by the lead with Alps' drawing)|JLCPCB's record
+C141|yes|confirmed|Cathodes blue, red, green on pads 1 to 3, by position as Everlight; the numbering changed by revision (F467)|two revisions and JLCPCB's record
+C142|no|confirmed with a gap|At most 5.5 mA red, 10 mA green and blue of 25 allowed; green or blue may be dim (F437)|none, needs a measurement
+C143|yes|confirmed|Offset and pegs right; the slots are the ones HRO's own drawing gives (verified-mixed, F413; F327 of 24 December); ring 0.20 mm (F479)|HRO's drawing, read by the verifier
+C144|yes|confirmed with a gap|15 to 25 % of the slot filled (F413)|calculation of the verifier: 13 to 14 %
+C203|yes|confirmed|F1's land is Bourns' exactly|polygon check
+C204|yes|confirmed|Q1's land is Vishay's, G, S and D right, not mirrored|two Vishay drawings
+C205|no|confirmed|D1's land is Everlight's revision 6|board against drawing
+C312|yes|confirmed|As C204; Vishay asks nothing of mask and paste|two Vishay drawings
+C313|no|confirmed|Land, mask, paste as Bourns; no copper on top under F1|polygon check and list of zones
+@findings
+| F501 | C, rejected | Ground copper reaches into the area under SW1 and SW2 that Alps keeps free of copper | claims-12 #2 (B there) | confirmed as clear on 23 December (C124) | Rejected by the lead: Alps gives the area as 2.0 x 1.2 mm (catalogue update 2510, drawing No. 2, and the page of 2018-12-04); the reviewer took 1.5 mm from the scale. The board's ground begins exactly where the 1.2 mm end (y 1.6), measured in the board file |  |
+| F502 | C | Two ground vias beside the ground pads of C5 and C37 leave 0.075 and 0.082 mm of mask, JLCPCB advises 0.09 mm | claims-12 #6 | F224 | Same net: a little less solder at most; next layout |  |
+@sources
+F413|claims-12 #1
+F437|claims-12 #3 (B there)
+F467|claims-12 #4
+F468|claims-12 #5
+F479|claims-12 #7

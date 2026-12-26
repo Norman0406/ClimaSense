@@ -1,0 +1,55 @@
+Adding duplicate image handler for 'PNG file'
+Adding duplicate image handler for 'JPEG file'
+Adding duplicate image handler for 'TIFF file'
+Adding duplicate image handler for 'GIF file'
+Adding duplicate image handler for 'PNM file'
+Adding duplicate image handler for 'PCX file'
+Adding duplicate image handler for 'IFF file'
+Adding duplicate image handler for 'Windows icon file'
+Adding duplicate image handler for 'Windows cursor file'
+Adding duplicate image handler for 'Windows animated cursor file'
+Adding duplicate image handler for 'TGA file'
+Adding duplicate image handler for 'XPM file'
+Adding duplicate image handler for 'WebP file'
+Adding duplicate image handler for 'PNG file'
+Adding duplicate image handler for 'JPEG file'
+Adding duplicate image handler for 'TIFF file'
+Adding duplicate image handler for 'GIF file'
+Adding duplicate image handler for 'PNM file'
+Adding duplicate image handler for 'PCX file'
+Adding duplicate image handler for 'IFF file'
+Adding duplicate image handler for 'Windows icon file'
+Adding duplicate image handler for 'Windows cursor file'
+Adding duplicate image handler for 'Windows animated cursor file'
+Adding duplicate image handler for 'TGA file'
+Adding duplicate image handler for 'XPM file'
+Adding duplicate image handler for 'WebP file'
+drawings        107   107  only in first 0, only in second 0
+footprints      158   158  only in first 0, only in second 0
+fp_graphics     926   926  only in first 0, only in second 0
+pads            479   479  only in first 0, only in second 0
+rule_areas        3     3  only in first 0, only in second 0
+tracks         1111  1111  only in first 35, only in second 35
+     < ('GND', ((216.9, 64.3), (216.9, 69.3)), 0.4, 0)
+     < ('GND', ((136.2, 85.5), (136.2, 87.1)), 0.4, 0)
+     < ('GND', ((216.9, 64.3), (217.1, 64.1)), 0.4, 0)
+     < ('GND', ((107.94, 89.55), (107.94, 90.65)), 0.4, 0)
+     > ('GND', ((216.9, 67.5), (216.9, 69.3)), 0.4, 0)
+     > ('GND', ((144.65, 83.67), (144.73, 83.67)), 0.2, 0)
+     > ('GND', ((145.95, 84.8), (146.1, 84.95)), 0.2, 0)
+     > ('GND', ((216.9, 67.5), (217.0, 67.4)), 0.4, 0)
+vias            272   274  only in first 5, only in second 7
+     < ('GND', (107.94, 90.65), 0.6, 0.3)
+     < ('GND', (136.2, 85.5), 0.6, 0.3)
+     < ('+3V3_SENS', (217.6, 67.4), 0.6, 0.3)
+     < ('+3V3_SENS', (215.0, 67.3), 0.6, 0.3)
+     > ('GND', (144.1, 80.1), 0.6, 0.3)
+     > ('GND', (136.3, 86.1), 0.6, 0.3)
+     > ('GND', (150.85, 67.25), 0.6, 0.3)
+     > ('GND', (217.0, 67.4), 0.6, 0.3)
+zone_fill         2     2  only in first 2, only in second 2
+     < ('GND', 'GND top', 0, 1689.693, 33)
+     < ('GND', 'GND bottom', 2, 2013.107, 9)
+     > ('GND', 'GND top', 0, 1689.815, 34)
+     > ('GND', 'GND bottom', 2, 2013.42, 9)
+DIFFERENCES 86

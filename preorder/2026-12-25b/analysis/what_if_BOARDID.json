@@ -1,0 +1,52 @@
+{
+  "changes": {
+    "R22": {
+      "before": 4700.0,
+      "after": 4700.0,
+      "before_str": "4.7k",
+      "after_str": "4.7k",
+      "unit": "ohms"
+    },
+    "R42": {
+      "before": 1650.0,
+      "after": 1650.0,
+      "before_str": "1.65k",
+      "after_str": "1.65k",
+      "unit": "ohms"
+    },
+    "C49": {
+      "before": 1.0000000000000001e-07,
+      "after": 1.0000000000000001e-07,
+      "before_str": "100nF",
+      "after_str": "100n",
+      "unit": "farads"
+    }
+  },
+  "affected_subcircuits": [
+    {
+      "type": "voltage_dividers",
+      "label": "voltage divider R22/R42",
+      "components": [
+        "R22",
+        "R42"
+      ],
+      "delta": [],
+      "before": {},
+      "after": {},
+      "tolerance": [
+        {
+          "field": "ratio",
+          "nominal": 0.259843,
+          "worst_low": 0.256014,
+          "worst_high": 0.263708,
+          "spread_pct": 3.0
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "components_changed": 3,
+    "subcircuits_affected": 1,
+    "spice_verified": false
+  }
+}

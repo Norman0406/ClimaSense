@@ -1,0 +1,7 @@
+@audit
+@findings
+| F495 | C | The +5 V track moved with the new ground via closes a ground passage under TP1: the ground path of U15's three threshold dividers grows from 12 to 16 mm to 22 to 26 mm, at most 0.7 % of a threshold. Reviewer's change: the track 0.3 mm further, tried on a copy | redteam-1 C1 | - | Lead: only if the board is opened again for another reason; the reviewer calls ordering as it is acceptable |  |
+| F496 | C | The lands of R3 and R4 changed with the parts (0.55 to 0.50 mm wide), the reviewer's change list did not say so | redteam-1 C2 | commit b02c8c9 names it | Correct land; nothing to do |  |
+@sources
+F470|redteam-1 C3
+F489|redteam-1 C4

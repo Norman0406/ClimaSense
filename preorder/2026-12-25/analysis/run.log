@@ -1,0 +1,29 @@
+### schematic
+json exit 0
+Written to <repo>/preorder/2026-12-25/analysis/schematic.json
+text exit 0
+### pcb
+json exit 0
+Written to <repo>/preorder/2026-12-25/analysis/pcb.json
+text exit 0
+### cross
+json exit 0
+XV-004: 33 paired part(s) not compared (MPN blank on the schematic or the PCB)
+Cross-analysis: 4 findings -> <repo>/preorder/2026-12-25/analysis/cross.json
+text exit 0
+### emc
+json exit 0
+EMC analysis complete: 73 findings (score 20.5/100) → <repo>/preorder/2026-12-25/analysis/emc.json
+text exit 0
+### thermal
+json exit 0
+Thermal analysis complete: 4 findings (score 97/100) -> <repo>/preorder/2026-12-25/analysis/thermal.json
+text exit 0
+### gerbers
+json exit 0
+Written to <repo>/preorder/2026-12-25/analysis/gerbers.json
+text exit 0
+### gate
+json exit 0
+Gate: WARN — 12 checks → <repo>/preorder/2026-12-25/analysis/gate.json
+text exit 0

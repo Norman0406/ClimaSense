@@ -1,0 +1,7 @@
+What-If Analysis: R34 196k -> 196k, R35 150k -> 150k, R44 196k -> 196k
+
+Affected subcircuits: 1
+
+  voltage divider R34/R35:
+    ratio tolerance: 0.2764 .. 0.2772 (±0.1%)
+

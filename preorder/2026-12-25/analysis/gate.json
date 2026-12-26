@@ -1,0 +1,143 @@
+{
+  "gate_version": "1.0",
+  "overall_status": "WARN",
+  "summary": {
+    "total_checks": 12,
+    "pass": 9,
+    "warn": 3,
+    "fail": 0,
+    "skip": 0
+  },
+  "checks": [
+    {
+      "category": "routing",
+      "check_id": "routing_completeness",
+      "status": "pass",
+      "message": "All nets routed (88/88)",
+      "details": null
+    },
+    {
+      "category": "bom",
+      "check_id": "mpn_coverage",
+      "status": "pass",
+      "message": "All components have MPNs (117/117)",
+      "details": null
+    },
+    {
+      "category": "bom",
+      "check_id": "footprint_assignment",
+      "status": "pass",
+      "message": "All components have footprints assigned",
+      "details": null
+    },
+    {
+      "category": "dfm",
+      "check_id": "fab_capability",
+      "status": "warn",
+      "message": "Standard fab tier; 17 DFM warning(s): VP-001",
+      "details": {
+        "dfm_tier": "standard",
+        "violations": [
+          {
+            "rule_id": "VP-001",
+            "summary": "Via in pad: TP1:1 (exposed by the pad's mask opening)"
+          },
+          {
+            "rule_id": "VP-001",
+            "summary": "Via in pad: TP11:1 (exposed by the pad's mask opening)"
+          },
+          {
+            "rule_id": "VP-001",
+            "summary": "Via in pad: TP17:1 (exposed by the pad's mask opening)"
+          },
+          {
+            "rule_id": "VP-001",
+            "summary": "Via in pad: TP18:1 (exposed by the pad's mask opening)"
+          },
+          {
+            "rule_id": "VP-001",
+            "summary": "Via in pad: TP19:1 (exposed by the pad's mask opening)"
+          }
+        ]
+      }
+    },
+    {
+      "category": "documentation",
+      "check_id": "revision_marking",
+      "status": "pass",
+      "message": "Revision marking found",
+      "details": null
+    },
+    {
+      "category": "documentation",
+      "check_id": "board_name",
+      "status": "pass",
+      "message": "Board name found on silkscreen",
+      "details": null
+    },
+    {
+      "category": "consistency",
+      "check_id": "component_count",
+      "status": "pass",
+      "message": "Schematic (150 placeable) matches PCB (150 footprints; 8 board-only not counted)",
+      "details": null
+    },
+    {
+      "category": "consistency",
+      "check_id": "net_count",
+      "status": "pass",
+      "message": "Net counts match (88)",
+      "details": null
+    },
+    {
+      "category": "gerbers",
+      "check_id": "layer_completeness",
+      "status": "pass",
+      "message": "All expected layers present",
+      "details": null
+    },
+    {
+      "category": "gerbers",
+      "check_id": "layer_alignment",
+      "status": "pass",
+      "message": "Layer coordinate ranges consistent",
+      "details": null
+    },
+    {
+      "category": "thermal",
+      "check_id": "thermal_risk",
+      "status": "warn",
+      "message": "1 warning-severity thermal finding(s)",
+      "details": {
+        "warning_count": 1
+      }
+    },
+    {
+      "category": "emc",
+      "check_id": "emc_risk",
+      "status": "warn",
+      "message": "EMC score 20.5/100 \u2014 26 error finding(s) (advisory)",
+      "details": {
+        "emc_risk_score": 20.5,
+        "error_count": 26
+      }
+    }
+  ],
+  "elapsed_s": 0.0,
+  "trust_posture": {
+    "trust_level": "low",
+    "total_findings": 262,
+    "by_confidence": {
+      "deterministic": 166,
+      "heuristic": 96,
+      "datasheet_backed": 0
+    },
+    "provenance_coverage_pct": 21.1,
+    "per_analyzer": {
+      "schematic": "mixed",
+      "pcb": "high",
+      "thermal": "mixed",
+      "emc": "low"
+    }
+  }
+}

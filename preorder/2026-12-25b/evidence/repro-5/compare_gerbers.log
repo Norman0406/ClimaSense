@@ -1,0 +1,25 @@
+climasense-B_Cu.gbl                {'H': 2, 'F': 324, 'D': 277, 'R': 9} only first 25 only second 26
+   < ('F', 'D', ('C', '0.600000'), 107940000, -90650000)
+   < ('F', 'D', ('C', '0.600000'), 136200000, -85500000)
+   > ('F', 'D', ('C', '0.600000'), 136300000, -86100000)
+   > ('F', 'D', ('C', '0.600000'), 143100000, -64050000)
+climasense-B_Mask.gbs              {'H': 2, 'F': 62} only first 0 only second 0
+climasense-B_Paste.gbp             {'H': 2} only first 0 only second 0
+climasense-B_Silkscreen.gbo        {'H': 2, 'D': 1389, 'R': 2, 'F': 62} only first 0 only second 0
+climasense-Edge_Cuts.gm1           {'H': 2, 'D': 35} only first 0 only second 0
+climasense-F_Cu.gtl                {'H': 2, 'F': 676, 'D': 844, 'R': 34} only first 32 only second 45
+   < ('F', 'D', ('C', '0.600000'), 107940000, -90650000)
+   < ('F', 'D', ('C', '0.600000'), 136200000, -85500000)
+   > ('F', 'D', ('C', '0.600000'), 136300000, -86100000)
+   > ('F', 'D', ('C', '0.600000'), 143100000, -64050000)
+climasense-F_Mask.gts              {'H': 2, 'F': 405} only first 0 only second 0
+climasense-F_Paste.gtp             {'H': 2, 'F': 403} only first 0 only second 0
+climasense-F_Silkscreen.gto        {'H': 2, 'D': 1088, 'R': 16, 'F': 405} only first 2 only second 2
+   < ('D', 'D', ('C', '0.150000'), ((133000000, -71766555), (133000000, -70940000)), ())
+   < ('D', 'D', ('C', '0.150000'), ((133000000, -75128426), (133000000, -72633445)), ())
+   > ('D', 'D', ('C', '0.150000'), ((133000000, -71833060), (133000000, -70940000)), ())
+   > ('D', 'D', ('C', '0.150000'), ((133000000, -75128426), (133000000, -72766940)), ())
+climasense-NPTH.drl                equal
+climasense-PTH.drl                 DIFFERENT
+files only on one side: none
+DIFFERENCES 133

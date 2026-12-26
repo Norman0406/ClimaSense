@@ -1,0 +1,7 @@
+expansion 0.0 42 parts: J1 J1(B) J5 J6 J6(B) SW1 SW2 TP1(B) TP10(B) TP11(B) TP12(B) TP13(B) TP14(B) TP15(B) TP16(B) TP17(B) TP18(B) TP19(B) TP2(B) TP20(B) TP21(B) TP22(B) TP24(B) TP25(B) TP26(B) TP27(B) TP28(B) TP29(B) TP3(B) TP30(B) TP31(B) TP32(B) TP33(B) TP4(B) TP5(B) TP6(B) TP7(B) TP8(B) TP9(B) U1 U3 U4
+expansion 0.025 2 parts: U15 U2
+expansion 0.05 107 parts: 107 parts
+expansion 0.07 1 parts: U16
+expansion 0.1 2 parts: D6 U6
+mask dams under 0.12 mm:
+   (0, 'J1', 'J1', 'same net') 4 ['J1.B1/J1.A12', 'J1.B12/J1.A1', 'J1.B4/J1.A9', 'J1.B9/J1.A4']
