@@ -189,7 +189,7 @@ The steps are in [`ordering.md`](ordering.md#revision-20). Nothing has been uplo
 |---|---|---|---|
 | Before payment | The files in `preorder/2026-12-25b/order/` have the SHA-256 above | A different board | Any differs |
 | Before payment | 5 PCBs, 2 assembled, Standard, top side, 0.10 mm stencil, ENIG, 1.6 mm; confirm production file and placement both on | Losing the later stops | An option is missing |
-| Before payment | All 58 lines orderable, no substitute: U6, SW1/SW2 and J5 first. U6 is Sensirion 3.000.960: [question to paste](ordering.md#stencil-selection-evidence). No answer yet: do not pay | Boards without a part, or with the older CO₂ sensor | A line is short, replaced or on pre-order without a date |
+| Before payment | All 58 lines orderable, no substitute: U6, SW1/SW2 and J5 first. U6's Sensirion number is asked after the order; an unknown number is [accepted](../decisions.md#rev-20-unknown-product-number-of-sensor-u6-accepted-on-26-december-2026) (Norman, 26 December) | Boards without a part | A line is short, replaced or on pre-order without a date |
 | Before payment | Depaneling service: no. Bake Components: no. Mark on PCB: unique number removed | Rails taken off by force; overheated sensors; a serial number too small to read | An option cannot be set |
 | Before payment | Both saved remarks equal the page to the last word | Lost instructions on tabs, stencil, heat, air and washing | Text is cut |
 | Right after the order | Send the prepared [message](ordering.md#revision-20) in the chat | Every rule that shows in no picture | No clear yes to every point: approve nothing, ask JLCPCB to correct or cancel |

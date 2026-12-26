@@ -2,6 +2,17 @@
 
 Settled design decisions for ClimaSense. Background and alternatives are in [`research/hardware-options.md`](research/hardware-options.md).
 
+## Rev 2.0 unknown product number of sensor U6 accepted on 26 December 2026
+
+Norman, asked whether the order should wait for the number: "We just accepted the risk for rev 1 and it turned out fine."
+
+- **Decision:** neither payment nor production waits for proof that JLCPCB's reel of the CO₂ sensor (U6, C3659362) carries Sensirion number 3.000.960. Before, no answer meant no payment.
+- **Scope:** the two supervised prototypes, and a number that stays unknown. If JLCPCB's label shows the older number 3.000.497 or 3.000.498, Norman decides before approving.
+- **What is accepted:** the older sensor allows 235 °C, 3.000.960 allows 245 °C. JLCPCB names 240 ± 5 °C and 245 ± 5 °C, so an older sensor would get 5 to 10 °C too much, 15 °C at worst.
+- **What speaks for it:** revision 1.0 had two sensors soldered by the same service without this question, and both work. Their generation is not known, and they came from another reel number (C3659294). Sensirion sold the older numbers before 1 August 2023, more than three years ago.
+- **Unchanged:** the order files, both remarks and the message, whose point 5 asks for a photo of the label.
+- **Revisit if:** more than prototypes are ordered, or a CO₂ sensor fails its test.
+
 ## Rev 2.0 order remarks without a PDF on 25 December 2026
 
 Norman: "we are not going to submit a PDF. Our order remarks need to fit in the field". Replaces the
