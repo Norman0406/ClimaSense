@@ -239,6 +239,15 @@ std::optional<AdcFrame> read_adc()
     return parse_adc_frame(std::span(words).first(bytes / sizeof(uint32_t)), g_cc_channel, g_input_channel);
 }
 
+// After a missing frame: DMA stops for good if its buffers were ever all full. The delay lets other tasks run
+// even if the ADC does not start again.
+void restart_adc()
+{
+    (void)adc_continuous_stop(g_adc);
+    (void)adc_continuous_start(g_adc);
+    vTaskDelay(1);
+}
+
 struct InputReading {
     int mean_mv = 0;
     InputInterval range;
@@ -495,9 +504,14 @@ void watch_source_once(const CcPoll &poll)
 std::optional<int> input_after(unsigned skip)
 {
     for (; skip > 0; --skip) {
-        (void)read_adc();
+        if (!read_adc()) {
+            restart_adc();
+        }
     }
     const auto frame = read_adc();
+    if (!frame) {
+        restart_adc();
+    }
     const auto reading = frame ? input_reading(*frame) : std::nullopt;
     return reading ? std::optional<int>(reading->mean_mv) : std::nullopt;
 }
@@ -558,11 +572,7 @@ void source_task(void *)
         watch_sag_once(poll, esp_timer_get_time());
         watch_input_once(frame ? input_reading(*frame) : std::nullopt, esp_timer_get_time());
         if (!frame) {
-            // DMA stops for good if its buffers were ever all full. The delay lets other tasks run even if
-            // the ADC does not start again.
-            (void)adc_continuous_stop(g_adc);
-            (void)adc_continuous_start(g_adc);
-            vTaskDelay(1);
+            restart_adc();
         }
     }
 }

@@ -321,7 +321,9 @@ display::Screen display_screen(const board::StatusInputs &status, const std::str
         return display::values_screen(display_name, *values, display::Notice::WeakCharger,
                                       board::weak_charger_text(board::loads_off()));
     } else if (board::revision() == board::Revision::R2_0 && board::input_path() != board::InputPath::Ok) {
-        notice = display::Notice::NoCutOff;
+        // Without the test's result the cut-off may still work.
+        return display::values_screen(display_name, *values, display::Notice::NoCutOff,
+                                      board::faulty(board::input_path()) ? "" : "Safety cut-off untested");
     }
     return display::values_screen(display_name, *values, notice);
 }

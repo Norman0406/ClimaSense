@@ -131,7 +131,7 @@ constexpr PowerMode restored_mode(PowerHistory history, SourceCurrent stable, bo
     return PowerMode::Restricted;
 }
 
-// A unit that started restricted keeps looking: the first decision comes 200 ms after the start, when
+// A unit that started restricted keeps looking: the first decision comes 400 ms after the start, when
 // a charger may still be sending its offers. `stable` has been the same for five seconds
 // (RecoveryWindow), as long as the first look for a dedicated charger takes. Nothing has been switched
 // on by then, so a grant is the same as one at the start. A lockout ends only without power.

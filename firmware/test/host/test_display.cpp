@@ -379,6 +379,7 @@ TEST(DisplayScreen, TheWholeWeakChargerTextFits)
 {
     EXPECT_LE(text_width(font::kSmall, kLongestWeakText), kWidth - 8);
     EXPECT_LE(text_width(font::kSmall, "Safety cut-off faulty"), kWidth - 8);  // Notice::NoCutOff
+    EXPECT_LE(text_width(font::kSmall, "Safety cut-off untested"), kWidth - 8);
     const Screen s = values_screen("a", usual_values(), Notice::WeakCharger, kLongestWeakText);
     EXPECT_EQ(s.detail.view(), kLongestWeakText);
     EXPECT_NE(s, values_screen("a", usual_values(), Notice::WeakCharger, "Weak charger"));
