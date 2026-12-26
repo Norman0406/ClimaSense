@@ -69,6 +69,21 @@ Norman: "fix?", answered with a proposal, then "yes, start the last correction r
 - **Alternatives:** 680 Ω (5.04 mA in the worst corner); 4.7 nF for C48 as well, which would win the 8 to 9 µs back for another line in the parts list and half the filtering.
 - **Revisit if:** a unit restarts for no known reason, TP33 does not fall below 0.5 V with RESET held, or U16 is replaced.
 
+## Rev 2.0 weak USB-A chargers on 25 December 2026
+
+Norman: "yes, build the voltage sag detection", and: "I think the display should always work. [...] But the sensors send interval should take priority." This carries out
+[no fixed charger](#rev-20-no-fixed-charger-on-25-december-2026) for USB-A.
+
+- **Decision:** the firmware recognises a USB-A wall charger by its joined data lines and starts without the portal's tick. It then watches the charger's voltage and switches loads off before the charger gives up.
+- **Order:** the radar's 5 V, the tag scan, CO₂ more often than every 30 s, CO₂. The display stays and names what is off. The other sensors, Wi-Fi and the interval of the messages never change.
+- **When:** the voltage sags by 12 % for 50 ms, less for a charger that starts low.
+- **Chargers that cut out at once:** five losses of power leave out the radar, the tag scan and fast CO₂, three more CO₂, another three the display. Three losses during the first display refresh leave out only
+  the display. The LED then shows it.
+- **A charger ticked in the portal** is only reported as weak; nothing goes off.
+- **Catch:** pulling the plug and pressing RESET count as losses too, because the unit cannot tell the difference. A full day of running clears the count.
+- **Not proven:** written, but never run on a board or with a charger. [Tests](hardware/rev-2.0-bring-up.md#usb-a-chargers-and-weak-chargers) · [behaviour](../firmware/README.md#usb-a-charger)
+- **Revisit if:** a good charger is reported as weak, or a computer is taken for a charger.
+
 ## Rev 2.0 no fixed charger on 25 December 2026
 
 Asked which charger the units will run on, Norman: "I don't know. We should have a system that automatically adapts to different chargers." Then "yes, start the last correction round and
@@ -178,7 +193,11 @@ short that draws less than the input switch's 2 A must not heat an unattended un
   reads that as unknown hardware and runs only the safe basics. Such a board reads its current on another ADC pin. A board with the same pins as 2.0 may stay "low" and add a small fixed offset.
 - **Not proven:** that U15 stays off until it is replugged after such a trip. TI's documents support it for this variant ([sources](hardware/rev-2.0-system.md#input-current-reading-and-cut-off--25-december-2026)), but no test with a processor on this pin is published. To be [tested on the first board](hardware/rev-2.0-bring-up.md#input-current-and-cut-off), cold and warm, before unattended use.
   If it does not latch, the unit restarts and trips again, and firmware has to handle that.
-- **Not covered:** a short ahead of U15, at the USB socket. Any fault while the processor hangs or has no firmware for this. The firmware does not exist yet.
+- **Not covered:** a short ahead of U15, at the USB socket. Any fault while the processor hangs or has no firmware for this.
+- **IO2 rises slowly** (25 December, after finding F446 of the pre-order check). U15 stays off only if its current signal stays above a first threshold of about 0.61 V for 0.5 to 1.5 ms. Above a second
+  one, twice as high, it switches off at once but comes back by itself. With IO2 high at once, a board that draws more than about 1.6 A (0.9 A at worst) can jump past the second one. So the firmware
+  gives IO2 short high pulses that grow over 31 ms. In the calculation U15 stayed off in all 6,318 cases from 0 to 2 A. [How it works](firmware/architecture.md#input-current-and-cut-off). It is written,
+  but has never run on a board. The proof is the [bring-up test](hardware/rev-2.0-bring-up.md#input-current-and-cut-off): dark for ten minutes at each load.
 - **Risk left:** firmware that drives IO2 low by mistake, or a short of IO2 to ground, raises U15's limit to 2.4 to 3.0 A. A missing R22 no longer makes the board read as revision 1.0: C49 holds IO2 low for the reading.
 - **Revisit if:** the trip does not latch, the reading of an idle board is off by more than 0.1 A against a USB meter, or U15 trips in normal use.
 
